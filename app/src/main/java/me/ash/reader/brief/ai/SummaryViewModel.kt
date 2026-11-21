@@ -154,7 +154,7 @@ constructor(
         val req = request ?: return
         job?.cancel()
         _gistMarkedRead.value = null
-        if (!summarizer.hasModel()) {
+        if (!summarizer.canGenerate()) { // Lede: an online provider also works
             _state.value = SummaryUiState.NeedsModel
             return
         }

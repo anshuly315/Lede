@@ -181,6 +181,7 @@ fun AiSettingsPage(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltView
                     }
                     Spacer(modifier = Modifier.height(20.dp))
                 }
+                item { OnlineAiCard(viewModel.online) } // Lede: optional online providers
                 item {
                     // Privacy, as a soft card with a lock on an Expressive shape.
                     Surface(

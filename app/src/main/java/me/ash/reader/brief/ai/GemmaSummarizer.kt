@@ -110,6 +110,15 @@ constructor(
 
     fun hasModel(): Boolean = modelFile.isFile && modelFile.length() > 0
 
+    /** Lede: the optional online AI (off by default); while it is on, requests go to the chosen company instead. */
+    val online = OnlineAi(context)
+
+    /** Whether an answer can be made now: an online provider is ready, or the on-device model is imported. */
+    fun canGenerate(): Boolean = online.active() || hasModel()
+
+    /** One whole answer to [userText] under [systemPrompt], from whichever engine is on (the briefing and Ask AI use it). */
+    fun answer(systemPrompt: String, userText: String): Flow<String> = generate(systemPrompt, userText)
+
     fun setArticlePrompt(value: String?) {
         val v = value?.takeIf { it.isNotBlank() }
         prefs.edit { if (v == null) remove(KEY_ARTICLE_PROMPT) else putString(KEY_ARTICLE_PROMPT, v) }
@@ -355,6 +364,9 @@ constructor(
      * has stopped. Deleting it while the model still works on it crashes the app.
      */
     private fun generate(systemPrompt: String, userText: String): Flow<String> =
+        if (online.active()) online.stream(systemPrompt, userText) else generateOnDevice(systemPrompt, userText)
+
+    private fun generateOnDevice(systemPrompt: String, userText: String): Flow<String> =
         flow {
                 generationLock.withLock {
                     // An earlier answer the model didn't stop in time: wait (a little) for it to

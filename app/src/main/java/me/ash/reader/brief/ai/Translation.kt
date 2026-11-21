@@ -408,7 +408,7 @@ internal constructor(
     fun start(tag: String) {
         val html = articleHtml()
         if (html.isNullOrBlank()) return
-        if (!summarizer.hasModel()) {
+        if (!summarizer.canGenerate()) { // Lede: an online provider also works
             context.showToast(context.getString(R.string.translate_needs_model))
             return
         }

@@ -1,0 +1,63 @@
+package me.ash.reader.brief.intel
+
+import me.ash.reader.domain.model.article.ArticleWithFeed
+
+/** Lede: one story told by one or more articles (grouped by how alike their titles are). */
+data class Story(val articles: List<ArticleWithFeed>) {
+    val lead: ArticleWithFeed get() = articles.first()
+    val sources: Int get() = articles.map { it.feed.id }.distinct().size
+    val developing: Boolean get() = sources >= 2
+}
+
+object StoryClusters {
+    private val stop =
+        ("the a an and or of to in on for with at by from as is are was were be been it its this that " +
+                "these those after before over into than then new says say said will can could would " +
+                "has have had not but about up out how why what who when where more most").split(' ').toSet()
+
+    fun tokens(text: String): Set<String> =
+        text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 3 && it !in stop }.toSet()
+
+    private fun similar(a: Set<String>, b: Set<String>): Boolean {
+        if (a.isEmpty() || b.isEmpty()) return false
+        val shared = a.intersect(b).size
+        if (shared < 2) return false
+        val union = a.size + b.size - shared
+        return shared.toFloat() / union >= 0.4f || shared.toFloat() / minOf(a.size, b.size) >= 0.7f
+    }
+
+    /** Newest first in, stories out (biggest first, then newest). */
+    fun group(articles: List<ArticleWithFeed>): List<Story> {
+        val toks = articles.map { tokens(it.article.title) }
+        val parent = IntArray(articles.size) { it }
+        fun find(x: Int): Int {
+            var r = x
+            while (parent[r] != r) r = parent[r]
+            var c = x
+            while (parent[c] != r) { val n = parent[c]; parent[c] = r; c = n }
+            return r
+        }
+        for (i in articles.indices) for (j in i + 1 until articles.size) {
+            if (find(i) != find(j) && similar(toks[i], toks[j])) parent[find(i)] = find(j)
+        }
+        return articles.indices.groupBy { find(it) }.values
+            .map { idx -> Story(idx.sorted().map { articles[it] }) }
+            .sortedWith(compareByDescending<Story> { it.sources }.thenByDescending { it.lead.article.date })
+    }
+
+    /** The articles that best match [question], for Ask AI to answer from (most relevant first). */
+    fun retrieve(question: String, articles: List<ArticleWithFeed>, limit: Int = 6): List<ArticleWithFeed> {
+        val q = tokens(question)
+        if (q.isEmpty()) return emptyList()
+        return articles
+            .map { a ->
+                val t = tokens(a.article.title)
+                val d = tokens(a.article.shortDescription)
+                a to (q.intersect(t).size * 3 + q.intersect(d).size)
+            }
+            .filter { it.second > 0 }
+            .sortedWith(compareByDescending<Pair<ArticleWithFeed, Int>> { it.second }.thenByDescending { it.first.article.date })
+            .take(limit)
+            .map { it.first }
+    }
+}

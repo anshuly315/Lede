@@ -85,7 +85,7 @@
     <string name="ai_settings_reset">Reset to default</string>
     <string name="ai_settings_save">Save</string>
     <string name="ai_settings_cancel">Cancel</string>
-    <string name="ai_settings_privacy">Everything runs on this device. Articles and instructions are never sent anywhere.</string>
+    <string name="ai_settings_privacy">Everything runs on this device unless you turn on Online AI above. With it on, the text you ask about goes to the company you pick.</string>
 
     <!-- Sheet extras -->
     <plurals name="ai_gist_mark_read">

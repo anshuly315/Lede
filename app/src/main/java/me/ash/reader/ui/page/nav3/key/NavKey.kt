@@ -63,6 +63,8 @@ sealed interface Route : NavKey {
 
     @Serializable data object Filters : Route
     @Serializable data object ForYou : Route // Brief You
+
+    @Serializable data object Briefing : Route // Lede
     @Serializable data object BottomBar : Route // Brief You
 
     @Serializable data object ReadingStats : Route // Brief You
