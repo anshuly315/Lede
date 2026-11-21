@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import me.ash.reader.brief.ui.style.pinchToResizeList // Lede
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -723,7 +724,7 @@ fun FlowPage(
                             )
                             .also { currentPullToLoadState = it }
 
-                    Box(modifier = Modifier.fillMaxSize().then(me.ash.reader.brief.ui.glass.rememberGlassSource())) { // Brief You: what the glass bar refracts
+                    Box(modifier = Modifier.fillMaxSize().then(me.ash.reader.brief.ui.glass.rememberGlassSource()).pinchToResizeList()) { // Brief You: what the glass bar refracts
                         LazyColumn(
                             modifier =
                                 Modifier.nestedScroll(brief.listScroll) // Brief You

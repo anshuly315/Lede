@@ -125,6 +125,11 @@ fun ListLookSections() {
             desc = stringResource(R.string.list_look_shorten_desc),
             onClick = { BriefLook.setShortenTitles(context, !BriefLook.shortenTitles) },
         ) { me.ash.reader.ui.component.base.RYSwitch(activated = BriefLook.shortenTitles) { BriefLook.setShortenTitles(context, !BriefLook.shortenTitles) } }
+        SettingItem( // Lede
+            title = "Pinch to resize the list",
+            desc = "Two fingers: pinch in for smaller text, pinch out for pictures and cards",
+            onClick = { BriefLook.setPinchResize(context, !BriefLook.pinchResize) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = BriefLook.pinchResize) { BriefLook.setPinchResize(context, !BriefLook.pinchResize) } }
     }
 }
 
