@@ -31,7 +31,10 @@ fun LazyListScope.ArticleList(
     onMarkBelowAsRead: ((ArticleWithFeed) -> Unit)? = null,
     onShare: ((ArticleWithFeed) -> Unit)? = null,
     listState: androidx.compose.foundation.lazy.LazyListState? = null, // Brief You: for the pinned day's line
+    groupSimilar: Boolean = false, // Lede
 ) {
+    // Lede: similar stories in a strip under the first one (All and Unread only)
+    val groups = if (groupSimilar) similarGroups(pagingItems) else null
     // https://issuetracker.google.com/issues/193785330
     // FIXME: Using sticky header with paging-compose need to iterate through the entire list
     //  to figure out where to add sticky headers, which significantly impacts the performance
@@ -47,6 +50,8 @@ fun LazyListScope.ArticleList(
                     // are compared as objects, so a reload rebuilt every row on screen).
                     val articleWithFeed = remember(item.articleWithFeed) { item.articleWithFeed } // Brief You
                     val article = articleWithFeed.article // Brief You
+                    if (groups != null && article.id in groups.hidden) return@items // Lede: shown in a strip
+                    androidx.compose.foundation.layout.Column { // Lede
                     SwipeableArticleItem(
                         articleWithFeed = articleWithFeed, // Brief You
                         isUnread = diffMap[article.id]?.isUnread ?: article.isUnread,
@@ -63,6 +68,8 @@ fun LazyListScope.ArticleList(
                             if (index == pagingItems.itemCount - 1) null else onMarkBelowAsRead,
                         onShare = onShare,
                     )
+                    groups?.members?.get(article.id)?.let { me.ash.reader.brief.list.SimilarStrip(it, onClick) } // Lede
+                    } // Lede
                 }
 
                 is ArticleFlowItem.Date -> {
@@ -79,9 +86,11 @@ fun LazyListScope.ArticleList(
         for (index in 0 until pagingItems.itemCount) {
             when (val item = pagingItems.peek(index)) {
                 is ArticleFlowItem.Article -> {
+                    if (groups != null && item.articleWithFeed.article.id in groups.hidden) continue // Lede: shown in a strip
                     item(key = key(item), contentType = contentType(item)) {
                         val articleWithFeed = remember(item.articleWithFeed) { item.articleWithFeed } // Brief You: see above
                         val article = articleWithFeed.article // Brief You
+                        androidx.compose.foundation.layout.Column { // Lede
                         SwipeableArticleItem(
                             articleWithFeed = articleWithFeed, // Brief You
                             isUnread = diffMap[article.id]?.isUnread ?: article.isUnread,
@@ -98,6 +107,8 @@ fun LazyListScope.ArticleList(
                                 if (index == pagingItems.itemCount - 1) null else onMarkBelowAsRead,
                             onShare = onShare,
                         )
+                        groups?.members?.get(article.id)?.let { me.ash.reader.brief.list.SimilarStrip(it, onClick) } // Lede
+                        } // Lede
                     }
                 }
 

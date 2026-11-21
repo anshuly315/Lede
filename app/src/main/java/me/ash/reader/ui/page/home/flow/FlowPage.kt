@@ -761,6 +761,7 @@ fun FlowPage(
                                 articleListTonalElevation = articleListTonalElevation.value,
                                 isSwipeEnabled = swipeEnabled, // Brief You: made once (see onArticleClick)
                                 listState = listState, // Brief You: the pinned day's line
+                                groupSimilar = me.ash.reader.brief.ui.style.BriefLook.groupSimilar && (filterState.filter.isAll() || filterState.filter.isUnread()) && filterState.searchContent.isNullOrBlank(), // Lede
                                 onClick = onArticleClick, // Brief You: made once
                                 onToggleStarred = onToggleStarred,
                                 onToggleRead = onToggleRead,

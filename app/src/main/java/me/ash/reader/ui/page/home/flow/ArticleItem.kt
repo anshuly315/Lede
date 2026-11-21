@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -171,11 +172,23 @@ fun ArticleItem(
         ).joinToString(", ") // Brief You
     val rowClick = onClick // Brief You
     val rowLongClick = onLongClick // Brief You
+    // Lede: when pinching changes the view (text, magazine, cards), the rows fade in. A row that is
+    // just scrolling into view starts already in the current view, so it does not fade.
+    val fade = remember { androidx.compose.animation.core.Animatable(1f) }
+    var shownMode by remember { mutableStateOf(me.ash.reader.brief.ui.style.BriefLook.mode) }
+    androidx.compose.runtime.LaunchedEffect(me.ash.reader.brief.ui.style.BriefLook.mode) {
+        if (shownMode != me.ash.reader.brief.ui.style.BriefLook.mode) {
+            shownMode = me.ash.reader.brief.ui.style.BriefLook.mode
+            fade.snapTo(0.3f)
+            fade.animateTo(1f, androidx.compose.animation.core.tween(260))
+        }
+    }
 
     Column(
         modifier =
             modifier
                 .padding(horizontal = 12.dp)
+                .graphicsLayer { alpha = fade.value } // Lede
                 .clip(if (lookCards) androidx.compose.foundation.shape.RoundedCornerShape(lookCorner) else Shape20) // Brief You: cards use the corner setting
                 .then(if (lookCards) Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow) else Modifier) // Brief You
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)

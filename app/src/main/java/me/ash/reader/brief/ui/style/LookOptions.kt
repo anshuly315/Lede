@@ -126,6 +126,11 @@ fun ListLookSections() {
             onClick = { BriefLook.setShortenTitles(context, !BriefLook.shortenTitles) },
         ) { me.ash.reader.ui.component.base.RYSwitch(activated = BriefLook.shortenTitles) { BriefLook.setShortenTitles(context, !BriefLook.shortenTitles) } }
         SettingItem( // Lede
+            title = "Group similar stories",
+            desc = "In All and Unread, stories with alike titles sit in a sideways strip under the first one",
+            onClick = { BriefLook.setGroupSimilar(context, !BriefLook.groupSimilar) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = BriefLook.groupSimilar) { BriefLook.setGroupSimilar(context, !BriefLook.groupSimilar) } }
+        SettingItem( // Lede
             title = "Pinch to resize the list",
             desc = "Two fingers: pinch in for smaller text, pinch out for pictures and cards",
             onClick = { BriefLook.setPinchResize(context, !BriefLook.pinchResize) },

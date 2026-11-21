@@ -62,6 +62,15 @@ object BriefLook {
     var pinchResize by mutableStateOf(true)
         private set
 
+    /** Lede: in the All and Unread lists, similar stories sit under the first one in a sideways strip. */
+    var groupSimilar by mutableStateOf(true)
+        private set
+
+    fun setGroupSimilar(context: Context, value: Boolean) {
+        init(context); groupSimilar = value
+        prefs(context).edit { putBoolean("groupSimilar", value) }
+    }
+
     fun setPinchResize(context: Context, value: Boolean) {
         init(context); pinchResize = value
         prefs(context).edit { putBoolean("pinchResize", value) }
@@ -69,24 +78,24 @@ object BriefLook {
 
     /**
      * Lede: where the list sits on one scale, 0 to 3. 0..1 is text only (text 80% to 100%), 1..2 is
-     * cards (picture and text grow), 2..3 is the magazine view (the side picture grows). Worked out
+     * the magazine view (the side picture grows), 2..3 is cards (the card picture grows). Worked out
      * from the settings, so changing them by hand and then pinching carries on from there.
      */
     fun level(): Float = when (mode) {
         ListMode.Text -> ((listFontPct - 80f) / 20f).coerceIn(0f, 1f)
-        ListMode.Cards -> if (classic) 1f + ((imageSize - 48f) / 32f).coerceIn(0f, 1f) else 1f + ((imageSize - 48f) / 32f).coerceIn(0f, 1f)
-        ListMode.Magazine -> 2f + ((imageSize - 80f) / 60f).coerceIn(0f, 1f)
+        ListMode.Magazine -> 1f + ((imageSize - 56f) / 54f).coerceIn(0f, 1f)
+        ListMode.Cards -> if (classic) 2f else 2f + ((imageSize - 50f) / 40f).coerceIn(0f, 1f)
     }
 
-    /** Sets everything for [level] (Classic stops at the start of Magazine, it has no cards). */
+    /** Sets everything for [level] (Classic stops at the end of Magazine, it has no cards). */
     fun setLevel(context: Context, level: Float) {
         init(context)
-        val l = level.coerceIn(0f, if (classic) 2f else 3f)
+        val l = level.coerceIn(0f, if (classic) 1.999f else 3f)
         val newMode: ListMode
         when {
             l < 1f -> { newMode = ListMode.Text; listFontPct = 80f + 20f * l }
-            l < 2f -> { newMode = ListMode.Cards; listFontPct = 100f + 10f * (l - 1f); imageSize = 48f + 32f * (l - 1f) }
-            else -> { newMode = ListMode.Magazine; listFontPct = 110f + 10f * (l - 2f); imageSize = 80f + 60f * (l - 2f) }
+            l < 2f -> { newMode = ListMode.Magazine; listFontPct = 100f + 10f * (l - 1f); imageSize = 56f + 54f * (l - 1f) }
+            else -> { newMode = ListMode.Cards; listFontPct = 110f + 10f * (l - 2f); imageSize = 50f + 40f * (l - 2f) }
         }
         mode = newMode
         prefs(context).edit {
@@ -147,6 +156,7 @@ object BriefLook {
         listFontPct = prefs.getFloat("listFontPct", 100f).coerceIn(80f, 140f)
         shortenTitles = prefs.getBoolean("shortenTitles", false)
         pinchResize = prefs.getBoolean("pinchResize", true)
+        groupSimilar = prefs.getBoolean("groupSimilar", true)
         ready = true
     }
 

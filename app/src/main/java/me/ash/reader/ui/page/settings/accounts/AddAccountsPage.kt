@@ -89,7 +89,8 @@ fun AddAccountsPage(
                     } // Brief You
                     Spacer(modifier = Modifier.height(24.dp))
                 }*/
-                item {
+                // Lede: this app keeps one local account; the online services are not offered.
+                if (LEDE_ONLINE_ACCOUNTS) item {
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = stringResource(R.string.self_hosted),
@@ -141,3 +142,5 @@ fun AddAccountsPage(
 fun AddAccountsPreview() {
     AddAccountsPage(onBack = {}, navigateToAccountDetails = {})
 }
+
+private const val LEDE_ONLINE_ACCOUNTS = false // Lede

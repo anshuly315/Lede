@@ -18,7 +18,7 @@ object StoryClusters {
     fun tokens(text: String): Set<String> =
         text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 3 && it !in stop }.toSet()
 
-    private fun similar(a: Set<String>, b: Set<String>): Boolean {
+    fun similar(a: Set<String>, b: Set<String>): Boolean {
         if (a.isEmpty() || b.isEmpty()) return false
         val shared = a.intersect(b).size
         if (shared < 2) return false
