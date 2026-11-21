@@ -70,8 +70,10 @@ object GlassStill {
             if (width <= 0 || height <= 0 || view.width <= 0 || view.height <= 0) return
             val loc = IntArray(2)
             view.getLocationInWindow(loc)
-            val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+            // Half size: it is blurred anyway, and drawing the web view in software is the slow part.
+            val bitmap = android.graphics.Bitmap.createBitmap(width / 2, height / 2, android.graphics.Bitmap.Config.ARGB_8888)
             val canvas = android.graphics.Canvas(bitmap)
+            canvas.scale(0.5f, 0.5f)
             canvas.translate(loc[0] - left, loc[1] - top)
             view.draw(canvas)
             image = bitmap.asImageBitmap()
@@ -113,7 +115,7 @@ fun Modifier.glassSource(recordContent: Boolean = true, still: Boolean = false):
     val backdrop = rememberLayerBackdrop {
         drawRect(background)
         if (recordContent) drawContent()
-        if (still) GlassStill.image?.let { drawImage(it) }
+        if (still) GlassStill.image?.let { drawImage(it, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())) }
     }
     DisposableEffect(backdrop) {
         GlassHost.backdrop = backdrop

@@ -97,9 +97,9 @@ fun BriefFilterBar(
     // A fade to black behind the bar: clear at the top, fully black from the bottom of the bar down
     // to the screen edge, so nothing shows below the bar. On a light theme it fades into the page
     // color instead, since black would look harsh there.
-    val scrim =
-        if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color.Black
-        else MaterialTheme.colorScheme.background
+    // Lede: the page's own colour (it was pure black in dark mode, which showed as a black box when the page
+    // colour isn't pure black, e.g. around the compact bar).
+    val scrim = MaterialTheme.colorScheme.background
 
     // Brief You: a floating bar with rounded corners (not a full-width strip, and not a pill). It
     // sits right on top of the system gesture area, with side margins and a little room above.
@@ -108,7 +108,7 @@ fun BriefFilterBar(
         contentAlignment = Alignment.Center,
         modifier =
             modifier
-                .then(if (classic) Modifier else Modifier.drawBehind {
+                .then(if (classic || compact) Modifier else Modifier.drawBehind { // Lede: a floating compact bar has no fade box behind it
                     // Where the bar ends: everything from there down is solid.
                     val barBottom = (FILTER_BAR_TOP_PADDING + containerHeight).toPx()
                     val solidFrom = (barBottom / size.height).coerceIn(0.3f, 1f)

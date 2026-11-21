@@ -253,7 +253,7 @@ fun RYWebView(
                 .distinctUntilChanged()
                 .collectLatest { now ->
                     if (!now) {
-                        kotlinx.coroutines.delay(200)
+                        kotlinx.coroutines.delay(60)
                         me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
                     }
                 }
