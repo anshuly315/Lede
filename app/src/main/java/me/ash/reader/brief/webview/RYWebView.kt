@@ -244,6 +244,25 @@ fun RYWebView(
                     )
                 }
         }
+        // Lede: the reading page's glass bar frosts a still picture of the article; take one when the page
+        // has stopped moving, and once shortly after the text is drawn.
+        val stillGlass = me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.BriefGlass.readingGlass
+        LaunchedEffect(webView, stillGlass) {
+            if (!stillGlass) return@LaunchedEffect
+            androidx.compose.runtime.snapshotFlow { scrolling() }
+                .distinctUntilChanged()
+                .collectLatest { now ->
+                    if (!now) {
+                        kotlinx.coroutines.delay(200)
+                        me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
+                    }
+                }
+        }
+        LaunchedEffect(webView, stillGlass, drawn) {
+            if (!stillGlass || !drawn) return@LaunchedEffect
+            kotlinx.coroutines.delay(450)
+            me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
+        }
         // Have the next article's web view ready (made at a quiet moment, see WebViewPool).
         LaunchedEffect(webView) { WebViewPool.prepare(context) }
         // Translation: paragraphs are swapped into the page in place (no reload, so no flicker).

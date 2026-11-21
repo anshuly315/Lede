@@ -153,58 +153,22 @@ fun BriefFilterBar(
                         targetValue = if (selected) (if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f) else indicatorColor) else Color.Transparent,
                         label = "compactChip",
                     )
-                    val chipInteraction = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                    val chipPressed by chipInteraction.collectIsPressedAsState()
-                    // Diagnostic (Nightly log): did the touch reach this chip?
-                    androidx.compose.runtime.LaunchedEffect(chipPressed) {
-                        if (chipPressed) me.ash.reader.brief.perf.PerfLog.action("Compact bar: touch on $itemName")
-                    }
-                    val wiggle = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
-                    androidx.compose.runtime.LaunchedEffect(selected) {
-                        if (selected) {
-                            wiggle.snapTo(1f)
-                            wiggle.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.28f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))
-                        }
-                    }
-                    val swell by androidx.compose.animation.core.animateFloatAsState(
-                        targetValue = if (chipPressed) 1.12f else 1f,
-                        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow),
-                        label = "compactSwell",
-                    )
+                    // Lede: the tab is Capy Reader's own: a plain Surface button (its click is the standard one, so
+                    // every tab takes a tap, selected or not) with the colour fade and the label that opens beside
+                    // the picked icon. The springy wiggle stays on the regular (non-compact) bar.
+                    val latestSelect by androidx.compose.runtime.rememberUpdatedState(item)
+                    Surface(
+                        onClick = {
+                            view.playSoundEffect(SoundEffectConstants.CLICK)
+                            latestClick(latestSelect)
+                        },
+                        selected = selected,
+                        shape = RoundedCornerShape(if (classic) 16.dp else 50.dp),
+                        color = chip,
+                        modifier = Modifier.semantics { role = androidx.compose.ui.semantics.Role.Tab },
+                    ) {
                     Row(
                         modifier = Modifier
-                            .graphicsLayer {
-                                val w = wiggle.value
-                                rotationZ = 4f * w
-                                scaleX = (1f + 0.08f * w) * swell
-                                scaleY = (1f + 0.08f * w) * swell
-                            }
-                            .clip(RoundedCornerShape(if (classic) 16.dp else 50.dp))
-                            .background(if (!selected && chipPressed) (if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else indicatorColor.copy(alpha = 0.5f)) else chip)
-                            // Brief You: the tap fires when the finger lifts, read before anything else can take the touch
-                            // (the plain selectable lost taps on the tabs that weren't selected on Feeds).
-                            .pointerInput(item) {
-                                awaitEachGesture {
-                                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                                    val press = PressInteraction.Press(down.position)
-                                    chipInteraction.tryEmit(press)
-                                    val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
-                                    if (up != null) {
-                                        chipInteraction.tryEmit(PressInteraction.Release(press))
-                                        view.playSoundEffect(SoundEffectConstants.CLICK)
-                                        me.ash.reader.brief.perf.PerfLog.action("Compact bar: tap on $itemName")
-                                        latestClick(item)
-                                    } else {
-                                        chipInteraction.tryEmit(PressInteraction.Cancel(press))
-                                        me.ash.reader.brief.perf.PerfLog.action("Compact bar: touch cancelled on $itemName")
-                                    }
-                                }
-                            }
-                            .semantics {
-                                role = androidx.compose.ui.semantics.Role.Tab
-                                this.selected = selected
-                                onClick { latestClick(item); true }
-                            }
                             .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
                             .padding(horizontal = 14.dp),
                         horizontalArrangement = Arrangement.Center,
@@ -230,6 +194,7 @@ fun BriefFilterBar(
                             }
                         }
                     }
+                    } // Lede: Surface
                 }
             } else {
             Spacer(modifier = Modifier.width(filterBarPadding))

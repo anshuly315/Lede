@@ -128,7 +128,7 @@ fun SelectableSettingGroupItem(
                         text = it,
                         color = if (selected) MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
                         else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        maxLines = 1,
+                        maxLines = 3, // Lede: full descriptions, not cut after one line
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }

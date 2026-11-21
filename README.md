@@ -280,7 +280,7 @@ Settings > Color & Style > Flow page now has: **Article view** (Text only, Magaz
 
 ## Colour styles and glass
 
-Settings, Color & Style now has nine colour-scheme styles (Tonal spot, Fidelity, Neutral, Vibrant, Expressive, Content, Rainbow, Fruit salad, Monochrome), three contrast levels, and a **Glass effect** switch. With glass on (Android 13 or newer), the reading bar becomes a frosted see-through pill over the article (frosted over the page colour, not the moving text, so it doesn't flicker); off, it is the normal accent pill. The glass drawing is ported from [SimpMusic](https://github.com/maxrave-dev/SimpMusic) (GPL-3.0) and uses Kyant's `backdrop` library.
+Settings, Color & Style now has nine colour-scheme styles (Tonal spot, Fidelity, Neutral, Vibrant, Expressive, Content, Rainbow, Fruit salad, Monochrome), three contrast levels, and a **Glass effect** switch. With glass on (Android 13 or newer), the reading bar becomes a frosted see-through pill over the article (on the article page it frosts a still picture of the article taken each time scrolling stops, not the moving text, so it doesn't flicker; it can lag a little behind a moving page); off, it is the normal accent pill. The glass drawing is ported from [SimpMusic](https://github.com/maxrave-dev/SimpMusic) (GPL-3.0) and uses Kyant's `backdrop` library.
 
 ## Building
 
@@ -288,7 +288,7 @@ Open the project in [Android Studio](https://developer.android.com/studio) and r
 
 ## Credits and license
 
-The reading fonts Atkinson Hyperlegible, Inter, Jost, Poppins and Vollkorn, and the compact bottom bar and article list settings, come from [Capy Reader](https://github.com/jocmp/capyreader) by jocmp (GPL-3.0; the fonts are SIL Open Font License).
+The reading fonts Atkinson Hyperlegible, Inter, Jost, Poppins and Vollkorn, and the compact bottom bar (its tab buttons and label animation) and article list settings, come from [Capy Reader](https://github.com/jocmp/capyreader) by jocmp (GPL-3.0; the fonts are SIL Open Font License).
 
 The fonts Lora, Source Serif 4, Newsreader, Lexend, Manrope and Nunito Sans (reading and Basic fonts) come from [Google Fonts](https://fonts.google.com) under the SIL Open Font License 1.1. They are trimmed to Latin letters and weights 400 to 700 to keep the app small; other scripts use the phone's own font.
 
@@ -299,3 +299,6 @@ Lede is built on [**Read You**](https://github.com/ReadYouApp/ReadYou) by [Ashin
 **Lede** is an independent project, now developed on its own. It began as a copy of [Brief You](https://github.com/Humorist2601/BriefYou) (by Humorist2601), which is itself built on Read You, and it carries on their history and licence. It is a modified version: the changes are in this repository's commit history. It can follow Brief You's updates but never sends anything back.
 
 Free software under the [**GNU GPL 3.0**](LICENSE). Gemma is provided under Google's Gemma terms; Lede doesn't include the model, you download it yourself. The README's pictures use [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0) and Google Sans Flex.
+
+
+Settings rows now show up to three lines of description instead of cutting off after one.

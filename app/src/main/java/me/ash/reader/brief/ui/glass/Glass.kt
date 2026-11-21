@@ -15,6 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -46,6 +50,35 @@ object GlassHost {
     var backdrop by mutableStateOf<LayerBackdrop?>(null)
 }
 
+/**
+ * Lede: a still picture of the article for the reading page's glass bar. The article is a web view, which
+ * blanked when it was copied into the glass layer while scrolling. Instead the web view is drawn once into a
+ * bitmap when scrolling has stopped, and the bar frosts that picture; while the page moves, the bar keeps the
+ * last still (so it never goes blank, but it can lag behind a moving page).
+ */
+object GlassStill {
+    var image by mutableStateOf<ImageBitmap?>(null)
+    /** Where the glass source sits in the window, and how big it is (px). */
+    var left = 0f
+    var top = 0f
+    var width = 0
+    var height = 0
+
+    /** Draws [view] into a picture the size of the glass source, as it looks now. Quietly gives up if it cannot. */
+    fun capture(view: android.view.View) {
+        runCatching {
+            if (width <= 0 || height <= 0 || view.width <= 0 || view.height <= 0) return
+            val loc = IntArray(2)
+            view.getLocationInWindow(loc)
+            val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bitmap)
+            canvas.translate(loc[0] - left, loc[1] - top)
+            view.draw(canvas)
+            image = bitmap.asImageBitmap()
+        }
+    }
+}
+
 /** Whether the glass look is on: the setting, and a phone that can draw it (Android 13+). */
 @Composable
 fun glassActive(): Boolean {
@@ -61,16 +94,26 @@ fun rememberGlassSource(reading: Boolean = false): Modifier {
     // Brief You: the article is a web view, and drawing a web view a second time into the glass layer
     // (while it scrolls) is what made it blink blank. The article's glass therefore sits over the plain
     // page colour and the web view is drawn once, as normal.
-    return if (reading && !BriefGlass.readingGlass) Modifier else Modifier.glassSource(recordContent = !reading)
+    // Lede: on the reading page the bar frosts a still picture of the article (GlassStill), not the live web view.
+    return if (reading && !BriefGlass.readingGlass) Modifier
+    else if (reading) Modifier
+        .onGloballyPositioned {
+            val pos = it.positionInWindow()
+            GlassStill.left = pos.x; GlassStill.top = pos.y
+            GlassStill.width = it.size.width; GlassStill.height = it.size.height
+        }
+        .glassSource(recordContent = false, still = true)
+    else Modifier.glassSource(recordContent = true)
 }
 
 @Composable
-fun Modifier.glassSource(recordContent: Boolean = true): Modifier {
+fun Modifier.glassSource(recordContent: Boolean = true, still: Boolean = false): Modifier {
     if (!glassActive()) return this
     val background = MaterialTheme.colorScheme.surface
     val backdrop = rememberLayerBackdrop {
         drawRect(background)
         if (recordContent) drawContent()
+        if (still) GlassStill.image?.let { drawImage(it) }
     }
     DisposableEffect(backdrop) {
         GlassHost.backdrop = backdrop

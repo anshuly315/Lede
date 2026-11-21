@@ -52,7 +52,7 @@ fun SettingItem(
     /** The title's color; the usual one when unspecified. */ // Brief You
     titleColor: Color = Color.Unspecified,
     /** How many lines the description may take before it ends with "…". */
-    descMaxLines: Int = 1,
+    descMaxLines: Int = 3,
     /** Brief You: an icon is picked from the title when none is given (not for tick-mark choice rows). */
     autoIcon: Boolean = true,
     onClick: () -> Unit,
