@@ -34,7 +34,7 @@ fun LazyListScope.ArticleList(
     groupSimilar: Boolean = false, // Lede
 ) {
     // Lede: similar stories in a strip under the first one (All and Unread only)
-    val groups = if (groupSimilar) similarGroups(pagingItems) else null
+    val groups = if (groupSimilar) me.ash.reader.brief.list.similarGroups(pagingItems) else null
     // https://issuetracker.google.com/issues/193785330
     // FIXME: Using sticky header with paging-compose need to iterate through the entire list
     //  to figure out where to add sticky headers, which significantly impacts the performance
