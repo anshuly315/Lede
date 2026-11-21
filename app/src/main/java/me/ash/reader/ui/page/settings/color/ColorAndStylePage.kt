@@ -107,6 +107,8 @@ fun ColorAndStylePage(
     val wallpaperTonalPalettes = extractTonalPalettesFromUserWallpaper()
     var radioButtonSelected by remember { mutableStateOf(if (themeIndex > 4) 0 else 1) }
     var fontsDialogVisible by remember { mutableStateOf(false) }
+    var customColorDialog by remember { mutableStateOf(false) } // Lede
+    var customColorText by remember { mutableStateOf(customPrimaryColor) } // Lede
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let {
@@ -147,6 +149,14 @@ fun ColorAndStylePage(
                         }
                         Spacer(modifier = Modifier.height(20.dp))
                     }
+                }
+                item { // Lede: design style cards, display mode, theme mode
+                    me.ash.reader.brief.ui.style.DesignStyleCards()
+                    me.ash.reader.brief.ui.style.DisplayModeGroup()
+                    me.ash.reader.brief.ui.style.ThemeModeGroup()
+                }
+                item { // Lede: named colours, with the custom colour dialog
+                    me.ash.reader.brief.ui.style.NamedColourGrid(onCustom = { customColorDialog = true })
                 }
                 item {
                     BlockRadioButton(
@@ -244,6 +254,23 @@ fun ColorAndStylePage(
                 }
             }
         }
+    )
+
+    TextFieldDialog( // Lede: the Custom tile of the colour grid
+        visible = customColorDialog,
+        title = stringResource(R.string.primary_color),
+        icon = Icons.Outlined.Palette,
+        value = customColorText,
+        placeholder = stringResource(R.string.primary_color_hint),
+        onValueChange = { customColorText = it },
+        onDismissRequest = { customColorDialog = false },
+        onConfirm = {
+            it.checkColorHex()?.let { hex ->
+                CustomPrimaryColorPreference.put(context, scope, hex)
+                ThemeIndexPreference.put(context, scope, 4)
+                customColorDialog = false
+            }
+        },
     )
 
     RadioDialog(

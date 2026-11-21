@@ -1,26 +1,37 @@
 package me.ash.reader.brief.ai
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,42 +40,42 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import me.ash.reader.brief.ui.Corner
+import androidx.compose.ui.window.Dialog
 
 /**
  * Lede: "Online AI (optional)" in Settings → AI features. Off by default. The on-device model is
  * still the default; this only sends requests to a company when the switch is on and a key is saved.
+ * Laid out like the mockup: the switch, the warning, a provider picker, then that provider's settings.
  */
 @Composable
 fun OnlineAiCard(online: OnlineAi) {
     val config by online.config.collectAsState()
     val uriHandler = LocalUriHandler.current
     var picking by remember { mutableStateOf(false) }
+    var showKey by remember { mutableStateOf(false) }
     // Drafts are kept per provider, so switching providers shows that provider's own settings.
     var keyDraft by remember(config.provider) { mutableStateOf("") }
     var baseDraft by remember(config.provider, config.baseUrl) { mutableStateOf(config.baseUrl) }
     var modelDraft by remember(config.provider, config.model) { mutableStateOf(config.model) }
+    val label = config.provider.label
 
-    Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            text = "Online AI (optional)",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            "Online AI (optional)",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(start = 8.dp, top = 8.dp),
         )
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            shape = me.ash.reader.brief.ui.groupShape(0, if (config.enabled) 3 else 1),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(24.dp)) {
+            Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
                     Text("Use an online provider", style = MaterialTheme.typography.titleMedium)
                     Text(
                         "Off by default. Free to use here; the provider may charge you for your own key.",
@@ -72,6 +83,7 @@ fun OnlineAiCard(online: OnlineAi) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                Spacer(Modifier.width(12.dp))
                 Switch(checked = config.enabled, onCheckedChange = online::setEnabled)
             }
         }
@@ -79,98 +91,167 @@ fun OnlineAiCard(online: OnlineAi) {
             Surface(
                 color = MaterialTheme.colorScheme.tertiaryContainer,
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                shape = me.ash.reader.brief.ui.groupShape(1, 3),
+                shape = RoundedCornerShape(20.dp),
             ) {
-                Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.WarningAmber, contentDescription = null)
-                    Spacer(Modifier.padding(start = 12.dp))
+                    Spacer(Modifier.width(12.dp))
                     Text(
                         "While this is on, the text of the article you ask about is sent to the company you pick below.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             }
+
+            SectionTitle("AI Provider")
             Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = me.ash.reader.brief.ui.groupShape(2, 3),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth().clickable { picking = true },
             ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("AI Provider", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                    Column {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth().clickable { picking = true },
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ProviderTile(config.provider)
+                    Spacer(Modifier.width(14.dp))
+                    Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Icon(Icons.Outlined.ArrowDropDown, contentDescription = null)
+                }
+            }
+            Text(
+                "Tap to see all ${OnlineProvider.entries.size}: ${OnlineProvider.entries.joinToString(", ") { it.label }}. " +
+                    "\"OpenAI Compatible\" is your own address, for any service that uses the OpenAI format.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+
+            SectionTitle("$label configuration")
+            OutlinedTextField(
+                value = keyDraft,
+                onValueChange = { keyDraft = it },
+                label = { Text("API Key") },
+                placeholder = { Text(if (config.hasKey) "Saved on this phone (type to replace)" else "Paste your key") },
+                singleLine = true,
+                shape = RoundedCornerShape(20.dp),
+                visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                trailingIcon = {
+                    Row {
+                        IconButton(onClick = { showKey = !showKey }) {
+                            Icon(if (showKey) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = "Show or hide the key")
+                        }
+                        IconButton(
+                            enabled = keyDraft.isNotBlank(),
+                            onClick = { online.setKey(keyDraft.trim()); keyDraft = "" },
+                        ) { Icon(Icons.Outlined.Save, contentDescription = "Save the key") }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = baseDraft,
+                onValueChange = { baseDraft = it; online.setBaseUrl(it.trim()) },
+                label = { Text("Base URL (optional)") },
+                supportingText = { Text("Leave as it is unless you know you need another address.") },
+                singleLine = true,
+                shape = RoundedCornerShape(20.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                trailingIcon = {
+                    IconButton(onClick = { baseDraft = config.provider.baseUrl; online.setBaseUrl(config.provider.baseUrl) }) {
+                        Icon(Icons.Outlined.Refresh, contentDescription = "Back to the usual address")
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = modelDraft,
+                onValueChange = { modelDraft = it; online.setModel(it.trim()) },
+                label = { Text("Model (optional)") },
+                supportingText = {
+                    Text(
+                        if (config.provider.defaultModel.isEmpty()) "Type the model (or endpoint) name this service gives you."
+                        else "A default is filled in; type another model name to change it."
+                    )
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(20.dp),
+                trailingIcon = {
+                    IconButton(onClick = { modelDraft = config.provider.defaultModel; online.setModel(config.provider.defaultModel) }) {
+                        Icon(Icons.Outlined.Refresh, contentDescription = "Back to the usual model")
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("What is the Base URL?", style = MaterialTheme.typography.titleSmall)
+                    }
+                    Text(
+                        "It is the web address the app sends your request to. Each company has its own, and the app fills it in for you. " +
+                            "You only change it to use something else that speaks the same way: your own server, a program running on your PC or home network, " +
+                            "a company proxy, or another service that copies the OpenAI format. For normal use, leave it alone.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            if (config.provider.keyPage.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = { uriHandler.openUri(config.provider.keyPage) },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) {
+                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Get $label API Key")
+                }
+            }
+            Text(
+                if (config.hasKey) "A key is saved, encrypted on this phone. It is only sent to the company you picked."
+                else "No key saved yet. Your key stays on this phone, encrypted, and is only sent to the company you picked.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+        }
+    }
+    Spacer(modifier = Modifier.height(20.dp))
+
+    if (picking) {
+        Dialog(onDismissRequest = { picking = false }) {
+            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Column(Modifier.padding(vertical = 12.dp)) {
+                    Text("AI Provider", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
+                    OnlineProvider.entries.forEach { p ->
+                        val selected = p == config.provider
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                                .clickable { online.setProvider(p); picking = false }
+                                .padding(horizontal = 24.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(config.provider.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                                Icon(Icons.Outlined.ArrowDropDown, contentDescription = null)
-                            }
-                        }
-                        DropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
-                            OnlineProvider.entries.forEach { p ->
-                                DropdownMenuItem(text = { Text(p.label) }, onClick = { online.setProvider(p); picking = false })
-                            }
+                            ProviderTile(p)
+                            Spacer(Modifier.width(16.dp))
+                            Text(p.label, style = MaterialTheme.typography.bodyLarge, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
                         }
                     }
-                    Text(
-                        "Tap to see all 11. \"OpenAI Compatible\" works with any service that uses the OpenAI format: type its Base URL and your key.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    OutlinedTextField(
-                        value = keyDraft,
-                        onValueChange = { keyDraft = it },
-                        label = { Text("API Key") },
-                        placeholder = { Text(if (config.hasKey) "Saved on this phone (type to replace)" else "Paste your key") },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = baseDraft,
-                        onValueChange = { baseDraft = it },
-                        label = { Text("Base URL") },
-                        supportingText = { Text("The web address the app sends your request to. Leave as it is unless you know you need another.") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = modelDraft,
-                        onValueChange = { modelDraft = it },
-                        label = { Text("Model") },
-                        supportingText = {
-                            Text(
-                                if (config.provider.defaultModel.isEmpty()) "Type the model (or endpoint) name this service gives you."
-                                else "A default is filled in; type another model name to change it."
-                            )
-                        },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(
-                            onClick = {
-                                if (keyDraft.isNotBlank()) { online.setKey(keyDraft); keyDraft = "" }
-                                online.setBaseUrl(baseDraft)
-                                online.setModel(modelDraft)
-                            }
-                        ) { Text("Save") }
-                        if (config.provider.keyPage.isNotEmpty()) {
-                            TextButton(onClick = { uriHandler.openUri(config.provider.keyPage) }) { Text("Get a key") }
-                        }
-                    }
-                    Text(
-                        if (config.hasKey) "A key is saved, encrypted on this phone. It is only sent to the company you picked."
-                        else "No key saved yet. Your key stays on this phone, encrypted, and is only sent to the company you picked.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
         }
     }
-    Spacer(modifier = Modifier.height(20.dp))
+}
+
+@Composable
+private fun SectionTitle(text: String) =
+    Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp, top = 8.dp))
+
+/** A round tile with the provider's first letter, in a colour of its own (no company logos are bundled). */
+@Composable
+private fun ProviderTile(provider: OnlineProvider) {
+    val hues = listOf(0xFF4285F4, 0xFF10A37F, 0xFFD97757, 0xFF6D4AFF, 0xFFFA520F, 0xFF4D6BFE, 0xFF1F1F1F, 0xFF615CED, 0xFF2BB6A3, 0xFF7C3AED, 0xFF607D8B)
+    val colour = Color(hues[provider.ordinal % hues.size])
+    Box(Modifier.size(36.dp).clip(CircleShape).background(colour), contentAlignment = Alignment.Center) {
+        Text(provider.label.first().uppercase(), color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    }
 }

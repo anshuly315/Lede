@@ -58,22 +58,6 @@ fun StyleOptionsSections() {
         }
     }
 
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.design_style))
-    SettingGroup {
-        DesignStyle.entries.forEach { option ->
-            SettingItem(
-                autoIcon = false, // Brief You: a tick-mark choice
-                title = stringResource(option.title),
-                desc = stringResource(option.desc),
-                onClick = { BriefStyle.setDesign(context, option) },
-            ) {
-                if (BriefStyle.design == option) {
-                    Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-    }
-
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.glass_effect))
     SettingGroup {
         SettingItem(
