@@ -63,21 +63,51 @@ object GlassStill {
     var top = 0f
     var width = 0
     var height = 0
+    /** Where the glass bar sits in the window (px), from [GlassOrSurface]. */
+    var barTop = 0f
+    var barBottom = 0f
+    /** Where the copied strip is drawn inside the source (px): from [drawTop], [drawHeight] tall. */
+    var drawTop by mutableStateOf(0f)
+    var drawHeight by mutableStateOf(0f)
+    private var busy = false
 
-    /** Draws [view] into a picture the size of the glass source, as it looks now. Quietly gives up if it cannot. */
+    /**
+     * Lede: copies a strip of the screen just above the bar (Android's PixelCopy), and the bar frosts
+     * that. It reads pixels already on screen, so the web view is never drawn a second time (drawing it
+     * again was what made the article blink). The strip is taken from above the bar, not from under it,
+     * so the bar never copies itself; blurred, the text just above looks the same as the text under it.
+     */
     fun capture(view: android.view.View) {
+        if (busy || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         runCatching {
-            if (width <= 0 || height <= 0 || view.width <= 0 || view.height <= 0) return
-            val loc = IntArray(2)
-            view.getLocationInWindow(loc)
-            // Half size: it is blurred anyway, and drawing the web view in software is the slow part.
-            val bitmap = android.graphics.Bitmap.createBitmap(width / 2, height / 2, android.graphics.Bitmap.Config.ARGB_8888)
-            val canvas = android.graphics.Canvas(bitmap)
-            canvas.scale(0.5f, 0.5f)
-            canvas.translate(loc[0] - left, loc[1] - top)
-            view.draw(canvas)
-            image = bitmap.asImageBitmap()
+            if (width <= 0 || barBottom <= barTop) return
+            val window = view.context.findActivity()?.window ?: return
+            val barH = barBottom - barTop
+            val pad = barH * 0.5f
+            val stripH = barH + pad * 2
+            val stripTop = (barTop - stripH).coerceAtLeast(top)
+            val rect = android.graphics.Rect(left.toInt(), stripTop.toInt(), (left + width).toInt(), (stripTop + stripH).toInt())
+            if (rect.height() <= 0 || rect.width() <= 0) return
+            val bitmap = android.graphics.Bitmap.createBitmap((rect.width() / 2).coerceAtLeast(1), (rect.height() / 2).coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+            busy = true
+            android.view.PixelCopy.request(window, rect, bitmap, { result ->
+                busy = false
+                if (result == android.view.PixelCopy.SUCCESS) {
+                    drawTop = barTop - pad - top
+                    drawHeight = stripH
+                    image = bitmap.asImageBitmap()
+                }
+            }, android.os.Handler(android.os.Looper.getMainLooper()))
+        }.onFailure { busy = false }
+    }
+
+    private fun android.content.Context.findActivity(): android.app.Activity? {
+        var c: android.content.Context? = this
+        while (c is android.content.ContextWrapper) {
+            if (c is android.app.Activity) return c
+            c = c.baseContext
         }
+        return null
     }
 }
 
@@ -115,7 +145,13 @@ fun Modifier.glassSource(recordContent: Boolean = true, still: Boolean = false):
     val backdrop = rememberLayerBackdrop {
         drawRect(background)
         if (recordContent) drawContent()
-        if (still) GlassStill.image?.let { drawImage(it, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())) }
+        if (still) GlassStill.image?.let {
+            drawImage(
+                it,
+                dstOffset = androidx.compose.ui.unit.IntOffset(0, GlassStill.drawTop.toInt()),
+                dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), GlassStill.drawHeight.toInt()),
+            )
+        }
     }
     DisposableEffect(backdrop) {
         GlassHost.backdrop = backdrop
@@ -167,7 +203,12 @@ fun GlassOrSurface(
 ) {
     val backdrop = GlassHost.backdrop
     if (glassActive() && backdrop != null) {
-        Box(modifier = Modifier.glass(backdrop, shape)) {
+        Box(modifier = Modifier
+            .onGloballyPositioned { // Lede: where the bar is, for the article's copied strip
+                val y = it.positionInWindow().y
+                GlassStill.barTop = y; GlassStill.barBottom = y + it.size.height
+            }
+            .glass(backdrop, shape)) {
             CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
         }
     } else {

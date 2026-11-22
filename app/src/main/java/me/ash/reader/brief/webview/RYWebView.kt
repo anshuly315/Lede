@@ -9,6 +9,7 @@ import androidx.compose.runtime.key
 import org.json.JSONObject
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -249,18 +250,23 @@ fun RYWebView(
         val stillGlass = me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.BriefGlass.readingGlass
         LaunchedEffect(webView, stillGlass) {
             if (!stillGlass) return@LaunchedEffect
-            androidx.compose.runtime.snapshotFlow { scrolling() }
-                .distinctUntilChanged()
-                .collectLatest { now ->
-                    if (!now) {
-                        kotlinx.coroutines.delay(60)
-                        me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
-                    }
+            // Copies are cheap (pixels already on screen), so keep the bar close to live while
+            // scrolling, and take a last one when the page settles.
+            while (true) {
+                if (scrolling()) {
+                    me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
+                    kotlinx.coroutines.delay(90)
+                } else {
+                    me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
+                    androidx.compose.runtime.snapshotFlow { scrolling() }.first { it }
                 }
+            }
         }
         LaunchedEffect(webView, stillGlass, drawn) {
             if (!stillGlass || !drawn) return@LaunchedEffect
-            kotlinx.coroutines.delay(450)
+            kotlinx.coroutines.delay(300)
+            me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
+            kotlinx.coroutines.delay(700) // pictures finishing loading
             me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
         }
         // Have the next article's web view ready (made at a quiet moment, see WebViewPool).
