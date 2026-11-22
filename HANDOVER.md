@@ -48,14 +48,10 @@ These are the owner's standing preferences. A new assistant should follow them.
 2. **Ask questions before building a feature**, and show a **preview/mock-up for anything
    visual** before building it. Keep it if they like it; remove it cleanly if they don't.
 3. **Keep the README updated** with every user-visible change, in the same commit.
-   The README's hero, feature cards, section headers and feature tables (`TABLES` in the script) are pictures (light and dark) in
-   `.github/assets/readme/`, drawn by `.github/readme/make_assets.py` (Google Sans Flex outlines,
-   Material Symbols in `.github/readme/icons/`). To change their text or add one, edit the lists in
-   the script and run `python3 .github/readme/make_assets.py` from the repository root.
-   All feature tables share one name-column width (`NAME_W`), so they line up. The screenshot
-   strip has a dark twin, `.github/assets/screenshots-dark.png`, made from `screenshots.png` by
-   darkening the background around the phones and turning the white label pills into dark tonal
-   ones; remake it whenever the screenshots change.
+   The README is plain Markdown. Its pictures are in `.github/assets/lede/`: the banner
+   (`hero-light.svg`, `hero-dark.svg`) and real screenshots from the app (`*.jpg`, 420 px wide, status
+   bar cropped off). To add a screenshot, crop and resize it the same way and add it to the row near
+   the top of the README. Brief You's drawn pictures and their script were removed (November 2026).
 4. **Watch every build to the end.** After a push, follow the GitHub Actions run until it
    finishes; read failures, fix them, push again, and report the result (and the release name).
 5. **Plain language** in replies: what changed and what the owner will notice, not jargon.
@@ -256,7 +252,7 @@ The build also lists Kotlin warnings: **Brief You's own code should have 0 warni
 You's warnings are left alone on purpose).
 
 **README pictures** are SVGs drawn with Google Sans Flex outlines and Material Symbols
-(`tools/readme/make_assets.py`: hero, feature tiles, section headers; `tools/readme/make_media.py`:
+(older note, from Brief You; the README pictures are now in `.github/assets/lede/`) (`tools/readme/make_assets.py`: hero, feature tiles, section headers; `tools/readme/make_media.py`:
 the Podcasts and videos header and table, and the Listen and watch tile, in the same style). Run
 them with an output folder, the Material Symbols rounded SVG folder (npm
 `@material-symbols/svg-400`), `app/src/main/res/font/google_sans_flex.ttf` and
