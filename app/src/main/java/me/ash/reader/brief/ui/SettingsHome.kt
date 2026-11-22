@@ -98,3 +98,11 @@ private fun HomeRow(icon: ImageVector, title: String, desc: String, tint: Color,
         }
     }
 }
+
+/** Lede: a round tonal button at the end of a settings row, for its action (choose a file, save). */
+@Composable
+fun RoundAction(icon: ImageVector, description: String, onClick: () -> Unit) {
+    androidx.compose.material3.FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+        Icon(icon, contentDescription = description)
+    }
+}

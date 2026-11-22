@@ -21,6 +21,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.SettingsBackupRestore
+import androidx.compose.material.icons.outlined.FileOpen
+import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ReportGmailerrorred
 import me.ash.reader.brief.ui.Button // Brief You
 import androidx.compose.material3.ButtonDefaults
@@ -155,19 +159,24 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
                         text = stringResource(R.string.app_preferences),
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    // Lede: each with a line saying what it does, and a round button for the action.
                     SettingItem(
-                        title = stringResource(R.string.import_from_json),
+                        title = "Restore settings",
+                        desc = "Load settings from a backup file. This replaces your current settings.",
+                        icon = Icons.Outlined.SettingsBackupRestore,
                         onClick = { importLauncher.launch(arrayOf(MimeType.ANY)) },
-                    ) {}
+                    ) { me.ash.reader.brief.ui.RoundAction(Icons.Outlined.FileOpen, "Choose file") { importLauncher.launch(arrayOf(MimeType.ANY)) } }
                     SettingItem(
-                        title = stringResource(R.string.export_as_json),
+                        title = "Back up settings",
+                        desc = "Save your settings (look, reading, AI, filters) to a file you can restore later.",
+                        icon = Icons.Outlined.Save,
                         onClick = { preferenceFileLauncher(context, exportLauncher) },
-                    ) {}
+                    ) { me.ash.reader.brief.ui.RoundAction(Icons.Outlined.Download, "Save file") { preferenceFileLauncher(context, exportLauncher) } }
                     } // Brief You
                     Spacer(modifier = Modifier.height(24.dp))
                 }
                 item {
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Worker infos")
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Background refresh")
                 }
                 items(onetimeWorkerInfos) {
                     WorkInfo(
