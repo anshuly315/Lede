@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.MoreVert
@@ -200,7 +201,7 @@ fun AiActionsPage(onBack: () -> Unit) {
         containerColor = MaterialTheme.colorScheme.surface,
         navigationIcon = {
             me.ash.reader.ui.component.base.FeedbackIconButton(
-                imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack,
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.back),
                 tint = MaterialTheme.colorScheme.onSurface,
                 onClick = onBack,
