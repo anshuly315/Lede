@@ -255,13 +255,6 @@ private fun ProviderTile(provider: OnlineProvider) {
         OnlineProvider.Gemini -> R.drawable.ic_ai_gemini
         OnlineProvider.ChatGpt, OnlineProvider.Compatible -> R.drawable.ic_ai_chatgpt
         OnlineProvider.Claude -> R.drawable.ic_ai_claude
-        OnlineProvider.OpenRouter -> R.drawable.ic_ai_openrouter
-        OnlineProvider.Mistral -> R.drawable.ic_ai_mistral
-        OnlineProvider.DeepSeek -> R.drawable.ic_ai_deepseek
-        OnlineProvider.ChatGlm -> R.drawable.ic_ai_chatglm
-        OnlineProvider.Qwen -> R.drawable.ic_ai_qwen
-        OnlineProvider.Doubao -> R.drawable.ic_ai_doubao
-        OnlineProvider.SiliconFlow -> R.drawable.ic_ai_siliconflow
     }
     Box(Modifier.size(36.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
         androidx.compose.foundation.Image(painterResource(logo), contentDescription = null, modifier = Modifier.size(24.dp))

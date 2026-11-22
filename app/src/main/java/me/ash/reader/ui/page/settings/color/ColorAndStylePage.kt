@@ -150,10 +150,9 @@ fun ColorAndStylePage(
                         Spacer(modifier = Modifier.height(20.dp))
                     }
                 }
-                item { // Lede: design style cards, display mode, theme mode
-                    me.ash.reader.brief.ui.style.DesignStyleCards()
-                    me.ash.reader.brief.ui.style.DisplayModeGroup()
-                    me.ash.reader.brief.ui.style.ThemeModeGroup()
+                item { // Lede: style sliders and the one theme mode card
+                    me.ash.reader.brief.ui.style.StyleSliders()
+                    me.ash.reader.brief.ui.style.ThemeModeCard()
                 }
                 item { // Lede: named colours, with the custom colour dialog
                     me.ash.reader.brief.ui.style.NamedColourGrid(onCustom = { customColorDialog = true })
@@ -171,44 +170,38 @@ fun ColorAndStylePage(
                         Spacer(modifier = Modifier.height(24.dp))
                     }
                 }
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.appearance),
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.basic_fonts),
-                        desc = fonts.toDesc(context),
-                        onClick = { fontsDialogVisible = true },
-                    ) {}
-                    } // Brief You
+                item { // Lede: colour scheme style (a popup, like Basic fonts) and contrast
+                    me.ash.reader.brief.ui.style.SchemeStyleItem()
+                    Spacer(modifier = Modifier.height(8.dp))
+                    me.ash.reader.brief.ui.style.ContrastSlider()
                     Spacer(modifier = Modifier.height(24.dp))
                 }
                 item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.style)
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.lists_page),
-                        desc = stringResource(R.string.lists_page_desc),
-                        onClick = navigateToFlowPageStyle,
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.bottom_bar),
-                        desc = stringResource(R.string.bottom_bar_page_desc),
-                        onClick = navigateToBottomBar,
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.reading_page),
-                        onClick = navigateToReadingPageStyle,
-                    ) {}
-                    } // Brief You
-                }
-                item { // Brief You: colour-scheme style, contrast and the glass switch
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.appearance))
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = stringResource(R.string.basic_fonts),
+                            desc = fonts.toDesc(context),
+                            onClick = { fontsDialogVisible = true },
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.lists_page),
+                            desc = stringResource(R.string.lists_page_desc),
+                            onClick = navigateToFlowPageStyle,
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.bottom_bar),
+                            desc = stringResource(R.string.bottom_bar_page_desc),
+                            onClick = navigateToBottomBar,
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.reading_page),
+                            onClick = navigateToReadingPageStyle,
+                        ) {}
+                    }
                     Spacer(modifier = Modifier.height(24.dp))
+                }
+                item { // Brief You: the glass switch and its settings
                     me.ash.reader.brief.ui.style.StyleOptionsSections()
                 }
                 item {

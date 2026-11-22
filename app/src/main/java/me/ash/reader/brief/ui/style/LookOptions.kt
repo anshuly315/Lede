@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -50,23 +51,6 @@ import me.ash.reader.ui.page.settings.SettingItem
 fun ListLookSections() {
     val context = LocalContext.current
     BriefLook.init(context)
-
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.list_look_view))
-    SettingGroup {
-        // Brief You: Classic Material 3 has no cards look, so the choice isn't offered there.
-        ListMode.entries.filter { it != ListMode.Cards || BriefStyle.design != DesignStyle.Classic }.forEach { option ->
-            SettingItem(
-                autoIcon = false, // Brief You: a tick-mark choice
-                title = stringResource(option.title),
-                desc = stringResource(option.desc),
-                onClick = { BriefLook.setMode(context, option) },
-            ) {
-                if (BriefLook.mode == option) {
-                    Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-    }
 
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.list_look_density))
     SettingGroup {
@@ -140,7 +124,7 @@ fun ListLookSections() {
 
 /** One slider row in the joined-card design: icon, name, the value in a pill, then the slider. */
 @Composable
-private fun LookSlider(
+internal fun LookSlider(
     icon: ImageVector,
     label: String,
     value: Float,
@@ -148,6 +132,7 @@ private fun LookSlider(
     steps: Int,
     onChange: (Float) -> Unit,
     unit: String = "dp",
+    format: ((Float) -> String)? = null, // Lede: for values like 1.2 or 0.5sp
 ) {
     var current by remember(value) { mutableStateOf(value) }
     Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(Corner.Card), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
@@ -163,7 +148,7 @@ private fun LookSlider(
                 Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
                     Text(
-                        "${current.roundToInt()} $unit",
+                        format?.invoke(current) ?: "${current.roundToInt()} $unit",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
@@ -269,4 +254,33 @@ fun GlassCustomSections() {
     TextButton(modifier = Modifier.padding(horizontal = 16.dp), onClick = { g.reset(context) }) { Text(stringResource(R.string.list_look_reset)) }
 }
 
-
+/**
+ * Lede: a choice made with a slider, in the same joined-card design as [LookSlider]: icon, name, the
+ * chosen option in a pill, then a slider that stops once per option.
+ */
+@Composable
+fun LookChoiceSlider(icon: ImageVector, label: String, options: List<String>, index: Int, onIndex: (Int) -> Unit) {
+    val i = index.coerceIn(0, options.lastIndex)
+    Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(Corner.Card), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+                    Text(options[i], style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp))
+                }
+            }
+            if (options.size > 1) {
+                BriefSlider(
+                    value = i.toFloat(),
+                    onValueChange = { onIndex(it.roundToInt().coerceIn(0, options.lastIndex)) },
+                    valueRange = 0f..options.lastIndex.toFloat(),
+                    steps = (options.size - 2).coerceAtLeast(0),
+                )
+            } else Spacer(Modifier.height(8.dp))
+        }
+    }
+}

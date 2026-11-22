@@ -41,13 +41,6 @@ enum class OnlineProvider(
     Gemini("Gemini (Google)", "https://generativelanguage.googleapis.com", "gemini-2.5-flash", Format.Gemini, "https://aistudio.google.com/apikey"),
     ChatGpt("ChatGPT (OpenAI)", "https://api.openai.com/v1", "gpt-4o-mini", Format.OpenAi, "https://platform.openai.com/api-keys"),
     Claude("Claude (Anthropic)", "https://api.anthropic.com", "claude-haiku-5-5", Format.Anthropic, "https://console.anthropic.com/settings/keys"),
-    OpenRouter("OpenRouter", "https://openrouter.ai/api/v1", "openai/gpt-4o-mini", Format.OpenAi, "https://openrouter.ai/keys"),
-    Mistral("Mistral", "https://api.mistral.ai/v1", "mistral-small-latest", Format.OpenAi, "https://console.mistral.ai/api-keys"),
-    DeepSeek("DeepSeek", "https://api.deepseek.com/v1", "deepseek-chat", Format.OpenAi, "https://platform.deepseek.com/api_keys"),
-    ChatGlm("ChatGLM (Zhipu)", "https://open.bigmodel.cn/api/paas/v4", "glm-4-flash", Format.OpenAi, "https://open.bigmodel.cn/usercenter/apikeys"),
-    Qwen("Qwen (Alibaba)", "https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-turbo", Format.OpenAi, "https://bailian.console.aliyun.com/?apiKey=1"),
-    Doubao("Doubao (ByteDance)", "https://ark.cn-beijing.volces.com/api/v3", "", Format.OpenAi, "https://console.volcengine.com/ark"),
-    SiliconFlow("SiliconFlow", "https://api.siliconflow.cn/v1", "Qwen/Qwen2.5-7B-Instruct", Format.OpenAi, "https://cloud.siliconflow.cn/account/ak"),
     Compatible("OpenAI Compatible", "", "", Format.OpenAi, "");
 
     enum class Format { OpenAi, Anthropic, Gemini }

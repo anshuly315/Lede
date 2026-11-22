@@ -67,28 +67,75 @@ import me.ash.reader.ui.theme.palette.checkColorHex
  * AMOLED, and a grid of named colours. All of them write the same settings as before.
  */
 
+/** Style: the design style and the article display mode, each a slider (the same design as the glass settings). */
 @Composable
-fun DesignStyleCards() {
+fun StyleSliders() {
     val context = LocalContext.current
     BriefStyle.init(context)
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(me.ash.reader.R.string.design_style))
-    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        DesignStyle.entries.forEach { option ->
-            val selected = BriefStyle.design == option
-            Surface(
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                onClick = { BriefStyle.setDesign(context, option) },
+    BriefLook.init(context)
+    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(me.ash.reader.R.string.style))
+    Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val designs = DesignStyle.entries
+        LookChoiceSlider(
+            icon = Icons.Outlined.Palette,
+            label = stringResource(me.ash.reader.R.string.design_style),
+            options = designs.map { stringResource(it.title) },
+            index = designs.indexOf(BriefStyle.design),
+        ) { BriefStyle.setDesign(context, designs[it]) }
+        // Classic Material 3 has no cards look, so the slider has two stops there.
+        val modes = ListMode.entries.filter { it != ListMode.Cards || BriefStyle.design != DesignStyle.Classic }
+        LookChoiceSlider(
+            icon = Icons.Outlined.ViewAgenda,
+            label = "Article display mode",
+            options = modes.map { stringResource(it.title) },
+            index = modes.indexOf(BriefLook.mode).coerceAtLeast(0),
+        ) { BriefLook.setMode(context, modes[it]) }
+    }
+    Spacer(Modifier.height(24.dp))
+}
+
+/** Theme mode in one card: "Use system theme" (on by default); turn it off to pick Light, Dark or Amoled. */
+@Composable
+fun ThemeModeCard() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val darkTheme = LocalDarkTheme.current
+    val amoled = LocalAmoledDarkTheme.current
+    val system = darkTheme == DarkThemePreference.UseDeviceTheme
+    val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Theme mode")
+    Surface(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Column(Modifier.padding(bottom = if (system) 0.dp else 14.dp)) {
+            SettingItem(
+                title = "Use system theme",
+                desc = if (system) "Follows your phone's light or dark setting" else "Off: choose below",
+                icon = Icons.Outlined.PhoneAndroid,
+                onClick = { toggleSystem(context, scope, system, systemDark) },
             ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DesignThumb(option)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(option.title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        if (selected) Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                RYSwitch(activated = system) { toggleSystem(context, scope, system, systemDark) }
+            }
+            if (!system) {
+                val selected = if (darkTheme == DarkThemePreference.OFF) 0 else if (amoled.value) 2 else 1
+                Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Light" to Icons.Outlined.LightMode, "Dark" to Icons.Outlined.DarkMode, "Amoled" to Icons.Outlined.DarkMode).forEachIndexed { i, (label, icon) ->
+                        androidx.compose.material3.FilterChip(
+                            selected = selected == i,
+                            onClick = {
+                                if (i == 0) DarkThemePreference.OFF.put(context, scope)
+                                else {
+                                    DarkThemePreference.ON.put(context, scope)
+                                    (if (i == 2) me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.ON else me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.OFF).put(context, scope)
+                                }
+                            },
+                            label = { Text(label) },
+                            leadingIcon = { Icon(icon, null, modifier = Modifier.size(18.dp)) },
+                            modifier = Modifier.weight(1f),
+                        )
                     }
-                    Text(stringResource(option.desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
                 }
             }
         }
@@ -96,69 +143,9 @@ fun DesignStyleCards() {
     Spacer(Modifier.height(24.dp))
 }
 
-/** A tiny drawing of the design: flat rows and a plain bar (Classic), or round cards and a floating pill. */
-@Composable
-private fun DesignThumb(option: DesignStyle) {
-    val c = MaterialTheme.colorScheme
-    val expressive = option == DesignStyle.Expressive
-    Column(
-        Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(if (expressive) 16.dp else 8.dp)).background(c.surfaceContainerLowest).padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        repeat(3) {
-            Box(Modifier.fillMaxWidth().height(16.dp).clip(RoundedCornerShape(if (expressive) 10.dp else 3.dp)).background(if (expressive) c.secondaryContainer else c.surfaceVariant))
-        }
-        Spacer(Modifier.weight(1f))
-        Box(
-            Modifier.fillMaxWidth(if (expressive) 0.7f else 1f).height(14.dp).align(if (expressive) Alignment.CenterHorizontally else Alignment.Start)
-                .clip(if (expressive) CircleShape else RoundedCornerShape(0.dp)).background(if (expressive) c.primaryContainer else c.surfaceVariant),
-        )
-    }
-}
-
-@Composable
-fun DisplayModeGroup() {
-    val context = LocalContext.current
-    BriefLook.init(context)
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Article display mode")
-    SettingGroup {
-        ListMode.entries.filter { it != ListMode.Cards || BriefStyle.design != DesignStyle.Classic }.forEach { option ->
-            val icon = when (option) { ListMode.Text -> Icons.Outlined.ViewStream; ListMode.Magazine -> Icons.Outlined.ViewAgenda; ListMode.Cards -> Icons.Outlined.ViewModule }
-            SettingItem(
-                title = stringResource(option.title),
-                desc = stringResource(option.desc),
-                icon = icon,
-                onClick = { BriefLook.setMode(context, option) },
-            ) {
-                if (BriefLook.mode == option) Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.primary)
-            }
-        }
-    }
-    Spacer(Modifier.height(24.dp))
-}
-
-@Composable
-fun ThemeModeGroup() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val darkTheme = LocalDarkTheme.current
-    val amoled = LocalAmoledDarkTheme.current
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Theme mode")
-    SettingGroup {
-        DarkThemePreference.values.forEach { option ->
-            val icon = when (option) { DarkThemePreference.UseDeviceTheme -> Icons.Outlined.PhoneAndroid; DarkThemePreference.ON -> Icons.Outlined.DarkMode; else -> Icons.Outlined.LightMode }
-            SettingItem(title = option.toDesc(context), icon = icon, onClick = { option.put(context, scope) }) {
-                if (option == darkTheme) Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.primary)
-            }
-        }
-    }
-    Spacer(Modifier.height(8.dp))
-    SettingGroup {
-        SettingItem(title = stringResource(me.ash.reader.R.string.amoled_dark_theme), icon = Icons.Outlined.DarkMode, onClick = { (!amoled).put(context, scope) }) {
-            RYSwitch(activated = amoled.value) { (!amoled).put(context, scope) }
-        }
-    }
-    Spacer(Modifier.height(24.dp))
+private fun toggleSystem(context: android.content.Context, scope: kotlinx.coroutines.CoroutineScope, system: Boolean, systemDark: Boolean) {
+    if (system) (if (systemDark) DarkThemePreference.ON else DarkThemePreference.OFF).put(context, scope)
+    else DarkThemePreference.UseDeviceTheme.put(context, scope)
 }
 
 private val NamedColours = listOf(

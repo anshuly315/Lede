@@ -5,6 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material.icons.outlined.FormatLineSpacing
+import androidx.compose.material.icons.outlined.SpaceBar
+import androidx.compose.material.icons.outlined.FormatIndentIncrease
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -100,61 +104,59 @@ fun ReadingTextPage(
                     DisplayText(text = stringResource(R.string.text), desc = "")
                 }
 
-                // Lede: the sliders, as in the reading-settings mockup (the old rows' dialogs below stay unused)
+                // Lede: the sliders, in the same design as the glass settings
                 item {
-                    androidx.compose.material3.Surface(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        shape = RoundedCornerShape(28.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            me.ash.reader.brief.ui.style.StepSliderRow(
-                                label = stringResource(R.string.font_size), value = fontSize.toFloat(), range = 12f..28f, step = 1f,
-                                format = { "${it.roundToInt()}sp" },
-                            ) {
-                                ReadingTextFontSizePreference.put(context, scope, it.roundToInt())
+                    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        me.ash.reader.brief.ui.style.StepSliderRow(
+                            icon = Icons.Outlined.FormatSize,
+                            label = stringResource(R.string.font_size), value = fontSize.toFloat(), range = 12f..28f, step = 1f,
+                            format = { "${it.roundToInt()}sp" },
+                        ) {
+                            ReadingTextFontSizePreference.put(context, scope, it.roundToInt())
+                            ReadingThemePreference.Custom.put(context, scope)
+                        }
+                        me.ash.reader.brief.ui.style.StepSliderRow(
+                            icon = Icons.Outlined.FormatLineSpacing,
+                            label = stringResource(R.string.line_height_multiple), value = lineHeight, range = 0.8f..2f, step = 0.1f,
+                            format = { "%.1f".format(it) },
+                        ) {
+                            ReadingTextLineHeightPreference.put(context, scope, it.coerceToRange())
+                            ReadingThemePreference.Custom.put(context, scope)
+                        }
+                        me.ash.reader.brief.ui.style.StepSliderRow(
+                            icon = Icons.Outlined.SpaceBar,
+                            label = stringResource(R.string.letter_spacing), value = letterSpacing, range = 0f..2f, step = 0.1f,
+                            format = { "%.1fsp".format(it) },
+                        ) {
+                            ReadingTextLetterSpacingPreference.put(context, scope, it)
+                            ReadingThemePreference.Custom.put(context, scope)
+                        }
+                        me.ash.reader.brief.ui.style.StepSliderRow(
+                            icon = Icons.Outlined.FormatIndentIncrease,
+                            label = stringResource(R.string.horizontal_padding), value = horizontalPadding.toFloat(), range = 0f..64f, step = 4f,
+                            format = { "${it.roundToInt()}dp" },
+                        ) {
+                            ReadingTextHorizontalPaddingPreference.put(context, scope, it.roundToInt())
+                            ReadingThemePreference.Custom.put(context, scope)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = stringResource(R.string.alignment),
+                            desc = align.toDesc(context),
+                            onClick = { alignDialogVisible = true },
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.bold),
+                            onClick = {
+                                (!bold).put(context, scope)
                                 ReadingThemePreference.Custom.put(context, scope)
-                            }
-                            me.ash.reader.brief.ui.style.StepSliderRow(
-                                label = stringResource(R.string.line_height_multiple), value = lineHeight, range = 0.8f..2f, step = 0.1f,
-                                format = { "%.1f".format(it) },
-                            ) {
-                                ReadingTextLineHeightPreference.put(context, scope, it.coerceToRange())
+                            },
+                        ) {
+                            RYSwitch(activated = bold.value) {
+                                (!bold).put(context, scope)
                                 ReadingThemePreference.Custom.put(context, scope)
-                            }
-                            me.ash.reader.brief.ui.style.StepSliderRow(
-                                label = stringResource(R.string.letter_spacing), value = letterSpacing, range = 0f..2f, step = 0.1f,
-                                format = { "%.1fsp".format(it) },
-                            ) {
-                                ReadingTextLetterSpacingPreference.put(context, scope, it)
-                                ReadingThemePreference.Custom.put(context, scope)
-                            }
-                            me.ash.reader.brief.ui.style.StepSliderRow(
-                                label = stringResource(R.string.horizontal_padding), value = horizontalPadding.toFloat(), range = 0f..64f, step = 4f,
-                                format = { "${it.roundToInt()}dp" },
-                            ) {
-                                ReadingTextHorizontalPaddingPreference.put(context, scope, it.roundToInt())
-                                ReadingThemePreference.Custom.put(context, scope)
-                            }
-                            Row(
-                                Modifier.fillMaxWidth().clickable { alignDialogVisible = true }.padding(vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(stringResource(R.string.alignment), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                                Text(align.toDesc(context) + " ▾", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Row(
-                                Modifier.fillMaxWidth().clickable {
-                                    (!bold).put(context, scope)
-                                    ReadingThemePreference.Custom.put(context, scope)
-                                },
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(stringResource(R.string.bold), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                                RYSwitch(activated = bold.value) {
-                                    (!bold).put(context, scope)
-                                    ReadingThemePreference.Custom.put(context, scope)
-                                }
                             }
                         }
                     }
