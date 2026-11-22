@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -77,14 +78,7 @@ fun StyleSliders() {
     BriefLook.init(context)
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(me.ash.reader.R.string.style))
     Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        val designs = DesignStyle.entries
-        LookChoiceSlider(
-            icon = Icons.Outlined.Palette,
-            label = stringResource(me.ash.reader.R.string.design_style),
-            options = designs.map { stringResource(it.title) },
-            index = designs.indexOf(BriefStyle.design),
-            caption = stringResource(BriefStyle.design.desc),
-        ) { BriefStyle.setDesign(context, designs[it]) }
+        DesignStylePicker()
         // Classic Material 3 has no cards look, so the slider has two stops there.
         val modes = ListMode.entries.filter { it != ListMode.Cards || BriefStyle.design != DesignStyle.Classic }
         LookChoiceSlider(
@@ -110,8 +104,8 @@ fun ThemeModeCard() {
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Theme mode")
     Surface(
         modifier = Modifier.padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+        color = lookCardColor(),
     ) {
         Column(Modifier.padding(bottom = if (system) 0.dp else 14.dp)) {
             SettingItem(
@@ -147,6 +141,88 @@ fun ThemeModeCard() {
     Spacer(Modifier.height(24.dp))
 }
 
+/**
+ * Design style: two tiles, each a small drawing of that design, side by side. Tapping one picks it
+ * (no dragging through the styles), and the page fades into the new look (see [designChangeFade]).
+ */
+@Composable
+private fun DesignStylePicker() {
+    val context = LocalContext.current
+    Surface(shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card), color = lookCardColor(), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Palette, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(me.ash.reader.R.string.design_style), style = MaterialTheme.typography.bodyLarge)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DesignStyle.entries.forEach { option ->
+                    val selected = BriefStyle.design == option
+                    val border by androidx.compose.animation.animateColorAsState(
+                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, label = "designBorder")
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(if (selected) 2.dp else 1.dp, border),
+                        onClick = { if (!selected) BriefStyle.setDesign(context, option) },
+                    ) {
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            DesignThumb(option)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(option.title), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f), maxLines = 1)
+                                if (selected) Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+            }
+            Text(stringResource(BriefStyle.design.desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** A tiny drawing of the design: flat rows and a plain bar (Classic), or round cards and a floating pill. */
+@Composable
+private fun DesignThumb(option: DesignStyle) {
+    val c = MaterialTheme.colorScheme
+    val expressive = option == DesignStyle.Expressive
+    Column(
+        Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(if (expressive) 12.dp else 6.dp)).background(c.surfaceContainerHighest).padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        repeat(3) {
+            Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(if (expressive) 6.dp else 2.dp)).background(if (expressive) c.secondaryContainer else c.surfaceVariant))
+        }
+        Spacer(Modifier.weight(1f))
+        Box(
+            Modifier.fillMaxWidth(if (expressive) 0.65f else 1f).height(10.dp).align(if (expressive) Alignment.CenterHorizontally else Alignment.Start)
+                .clip(if (expressive) CircleShape else RoundedCornerShape(0.dp)).background(if (expressive) c.primary else c.outlineVariant),
+        )
+    }
+}
+
+/** The page fades briefly when the design style changes, so the new shapes don't snap in. */
+fun Modifier.designChangeFade(): Modifier = androidx.compose.ui.composed {
+    val fade = remember { androidx.compose.animation.core.Animatable(1f) }
+    var shown by remember { mutableStateOf(BriefStyle.design) }
+    androidx.compose.runtime.LaunchedEffect(BriefStyle.design) {
+        if (shown != BriefStyle.design) {
+            shown = BriefStyle.design
+            fade.snapTo(0.25f)
+            fade.animateTo(1f, androidx.compose.animation.core.tween(380))
+        }
+    }
+    Modifier.graphicsLayer { alpha = fade.value }
+}
+
+/** Cards in settings: the usual card colour in Expressive; none in Classic, whose settings are flat rows. */
+@Composable
+fun lookCardColor(): Color =
+    if (BriefStyle.design == DesignStyle.Classic) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh
+
 private fun toggleSystem(context: android.content.Context, scope: kotlinx.coroutines.CoroutineScope, system: Boolean, systemDark: Boolean) {
     if (system) (if (systemDark) DarkThemePreference.ON else DarkThemePreference.OFF).put(context, scope)
     else DarkThemePreference.UseDeviceTheme.put(context, scope)
@@ -155,7 +231,7 @@ private fun toggleSystem(context: android.content.Context, scope: kotlinx.corout
 private val NamedColours = listOf(
     "Blue" to "2196F3", "Indigo" to "3F51B5", "Purple" to "9C27B0", "Pink" to "E91E63",
     "Red" to "F44336", "Orange" to "FF9800", "Yellow" to "FFEB3B", "Lime" to "CDDC39",
-    "Green" to "4CAF50", "Teal" to "009688", "Cyan" to "00BCD4",
+    "Green" to "4CAF50", "Cyan" to "00BCD4",
 )
 
 /**

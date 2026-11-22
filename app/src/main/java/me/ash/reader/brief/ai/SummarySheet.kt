@@ -21,6 +21,8 @@ import me.ash.reader.brief.readaloud.ReadAloudSpeedSheet // Brief You
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.automirrored.rounded.Send
@@ -296,6 +298,8 @@ fun SummarySheet(
 
                     is SummaryUiState.Streaming -> {
                         SummaryCards(text = state.text, streaming = !state.done)
+                        // Lede: your AI actions, under an article's finished summary
+                        if (state.done && request is SummaryRequest.Article) AiActionButtons(viewModel)
                         // Ask this article: the questions and answers, under the summary.
                         if (asks.isNotEmpty()) {
                             Spacer(Modifier.height(16.dp))
@@ -842,3 +846,34 @@ private fun SegmentLabel(text: String) {
     )
 }
 
+/** Lede: a row of your AI actions, and the result of the last one tapped. */
+@Composable
+private fun AiActionButtons(viewModel: SummaryViewModel) {
+    val context = LocalContext.current
+    AiActions.init(context)
+    val actions by AiActions.list.collectAsState()
+    val result by viewModel.action.collectAsState()
+    if (actions.isEmpty()) return
+    Spacer(Modifier.height(16.dp))
+    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(actions.size) { i ->
+            val a = actions[i]
+            androidx.compose.material3.FilterChip(
+                selected = result?.first == a.name,
+                onClick = { viewModel.runAction(a) },
+                label = { Text(a.name) },
+                leadingIcon = { Icon(Icons.Outlined.AutoAwesome, null, modifier = Modifier.size(16.dp)) },
+            )
+        }
+    }
+    result?.let { (name, text, done) ->
+        Spacer(Modifier.height(8.dp))
+        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(name, style = MaterialTheme.typography.labelLarge)
+                if (text.isEmpty() && !done) me.ash.reader.brief.ui.BriefLoading()
+                else Text(text.trim(), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}

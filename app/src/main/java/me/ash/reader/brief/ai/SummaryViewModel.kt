@@ -90,6 +90,27 @@ constructor(
     val asks: StateFlow<List<AskTurn>> = _asks.asStateFlow()
     private var askJob: Job? = null
 
+    /** Lede: the result of an AI action run on the article: (action name, text, done). */
+    private val _action = MutableStateFlow<Triple<String, String, Boolean>?>(null)
+    val action: StateFlow<Triple<String, String, Boolean>?> = _action.asStateFlow()
+    private var actionJob: Job? = null
+
+    /** Lede: runs one of your AI actions on the article the sheet is about. */
+    fun runAction(a: AiAction) {
+        val req = request as? SummaryRequest.Article ?: return
+        actionJob?.cancel()
+        _action.value = Triple(a.name, "", false)
+        actionJob = viewModelScope.launch {
+            val html = articleHtml?.takeIf { it.first == req.articleId }?.second
+                ?: articleText.best(req.articleId, req.html).also { articleHtml = req.articleId to it }
+            var latest = ""
+            summarizer.runAction(a.prompt, req.title, html)
+                .catch { _action.value = Triple(a.name, it.message ?: "The AI could not answer.", true) ; latest = "" }
+                .collect { latest = it; _action.value = Triple(a.name, it, false) }
+            if (latest.isNotEmpty()) _action.value = Triple(a.name, latest, true)
+        }
+    }
+
     fun start(newRequest: SummaryRequest) {
         // A different article or list starts a new conversation.
         val old = request
@@ -104,6 +125,8 @@ constructor(
         if (!same) {
             askJob?.cancel()
             _asks.value = emptyList()
+            actionJob?.cancel() // Lede
+            _action.value = null // Lede
         }
         request = newRequest
         load()

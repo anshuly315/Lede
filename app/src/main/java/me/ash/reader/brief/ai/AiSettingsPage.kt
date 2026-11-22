@@ -144,6 +144,7 @@ fun AiSettingsPage(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltView
                     )
                     Spacer(modifier = Modifier.height(28.dp))
                 }
+                item { AiActionsSection() } // Lede: your own named AI actions
                 item {
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),

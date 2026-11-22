@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import me.ash.reader.brief.ui.style.designChangeFade
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -128,6 +129,7 @@ fun ColorAndStylePage(
             )
         },
         content = {
+            androidx.compose.foundation.layout.Box(Modifier.designChangeFade()) { // Lede: fade when the design changes
             me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.color_and_style), desc = "")
@@ -209,6 +211,7 @@ fun ColorAndStylePage(
                     Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
                 }
             }
+            } // Lede: the fading box
         }
     )
 

@@ -128,69 +128,18 @@ fun SettingsPage(
                 if (searchQuery.isNotBlank()) item { // Brief You
                     me.ash.reader.brief.search.SettingsSearchResults(searchQuery, navigateToRoute) // Brief You
                 } else
-                // Brief You: three sections, each one joined card (was one long column).
-                item { // Brief You
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.settings_section_reading)) // Brief You
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You
-                    SelectableSettingGroupItem(
-                        title = stringResource(R.string.color_and_style),
-                        desc = stringResource(R.string.color_and_style_desc),
-                        icon = Icons.Outlined.Palette,
-                        onClick = navigateToColorAndStyle
+                // Lede: a flat settings home (see FlatSettingsHome)
+                item {
+                    me.ash.reader.brief.ui.FlatSettingsHome(
+                        onColorAndStyle = navigateToColorAndStyle,
+                        onInteraction = navigateToInteraction,
+                        onAi = navigateToAiModel,
+                        onFilters = navigateToFilters,
+                        onAccounts = navigateToAccounts,
+                        onTroubleshooting = navigateToTroubleshooting,
+                        onTips = navigateToTipsAndSupport,
                     )
-                    // Brief You: the same card
-                    SelectableSettingGroupItem(
-                        title = stringResource(R.string.interaction),
-                        desc = stringResource(R.string.interaction_desc),
-                        icon = Icons.Outlined.TouchApp,
-                        onClick = navigateToInteraction
-                    )
-                    // Brief You: no Languages entry: the app ships in English only (smaller app).
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(16.dp)) // Brief You
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.settings_section_brief)) // Brief You
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You
-                    SelectableSettingGroupItem(
-                        title = stringResource(R.string.ai_settings),
-                        desc = stringResource(R.string.ai_settings_desc),
-                        icon = Icons.Outlined.AutoAwesome,
-                        onClick = navigateToAiModel
-                    )
-                    // Brief You: the same card
-                    SelectableSettingGroupItem(
-                        title = stringResource(R.string.filters_settings),
-                        desc = stringResource(R.string.filters_settings_desc),
-                        icon = Icons.Outlined.FilterAlt,
-                        onClick = navigateToFilters
-                    )
-                    // Brief You: the same card
-                    me.ash.reader.brief.stats.ReadingStatsSettingsItem()
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(16.dp)) // Brief You
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.settings_section_app)) // Brief You
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You
-                    SelectableSettingGroupItem(
-                        title = stringResource(R.string.accounts),
-                        desc = stringResource(R.string.accounts_desc),
-                        icon = Icons.Outlined.AccountCircle,
-                        onClick = navigateToAccounts
-                    )
-                    // Brief You: the same card
-                    SelectableSettingGroupItem(
-                        title = stringResource(R.string.troubleshooting),
-                        desc = stringResource(R.string.troubleshooting_desc),
-                        icon = Icons.Outlined.BugReport,
-                        onClick = navigateToTroubleshooting
-                    )
-                    // Brief You: the same card
-                    SelectableSettingGroupItem(
-                        title = stringResource(R.string.tips_and_support),
-                        desc = stringResource(R.string.tips_and_support_desc),
-                        icon = Icons.Outlined.TipsAndUpdates,
-                        onClick = navigateToTipsAndSupport
-                    )
-                    } // Brief You
-                } // Brief You
+                }
                 item {
                     Spacer(modifier = Modifier.height(24.dp))
                     Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))

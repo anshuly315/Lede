@@ -268,6 +268,15 @@ constructor(
         return generate(articlePrompt.value, prompt)
     }
 
+    /** Lede: runs one of your AI actions ([prompt] is its instruction) on an article. */
+    fun runAction(prompt: String, title: String?, html: String): Flow<String> {
+        val text = buildString {
+            if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
+            append(htmlToText(html).take(MAX_INPUT_CHARS))
+        }
+        return generate(prompt, text)
+    }
+
     /**
      * Streams a very short summary for a Triage card: 3 bullet points of one short sentence each,
      * so it fits on the card. Each emission is the full text generated so far.
