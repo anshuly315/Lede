@@ -147,6 +147,13 @@ fun ReadingPage(
 
                 val isNextArticleAvailable = readerState.nextArticle != null
                 val isPreviousArticleAvailable = readerState.previousArticle != null
+                // Lede: a sideways flick on the article (see RYWebView) opens the next or previous one.
+                androidx.compose.runtime.SideEffect {
+                    me.ash.reader.brief.ui.LedeGestures.onSwipeArticle = { next ->
+                        if (next && isNextArticleAvailable) readerState.nextArticle?.let { onLoadArticle(it.articleId, it.index) }
+                        else if (!next && isPreviousArticleAvailable) readerState.previousArticle?.let { onLoadArticle(it.articleId, it.index) }
+                    }
+                }
 
                 if (readerState.articleId != null) {
                     // Content

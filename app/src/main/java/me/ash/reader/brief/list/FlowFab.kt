@@ -83,10 +83,11 @@ fun FlowActionsFab(
             key = BriefHints.UNREAD_TRIAGE,
             text = hintText(stringResource(R.string.triage), stringResource(R.string.hint_unread_triage)),
         )
-        Surface(
+        // Lede: glass like the bar under it, when glass is on.
+        me.ash.reader.brief.ui.glass.GlassOrSurface(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = content,
+            contentColor = if (me.ash.reader.brief.ui.glass.glassActive()) me.ash.reader.brief.ui.glass.barContentColor() else content,
             tonalElevation = 3.dp,
             shadowElevation = 6.dp,
         ) {

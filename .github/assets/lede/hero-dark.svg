@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360">
+  <rect width="1200" height="360" rx="36" fill="#151B24"/>
+  <g transform="translate(90,70)">
+    <rect width="220" height="220" rx="56" fill="#F4EFE6"/>
+    <g transform="translate(-75,-72) scale(3.4)">
+      <path d="M40,33H42A4,4 0 0 1 46,37V65H62A4,4 0 0 1 66,69V70A4,4 0 0 1 62,74H40A4,4 0 0 1 36,70V37A4,4 0 0 1 40,33Z" fill="#1F3A5F"/>
+      <path d="M53.5,33H69.5A3.5,3.5 0 0 1 73,36.5V36.5A3.5,3.5 0 0 1 69.5,40H53.5A3.5,3.5 0 0 1 50,36.5V36.5A3.5,3.5 0 0 1 53.5,33Z" fill="#E8743B"/>
+      <path d="M52,45H71A2,2 0 0 1 73,47V47A2,2 0 0 1 71,49H52A2,2 0 0 1 50,47V47A2,2 0 0 1 52,45Z" fill="#1F3A5F" fill-opacity="0.55"/>
+      <path d="M52,54H65A2,2 0 0 1 67,56V56A2,2 0 0 1 65,58H52A2,2 0 0 1 50,56V56A2,2 0 0 1 52,54Z" fill="#1F3A5F" fill-opacity="0.55"/>
+    </g>
+  </g>
+  <text x="370" y="170" font-family="Georgia, 'Times New Roman', serif" font-size="110" font-weight="700" fill="#F4EFE6">Lede</text>
+  <rect x="374" y="196" width="120" height="10" rx="5" fill="#E8743B"/>
+  <text x="372" y="252" font-family="Helvetica, Arial, sans-serif" font-size="32" fill="#B9C3D0">Your own RSS reader for Android.</text>
+  <text x="372" y="296" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#B9C3D0">Feeds on your phone · AI that cites its sources · Material 3 Expressive</text>
+</svg>

@@ -1,21 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Brief You mark in one colour (tinted where it is shown), cropped to the stack. -->
+<!-- The Lede mark in one colour (tinted where it is shown), cropped to the L and its lines. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="72"
     android:viewportHeight="72">
     <group android:translateX="-18" android:translateY="-18">
-        <group android:pivotX="49.87" android:pivotY="51.81" android:scaleX="0.86" android:scaleY="0.86" android:translateX="4.13" android:translateY="2.19">
-            <group android:pivotX="54" android:pivotY="72" android:rotation="-16">
-                <path android:pathData="M42,26H66A7,7 0 0 1 73,33V69A7,7 0 0 1 66,76H42A7,7 0 0 1 35,69V33A7,7 0 0 1 42,26Z" android:fillColor="#FFFFFF" android:fillAlpha="0.35"/>
-            </group>
-            <group android:pivotX="54" android:pivotY="72" android:rotation="-7">
-                <path android:pathData="M42,26H66A7,7 0 0 1 73,33V69A7,7 0 0 1 66,76H42A7,7 0 0 1 35,69V33A7,7 0 0 1 42,26Z" android:fillColor="#FFFFFF" android:fillAlpha="0.6"/>
-            </group>
-            <group android:pivotX="54" android:pivotY="72" android:rotation="3">
-                <path android:pathData="M42,26H66A7,7 0 0 1 73,33V69A7,7 0 0 1 66,76H42A7,7 0 0 1 35,69V33A7,7 0 0 1 42,26ZM43.25,35H62.75A2.25,2.25 0 0 1 65,37.25V37.25A2.25,2.25 0 0 1 62.75,39.5H43.25A2.25,2.25 0 0 1 41,37.25V37.25A2.25,2.25 0 0 1 43.25,35ZM42.5,44H65.5A1.5,1.5 0 0 1 67,45.5V45.5A1.5,1.5 0 0 1 65.5,47H42.5A1.5,1.5 0 0 1 41,45.5V45.5A1.5,1.5 0 0 1 42.5,44ZM42.5,50H58.5A1.5,1.5 0 0 1 60,51.5V51.5A1.5,1.5 0 0 1 58.5,53H42.5A1.5,1.5 0 0 1 41,51.5V51.5A1.5,1.5 0 0 1 42.5,50ZM62,57Q62,63.5 68.5,63.5Q62,63.5 62,70Q62,63.5 55.5,63.5Q62,63.5 62,57Z" android:fillColor="#FFFFFF" android:fillType="evenOdd"/>
-            </group>
-        </group>
+        <path android:pathData="M40,33H42A4,4 0 0 1 46,37V65H62A4,4 0 0 1 66,69V70A4,4 0 0 1 62,74H40A4,4 0 0 1 36,70V37A4,4 0 0 1 40,33Z" android:fillColor="#FFFFFF"/>
+        <path android:pathData="M53.5,33H69.5A3.5,3.5 0 0 1 73,36.5V36.5A3.5,3.5 0 0 1 69.5,40H53.5A3.5,3.5 0 0 1 50,36.5V36.5A3.5,3.5 0 0 1 53.5,33Z" android:fillColor="#FFFFFF"/>
+        <path android:pathData="M52,45H71A2,2 0 0 1 73,47V47A2,2 0 0 1 71,49H52A2,2 0 0 1 50,47V47A2,2 0 0 1 52,45Z" android:fillColor="#FFFFFF" android:fillAlpha="0.55"/>
+        <path android:pathData="M52,54H65A2,2 0 0 1 67,56V56A2,2 0 0 1 65,58H52A2,2 0 0 1 50,56V56A2,2 0 0 1 52,54Z" android:fillColor="#FFFFFF" android:fillAlpha="0.55"/>
     </group>
 </vector>

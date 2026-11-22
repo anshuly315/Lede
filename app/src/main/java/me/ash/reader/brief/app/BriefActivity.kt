@@ -160,6 +160,6 @@ fun BriefRoot(playSplash: Boolean, content: @Composable () -> Unit) {
     Box(modifier = Modifier.fillMaxSize()) {
         // Video full screen and picture-in-picture are drawn over the app (see VideoHost).
         me.ash.reader.brief.player.VideoHost { DialogHost { content() } }
-        if (showSplash) BriefSplash(onFinished = { showSplash = false })
+        if (showSplash) me.ash.reader.brief.splash.LedeSplash(onFinished = { showSplash = false }) // Lede: its own mark
     }
 }

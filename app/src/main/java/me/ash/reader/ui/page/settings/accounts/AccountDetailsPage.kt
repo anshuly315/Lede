@@ -169,7 +169,7 @@ fun AccountDetailsPage(
                 item {
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.synchronous),
+                        text = "Sync",
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
                     selectedAccount?.let {
@@ -263,10 +263,8 @@ fun AccountDetailsPage(
                         title = stringResource(R.string.clear_all_articles),
                         onClick = { viewModel.showClearDialog() },
                     ) {}
-                    SettingItem(
-                        title = stringResource(R.string.delete_account),
-                        onClick = { viewModel.showDeleteDialog() },
-                    ) {}
+                    // Lede: no "Delete account": the local account is the only one, and deleting it would
+                    // remove every feed with nothing to replace it.
                     } // Brief You
                     Spacer(modifier = Modifier.height(24.dp))
                 }

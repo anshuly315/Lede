@@ -35,7 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.ash.reader.R
-import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Language
@@ -71,7 +71,6 @@ fun FlatSettingsHome(
     @Suppress("UNCHECKED_CAST")
     fun go(route: Route) { (backStack as? MutableList<Any>)?.add(route) }
     Column(Modifier.padding(top = 4.dp)) {
-        HomeRow(Icons.Rounded.AccountCircle, stringResource(R.string.accounts), "Your feeds on this phone, refresh", c(0xFF1E88E5, 0xFF64B5F6), onAccounts)
         HomeRow(Icons.Rounded.Palette, stringResource(R.string.color_and_style), "Design, colours, lists, bottom bar, reading page", c(0xFF8E24AA, 0xFFCE93D8), onColorAndStyle)
         HomeRow(Icons.Rounded.TouchApp, "Gestures", "Swipes, pulls, opening links, haptics", c(0xFF00897B, 0xFF4DB6AC), onInteraction)
         HomeRow(Icons.Rounded.Language, stringResource(R.string.languages), "App, AI and translation language", c(0xFF3949AB, 0xFF9FA8DA), onLanguages)
@@ -81,6 +80,8 @@ fun FlatSettingsHome(
         HomeRow(Icons.Rounded.Insights, stringResource(R.string.stats_title), stringResource(R.string.stats_settings_desc), c(0xFF43A047, 0xFFA5D6A7)) { go(Route.ReadingStats) }
         HomeRow(Icons.Rounded.Build, stringResource(R.string.troubleshooting), stringResource(R.string.troubleshooting_desc), c(0xFF6D4C41, 0xFFBCAAA4), onTroubleshooting)
         HomeRow(Icons.Rounded.Lightbulb, stringResource(R.string.tips_and_support), stringResource(R.string.tips_and_support_desc), c(0xFF546E7A, 0xFFB0BEC5), onTips)
+        // Lede: the local account's settings, under a name that says what they are for
+        HomeRow(Icons.Rounded.Sync, "Feeds & sync", "Refresh schedule, Wi-Fi only, keep old articles, export feeds", c(0xFF1E88E5, 0xFF64B5F6), onAccounts)
     }
 }
 

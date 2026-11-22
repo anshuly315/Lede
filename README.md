@@ -1,304 +1,99 @@
 <div align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/hero-dark.svg"><img alt="Lede: a calm, private RSS reader for Android, with AI that runs on your phone. A fork of Read You." src=".github/assets/readme/hero-light.svg" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/lede/hero-dark.svg"><img alt="Lede: your own RSS reader for Android" src=".github/assets/lede/hero-light.svg" width="100%"></picture>
 <p>
 <a href="../../releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/download-dark.svg"><img alt="Download APK" src=".github/assets/badges/download-light.svg" height="56"></picture></a>
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/anshuly315/Lede"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/obtainium-dark.svg"><img alt="Get it on Obtainium" src=".github/assets/badges/obtainium-light.svg" height="56"></picture></a>
 </p>
-<p>
-<picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/ai-dark.svg"><img alt="On-device AI" src=".github/assets/badges/ai-light.svg" height="36"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/private-dark.svg"><img alt="Private" src=".github/assets/badges/private-light.svg" height="36"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/android-dark.svg"><img alt="Android 8.0+" src=".github/assets/badges/android-light.svg" height="36"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/license-dark.svg"><img alt="GPL-3.0" src=".github/assets/badges/license-light.svg" height="36"></picture>
-</p>
 </div>
 
+**Lede** is an RSS reader for Android that keeps your feeds on your phone and helps you make sense of
+the news. It groups the same story told by different outlets, shows where they differ, and answers
+your questions with numbered sources you can tap. The AI runs on your phone, or, only if you
+turn it on, with a provider and key of your choice.
+
+*Lede (pronounced "leed") is the newsroom word for the opening line of a story, the one that tells
+you what matters.*
+
 <p align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/card-ai-dark.svg"><img alt="On-device AI: summaries, group gists and Ask, all private" src=".github/assets/readme/card-ai-light.svg" width="32%"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/card-triage-dark.svg"><img alt="Triage: swipe through a backlog, card by card" src=".github/assets/readme/card-triage-light.svg" width="32%"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/card-listen-dark.svg"><img alt="Listen and watch: read aloud, podcasts and videos, with speed and a sleep timer" src=".github/assets/readme/card-listen-light.svg" width="32%"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/card-calm-dark.svg"><img alt="Calmer feeds: one digest, muted words, no duplicates" src=".github/assets/readme/card-calm-light.svg" width="32%"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/card-stats-dark.svg"><img alt="Reading stats: your week, streaks and a monthly recap" src=".github/assets/readme/card-stats-light.svg" width="32%"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/card-backup-dark.svg"><img alt="Full backup: everything in one file" src=".github/assets/readme/card-backup-light.svg" width="32%"></picture>
+<img alt="Article list" src=".github/assets/lede/list.jpg" width="19%">
+<img alt="Color and style" src=".github/assets/lede/style.jpg" width="19%">
+<img alt="Colours" src=".github/assets/lede/colours.jpg" width="19%">
+<img alt="Colour scheme styles" src=".github/assets/lede/scheme.jpg" width="19%">
+<img alt="Bottom bar settings" src=".github/assets/lede/bar.jpg" width="19%">
 </p>
 
-Lede is built on [Brief You](https://github.com/Humorist2601/BriefYou), a fork of [Read You](https://github.com/ReadYouApp/ReadYou). It keeps everything that makes Read You great (Material You design, Reeder-style reading, FreshRSS, Miniflux, Fever, Google Reader API and more) and adds AI that runs **entirely on your phone**: articles and questions never leave it. It installs **next to** Read You (app ID `com.ay.lede`); move your feeds over with OPML. It also fixes a few Read You bugs: read state that could go back to unread ([#1254](https://github.com/ReadYouApp/ReadYou/issues/1254)), *Mark as read on scroll* marking articles you never saw ([#1274](https://github.com/ReadYouApp/ReadYou/issues/1274)), pictures blocked by hotlink protection ([#1347](https://github.com/ReadYouApp/ReadYou/issues/1347)), and automatic sync that stops after the phone's clock is set ahead and back.
+## Features
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots-dark.png"><img alt="Lede screenshots: feeds, reading, a podcast, a video, Triage, AI gist, Filters and Reading stats" src=".github/assets/screenshots.png" width="80%"></picture></p>
+### Make sense of the news
+- **Briefing**: today's, the last 3 days' or the week's stories, with articles about the same story
+  grouped together. A story covered by two or more outlets is marked *Developing story · N sources*,
+  with a timeline of who reported it and when.
+- **Where sources differ**: one tap and the AI compares how the outlets cover the story: what they
+  agree on, and where facts, numbers or framing differ.
+- **Ask AI with cited sources**: ask about all your sources, one story or this week. The answer cites
+  the articles it comes from as [1], [2], and each number is a chip that opens the article. If your
+  articles don't answer the question, it says so instead of guessing.
+- **Similar stories in a strip**: in the All and Unread lists, stories with alike titles sit in a
+  sideways strip under the first one. Each keeps its own read state.
 
-## What's different from Read You
+### AI, on your terms
+- **On-device AI** (Google's Gemma through LiteRT-LM): summaries with key points and *why it
+  matters*, a gist of a whole list, Ask this article, Translate, and short summaries in Triage.
+  Nothing leaves the phone.
+- **Online AI (optional, off by default)**: Gemini, ChatGPT, Claude, or any OpenAI-compatible
+  address. Your key is stored encrypted on the phone and only sent to the company you pick; a
+  warning shows while it is on.
+- **AI actions**: your own named actions (Keywords, Explain simply, Key facts, or anything you write),
+  shown as buttons under a summary. Add, edit, delete, and drag to reorder.
+- **Briefing prompts**: change the instructions for article summaries, group gists and Triage cards.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/h-ai-dark.svg"><img alt="On-device AI" src=".github/assets/readme/h-ai-light.svg" width="100%"></picture></p>
+### Read your way
+- **Two designs**: *Classic Material 3* (flat rows, a plain bar) or *Material 3 Expressive* (rounded
+  cards, a floating pill). Swipe the big preview in *Color & style* to switch.
+- **Text, Magazine or Cards**, and **pinch the list** with two fingers to change the size: smaller
+  text, then pictures, then cards. The size is remembered.
+- **Glass**: frosted, see-through bars, with *Subtle / Balanced / Strong* presets and every part
+  adjustable (blur, frost, tint, colour strength, lens, outline). On the article page it frosts a
+  copy of the screen, so the article never flickers.
+- **Colours**: named colours or your own, wallpaper colours, nine colour scheme styles with
+  previews, and three contrast levels. Theme follows the system, or Light, Dark or AMOLED black.
+- **Reading page**: fonts, sizes and spacing as sliders; a gold star for starred articles; Open in
+  browser; long-press any bar button for a hint of what it does.
+- **Read aloud**: choose the speech engine, language (or from each article), voice, speed and pitch,
+  with a sleep timer and a sentence to try. Podcasts and videos play inside the article.
+- **Gestures**: swipe between articles (optional), swipe actions in lists, pull to the next article,
+  reopen the last article on start, haptics on or off.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/t-ai-dark.svg"><img alt="Summaries: Tap the sparkle in an article: 3 key points and why it matters. Group gists: A briefing of your newest unread, grouped by story. Ask: Ask questions about an article or a gist. Read aloud: Any summary or gist, read aloud. Your instructions: Edit what the model is told, in Settings, AI model. Download in the app: Gemma downloads in the background, after a quick check of your phone." src=".github/assets/readme/t-ai-light.svg" width="100%"></picture></p>
-
-<details>
-<summary>More details</summary>
-
-- When a feed only sends a teaser, the summary, Ask and Triage's card summary fetch the full article first (and keep it, so opening the article is instant), so there's enough to summarise.
-- Gists cover the newest 40 unread articles in a group, feed or everything.
-- Your instructions cover article summaries, gists and Triage card summaries.
-- Runs Google's Gemma model through [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM). Nothing is sent to a server, and summaries are never saved.
-- The model loads in the background a moment after you open the app, so AI answers without waiting (Google's advice for LiteRT-LM, whose loading can take up to 10 seconds):
-  - it stays loaded while the app is open and unloads 3 minutes after you leave it;
-  - it only loads ahead when the phone can afford it (not in battery saver, with battery to spare or charging, and enough free memory); otherwise it loads on first use;
-  - if your phone's GPU can't run it (Pixels' Tensor chips can't), the app goes straight to the CPU, trying the GPU again after a month.
-- Translate: the translate button in the reading page's top bar translates the article with your AI model, into your phone's language. Each paragraph replaces its original as soon as it is written, the ones still waiting are dimmed, and a wavy bar counts the paragraphs. Tap again to flip between the original and the translation; hold it to pick another language. Links and bold or italic words are kept where the model keeps their tags; if it breaks them, that paragraph is plain text. The page is patched in place paragraph by paragraph, so it doesn't reload or flicker. It is slower than an online translator, and it may make mistakes.
-- Summaries open in a sheet at 70% of the screen. Each key point slides in as a card as it's written, and "Why it matters" gets its own accent card.
-- Regenerate, Ask and Read are three connected buttons at the bottom of the sheet.
-- Gists: tap **AI gist** in the floating button at the bottom of an *Unread* list. One tap marks all of them as read.
-- Ask slides up a box for questions. Answers are short; the model may add general knowledge, and says when it does.
-
-</details>
-
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/h-reading-dark.svg"><img alt="Reading" src=".github/assets/readme/h-reading-light.svg" width="100%"></picture></p>
-
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/t-reading-dark.svg"><img alt="Colours from the picture: The page takes its colours from the article’s picture. Floating toolbar: Star, AI, next, read aloud and full content; hides as you scroll. Quick text sheet: Size, spacing, margins and font, changed live. Steady pictures: Pictures load in place, so the text never jumps. Next article card: At the end of an article, or “You’re all caught up”. Reading time: 4 min in the list and on the page. Read later: Share a link from any app to save the full page, offline. Newspaper: Hold Share to send an article as a newspaper front page. Tidier articles: No share buttons, “Read more” links or tracking pixels." src=".github/assets/readme/t-reading-light.svg" width="100%"></picture></p>
-
-<details>
-<summary>More details</summary>
-
-- Toolbar long presses: Star marks read or unread, AI opens its settings, Next goes to the previous article, Full content opens the browser.
-- Pictures in the text get a box of their own size with the app's shape-changing loading indicator, and fade in.
-- Read later: share a link to *Read Later* (or to *Add Feed* to subscribe to its feed). The page is saved with its full text as a starred article in a *Saved Articles* feed; a small sheet confirms it and closes by itself. If the page can't be loaded (offline, blocked, or a file like a PDF), the link is saved instead. Local accounts only.
-- Offline copies: every starred article (including Read later and Triage saves) keeps its pictures, and its full text for feeds set to Full content, on the phone, so it opens without the internet. Downloads in the background on Wi-Fi by default; a setting in Account → Syncing chooses off, mobile data only, Wi-Fi only or both. Unstarring removes the copy.
-- Search the settings: a search bar at the top of Settings finds a setting by name (or by a word in its description) and shows which page it is on. Tapping a result opens that page, scrolls to the setting and makes it blink three times.
-- App updates download inside the app: the update dialog's Download button fetches the new version in the background (with a progress notification that survives closing the app and dropped connections), then Install opens Android's installer. The first install may ask you to allow Lede to install apps. A switch in Tips & support turns off the check for updates at start (tapping the version still checks).
-- Newsletters read as feeds (through an email-to-feed service such as Kill the Newsletter) read like articles: the email's layout boxes, hidden preview text, tracking pixels, social links and preference footers are removed, its big text becomes headings, and sharing uses the issue's public web page instead of your private feed address. The **Tidy newsletters** switch (Settings → Reading page) adds more: wide banners and tracking images at the top are dropped, the headline isn't repeated under the title, email buttons (such as "Read more on CFR.org") stay as outlined buttons, and divider lines and bordered notes are kept. Off shows the plain article. Your text alignment and bold-heading settings are never overridden.
-- Reading page settings that were greyed out or empty in Read You now work in the web reader: **Subhead alignment** (Title page), **Image horizontal padding** and **Maximize** (Images page), and a **Videos** page with rounded corners, horizontal padding and Maximize (corners and padding follow the image settings until you set them). "Mark as read button position" and "Rearrange buttons", which never worked, are hidden.
-- Number settings (font size, line height, letter spacing, paddings, rounded corners) open as a sheet like the speed one: the value large between − and +, a slider, **Custom value** (type the number straight into the big value, even past the slider) and **Reset to the default**.
-- **Usage → Triage**: choose what auto-advance does when a card's time is up (skip, mark as read or save) and how long it waits. In Triage, the groups sheet also has **Mark as read** beside Skip (marks the cards left in the group as read, then goes on), the next-up card shows the group's own icon, and the card passes over the buttons when you drag it down.
-- Searching articles also matches the feed's name and the article's author, not just its title and text.
-- The filtered list (Settings → Filters) shows when each article was caught, and earlier days sit under a row per month, all closed to start; a month opens to its days and a day opens to its articles.
-- Tidier articles also drop "appeared first on" lines.
-- Large header picture; feed, date and reading time as chips; title, time left and a wavy progress bar in the top bar once you scroll.
-- Pictures: drag one away to close it; tap it to hide or show its buttons; Save and Share in its menu; slightly dimmed in dark mode.
-- Newspaper: hold Share at the top of an article (or pick *Share as newspaper* in an article's long-press menu) to share it as a newspaper front page:
-  - the feed's name as the masthead, the date and site on the dateline, and the headline;
-  - the lead picture in black and white with a faint dot screen, like newsprint;
-  - the AI's 3 points boxed as *In brief*, and the opening lines in two columns;
-  - a zig-zag cut at the top and bottom; always drawn 1600 pixels wide, so it stays sharp in messaging apps (send it in HD on WhatsApp).
-- While it's made, a sheet shows the steps (getting the full article, writing *In brief*, setting the page). The title and link go with the picture.
-- Selected text and its handles use your accent colour.
-- Feeds that only send a teaser show no reading-time estimate rather than a wrong one.
-- Articles without a colourful picture keep your theme's colours.
-
-</details>
-
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/h-listen-dark.svg"><img alt="Read aloud" src=".github/assets/readme/h-listen-light.svg" width="100%"></picture></p>
-
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/t-listen-dark.svg"><img alt="Media controls: In the notification, lock screen and Quick Settings. Progress: A wavy ring follows the words being spoken. Speed: 0.8× to 2×; the last speed is kept. Pause and stop: Tap to pause; long press while paused to stop." src=".github/assets/readme/t-listen-light.svg" width="100%"></picture></p>
-
-<details>
-<summary>More details</summary>
-
-- The notification shows the title, play/pause, Stop, speed and a progress bar you can drag.
-- Long press: speech settings before reading, the speed slider while reading, stop while paused.
-- Closing the article (or the AI sheet, for a summary) stops it; leaving the app keeps it going.
-- Each read aloud button controls only its own reading: the article's or the summary's.
-
-</details>
-
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/h-media-dark.svg"><img alt="Podcasts and videos" src=".github/assets/readme/h-media-light.svg" width="100%"></picture></p>
-
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/t-media-dark.svg"><img alt="Player in the article: Episodes and videos play under the title, in one compact player. Speed and sleep timer: 0.8× to 3×, kept for next time; a timer that fades out. Carries on: Picks up where you stopped; marked read once mostly played. Notification: Speed, back 30, progress, forward 30 and stop; resume after a restart. Videos: In their own shape, with picture-in-picture and full screen. Now playing: A pill above the bottom bar; tap it for the full controls. YouTube: Videos inside articles open in the YouTube app. Feed pictures: A podcast's cover as its feed's icon, or the website's icon." src=".github/assets/readme/t-media-light.svg" width="100%"></picture></p>
-
-<details>
-<summary>More details</summary>
-
-- A podcast episode or a video attached to a feed item gets a player under the article's title. Audio and video share one compact layout: the progress with the times beside it, then speed (0.8× to 3×, kept for next time, separately for podcasts and videos, in its own sheet), back and forward 30 seconds, play and a sleep timer (its own sheet: 15, 30, 45 minutes, an hour, or the end of the episode; it waits while paused and fades out over its last seconds).
-- YouTube videos inside an article show as a card (the video's picture with a play button in your accent colour and a YouTube label) that opens the video in the YouTube app; YouTube no longer plays videos embedded in app pages.
-- Episodes and videos carry on where you stopped. Opening one doesn't mark it as read, so a partly heard episode isn't cleared away with old read articles; it's marked as read once it's played past the share you choose in *Settings → Usage → Audio and video* (90% by default).
-- Episodes and videos have their own media notification (lock screen, Quick Settings, headphone buttons) with speed · back 30 · the progress bar · forward 30 · stop; the speed button shows the speed as a number (read aloud's too); read aloud keeps its own. Only one plays at a time. Tapping either notification opens the article that is playing. After a restart, Android's resume button on the lock screen or in Quick Settings picks up the last episode where you left it.
-- A file that can't be played says so, with *Try again* and *Open in browser*. The app only uses secure connections: an `http://` episode is tried as `https://` first.
-- While something plays, a pill above the bottom bar shows it with its progress, play/pause and close; tap it for the full controls (a video shows there, large). Read aloud shows there too.
-- Full screen has speed and the sleep timer too, and its controls hide after 3 seconds while playing.
-- Tap a video to play or pause it. Videos play in the article in their own shape (kept for next time), with picture-in-picture and full screen on the video's corner; full screen turns sideways for wide videos and stays upright for tall ones, and picture-in-picture takes the video's shape; leaving the app while a video plays opens picture-in-picture by itself.
-- The play button is Expressive: a circle while paused, a slowly turning cookie while playing, with a bounce; the other buttons spring in once an episode is loaded, and dragging the progress ticks once a second. Videos have the same play button, buttons and ticks, and their full-screen controls slide in and out from the edges.
-- A feed item that links to its comments gets a *Comments* chip next to its date.
-- Podcast audio files are no longer taken as a list picture.
-- A feed can use its own picture (a podcast's cover) instead of its website's icon: *Feed's picture* | *Website icon* in Add a feed (the feed's picture by default) and in a feed's Change icon (for feeds added earlier, once they have synced). The choice stays through syncs.
-- An episode or video without a picture of its own shows its feed's icon.
-
-</details>
-
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/h-triage-dark.svg"><img alt="Triage" src=".github/assets/readme/h-triage-light.svg" width="100%"></picture></p>
-
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/t-triage-dark.svg"><img alt="Card stack: Swipe right: read · left: save · up: open · down: skip. Summary on the card: Long-press a card for 3 key points from the on-device AI. Auto-advance: Skips each card after a few seconds, with a wavy countdown ring. Next group: When a group is done, the next one follows; a bar shows the whole run. Jump between groups: Tap the group name under “Triage” to pick another, or open a group to Triage just one of its feeds. Share: Tap Share for the link; hold it to share the card as a picture. Inbox zero: A little celebration when you’re all caught up." src=".github/assets/readme/t-triage-light.svg" width="100%"></picture></p>
-
-<details>
-<summary>More details</summary>
-
-- Open it with **Triage** in the floating button at the bottom of an *Unread* list. Undo takes back your last choice.
-- Summary: the card sinks a little and its border glows in Google's AI colours while the 3 key points are written. Tap the card to switch between the summary and the article's description.
-- The run bar has one piece per group, sized by its cards and filled as far as you got. When a group is done you see a ring with how much of your unread is cleared ("3 of 4 groups clear"), what's left and the next group, which starts by itself after a countdown while auto-advance is on.
-- *All caught up* only when nothing is unread anywhere, including cards you skipped or left behind, with the run's read, saved and skipped totals (skipped = swiped down; cards left behind by jumping aren't skipped).
-- The groups sheet lists every group in the run, laid out like the Feeds page: jump to any of them, or skip this one. Cards you leave stay unread. The arrow on a group opens its feeds; tap a feed to Triage just that feed, and the run carries on through the next feeds. Undo on that feed's first card returns to the group. In a run of feeds the sheet lists the groups too, with the feed you're on open inside its group: tap a group to go back to it, or another feed to switch.
-- Top right, Auto-advance and Undo share one joined pill, like the other screens; while auto-advance runs it becomes a circle with its countdown ring.
-- The shared picture is drawn just for sharing: the feed and date, the picture, title and a few lines (or the summary's points), the site and the Lede icon, on a soft backdrop in your colours.
-- The four buttons at the bottom and the Next up card squeeze when pressed and spring back.
-- Auto-advance pauses while you hold a card, while a card shows its summary and while the groups sheet is open: the button turns grey and its ring stops where it was, then carries on. Long press the button (in the pill or as the circle) to choose the delay (3–30 s, 5 by default).
-- Haptics mark the swipe threshold, each choice, Undo and finishing the stack.
-- Undo on the first card of a group goes back into the group before it and takes back its last card.
-- When a group is done, its bar shrinks into its piece of the run while the other groups' pieces fade in; starting the next group, its piece grows back into the bar.
-- The long-press glow only starts once your finger has stayed still for a moment, so swiping never shows it.
-- When no untouched group is left but you left cards in one (jumped away, or skipped some), the end screen offers *Back to* that group with how many are left; it never starts by itself.
-- Big groups are loaded in full: as a group starts (and near its end) Triage adds any unread cards the stack doesn't have yet.
-- Next groups follow your Feeds order. The back gesture turns Triage into a card that follows your finger and is tossed aside.
-- Inbox zero also plays when you swipe up to mark everything read on the Unread list.
-
-</details>
-
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/h-calm-dark.svg"><img alt="Calmer feeds" src=".github/assets/readme/h-calm-light.svg" width="100%"></picture></p>
-
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/t-calm-dark.svg"><img alt="One digest notification: One per sync instead of one per article, with Mark all read and Triage. Muted keywords: Articles mentioning them are marked read after each sync. Watched words: Words you care about stand out and come first. Duplicate stories: When a story is published again, only the first stays unread. Recently filtered: What was hidden and why, with Undo. Sort feeds and groups: By name, unread count or the order you added them." src=".github/assets/readme/t-calm-light.svg" width="100%"></picture></p>
-
-<details>
-<summary>More details</summary>
-
-- Watched words are the opposite of muted keywords (on the Filters page). An unread article with one in its title:
-  - gets a small chip with the word in lists and on its Triage card;
-  - comes first in Triage and in the digest ("2 about Pixel, Gemma");
-  - is counted on its feed and group at home, and is never muted.
-- Tap a watched word to stop watching it. *Recently watched* keeps 30 days.
-- The Filters page has two tabs, *Muted* (with *Hide duplicate stories*) on the left and *Watched* on the right, under tiles counting what was muted, merged and watched. Each tab has its words, *Apply now* and a recent list laid out the same way: today in full, earlier days grouped by word.
-- *Apply now* checks the last 3 days and says what it did ("3 hidden", "2 found").
-- The digest reads like "12 new articles · Variety, Kotaku, Kagi News +2".
-- Duplicates: another feed, or the same feed twice. Filters lists the hidden copies under the story they repeat, and which copy was kept unread.
-- Recently filtered shows today in full; earlier days are grouped by reason (*Duplicate stories*, then each muted keyword) with a count, and open to show 5 articles at a time.
-- The digest lists one line per feed, so busy feeds never push the others out. Android shows at most 6 lines, so with more than 6 feeds it shows 5 and a line naming the rest ("+3 more: XKCD, Reddit Comics, Wikipedia").
-- A copy is a very similar title from another feed within 48 hours, so repeating headlines like weekly roundups aren't caught.
-- Undone articles aren't filtered again; *Reset undone articles* lets the filters catch them.
-- The sort is used everywhere: Triage's next group, OPML exports and the backup.
-- Filters live in *Settings → Filters*.
-
-</details>
-
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/h-look-dark.svg"><img alt="Look and feel" src=".github/assets/readme/h-look-light.svg" width="100%"></picture></p>
-
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/t-look-dark.svg"><img alt="Material 3 Expressive: Shape-morphing buttons, shaped icons, wavy progress. Google Sans Flex: Rounded throughout, with wide headings. Material You, the current way: The system’s wallpaper colours and Google’s latest colour spec. Feed colours and icons: Names coloured from their icon; pick a Material icon, an emoji or an image. App shortcuts: Long-press the icon for Triage, AI gist, Unread or Sync now. Reading stats: Your week, streak, top feeds and this month vs last. Monthly recap: Last month as calendar and highlights; last year each January. Swipe between lists: Starred, Unread and All, each with its own scroll position. Predictive back: Android’s own back animation, in screens and dialogs. New icon and animated splash: A fanned stack of cards that grows into the app. First-run tour: Four pages on what’s different, and a hint the first time you meet a feature." src=".github/assets/readme/t-look-light.svg" width="100%"></picture></p>
-
-<details>
-<summary>More details</summary>
-
-- Expressive loading and pull-to-refresh. Back buttons and Triage's close button are the same tonal circle. In Feeds and Settings, the big title moves into the top bar as you scroll.
-- Reading fonts: Google Sans Flex, Literata, system, or your own.
-- English only: Read You's translations are left out, which with slimmer fonts and a compressed AI library makes the download about 15 MB smaller.
-- A pale or grey feed icon gets a steady colour of its own. Icons are cached and loaded at the size they're shown; a site without an icon is searched again once a week.
-- Reading stats are in *Settings → Reading stats*: this week Monday to Sunday (a bar per day), articles read, your streak, top feeds, and this month compared with last.
-- Monthly recap: for the first week of a month it sits at the top of Reading stats:
-  - the articles you read (and the change from the month before), a row of daily bars and four highlights;
-  - tap it and the bars slide into a calendar (tap a day for its numbers), with every highlight: busiest day, top feed, longest streak, reading time, Triage and what the filters hid;
-  - share it as a picture of the card as it is, or hide it with ✕.
-- A slim version shows above your feeds on home (off with *Monthly recap on home*), and *Past months* keeps about a year of recaps.
-- Year in review: for the first week of January, last year takes the monthly recap's place:
-  - twelve month bars and four highlights (best month, longest streak, reading time, Triage);
-  - tap it and each bar breaks into its days, which fly into twelve little calendars; tap a day for its numbers.
-- It shares, hides and shows on home the same way, and stays at the top of *Past months* after that week.
-- First run: a page to restore a backup made with *Back up everything* (feeds, starred articles, filters and settings, for someone coming from another phone; also in the tour from Settings), the on-device AI with a check of your phone, then the tour (Triage, calmer feeds, and the buttons that do more when held) in place of Read You's welcome page; its agreement is on the last page. One Expressive shape morphs from page to page as you swipe. See it again from the tour button in *Settings → Tips & support*.
-- One-time hints: a small bubble the first time you reach Triage, the AI button and the Unread list's Triage button; *Got it* and it's gone (*Show hints again* in *Settings → Tips & support*).
-- Tiles and cards (Filters, Reading stats, the sort tiles and the recaps) squeeze and spring back when pressed, like Triage's buttons.
-- One card style everywhere: the feeds page shows groups as one joined list with icon tiles (a folder, or a Material icon, emoji or image you pick in the group's options) and compact feed rows, article lists count each day's articles in a header that gets a hairline while it's pinned, and every settings page groups its rows into joined cards. Empty lists say so (*Nothing starred yet*, *All caught up*).
-- *Add a feed* is a floating dialog in the same design. The options you get by holding a feed or group are the app's bottom sheets: icon and name on top (a pencil changes a feed's address), its settings as three tiles, groups as one sideways row of chips, and Clear / Unsubscribe as two buttons.
-- Every other sheet looks the same: a title with a muted line under it, a divider, and its choices as one joined group with the chosen one filled and ticked. That includes every setting with a few choices (they used to be dialogs), the reading *Text* sheet (a live preview in your font, the sizes as one joined group, font and alignment as joined buttons, each font name in its own font), *Translate to* (each language in its own name), and the number and speed sheets (the value large between − and +, and quick picks for speed).
-- Predictive back uses a gentler dim on the screen behind, so it never flashes dark.
-- Wide headings use Google Sans Flex at its widest; long names shrink or wrap to fit.
-- AMOLED black still works on top of any colours.
-- Custom feed icons survive syncs and are saved in OPML exports (with additional info) and the backup.
-- The splash takes about 1.3 s, only on fresh launches, and is skipped when animations are off.
-- A baseline profile makes the app smooth from the first run after each update.
-- Lists load without the articles' text (it's read when you open one), sort through an index, and start loading as soon as you press a feed, a group or a place in Triage.
-
-</details>
-
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/h-backup-dark.svg"><img alt="Backup and updates" src=".github/assets/readme/h-backup-light.svg" width="100%"></picture></p>
-
-<p><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/readme/t-backup-dark.svg"><img alt="Full backup and restore: Feeds, starred articles, filters and settings in one file. Own updates: The app checks Lede’s releases, never Read You’s. Signed releases: Every push to main is built and published as Lede 0.16.2.N. Lede Nightly: Test builds as their own app, next to Lede. Reviewed Read You updates: Read You’s changes arrive as a pull request to review." src=".github/assets/readme/t-backup-light.svg" width="100%"></picture></p>
-
-<details>
-<summary>More details</summary>
-
-- The backup also has sync settings and AI instructions.
-- *Account → Advanced → Automatic backup* saves the same backup into a folder you pick, daily or weekly (off by default), while the phone charges. It keeps the newest 5 files (1 to 30), and *Back up now* makes one right away. The files outlive the app.
-- Every other branch is built as **Lede Nightly**, with a night-sky icon, published as the one *Nightly* prerelease.
-- Back up in *Account → Advanced → Back up everything*. It also includes custom feed and group icons, feed and group order, the Triage delay and the read-aloud speed.
-- Restore adds everything back on any phone: feeds you already have are kept, feeds go into your existing groups, and starred articles come back even if their feed dropped them. Server logins and the AI model aren't included.
-- Release names are Read You's version plus a rising build number, so each APK installs as an update (works with Obtainium). The notes say which Read You version a build is based on.
-- APKs are for 64-bit ARM phones (arm64-v8a).
-- Builds are signed with Lede's own key when the repository has the `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` and `KEY_ALIAS` secrets.
-- Brief You updates: a daily workflow only reads new commits from [Brief You](https://github.com/Humorist2601/BriefYou) (the app Lede started from), merges them into a `brief-you-sync` branch here and opens (or updates) a pull request called *Brief You update*. Nothing is ever pushed to Brief You, and nothing is built or signed until you merge it. For the pull request to open by itself, allow it in *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*. Delete `.github/workflows/sync.yaml` to stop following it.
-- Lede Nightly (app ID `com.ay.lede.nightly`) has its own data and its own build numbers, so test builds never use up release numbers. Each test build replaces the *Nightly* prerelease, and it doesn't offer Lede's releases as updates.
-- To tidy up, run **Actions → Clean up old releases, tags and runs** by hand. It keeps only the latest of everything: the newest release (and the Nightly), the newest run of each workflow, the kept releases' tags, and branches with work not yet in main (merged branches are deleted). It starts as a dry run that only lists what it would delete.
-
-</details>
+### Calm and private
+- **Your feeds stay on your phone**: one local account, no sign-in, no cloud service. Export your feeds
+  as OPML whenever you like.
+- **Triage**: swipe through a backlog card by card, group by group.
+- **Filters**: muted words, watched words, and hiding duplicate stories across feeds; one calm
+  digest notification.
+- **Reading stats**: your week, streaks, top feeds and a monthly recap.
+- **Read later**: share any link to Lede to save it with its full text, for reading offline.
+- **Backup**: your feeds, settings and more in one file.
 
 ## Setting up the AI
+- **On the phone**: *Settings → AI features* → download the Gemma model once (a large file, best on Wi-Fi), or import
+  one you have. After that, no internet is needed for AI.
+- **Online (optional)**: in the same page, turn on *Use an online provider*, pick a provider, paste
+  your API key (the *Get API key* button opens the right page) and keep the suggested model or type
+  another.
 
-1. Open **Settings → AI model** and tap **Download** (or **Set up AI** in the first-run tour). A quick check shows whether your phone has the memory and room for it, and warns on mobile data.
-2. Gemma 4 E2B (about 2.6 GB) downloads from Hugging Face in the background, with a notification; it carries on if you leave the app and picks up where it stopped if the connection drops.
-3. Tap ✨ on any article. The first answer takes a few seconds while the model loads.
-
-Already have the file? **Import** picks a `gemma-4-E2B-it.litertlm` you downloaded yourself.
-
-## How Lede is organised
-
-Lede is kept apart from Read You so Read You's updates merge easily:
-
-- **Lede's own code** lives in `app/src/main/java/me/ash/reader/brief/` (and its own resources, such as `strings_fork.xml`). Read You never touches these files, so they never conflict.
-- **Read You's files** are changed only with small hooks, each marked `Brief You`, so a conflict always shows whose line is whose.
-- **Rewritten Read You files** (the reading toolbar, top bar, filter bar, web view, read aloud…) have Lede's own copy instead; Read You's original stays untouched. They're listed in `.github/fork/copies.txt`, and each *Read You update* pull request lists the ones Read You changed, to copy over by hand.
-- `.github/fork/fork_check.py` checks this: every build warns about unmarked changes to Read You's files, and each update pull request includes a merge-risk report.
-
-## About this project
-
-- **A personal fork.** Lede is a personal project by one person, made for their own use and shared as is. It isn't affiliated with, endorsed by or supported by Read You or its authors, so please don't report Lede's problems to them; open an issue here instead.
-- **Built with AI.** The code, the design work and this README are written with the help of an AI assistant (Claude, by Anthropic), directed, reviewed and tested by the owner. Expect the occasional mistake, and report what you find.
-- **The AI inside the app is separate.** Summaries, gists and Ask come from Gemma running on your phone; nothing is sent to a server (see *On-device AI*).
-
-## Add Feed (Follow sources and Add Feed in one page)
-
-Add Feed is now one full page (this replaces the small address box; the found feed's settings still open as before):
-
-- One box that searches a ready-made list as you type (name, topic or address) and also takes a pasted link. The clipboard button pastes from Android's clipboard.
-- **Reddit:** type `r/subreddit` or `u/name`, or paste a Reddit link. Reddit's public feed is used, with no account or key. Reddit may limit feeds at times.
-- **YouTube:** type `@handle` or paste a channel, playlist or video link. YouTube's public channel feed is used, with no account or key.
-- Sources from a country and a language, and the Browse Categories grid (All, World / International, Business & Economy, Politics & Society, Lifestyle & Culture, Science & Technology, Sports, Opinion, Local News, Other).
-- Select Group lists your folders and ends with Create new group; Add Feed and Import OPML sit at the bottom.
-- The ready-made list is `app/src/main/assets/feed_catalogue.json`. It is a **starter list whose addresses have not been checked yet**: run `python tools/validate_catalogue.py` (add `--fix` to drop the dead ones) before a release.
-
-## Design style and home
-
-- **Color & Style > Design style:** *Material Expressive* (the app's look so far: rounder shapes, a floating bottom bar) or *Classic Material 3* (smaller corners and a flat full-width bottom bar).
-- In **Classic**, loading placeholders (pictures in articles, pull to refresh) are plain turning rings, not shape-changing Expressive shapes.
-- **Settings rows** have an icon, in a tile that follows the style: a soft rounded tile in Expressive, a see-through round tile with Glass, a plain coloured icon in Classic. Section headers are bold. The For you page follows the same three styles.
-- **Glass** now also covers the feeds page's bottom bar (Starred / Unread / All), not just the reading bar.
-- **Settings > Interaction > Initial page** picks where the app opens: the *Feeds tree* (groups and feeds) or the *Article list* (your unread articles).
-- The colour style, contrast, design style and glass choices are now loaded before the first screen is drawn (before, the colour style only took effect after the Color & Style page had been opened once).
-
-## Article list look
-
-Settings > Color & Style > Flow page now has: **Article view** (Text only, Magazine = a small picture beside the text as before, or Cards = a big picture above the title in a card; Cards isn't offered in Classic Material 3, which has no cards look), **Density** (Comfortable or Compact), and two sliders: **Picture size** and **Corner roundness** (the list changes as you move them, with a reset). Your choices are kept in their own file (`brief_look`).
-
-## Colour styles and glass
-
-Settings, Color & Style now has nine colour-scheme styles (Tonal spot, Fidelity, Neutral, Vibrant, Expressive, Content, Rainbow, Fruit salad, Monochrome), three contrast levels, and a **Glass effect** switch. With glass on (Android 13 or newer), the reading bar becomes a frosted see-through pill over the article (on the article page it frosts a still picture of the article taken each time scrolling stops, not the moving text, so it doesn't flicker; it can lag a little behind a moving page); off, it is the normal accent pill. The glass drawing is ported from [SimpMusic](https://github.com/maxrave-dev/SimpMusic) (GPL-3.0) and uses Kyant's `backdrop` library.
+## Requirements
+Android 8.0 or newer, 64-bit ARM phones.
 
 ## Building
-
-Open the project in [Android Studio](https://developer.android.com/studio) and run it, or build from the command line with `./gradlew assembleGithubRelease` (Lede Nightly: `./gradlew assembleGithubNightly`).
+Builds run on GitHub Actions: a push to `lede-test` makes a *Lede Nightly* test build, which installs
+next to Lede. Signing needs the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` and
+`KEY_ALIAS`. Developers and AI assistants: read [HANDOVER.md](HANDOVER.md) first.
 
 ## Credits and license
+Lede grew out of [Brief You](https://github.com/Humorist2601/BriefYou), itself a fork of
+[Read You](https://github.com/ReadYouApp/ReadYou) by Ashinch and contributors. Thanks to them, and to
+the projects Lede learnt from: [Kyant's Backdrop](https://github.com/Kyant0/AndroidLiquidGlass)
+(glass), [Capy Reader](https://github.com/jocmp/capyreader) (compact bar) and
+[Lobe Icons](https://github.com/lobehub/lobe-icons) (AI provider logos, MIT).
 
-The reading fonts Atkinson Hyperlegible, Inter, Jost, Poppins and Vollkorn, and the compact bottom bar (its tab buttons and label animation) and article list settings, come from [Capy Reader](https://github.com/jocmp/capyreader) by jocmp (GPL-3.0; the fonts are SIL Open Font License).
-
-The fonts Lora, Source Serif 4, Newsreader, Lexend, Manrope and Nunito Sans (reading and Basic fonts) come from [Google Fonts](https://fonts.google.com) under the SIL Open Font License 1.1. They are trimmed to Latin letters and weights 400 to 700 to keep the app small; other scripts use the phone's own font.
-
-The glass effect comes from [SimpMusic](https://github.com/maxrave-dev/SimpMusic) by maxrave-dev (GPL-3.0).
-
-Lede is built on [**Read You**](https://github.com/ReadYouApp/ReadYou) by [Ashinch](https://github.com/Ashinch) and its contributors. All credit for the original app goes to them. If you like the app, consider [supporting Read You](https://ash7.io/sponsor).
-
-**Lede** is an independent project, now developed on its own. It began as a copy of [Brief You](https://github.com/Humorist2601/BriefYou) (by Humorist2601), which is itself built on Read You, and it carries on their history and licence. It is a modified version: the changes are in this repository's commit history. It can follow Brief You's updates but never sends anything back.
-
-Free software under the [**GNU GPL 3.0**](LICENSE). Gemma is provided under Google's Gemma terms; Lede doesn't include the model, you download it yourself. The README's pictures use [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0) and Google Sans Flex.
-
-
-Settings rows now show up to three lines of description instead of cutting off after one.
+Lede is free software under the [GNU GPL 3.0](LICENSE).

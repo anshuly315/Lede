@@ -172,6 +172,8 @@ fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape): Modifier {
     val tintAmount = BriefGlass.tintPct() / 100f
     val saturation = BriefGlass.saturationPct() / 100f
     val lens = BriefGlass.refractionOn()
+    // Lede: a square bar (Classic) gets no lens; it bends the page at the bar's ends into streaks.
+    val squareShape = shape is androidx.compose.foundation.shape.RoundedCornerShape && shape == androidx.compose.foundation.shape.RoundedCornerShape(0.dp)
     val outline = BriefGlass.outlineOn()
     return this.drawBackdrop(
         backdrop = backdrop,
@@ -181,7 +183,7 @@ fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape): Modifier {
             vibrancy()
             colorControls(brightness = 0.05f, contrast = 1f, saturation = saturation)
             if (blurDp > 0f) blur(blurDp.dp.toPx())
-            if (lens) lens(size.minDimension / 4f, size.minDimension / 2f, false)
+            if (lens && !squareShape) lens(size.minDimension / 4f, size.minDimension / 2f, false)
         },
         onDrawBackdrop = { drawBackdrop -> drawBackdrop() },
         onDrawSurface = {

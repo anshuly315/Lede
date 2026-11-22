@@ -269,6 +269,41 @@ fun RYWebView(
             kotlinx.coroutines.delay(700) // pictures finishing loading
             me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
         }
+        // Lede: swipe left or right for the next or previous article (a switch in Gestures, off by
+        // default). Only a quick, clearly sideways flick that starts away from the screen edges counts,
+        // and not when the touched part of the page can scroll sideways itself (a wide table, a
+        // carousel) or the page is zoomed. The touch is never taken: the page scrolls as usual.
+        LaunchedEffect(webView) {
+            val density = webView.resources.displayMetrics.density
+            var downX = 0f; var downY = 0f; var downT = 0L; var valid = false
+            val innerScroll = booleanArrayOf(false)
+            webView.setOnTouchListener { v, e ->
+                val g = me.ash.reader.brief.ui.LedeGestures
+                when (e.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        downX = e.x; downY = e.y; downT = e.eventTime
+                        val edge = 32 * density
+                        valid = g.swipeArticles && e.x > edge && e.x < v.width - edge
+                        innerScroll[0] = false
+                        if (valid) {
+                            val js = "(function(x,y){var n=document.elementFromPoint(x,y);while(n&&n!==document.body){" +
+                                "var s=getComputedStyle(n);if(n.scrollWidth>n.clientWidth+2&&/(auto|scroll)/.test(s.overflowX))return true;n=n.parentElement;}return false;})" +
+                                "(${e.x / density},${e.y / density})"
+                            webView.evaluateJavascript(js) { innerScroll[0] = it == "true" }
+                        }
+                    }
+                    android.view.MotionEvent.ACTION_POINTER_DOWN -> valid = false
+                    android.view.MotionEvent.ACTION_UP -> if (valid) {
+                        val dx = e.x - downX; val dy = e.y - downY; val dt = e.eventTime - downT
+                        val next = dx < 0
+                        if (kotlin.math.abs(dx) > 110 * density && kotlin.math.abs(dx) > 2.5f * kotlin.math.abs(dy) && dt < 450 &&
+                            !innerScroll[0] && !webView.canScrollHorizontally(if (next) 1 else -1)
+                        ) g.onSwipeArticle?.invoke(next)
+                    }
+                }
+                false
+            }
+        }
         // Have the next article's web view ready (made at a quiet moment, see WebViewPool).
         LaunchedEffect(webView) { WebViewPool.prepare(context) }
         // Translation: paragraphs are swapped into the page in place (no reload, so no flicker).

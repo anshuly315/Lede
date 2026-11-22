@@ -645,7 +645,7 @@
     <string name="bottom_bar_thickness">Thickness</string>
     <string name="bottom_bar_sides">Distance from the sides</string>
     <string name="bottom_bar_compact">Compact bar</string>
-    <string name="bottom_bar_compact_desc">A small bar with only icons; the name shows beside the selected one (like Capy Reader)</string>
+    <string name="bottom_bar_compact_desc">A small floating bar: icons only, with the name beside the selected one</string>
     <string name="bottom_bar_bottom">Distance from the bottom</string>
     <string name="glass_customise">Customise the glass</string>
     <string name="glass_blur">Blur</string>

@@ -1,50 +1,39 @@
 # Lede — handover guide
 
-> **Renamed (November 2026):** this app is now **Lede**, an independent project in
-> **github.com/anshuly315/Lede** (owner: anshuly315). The text below was written when it was
-> still *Brief You*; read "Brief You" as "Lede" unless it means the original app
-> (github.com/Humorist2601/BriefYou), which Lede now only *follows*: `sync.yaml` reads its new
-> commits into a `brief-you-sync` branch. What changed with the rename:
-> - App IDs: **`com.ay.lede`** (release) and **`com.ay.lede.nightly`** (test builds). It installs
->   next to Brief You as a separate app; move feeds with *Back up everything* / *Restore*.
-> - Names: the app, *Lede Nightly*, the releases (*Lede 0.16.2.N*), APK files (`Lede-…apk`),
->   backup files (`Lede-backup-<date>.zip`) and the in-app text.
-> - Links in `app/src/github/res/values/strings.xml` and `app/src/nightly/res/values/nightly.xml`
->   point to anshuly315/Lede. While the repository is private, the in-app update check and
->   Obtainium cannot read its releases.
-> - **Kept on purpose:** the code comments `// Brief You` (they are the fork's marker, see §3),
->   the Kotlin package `me.ash.reader`, the `brief/` folder, internal names such as `BriefYouMark`,
->   `Theme.BriefYou.ReadLater` and the Saved Articles address `briefyou://saved-for-later` (changing
->   it would break restored backups).
-> - **Not done yet:** the launcher icon and the README/hero pictures still show the Brief You
->   name (they need a preview first, see §2 rule 2).
-> - Builds need the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`
->   in the **Lede** repository; without `KEYSTORE_BASE64` the build stops.
+Everything needed to change, fix or release **Lede** without any earlier chat history. It is written
+for two readers: **the owner** and **an AI assistant** handed this repository. In a new chat, give it
+this repository and say: *"Read HANDOVER.md first, then …"*.
 
-Everything needed to change, fix or release Brief You without any earlier chat history. It is
-written for two readers at once: **you** (the owner), and **an AI assistant** (Claude or any
-other) that you hand this repository to. If you start a new chat, give it this repository and
-say: *"Read HANDOVER.md first, then …"*.
-
-Last updated: 16 November 2026, at **Brief You 0.16.2.38**. The agreed list of pending work is
-in [§9](#9-pending-work-the-baseline).
+Last updated: 23 November 2026.
 
 ---
 
-## 1. What Brief You is
+## 1. What Lede is
 
-- An Android RSS reader: a **fork of [Read You](https://github.com/ReadYouApp/ReadYou)** by Ashinch
-  (Kotlin, Jetpack Compose, Material 3), redesigned with **Material 3 Expressive** and extended
-  with its own features: Triage, on-device AI (Gemma), read aloud, a calmer digest notification,
-  muted keywords and duplicate hiding, Read Later, reading stats, backup and more.
-  The README lists every feature in detail; it is kept up to date and is the feature reference.
-- Repository: **github.com/anshuly315/Lede** (owner: anshuly315). Branch `main` is the
-  released app.
-- App IDs: **`com.ay.briefyou`** (release), **`com.ay.briefyou.nightly`** (test builds, installs
-  next to it). The code's Kotlin package is still Read You's `me.ash.reader` (on purpose, see §3).
-- Phones: Android 8.0+ (minSdk 26), 64-bit ARM only (`arm64-v8a`), targetSdk 34, compileSdk 36.
-- The owner uses: a **Local account** (no sync service), ~300–400 articles a day, Triage first
-  thing, GrapheneOS on a Pixel 9 Pro (Android 16).
+- An Android RSS reader: **github.com/anshuly315/Lede** (owner: anshuly315, public). It grew out of
+  [Brief You](https://github.com/Humorist2601/BriefYou), a fork of
+  [Read You](https://github.com/ReadYouApp/ReadYou) (Kotlin, Jetpack Compose, Material 3), and is now
+  its own app. The README is the feature reference and is kept up to date.
+- What makes it Lede: **Briefing** (stories grouped across feeds, *where sources differ*, timeline),
+  **Ask AI with cited sources**, **online AI providers** (optional), **AI actions**, two designs
+  (Classic / Expressive) with a swipeable preview, **pinch to resize the list**, **similar stories
+  strip**, **glass** with presets, its own **Read aloud** and **Gestures** settings, a flat settings
+  home, and **one local account only** (no online accounts are offered).
+- App IDs: **`com.ay.lede`** (release) and **`com.ay.lede.nightly`** (test builds, named *Lede
+  Nightly*, installs next to Lede). The Kotlin package is still `me.ash.reader` and Brief You's code
+  sits in `brief/` (on purpose, see §3): renaming them would break backups and every merge.
+- Icon: a bold **L** beside the opening lines of a story, the first line (the lede) in orange, ink
+  `#1F3A5F` on paper `#F4EFE6` (`res/drawable/ic_launcher_*`). Nightly uses a cool blue background.
+- Phones: Android 8.0+ (minSdk 26), 64-bit ARM only.
+- The owner: a psychiatrist in India who reads mostly English; Local account; tests on a vivo phone
+  (Android 17). Builds are checked only through GitHub Actions.
+- Brief You is only *followed*: `sync.yaml` reads its new commits into a `brief-you-sync` branch.
+
+### Kept on purpose
+The `// Brief You` comments (the fork's marker, see §3) and new `// Lede` comments, the `brief/`
+folder, internal names such as `BriefYouMark`, and the Saved Articles address
+`briefyou://saved-for-later` (changing it would break restored backups). The terms text credits
+Read You and Brief You, as the GPL requires.
 
 ---
 
@@ -52,6 +41,8 @@ in [§9](#9-pending-work-the-baseline).
 
 These are the owner's standing preferences. A new assistant should follow them.
 
+0. **Wait for "build" (or "go ahead") before pushing anything.** The owner reviews the plan first;
+   explain what will change, then stop. Never push or start a build without that word.
 1. **Ask before committing.** Every commit, test branches included, needs the owner's OK
    ("commit" from the owner = approval for that change).
 2. **Ask questions before building a feature**, and show a **preview/mock-up for anything
@@ -198,6 +189,26 @@ Other places worth knowing:
 - `app/src/main/baseline-prof.txt`: compiles all app code ahead of time on install.
 
 ---
+
+## 4b. Lede's own code (added November 2026)
+
+| Where | What |
+|---|---|
+| `brief/intel/StoryClusters.kt` | Groups articles by title similarity (`group`), finds articles for a question (`retrieve`). |
+| `brief/intel/BriefingPage.kt`, `BriefingViewModel.kt` | Briefing page (Feeds top bar → Briefing): ranges, story cards, timeline, *Where sources differ*, Ask AI with numbered sources. |
+| `brief/ai/OnlineAi.kt`, `OnlineAiSettings.kt` | Online providers (Gemini, ChatGPT, Claude, OpenAI-compatible); key encrypted with the Android Keystore. `GemmaSummarizer.generate` sends every AI feature through it when it is on. |
+| `brief/ai/AiActions.kt`, `AiActionsSettings.kt` | Your AI actions (prefs `lede_ai_actions`), drag to reorder; buttons under a summary (`SummarySheet`, `SummaryViewModel.runAction`). |
+| `brief/ui/style/PinchResize.kt`, `BriefLook.level/setLevel` | Two-finger pinch: Text → Magazine → Cards, one scale 0–3. |
+| `brief/list/SimilarStories.kt` | Similar stories strip in All and Unread (`ArticleList`). |
+| `brief/ui/style/StylePreview.kt` (`DesignPreviewPager`) | The Color & style preview is also the design picker. |
+| `brief/ui/style/ColorStyleParts.kt`, `StyleOptions.kt` | Theme mode card, named colours, colour scheme popup with previews, contrast slider, `designChangeFade`, `lookCardColor` (no cards in Classic). |
+| `brief/ui/style/LookOptions.kt` | Lists (display mode tiles), bottom bar sliders, glass presets and sliders, `LookSlider`/`LookChoiceSlider`. |
+| `brief/ui/glass/Glass.kt` (`GlassStill`) | Article glass: PixelCopy of a strip just above the bar (never redraws the web view, which flickered). No lens on square shapes (it crashed and streaked). |
+| `brief/reading/ReadingBar.kt`, `ReadingTopBar.kt` | Classic flat bar / Expressive pill, gold star (`StarGold`), long-press hints, Open in browser, ⋮ menu. |
+| `brief/readaloud/ReadAloud.kt`, `ReadAloudSettings.kt` | Engine, language, voice, pitch, sleep timer; Settings → Read aloud. `openReadAloudSettings` sends speech-settings buttons there. |
+| `brief/ui/LedeGestures.kt` | Haptics on/off, reopen last article, swipe between articles (flick handled in `RYWebView`). |
+| `brief/ui/SettingsHome.kt` | Flat settings home (filled coloured icons); *Feeds & sync* opens the local account directly. |
+| `brief/splash/LedeSplash.kt` | Start-up splash with the Lede mark (replaced Brief You's card animation). |
 
 ## 5. Builds, versions and releases
 
@@ -405,6 +416,16 @@ them with an output folder, the Material Symbols rounded SVG folder (npm
 
 ---
 
+### Lede pitfalls (November 2026)
+- **Glass lens needs a corner shape.** Kyant's `lens()` throws on `RectangleShape`; use
+  `RoundedCornerShape(0.dp)`, and skip the lens on square shapes (it streaks the bar's ends).
+- **Never draw the web view a second time** (software `draw()` for a snapshot): the article blinks.
+  Use `PixelCopy` of what is already on screen (see `GlassStill`).
+- **Icons**: `Icons.Outlined.X` needs its own import line (`androidx.compose.material.icons.outlined.X`).
+- **`hiltViewModel`** comes from `androidx.hilt.lifecycle.viewmodel.compose`, not `navigation.compose`.
+- **`Modifier.composed` is not available here**; write a `@Composable fun Modifier.x(): Modifier`.
+- Older parts of this guide say "Brief You" for the app; read it as Lede.
+
 ## 7. How to investigate problems (techniques that worked)
 
 - **Picker icons** (`feeds/SymbolIcons.kt`) are Material Symbols (outlined, fill 0), stored as path data in `SymbolPaths.kt` and drawn with `ImageVector.Builder`; the stored `icon:<name>` keys did not change. (The "outlined" Material Icons have solid shapes, such as the paw, globe and note.) New icons: take the path from the `symbols/android/<name>/materialsymbolsoutlined/<name>_24px.xml` file of google/material-design-icons.
@@ -443,56 +464,32 @@ them with an output folder, the Material Symbols rounded SVG folder (npm
 
 ## 8. Starting a new chat (copy and paste)
 
-> I maintain **Brief You**, an Android RSS reader forked from Read You:
-> https://github.com/anshuly315/Lede. Read `HANDOVER.md` and `README.md` in the repository
-> first and follow the rules in HANDOVER.md §2 (ask before committing, previews before UI
-> changes, keep the README updated, watch every build to the end, plain language).
-> The problem / change I want: **[describe it; attach a screen recording or screenshot for
-> anything visual]**. My phone: Pixel 9 Pro, GrapheneOS (Android 16), Local account.
-
-The new assistant needs access to the repository (and, to push and watch builds, a GitHub
-token or the GitHub CLI logged in as the owner).
+> I maintain **Lede**, my own Android RSS reader: https://github.com/anshuly315/Lede. Read
+> `HANDOVER.md` and `README.md` first and follow the rules in HANDOVER.md §2 (wait for my "build"
+> before pushing, previews before UI changes, keep the README updated, watch every build to the
+> end, plain language). The change I want: **[describe it; attach a screenshot for anything
+> visual]**. My phone: vivo, Android 17, Local account.
 
 ## 9. Pending work (the baseline)
 
-Agreed with the owner on 16 November 2026, after Brief You 0.16.2.38 (dependency step A merged).
-Work from this list; tick items off here as they are done.
+Updated 23 November 2026. Work from this list; tick items off here as they are done.
 
-**Dependency plan**
-1. **Step B**, on a new branch with a Nightly each: the remaining AndroidX libraries, OkHttp 5.5,
-   Telephoto, LiteRT-LM, Coil 2.7 and Media3 (fixes the last two warnings, in `PlayerService.kt`:
-   `AcceptedResultBuilder` and an override of a deprecated member). Also split the player file
-   into its podcast part (`PlayerUi.kt`) and video part (`VideoUi.kt`), with no visible change.
-2. **Step C**, one at a time (code changes): Coil 3, Retrofit 3, AboutLibraries 15,
-   MaterialKolor 5, then raise targetSdk.
-3. **Step 8 (optional):** Dependabot or Renovate for small automatic update pull requests.
+**To try on the phone first** (built, not yet tested by the owner): Briefing and Ask AI, online
+providers, AI actions, pinch to resize, similar stories strip, the Classic article bar, long-press
+hints, Read aloud settings, swipe between articles, glass presets, the new icon and splash.
 
-**Tidy-up**
-4. Run `clean.yaml` (dry run first): the merged `deps-a` branch, old releases and runs.
-5. README screenshots still show the old sheets and dialogs: retake them.
-6. ~~HANDOVER header still at 0.16.2.9.~~ Done.
-7. ~~Remove the Reading stats diagnosis notes from the stutter log (`ReadingStatsPage.kt`: "stats: …
-   top feeds"; `FeedAccent.kt`: "feed colour: none", "feed colour not read"); keep the Triage
-   open/close notes.~~ Done (November 2026).
-8. Read You's Languages page is unused (the entry is hidden, the app is English only); leave it so
-   the fork stays close to Read You.
+**Still to build**
+1. Reading settings: font family chips, custom font, "apply font everywhere", Fast Reading.
+2. Color & style: a highlighted background behind the chosen option and a "Dynamic" first colour tile.
+3. Languages: a separate AI language.
+4. New settings are not in the settings search yet.
+5. Ask AI finds articles by matching words; improve if answers miss.
+6. Online account code is only hidden (`AddAccountsPage`, `LEDE_ONLINE_ACCOUNTS`), not removed.
+7. README screenshots: retake on the newest build (the current ones are from 22 November).
 
-**Performance (optional)**
-9. "Open a group's list": late frames about a second after the list settled (drawing and GPU,
-   no app code in the samples): something keeps redrawing there.
-10. The first Triage open after an install is a little slower (the phone prepares its graphics).
-11. Gradle configuration cache (up to ~1 min per build; needs a cache encryption key secret for
-    `setup-gradle`).
-12. R8 full mode (`android.enableR8.fullMode`): maybe a smaller app; risky with reflection
-    (Rome, Gson), needs careful testing.
-
-**Set aside by the owner (only if asked again)**
-13. Brandfetch logos: ask Brandfetch about caching, or a live-only "Brand logo" choice in Change
-    icon (their terms forbid caching and reading the pixels; a client ID would be public).
-14. Website-icon preview in Change icon (the website half is often empty).
-15. Look up the website icon from the feed's own RSS `<link>` instead of the feed's address.
-
----
+**Tidy-up and dependencies** (from Brief You's list, still open)
+8. Run `clean.yaml` (dry run first).
+9. Dependency steps B and C (AndroidX, OkHttp 5.5, Coil 3, Retrofit 3, targetSdk).
 
 ## Security notes
 

@@ -1,5 +1,19 @@
 package me.ash.reader.brief.ui.style
 
+import androidx.compose.material.icons.outlined.VerticalAlignBottom
+
+import androidx.compose.material.icons.outlined.SwapHoriz
+
+import androidx.compose.material.icons.outlined.Height
+
+import androidx.compose.material.icons.outlined.Contrast
+
+import androidx.compose.material.icons.outlined.Colorize
+
+import androidx.compose.material.icons.outlined.AcUnit
+
+import androidx.compose.material.icons.outlined.BlurOn
+
 import androidx.compose.ui.draw.alpha
 
 import androidx.compose.foundation.background
@@ -15,7 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CropSquare
+import androidx.compose.material.icons.outlined.RoundedCorner
 import androidx.compose.material.icons.outlined.PhotoSizeSelectLarge
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material3.Icon
@@ -79,7 +93,7 @@ fun ListLookSections() {
         )
         Spacer(Modifier.size(2.dp))
         LookSlider(
-            icon = Icons.Outlined.CropSquare,
+            icon = Icons.Outlined.RoundedCorner,
             label = stringResource(R.string.list_look_corners),
             value = BriefLook.corner,
             range = 0f..32f,
@@ -183,7 +197,7 @@ fun BottomBarSections() {
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.bottom_bar))
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
         LookSlider(
-            icon = Icons.Outlined.CropSquare,
+            icon = Icons.Outlined.Height,
             label = stringResource(R.string.bottom_bar_thickness),
             value = BriefLook.barHeightDp(labels),
             range = (if (labels) BriefLook.MIN_LABEL_BAR else 48f)..100f,
@@ -194,7 +208,7 @@ fun BottomBarSections() {
         // Classic's bar always runs edge to edge, so it has no side distance to set.
         if (BriefStyle.design != DesignStyle.Classic) {
             LookSlider(
-                icon = Icons.Outlined.CropSquare,
+                icon = Icons.Outlined.SwapHoriz,
                 label = stringResource(R.string.bottom_bar_sides),
                 value = BriefLook.barSideDp(),
                 range = 0f..32f,
@@ -204,7 +218,7 @@ fun BottomBarSections() {
             Spacer(Modifier.size(2.dp))
         }
         LookSlider(
-            icon = Icons.Outlined.CropSquare,
+            icon = Icons.Outlined.VerticalAlignBottom,
             label = stringResource(R.string.bottom_bar_bottom),
             value = BriefLook.barBottom,
             range = 0f..32f,
@@ -221,32 +235,44 @@ fun GlassCustomSections() {
     val context = LocalContext.current
     me.ash.reader.brief.ui.glass.BriefGlass.init(context)
     val g = me.ash.reader.brief.ui.glass.BriefGlass
+    // Lede: presets, then the sliders (each with its own icon), then where the glass shows.
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.glass_customise))
+    Row(Modifier.padding(horizontal = 24.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        val current = g.currentPreset()
+        me.ash.reader.brief.ui.glass.BriefGlass.Preset.entries.forEach { p ->
+            androidx.compose.material3.FilterChip(selected = current == p, onClick = { g.apply(context, p) }, label = { Text(p.label) })
+        }
+    }
+    Spacer(Modifier.size(8.dp))
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-        LookSlider(Icons.Outlined.CropSquare, stringResource(R.string.glass_blur), g.blurDp(), 0f..30f, 29, { g.setBlur(context, it) })
+        LookSlider(Icons.Outlined.BlurOn, stringResource(R.string.glass_blur), g.blurDp(), 0f..30f, 29, { g.setBlur(context, it) })
         Spacer(Modifier.size(2.dp))
-        LookSlider(Icons.Outlined.CropSquare, stringResource(R.string.glass_frost), g.frostPct(), 0f..80f, 15, { g.setFrost(context, it) }, unit = "%")
+        LookSlider(Icons.Outlined.AcUnit, stringResource(R.string.glass_frost), g.frostPct(), 0f..80f, 15, { g.setFrost(context, it) }, unit = "%")
         Spacer(Modifier.size(2.dp))
-        LookSlider(Icons.Outlined.CropSquare, stringResource(R.string.glass_tint), g.tintPct(), 0f..80f, 15, { g.setTint(context, it) }, unit = "%")
+        LookSlider(Icons.Outlined.Colorize, stringResource(R.string.glass_tint), g.tintPct(), 0f..80f, 15, { g.setTint(context, it) }, unit = "%")
         Spacer(Modifier.size(2.dp))
-        LookSlider(Icons.Outlined.CropSquare, stringResource(R.string.glass_saturation), g.saturationPct(), 50f..250f, 19, { g.setSaturation(context, it) }, unit = "%")
+        LookSlider(Icons.Outlined.Contrast, stringResource(R.string.glass_saturation), g.saturationPct(), 50f..250f, 19, { g.setSaturation(context, it) }, unit = "%")
     }
     SettingGroup {
         SettingItem(
             title = stringResource(R.string.glass_refraction),
-            desc = stringResource(R.string.glass_refraction_desc),
+            desc = stringResource(R.string.glass_refraction_desc) + if (BriefStyle.design == DesignStyle.Classic) " (best on Expressive's rounded bar)" else "",
             onClick = { g.setRefraction(context, !g.refractionOn()) },
         ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.refractionOn()) { g.setRefraction(context, !g.refractionOn()) } }
-        SettingItem(
-            title = stringResource(R.string.glass_reading),
-            desc = stringResource(R.string.glass_reading_desc),
-            onClick = { g.setReadingGlass(context, !g.readingGlass) },
-        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.readingGlass) { g.setReadingGlass(context, !g.readingGlass) } }
         SettingItem(
             title = stringResource(R.string.glass_outline),
             desc = stringResource(R.string.glass_outline_desc),
             onClick = { g.setOutline(context, !g.outlineOn()) },
         ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.outlineOn()) { g.setOutline(context, !g.outlineOn()) } }
+    }
+    Spacer(Modifier.size(16.dp))
+    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Where the glass shows")
+    SettingGroup {
+        SettingItem(
+            title = stringResource(R.string.glass_reading),
+            desc = stringResource(R.string.glass_reading_desc),
+            onClick = { g.setReadingGlass(context, !g.readingGlass) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.readingGlass) { g.setReadingGlass(context, !g.readingGlass) } }
     }
     TextButton(modifier = Modifier.padding(horizontal = 16.dp), onClick = { g.reset(context) }) { Text(stringResource(R.string.list_look_reset)) }
 }

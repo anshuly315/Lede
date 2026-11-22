@@ -226,8 +226,12 @@ fun ReadAloudRing(progress: Float, playing: Boolean, modifier: Modifier = Modifi
     }
 }
 
-/** Opens Android's text-to-speech settings (voice, speed, engine). */
+/** Lede: opens Lede's Read aloud settings (set by the app's navigation; see AppEntry). */
+var openReadAloudSettings: (() -> Unit)? = null
+
+/** Opens the Read aloud settings: Lede's own page, or Android's if the app's page can't be reached. */
 fun Context.openTtsSettings() {
+    openReadAloudSettings?.let { it(); return }
     try {
         startActivity(
             Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

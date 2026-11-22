@@ -206,6 +206,14 @@ fun InteractionPage(
                             pullToSwitchArticle.toggle(context, scope)
                         }
                     }
+                    // Lede: swipe sideways between articles
+                    SettingItem(
+                        title = "Swipe between articles",
+                        desc = "Flick left for the next article, right for the previous one (not on wide tables or carousels)",
+                        onClick = { me.ash.reader.brief.ui.LedeGestures.setSwipeArticles(context, !me.ash.reader.brief.ui.LedeGestures.swipeArticles) },
+                    ) {
+                        RYSwitch(activated = me.ash.reader.brief.ui.LedeGestures.swipeArticles) { me.ash.reader.brief.ui.LedeGestures.setSwipeArticles(context, !me.ash.reader.brief.ui.LedeGestures.swipeArticles) }
+                    }
                     // Lede: reopen the last article when the app starts
                     SettingItem(
                         title = "Reopen the last article",

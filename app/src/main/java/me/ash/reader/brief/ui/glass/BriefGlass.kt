@@ -30,11 +30,11 @@ object BriefGlass {
     fun setReadingGlass(c: Context, v: Boolean) { init(c); readingGlass = v; prefs(c).edit { putBoolean("readingGlass", v) } }
 
     private val classic get() = BriefStyle.design == DesignStyle.Classic
-    fun blurDp() = if (blur >= 0f) blur else 8f
+    fun blurDp() = if (blur >= 0f) blur else 14f // Lede: was 8, too little to read as frosted
     fun frostPct() = if (frost >= 0f) frost else if (classic) 12f else 27f
     fun tintPct() = if (tint >= 0f) tint else if (classic) 38f else 0f
     fun saturationPct() = if (saturation >= 0f) saturation else 150f
-    fun refractionOn() = if (refraction >= 0) refraction == 1 else true
+    fun refractionOn() = if (refraction >= 0) refraction == 1 else !classic // Lede: the lens streaks a square Classic bar
     fun outlineOn() = if (outline >= 0) outline == 1 else !classic
 
     fun init(context: Context) {
@@ -54,6 +54,21 @@ object BriefGlass {
     fun setSaturation(c: Context, v: Float) { init(c); saturation = v; prefs(c).edit { putFloat("saturation", v) } }
     fun setRefraction(c: Context, v: Boolean) { init(c); refraction = if (v) 1 else 0; prefs(c).edit { putInt("refraction", refraction) } }
     fun setOutline(c: Context, v: Boolean) { init(c); outline = if (v) 1 else 0; prefs(c).edit { putInt("outline", outline) } }
+
+    /** Lede: three ready-made looks; the sliders can fine-tune from there. */
+    enum class Preset(val label: String, val blur: Float, val frost: Float, val tint: Float, val saturation: Float) {
+        Subtle("Subtle", 8f, 10f, 0f, 120f),
+        Balanced("Balanced", 14f, 22f, 10f, 150f),
+        Strong("Strong", 24f, 40f, 20f, 170f),
+    }
+
+    fun apply(c: Context, p: Preset) { setBlur(c, p.blur); setFrost(c, p.frost); setTint(c, p.tint); setSaturation(c, p.saturation) }
+
+    /** The preset the sliders match now, if any. */
+    fun currentPreset(): Preset? = Preset.entries.firstOrNull {
+        kotlin.math.abs(blurDp() - it.blur) < 0.5f && kotlin.math.abs(frostPct() - it.frost) < 0.5f &&
+            kotlin.math.abs(tintPct() - it.tint) < 0.5f && kotlin.math.abs(saturationPct() - it.saturation) < 0.5f
+    }
 
     fun reset(c: Context) {
         init(c); blur = -1f; frost = -1f; tint = -1f; saturation = -1f; refraction = -1; outline = -1; readingGlass = false
