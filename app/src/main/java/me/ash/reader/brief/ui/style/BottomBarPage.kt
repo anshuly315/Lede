@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ui.style
 
+import androidx.compose.material.icons.outlined.ViewDay
+import androidx.compose.material.icons.outlined.SpaceBar
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
