@@ -158,43 +158,18 @@ fun ColorAndStylePage(
                 item { // Lede: named colours, with the custom colour dialog
                     me.ash.reader.brief.ui.style.NamedColourGrid(onCustom = { customColorDialog = true })
                 }
-                item {
-                    BlockRadioButton(
-                        selected = radioButtonSelected,
-                        onSelected = { radioButtonSelected = it },
-                        itemRadioGroups = listOf(
-                            BlockRadioGroupButtonItem(
-                                text = stringResource(R.string.wallpaper_colors),
-                                onClick = {},
-                            ) {
-                                Palettes(
-                                    context = context,
-                                    palettes = wallpaperTonalPalettes.run {
-                                        if (this.size > 5) {
-                                            this.subList(5, wallpaperTonalPalettes.size)
-                                        } else {
-                                            emptyList()
-                                        }
-                                    },
-                                    themeIndex = themeIndex,
-                                    themeIndexPrefix = 5,
-                                    customPrimaryColor = customPrimaryColor,
-                                )
-                            },
-                            BlockRadioGroupButtonItem(
-                                text = stringResource(R.string.basic_colors),
-                                onClick = {},
-                            ) {
-                                Palettes(
-                                    context = context,
-                                    themeIndex = themeIndex,
-                                    palettes = wallpaperTonalPalettes.subList(0, 5),
-                                    customPrimaryColor = customPrimaryColor,
-                                )
-                            },
-                        ),
-                    )
-                    Spacer(modifier = Modifier.height(24.dp))
+                item { // Lede: wallpaper colours only (the fixed colours are the grid above)
+                    if (wallpaperTonalPalettes.size > 5) {
+                        Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.wallpaper_colors))
+                        Palettes(
+                            context = context,
+                            palettes = wallpaperTonalPalettes.subList(5, wallpaperTonalPalettes.size),
+                            themeIndex = themeIndex,
+                            themeIndexPrefix = 5,
+                            customPrimaryColor = customPrimaryColor,
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
                 }
                 item {
                     Subtitle(
@@ -202,18 +177,6 @@ fun ColorAndStylePage(
                         text = stringResource(R.string.appearance),
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.dark_theme),
-                        desc = darkTheme.toDesc(context),
-                        separatedActions = true,
-                        onClick = navigateToDarkTheme,
-                    ) {
-                        RYSwitch(
-                            activated = darkTheme.isDarkTheme()
-                        ) {
-                            darkThemeNot.put(context, scope)
-                        }
-                    }
                     SettingItem(
                         title = stringResource(R.string.basic_fonts),
                         desc = fonts.toDesc(context),

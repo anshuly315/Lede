@@ -43,6 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import me.ash.reader.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -246,12 +248,22 @@ fun OnlineAiCard(online: OnlineAi) {
 private fun SectionTitle(text: String) =
     Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp, top = 8.dp))
 
-/** A round tile with the provider's first letter, in a colour of its own (no company logos are bundled). */
+/** The provider's logo (from the open-source Lobe Icons set, MIT) on a white round tile. */
 @Composable
 private fun ProviderTile(provider: OnlineProvider) {
-    val hues = listOf(0xFF4285F4, 0xFF10A37F, 0xFFD97757, 0xFF6D4AFF, 0xFFFA520F, 0xFF4D6BFE, 0xFF1F1F1F, 0xFF615CED, 0xFF2BB6A3, 0xFF7C3AED, 0xFF607D8B)
-    val colour = Color(hues[provider.ordinal % hues.size])
-    Box(Modifier.size(36.dp).clip(CircleShape).background(colour), contentAlignment = Alignment.Center) {
-        Text(provider.label.first().uppercase(), color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    val logo = when (provider) {
+        OnlineProvider.Gemini -> R.drawable.ic_ai_gemini
+        OnlineProvider.ChatGpt, OnlineProvider.Compatible -> R.drawable.ic_ai_chatgpt
+        OnlineProvider.Claude -> R.drawable.ic_ai_claude
+        OnlineProvider.OpenRouter -> R.drawable.ic_ai_openrouter
+        OnlineProvider.Mistral -> R.drawable.ic_ai_mistral
+        OnlineProvider.DeepSeek -> R.drawable.ic_ai_deepseek
+        OnlineProvider.ChatGlm -> R.drawable.ic_ai_chatglm
+        OnlineProvider.Qwen -> R.drawable.ic_ai_qwen
+        OnlineProvider.Doubao -> R.drawable.ic_ai_doubao
+        OnlineProvider.SiliconFlow -> R.drawable.ic_ai_siliconflow
+    }
+    Box(Modifier.size(36.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Image(painterResource(logo), contentDescription = null, modifier = Modifier.size(24.dp))
     }
 }

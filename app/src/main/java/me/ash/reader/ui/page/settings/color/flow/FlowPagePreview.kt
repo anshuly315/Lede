@@ -98,10 +98,10 @@ fun FlowPagePreview(
                 ),
             )
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
         // Lede: the preview box keeps one size; what is inside changes with the look settings.
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(250.dp).clipToBounds()) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(150.dp).clipToBounds()) {
         ArticleItem(
             modifier = Modifier,
             feedName = feed.name,
