@@ -58,6 +58,15 @@ object BriefLook {
     var compactBar by mutableStateOf(false)
         private set
 
+    /** Lede: the article page's bar height in dp (Classic's bar; the thickness of Expressive's pill). */
+    var readingBar by mutableStateOf(56f)
+        private set
+
+    fun setReadingBar(context: Context, value: Float) {
+        init(context); readingBar = value.coerceIn(44f, 72f)
+        prefs(context).edit { putFloat("readingBar", readingBar) }
+    }
+
     /** Lede: pinch the list to resize it (Text, then Cards, then Magazine). */
     var pinchResize by mutableStateOf(true)
         private set
@@ -153,6 +162,7 @@ object BriefLook {
         barSide = prefs.getFloat("barSide", -1f)
         barBottom = prefs.getFloat("barBottom", 0f)
         compactBar = prefs.getBoolean("compactBar", false)
+        readingBar = prefs.getFloat("readingBar", 56f)
         listFontPct = prefs.getFloat("listFontPct", 100f).coerceIn(80f, 140f)
         shortenTitles = prefs.getBoolean("shortenTitles", false)
         pinchResize = prefs.getBoolean("pinchResize", true)

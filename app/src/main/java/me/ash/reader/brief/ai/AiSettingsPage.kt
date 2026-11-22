@@ -87,7 +87,13 @@ private enum class PromptKind {
 }
 
 @Composable
-fun AiSettingsPage(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltViewModel()) {
+fun AiSettingsPage(
+    onBack: () -> Unit,
+    /** Lede: "prompts" shows only the Briefing prompts (their own page); null is the main page. */
+    only: String? = null,
+    viewModel: AiSettingsViewModel = hiltViewModel(),
+) {
+    val backStack = me.ash.reader.brief.ui.LocalBackStack.current
     val context = LocalContext.current
     val model = viewModel.modelState.collectAsStateValue()
     val articlePrompt = viewModel.articlePrompt.collectAsStateValue()
@@ -130,7 +136,10 @@ fun AiSettingsPage(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltView
         },
         content = {
             me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
-                item {
+                if (only == "prompts") item {
+                    DisplayText(text = stringResource(R.string.ai_settings_instructions), desc = "")
+                }
+                if (only == null) item {
                     DisplayText(text = stringResource(R.string.ai_settings), desc = "")
                     Spacer(modifier = Modifier.height(8.dp))
                     // The model at a glance, with what to do next right inside the card.
@@ -144,12 +153,33 @@ fun AiSettingsPage(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltView
                     )
                     Spacer(modifier = Modifier.height(28.dp))
                 }
-                item { AiActionsSection() } // Lede: your own named AI actions
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.ai_settings_instructions),
-                    )
+                if (only == null) item { OnlineAiCard(viewModel.online) } // Lede: optional online providers
+                // Lede: AI actions and Briefing prompts each have their own page.
+                if (only == null) item {
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Your instructions")
+                    me.ash.reader.brief.ui.SettingGroup {
+                        me.ash.reader.ui.page.settings.SettingItem(
+                            title = "AI actions",
+                            desc = "Your own buttons under a summary, such as Keywords or Explain simply",
+                            icon = Icons.Outlined.AutoAwesome,
+                            onClick = {
+                                @Suppress("UNCHECKED_CAST")
+                                (backStack as? MutableList<Any>)?.add(me.ash.reader.ui.page.nav3.key.Route.AiActions)
+                            },
+                        ) {}
+                        me.ash.reader.ui.page.settings.SettingItem(
+                            title = stringResource(R.string.ai_settings_instructions),
+                            desc = "How article summaries, group gists and Triage cards are written",
+                            icon = Icons.Outlined.Newspaper,
+                            onClick = {
+                                @Suppress("UNCHECKED_CAST")
+                                (backStack as? MutableList<Any>)?.add(me.ash.reader.ui.page.nav3.key.Route.BriefingPrompts)
+                            },
+                        ) {}
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+                if (only == "prompts") item {
                     // The three instructions as connected cards, each with a preview of its text.
                     Column(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -182,7 +212,6 @@ fun AiSettingsPage(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltView
                     }
                     Spacer(modifier = Modifier.height(20.dp))
                 }
-                item { OnlineAiCard(viewModel.online) } // Lede: optional online providers
                 item {
                     // Privacy, as a soft card with a lock on an Expressive shape.
                     Surface(

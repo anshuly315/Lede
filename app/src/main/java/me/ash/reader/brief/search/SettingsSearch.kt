@@ -64,8 +64,10 @@ object SettingsSearch {
 
 /** A page's scrolling list that can scroll to the setting picked in the search. */
 @Composable
-fun SettingsLazyColumn(content: LazyListScope.() -> Unit) {
-    val state = rememberLazyListState()
+fun SettingsLazyColumn(
+    state: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(), // Lede: so a page can follow its scrolling
+    content: LazyListScope.() -> Unit,
+) {
     val target = SettingsSearch.target
     LaunchedEffect(target) {
         if (target == null) return@LaunchedEffect

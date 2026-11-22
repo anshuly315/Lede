@@ -177,7 +177,7 @@ private fun Chip(color: Color, classic: Boolean = false) =
  * sideways (or tap a dot). The page that settles is the design. Each page draws its own design.
  */
 @Composable
-fun DesignPreviewPager(modifier: Modifier = Modifier) {
+fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false) {
     val context = androidx.compose.ui.platform.LocalContext.current
     BriefStyle.init(context)
     val designs = DesignStyle.entries
@@ -192,6 +192,27 @@ fun DesignPreviewPager(modifier: Modifier = Modifier) {
         val i = designs.indexOf(BriefStyle.design)
         if (pager.currentPage != i && !pager.isScrollInProgress) pager.animateScrollToPage(i)
     }
+    // Lede: once you scroll, the preview folds into a slim strip (the bar and your colours), giving
+    // the page most of the screen back; scrolling back to the top opens it again.
+    androidx.compose.animation.AnimatedContent(targetState = slim, label = "previewSize") { isSlim ->
+    if (isSlim) {
+        val c = MaterialTheme.colorScheme
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(56.dp).clip(RoundedCornerShape(18.dp)).background(c.surfaceContainerLow).padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf(c.primary, c.secondary, c.tertiary, c.primaryContainer).forEach { Box(Modifier.size(18.dp).clip(CircleShape).background(it)) }
+            Spacer(Modifier.weight(1f))
+            androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(BriefStyle.design.title), style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant)
+            Box(
+                Modifier.width(56.dp).height(22.dp)
+                    .clip(if (BriefStyle.design == DesignStyle.Classic) RoundedCornerShape(4.dp) else CircleShape)
+                    .background(c.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) { Box(Modifier.width(18.dp).height(10.dp).clip(CircleShape).background(c.primary)) }
+        }
+    } else
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         androidx.compose.foundation.pager.HorizontalPager(
             state = pager,
@@ -232,4 +253,5 @@ fun DesignPreviewPager(modifier: Modifier = Modifier) {
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
+    } // Lede: AnimatedContent
 }

@@ -1,6 +1,7 @@
 package me.ash.reader.brief.ui.style
 
 import androidx.compose.material.icons.outlined.ViewDay
+import androidx.compose.material.icons.outlined.Height
 import androidx.compose.material.icons.outlined.SpaceBar
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -137,6 +138,19 @@ fun BottomBarPage(onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(8.dp))
                     BottomBarSections()
+                    // Lede: the article page's bar has its own height.
+                    Spacer(Modifier.height(16.dp))
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Article page bar")
+                    androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp)) {
+                        LookSlider(
+                            icon = androidx.compose.material.icons.Icons.Outlined.Height,
+                            label = if (BriefStyle.design == DesignStyle.Classic) "Bar height" else "Pill thickness",
+                            value = BriefLook.readingBar,
+                            range = 44f..72f,
+                            steps = 6,
+                            onChange = { BriefLook.setReadingBar(context, it) },
+                        )
+                    }
                 }
                 item {
                     Spacer(Modifier.height(24.dp))

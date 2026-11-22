@@ -99,7 +99,7 @@ fun InteractionPage(
         content = {
             me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
                 item {
-                    DisplayText(text = stringResource(R.string.interaction), desc = "")
+                    DisplayText(text = "Gestures", desc = "") // Lede: named as in Settings
                     Spacer(modifier = Modifier.height(16.dp))
                 }
                 item {
@@ -196,7 +196,7 @@ fun InteractionPage(
 
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.reading_page),
+                        text = "Article page", // Lede
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
                     SettingItem(

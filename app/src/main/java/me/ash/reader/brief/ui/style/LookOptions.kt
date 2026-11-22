@@ -1,5 +1,11 @@
 package me.ash.reader.brief.ui.style
 
+import androidx.compose.material.icons.outlined.ExpandMore
+
+import androidx.compose.material.icons.outlined.ExpandLess
+
+import androidx.compose.material.icons.outlined.Tune
+
 import androidx.compose.material.icons.outlined.VerticalAlignBottom
 
 import androidx.compose.material.icons.outlined.SwapHoriz
@@ -244,7 +250,17 @@ fun GlassCustomSections() {
         }
     }
     Spacer(Modifier.size(8.dp))
-    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+    // Lede: the sliders are folded under "Fine-tune"; most people pick a preset and stop there.
+    var fineTune by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    SettingGroup {
+        SettingItem(
+            title = "Fine-tune",
+            desc = "Blur, frost, tint and colour strength",
+            icon = Icons.Outlined.Tune,
+            onClick = { fineTune = !fineTune },
+        ) { Icon(if (fineTune) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null) }
+    }
+    if (fineTune) Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
         LookSlider(Icons.Outlined.BlurOn, stringResource(R.string.glass_blur), g.blurDp(), 0f..30f, 29, { g.setBlur(context, it) })
         Spacer(Modifier.size(2.dp))
         LookSlider(Icons.Outlined.AcUnit, stringResource(R.string.glass_frost), g.frostPct(), 0f..80f, 15, { g.setFrost(context, it) }, unit = "%")

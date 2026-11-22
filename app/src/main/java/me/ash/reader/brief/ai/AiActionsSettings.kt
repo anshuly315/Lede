@@ -191,3 +191,27 @@ private fun ActionDialog(action: AiAction?, onDismiss: () -> Unit, onSave: (Stri
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
+
+/** Lede: Settings → AI features → AI actions, as a page of its own. */
+@Composable
+fun AiActionsPage(onBack: () -> Unit) {
+    @Suppress("DEPRECATION")
+    me.ash.reader.ui.component.base.RYScaffold(
+        containerColor = MaterialTheme.colorScheme.surface,
+        navigationIcon = {
+            me.ash.reader.ui.component.base.FeedbackIconButton(
+                imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.back),
+                tint = MaterialTheme.colorScheme.onSurface,
+                onClick = onBack,
+            )
+        },
+        content = {
+            androidx.compose.foundation.lazy.LazyColumn {
+                item { me.ash.reader.ui.component.base.DisplayText(text = "AI actions", desc = "") }
+                item { AiActionsSection() }
+                item { Spacer(Modifier.height(32.dp)) }
+            }
+        },
+    )
+}

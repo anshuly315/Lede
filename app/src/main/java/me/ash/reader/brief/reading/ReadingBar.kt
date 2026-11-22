@@ -115,6 +115,10 @@ fun BottomBar(
         ) {
             // Brief You: glass pill when the glass switch is on, the normal accent pill otherwise.
             val content = me.ash.reader.brief.ui.glass.barContentColor()
+            // Lede: the bar's height (Bottom bar settings → Article page bar); the buttons grow with it.
+            me.ash.reader.brief.ui.style.BriefLook.init(androidx.compose.ui.platform.LocalContext.current)
+            val pill = (me.ash.reader.brief.ui.style.BriefLook.readingBar - 8f).coerceAtLeast(36f).dp
+            CompositionLocalProvider(LocalPillSize provides pill) {
             me.ash.reader.brief.ui.glass.GlassOrSurface(
                 shape = if (classic) androidx.compose.foundation.shape.RoundedCornerShape(0.dp) else CircleShape, // Lede: glass needs a corner shape (a rectangle crashed it)
                 color = if (classic) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.primaryContainer,
@@ -185,7 +189,7 @@ fun BottomBar(
                     // Read aloud keeps its own button, which shows the progress while reading.
                     // (It grows to the left with the speed chip while reading.)
                     Box(
-                        modifier = Modifier.height(48.dp).widthIn(min = 48.dp).animateContentSize(),
+                        modifier = Modifier.height(LocalPillSize.current).widthIn(min = LocalPillSize.current).animateContentSize(),
                         contentAlignment = Alignment.Center,
                     ) {
                         CompositionLocalProvider(LocalContentColor provides content) { ttsButton() }
@@ -206,9 +210,13 @@ fun BottomBar(
                     }
                 }
             }
+            } // Lede: LocalPillSize
         }
     }
 }
+
+/** Lede: the size of each button in the article bar (from the bar's height setting). */
+private val LocalPillSize = androidx.compose.runtime.compositionLocalOf { 48.dp }
 
 /** Lede: the colour of a starred article's star. */
 val StarGold = androidx.compose.ui.graphics.Color(0xFFFFC107)
@@ -234,7 +242,7 @@ private fun PillButton(
     }
     Box(
         modifier =
-            Modifier.size(48.dp)
+            Modifier.size(LocalPillSize.current)
                 .clip(CircleShape)
                 .combinedClickable(
                     enabled = true,

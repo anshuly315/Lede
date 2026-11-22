@@ -109,6 +109,8 @@ fun ColorAndStylePage(
     var radioButtonSelected by remember { mutableStateOf(if (themeIndex > 4) 0 else 1) }
     var fontsDialogVisible by remember { mutableStateOf(false) }
     var customColorDialog by remember { mutableStateOf(false) } // Lede
+    val ledeBackStack = me.ash.reader.brief.ui.LocalBackStack.current // Lede
+    val ledeList = androidx.compose.foundation.lazy.rememberLazyListState() // Lede: the preview shrinks as you scroll
     var customColorText by remember { mutableStateOf(customPrimaryColor) } // Lede
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -130,16 +132,42 @@ fun ColorAndStylePage(
         },
         content = {
             androidx.compose.foundation.layout.Box(Modifier.designChangeFade()) { // Lede: fade when the design changes
-            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
+            me.ash.reader.brief.search.SettingsLazyColumn(state = ledeList) { // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.color_and_style), desc = "")
                 }
                 // Brief You: the preview stays on screen while you scroll, so every change shows at once.
                 stickyHeader {
                     Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
-                        me.ash.reader.brief.ui.style.DesignPreviewPager() // Lede: the preview is the design style picker
+                        val slim by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { ledeList.firstVisibleItemIndex >= 3 } }
+                        me.ash.reader.brief.ui.style.DesignPreviewPager(slim = slim) // Lede: the preview is the design style picker; slim once you scroll
                         Spacer(modifier = Modifier.height(8.dp))
                     }
+                }
+                item {
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.appearance)) // Lede: the ways onward come first
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = stringResource(R.string.basic_fonts),
+                            desc = fonts.toDesc(context),
+                            onClick = { fontsDialogVisible = true },
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.lists_page),
+                            desc = stringResource(R.string.lists_page_desc),
+                            onClick = navigateToFlowPageStyle,
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.bottom_bar),
+                            desc = stringResource(R.string.bottom_bar_page_desc),
+                            onClick = navigateToBottomBar,
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.reading_page),
+                            onClick = navigateToReadingPageStyle,
+                        ) {}
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
                 item { // Lede: style sliders and the one theme mode card
                     me.ash.reader.brief.ui.style.ThemeModeCard()
@@ -166,33 +194,24 @@ fun ColorAndStylePage(
                     me.ash.reader.brief.ui.style.ContrastSlider()
                     Spacer(modifier = Modifier.height(24.dp))
                 }
-                item {
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.appearance))
+                item { // Lede: glass has its own page; here, one row with its switch
+                    val ctx = LocalContext.current
+                    val g = me.ash.reader.brief.ui.glass.BriefGlass
+                    g.init(ctx)
+                    val glassOn = me.ash.reader.brief.ui.style.BriefStyle.glass
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.glass_effect))
                     me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(
-                            title = stringResource(R.string.basic_fonts),
-                            desc = fonts.toDesc(context),
-                            onClick = { fontsDialogVisible = true },
-                        ) {}
-                        SettingItem(
-                            title = stringResource(R.string.lists_page),
-                            desc = stringResource(R.string.lists_page_desc),
-                            onClick = navigateToFlowPageStyle,
-                        ) {}
-                        SettingItem(
-                            title = stringResource(R.string.bottom_bar),
-                            desc = stringResource(R.string.bottom_bar_page_desc),
-                            onClick = navigateToBottomBar,
-                        ) {}
-                        SettingItem(
-                            title = stringResource(R.string.reading_page),
-                            onClick = navigateToReadingPageStyle,
-                        ) {}
+                            title = stringResource(R.string.glass_effect_title),
+                            desc = if (glassOn) "On · " + (g.currentPreset()?.label ?: "Custom") + " · tap for presets and fine-tuning" else "Off · frosted, see-through bars",
+                            onClick = {
+                                @Suppress("UNCHECKED_CAST")
+                                (ledeBackStack as? MutableList<Any>)?.add(me.ash.reader.ui.page.nav3.key.Route.Glass)
+                            },
+                        ) {
+                            RYSwitch(activated = glassOn) { me.ash.reader.brief.ui.style.BriefStyle.setGlass(ctx, !glassOn) }
+                        }
                     }
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
-                item { // Brief You: the glass switch and its settings
-                    me.ash.reader.brief.ui.style.StyleOptionsSections()
                 }
                 item {
                     Spacer(modifier = Modifier.height(24.dp))
