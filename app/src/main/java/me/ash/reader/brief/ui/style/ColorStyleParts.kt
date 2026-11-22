@@ -205,7 +205,8 @@ private fun DesignThumb(option: DesignStyle) {
 }
 
 /** The page fades briefly when the design style changes, so the new shapes don't snap in. */
-fun Modifier.designChangeFade(): Modifier = androidx.compose.ui.composed {
+@Composable
+fun Modifier.designChangeFade(): Modifier {
     val fade = remember { androidx.compose.animation.core.Animatable(1f) }
     var shown by remember { mutableStateOf(BriefStyle.design) }
     androidx.compose.runtime.LaunchedEffect(BriefStyle.design) {
@@ -215,7 +216,7 @@ fun Modifier.designChangeFade(): Modifier = androidx.compose.ui.composed {
             fade.animateTo(1f, androidx.compose.animation.core.tween(380))
         }
     }
-    Modifier.graphicsLayer { alpha = fade.value }
+    return this.graphicsLayer { alpha = fade.value }
 }
 
 /** Cards in settings: the usual card colour in Expressive; none in Classic, whose settings are flat rows. */
