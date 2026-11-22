@@ -116,7 +116,7 @@ fun BottomBar(
             // Brief You: glass pill when the glass switch is on, the normal accent pill otherwise.
             val content = me.ash.reader.brief.ui.glass.barContentColor()
             me.ash.reader.brief.ui.glass.GlassOrSurface(
-                shape = if (classic) androidx.compose.ui.graphics.RectangleShape else CircleShape,
+                shape = if (classic) androidx.compose.foundation.shape.RoundedCornerShape(0.dp) else CircleShape, // Lede: glass needs a corner shape (a rectangle crashed it)
                 color = if (classic) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.primaryContainer,
                 contentColor = if (classic && !glass) MaterialTheme.colorScheme.onSurfaceVariant else content,
                 tonalElevation = 3.dp,
