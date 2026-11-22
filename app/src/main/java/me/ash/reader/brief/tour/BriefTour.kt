@@ -2,6 +2,10 @@
 
 package me.ash.reader.brief.tour
 
+import androidx.compose.material.icons.outlined.Palette
+
+import androidx.compose.material.icons.rounded.RssFeed
+
 import me.ash.reader.brief.ui.groupShape
 import me.ash.reader.brief.ui.Group
 import androidx.compose.animation.core.Animatable
@@ -218,9 +222,9 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
         pages.map { page ->
             when (page) {
                 RESTORE -> TourArt(MaterialShapes.Sunny, scheme.secondaryContainer, scheme.onSecondaryContainer, Icons.Outlined.SettingsBackupRestore)
-                TRIAGE -> TourArt(MaterialShapes.Cookie4Sided, scheme.primary, scheme.onPrimary, Icons.Rounded.Style)
+                TRIAGE -> TourArt(MaterialShapes.Cookie4Sided, scheme.primary, scheme.onPrimary, Icons.Rounded.RssFeed) // Lede: your feeds
                 AI -> TourArt(MaterialShapes.Cookie9Sided, scheme.tertiaryContainer, scheme.onTertiaryContainer, Icons.Outlined.AutoAwesome)
-                CALM -> TourArt(MaterialShapes.Clover4Leaf, scheme.secondaryContainer, scheme.onSecondaryContainer, Icons.Outlined.NotificationsActive)
+                CALM -> TourArt(MaterialShapes.Clover4Leaf, scheme.secondaryContainer, scheme.onSecondaryContainer, Icons.Outlined.Palette) // Lede: make it yours
                 else -> TourArt(MaterialShapes.SoftBurst, scheme.primaryContainer, scheme.onPrimaryContainer, Icons.Outlined.TouchApp)
             }
         }

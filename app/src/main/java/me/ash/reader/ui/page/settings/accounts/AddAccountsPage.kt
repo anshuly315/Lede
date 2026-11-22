@@ -89,40 +89,7 @@ fun AddAccountsPage(
                     } // Brief You
                     Spacer(modifier = Modifier.height(24.dp))
                 }*/
-                // Lede: this app keeps one local account; the online services are not offered.
-                if (LEDE_ONLINE_ACCOUNTS) item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.self_hosted),
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.fresh_rss),
-                        desc = stringResource(R.string.fresh_rss_desc),
-                        iconPainter = painterResource(id = R.drawable.ic_freshrss),
-                        onClick = {
-                            additionViewModel.showAddFreshRSSAccountDialog()
-                        },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.google_reader),
-                        desc = stringResource(R.string.google_reader_desc),
-                        icon = Icons.Rounded.RssFeed,
-                        onClick = {
-                            additionViewModel.showAddGoogleReaderAccountDialog()
-                        },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.fever),
-                        desc = stringResource(R.string.fever_desc),
-                        iconPainter = painterResource(id = R.drawable.ic_fever),
-                        onClick = {
-                            additionViewModel.showAddFeverAccountDialog()
-                        },
-                    ) {}
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
+                // Lede: one local account only; the online services were removed.
                 item {
                     Spacer(modifier = Modifier.height(24.dp))
                     Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -132,9 +99,6 @@ fun AddAccountsPage(
     )
 
     AddLocalAccountDialog(onBack, navigateToAccountDetails)
-    AddFeverAccountDialog(onBack, navigateToAccountDetails)
-    AddGoogleReaderAccountDialog(onBack, navigateToAccountDetails)
-    AddFreshRSSAccountDialog(onBack, navigateToAccountDetails)
 }
 
 @Preview
@@ -143,4 +107,3 @@ fun AddAccountsPreview() {
     AddAccountsPage(onBack = {}, navigateToAccountDetails = {})
 }
 
-private const val LEDE_ONLINE_ACCOUNTS = false // Lede

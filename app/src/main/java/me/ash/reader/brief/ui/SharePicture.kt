@@ -94,7 +94,7 @@ fun BriefYouMark(
     glyph: androidx.compose.ui.graphics.Color = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary,
     shape: androidx.compose.ui.graphics.Shape? = null,
 ) {
-    val markShape = shape ?: MaterialShapes.Cookie12Sided.toShape()
+    val markShape = shape ?: androidx.compose.foundation.shape.RoundedCornerShape(30) // Lede: the icon's rounded square
     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         androidx.compose.foundation.layout.Box(
             modifier = Modifier.size(20.dp).clip(markShape).background(container),

@@ -39,7 +39,6 @@ import me.ash.reader.domain.model.article.ArticleFlowItem
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.domain.model.general.MarkAsReadConditions
-import me.ash.reader.domain.service.GoogleReaderRssService
 import me.ash.reader.domain.service.LocalRssService
 import me.ash.reader.domain.service.RssService
 import me.ash.reader.domain.service.SyncWorker
@@ -265,12 +264,6 @@ constructor(
             val service = rssService.get()
             when (service) {
                 is LocalRssService ->
-                    service.doSyncOneTime(
-                        feedId = filterState.feed?.id,
-                        groupId = filterState.group?.id,
-                    )
-
-                is GoogleReaderRssService ->
                     service.doSyncOneTime(
                         feedId = filterState.feed?.id,
                         groupId = filterState.group?.id,

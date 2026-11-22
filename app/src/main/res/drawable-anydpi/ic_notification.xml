@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Brief You notification icon: icon A's front card, the three lines and the AI sparkle cut out. -->
+<!-- Lede notification icon: the L and the opening lines of a story, in one colour. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
-        android:pathData="M8,3H16A3,3 0 0 1 19,6V18A3,3 0 0 1 16,21H8A3,3 0 0 1 5,18V6A3,3 0 0 1 8,3ZM8.6,5.8H14.9A1.1,1.1 0 0 1 16,6.9V6.9A1.1,1.1 0 0 1 14.9,8H8.6A1.1,1.1 0 0 1 7.5,6.9V6.9A1.1,1.1 0 0 1 8.6,5.8ZM8.1,9.8H15.9A0.6,0.6 0 0 1 16.5,10.4V10.4A0.6,0.6 0 0 1 15.9,11H8.1A0.6,0.6 0 0 1 7.5,10.4V10.4A0.6,0.6 0 0 1 8.1,9.8ZM8.1,12.6H13.4A0.6,0.6 0 0 1 14,13.2V13.2A0.6,0.6 0 0 1 13.4,13.8H8.1A0.6,0.6 0 0 1 7.5,13.2V13.2A0.6,0.6 0 0 1 8.1,12.6ZM14.8,14.8Q14.8,17.4 17.4,17.4Q14.8,17.4 14.8,20Q14.8,17.4 12.2,17.4Q14.8,17.4 14.8,14.8Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M4.0,1.2H4.800000000000001A1.6,1.6 0 0 1 6.4,2.8V16.0A1.6,1.6 0 0 1 4.800000000000001,17.6H4.0A1.6,1.6 0 0 1 2.4,16.0V2.8A1.6,1.6 0 0 1 4.0,1.2ZM4.0,14.0H12.8A1.6,1.6 0 0 1 14.4,15.6V16.0A1.6,1.6 0 0 1 12.8,17.6H4.0A1.6,1.6 0 0 1 2.4,16.0V15.6A1.6,1.6 0 0 1 4.0,14.0ZM9.4,1.2H15.799999999999999A1.4,1.4 0 0 1 17.2,2.5999999999999996V2.6A1.4,1.4 0 0 1 15.799999999999999,4.0H9.4A1.4,1.4 0 0 1 8.0,2.6V2.5999999999999996A1.4,1.4 0 0 1 9.4,1.2ZM8.8,6.0H16.4A0.8,0.8 0 0 1 17.2,6.8V6.8A0.8,0.8 0 0 1 16.4,7.6H8.8A0.8,0.8 0 0 1 8.0,6.8V6.8A0.8,0.8 0 0 1 8.8,6.0ZM8.8,9.6H14.0A0.8,0.8 0 0 1 14.8,10.4V10.399999999999999A0.8,0.8 0 0 1 14.0,11.2H8.8A0.8,0.8 0 0 1 8.0,10.399999999999999V10.4A0.8,0.8 0 0 1 8.8,9.6Z"/>
 </vector>

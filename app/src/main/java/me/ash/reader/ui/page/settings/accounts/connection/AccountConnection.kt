@@ -24,9 +24,6 @@ fun LazyItemScope.AccountConnection(
         )
     }
     when (account.type.id) {
-        AccountType.Fever.id -> FeverConnection(account)
-        AccountType.GoogleReader.id -> GoogleReaderConnection(account)
-        AccountType.FreshRSS.id -> FreshRSSConnection(account)
         AccountType.Feedly.id -> {}
         AccountType.Inoreader.id -> {}
     }
