@@ -259,7 +259,7 @@ fun GlassCustomSections() {
  * chosen option in a pill, then a slider that stops once per option.
  */
 @Composable
-fun LookChoiceSlider(icon: ImageVector, label: String, options: List<String>, index: Int, onIndex: (Int) -> Unit) {
+fun LookChoiceSlider(icon: ImageVector, label: String, options: List<String>, index: Int, caption: String? = null, onIndex: (Int) -> Unit) {
     val i = index.coerceIn(0, options.lastIndex)
     Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(Corner.Card), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
@@ -281,6 +281,7 @@ fun LookChoiceSlider(icon: ImageVector, label: String, options: List<String>, in
                     steps = (options.size - 2).coerceAtLeast(0),
                 )
             } else Spacer(Modifier.height(8.dp))
+            if (caption != null) Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 10.dp))
         }
     }
 }

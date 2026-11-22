@@ -20,6 +20,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
 import kotlin.math.roundToInt
 import androidx.compose.material3.Icon
@@ -90,6 +91,7 @@ fun SchemeStyleItem() {
             onClick = { open = true },
         ) {}
     }
+    val seed = MaterialTheme.colorScheme.primary
     me.ash.reader.ui.component.base.RadioDialog(
         visible = open,
         title = stringResource(R.string.color_scheme_style),
@@ -98,6 +100,7 @@ fun SchemeStyleItem() {
                 text = stringResource(it.title),
                 selected = BriefStyle.scheme == it,
                 desc = stringResource(it.desc),
+                leading = { SchemePreview(it, seed) },
             ) { BriefStyle.setScheme(context, it) }
         },
     ) { open = false }
@@ -116,5 +119,30 @@ fun ContrastSlider() {
             options = levels.map { stringResource(it.title) },
             index = levels.indexOf(BriefStyle.contrast),
         ) { BriefStyle.setContrast(context, levels[it]) }
+    }
+}
+
+/** An icon tile and three colour dots showing what this style makes of the current colour. */
+@Composable
+private fun SchemePreview(option: SchemeStyle, seed: androidx.compose.ui.graphics.Color) {
+    val dark = MaterialTheme.colorScheme.background.red < 0.5f && MaterialTheme.colorScheme.background.green < 0.5f
+    val scheme = androidx.compose.runtime.remember(option, seed, dark) {
+        com.materialkolor.dynamicColorScheme(
+            seedColor = seed,
+            isDark = dark,
+            isAmoled = false,
+            style = option.style,
+            specVersion = com.materialkolor.dynamiccolor.ColorSpec.SpecVersion.SPEC_2025,
+        )
+    }
+    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(scheme.primaryContainer),
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+        ) { Icon(schemeIcon(option), contentDescription = null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(22.dp)) }
+        androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+        listOf(scheme.primary, scheme.secondary, scheme.tertiary).forEach {
+            androidx.compose.foundation.layout.Box(Modifier.padding(end = 3.dp).size(14.dp).clip(androidx.compose.foundation.shape.CircleShape).background(it))
+        }
     }
 }

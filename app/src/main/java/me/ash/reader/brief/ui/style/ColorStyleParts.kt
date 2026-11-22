@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
@@ -81,6 +83,7 @@ fun StyleSliders() {
             label = stringResource(me.ash.reader.R.string.design_style),
             options = designs.map { stringResource(it.title) },
             index = designs.indexOf(BriefStyle.design),
+            caption = stringResource(BriefStyle.design.desc),
         ) { BriefStyle.setDesign(context, designs[it]) }
         // Classic Material 3 has no cards look, so the slider has two stops there.
         val modes = ListMode.entries.filter { it != ListMode.Cards || BriefStyle.design != DesignStyle.Classic }
@@ -89,6 +92,7 @@ fun StyleSliders() {
             label = "Article display mode",
             options = modes.map { stringResource(it.title) },
             index = modes.indexOf(BriefLook.mode).coerceAtLeast(0),
+            caption = stringResource(BriefLook.mode.desc),
         ) { BriefLook.setMode(context, modes[it]) }
     }
     Spacer(Modifier.height(24.dp))
@@ -154,14 +158,22 @@ private val NamedColours = listOf(
     "Green" to "4CAF50", "Teal" to "009688", "Cyan" to "00BCD4",
 )
 
-/** Fixed colours by name (they set the app's own colour), then Custom for any hex. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Fixed colours by name. Folded, one row of six: four colours, Custom, and an arrow that opens the
+ * rest. A chosen colour that would be hidden takes the fourth place, so the choice always shows.
+ */
 @Composable
 fun NamedColourGrid(onCustom: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val themeIndex = LocalThemeIndex.current
     val custom = LocalCustomPrimaryColor.current
+    var expanded by remember { mutableStateOf(false) }
+    val chosen = NamedColours.firstOrNull { themeIndex == 4 && custom.equals(it.second, ignoreCase = true) }
+    val firstRow = NamedColours.take(4).let { base -> if (chosen != null && chosen !in base) base.take(3) + chosen else base }
+    val rest = NamedColours.filter { it !in firstRow }
+    val customSelected = themeIndex == 4 && chosen == null && custom.isNotBlank()
+
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Colours")
     Text(
         "Fixed colours, plus your own. The colour scheme style and contrast below apply to every choice.",
@@ -169,41 +181,48 @@ fun NamedColourGrid(onCustom: () -> Unit) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
     )
-    FlowRow(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        maxItemsInEachRow = 4,
-    ) {
-        NamedColours.forEach { (name, hex) ->
-            val selected = themeIndex == 4 && custom.equals(hex, ignoreCase = true)
-            ColourTile(name, Color(0xFF000000 or hex.toLong(16)), selected, Modifier.weight(1f)) {
-                CustomPrimaryColorPreference.put(context, scope, hex)
-                ThemeIndexPreference.put(context, scope, 4)
+    @Composable
+    fun tile(entry: Pair<String, String>, modifier: Modifier) {
+        val (name, hex) = entry
+        ColourTile(name, Color(0xFF000000 or hex.toLong(16)), chosen == entry, modifier) {
+            CustomPrimaryColorPreference.put(context, scope, hex)
+            ThemeIndexPreference.put(context, scope, 4)
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            firstRow.forEach { tile(it, Modifier.weight(1f)) }
+            ColourTile("Custom", null, customSelected, Modifier.weight(1f), onClick = onCustom)
+            ColourTile(if (expanded) "Less" else "More", null, false, Modifier.weight(1f), icon = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore) { expanded = !expanded }
+        }
+        if (expanded) {
+            rest.chunked(6).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    row.forEach { tile(it, Modifier.weight(1f)) }
+                    repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
-        val customSelected = themeIndex == 4 && NamedColours.none { it.second.equals(custom, ignoreCase = true) } && custom.isNotBlank()
-        ColourTile("Custom", null, customSelected, Modifier.weight(1f), onClick = onCustom)
     }
     Spacer(Modifier.height(24.dp))
 }
 
 @Composable
-private fun ColourTile(name: String, colour: Color?, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun ColourTile(name: String, colour: Color?, selected: Boolean, modifier: Modifier, icon: ImageVector = Icons.Outlined.Add, onClick: () -> Unit) {
     Surface(
-        modifier = modifier.width(76.dp),
-        shape = RoundedCornerShape(18.dp),
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         onClick = onClick,
     ) {
-        Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Box(
-                Modifier.size(36.dp).clip(CircleShape).background(colour ?: MaterialTheme.colorScheme.secondaryContainer),
+                Modifier.size(30.dp).clip(CircleShape).background(colour ?: MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                if (colour == null) Icon(Icons.Outlined.Add, null, modifier = Modifier.size(18.dp))
-                else if (selected) Icon(Icons.Outlined.Check, null, tint = if (colour.luminance() > 0.6f) Color.Black else Color.White, modifier = Modifier.size(18.dp))
+                if (colour == null) Icon(icon, null, modifier = Modifier.size(18.dp))
+                else if (selected) Icon(Icons.Outlined.Check, null, tint = if (colour.luminance() > 0.6f) Color.Black else Color.White, modifier = Modifier.size(16.dp))
             }
             Text(name, style = MaterialTheme.typography.labelSmall, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
         }
