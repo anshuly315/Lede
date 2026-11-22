@@ -57,6 +57,7 @@ fun InteractionPage(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    me.ash.reader.brief.ui.LedeGestures.init(context) // Lede
     val initialPage = LocalInitialPage.current
     val initialFilter = LocalInitialFilter.current
     val swipeToStartAction = LocalArticleListSwipeStartAction.current
@@ -205,7 +206,27 @@ fun InteractionPage(
                             pullToSwitchArticle.toggle(context, scope)
                         }
                     }
+                    // Lede: reopen the last article when the app starts
+                    SettingItem(
+                        title = "Reopen the last article",
+                        desc = "If you left the app while reading, open that article again on the next start",
+                        onClick = { me.ash.reader.brief.ui.LedeGestures.setRestoreLast(context, !me.ash.reader.brief.ui.LedeGestures.restoreLast) },
+                    ) {
+                        RYSwitch(activated = me.ash.reader.brief.ui.LedeGestures.restoreLast) { me.ash.reader.brief.ui.LedeGestures.setRestoreLast(context, !me.ash.reader.brief.ui.LedeGestures.restoreLast) }
+                    }
                     } // Brief You
+                    Spacer(modifier = Modifier.height(24.dp))
+                    // Lede: haptic feedback for the whole app
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Feel")
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = "Haptic feedback",
+                            desc = "A light vibration on taps, swipes and long presses",
+                            onClick = { me.ash.reader.brief.ui.LedeGestures.setHaptics(context, !me.ash.reader.brief.ui.LedeGestures.haptics) },
+                        ) {
+                            RYSwitch(activated = me.ash.reader.brief.ui.LedeGestures.haptics) { me.ash.reader.brief.ui.LedeGestures.setHaptics(context, !me.ash.reader.brief.ui.LedeGestures.haptics) }
+                        }
+                    }
                     Spacer(modifier = Modifier.height(24.dp))
                     me.ash.reader.brief.player.PlayerSettings() // Brief You: Audio and video (podcasts, read aloud)
 

@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ui.style
 
+import androidx.compose.ui.draw.alpha
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +53,8 @@ import me.ash.reader.ui.page.settings.SettingItem
 fun ListLookSections() {
     val context = LocalContext.current
     BriefLook.init(context)
+
+    DisplayModeTiles() // Lede: how articles are shown, as three picture tiles
 
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.list_look_density))
     SettingGroup {
@@ -209,13 +213,6 @@ fun BottomBarSections() {
         )
         TextButton(onClick = { BriefLook.resetBar(context) }) { Text(stringResource(R.string.list_look_reset)) }
     }
-    SettingGroup {
-        SettingItem(
-            title = stringResource(R.string.bottom_bar_compact),
-            desc = stringResource(R.string.bottom_bar_compact_desc),
-            onClick = { BriefLook.setCompactBar(context, !BriefLook.compactBar) },
-        ) { me.ash.reader.ui.component.base.RYSwitch(activated = BriefLook.compactBar) { BriefLook.setCompactBar(context, !BriefLook.compactBar) } }
-    }
 }
 
 /** Brief You: how the glass looks, with every part adjustable. Shown under the glass switch. */
@@ -282,6 +279,72 @@ fun LookChoiceSlider(icon: ImageVector, label: String, options: List<String>, in
                 )
             } else Spacer(Modifier.height(8.dp))
             if (caption != null) Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 10.dp))
+        }
+    }
+}
+
+/**
+ * Lede: the article display mode as three picture tiles (Text only, Magazine, Cards). Cards is
+ * greyed out in Classic Material 3, which has no cards look. Pinching the list changes this too.
+ */
+@Composable
+fun DisplayModeTiles() {
+    val context = LocalContext.current
+    BriefLook.init(context)
+    val classic = BriefStyle.design == DesignStyle.Classic
+    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Article display mode")
+    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        ListMode.entries.forEach { mode ->
+            val enabled = mode != ListMode.Cards || !classic
+            val selected = BriefLook.mode == mode
+            val c = MaterialTheme.colorScheme
+            val border by androidx.compose.animation.animateColorAsState(if (selected) c.primary else c.outlineVariant, label = "mode")
+            Surface(
+                onClick = { if (enabled) BriefLook.setMode(context, mode) },
+                enabled = enabled,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                color = if (selected) c.secondaryContainer else c.surfaceContainerLow,
+                border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, border),
+                modifier = Modifier.weight(1f).then(if (enabled) Modifier else Modifier.alpha(0.4f)),
+            ) {
+                Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    ModeThumb(mode)
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(mode.title), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    if (!enabled) Text("Expressive only", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+                }
+            }
+        }
+    }
+    Text(
+        stringResource(BriefLook.mode.desc) + "  ·  Pinch the list with two fingers to change it there too.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+    )
+    Spacer(Modifier.height(16.dp))
+}
+
+@Composable
+private fun ModeThumb(mode: ListMode) {
+    val c = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().height(60.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+        when (mode) {
+            ListMode.Text -> repeat(4) { Box(Modifier.fillMaxWidth(if (it % 2 == 0) 1f else 0.7f).height(8.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f))) }
+            ListMode.Magazine -> repeat(2) {
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp)) {
+                        Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f)))
+                        Box(Modifier.fillMaxWidth(0.6f).height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.3f)))
+                    }
+                    Box(Modifier.size(24.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(c.primary.copy(alpha = 0.6f)))
+                }
+            }
+            ListMode.Cards -> {
+                Box(Modifier.fillMaxWidth().height(34.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).background(c.primary.copy(alpha = 0.6f)))
+                Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f)))
+                Box(Modifier.fillMaxWidth(0.6f).height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.3f)))
+            }
         }
     }
 }

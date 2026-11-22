@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -201,67 +203,46 @@ fun TipsAndSupportPage(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(240.dp)
-                                .background(color = logoBGColor, shape = bgShape)
-                                .dropShadow(
-                                    shape = shadowShape,
-                                    Shadow(
-                                        radius = 24.dp,
-                                        spread = 16.dp,
-                                        alpha = .1f,
-                                        color = logoBGColor
-                                    )
-                                ),
-                            contentAlignment = Alignment.Center,
+                        // Lede: a header card (app icon, name, version, what it is), like Smart RSS's.
+                        androidx.compose.material3.Surface(
+                            modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth(),
+                            shape = RoundedCornerShape(28.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         ) {
-                            Image(
-                                modifier = Modifier.size(90.dp),
-                                painter = painterResource(R.drawable.ic_launcher_pure),
-                                contentDescription = stringResource(R.string.read_you),
-                                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface alwaysLight true),
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(48.dp))
-                        BadgedBox(
-                            badge = {
-                                Badge(
-                                    modifier = Modifier.animateContentSize(tween(800)),
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                    // Brief You: the text colour made for this background, so it
-                                    // always reads (the accent itself could be too close to it).
-                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(
+                                    modifier = Modifier.size(96.dp).background(color = logoBGColor, shape = bgShape),
+                                    contentAlignment = Alignment.Center,
                                 ) {
-                                    Text(text = currentVersion)
+                                    Image(
+                                        modifier = Modifier.size(48.dp),
+                                        painter = painterResource(R.drawable.ic_launcher_pure),
+                                        contentDescription = "Lede",
+                                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface alwaysLight true),
+                                    )
                                 }
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Text(text = "Lede", style = MaterialTheme.typography.headlineMedium)
+                                Text(text = "Version $currentVersion", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Your own RSS reader: feeds kept on this phone, with on-device AI.\nBased on Read You and Brief You (GPL-3.0).",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                )
+                                Text(text = "Tap the icon area to check for updates", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(top = 8.dp))
                             }
-                        ) {
-                            Text(
-                                text = stringResource(R.string.read_you),
-                                style = MaterialTheme.typography.displaySmall
-                            )
                         }
                     }
                 }
                 item {
-                    Spacer(modifier = Modifier.height(48.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        // Sponsor
-                        RoundIconButton(
-                            RoundIconButtonType.Sponsor(
-                                backgroundColor = MaterialTheme.colorScheme.tertiaryContainer alwaysLight true,
-                            ) {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                view.playSoundEffect(SoundEffectConstants.CLICK)
-                                showSponsorDialog = true
-                            })
-                        Spacer(modifier = Modifier.width(16.dp))
-
                         // GitHub
                         RoundIconButton(
                             RoundIconButtonType.GitHub(

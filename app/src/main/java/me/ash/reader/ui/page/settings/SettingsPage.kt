@@ -133,6 +133,7 @@ fun SettingsPage(
                     me.ash.reader.brief.ui.FlatSettingsHome(
                         onColorAndStyle = navigateToColorAndStyle,
                         onInteraction = navigateToInteraction,
+                        onLanguages = navigateToLanguages,
                         onAi = navigateToAiModel,
                         onFilters = navigateToFilters,
                         onAccounts = navigateToAccounts,

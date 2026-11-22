@@ -376,7 +376,7 @@ fun StarredIcon(modifier: Modifier = Modifier) {
             .padding(end = 2.dp),
         imageVector = Icons.Rounded.Star,
         contentDescription = stringResource(R.string.starred),
-        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+        tint = me.ash.reader.brief.reading.StarGold, // Lede: gold, as on the reading bar
     )
 }
 

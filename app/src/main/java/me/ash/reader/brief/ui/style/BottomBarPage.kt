@@ -109,18 +109,29 @@ fun BottomBarPage(onBack: () -> Unit) {
                     }
                 }
                 item {
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.style))
+                    // Lede: "Look" (was a second "Style"); the compact bar is one of the bar styles.
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Look")
                     SettingGroup {
                         SettingItem(
-                            title = stringResource(R.string.style),
-                            desc = style.toDesc(context),
+                            title = "Bar style",
+                            desc = if (BriefLook.compactBar) "Compact" else style.toDesc(context),
+                            icon = androidx.compose.material.icons.Icons.Outlined.ViewDay,
                             onClick = { styleDialog = true },
                         ) {}
-                        SettingItem(
-                            title = stringResource(R.string.horizontal_padding),
-                            desc = "${padding}dp",
-                            onClick = { paddingSheet = true },
-                        ) {}
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp)) {
+                        LookSlider(
+                            icon = androidx.compose.material.icons.Icons.Outlined.SpaceBar,
+                            label = stringResource(R.string.horizontal_padding),
+                            value = padding.toFloat(),
+                            range = 0f..120f,
+                            steps = 29,
+                            onChange = {
+                                FlowFilterBarPaddingPreference.put(context, scope, it.roundToInt())
+                                FeedsFilterBarPaddingPreference.put(context, scope, it.roundToInt())
+                            },
+                        )
                     }
                     Spacer(Modifier.height(8.dp))
                     BottomBarSections()
@@ -137,12 +148,17 @@ fun BottomBarPage(onBack: () -> Unit) {
         visible = styleDialog,
         title = stringResource(R.string.style),
         options = FlowFilterBarStylePreference.values.map { option ->
-            RadioDialogOption(text = option.toDesc(context), selected = option == style) {
+            RadioDialogOption(text = option.toDesc(context), selected = option == style && !BriefLook.compactBar) {
+                BriefLook.setCompactBar(context, false) // Lede
                 option.put(context, scope)
                 // The Feeds page's bar follows, so there is one bottom bar style.
                 FeedsFilterBarStylePreference.values.firstOrNull { it.value == option.value }?.put(context, scope)
             }
-        },
+        } + RadioDialogOption( // Lede: the compact bar, as a fourth style
+            text = "Compact",
+            selected = BriefLook.compactBar,
+            desc = stringResource(R.string.bottom_bar_compact_desc),
+        ) { BriefLook.setCompactBar(context, true) },
     ) { styleDialog = false }
 
     if (paddingSheet) NumberSheet(

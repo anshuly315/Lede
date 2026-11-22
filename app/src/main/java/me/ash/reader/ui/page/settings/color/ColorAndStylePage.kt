@@ -137,23 +137,11 @@ fun ColorAndStylePage(
                 // Brief You: the preview stays on screen while you scroll, so every change shows at once.
                 stickyHeader {
                     Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 24.dp)
-                                .height(210.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            me.ash.reader.brief.ui.style.StylePreview(modifier = Modifier.padding(16.dp))
-                        }
-                        Spacer(modifier = Modifier.height(20.dp))
+                        me.ash.reader.brief.ui.style.DesignPreviewPager() // Lede: the preview is the design style picker
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
                 item { // Lede: style sliders and the one theme mode card
-                    me.ash.reader.brief.ui.style.StyleSliders()
                     me.ash.reader.brief.ui.style.ThemeModeCard()
                 }
                 item { // Lede: named colours, with the custom colour dialog

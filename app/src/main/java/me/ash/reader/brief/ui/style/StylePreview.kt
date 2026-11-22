@@ -1,5 +1,9 @@
 package me.ash.reader.brief.ui.style
 
+import kotlinx.coroutines.launch
+
+import androidx.compose.foundation.clickable
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,16 +37,17 @@ import androidx.compose.ui.unit.dp
  * theme, so it changes the moment you pick a colour, a scheme style, a contrast level or dark mode.
  */
 @Composable
-fun StylePreview(modifier: Modifier = Modifier) {
+fun StylePreview(modifier: Modifier = Modifier, design: DesignStyle = BriefStyle.design) {
     val c = MaterialTheme.colorScheme
     val glassOn = me.ash.reader.brief.ui.glass.glassActive()
     val dark = c.surface.luminance() < 0.5f
-    val classic = BriefStyle.design == DesignStyle.Classic
+    val classic = design == DesignStyle.Classic
     val compact = BriefLook.compactBar
     val barHeight = ((if (compact) 56f else BriefLook.barHeightDp(true)) * 0.4f).dp
     val side = (BriefLook.barSideDp() * 0.4f).dp
     val bottom = (BriefLook.barBottom * 0.4f).dp
-    val barShape = if (classic) RoundedCornerShape((BriefLook.classicBarCorner() * 12f / 32f).dp) else if (compact) CircleShape else RoundedCornerShape(12.dp)
+    val classicFlat = classic && !compact // Lede: Classic's bar is a plain full-width bar
+    val barShape = if (classicFlat) RoundedCornerShape(0.dp) else if (classic) RoundedCornerShape((BriefLook.classicBarCorner() * 12f / 32f).dp) else if (compact) CircleShape else RoundedCornerShape(12.dp)
     Box(modifier = modifier.fillMaxSize()) {
         // The page behind the bar. With glass on it gets colourful stripes, so the glass has something to show.
         Column(
@@ -71,8 +76,21 @@ fun StylePreview(modifier: Modifier = Modifier) {
                 Spacer(Modifier.weight(1f))
                 Dot(18.dp, c.primary)
             }
-            // An article card in the primary container.
-            Column(
+            // Classic: flat article rows with thin lines between them. Expressive: a rounded card.
+            if (classic) {
+                Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    repeat(3) { i ->
+                        if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.outlineVariant))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(Modifier.size(22.dp).clip(RoundedCornerShape(4.dp)).background(c.primaryContainer))
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Line(if (i == 1) 130.dp else 160.dp, c.onSurface)
+                                Line(90.dp, c.onSurfaceVariant.copy(alpha = 0.6f))
+                            }
+                        }
+                    }
+                }
+            } else Column(
                 modifier =
                     Modifier.fillMaxWidth()
                         .weight(1f)
@@ -87,16 +105,16 @@ fun StylePreview(modifier: Modifier = Modifier) {
             }
             // Chips in the other accent roles.
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip(c.secondaryContainer)
-                Chip(c.tertiaryContainer)
-                Chip(c.surfaceContainerHigh)
+                Chip(c.secondaryContainer, classic)
+                Chip(c.tertiaryContainer, classic)
+                Chip(c.surfaceContainerHigh, classic)
             }
             Spacer(Modifier.height(barHeight))
         }
         // The bottom bar, drawn from the real bar settings: thickness, distance from the sides and from the bottom.
         Box(
             Modifier.align(Alignment.BottomCenter)
-                .then(if (compact) Modifier.padding(bottom = bottom).height(barHeight) else Modifier.fillMaxWidth().padding(horizontal = side).padding(bottom = bottom).height(barHeight))
+                .then(if (compact) Modifier.padding(bottom = bottom).height(barHeight) else if (classicFlat) Modifier.fillMaxWidth().height(barHeight) else Modifier.fillMaxWidth().padding(horizontal = side).padding(bottom = bottom).height(barHeight))
         ) {
             val barContent: @Composable () -> Unit = {
                 if (compact) {
@@ -151,5 +169,67 @@ private fun Line(width: Dp, color: Color) =
     Box(Modifier.width(width).height(8.dp).clip(RoundedCornerShape(4.dp)).background(color))
 
 @Composable
-private fun Chip(color: Color) =
-    Box(Modifier.width(48.dp).height(22.dp).clip(RoundedCornerShape(8.dp)).background(color))
+private fun Chip(color: Color, classic: Boolean = false) =
+    Box(Modifier.width(48.dp).height(22.dp).clip(if (classic) RoundedCornerShape(4.dp) else CircleShape).background(color))
+
+/**
+ * Lede: the big preview is also the design style picker: two pages, Classic and Expressive, swiped
+ * sideways (or tap a dot). The page that settles is the design. Each page draws its own design.
+ */
+@Composable
+fun DesignPreviewPager(modifier: Modifier = Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    BriefStyle.init(context)
+    val designs = DesignStyle.entries
+    val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = designs.indexOf(BriefStyle.design)) { designs.size }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.compose.runtime.LaunchedEffect(pager) {
+        androidx.compose.runtime.snapshotFlow { pager.settledPage }.collect { page ->
+            if (designs[page] != BriefStyle.design) BriefStyle.setDesign(context, designs[page])
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(BriefStyle.design) {
+        val i = designs.indexOf(BriefStyle.design)
+        if (pager.currentPage != i && !pager.isScrollInProgress) pager.animateScrollToPage(i)
+    }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.foundation.pager.HorizontalPager(
+            state = pager,
+            pageSpacing = 12.dp,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp),
+            modifier = Modifier.fillMaxWidth().height(210.dp),
+        ) { page ->
+            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                StylePreview(Modifier.padding(16.dp), designs[page])
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            designs.forEachIndexed { i, d ->
+                val on = pager.currentPage == i
+                Row(
+                    Modifier.clip(CircleShape)
+                        .background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                        .clickable { scope.launch { pager.animateScrollToPage(i) } }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline))
+                    androidx.compose.material3.Text(
+                        androidx.compose.ui.res.stringResource(d.title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        androidx.compose.material3.Text(
+            androidx.compose.ui.res.stringResource(BriefStyle.design.desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 32.dp, vertical = 6.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+    }
+}

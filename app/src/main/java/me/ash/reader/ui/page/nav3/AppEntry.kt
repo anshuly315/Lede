@@ -71,8 +71,21 @@ private const val INITIAL_OFFSET_FACTOR = 0.10f
 fun AppEntry(backStack: NavBackStack<NavKey>) {
     val subscribeViewModel = hiltViewModel<SubscribeViewModel>()
 
+    val appContext = androidx.compose.ui.platform.LocalContext.current
     val onBack: () -> Unit = {
+        // Lede: leaving an article on purpose means it is not reopened on the next start.
+        if (backStack.lastOrNull() is Route.Reading) me.ash.reader.brief.ui.LedeGestures.setLastArticle(appContext, null)
         if (backStack.size == 1) backStack[0] = Route.Feeds else backStack.removeLastOrNull()
+    }
+    // Lede: haptic feedback on or off for the whole app, and reopening the last article on start.
+    me.ash.reader.brief.ui.LedeGestures.init(appContext)
+    val rootView = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.SideEffect { rootView.rootView.isHapticFeedbackEnabled = me.ash.reader.brief.ui.LedeGestures.haptics }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val last = me.ash.reader.brief.ui.LedeGestures.lastArticle(appContext)
+        if (me.ash.reader.brief.ui.LedeGestures.restoreLast && last != null && backStack.lastOrNull() == Route.Feeds) {
+            backStack.add(Route.Reading(last))
+        }
     }
 
     val scaffoldDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo())
@@ -293,6 +306,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                     Route.ReadingPageImage -> NavEntry(key) { ReadingImagePage(onBack = onBack) }
                     Route.ReadingPageVideo -> NavEntry(key) { ReadingVideoPage(onBack = onBack) }
                     Route.Interaction -> NavEntry(key) { InteractionPage(onBack = onBack) }
+                    Route.ReadAloud -> NavEntry(key) { me.ash.reader.brief.readaloud.ReadAloudSettingsPage(onBack = onBack) } // Lede
                     Route.Languages -> NavEntry(key) { LanguagesPage(onBack = onBack) }
                     Route.AiModel -> NavEntry(key) { AiSettingsPage(onBack = onBack) } // Brief You
                     Route.Filters -> NavEntry(key) { FiltersPage(onBack = onBack) } // Brief You

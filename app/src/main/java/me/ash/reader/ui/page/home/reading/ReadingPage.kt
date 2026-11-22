@@ -98,6 +98,11 @@ fun ReadingPage(
     val translate = me.ash.reader.brief.ai.rememberTranslateController(brief.translation, { readerState.title }, { readerState.content.text }) // Brief You
 
     var currentImageData by remember { mutableStateOf(ImageData()) }
+    // Lede: remember the open article, so "Reopen the last article" can bring it back on the next start.
+    val ledeContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(readerState.articleId) {
+        readerState.articleId?.let { me.ash.reader.brief.ui.LedeGestures.setLastArticle(ledeContext, it) }
+    }
 
     val isShowToolBar =
         if (LocalReadingAutoHideToolbar.current.value) {
