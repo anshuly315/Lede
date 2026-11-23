@@ -501,3 +501,9 @@ hints, Read aloud settings, swipe between articles, glass presets, the new icon 
 - **Builds never use Read You's public signing key.** `build.yaml` stops when the `KEYSTORE_BASE64` secret is missing.
 - **Cloud backup leaves out the database, the AI model and the offline copies** (`res/xml/backup_rules.xml`, `data_extraction_rules.xml`).
 - **The AI model download is fixed to one commit and one SHA-256** (`ModelDownload`: `COMMIT`, `SHA256`); the file is checked before it is installed. To use a newer model, change both together.
+
+### Starter feed (2026-11-23)
+A fresh install subscribes to Lede's own feed (`AccountService.getInitialFeed`), not ReadYou's
+releases: `.github/assets/feed/lede.xml` plus its pictures, served from **main** via
+raw.githubusercontent. To add a tip, edit that file on main (asset paths make no release). The
+pictures are drawn by a small script (SVG → PNG with rsvg-convert) in the Lede palette.
