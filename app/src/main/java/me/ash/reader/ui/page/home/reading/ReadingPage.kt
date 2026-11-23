@@ -248,9 +248,9 @@ fun ReadingPage(
                                         key = content,
                                         // Lede: what pulling up or down does is chosen in Gestures → Article page.
                                         onLoadNext = ledePull(me.ash.reader.brief.ui.LedeGestures.pullUp, isNextArticleAvailable,
-                                            { val (id, index) = readerState.nextArticle; onLoadArticle(id, index) }),
+                                            { readerState.nextArticle?.let { onLoadArticle(it.articleId, it.index) } }),
                                         onLoadPrevious = ledePull(me.ash.reader.brief.ui.LedeGestures.pullDown, isPreviousArticleAvailable,
-                                            { val (id, index) = readerState.previousArticle; onLoadArticle(id, index) }),
+                                            { readerState.previousArticle?.let { onLoadArticle(it.articleId, it.index) } }),
                                     )
 
                                 val listState =

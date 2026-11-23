@@ -836,7 +836,7 @@ fun FlowPage(
         val ledeFab = me.ash.reader.brief.ui.LedeGestures.markReadFab
         if (ledeFab != me.ash.reader.brief.ui.MarkReadFab.Off && !brief.fabHiddenByFinger) {
             androidx.compose.material3.SmallFloatingActionButton(
-                onClick = { brief.markAllAsRead(pagingItems.itemSnapshotList.items, viewModel.diffMapHolder) { viewModel.markAllAsRead() } },
+                onClick = { brief.markAllAsRead(pagingItems?.itemSnapshotList?.items.orEmpty(), viewModel.diffMapHolder) { viewModel.markAllAsRead() } },
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 modifier = Modifier
                     .align(if (ledeFab == me.ash.reader.brief.ui.MarkReadFab.Left) Alignment.BottomStart else Alignment.BottomEnd)
