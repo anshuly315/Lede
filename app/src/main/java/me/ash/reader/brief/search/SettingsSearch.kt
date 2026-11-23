@@ -117,21 +117,21 @@ fun Modifier.searchHighlight(title: String): Modifier = composed {
     }
 }
 
-private class Resolved(val entry: SettingsEntry, val title: String, val desc: String, val path: String) {
-    val haystack = "$title $desc $path".lowercase()
-    val isPage get() = entry.title == entry.page
+private class Resolved(val route: Route, val title: String, val desc: String, val path: String, val isPage: Boolean, words: String = "") {
+    val haystack = "$title $desc $path $words".lowercase()
 }
 
 private fun resolve(context: Context): List<Resolved> =
     SettingsIndex.entries.map { e ->
         Resolved(
-            e,
+            e.route,
             context.getString(e.title),
             e.desc?.let { context.getString(it) } ?: "",
             // A page's own row shows where it is, a setting shows the pages leading to it.
             e.path.let { p -> (if (e.title == e.page) p.dropLast(1) else p).joinToString(" › ") { context.getString(it) } },
+            e.title == e.page,
         )
-    }
+    } + SettingsIndex.extras.map { x -> Resolved(x.route, x.title, "", x.path, x.isPage, x.words) } // Lede
 
 private fun search(all: List<Resolved>, query: String): List<Resolved> {
     val q = query.trim().lowercase()
@@ -144,10 +144,11 @@ private fun search(all: List<Resolved>, query: String): List<Resolved> {
                 title.startsWith(q) -> 0
                 title.contains(q) -> 1
                 words.all { r.haystack.contains(it) } -> 2
+                words.any { it.length >= 3 && r.haystack.contains(it) } -> 3 // Lede: a looser match comes last
                 else -> return@mapNotNull null
             }
         rank to r
-    }.sortedWith(compareBy({ it.first }, { it.second.isPage.not() })).map { it.second }.take(40)
+    }.sortedWith(compareBy({ it.first }, { it.second.isPage.not() })).map { it.second }.distinctBy { it.title to it.route }.take(40)
 }
 
 /** The search bar at the top of the Settings page. */
@@ -202,7 +203,7 @@ fun SettingsSearchResults(query: String, onOpen: (Route) -> Unit) {
                         .clickable {
                             SettingsSearch.found = false
                             SettingsSearch.target = if (r.isPage) null else r.title
-                            onOpen(r.entry.route)
+                            onOpen(r.route)
                         }
                         .padding(20.dp, 14.dp, 16.dp, 14.dp),
                 verticalAlignment = Alignment.CenterVertically,

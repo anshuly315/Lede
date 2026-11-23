@@ -118,4 +118,66 @@ object SettingsIndex {
         SettingsEntry(R.string.restore_from_backup, null, Route.Accounts, R.string.accounts, listOf(R.string.accounts)),
         SettingsEntry(R.string.offline_copies_title, null, Route.Accounts, R.string.accounts, listOf(R.string.accounts)),
     )
+
+    /**
+     * Lede: settings added after the generated list, written out by hand. [path] is where they live,
+     * [words] are other words people type for them ("font", "dark", "API key"...).
+     */
+    class Extra(val title: String, val route: Route, val path: String, val words: String = "", val isPage: Boolean = false)
+
+    val extras: List<Extra> = listOf(
+        // Pages
+        Extra("Glass", Route.Glass, "Color and style", "liquid blur frosted crystal transparent effect", isPage = true),
+        Extra("Read aloud", Route.ReadAloud, "", "voice speech tts listen speak audio", isPage = true),
+        Extra("AI actions", Route.AiActions, "AI", "prompts templates explain", isPage = true),
+        Extra("Briefing prompts", Route.BriefingPrompts, "AI", "daily brief", isPage = true),
+        Extra("Saved words", Route.SavedWords, "Languages", "learn vocabulary flashcards", isPage = true),
+        Extra("Languages", Route.Languages, "", "translate translation app language", isPage = true),
+        Extra("Daily briefing", Route.Briefing, "", "brief digest summary of the day", isPage = true),
+        Extra("For You", Route.ForYou, "", "recommendations interests", isPage = true),
+        // Glass
+        Extra("Look", Route.Glass, "Glass", "soft frosted crystal liquid preset"),
+        Extra("Fine-tune", Route.Glass, "Glass", "blur frost tint saturation grain shine rim"),
+        Extra("Refraction", Route.Glass, "Glass", "lens bend"),
+        Extra("Stay readable", Route.Glass, "Glass", "contrast text legible"),
+        Extra("Sliding tabs", Route.Glass, "Glass › Motion", "animation pill bottom bar"),
+        Extra("Bottom bar", Route.Glass, "Glass › Where the glass shows", "navigation"),
+        Extra("Article page", Route.Glass, "Glass › Where the glass shows", "reading bar"),
+        Extra("Floating buttons", Route.Glass, "Glass › Where the glass shows", "fab"),
+        // Bottom bar
+        Extra("Bar style", Route.BottomBar, "Color and style › Bottom bar", "compact icons labels navigation"),
+        Extra("Icon to label gap", Route.BottomBar, "Color and style › Bottom bar", "space distance tab name"),
+        Extra("Thickness", Route.BottomBar, "Color and style › Bottom bar", "height size"),
+        Extra("Distance from the sides", Route.BottomBar, "Color and style › Bottom bar", "margin width"),
+        Extra("Distance from the bottom", Route.BottomBar, "Color and style › Bottom bar", "margin"),
+        Extra("Pill thickness", Route.BottomBar, "Color and style › Bottom bar › Article page bar", "reading bar height size"),
+        // Lists page
+        Extra("Find missing pictures", Route.FlowPageStyle, "Color and style › Lists page", "images thumbnails photos"),
+        Extra("Group similar stories", Route.FlowPageStyle, "Color and style › Lists page", "duplicates cluster"),
+        Extra("Pinch to resize the list", Route.FlowPageStyle, "Color and style › Lists page", "zoom gesture size"),
+        // Interaction
+        Extra("Haptic feedback", Route.Interaction, "Interaction", "vibration vibrate"),
+        Extra("Mark as read button", Route.Interaction, "Interaction", "fab"),
+        Extra("Play YouTube in Lede", Route.Interaction, "Interaction › YouTube", "video player"),
+        Extra("Videos as cards", Route.Interaction, "Interaction › YouTube", "video thumbnail"),
+        Extra("Swipe between articles", Route.Interaction, "Interaction", "gesture next previous"),
+        Extra("Pull on the article", Route.Interaction, "Interaction", "gesture next previous"),
+        Extra("Pull down at the top", Route.Interaction, "Interaction", "gesture refresh close"),
+        Extra("Reopen the last article", Route.Interaction, "Interaction", "resume continue"),
+        // AI
+        Extra("Online AI", Route.AiModel, "AI", "api key gemini openai claude provider cloud base url"),
+        Extra("Model", Route.AiModel, "AI › Online AI", "gemini gpt llm"),
+        Extra("Summary language", Route.AiModel, "AI", "translate summarise"),
+        Extra("Auto AI action", Route.AiActions, "AI actions", "automatic summary when article opens"),
+        Extra("Browse templates", Route.AiActions, "AI actions", "prompts"),
+        Extra("AI picks after each refresh", Route.AiActions, "AI actions", "featured recommendations star"),
+        // Read aloud
+        Extra("Voice", Route.ReadAloud, "Read aloud", "speech tts accent"),
+        Extra("Speech engine", Route.ReadAloud, "Read aloud", "tts google"),
+        Extra("Stop reading after", Route.ReadAloud, "Read aloud", "sleep timer"),
+        // Synonyms for older pages
+        Extra("Fonts", Route.ColorAndStyle, "Color and style", "typeface typography text"),
+        Extra("Dark theme", Route.DarkTheme, "Color and style", "night black amoled mode"),
+        Extra("Backup", Route.Accounts, "Accounts", "restore export import save"),
+    )
 }
