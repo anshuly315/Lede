@@ -108,9 +108,11 @@ constructor(
     private fun getInitialFeed(account: Account, group: Group): Feed =
         Feed(
             id = account.id!!.spacerDollar(UUID.randomUUID().toString()),
-            name = "ReadYou Releases",
-            icon = "https://github.com/ReadYouApp.png",
-            url = "https://github.com/ReadYouApp/ReadYou/releases.atom",
+            // Lede: the starter feed is Lede's own (welcome and tips, with pictures), kept in the
+            // repository at .github/assets/feed/ on main.
+            name = "Lede",
+            icon = "https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/icon.png",
+            url = "https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/lede.xml",
             groupId = group.id,
             accountId = account.id,
         )

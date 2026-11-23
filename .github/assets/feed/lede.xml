@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:media="http://search.yahoo.com/mrss/">
+<channel>
+<title>Lede</title>
+<link>https://github.com/anshuly315/Lede</link>
+<description>News and tips from Lede, your own RSS reader for Android.</description>
+<language>en</language>
+<image><url>https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/icon.png</url><title>Lede</title><link>https://github.com/anshuly315/Lede</link></image>
+
+<item>
+<title>Welcome to Lede</title>
+<link>https://github.com/anshuly315/Lede#readme</link>
+<guid isPermaLink="false">lede-welcome-1</guid>
+<pubDate>Mon, 23 Nov 2026 18:00:00 +0530</pubDate>
+<description>Your own RSS reader: the news you choose, kept on your phone, with no account.</description>
+<enclosure url="https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/welcome.png" type="image/png" length="0"/>
+<media:thumbnail url="https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/welcome.png"/>
+<content:encoded><![CDATA[
+<p><img src="https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/welcome.png" alt="Welcome to Lede"></p>
+<p>Lede is a reader for the sites, blogs, YouTube channels and podcasts you choose. There is no account and no algorithm: your feeds and what you read stay on your phone.</p>
+<h3>Getting started</h3>
+<ul>
+<li>Tap <b>+</b> on the Feeds page to add a feed. Paste a site's address, or pick from the catalogue.</li>
+<li>Swipe an article to star it or mark it read; pull at the end of an article to go to the next one.</li>
+<li>Open <b>Settings</b> and use the search at the top to find any setting.</li>
+</ul>
+<p>This feed is Lede's own: you can keep it for tips and news, or delete it once you have added your own.</p>
+]]></content:encoded>
+</item>
+
+<item>
+<title>Start with good feeds</title>
+<link>https://github.com/anshuly315/Lede#readme</link>
+<guid isPermaLink="false">lede-catalogue-1</guid>
+<pubDate>Mon, 23 Nov 2026 17:50:00 +0530</pubDate>
+<description>About 150 hand-picked feeds to add in a tap, or paste any site, YouTube channel or podcast.</description>
+<enclosure url="https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/catalogue.png" type="image/png" length="0"/>
+<media:thumbnail url="https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/catalogue.png"/>
+<content:encoded><![CDATA[
+<p><img src="https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/catalogue.png" alt="The feed catalogue"></p>
+<p>The catalogue holds about 150 feeds chosen by hand, in sections such as Science, Medicine &amp; Psychiatry, Technology, World news and Books. Each one is checked every month, and feeds that have gone away are removed.</p>
+<p>You are not limited to it. Paste the address of almost any site and Lede finds its feed. It also understands Substack, Medium, Mastodon and Bluesky profiles, YouTube channels and Apple Podcasts links.</p>
+]]></content:encoded>
+</item>
+
+<item>
+<title>Private AI summaries</title>
+<link>https://github.com/anshuly315/Lede#readme</link>
+<guid isPermaLink="false">lede-ai-1</guid>
+<pubDate>Mon, 23 Nov 2026 17:40:00 +0530</pubDate>
+<description>The AI reads the article on your phone and shows where every point came from.</description>
+<enclosure url="https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/summaries.png" type="image/png" length="0"/>
+<media:thumbnail url="https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/summaries.png"/>
+<content:encoded><![CDATA[
+<p><img src="https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/summaries.png" alt="AI summaries"></p>
+<p>Tap the sparkle button in an article for a summary. Lede's AI runs on your phone, so the article never leaves it, and each point is linked to the part of the article it came from.</p>
+<ul>
+<li>Ask follow-up questions, or use one of the AI actions.</li>
+<li>Choose the summary language in <b>Settings → AI</b>.</li>
+<li>If you prefer, add your own key for an online AI provider. Lede finds the models for you.</li>
+</ul>
+]]></content:encoded>
+</item>
+
+<item>
+<title>Listen, translate, learn</title>
+<link>https://github.com/anshuly315/Lede#readme</link>
+<guid isPermaLink="false">lede-listen-1</guid>
+<pubDate>Mon, 23 Nov 2026 17:30:00 +0530</pubDate>
+<description>Read aloud in many voices, translate any article, and learn a language from the news you read.</description>
+<enclosure url="https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/listen.png" type="image/png" length="0"/>
+<media:thumbnail url="https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/listen.png"/>
+<content:encoded><![CDATA[
+<p><img src="https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/listen.png" alt="Listen, translate, learn"></p>
+<p><b>Read aloud</b> reads any article in the voice you pick, and can stop on its own after a set time.</p>
+<p><b>Translate</b> turns an article into your language, paragraph by paragraph.</p>
+<p><b>Learn a language</b> (in the article menu) shows an article with numbered paragraphs. Tap a word to hear it and see what it means, and save it to your <b>Saved words</b> to practise later.</p>
+]]></content:encoded>
+</item>
+
+<item>
+<title>Make it yours</title>
+<link>https://github.com/anshuly315/Lede#readme</link>
+<guid isPermaLink="false">lede-look-1</guid>
+<pubDate>Mon, 23 Nov 2026 17:20:00 +0530</pubDate>
+<description>Glass, colours, fonts and a bottom bar you can shape the way you like.</description>
+<enclosure url="https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/look.png" type="image/png" length="0"/>
+<media:thumbnail url="https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/look.png"/>
+<content:encoded><![CDATA[
+<p><img src="https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/look.png" alt="Glass and the bottom bar"></p>
+<p>Open <b>Settings → Color and style</b> to change the colours, the fonts and how the lists look.</p>
+<ul>
+<li><b>Glass</b> gives the bars and buttons a see-through look. Pick Soft, Frosted, Crystal or Liquid, then fine-tune it.</li>
+<li>With <b>Sliding tabs</b> on, the bottom bar's highlight glides between tabs. You can also drag it with a finger.</li>
+<li>The <b>Bottom bar</b> page sets its style, thickness and spacing, with a live preview.</li>
+</ul>
+]]></content:encoded>
+</item>
+
+</channel>
+</rss>
