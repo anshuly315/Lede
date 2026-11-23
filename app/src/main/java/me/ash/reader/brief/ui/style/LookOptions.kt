@@ -1,5 +1,27 @@
 package me.ash.reader.brief.ui.style
 
+import androidx.compose.material.icons.outlined.ImageSearch
+
+import androidx.compose.material.icons.outlined.RadioButtonChecked
+
+import androidx.compose.material.icons.outlined.ChromeReaderMode
+
+import androidx.compose.material.icons.outlined.ViewDay
+
+import androidx.compose.material.icons.outlined.SwipeRight
+
+import androidx.compose.material.icons.outlined.Visibility
+
+import androidx.compose.material.icons.outlined.WbSunny
+
+import androidx.compose.material.icons.outlined.Grain
+
+import androidx.compose.material.icons.outlined.WaterDrop
+
+import androidx.compose.material.icons.outlined.Diamond
+
+import androidx.compose.material.icons.outlined.Cloud
+
 import androidx.compose.material.icons.outlined.ExpandMore
 
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -90,6 +112,17 @@ fun ListLookSections() {
     }
 
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.list_look_pictures))
+    // Lede: Feeder's "Enhance thumbnails from article metadata".
+    var findPictures by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(me.ash.reader.brief.media.PictureFinder.enabled(context)) }
+    SettingGroup {
+        SettingItem(
+            title = "Find missing pictures",
+            icon = Icons.Outlined.ImageSearch,
+            desc = "For articles whose feed sends no picture, use the one the article's page shares. After each refresh, on Wi-Fi only",
+            onClick = { findPictures = !findPictures; me.ash.reader.brief.media.PictureFinder.setEnabled(context, findPictures) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = findPictures) { findPictures = !findPictures; me.ash.reader.brief.media.PictureFinder.setEnabled(context, findPictures) } }
+    }
+    Spacer(Modifier.size(8.dp))
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
         LookSlider(
             icon = Icons.Outlined.PhotoSizeSelectLarge,
@@ -237,41 +270,71 @@ fun BottomBarSections() {
     }
 }
 
-/** Brief You: how the glass looks, with every part adjustable. Shown under the glass switch. */
+/**
+ * Lede: how the glass looks, shown under the glass switch: a live preview, four looks (My Reader's Soft,
+ * Frosted and Crystal, SimpMusic's Liquid), the sliders folded under Fine-tune, then where the glass shows.
+ */
 @Composable
 fun GlassCustomSections() {
     val context = LocalContext.current
     me.ash.reader.brief.ui.glass.BriefGlass.init(context)
     val g = me.ash.reader.brief.ui.glass.BriefGlass
-    // Lede: presets, then the sliders (each with its own icon), then where the glass shows.
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.glass_customise))
-    Row(Modifier.padding(horizontal = 24.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        val current = g.currentPreset()
-        me.ash.reader.brief.ui.glass.BriefGlass.Preset.entries.forEach { p ->
-            androidx.compose.material3.FilterChip(selected = current == p, onClick = { g.apply(context, p) }, label = { Text(p.label) })
+    me.ash.reader.brief.ui.glass.GlassPreview(Modifier.padding(horizontal = 24.dp).fillMaxWidth())
+    Spacer(Modifier.size(16.dp))
+    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Look")
+    val current = g.currentLook()
+    SettingGroup {
+        me.ash.reader.brief.ui.glass.BriefGlass.Look.entries.forEachIndexed { i, look ->
+            if (i > 0) Spacer(Modifier.size(2.dp))
+            SettingItem(
+                title = look.label,
+                desc = look.description,
+                icon = when (look) {
+                    me.ash.reader.brief.ui.glass.BriefGlass.Look.Soft -> Icons.Outlined.Cloud
+                    me.ash.reader.brief.ui.glass.BriefGlass.Look.Frosted -> Icons.Outlined.AcUnit
+                    me.ash.reader.brief.ui.glass.BriefGlass.Look.Crystal -> Icons.Outlined.Diamond
+                    me.ash.reader.brief.ui.glass.BriefGlass.Look.Liquid -> Icons.Outlined.WaterDrop
+                },
+                onClick = { g.apply(context, look) },
+            ) { if (current == look) Icon(Icons.Outlined.Check, contentDescription = "Chosen", tint = MaterialTheme.colorScheme.primary) }
         }
     }
-    Spacer(Modifier.size(8.dp))
-    // Lede: the sliders are folded under "Fine-tune"; most people pick a preset and stop there.
+    if (current == null) {
+        Text(
+            "Custom: your own Fine-tune settings. Pick a look to start again from it.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+        )
+    }
+    Spacer(Modifier.size(12.dp))
+    // The sliders are folded under "Fine-tune"; most people pick a look and stop there.
     var fineTune by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     SettingGroup {
         SettingItem(
             title = "Fine-tune",
-            desc = "Blur, frost, tint and colour strength",
+            desc = "Blur, frost, tint, colour, grain, shine and rim",
             icon = Icons.Outlined.Tune,
             onClick = { fineTune = !fineTune },
         ) { Icon(if (fineTune) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null) }
+        if (fineTune) {
+            Spacer(Modifier.size(2.dp))
+            LookSlider(Icons.Outlined.BlurOn, stringResource(R.string.glass_blur), g.blurDp(), 0f..30f, 29, { g.setBlur(context, it) })
+            Spacer(Modifier.size(2.dp))
+            LookSlider(Icons.Outlined.AcUnit, stringResource(R.string.glass_frost), g.frostPct(), 0f..80f, 15, { g.setFrost(context, it) }, unit = "%")
+            Spacer(Modifier.size(2.dp))
+            LookSlider(Icons.Outlined.Colorize, stringResource(R.string.glass_tint), g.tintPct(), 0f..80f, 15, { g.setTint(context, it) }, unit = "%")
+            Spacer(Modifier.size(2.dp))
+            LookSlider(Icons.Outlined.Contrast, stringResource(R.string.glass_saturation), g.saturationPct(), 50f..250f, 19, { g.setSaturation(context, it) }, unit = "%")
+            Spacer(Modifier.size(2.dp))
+            LookSlider(Icons.Outlined.Grain, "Grain", g.grainPct(), 0f..30f, 14, { g.setGrain(context, it) }, unit = "%")
+            Spacer(Modifier.size(2.dp))
+            LookSlider(Icons.Outlined.WbSunny, "Shine", g.shinePct(), 0f..40f, 19, { g.setShine(context, it) }, unit = "%")
+            Spacer(Modifier.size(2.dp))
+            LookSlider(Icons.Outlined.BorderOuter, "Rim", g.rimPct(), 0f..100f, 19, { g.setRim(context, it) }, unit = "%")
+        }
     }
-    if (fineTune) Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-        LookSlider(Icons.Outlined.BlurOn, stringResource(R.string.glass_blur), g.blurDp(), 0f..30f, 29, { g.setBlur(context, it) })
-        Spacer(Modifier.size(2.dp))
-        LookSlider(Icons.Outlined.AcUnit, stringResource(R.string.glass_frost), g.frostPct(), 0f..80f, 15, { g.setFrost(context, it) }, unit = "%")
-        Spacer(Modifier.size(2.dp))
-        LookSlider(Icons.Outlined.Colorize, stringResource(R.string.glass_tint), g.tintPct(), 0f..80f, 15, { g.setTint(context, it) }, unit = "%")
-        Spacer(Modifier.size(2.dp))
-        LookSlider(Icons.Outlined.Contrast, stringResource(R.string.glass_saturation), g.saturationPct(), 50f..250f, 19, { g.setSaturation(context, it) }, unit = "%")
-    }
-    Spacer(Modifier.size(12.dp)) // Lede: Fine-tune and the switches are separate cards
+    Spacer(Modifier.size(12.dp))
     SettingGroup {
         SettingItem(
             title = stringResource(R.string.glass_refraction),
@@ -280,20 +343,43 @@ fun GlassCustomSections() {
             onClick = { g.setRefraction(context, !g.refractionOn()) },
         ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.refractionOn()) { g.setRefraction(context, !g.refractionOn()) } }
         SettingItem(
-            title = stringResource(R.string.glass_outline),
-            icon = Icons.Outlined.BorderOuter,
-            desc = stringResource(R.string.glass_outline_desc),
-            onClick = { g.setOutline(context, !g.outlineOn()) },
-        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.outlineOn()) { g.setOutline(context, !g.outlineOn()) } }
+            title = "Stay readable",
+            icon = Icons.Outlined.Visibility,
+            desc = "Over the article, the glass turns a little more solid so its icons stay easy to see",
+            onClick = { g.setReadable(context, !g.readable) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.readable) { g.setReadable(context, !g.readable) } }
+    }
+    Spacer(Modifier.size(16.dp))
+    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Motion")
+    SettingGroup {
+        SettingItem(
+            title = "Sliding tabs",
+            icon = Icons.Outlined.SwipeRight,
+            desc = "The chosen tab's pill slides and stretches between tabs; drag it to switch",
+            onClick = { g.setSlidingTabs(context, !g.slidingTabs) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.slidingTabs) { g.setSlidingTabs(context, !g.slidingTabs) } }
     }
     Spacer(Modifier.size(16.dp))
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Where the glass shows")
     SettingGroup {
         SettingItem(
+            title = "Bottom bar",
+            icon = Icons.Outlined.ViewDay,
+            desc = "On the feeds and article lists",
+            onClick = { g.setBarGlass(context, !g.barGlass) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.barGlass) { g.setBarGlass(context, !g.barGlass) } }
+        SettingItem(
             title = stringResource(R.string.glass_reading),
+            icon = Icons.Outlined.ChromeReaderMode,
             desc = stringResource(R.string.glass_reading_desc),
             onClick = { g.setReadingGlass(context, !g.readingGlass) },
         ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.readingGlass) { g.setReadingGlass(context, !g.readingGlass) } }
+        SettingItem(
+            title = "Floating buttons",
+            icon = Icons.Outlined.RadioButtonChecked,
+            desc = "Mark as read, AI gist and Triage",
+            onClick = { g.setFabGlass(context, !g.fabGlass) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.fabGlass) { g.setFabGlass(context, !g.fabGlass) } }
     }
     TextButton(modifier = Modifier.padding(horizontal = 16.dp), onClick = { g.reset(context) }) { Text(stringResource(R.string.list_look_reset)) }
 }

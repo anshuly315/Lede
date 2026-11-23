@@ -26,6 +26,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -835,15 +836,31 @@ fun FlowPage(
         // Lede: the optional floating "Mark as read" button (Gestures → Article list).
         val ledeFab = me.ash.reader.brief.ui.LedeGestures.markReadFab
         if (ledeFab != me.ash.reader.brief.ui.MarkReadFab.Off && !brief.fabHiddenByFinger) {
-            androidx.compose.material3.SmallFloatingActionButton(
-                onClick = { brief.markAllAsRead(pagingItems?.itemSnapshotList?.items.orEmpty(), viewModel.diffMapHolder) { viewModel.markAllAsRead() } },
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            // Lede: glass like the AI gist button when Glass → Floating buttons is on.
+            Box(
                 modifier = Modifier
                     .align(if (ledeFab == me.ash.reader.brief.ui.MarkReadFab.Left) Alignment.BottomStart else Alignment.BottomEnd)
                     .navigationBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, bottom = 96.dp),
             ) {
-                Icon(Icons.Rounded.DoneAll, contentDescription = "Mark everything here as read")
+                me.ash.reader.brief.ui.glass.GlassOrSurface(
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shadowElevation = 4.dp,
+                    enabled = me.ash.reader.brief.ui.glass.BriefGlass.fabGlass,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clickable(onClickLabel = "Mark everything here as read") {
+                                brief.markAllAsRead(pagingItems?.itemSnapshotList?.items.orEmpty(), viewModel.diffMapHolder) { viewModel.markAllAsRead() }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.DoneAll, contentDescription = "Mark everything here as read")
+                    }
+                }
             }
         }
 

@@ -1,5 +1,9 @@
 package me.ash.reader.brief.ui
 
+import me.ash.reader.brief.ui.glass.tabPillDrag
+import me.ash.reader.brief.ui.glass.tabPillOrigin
+import me.ash.reader.brief.ui.glass.tabPillSlot
+
 // Brief You's copy of Read You's filter bar (ui/component/FilterBar.kt), which it rewrote: a
 // taller, floating bar with rounded corners and a fade behind it. Read You's original stays
 // untouched; see .github/fork/copies.txt.
@@ -78,7 +82,12 @@ fun BriefFilterBar(
 ) {
     val view = LocalView.current
     val themeIndex = LocalThemeIndex.current
-    val glassBar = me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.GlassHost.backdrop != null
+    me.ash.reader.brief.ui.glass.BriefGlass.init(view.context)
+    val glassBar = me.ash.reader.brief.ui.glass.BriefGlass.barGlass && me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.GlassHost.backdrop != null
+    // Lede: the selected tab's pill slides (and can be dragged) between tabs, after SimpMusic's glass tab bar.
+    val sliding = me.ash.reader.brief.ui.glass.BriefGlass.slidingTabs
+    val pill = me.ash.reader.brief.ui.glass.rememberTabPillState()
+    val selectedIndex = Filter.values.indexOf(filter)
     val indicatorColor = if (themeIndex == 5 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         MaterialTheme.colorScheme.secondaryContainer
     } else {
@@ -131,7 +140,29 @@ fun BriefFilterBar(
         contentColor = MaterialTheme.colorScheme.contentColorFor(barColor),
         shape = RoundedCornerShape(if (classic && !compactBar) me.ash.reader.brief.ui.style.BriefLook.classicBarCorner().dp else if (classic) 22.dp else 32.dp), // Brief You: same shape type for both designs
         shadowElevation = if (classic && !compactBar) 0.dp else if (classic) 2.dp else 6.dp,
+        enabled = me.ash.reader.brief.ui.glass.BriefGlass.barGlass, // Lede: Glass → Where the glass shows
     ) {
+        Box(
+            modifier = Modifier
+                .then(if (compact) Modifier else Modifier.fillMaxWidth())
+                .then(if (sliding) Modifier.tabPillOrigin(pill).tabPillDrag(pill) { i ->
+                Filter.values.getOrNull(i)?.let { picked ->
+                    if (me.ash.reader.brief.ui.LedeGestures.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                    filterOnClick(picked)
+                }
+            } else Modifier),
+        ) {
+        if (sliding) {
+            Box(Modifier.matchParentSize()) {
+                me.ash.reader.brief.ui.glass.SlidingTabPill(
+                    state = pill,
+                    selected = selectedIndex,
+                    backdrop = if (glassBar) me.ash.reader.brief.ui.glass.GlassHost.backdrop else null,
+                    shape = if (compact) RoundedCornerShape(if (classic) 16.dp else 50.dp) else if (classic) RoundedCornerShape(8.dp) else RoundedCornerShape(50),
+                    color = if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.26f) else indicatorColor,
+                )
+            }
+        }
         Row(
             modifier =
             Modifier
@@ -150,7 +181,7 @@ fun BriefFilterBar(
                     val itemName = item.toName()
                     val latestClick by androidx.compose.runtime.rememberUpdatedState(filterOnClick)
                     val chip by androidx.compose.animation.animateColorAsState(
-                        targetValue = if (selected) (if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f) else indicatorColor) else Color.Transparent,
+                        targetValue = if (selected && !sliding) (if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f) else indicatorColor) else Color.Transparent,
                         label = "compactChip",
                     )
                     // Lede: the tab is Capy Reader's own: a plain Surface button (its click is the standard one, so
@@ -165,7 +196,9 @@ fun BriefFilterBar(
                         selected = selected,
                         shape = RoundedCornerShape(if (classic) 16.dp else 50.dp),
                         color = chip,
-                        modifier = Modifier.semantics { role = androidx.compose.ui.semantics.Role.Tab },
+                        modifier = Modifier
+                            .tabPillSlot(pill, Filter.values.indexOf(item))
+                            .semantics { role = androidx.compose.ui.semantics.Role.Tab },
                     ) {
                     Row(
                         modifier = Modifier
@@ -231,7 +264,8 @@ fun BriefFilterBar(
                             selected = filter == item,
                             pressed = pressed,
                             shape = if (classic) RoundedCornerShape(8.dp) else RoundedCornerShape(50),
-                            color = if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f) else indicatorColor,
+                            color = if (sliding) Color.Transparent else if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f) else indicatorColor,
+                            modifier = Modifier.tabPillSlot(pill, Filter.values.indexOf(item)),
                         ) { glyph() }
                     },
                     label = if (filterBarStyle == FlowFilterBarStylePreference.Icon.value) {
@@ -265,6 +299,7 @@ fun BriefFilterBar(
             Spacer(modifier = Modifier.width(filterBarPadding))
             } // Brief You: not compact
         }
+        } // Lede: the box holding the sliding pill
     }
     } // Brief You
 }
@@ -276,6 +311,7 @@ private fun BarIndicator(
     pressed: Boolean,
     shape: androidx.compose.ui.graphics.Shape,
     color: Color,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val wiggle = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
@@ -301,7 +337,7 @@ private fun BarIndicator(
         label = "swell",
     )
     Box(
-        modifier = Modifier
+        modifier = modifier
             .graphicsLayer {
                 val w = wiggle.value
                 rotationZ = 5f * w

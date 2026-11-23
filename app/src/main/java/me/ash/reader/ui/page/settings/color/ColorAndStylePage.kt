@@ -203,7 +203,7 @@ fun ColorAndStylePage(
                     me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(
                             title = stringResource(R.string.glass_effect_title),
-                            desc = if (glassOn) "On · " + (g.currentPreset()?.label ?: "Custom") + " · tap for presets and fine-tuning" else "Off · frosted, see-through bars",
+                            desc = if (glassOn) "On · " + (g.currentLook()?.label ?: "Custom") + " · tap for looks and fine-tuning" else "Off · frosted, see-through bars",
                             onClick = {
                                 @Suppress("UNCHECKED_CAST")
                                 (ledeBackStack as? MutableList<Any>)?.add(me.ash.reader.ui.page.nav3.key.Route.Glass)

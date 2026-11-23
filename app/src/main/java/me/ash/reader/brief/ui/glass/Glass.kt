@@ -2,6 +2,17 @@ package me.ash.reader.brief.ui.glass
 
 import android.os.Build
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material.icons.outlined.Subject
+import androidx.compose.material.icons.outlined.FiberManualRecord
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.background
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -160,25 +171,50 @@ fun Modifier.glassSource(recordContent: Boolean = true, still: Boolean = false):
     return this.layerBackdrop(backdrop)
 }
 
-/** The glass effect for any shape, drawn over [backdrop], from the glass settings ([BriefGlass]). */
+/** Lede: a small square of frosted noise, made once and tiled under the glass's grain (My Reader's frosted grain). */
+private val grainImage: ImageBitmap by lazy {
+    val n = 96
+    val bmp = android.graphics.Bitmap.createBitmap(n, n, android.graphics.Bitmap.Config.ARGB_8888)
+    val rnd = java.util.Random(7)
+    for (y in 0 until n) for (x in 0 until n) {
+        val v = rnd.nextInt(256)
+        val a = 60 + rnd.nextInt(196)
+        bmp.setPixel(x, y, android.graphics.Color.argb(a, v, v, v))
+    }
+    bmp.asImageBitmap()
+}
+
+/**
+ * The glass effect for any shape, drawn over [backdrop], from the glass settings ([BriefGlass]): blur,
+ * frost, tint, colour strength and refraction (Lede/SimpMusic), plus grain, shine and rim (My Reader).
+ * [overText]: the glass sits over the article's text, so "Stay readable" may make it more solid.
+ */
 @Composable
-fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape): Modifier {
+fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape, overText: Boolean = false): Modifier {
     BriefGlass.init(LocalContext.current)
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val scrim = if (isDark) Color.Black else Color.White
     val tint = MaterialTheme.colorScheme.primaryContainer
-    val blurDp = BriefGlass.blurDp()
-    val frost = BriefGlass.frostPct() / 100f
+    val readable = overText && BriefGlass.readable
+    val blurDp = if (readable) maxOf(BriefGlass.blurDp(), 10f) else BriefGlass.blurDp()
+    val frost = (BriefGlass.frostPct() / 100f).let { if (readable) maxOf(it, if (isDark) 0.45f else 0.35f) else it }
     val tintAmount = BriefGlass.tintPct() / 100f
     val saturation = BriefGlass.saturationPct() / 100f
+    val grain = BriefGlass.grainPct() / 100f
+    val shine = BriefGlass.shinePct() / 100f
+    val rim = BriefGlass.rimPct() / 100f
     val lens = BriefGlass.refractionOn()
-    // Lede: a square bar (Classic) gets no lens; it bends the page at the bar's ends into streaks.
+    // A square bar (Classic) gets no lens; it bends the page at the bar's ends into streaks.
     val squareShape = shape is androidx.compose.foundation.shape.RoundedCornerShape && shape == androidx.compose.foundation.shape.RoundedCornerShape(0.dp)
-    val outline = BriefGlass.outlineOn()
+    val grainBrush = androidx.compose.runtime.remember {
+        androidx.compose.ui.graphics.ShaderBrush(
+            androidx.compose.ui.graphics.ImageShader(grainImage, androidx.compose.ui.graphics.TileMode.Repeated, androidx.compose.ui.graphics.TileMode.Repeated)
+        )
+    }
     return this.drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
-        highlight = { if (outline) Highlight.Default else null },
+        highlight = { if (rim > 0.01f) Highlight(width = 1.dp, alpha = rim.coerceIn(0f, 1f)) else null },
         effects = {
             vibrancy()
             colorControls(brightness = 0.05f, contrast = 1f, saturation = saturation)
@@ -189,8 +225,71 @@ fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape): Modifier {
         onDrawSurface = {
             drawRect(scrim.copy(alpha = frost.coerceIn(0f, 1f)))
             if (tintAmount > 0f) drawRect(tint.copy(alpha = tintAmount.coerceIn(0f, 1f)))
+            if (grain > 0f) drawRect(grainBrush, alpha = grain.coerceIn(0f, 1f))
+            if (shine > 0f) drawRect(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = shine.coerceIn(0f, 1f)),
+                    0.45f to Color.White.copy(alpha = (shine * 0.25f).coerceIn(0f, 1f)),
+                    1f to Color.Transparent,
+                )
+            )
         },
     )
+}
+
+/**
+ * Lede: a sample of the glass over colourful stripes, at the top of the Glass page (My Reader's
+ * preview): the bars over a plain page can look alike in every look, so this makes the choice visible.
+ * Its little tab bar runs the sliding pill on its own.
+ */
+@Composable
+fun GlassPreview(modifier: Modifier = Modifier) {
+    if (!glassActive()) return
+    val backdrop = rememberLayerBackdrop()
+    val colours = listOf(Color(0xFFE76F51), Color(0xFFF4A261), Color(0xFF2A9D8F), Color(0xFF264653), Color(0xFF8E7DBE))
+    val pill = rememberTabPillState()
+    var selected by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) { kotlinx.coroutines.delay(1600); selected = (selected + 1) % 3 }
+    }
+    val round = me.ash.reader.brief.ui.style.BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val barShape = androidx.compose.foundation.shape.RoundedCornerShape(if (round) 32.dp else 16.dp)
+    Box(modifier.height(132.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))) {
+        androidx.compose.foundation.layout.Row(Modifier.matchParentSize().layerBackdrop(backdrop)) {
+            colours.forEach { c ->
+                Box(Modifier.weight(1f).fillMaxHeight().background(c), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    androidx.compose.material3.Text("Aa", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                }
+            }
+        }
+        Box(
+            Modifier.align(androidx.compose.ui.Alignment.Center).padding(horizontal = 28.dp).fillMaxWidth().height(64.dp)
+                .glass(backdrop, barShape),
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+        ) {
+            Box(Modifier.fillMaxSize().tabPillOrigin(pill)) {
+                if (BriefGlass.slidingTabs) SlidingTabPill(pill, selected, backdrop, if (round) androidx.compose.foundation.shape.RoundedCornerShape(50) else androidx.compose.foundation.shape.RoundedCornerShape(10.dp), MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxSize(),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    listOf(
+                        androidx.compose.material.icons.Icons.Outlined.StarOutline,
+                        androidx.compose.material.icons.Icons.Outlined.FiberManualRecord,
+                        androidx.compose.material.icons.Icons.Outlined.Subject,
+                    ).forEachIndexed { i, icon ->
+                        Box(
+                            Modifier.tabPillSlot(pill, i)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                                .then(if (!BriefGlass.slidingTabs && selected == i) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)) else Modifier)
+                                .padding(horizontal = 20.dp, vertical = 8.dp),
+                        ) { androidx.compose.material3.Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) }
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** Glass when the switch is on and a source is on screen; otherwise the normal Material surface. */
@@ -201,16 +300,20 @@ fun GlassOrSurface(
     contentColor: Color,
     tonalElevation: Dp = 0.dp,
     shadowElevation: Dp = 0.dp,
+    /** Lede: this surface's own "Where the glass shows" switch. */
+    enabled: Boolean = true,
+    /** Lede: the glass sits over the article's text ("Stay readable" applies). */
+    overText: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val backdrop = GlassHost.backdrop
-    if (glassActive() && backdrop != null) {
+    if (enabled && glassActive() && backdrop != null) {
         Box(modifier = Modifier
             .onGloballyPositioned { // Lede: where the bar is, for the article's copied strip
                 val y = it.positionInWindow().y
                 GlassStill.barTop = y; GlassStill.barBottom = y + it.size.height
             }
-            .glass(backdrop, shape)) {
+            .glass(backdrop, shape, overText)) {
             CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
         }
     } else {

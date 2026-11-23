@@ -125,6 +125,7 @@ fun BottomBar(
                 contentColor = if (classic && !glass) MaterialTheme.colorScheme.onSurfaceVariant else content,
                 tonalElevation = 3.dp,
                 shadowElevation = if (classic) 0.dp else 6.dp,
+                overText = true, // Lede: "Stay readable" over the article
             ) {
                 Row(
                     modifier = if (classic) Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 4.dp)

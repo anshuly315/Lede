@@ -58,9 +58,15 @@ you what matters.*
   cards, a floating pill). Swipe the big preview in *Color & style* to switch.
 - **Text, Magazine or Cards**, and **pinch the list** with two fingers to change the size: smaller
   text, then pictures, then cards. The size is remembered.
-- **Glass**: frosted, see-through bars, with *Subtle / Balanced / Strong* presets and every part
-  adjustable (blur, frost, tint, colour strength, lens, outline). On the article page it frosts a
-  copy of the screen, so the article never flickers.
+- **Glass**: frosted, see-through bars with a live preview and four looks: *Soft*, *Frosted*,
+  *Crystal* and *Liquid*. Every part can be fine-tuned (blur, frost, tint, colour strength, grain,
+  shine, rim, refraction), and it can stay readable over the article. Choose where it shows: bottom
+  bar, article bar, floating buttons. On the article page it frosts a copy of the screen, so the
+  article never flickers.
+- **Sliding tabs**: the bottom bar's pill slides and stretches between tabs, bends the page like a
+  lens on glass, and can be dragged with a finger.
+- **Find missing pictures**: for articles whose feed sends no picture, Lede uses the one the
+  article's page shares (after each refresh, on Wi-Fi).
 - **Colours**: named colours or your own, wallpaper colours, nine colour scheme styles with
   previews, and three contrast levels. Theme follows the system, or Light, Dark or AMOLED black.
 - **Reading page**: fonts, sizes and spacing as sliders; a gold star for starred articles; Open in
@@ -105,6 +111,12 @@ next to Lede. Signing needs the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_
 `KEY_ALIAS`. Developers and AI assistants: read [HANDOVER.md](HANDOVER.md) first.
 
 ## Credits and license
+
+Glass and motion ideas also come from [SimpMusic](https://github.com/maxrave-dev/SimpMusic) (liquid
+glass, sliding tab bar; GPL-3.0), Kyant's [backdrop](https://github.com/Kyant0/AndroidLiquidGlass)
+library, and [Feeder](https://github.com/spacecowboy/Feeder) (thumbnails from the article page, model
+lookup for online AI; GPL-3.0).
+
 Lede grew out of [Brief You](https://github.com/Humorist2601/BriefYou), itself a fork of
 [Read You](https://github.com/ReadYouApp/ReadYou) by Ashinch and contributors. Thanks to them, and to
 the projects Lede learnt from: [Kyant's Backdrop](https://github.com/Kyant0/AndroidLiquidGlass)

@@ -1,0 +1,150 @@
+package me.ash.reader.brief.ui.glass
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/*
+ * Lede: the sliding tab pill, after SimpMusic's liquid-glass tab bar (LiquidGlassTabBar.android.kt,
+ * GPL-3.0, itself a port of Kyant's LiquidBottomTabs). The selected tab's pill slides to the tab picked,
+ * stretching in the direction it moves and squashing a little, then settles on a spring; it can also be
+ * dragged with a finger and lands on the nearest tab. On glass it is a small lens that bends the page
+ * behind it (more while it moves); without glass it is the ordinary coloured pill, still sliding.
+ *
+ * Use: put [tabPillOrigin] (and [tabPillDrag]) on the box that holds the tabs, [tabPillSlot] on each
+ * tab's highlight, and draw [SlidingTabPill] first inside that box, under the tabs.
+ */
+
+@Stable
+class TabPillState {
+    /** Each tab's highlight, in root coordinates. */
+    val bounds = mutableStateMapOf<Int, Rect>()
+    var origin by mutableStateOf(Offset.Zero)
+    /** While a finger drags the pill: the pill's centre, in the holding box's coordinates. */
+    var dragCenter by mutableStateOf<Float?>(null)
+
+    fun local(i: Int): Rect? = bounds[i]?.translate(-origin)
+
+    fun nearest(x: Float): Int? = bounds.keys.minByOrNull { i -> local(i)?.let { abs(it.center.x - x) } ?: Float.MAX_VALUE }
+}
+
+@Composable
+fun rememberTabPillState() = remember { TabPillState() }
+
+fun Modifier.tabPillOrigin(state: TabPillState): Modifier = onGloballyPositioned { state.origin = it.positionInRoot() }
+
+fun Modifier.tabPillSlot(state: TabPillState, index: Int): Modifier =
+    onGloballyPositioned { state.bounds[index] = Rect(it.positionInRoot(), it.size.toSize()) }
+
+/** Drag the pill sideways; on release it lands on the nearest tab, which is then picked. */
+fun Modifier.tabPillDrag(state: TabPillState, onPick: (Int) -> Unit): Modifier = pointerInput(state) {
+    detectHorizontalDragGestures(
+        onDragStart = { o -> state.dragCenter = o.x },
+        onHorizontalDrag = { change, dx ->
+            change.consume()
+            val first = state.local(state.bounds.keys.minOrNull() ?: return@detectHorizontalDragGestures)?.center?.x ?: 0f
+            val last = state.local(state.bounds.keys.maxOrNull() ?: return@detectHorizontalDragGestures)?.center?.x ?: 0f
+            state.dragCenter = ((state.dragCenter ?: 0f) + dx).coerceIn(minOf(first, last), maxOf(first, last))
+        },
+        onDragEnd = {
+            val c = state.dragCenter
+            state.dragCenter = null
+            c?.let { state.nearest(it) }?.let(onPick)
+        },
+        onDragCancel = { state.dragCenter = null },
+    )
+}
+
+@Composable
+fun SlidingTabPill(
+    state: TabPillState,
+    selected: Int,
+    backdrop: LayerBackdrop?,
+    shape: Shape,
+    color: Color,
+) {
+    val target = state.local(selected) ?: return
+    val drag = state.dragCenter
+    val targetLeft = if (drag != null) drag - target.width / 2f else target.left
+    val x = remember { Animatable(Float.NaN) }
+    val w = remember { Animatable(Float.NaN) }
+    LaunchedEffect(targetLeft, drag != null) {
+        if (x.value.isNaN() || drag != null) x.snapTo(targetLeft)
+        else x.animateTo(targetLeft, spring(dampingRatio = 0.72f, stiffness = 380f))
+    }
+    LaunchedEffect(target.width) {
+        if (w.value.isNaN()) w.snapTo(target.width) else w.animateTo(target.width, spring(dampingRatio = 0.8f, stiffness = 500f))
+    }
+    if (x.value.isNaN() || w.value.isNaN()) return
+    val speed = abs(x.velocity)
+    val moving = (speed / 1500f).coerceIn(0f, 1f) // 0 at rest, 1 when flying across
+    val dragging = drag != null
+    val widthPx = w.value.roundToInt().coerceAtLeast(1)
+    val heightPx = target.height.roundToInt().coerceAtLeast(1)
+    Box(
+        Modifier
+            .offset { IntOffset(x.value.roundToInt(), target.top.roundToInt()) }
+            .layout { m, _ ->
+                val p = m.measure(Constraints.fixed(widthPx, heightPx))
+                layout(widthPx, heightPx) { p.place(0, 0) }
+            }
+            .graphicsLayer {
+                // Stretch along the way it moves, squash a little across (SimpMusic's damped drag); a held pill swells.
+                val swell = if (dragging) 1.08f else 1f
+                scaleX = swell * (1f + (speed / 4000f).coerceIn(0f, 0.35f))
+                scaleY = swell * (1f - (speed / 12000f).coerceIn(0f, 0.12f))
+            }
+            .then(
+                if (backdrop != null) {
+                    Modifier.drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { shape },
+                        highlight = { Highlight(width = 1.dp, alpha = 0.55f + 0.45f * moving) },
+                        effects = {
+                            vibrancy()
+                            blur(2.dp.toPx())
+                            val p = if (dragging) 1f else 0.35f + 0.65f * moving
+                            lens(8.dp.toPx() * p, 14.dp.toPx() * p, chromaticAberration = true)
+                        },
+                        onDrawSurface = { drawRect(color) },
+                    )
+                } else {
+                    Modifier.clip(shape).background(color)
+                }
+            )
+    )
+}

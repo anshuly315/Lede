@@ -90,6 +90,7 @@ fun FlowActionsFab(
             contentColor = if (me.ash.reader.brief.ui.glass.glassActive()) me.ash.reader.brief.ui.glass.barContentColor() else content,
             tonalElevation = 3.dp,
             shadowElevation = 6.dp,
+            enabled = me.ash.reader.brief.ui.glass.BriefGlass.fabGlass, // Lede: Glass → Where the glass shows
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FabSegment(
