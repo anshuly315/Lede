@@ -173,7 +173,7 @@ fun BriefFilterBar(
         val names = Filter.values.map { it.toName().uppercase() }
         val compactMin = with(density) {
             val longest = names.maxOf { measurer.measure(it, labelStyle).size.width }.toDp()
-            longest + 8.dp + 52.dp * Filter.values.size + 4.dp * (Filter.values.size - 1) + 12.dp
+            longest + me.ash.reader.brief.ui.style.BriefLook.labelGap.dp + 52.dp * Filter.values.size + 4.dp * (Filter.values.size - 1) + 12.dp
         }
         Row(
             modifier =
@@ -240,7 +240,7 @@ fun BriefFilterBar(
                                 androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(me.ash.reader.brief.ui.style.BriefLook.labelGap.dp))
                                 Text(
                                     text = item.toName().uppercase(),
                                     style = MaterialTheme.typography.labelMedium,
@@ -255,7 +255,7 @@ fun BriefFilterBar(
                 }
                 } // Lede: ripple
             } else {
-            Spacer(modifier = Modifier.width(filterBarPadding))
+            Spacer(modifier = Modifier.width(filterBarPadding.coerceAtMost(MAX_BAR_PADDING.dp)))
             // Brief You: Classic and glass have no pill-shaped press highlight around a tab (its own square marks the selected one).
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.material3.LocalRippleConfiguration provides (if (classic || glassBar) null else androidx.compose.material3.LocalRippleConfiguration.current)
@@ -274,12 +274,9 @@ fun BriefFilterBar(
                             insetY = with(density) { 6.dp.toPx() },
                         ) else Modifier
                     ),
-                    alwaysShowLabel = when (filterBarStyle) {
-                        FlowFilterBarStylePreference.Icon.value -> false
-                        FlowFilterBarStylePreference.IconLabel.value -> true
-                        FlowFilterBarStylePreference.IconLabelOnlySelected.value -> false
-                        else -> false
-                    },
+                    alwaysShowLabel = false,
+                    // Lede: the name is drawn inside the icon slot, so the gap between icon and name is ours
+                    // (Bottom bar → Icon to label gap) and the pill wraps both evenly.
                     icon = {
                         val glyph: @Composable () -> Unit = {
                             Icon(
@@ -291,6 +288,7 @@ fun BriefFilterBar(
                                 contentDescription = item.toName()
                             )
                         }
+                        androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         // Brief You: the bar draws its own indicator, which wiggles a little when its tab is picked.
                         // Classic: a small rounded square, Expressive: a pill. With glass on it is a translucent tint.
                         BarIndicator(
@@ -300,19 +298,25 @@ fun BriefFilterBar(
                             color = if (sliding) Color.Transparent else if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f) else indicatorColor,
                             modifier = if (wholeTab) Modifier else Modifier.tabPillSlot(pill, Filter.values.indexOf(item)),
                         ) { glyph() }
-                    },
-                    label = if (filterBarStyle == FlowFilterBarStylePreference.Icon.value) {
-                        null
-                    } else {
-                        {
-                            Text(
-                                text = item.toName(),
-//                            style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                        if (filterBarStyle != FlowFilterBarStylePreference.Icon.value) {
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = filterBarStyle == FlowFilterBarStylePreference.IconLabel.value || lit(item),
+                            ) {
+                                androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Spacer(Modifier.height(me.ash.reader.brief.ui.style.BriefLook.labelGap.dp))
+                                    Text(
+                                        text = item.toName(),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (lit(item)) (if (glassBar) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
                         }
                     },
+                    label = null,
                     selected = lit(item),
                     onClick = {
 //                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -329,7 +333,7 @@ fun BriefFilterBar(
                 )
             }
             }
-            Spacer(modifier = Modifier.width(filterBarPadding))
+            Spacer(modifier = Modifier.width(filterBarPadding.coerceAtMost(MAX_BAR_PADDING.dp)))
             } // Brief You: not compact
         }
         } // Lede: the box holding the sliding pill
@@ -382,3 +386,6 @@ private fun BarIndicator(
             .padding(horizontal = 20.dp, vertical = 4.dp)
     ) { content() }
 }
+
+/** Lede: past this the tabs no longer fit and overlap. */
+const val MAX_BAR_PADDING = 48

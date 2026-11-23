@@ -67,6 +67,15 @@ object BriefLook {
         prefs(context).edit { putFloat("readingBar", readingBar) }
     }
 
+    /** Lede: the space between a tab's icon and its name in the bottom bar, in dp. */
+    var labelGap by mutableStateOf(4f)
+        private set
+
+    fun setLabelGap(context: Context, value: Float) {
+        init(context); labelGap = value.coerceIn(0f, 12f)
+        prefs(context).edit { putFloat("labelGap", labelGap) }
+    }
+
     /** Lede: pinch the list to resize it (Text, then Cards, then Magazine). */
     var pinchResize by mutableStateOf(true)
         private set
@@ -163,6 +172,7 @@ object BriefLook {
         barBottom = prefs.getFloat("barBottom", 0f)
         compactBar = prefs.getBoolean("compactBar", false)
         readingBar = prefs.getFloat("readingBar", 56f)
+        labelGap = prefs.getFloat("labelGap", 4f).coerceIn(0f, 12f)
         listFontPct = prefs.getFloat("listFontPct", 100f).coerceIn(80f, 140f)
         shortenTitles = prefs.getBoolean("shortenTitles", false)
         pinchResize = prefs.getBoolean("pinchResize", true)

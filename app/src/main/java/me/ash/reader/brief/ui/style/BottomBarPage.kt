@@ -124,16 +124,26 @@ fun BottomBarPage(onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(8.dp))
                     androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp)) {
-                        LookSlider(
+                        // Lede: the compact bar sizes itself, so it has no side padding.
+                        if (!BriefLook.compactBar) LookSlider(
                             icon = androidx.compose.material.icons.Icons.Outlined.SpaceBar,
                             label = stringResource(R.string.horizontal_padding),
-                            value = padding.toFloat(),
-                            range = 0f..120f,
-                            steps = 29,
+                            value = padding.toFloat().coerceAtMost(me.ash.reader.brief.ui.MAX_BAR_PADDING.toFloat()),
+                            range = 0f..me.ash.reader.brief.ui.MAX_BAR_PADDING.toFloat(),
+                            steps = me.ash.reader.brief.ui.MAX_BAR_PADDING / 4 - 1,
                             onChange = {
                                 FlowFilterBarPaddingPreference.put(context, scope, it.roundToInt())
                                 FeedsFilterBarPaddingPreference.put(context, scope, it.roundToInt())
                             },
+                        )
+                        // Lede: how close a tab's name sits to its icon (hidden when the bar shows icons only).
+                        if (BriefLook.compactBar || style != FlowFilterBarStylePreference.Icon) LookSlider(
+                            icon = androidx.compose.material.icons.Icons.Outlined.Height,
+                            label = "Icon to label gap",
+                            value = BriefLook.labelGap,
+                            range = 0f..12f,
+                            steps = 11,
+                            onChange = { BriefLook.setLabelGap(context, it) },
                         )
                     }
                     Spacer(Modifier.height(8.dp))
