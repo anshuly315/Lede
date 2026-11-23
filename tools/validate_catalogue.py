@@ -7,9 +7,8 @@ Run it:   python tools/validate_catalogue.py          (report only)
 GitHub runs it every month (.github/workflows/catalogue.yaml) and commits the result.
 
 A feed is GOOD when it answers 200 and the start of the reply looks like RSS, Atom or RDF.
-It is GONE (removed with --fix) when the site says it doesn't exist (404, 410), the name doesn't
-resolve, or it answers 200 with a page that isn't a feed.
-Anything else (403, 429, 5xx, timeouts) is UNSURE and kept: many news sites block data-centre
+It is GONE (removed with --fix) only when the site says it doesn't exist (404, 410) or the name
+doesn't resolve. Anything else (403, 429, 5xx, timeouts, a page that isn't a feed) is UNSURE and kept: many news sites block data-centre
 computers like GitHub's but work fine on a phone.
 """
 import json, sys, socket, urllib.request, urllib.error, concurrent.futures as cf
@@ -29,7 +28,8 @@ def check(entry):
             head = r.read(8192).decode("utf-8", "ignore").lower()
             if any(t in head for t in FEED_MARKS):
                 return entry, "good", ""
-            return entry, "gone", "answers, but not with a feed"
+            # Often a "checking your browser" page shown only to data-centre computers: keep it.
+            return entry, "unsure", "answers, but not with a feed"
     except urllib.error.HTTPError as e:
         if e.code in (404, 410):
             return entry, "gone", f"HTTP {e.code}"

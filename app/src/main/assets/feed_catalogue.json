@@ -1001,6 +1001,48 @@
    "country": "International",
    "category": "medicine",
    "language": "en"
+  },
+  {
+   "title": "UN News, all",
+   "url": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
+   "country": "International",
+   "category": "world",
+   "language": "en"
+  },
+  {
+   "title": "ESPN, top news",
+   "url": "https://www.espn.com/espn/rss/news",
+   "country": "United States",
+   "category": "sports",
+   "language": "en"
+  },
+  {
+   "title": "The Wire",
+   "url": "https://thewire.in/rss",
+   "country": "India",
+   "category": "politics",
+   "language": "en"
+  },
+  {
+   "title": "ThePrint",
+   "url": "https://theprint.in/feed/",
+   "country": "India",
+   "category": "politics",
+   "language": "en"
+  },
+  {
+   "title": "DW हिन्दी",
+   "url": "https://rss.dw.com/rdf/rss-hi-all",
+   "country": "International",
+   "category": "world",
+   "language": "hi"
+  },
+  {
+   "title": "The Independent, UK",
+   "url": "https://www.independent.co.uk/news/uk/rss",
+   "country": "United Kingdom",
+   "category": "world",
+   "language": "en"
   }
  ]
 }

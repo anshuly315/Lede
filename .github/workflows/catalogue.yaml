@@ -1,9 +1,9 @@
 name: "Check feed catalogue"
 
 # Lede: checks every feed in Add Feed's ready-made list (app/src/main/assets/feed_catalogue.json)
-# once a month, and whenever the list changes. Feeds that are gone (404, 410, no such site, or a
-# page that isn't a feed) are removed and the list is committed back to the same branch. Feeds that
-# only block GitHub's computers (403, 429, timeouts) are kept: they usually work on a phone.
+# once a month, and whenever the list changes. Feeds that are gone (404, 410 or no such site) are
+# removed and the list is committed back to the same branch. Feeds that
+# only block GitHub's computers (403, 429, timeouts, a check page) are kept: they usually work on a phone.
 # The run's summary lists every feed that was removed or unsure. Nothing here builds the app.
 
 on:
