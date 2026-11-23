@@ -35,6 +35,10 @@ object SummaryCache {
         runCatching { file(context, articleId, language).delete() }
     }
 
+    /** Lede: how many summaries are saved, and how much room they take (bytes). */
+    fun usage(context: Context): Pair<Int, Long> =
+        runCatching { dir(context).listFiles().orEmpty().let { f -> f.size to f.sumOf { it.length() } } }.getOrDefault(0 to 0L)
+
     fun clear(context: Context) {
         runCatching { dir(context).deleteRecursively() }
     }

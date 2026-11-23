@@ -400,7 +400,7 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
                                 }
                                 Box {
                                     IconButton(onClick = { menu = true }) {
-                                        Icon(Icons.Outlined.MoreVert, contentDescription = null)
+                                        Icon(Icons.Outlined.MoreVert, contentDescription = "More options")
                                     }
                                     BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                         DropdownMenuItem(

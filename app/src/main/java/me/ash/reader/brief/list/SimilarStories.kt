@@ -31,12 +31,36 @@ class SimilarGroups(
     val hidden: Set<String>,
 )
 
+/**
+ * Lede (Phase 7): the grouping is worked out again only when the loaded list changes (its ids,
+ * titles or read states), not on every recomposition, and each title's words are kept by title.
+ */
+@Composable
+fun rememberSimilarGroups(items: LazyPagingItems<ArticleFlowItem>): SimilarGroups {
+    var signature = items.itemCount.toLong()
+    for (i in 0 until items.itemCount) {
+        val item = items.peek(i)
+        if (item is ArticleFlowItem.Article) {
+            val a = item.articleWithFeed.article
+            signature = signature * 31 + a.id.hashCode() * 7 + a.title.hashCode() + (if (a.isUnread) 1 else 0)
+        }
+    }
+    return androidx.compose.runtime.remember(signature) { similarGroups(items) }
+}
+
+private val tokenCache = object : java.util.LinkedHashMap<String, Set<String>>(256, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Set<String>>?) = size > 2000
+}
+
+private fun tokensOf(title: String): Set<String> =
+    synchronized(tokenCache) { tokenCache.getOrPut(title) { StoryClusters.tokens(title) } }
+
 fun similarGroups(items: LazyPagingItems<ArticleFlowItem>): SimilarGroups {
     val rows = ArrayList<Triple<Int, ArticleWithFeed, Set<String>>>()
     for (i in 0 until items.itemCount) {
         val item = items.peek(i)
         if (item is ArticleFlowItem.Article) {
-            rows.add(Triple(i, item.articleWithFeed, StoryClusters.tokens(item.articleWithFeed.article.title)))
+            rows.add(Triple(i, item.articleWithFeed, tokensOf(item.articleWithFeed.article.title)))
         }
     }
     val hidden = HashSet<String>()

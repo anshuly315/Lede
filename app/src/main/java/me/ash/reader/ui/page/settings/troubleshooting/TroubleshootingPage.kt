@@ -172,6 +172,19 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
                         icon = Icons.Outlined.Save,
                         onClick = { preferenceFileLauncher(context, exportLauncher) },
                     ) { me.ash.reader.brief.ui.RoundAction(Icons.Outlined.Download, "Save file") { preferenceFileLauncher(context, exportLauncher) } }
+                    // Lede: saved AI summaries (kept so an article opens with its summary ready; at most 400).
+                    var summaries by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(me.ash.reader.brief.ai.SummaryCache.usage(context)) }
+                    val clearSummaries = {
+                        me.ash.reader.brief.ai.SummaryCache.clear(context)
+                        summaries = me.ash.reader.brief.ai.SummaryCache.usage(context)
+                        android.widget.Toast.makeText(context, "Saved summaries cleared", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    SettingItem(
+                        title = "Saved AI summaries",
+                        desc = "${summaries.first} saved · ${android.text.format.Formatter.formatShortFileSize(context, summaries.second)}. Clearing them frees the space; summaries are written again when you ask.",
+                        icon = Icons.Outlined.Save,
+                        onClick = clearSummaries,
+                    ) { me.ash.reader.brief.ui.RoundAction(androidx.compose.material.icons.Icons.Outlined.DeleteSweep, "Clear saved summaries", clearSummaries) }
                     } // Brief You
                     Spacer(modifier = Modifier.height(24.dp))
                 }

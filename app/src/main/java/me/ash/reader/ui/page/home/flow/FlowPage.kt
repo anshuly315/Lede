@@ -852,7 +852,7 @@ fun FlowPage(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(48.dp) // Lede: a full-size touch target
                             .clickable(onClickLabel = "Mark everything here as read") {
                                 brief.markAllAsRead(pagingItems?.itemSnapshotList?.items.orEmpty(), viewModel.diffMapHolder) { viewModel.markAllAsRead() }
                             },
