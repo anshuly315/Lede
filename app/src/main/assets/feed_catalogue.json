@@ -44,13 +44,6 @@
    "language": "en"
   },
   {
-   "title": "UN News, all",
-   "url": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
-   "country": "International",
-   "category": "world",
-   "language": "en"
-  },
-  {
    "title": "The New York Times, Home",
    "url": "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml",
    "country": "United States",
@@ -123,13 +116,6 @@
   {
    "title": "Mint, News",
    "url": "https://www.livemint.com/rss/news",
-   "country": "India",
-   "category": "business",
-   "language": "en"
-  },
-  {
-   "title": "The Economic Times, Top stories",
-   "url": "https://economictimes.indiatimes.com/rssfeedstopstories.cms",
    "country": "India",
    "category": "business",
    "language": "en"
@@ -233,13 +219,6 @@
    "language": "en"
   },
   {
-   "title": "ESPN, top news",
-   "url": "https://www.espn.com/espn/rss/news",
-   "country": "United States",
-   "category": "sports",
-   "language": "en"
-  },
-  {
    "title": "The Guardian, Opinion",
    "url": "https://www.theguardian.com/uk/commentisfree/rss",
    "country": "United Kingdom",
@@ -289,20 +268,6 @@
    "language": "en"
   },
   {
-   "title": "The Wire",
-   "url": "https://thewire.in/rss",
-   "country": "India",
-   "category": "politics",
-   "language": "en"
-  },
-  {
-   "title": "ThePrint",
-   "url": "https://theprint.in/feed/",
-   "country": "India",
-   "category": "politics",
-   "language": "en"
-  },
-  {
    "title": "India Today",
    "url": "https://www.indiatoday.in/rss/home",
    "country": "India",
@@ -328,13 +293,6 @@
    "url": "https://www.thehindubusinessline.com/feeder/default.rss",
    "country": "India",
    "category": "business",
-   "language": "en"
-  },
-  {
-   "title": "Down To Earth",
-   "url": "https://www.downtoearth.org.in/rss/all",
-   "country": "India",
-   "category": "scitech",
    "language": "en"
   },
   {
@@ -373,30 +331,9 @@
    "language": "hi"
   },
   {
-   "title": "दैनिक जागरण, राष्ट्रीय",
-   "url": "https://www.jagran.com/rss/news/national.xml",
-   "country": "India",
-   "category": "politics",
-   "language": "hi"
-  },
-  {
-   "title": "नवभारत टाइम्स",
-   "url": "https://navbharattimes.indiatimes.com/rssfeedsdefault.cms",
-   "country": "India",
-   "category": "world",
-   "language": "hi"
-  },
-  {
    "title": "आज तक",
    "url": "https://www.aajtak.in/rssfeeds/?id=home",
    "country": "India",
-   "category": "world",
-   "language": "hi"
-  },
-  {
-   "title": "DW हिन्दी",
-   "url": "https://rss.dw.com/rdf/rss-hi-all",
-   "country": "International",
    "category": "world",
    "language": "hi"
   },
@@ -515,13 +452,6 @@
   {
    "title": "Sky News",
    "url": "https://feeds.skynews.com/feeds/rss/home.xml",
-   "country": "United Kingdom",
-   "category": "world",
-   "language": "en"
-  },
-  {
-   "title": "The Independent, UK",
-   "url": "https://www.independent.co.uk/news/uk/rss",
    "country": "United Kingdom",
    "category": "world",
    "language": "en"
