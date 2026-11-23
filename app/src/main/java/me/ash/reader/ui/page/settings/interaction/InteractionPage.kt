@@ -58,6 +58,8 @@ fun InteractionPage(
 ) {
     val context = LocalContext.current
     me.ash.reader.brief.ui.LedeGestures.init(context) // Lede
+    var ledePullDialog by remember { mutableStateOf<String?>(null) } // Lede
+    var ledeFabDialog by remember { mutableStateOf(false) } // Lede
     val initialPage = LocalInitialPage.current
     val initialFilter = LocalInitialFilter.current
     val swipeToStartAction = LocalArticleListSwipeStartAction.current
@@ -190,6 +192,13 @@ fun InteractionPage(
                             showPullToLoadDialog = true
                         },
                     )
+                    // Lede: an optional floating "Mark as read" button on the list
+                    SettingItem(
+                        title = "Mark as read button",
+                        desc = if (me.ash.reader.brief.ui.LedeGestures.markReadFab == me.ash.reader.brief.ui.MarkReadFab.Off) "Off"
+                            else me.ash.reader.brief.ui.LedeGestures.markReadFab.label + " · marks everything in the list as read",
+                        onClick = { ledeFabDialog = true },
+                    ) {}
                     } // Brief You
 
                     Spacer(modifier = Modifier.height(24.dp))
@@ -200,11 +209,24 @@ fun InteractionPage(
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
                     SettingItem(
-                        title = stringResource(id = R.string.pull_to_switch_article),
+                        title = "Pull on the article", // Lede: the switch for both pulls below
+                        desc = "Pull past the top or the bottom of an article to do something",
                         onClick = { pullToSwitchArticle.toggle(context, scope) }) {
                         RYSwitch(activated = pullToSwitchArticle.value) {
                             pullToSwitchArticle.toggle(context, scope)
                         }
+                    }
+                    if (pullToSwitchArticle.value) {
+                        SettingItem(
+                            title = "Pull down at the top",
+                            desc = me.ash.reader.brief.ui.LedeGestures.pullDown.label.replace("Previous / next article", "Previous article"),
+                            onClick = { ledePullDialog = "down" },
+                        ) {}
+                        SettingItem(
+                            title = "Pull up at the end",
+                            desc = me.ash.reader.brief.ui.LedeGestures.pullUp.label.replace("Previous / next article", "Next article"),
+                            onClick = { ledePullDialog = "up" },
+                        ) {}
                     }
                     // Lede: swipe sideways between articles
                     SettingItem(
@@ -287,6 +309,31 @@ fun InteractionPage(
             }
         }
     )
+
+    // Lede: what each pull does, and where the "Mark as read" button sits.
+    RadioDialog(
+        visible = ledePullDialog != null,
+        title = if (ledePullDialog == "down") "Pull down at the top" else "Pull up at the end",
+        options = me.ash.reader.brief.ui.PullAction.entries.map { a ->
+            val current = if (ledePullDialog == "down") me.ash.reader.brief.ui.LedeGestures.pullDown else me.ash.reader.brief.ui.LedeGestures.pullUp
+            RadioDialogOption(
+                text = if (a == me.ash.reader.brief.ui.PullAction.Article) (if (ledePullDialog == "down") "Previous article" else "Next article") else a.label,
+                selected = a == current,
+            ) {
+                if (ledePullDialog == "down") me.ash.reader.brief.ui.LedeGestures.setPullDown(context, a)
+                else me.ash.reader.brief.ui.LedeGestures.setPullUp(context, a)
+            }
+        },
+    ) { ledePullDialog = null }
+    RadioDialog(
+        visible = ledeFabDialog,
+        title = "Mark as read button",
+        options = me.ash.reader.brief.ui.MarkReadFab.entries.map { f ->
+            RadioDialogOption(text = f.label, selected = f == me.ash.reader.brief.ui.LedeGestures.markReadFab) {
+                me.ash.reader.brief.ui.LedeGestures.setMarkReadFab(context, f)
+            }
+        },
+    ) { ledeFabDialog = false }
 
     RadioDialog(
         visible = initialPageDialogVisible,

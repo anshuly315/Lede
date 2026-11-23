@@ -1,5 +1,11 @@
 package me.ash.reader.ui.page.home.reading
 
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+
+import androidx.compose.material.icons.automirrored.outlined.Article
+
+import androidx.compose.material.icons.outlined.AutoAwesome
+
 // Brief You
 import me.ash.reader.brief.reading.BriefNextArticle
 import me.ash.reader.brief.reading.BriefReadingBar
@@ -147,6 +153,33 @@ fun ReadingPage(
 
                 val isNextArticleAvailable = readerState.nextArticle != null
                 val isPreviousArticleAvailable = readerState.previousArticle != null
+                // Lede: the actions a pull on the article can do (Gestures → Article page).
+                val ledeUri = androidx.compose.ui.platform.LocalUriHandler.current
+                val ledePull: (me.ash.reader.brief.ui.PullAction, Boolean, () -> Unit) -> (() -> Unit)? = { action, articleAvailable, loadArticle ->
+                    when (action) {
+                        me.ash.reader.brief.ui.PullAction.Article -> if (articleAvailable) loadArticle else null
+                        me.ash.reader.brief.ui.PullAction.Summary -> { { brief.showSummary = true } }
+                        me.ash.reader.brief.ui.PullAction.FullText -> { { viewModel.renderFullContent() } }
+                        me.ash.reader.brief.ui.PullAction.Browser -> readerState.link?.takeIf { it.isNotBlank() }?.let { url -> { runCatching { ledeUri.openUri(url) }; Unit } }
+                        me.ash.reader.brief.ui.PullAction.Off -> null
+                    }
+                }
+                val ledeCan: (me.ash.reader.brief.ui.PullAction, Boolean) -> Boolean = { action, articleAvailable ->
+                    when (action) {
+                        me.ash.reader.brief.ui.PullAction.Article -> articleAvailable
+                        me.ash.reader.brief.ui.PullAction.Off -> false
+                        me.ash.reader.brief.ui.PullAction.Browser -> !readerState.link.isNullOrBlank()
+                        else -> true
+                    }
+                }
+                val ledePullIcon: (me.ash.reader.brief.ui.PullAction) -> androidx.compose.ui.graphics.vector.ImageVector? = { action ->
+                    when (action) {
+                        me.ash.reader.brief.ui.PullAction.Summary -> androidx.compose.material.icons.Icons.Outlined.AutoAwesome
+                        me.ash.reader.brief.ui.PullAction.FullText -> androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Article
+                        me.ash.reader.brief.ui.PullAction.Browser -> androidx.compose.material.icons.Icons.AutoMirrored.Outlined.OpenInNew
+                        else -> null
+                    }
+                }
                 // Lede: a sideways flick on the article (see RYWebView) opens the next or previous one.
                 androidx.compose.runtime.SideEffect {
                     me.ash.reader.brief.ui.LedeGestures.onSwipeArticle = { next ->
@@ -213,20 +246,11 @@ fun ReadingPage(
                                 val state =
                                     rememberPullToLoadState(
                                         key = content,
-                                        onLoadNext =
-                                            if (isNextArticleAvailable) {
-                                                {
-                                                    val (id, index) = readerState.nextArticle
-                                                    onLoadArticle(id, index)
-                                                }
-                                            } else null,
-                                        onLoadPrevious =
-                                            if (isPreviousArticleAvailable) {
-                                                {
-                                                    val (id, index) = readerState.previousArticle
-                                                    onLoadArticle(id, index)
-                                                }
-                                            } else null,
+                                        // Lede: what pulling up or down does is chosen in Gestures → Article page.
+                                        onLoadNext = ledePull(me.ash.reader.brief.ui.LedeGestures.pullUp, isNextArticleAvailable,
+                                            { val (id, index) = readerState.nextArticle; onLoadArticle(id, index) }),
+                                        onLoadPrevious = ledePull(me.ash.reader.brief.ui.LedeGestures.pullDown, isPreviousArticleAvailable,
+                                            { val (id, index) = readerState.previousArticle; onLoadArticle(id, index) }),
                                     )
 
                                 val listState =
@@ -315,8 +339,10 @@ fun ReadingPage(
                                         )
                                         PullToLoadIndicator(
                                             state = state,
-                                            canLoadPrevious = isPreviousArticleAvailable,
-                                            canLoadNext = isNextArticleAvailable,
+                                            canLoadPrevious = ledeCan(me.ash.reader.brief.ui.LedeGestures.pullDown, isPreviousArticleAvailable),
+                                            canLoadNext = ledeCan(me.ash.reader.brief.ui.LedeGestures.pullUp, isNextArticleAvailable),
+                                            pulledDownIcon = ledePullIcon(me.ash.reader.brief.ui.LedeGestures.pullDown),
+                                            pulledUpIcon = ledePullIcon(me.ash.reader.brief.ui.LedeGestures.pullUp),
                                         )
                                     }
                                 }

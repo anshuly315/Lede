@@ -212,7 +212,7 @@ fun AiSettingsPage(
                     }
                     Spacer(modifier = Modifier.height(20.dp))
                 }
-                item {
+                if (only == null) item {
                     // Privacy, as a soft card with a lock on an Expressive shape.
                     Surface(
                         color = MaterialTheme.colorScheme.secondaryContainer,

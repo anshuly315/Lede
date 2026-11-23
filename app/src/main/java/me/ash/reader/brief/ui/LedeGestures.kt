@@ -6,6 +6,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 
+/** Lede: what pulling down (or up) on an article does. */
+enum class PullAction(val label: String) {
+    Article("Previous / next article"),
+    Summary("AI summary"),
+    FullText("Fetch full article"),
+    Browser("Open in browser"),
+    Off("Nothing"),
+}
+
+/** Lede: where the floating "Mark as read" button sits on the list. */
+enum class MarkReadFab(val label: String) { Off("Off"), Left("Left"), Right("Right") }
+
 /** Lede: extra gesture settings (haptic feedback, reopening the last article on start). */
 object LedeGestures {
     var haptics by mutableStateOf(true)
@@ -17,6 +29,12 @@ object LedeGestures {
         private set
     /** Set by the article page: true = next article, false = previous. */
     var onSwipeArticle: ((Boolean) -> Unit)? = null
+    var pullDown by mutableStateOf(PullAction.Article)
+        private set
+    var pullUp by mutableStateOf(PullAction.Article)
+        private set
+    var markReadFab by mutableStateOf(MarkReadFab.Off)
+        private set
     private var ready = false
 
     fun init(context: Context) {
@@ -26,9 +44,15 @@ object LedeGestures {
         haptics = p.getBoolean("haptics", true)
         restoreLast = p.getBoolean("restoreLast", false)
         swipeArticles = p.getBoolean("swipeArticles", false)
+        pullDown = runCatching { PullAction.valueOf(p.getString("pullDown", null)!!) }.getOrDefault(PullAction.Article)
+        pullUp = runCatching { PullAction.valueOf(p.getString("pullUp", null)!!) }.getOrDefault(PullAction.Article)
+        markReadFab = runCatching { MarkReadFab.valueOf(p.getString("markReadFab", null)!!) }.getOrDefault(MarkReadFab.Off)
     }
 
     fun setHaptics(context: Context, on: Boolean) { haptics = on; prefs(context).edit { putBoolean("haptics", on) } }
+    fun setPullDown(context: Context, a: PullAction) { pullDown = a; prefs(context).edit { putString("pullDown", a.name) } }
+    fun setPullUp(context: Context, a: PullAction) { pullUp = a; prefs(context).edit { putString("pullUp", a.name) } }
+    fun setMarkReadFab(context: Context, f: MarkReadFab) { markReadFab = f; prefs(context).edit { putString("markReadFab", f.name) } }
     fun setSwipeArticles(context: Context, on: Boolean) { swipeArticles = on; prefs(context).edit { putBoolean("swipeArticles", on) } }
     fun setRestoreLast(context: Context, on: Boolean) { restoreLast = on; prefs(context).edit { putBoolean("restoreLast", on) } }
 

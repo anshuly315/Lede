@@ -44,6 +44,9 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Search
@@ -827,6 +830,21 @@ fun FlowPage(
                             WindowInsets.safeContent.only(WindowInsetsSides.Horizontal)
                         ),
             )
+        }
+
+        // Lede: the optional floating "Mark as read" button (Gestures → Article list).
+        val ledeFab = me.ash.reader.brief.ui.LedeGestures.markReadFab
+        if (ledeFab != me.ash.reader.brief.ui.MarkReadFab.Off && !brief.fabHiddenByFinger) {
+            androidx.compose.material3.SmallFloatingActionButton(
+                onClick = { brief.markAllAsRead(pagingItems.itemSnapshotList.items, viewModel.diffMapHolder) { viewModel.markAllAsRead() } },
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier
+                    .align(if (ledeFab == me.ash.reader.brief.ui.MarkReadFab.Left) Alignment.BottomStart else Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(start = 20.dp, end = 20.dp, bottom = 96.dp),
+            ) {
+                Icon(Icons.Rounded.DoneAll, contentDescription = "Mark everything here as read")
+            }
         }
 
         // Brief You: inbox zero, Triage and the AI gist sheet.

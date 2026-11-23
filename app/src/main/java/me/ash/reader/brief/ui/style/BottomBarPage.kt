@@ -173,7 +173,6 @@ fun BottomBarPage(onBack: () -> Unit) {
         } + RadioDialogOption( // Lede: the compact bar, as a fourth style
             text = "Compact",
             selected = BriefLook.compactBar,
-            desc = stringResource(R.string.bottom_bar_compact_desc),
         ) { BriefLook.setCompactBar(context, true) },
     ) { styleDialog = false }
 
