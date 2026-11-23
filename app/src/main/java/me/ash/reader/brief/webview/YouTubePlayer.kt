@@ -150,7 +150,7 @@ fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier) {
             } else {
                 me.ash.reader.ui.component.base.RYAsyncImage(
                     modifier = Modifier.fillMaxSize().clickable {
-                        if (inApp) playing = true else YouTubeCards.open(context, link!!)
+                        if (inApp) playing = true else link?.let { YouTubeCards.open(context, it) }
                     },
                     data = LedeYouTube.thumbnail(link),
                     contentScale = ContentScale.Crop,
@@ -164,7 +164,7 @@ fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier) {
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = { YouTubeCards.open(context, link!!) }) {
+            TextButton(onClick = { link?.let { YouTubeCards.open(context, it) } }) {
                 Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Open in YouTube")

@@ -112,6 +112,9 @@ fun SlidingTabPill(
     val x = remember { Animatable(Float.NaN) }
     val w = remember { Animatable(Float.NaN) }
     var arrivedAt by remember { mutableStateOf(-1) }
+    // Lede: the old tab highlight's wiggle, on the pill: a small turn and swell when it lands, settling like a spring.
+    val wiggle = remember { Animatable(0f) }
+    val wiggleScope = androidx.compose.runtime.rememberCoroutineScope() // so a tab still resizing cannot cut it off
     val glide = spring<Float>(dampingRatio = 1f, stiffness = 1400f) // Lede: ~0.2 s, so a tap is as quick as a swipe
     LaunchedEffect(targetLeft, target.width, drag != null) {
         if (x.value.isNaN() || drag != null || arrivedAt == selected) {
@@ -123,6 +126,10 @@ fun SlidingTabPill(
                 launch { w.animateTo(target.width, glide) }
             }
             arrivedAt = selected
+            wiggleScope.launch {
+                wiggle.snapTo(1f)
+                wiggle.animateTo(0f, spring(dampingRatio = 0.28f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))
+            }
         }
     }
     if (x.value.isNaN() || w.value.isNaN()) return
@@ -144,8 +151,10 @@ fun SlidingTabPill(
                 // Stretch along the way it moves, squash a little across (SimpMusic's damped drag); a held pill swells.
                 val swell = if (dragging) 1.08f else 1f
                 // Lede: kept small (it was up to 35%) so the pill glides instead of wobbling.
-                scaleX = swell * (1f + (speed / 6000f).coerceIn(0f, 0.10f))
-                scaleY = swell * (1f - (speed / 12000f).coerceIn(0f, 0.05f))
+                scaleX = swell * (1f + (speed / 6000f).coerceIn(0f, 0.10f)) * (1f + 0.08f * wiggle.value)
+                scaleY = swell * (1f - (speed / 12000f).coerceIn(0f, 0.05f)) * (1f + 0.08f * wiggle.value)
+                // A wide pill (one wrapping icon and name) turns less, so its ends do not swing far.
+                rotationZ = wiggle.value * (if (size.width > 90.dp.toPx()) 2.5f else 5f)
             }
             .then(
                 if (backdrop != null) {
