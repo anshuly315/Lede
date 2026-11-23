@@ -12,7 +12,9 @@ import me.ash.reader.brief.ai.ModelState
 class AiSettingsViewModel @Inject constructor(private val summarizer: GemmaSummarizer) :
     ViewModel() {
     val modelState: StateFlow<ModelState> = summarizer.modelState
-    val online: OnlineAi = summarizer.online // Lede: the optional online AI
+    val online: OnlineAi = summarizer.online
+    val summaryLanguage = summarizer.summaryLanguage // Lede
+    fun setSummaryLanguage(v: String) = summarizer.setSummaryLanguage(v) // Lede // Lede: the optional online AI
     val articlePrompt: StateFlow<String> = summarizer.articlePrompt
     val gistPrompt: StateFlow<String> = summarizer.gistPrompt
     val cardPrompt: StateFlow<String> = summarizer.cardPrompt

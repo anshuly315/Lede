@@ -16,7 +16,16 @@ object StoryClusters {
                 "has have had not but about up out how why what who when where more most").split(' ').toSet()
 
     fun tokens(text: String): Set<String> =
-        text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 3 && it !in stop }.toSet()
+        text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 3 && it !in stop }.map(::stem).toSet()
+
+    /** Lede: a rough word root, so "psychiatry", "psychiatric" and "psychiatrists" match. */
+    private fun stem(w: String): String {
+        if (w.length <= 4 || w.any { it.isDigit() }) return w
+        for (suffix in listOf("ically", "ations", "ation", "ists", "ical", "ings", "ing", "ies", "ied", "ers", "est", "ist", "ism", "ic", "ed", "es", "ly", "al", "er", "s", "y")) {
+            if (w.endsWith(suffix) && w.length - suffix.length >= 4) return w.dropLast(suffix.length)
+        }
+        return w
+    }
 
     fun similar(a: Set<String>, b: Set<String>): Boolean {
         if (a.isEmpty() || b.isEmpty()) return false
@@ -26,9 +35,18 @@ object StoryClusters {
         return shared.toFloat() / union >= 0.4f || shared.toFloat() / minOf(a.size, b.size) >= 0.7f
     }
 
+    /** Lede: one shared headline word, and the opening lines share most of their key words. */
+    private fun similarByText(ta: Set<String>, tb: Set<String>, da: Set<String>, db: Set<String>): Boolean {
+        if (ta.intersect(tb).isEmpty() || da.size < 5 || db.size < 5) return false
+        val shared = da.intersect(db).size
+        return shared >= 5 && shared.toFloat() / minOf(da.size, db.size) >= 0.45f
+    }
+
     /** Newest first in, stories out (biggest first, then newest). */
     fun group(articles: List<ArticleWithFeed>): List<Story> {
         val toks = articles.map { tokens(it.article.title) }
+        // Lede: the first lines of each article too, so differently worded headlines about one story meet.
+        val desc = articles.map { tokens(it.article.shortDescription.take(240)) }
         val parent = IntArray(articles.size) { it }
         fun find(x: Int): Int {
             var r = x
@@ -38,7 +56,7 @@ object StoryClusters {
             return r
         }
         for (i in articles.indices) for (j in i + 1 until articles.size) {
-            if (find(i) != find(j) && similar(toks[i], toks[j])) parent[find(i)] = find(j)
+            if (find(i) != find(j) && (similar(toks[i], toks[j]) || similarByText(toks[i], toks[j], desc[i], desc[j]))) parent[find(i)] = find(j)
         }
         return articles.indices.groupBy { find(it) }.values
             .map { idx -> Story(idx.sorted().map { articles[it] }) }

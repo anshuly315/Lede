@@ -110,6 +110,26 @@ constructor(
 
     fun hasModel(): Boolean = modelFile.isFile && modelFile.length() > 0
 
+    /** Lede: the language summaries, gists, answers and AI actions are written in. "" = the article's own. */
+    private val _summaryLanguage = MutableStateFlow(prefs.getString(KEY_SUMMARY_LANGUAGE, null) ?: "English")
+    val summaryLanguage: StateFlow<String> = _summaryLanguage.asStateFlow()
+
+    fun setSummaryLanguage(value: String) {
+        prefs.edit { putString(KEY_SUMMARY_LANGUAGE, value) }
+        _summaryLanguage.value = value
+    }
+
+    /**
+     * Lede: an instruction with the chosen language worked in. `{language}` in the text is replaced;
+     * otherwise a sentence saying which language to write in is added at the end.
+     */
+    fun withLanguage(prompt: String): String {
+        val lang = _summaryLanguage.value
+        val name = lang.ifBlank { "the same language as the article" }
+        return if (prompt.contains("{language}")) prompt.replace("{language}", name)
+        else prompt.trimEnd() + " Write in " + name + "."
+    }
+
     /** Lede: the optional online AI (off by default); while it is on, requests go to the chosen company instead. */
     val online = OnlineAi(context)
 
@@ -265,16 +285,26 @@ constructor(
             if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
             append(htmlToText(html).take(MAX_INPUT_CHARS))
         }
-        return generate(articlePrompt.value, prompt)
+        return generate(withLanguage(articlePrompt.value), prompt)
     }
 
     /** Lede: runs one of your AI actions ([prompt] is its instruction) on an article. */
     fun runAction(prompt: String, title: String?, html: String): Flow<String> {
+        val body = htmlToText(html).take(MAX_INPUT_CHARS)
+        // Placeholders, as in Smart RSS: {title}, {content}, {language}. With {content}, the action's
+        // text is the whole request; without it, the article is sent after the instruction.
+        val filled = withLanguage(prompt).replace("{title}", title.orEmpty())
+        if (filled.contains("{content}")) {
+            return generate(
+                "You help a reader with a news article. Follow the request exactly. Use only facts from the article.",
+                filled.replace("{content}", body),
+            )
+        }
         val text = buildString {
             if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
-            append(htmlToText(html).take(MAX_INPUT_CHARS))
+            append(body)
         }
-        return generate(prompt, text)
+        return generate(filled, text)
     }
 
     /**
@@ -286,7 +316,7 @@ constructor(
             if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
             append(htmlToText(html).take(MAX_INPUT_CHARS))
         }
-        return generate(cardPrompt.value, prompt)
+        return generate(withLanguage(cardPrompt.value), prompt)
     }
 
     /**
@@ -308,7 +338,7 @@ constructor(
             }
             append("Question: ").append(question.take(500))
         }
-        return generate(ASK_PROMPT, prompt)
+        return generate(withLanguage(ASK_PROMPT), prompt)
     }
 
     /** Streams an answer to a question about a list's articles (the gist sheet). */
@@ -327,7 +357,7 @@ constructor(
             }
             append("Question: ").append(question.take(500))
         }
-        return generate(ASK_GIST_PROMPT, prompt)
+        return generate(withLanguage(ASK_GIST_PROMPT), prompt)
     }
 
     /**
@@ -348,7 +378,7 @@ constructor(
 
     /** Streams a gist of many articles (for example everything in a group). */
     fun gist(groupName: String?, items: List<GistItem>): Flow<String> {
-        return generate(gistPrompt.value, buildGistPrompt(groupName, items))
+        return generate(withLanguage(gistPrompt.value), buildGistPrompt(groupName, items))
     }
 
     private fun buildGistPrompt(groupName: String?, items: List<GistItem>): String = buildString {
@@ -596,6 +626,7 @@ constructor(
 
         private const val KEY_ARTICLE_PROMPT = "article_prompt"
         private const val KEY_CARD_PROMPT = "card_prompt"
+        private const val KEY_SUMMARY_LANGUAGE = "summary_language"
         /** After the app opens, before the model starts loading (after start-up animations). */
         private const val WARM_UP_DELAY_MS = 2_500L
         private const val GPU_RETRY_AFTER_MS = 30L * 24 * 60 * 60 * 1000
@@ -619,34 +650,38 @@ constructor(
             "You answer a reader's questions about a news article. Use the article first. You " +
                 "may also use general knowledge to explain terms, give background or answer " +
                 "related questions; when part of your answer is not from the article, say so " +
-                "briefly. Answer in 1 to 4 short sentences, in the same language as the question."
+                "briefly. Answer in 1 to 4 short sentences."
 
         private const val ASK_GIST_PROMPT =
             "You answer a reader's questions about a list of news articles (titles and short " +
                 "descriptions). Use the list first, and mention which articles you mean. You may " +
                 "also use general knowledge for background; when part of your answer is not from " +
-                "the list, say so briefly. Answer in 1 to 4 short sentences, in the same language " +
-                "as the question."
+                "the list, say so briefly. Answer in 1 to 4 short sentences."
 
         const val DEFAULT_CARD_PROMPT =
             "You summarize news articles for a small card in a news reader app. Reply with " +
                 "exactly 3 bullet points starting with \"• \", each one short sentence of at " +
                 "most 18 words with the key facts (what happened, who, the most important " +
-                "detail). Write in the same language as the article. Do not add facts that are " +
+                "detail). Do not add facts that are " +
                 "not in the article and do not add any preamble or closing line."
 
         const val DEFAULT_ARTICLE_PROMPT =
             "You summarize articles for a news reader app. Reply with exactly 3 short " +
-                "bullet points starting with \"• \" that capture the key facts, then one line starting " +
-                "with \"Why it matters:\". Write in the same language as the article. Do not " +
-                "add facts that are not in the article and do not add any preamble."
+                "bullet points starting with \"• \" that capture the key facts (names, numbers, dates), " +
+                "then one line starting with \"Why it matters:\". If the article describes events in a " +
+                "clear order of time, add a line \"Timeline:\" followed by up to 4 lines starting with " +
+                "\"– \", each a date and what happened; otherwise leave the timeline out. Use only facts " +
+                "stated in the article and never invent numbers, quotes or details. If a claim is " +
+                "disputed or speculative in the article, say so. If the text looks cut off or behind a " +
+                "paywall, add a last line: \"The article text looks incomplete.\" Do not add any preamble."
 
         const val DEFAULT_GIST_PROMPT =
             "You write a briefing for a news reader app. You get a numbered list of recent " +
                 "articles, each with its source in brackets, a title and a short description. " +
-                "Group related stories together and reply with 4 to 8 bullet points starting " +
-                "with \"• \", most important first. Each bullet is one or two sentences and may " +
-                "combine several articles about the same story. Write in the language most " +
-                "articles use. Only use facts from the list and do not add any preamble."
+                "Start with one sentence that sums up the main themes. Then group related stories and " +
+                "reply with 4 to 8 bullet points starting with \"• \", most important first. Each " +
+                "bullet is one or two sentences and may combine several articles about the same story. " +
+                "Keep the whole briefing under 200 words. Only use facts from the list and do not add " +
+                "any preamble."
     }
 }

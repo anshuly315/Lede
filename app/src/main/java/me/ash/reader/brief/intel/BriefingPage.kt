@@ -48,6 +48,7 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
     val loading by viewModel.loading.collectAsState()
     val compare by viewModel.compare.collectAsState()
     val ask by viewModel.ask.collectAsState()
+    val picks by viewModel.picks.collectAsState()
     var question by remember { mutableStateOf("") }
     var scope by remember { mutableStateOf(AskScope.All) }
     var storyScope by remember { mutableStateOf<Story?>(null) }
@@ -116,6 +117,35 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                                             )
                                         }
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+                // Lede: Worth reading
+                item {
+                    Card(
+                        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Worth reading", style = MaterialTheme.typography.titleMedium)
+                            val p = picks
+                            when {
+                                p == null -> {
+                                    Text("The AI picks only the stories worth your time, with a reason for each.", style = MaterialTheme.typography.bodyMedium)
+                                    Button(onClick = { viewModel.findWorthReading() }, enabled = stories.isNotEmpty()) { Text("Find them") }
+                                }
+                                p.loading -> BriefLoading()
+                                else -> {
+                                    p.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                                    p.picks.forEach { (a, why) ->
+                                        Column(Modifier.fillMaxWidth().clickable { onOpenArticle(a.article.id) }.padding(vertical = 4.dp)) {
+                                            Text(a.article.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            Text("${a.feed.name} · $why", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f))
+                                        }
+                                    }
+                                    androidx.compose.material3.TextButton(onClick = { viewModel.findWorthReading() }) { Text("Pick again") }
                                 }
                             }
                         }

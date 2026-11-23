@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Newspaper
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.foundation.shape.CircleShape
@@ -101,6 +102,8 @@ fun AiSettingsPage(
     val cardPrompt = viewModel.cardPrompt.collectAsStateValue()
     var editing by rememberSaveable { mutableStateOf<PromptKind?>(null) }
     var downloadAsk by rememberSaveable { mutableStateOf(false) }
+    var languageDialog by rememberSaveable { mutableStateOf(false) } // Lede
+    val summaryLanguage = viewModel.summaryLanguage.collectAsStateValue() // Lede
     if (downloadAsk) {
         DownloadDialog(
             onDownload = {
@@ -158,6 +161,13 @@ fun AiSettingsPage(
                 if (only == null) item {
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Your instructions")
                     me.ash.reader.brief.ui.SettingGroup {
+                        // Lede: which language summaries, gists, answers and actions are written in
+                        me.ash.reader.ui.page.settings.SettingItem(
+                            title = "Summary language",
+                            desc = summaryLanguage.ifBlank { "Same as the article" },
+                            icon = Icons.Outlined.Translate,
+                            onClick = { languageDialog = true },
+                        ) {}
                         me.ash.reader.ui.page.settings.SettingItem(
                             title = "AI actions",
                             desc = "Your own buttons under a summary, such as Keywords or Explain simply",
@@ -248,6 +258,14 @@ fun AiSettingsPage(
             }
         },
     )
+
+    me.ash.reader.ui.component.base.RadioDialog( // Lede
+        visible = languageDialog,
+        title = "Summary language",
+        options = listOf("English" to "English", "" to "Same as the article", "Hindi" to "Hindi").map { (value, label) ->
+            me.ash.reader.ui.component.base.RadioDialogOption(text = label, selected = summaryLanguage == value) { viewModel.setSummaryLanguage(value) }
+        },
+    ) { languageDialog = false }
 
     when (editing) {
         PromptKind.Article ->

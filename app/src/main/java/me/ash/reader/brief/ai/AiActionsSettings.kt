@@ -183,7 +183,7 @@ private fun ActionDialog(action: AiAction?, onDismiss: () -> Unit, onSave: (Stri
                 OutlinedTextField(
                     prompt, { prompt = it },
                     label = { Text("Instruction") },
-                    supportingText = { Text("What the AI should do with the article, e.g. \"List three questions this article leaves open.\"") },
+                    supportingText = { Text("What the AI should do with the article, e.g. \"List three questions this article leaves open.\" You can write {title}, {content} and {language}; they are filled in for you.") },
                     minLines = 4, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
                 )
             }
