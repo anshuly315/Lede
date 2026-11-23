@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ReportGmailerrorred
 import me.ash.reader.brief.ui.Button // Brief You
@@ -184,7 +185,7 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
                         desc = "${summaries.first} saved · ${android.text.format.Formatter.formatShortFileSize(context, summaries.second)}. Clearing them frees the space; summaries are written again when you ask.",
                         icon = Icons.Outlined.Save,
                         onClick = clearSummaries,
-                    ) { me.ash.reader.brief.ui.RoundAction(androidx.compose.material.icons.Icons.Outlined.DeleteSweep, "Clear saved summaries", clearSummaries) }
+                    ) { me.ash.reader.brief.ui.RoundAction(Icons.Outlined.DeleteSweep, "Clear saved summaries", clearSummaries) }
                     } // Brief You
                     Spacer(modifier = Modifier.height(24.dp))
                 }

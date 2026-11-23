@@ -35,7 +35,6 @@ class SimilarGroups(
  * Lede (Phase 7): the grouping is worked out again only when the loaded list changes (its ids,
  * titles or read states), not on every recomposition, and each title's words are kept by title.
  */
-@Composable
 fun rememberSimilarGroups(items: LazyPagingItems<ArticleFlowItem>): SimilarGroups {
     var signature = items.itemCount.toLong()
     for (i in 0 until items.itemCount) {
@@ -45,8 +44,17 @@ fun rememberSimilarGroups(items: LazyPagingItems<ArticleFlowItem>): SimilarGroup
             signature = signature * 31 + a.id.hashCode() * 7 + a.title.hashCode() + (if (a.isUnread) 1 else 0)
         }
     }
-    return androidx.compose.runtime.remember(signature) { similarGroups(items) }
+    synchronized(lastLock) {
+        lastResult?.takeIf { lastSignature == signature }?.let { return it }
+    }
+    val result = similarGroups(items)
+    synchronized(lastLock) { lastSignature = signature; lastResult = result }
+    return result
 }
+
+private val lastLock = Any()
+private var lastSignature = 0L
+private var lastResult: SimilarGroups? = null
 
 private val tokenCache = object : java.util.LinkedHashMap<String, Set<String>>(256, 0.75f, true) {
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Set<String>>?) = size > 2000
