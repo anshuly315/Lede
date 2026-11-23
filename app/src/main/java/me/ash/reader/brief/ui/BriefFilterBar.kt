@@ -214,7 +214,14 @@ fun BriefFilterBar(
                                 if (glassBar) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.contentColorFor(indicatorColor)
                             } else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        androidx.compose.animation.AnimatedVisibility(visible = selected) {
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = selected,
+                            // Lede: the label opens on the pill's own spring and its text fades in as the pill arrives.
+                            enter = androidx.compose.animation.expandHorizontally(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 600f)) +
+                                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160, delayMillis = if (sliding) 140 else 0)),
+                            exit = androidx.compose.animation.shrinkHorizontally(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 600f)) +
+                                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)),
+                        ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Spacer(Modifier.width(8.dp))
                                 Text(

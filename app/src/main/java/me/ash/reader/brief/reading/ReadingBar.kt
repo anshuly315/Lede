@@ -10,6 +10,10 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import com.kyant.backdrop.backdrops.layerBackdrop
+import me.ash.reader.brief.ui.glass.glass
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -280,6 +284,70 @@ private fun HintLabel(text: String) {
             contentColor = MaterialTheme.colorScheme.inverseOnSurface,
         ) {
             androidx.compose.material3.Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+        }
+    }
+}
+
+/**
+ * Lede: a sample of the article page's bar for Bottom bar settings, drawn at the height the slider
+ * picks, over a few lines of sample text, with the same glass or plain look as the real one.
+ */
+@Composable
+fun ArticleBarPreview(modifier: Modifier = Modifier) {
+    me.ash.reader.brief.ui.style.BriefLook.init(androidx.compose.ui.platform.LocalContext.current)
+    me.ash.reader.brief.ui.glass.BriefGlass.init(androidx.compose.ui.platform.LocalContext.current)
+    val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val useGlass = me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.BriefGlass.readingGlass
+    val pill = (me.ash.reader.brief.ui.style.BriefLook.readingBar - 8f).coerceAtLeast(36f).dp
+    val backdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+    val scheme = MaterialTheme.colorScheme
+    val shape = if (classic) androidx.compose.foundation.shape.RoundedCornerShape(0.dp) else CircleShape
+    val content = if (useGlass) scheme.onSurface else if (classic) scheme.onSurfaceVariant else scheme.onPrimaryContainer
+    Box(
+        modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+            .background(scheme.surface),
+    ) {
+        // Sample article text behind the bar, so the glass has something to bend.
+        androidx.compose.foundation.layout.Column(
+            Modifier.matchParentSize()
+                .then(if (useGlass) Modifier.layerBackdrop(backdrop) else Modifier)
+                .background(scheme.surface)
+                .padding(16.dp),
+        ) {
+            androidx.compose.material3.Text("Sample article", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+            androidx.compose.material3.Text(
+                "The bar below is drawn at the height you pick. Its buttons grow and shrink with it, so you can " +
+                    "see how much of the page it covers before you open an article.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+        Box(
+            Modifier.fillMaxWidth().padding(top = 96.dp, bottom = if (classic) 0.dp else 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            val surface = if (useGlass) Modifier.glass(backdrop, shape, overText = true)
+            else Modifier.clip(shape).background(if (classic) scheme.surfaceContainer else scheme.primaryContainer)
+            CompositionLocalProvider(LocalPillSize provides pill, LocalContentColor provides content) {
+                Row(
+                    modifier = (if (classic) Modifier.fillMaxWidth() else Modifier).then(surface)
+                        .padding(horizontal = if (classic) 0.dp else 10.dp, vertical = 4.dp),
+                    horizontalArrangement = if (classic) Arrangement.SpaceAround else Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    listOf(
+                        Icons.Rounded.StarOutline,
+                        Icons.Outlined.AutoAwesome,
+                        Icons.Rounded.ExpandMore,
+                        Icons.AutoMirrored.Outlined.VolumeUp,
+                        Icons.AutoMirrored.Outlined.Article,
+                    ).forEach { icon ->
+                        Box(Modifier.size(LocalPillSize.current), contentAlignment = Alignment.Center) {
+                            Icon(icon, contentDescription = null, tint = content)
+                        }
+                    }
+                }
+            }
         }
     }
 }

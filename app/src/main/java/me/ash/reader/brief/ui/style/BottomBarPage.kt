@@ -142,6 +142,8 @@ fun BottomBarPage(onBack: () -> Unit) {
                     Spacer(Modifier.height(16.dp))
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Article page bar")
                     androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp)) {
+                        // Lede: a sample bar that changes as the slider moves.
+                        me.ash.reader.brief.reading.ArticleBarPreview(Modifier.padding(bottom = 8.dp))
                         LookSlider(
                             icon = androidx.compose.material.icons.Icons.Outlined.Height,
                             label = if (BriefStyle.design == DesignStyle.Classic) "Bar height" else "Pill thickness",

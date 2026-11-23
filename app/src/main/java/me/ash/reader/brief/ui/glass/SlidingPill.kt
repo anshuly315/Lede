@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import kotlinx.coroutines.launch
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
@@ -100,14 +101,24 @@ fun SlidingTabPill(
     val target = state.local(selected) ?: return
     val drag = state.dragCenter
     val targetLeft = if (drag != null) drag - target.width / 2f else target.left
+    // Lede: both edges move on ONE spring with no bounce, so the pill arrives at its full size in one glide
+    // (two springs let the width land before the position and left a blob between tabs). Once it has arrived,
+    // it follows its tab exactly: a compact tab keeps resizing while its label opens.
     val x = remember { Animatable(Float.NaN) }
     val w = remember { Animatable(Float.NaN) }
-    LaunchedEffect(targetLeft, drag != null) {
-        if (x.value.isNaN() || drag != null) x.snapTo(targetLeft)
-        else x.animateTo(targetLeft, spring(dampingRatio = 0.72f, stiffness = 380f))
-    }
-    LaunchedEffect(target.width) {
-        if (w.value.isNaN()) w.snapTo(target.width) else w.animateTo(target.width, spring(dampingRatio = 0.8f, stiffness = 500f))
+    var arrivedAt by remember { mutableStateOf(-1) }
+    val glide = spring<Float>(dampingRatio = 1f, stiffness = 600f)
+    LaunchedEffect(targetLeft, target.width, drag != null) {
+        if (x.value.isNaN() || drag != null || arrivedAt == selected) {
+            x.snapTo(targetLeft); w.snapTo(target.width)
+            if (drag == null) arrivedAt = selected
+        } else {
+            kotlinx.coroutines.coroutineScope {
+                launch { x.animateTo(targetLeft, glide) }
+                launch { w.animateTo(target.width, glide) }
+            }
+            arrivedAt = selected
+        }
     }
     if (x.value.isNaN() || w.value.isNaN()) return
     val speed = abs(x.velocity)
@@ -125,8 +136,9 @@ fun SlidingTabPill(
             .graphicsLayer {
                 // Stretch along the way it moves, squash a little across (SimpMusic's damped drag); a held pill swells.
                 val swell = if (dragging) 1.08f else 1f
-                scaleX = swell * (1f + (speed / 4000f).coerceIn(0f, 0.35f))
-                scaleY = swell * (1f - (speed / 12000f).coerceIn(0f, 0.12f))
+                // Lede: kept small (it was up to 35%) so the pill glides instead of wobbling.
+                scaleX = swell * (1f + (speed / 6000f).coerceIn(0f, 0.10f))
+                scaleY = swell * (1f - (speed / 12000f).coerceIn(0f, 0.05f))
             }
             .then(
                 if (backdrop != null) {
