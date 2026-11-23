@@ -581,7 +581,7 @@
     <string name="contrast_high">High</string>
     <string name="glass_effect">Glass</string>
     <string name="glass_effect_title">Glass effect</string>
-    <string name="glass_effect_desc">Frosted, see-through bars over the article (reading bar for now)</string>
+    <string name="glass_effect_desc">Frosted, see-through bars over the article</string>
     <string name="glass_effect_unsupported">Needs Android 13 or newer</string>
 
     <!-- Add Feed page (Brief You) -->
@@ -658,7 +658,7 @@
     <string name="glass_outline">Outline</string>
     <string name="glass_outline_desc">A thin light edge around the glass</string>
     <string name="glass_reading">Glass on the article page</string>
-    <string name="glass_reading_desc">May flicker while scrolling an article. Off by default.</string>
+    <string name="glass_reading_desc">Frosts the bar over the article. Off by default.</string>
     <string name="lists_page">Lists</string>
     <string name="lists_page_desc">Article rows, pictures, text size, sorting</string>
     <string name="bottom_bar_page_desc">Style, compact bar, thickness and spacing</string>

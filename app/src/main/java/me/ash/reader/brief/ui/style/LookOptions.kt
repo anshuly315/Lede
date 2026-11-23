@@ -5,6 +5,8 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.ExpandLess
 
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.BorderOuter
+import androidx.compose.material.icons.outlined.Lens
 
 import androidx.compose.material.icons.outlined.VerticalAlignBottom
 
@@ -269,14 +271,17 @@ fun GlassCustomSections() {
         Spacer(Modifier.size(2.dp))
         LookSlider(Icons.Outlined.Contrast, stringResource(R.string.glass_saturation), g.saturationPct(), 50f..250f, 19, { g.setSaturation(context, it) }, unit = "%")
     }
+    Spacer(Modifier.size(12.dp)) // Lede: Fine-tune and the switches are separate cards
     SettingGroup {
         SettingItem(
             title = stringResource(R.string.glass_refraction),
+            icon = Icons.Outlined.Lens,
             desc = stringResource(R.string.glass_refraction_desc) + if (BriefStyle.design == DesignStyle.Classic) " (best on Expressive's rounded bar)" else "",
             onClick = { g.setRefraction(context, !g.refractionOn()) },
         ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.refractionOn()) { g.setRefraction(context, !g.refractionOn()) } }
         SettingItem(
             title = stringResource(R.string.glass_outline),
+            icon = Icons.Outlined.BorderOuter,
             desc = stringResource(R.string.glass_outline_desc),
             onClick = { g.setOutline(context, !g.outlineOn()) },
         ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.outlineOn()) { g.setOutline(context, !g.outlineOn()) } }
