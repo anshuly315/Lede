@@ -57,6 +57,8 @@ class TabPillState {
     var origin by mutableStateOf(Offset.Zero)
     /** While a finger drags the pill: the pill's centre, in the holding box's coordinates. */
     var dragCenter by mutableStateOf<Float?>(null)
+    /** Lede: the tab the pill is over right now (so a tab can light up as the pill reaches it). */
+    var over by mutableStateOf(-1)
 
     fun local(i: Int): Rect? = bounds[i]?.translate(-origin)
 
@@ -68,8 +70,11 @@ fun rememberTabPillState() = remember { TabPillState() }
 
 fun Modifier.tabPillOrigin(state: TabPillState): Modifier = onGloballyPositioned { state.origin = it.positionInRoot() }
 
-fun Modifier.tabPillSlot(state: TabPillState, index: Int): Modifier =
-    onGloballyPositioned { state.bounds[index] = Rect(it.positionInRoot(), it.size.toSize()) }
+fun Modifier.tabPillSlot(state: TabPillState, index: Int, insetX: Float = 0f, insetY: Float = 0f): Modifier =
+    onGloballyPositioned {
+        val r = Rect(it.positionInRoot(), it.size.toSize())
+        state.bounds[index] = Rect(r.left + insetX, r.top + insetY, r.right - insetX, r.bottom - insetY)
+    }
 
 /** Drag the pill sideways; on release it lands on the nearest tab, which is then picked. */
 fun Modifier.tabPillDrag(state: TabPillState, onPick: (Int) -> Unit): Modifier = pointerInput(state) {
@@ -107,7 +112,7 @@ fun SlidingTabPill(
     val x = remember { Animatable(Float.NaN) }
     val w = remember { Animatable(Float.NaN) }
     var arrivedAt by remember { mutableStateOf(-1) }
-    val glide = spring<Float>(dampingRatio = 1f, stiffness = 600f)
+    val glide = spring<Float>(dampingRatio = 1f, stiffness = 1400f) // Lede: ~0.2 s, so a tap is as quick as a swipe
     LaunchedEffect(targetLeft, target.width, drag != null) {
         if (x.value.isNaN() || drag != null || arrivedAt == selected) {
             x.snapTo(targetLeft); w.snapTo(target.width)
@@ -121,6 +126,8 @@ fun SlidingTabPill(
         }
     }
     if (x.value.isNaN() || w.value.isNaN()) return
+    val overNow = state.nearest(x.value + w.value / 2f) ?: selected
+    androidx.compose.runtime.SideEffect { state.over = overNow }
     val speed = abs(x.velocity)
     val moving = (speed / 1500f).coerceIn(0f, 1f) // 0 at rest, 1 when flying across
     val dragging = drag != null

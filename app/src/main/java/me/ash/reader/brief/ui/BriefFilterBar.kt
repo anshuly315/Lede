@@ -12,6 +12,7 @@ import android.os.Build
 import android.view.SoundEffectConstants
 import androidx.compose.foundation.background
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -88,6 +89,9 @@ fun BriefFilterBar(
     val sliding = me.ash.reader.brief.ui.glass.BriefGlass.slidingTabs
     val pill = me.ash.reader.brief.ui.glass.rememberTabPillState()
     val selectedIndex = Filter.values.indexOf(filter)
+    // Lede: with sliding tabs a tab lights up when the pill reaches it, not the moment it is tapped.
+    fun lit(item: Filter): Boolean = if (sliding && pill.over >= 0) pill.over == Filter.values.indexOf(item) else filter == item
+    val density = androidx.compose.ui.platform.LocalDensity.current
     val indicatorColor = if (themeIndex == 5 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         MaterialTheme.colorScheme.secondaryContainer
     } else {
@@ -158,26 +162,39 @@ fun BriefFilterBar(
                     state = pill,
                     selected = selectedIndex,
                     backdrop = if (glassBar) me.ash.reader.brief.ui.glass.GlassHost.backdrop else null,
-                    shape = if (compact) RoundedCornerShape(if (classic) 16.dp else 50.dp) else if (classic) RoundedCornerShape(8.dp) else RoundedCornerShape(50),
+                    shape = if (compact) RoundedCornerShape(if (classic) 16.dp else 50.dp) else if (classic) RoundedCornerShape(if (filterBarStyle != FlowFilterBarStylePreference.Icon.value) 16.dp else 8.dp) else RoundedCornerShape(50),
                     color = if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.26f) else indicatorColor,
                 )
             }
         }
+        // Lede: the compact bar keeps one width (room for the longest name), so it does not grow and shrink.
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val labelStyle = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp)
+        val names = Filter.values.map { it.toName().uppercase() }
+        val compactMin = with(density) {
+            val longest = names.maxOf { measurer.measure(it, labelStyle).size.width }.toDp()
+            longest + 8.dp + 52.dp * Filter.values.size + 4.dp * (Filter.values.size - 1) + 12.dp
+        }
         Row(
             modifier =
             Modifier
+                .then(if (compact) Modifier.widthIn(min = compactMin) else Modifier)
                 .then(if (insideInsets) Modifier.windowInsetsPadding(NavigationBarDefaults.windowInsets) else Modifier)
                 .then(if (compact) Modifier.padding(horizontal = 6.dp) else Modifier.fillMaxWidth())
                 .defaultMinSize(minHeight = if (compact) 56.dp else containerHeight)
                 .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
 
             if (compact) {
                 // Brief You: the small bar (like Capy Reader's): icons, and the name beside the selected one.
+                // Lede: no tap flash beside the sliding pill.
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.material3.LocalRippleConfiguration provides (if (sliding) null else androidx.compose.material3.LocalRippleConfiguration.current)
+                ) {
                 Filter.values.forEach { item ->
-                    val selected = filter == item
+                    val selected = lit(item)
                     val itemName = item.toName()
                     val latestClick by androidx.compose.runtime.rememberUpdatedState(filterOnClick)
                     val chip by androidx.compose.animation.animateColorAsState(
@@ -236,6 +253,7 @@ fun BriefFilterBar(
                     }
                     } // Lede: Surface
                 }
+                } // Lede: ripple
             } else {
             Spacer(modifier = Modifier.width(filterBarPadding))
             // Brief You: Classic and glass have no pill-shaped press highlight around a tab (its own square marks the selected one).
@@ -245,9 +263,17 @@ fun BriefFilterBar(
             Filter.values.forEach { item ->
                 val interaction = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                 val pressed by interaction.collectIsPressedAsState()
+                val wholeTab = sliding && filterBarStyle != FlowFilterBarStylePreference.Icon.value
                 NavigationBarItem(
                     interactionSource = interaction,
-                    modifier = Modifier.height(containerHeight),
+                    // Lede: with labels, the sliding pill wraps the whole tab (icon and name), as in SimpMusic.
+                    modifier = Modifier.height(containerHeight).then(
+                        if (wholeTab) Modifier.tabPillSlot(
+                            pill, Filter.values.indexOf(item),
+                            insetX = with(density) { 4.dp.toPx() },
+                            insetY = with(density) { 6.dp.toPx() },
+                        ) else Modifier
+                    ),
                     alwaysShowLabel = when (filterBarStyle) {
                         FlowFilterBarStylePreference.Icon.value -> false
                         FlowFilterBarStylePreference.IconLabel.value -> true
@@ -257,7 +283,7 @@ fun BriefFilterBar(
                     icon = {
                         val glyph: @Composable () -> Unit = {
                             Icon(
-                                imageVector = if (filter == item && filterBarFilled) {
+                                imageVector = if (lit(item) && filterBarFilled) {
                                     item.iconFilled
                                 } else {
                                     item.iconOutline
@@ -272,7 +298,7 @@ fun BriefFilterBar(
                             pressed = pressed,
                             shape = if (classic) RoundedCornerShape(8.dp) else RoundedCornerShape(50),
                             color = if (sliding) Color.Transparent else if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f) else indicatorColor,
-                            modifier = Modifier.tabPillSlot(pill, Filter.values.indexOf(item)),
+                            modifier = if (wholeTab) Modifier else Modifier.tabPillSlot(pill, Filter.values.indexOf(item)),
                         ) { glyph() }
                     },
                     label = if (filterBarStyle == FlowFilterBarStylePreference.Icon.value) {
@@ -287,7 +313,7 @@ fun BriefFilterBar(
                             )
                         }
                     },
-                    selected = filter == item,
+                    selected = lit(item),
                     onClick = {
 //                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         view.playSoundEffect(SoundEffectConstants.CLICK)
