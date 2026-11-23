@@ -148,6 +148,7 @@ fun ReadingPage(
                         onTranslateLong = { brief.showTranslateSheet = true }, // Brief You
                         translateSelected = brief.translation.status != me.ash.reader.brief.ai.TranslationState.Status.Idle && brief.translation.showing, // Brief You
                         onShareNewspaper = briefNewspaper(readingUiState.articleWithFeed, readerState.content.text), // Brief You
+                        onLearn = { brief.showLearn = true }, // Lede
                     )
                 }
 
@@ -334,6 +335,7 @@ fun ReadingPage(
                                             afterArticle = { BriefNextArticle(nextArticle, viewModel, onLoadArticle) }, // Brief You
                                             afterHeadline = { // Brief You
                                                 me.ash.reader.brief.ai.TranslationBanner(translate) // Brief You
+                                                me.ash.reader.brief.webview.YouTubePlayerCard(link) // Lede: YouTube's player for YouTube feeds
                                                 me.ash.reader.brief.player.ArticleMediaCard(title.orEmpty(), feedName, me.ash.reader.brief.reading.FeedContent.listImage(readingUiState.articleWithFeed?.article?.img, link), feedIcon = readingUiState.articleWithFeed?.feed?.icon) // Brief You: its episode or video
                                             }, // Brief You
                                         )

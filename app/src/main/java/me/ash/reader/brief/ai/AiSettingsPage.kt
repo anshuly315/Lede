@@ -103,6 +103,7 @@ fun AiSettingsPage(
     var editing by rememberSaveable { mutableStateOf<PromptKind?>(null) }
     var downloadAsk by rememberSaveable { mutableStateOf(false) }
     var languageDialog by rememberSaveable { mutableStateOf(false) } // Lede
+    var allLanguagesDialog by rememberSaveable { mutableStateOf(false) } // Lede
     val summaryLanguage = viewModel.summaryLanguage.collectAsStateValue() // Lede
     if (downloadAsk) {
         DownloadDialog(
@@ -262,10 +263,27 @@ fun AiSettingsPage(
     me.ash.reader.ui.component.base.RadioDialog( // Lede
         visible = languageDialog,
         title = "Summary language",
-        options = listOf("English" to "English", "" to "Same as the article", "Hindi" to "Hindi").map { (value, label) ->
-            me.ash.reader.ui.component.base.RadioDialogOption(text = label, selected = summaryLanguage == value) { viewModel.setSummaryLanguage(value) }
-        },
+        options = (
+            listOf("" to "Same as the article") +
+                LedeLanguages.SHORT.map { LedeLanguages.englishName(it) to LedeLanguages.label(it) }
+            ).map { (value, label) ->
+                me.ash.reader.ui.component.base.RadioDialogOption(text = label, selected = summaryLanguage == value) { viewModel.setSummaryLanguage(value) }
+            } + listOfNotNull(
+                // A language chosen from the long list stays visible here.
+                summaryLanguage.takeIf { it.isNotBlank() && LedeLanguages.tagOf(it)?.let(LedeLanguages::isShort) != true }?.let {
+                    me.ash.reader.ui.component.base.RadioDialogOption(text = it, selected = true) {}
+                },
+                me.ash.reader.ui.component.base.RadioDialogOption(text = "All languages…", desc = "More languages the AI can write in") { allLanguagesDialog = true },
+            ),
     ) { languageDialog = false }
+    me.ash.reader.ui.component.base.RadioDialog( // Lede: the long list
+        visible = allLanguagesDialog,
+        title = "All languages",
+        options = LedeLanguages.ALL.map { tag ->
+            val value = LedeLanguages.englishName(tag)
+            me.ash.reader.ui.component.base.RadioDialogOption(text = LedeLanguages.label(tag), selected = summaryLanguage == value) { viewModel.setSummaryLanguage(value) }
+        },
+    ) { allLanguagesDialog = false }
 
     when (editing) {
         PromptKind.Article ->

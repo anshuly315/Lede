@@ -205,6 +205,11 @@ Other places worth knowing:
 | `brief/ui/LedeGestures.kt` | Haptics on/off, reopen last article, swipe between articles (flick handled in `RYWebView`). |
 | `brief/ui/SettingsHome.kt` | Flat settings home (filled coloured icons); *Feeds & sync* opens the local account directly. |
 | `brief/splash/LedeSplash.kt` | Start-up splash with the Lede mark (replaced Brief You's card animation). |
+| `brief/ai/LedeLanguages.kt` | The short language list (English, Hindi, Spanish, Portuguese, French, German) used by Translate, Summary language, Read aloud, Learn and Add Feed; "All languages" opens the rest. |
+| `brief/ai/Learn.kt` | Learn a language (article ⋮): `LearnSession` (numbered paragraphs rewritten at a level, like Translate), `LearnSpeaker` (its own TextToSpeech), word sheet, saved words (prefs `lede_learn`, in the settings backup), `SavedWordsPage` (Settings → Languages). |
+| `brief/feeds/add/FeedSourceResolver.kt` | Reddit, YouTube, plus Substack, Medium, Mastodon, Bluesky links and Apple Podcasts (iTunes lookup) → feed addresses. |
+| `brief/webview/YouTubePlayer.kt` | `LedeYouTube` (video id, thumbnail, switches in prefs `lede_gestures`), `YouTubePlayerCard` (player page loaded with base `https://com.ay.lede` so YouTube accepts the embed), list cards (`ArticleItem(videoCard)`). |
+| `tools/validate_catalogue.py`, `.github/workflows/catalogue.yaml` | Feed catalogue check: monthly (default branch) and on every change; removes only feeds that are gone (404/410/no DNS/not a feed), keeps 403/429/timeouts. |
 
 ## 5. Builds, versions and releases
 
@@ -420,6 +425,8 @@ them with an output folder, the Material Symbols rounded SVG folder (npm
 - **Icons**: `Icons.Outlined.X` needs its own import line (`androidx.compose.material.icons.outlined.X`).
 - **`hiltViewModel`** comes from `androidx.hilt.lifecycle.viewmodel.compose`, not `navigation.compose`.
 - **`Modifier.composed` is not available here**; write a `@Composable fun Modifier.x(): Modifier`.
+- **Gemini's error 400 can mean a bad key** (`API_KEY_INVALID`), not a bad request; `OnlineAi.errorMessage` checks the body. A retired model name answers 404: `complete` then picks a current model from the company's list once.
+- **YouTube embeds need an https base URL** (`loadDataWithBaseURL`), or YouTube shows "Error 153".
 - Older parts of this guide say "Brief You" for the app; read it as Lede.
 
 ## 7. How to investigate problems (techniques that worked)
@@ -477,7 +484,7 @@ hints, Read aloud settings, swipe between articles, glass presets, the new icon 
 **Still to build**
 1. Reading settings: font family chips, custom font, "apply font everywhere", Fast Reading.
 2. Color & style: a highlighted background behind the chosen option and a "Dynamic" first colour tile.
-3. Languages: a separate AI language.
+3. ~~Languages: a separate AI language.~~ Done (Summary language, phase 4; short lists, phase 5).
 4. New settings are not in the settings search yet.
 5. Ask AI finds articles by matching words; improve if answers miss.
 6. Online account code is only hidden (`AddAccountsPage`, `LEDE_ONLINE_ACCOUNTS`), not removed.

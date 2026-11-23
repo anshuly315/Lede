@@ -130,6 +130,7 @@ class BriefReadingState internal constructor() {
     var showSummary by mutableStateOf(false)
     var showTextSheet by mutableStateOf(false)
     var showTranslateSheet by mutableStateOf(false)
+    var showLearn by mutableStateOf(false) // Lede: Learn a language
 
     /** Translating the article being read (see [TranslationState]). */
     val translation = me.ash.reader.brief.ai.TranslationState()
@@ -386,6 +387,13 @@ fun BriefReadingSheets(
         val translate =
             me.ash.reader.brief.ai.rememberTranslateController(state.translation, { readerState.title }, { readerState.content.text })
         me.ash.reader.brief.ai.TranslateLanguageSheet(translate) { state.showTranslateSheet = false }
+    }
+    if (state.showLearn) { // Lede
+        me.ash.reader.brief.ai.LearnScreen(
+            articleTitle = readerState.title,
+            html = readerState.content.text ?: "",
+            onDismiss = { state.showLearn = false },
+        )
     }
     if (state.showSpeedSheet) {
         val speed = viewModel.textToSpeechManager.speed.collectAsStateValue()

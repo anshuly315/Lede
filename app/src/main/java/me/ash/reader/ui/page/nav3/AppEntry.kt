@@ -323,6 +323,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                     Route.AiActions -> NavEntry(key) { me.ash.reader.brief.ai.AiActionsPage(onBack = onBack) } // Lede
                     Route.BriefingPrompts -> NavEntry(key) { AiSettingsPage(onBack = onBack, only = "prompts") } // Lede
                     Route.Glass -> NavEntry(key) { me.ash.reader.brief.ui.style.GlassPage(onBack = onBack) } // Lede
+                    Route.SavedWords -> NavEntry(key) { me.ash.reader.brief.ai.SavedWordsPage(onBack = onBack) } // Lede
                     Route.Languages -> NavEntry(key) { LanguagesPage(onBack = onBack) }
                     Route.AiModel -> NavEntry(key) { AiSettingsPage(onBack = onBack) } // Brief You
                     Route.Filters -> NavEntry(key) { FiltersPage(onBack = onBack) } // Brief You

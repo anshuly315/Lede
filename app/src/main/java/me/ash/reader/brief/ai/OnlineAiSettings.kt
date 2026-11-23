@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ai
 
+import kotlinx.coroutines.launch
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,6 +70,12 @@ fun OnlineAiCard(online: OnlineAi) {
     var baseDraft by remember(config.provider, config.baseUrl) { mutableStateOf(config.baseUrl) }
     var modelDraft by remember(config.provider, config.model) { mutableStateOf(config.model) }
     val label = config.provider.label
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var testing by remember { mutableStateOf(false) }
+    var testResult by remember(config.provider) { mutableStateOf<String?>(null) }
+    var testOk by remember { mutableStateOf(false) }
+    var models by remember(config.provider) { mutableStateOf<List<String>?>(null) }
+    var modelsError by remember(config.provider) { mutableStateOf<String?>(null) }
 
     Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -129,9 +137,11 @@ fun OnlineAiCard(online: OnlineAi) {
             SectionTitle("$label configuration")
             OutlinedTextField(
                 value = keyDraft,
-                onValueChange = { keyDraft = it },
+                // Saved as soon as it is pasted or typed (the save button was easy to miss).
+                onValueChange = { keyDraft = it; if (it.isNotBlank()) online.setKey(it.trim()) },
                 label = { Text("API Key") },
-                placeholder = { Text(if (config.hasKey) "Saved on this phone (type to replace)" else "Paste your key") },
+                placeholder = { Text(if (config.hasKey) "Saved on this phone (paste to replace)" else "Paste your key") },
+                supportingText = { if (config.hasKey) Text("Key saved ✓") },
                 singleLine = true,
                 shape = RoundedCornerShape(20.dp),
                 visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
@@ -141,10 +151,7 @@ fun OnlineAiCard(online: OnlineAi) {
                         IconButton(onClick = { showKey = !showKey }) {
                             Icon(if (showKey) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = "Show or hide the key")
                         }
-                        IconButton(
-                            enabled = keyDraft.isNotBlank(),
-                            onClick = { online.setKey(keyDraft.trim()); keyDraft = "" },
-                        ) { Icon(Icons.Outlined.Save, contentDescription = "Save the key") }
+
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -177,8 +184,18 @@ fun OnlineAiCard(online: OnlineAi) {
                 singleLine = true,
                 shape = RoundedCornerShape(20.dp),
                 trailingIcon = {
-                    IconButton(onClick = { modelDraft = config.provider.defaultModel; online.setModel(config.provider.defaultModel) }) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Back to the usual model")
+                    Row {
+                        IconButton(onClick = {
+                            modelsError = null
+                            scope.launch {
+                                runCatching { online.listModels() }
+                                    .onSuccess { models = it; if (it.isEmpty()) modelsError = "No models came back for this key." }
+                                    .onFailure { modelsError = it.message }
+                            }
+                        }) { Icon(Icons.Outlined.ArrowDropDown, contentDescription = "Choose from the company's models") }
+                        IconButton(onClick = { modelDraft = config.provider.defaultModel; online.setModel(config.provider.defaultModel) }) {
+                            Icon(Icons.Outlined.Refresh, contentDescription = "Back to the usual model")
+                        }
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -208,6 +225,30 @@ fun OnlineAiCard(online: OnlineAi) {
                     Text("Get $label API Key")
                 }
             }
+            // Smart RSS-style "Test": one tiny request, so a wrong key or model shows here, not later.
+            androidx.compose.material3.Button(
+                onClick = {
+                    testing = true
+                    testResult = null
+                    scope.launch {
+                        val problem = online.test()
+                        testing = false
+                        testResult = problem ?: "Works. ${config.provider.label} answered with ${online.config.value.model}."
+                        testOk = problem == null
+                    }
+                },
+                enabled = !testing && (config.hasKey || config.provider == OnlineProvider.Compatible),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+            ) { Text(if (testing) "Testing…" else "Test") }
+            testResult?.let {
+                Surface(
+                    color = if (testOk) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
+                    shape = RoundedCornerShape(16.dp),
+                ) { Text(it, modifier = Modifier.fillMaxWidth().padding(14.dp), style = MaterialTheme.typography.bodyMedium) }
+            }
+            modelsError?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 8.dp))
+            }
             Text(
                 if (config.hasKey) "A key is saved, encrypted on this phone. It is only sent to the company you picked."
                 else "No key saved yet. Your key stays on this phone, encrypted, and is only sent to the company you picked.",
@@ -218,6 +259,18 @@ fun OnlineAiCard(online: OnlineAi) {
         }
     }
     Spacer(modifier = Modifier.height(20.dp))
+
+    models?.takeIf { it.isNotEmpty() }?.let { list ->
+        me.ash.reader.ui.component.base.RadioDialog(
+            visible = true,
+            title = "Model",
+            options = list.map { m ->
+                me.ash.reader.ui.component.base.RadioDialogOption(text = m, selected = m == config.model) {
+                    online.setModel(m); modelDraft = m
+                }
+            },
+        ) { models = null }
+    }
 
     if (picking) {
         Dialog(onDismissRequest = { picking = false }) {

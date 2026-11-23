@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -97,6 +98,8 @@ fun BriefTopBar(
     translateSelected: Boolean = false,
     /** A long press on Share: the article as a newspaper. */
     onShareNewspaper: (() -> Unit)? = null,
+    /** Lede: Learn a language from this article. */
+    onLearn: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val sharedContent = LocalSharedContent.current
@@ -224,6 +227,11 @@ fun BriefTopBar(
                                     text = { Text("Share as a picture") },
                                     leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Image, null) },
                                     onClick = { menu = false; onShareNewspaper() },
+                                )
+                                if (onLearn != null) DropdownMenuItem(
+                                    text = { Text("Learn a language") },
+                                    leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.School, null) },
+                                    onClick = { menu = false; onLearn() },
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Reading settings") },

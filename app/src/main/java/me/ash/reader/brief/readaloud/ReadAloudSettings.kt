@@ -162,9 +162,20 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
     RadioDialog(
         visible = dialog == "language",
         title = "Language",
+        // Lede: English, Hindi, Spanish, Portuguese, French and German first; the rest under "All languages".
         options = listOf(RadioDialogOption(text = "From each article", selected = tts.language == null, desc = "Works out each article's language") { tts.setLanguage(null); refresh++ }) +
-            languages.map { l -> RadioDialogOption(text = l.displayName, selected = tts.language == l.toLanguageTag()) { tts.setLanguage(l.toLanguageTag()); refresh++ } },
-    ) { dialog = null }
+            me.ash.reader.brief.ai.LedeLanguages.shortFirst(languages.filter { me.ash.reader.brief.ai.LedeLanguages.isShort(it.toLanguageTag()) }) { it.toLanguageTag() }
+                .map { l -> RadioDialogOption(text = l.displayName, selected = tts.language == l.toLanguageTag()) { tts.setLanguage(l.toLanguageTag()); refresh++ } } +
+            listOfNotNull(
+                tts.language?.takeIf { !me.ash.reader.brief.ai.LedeLanguages.isShort(it) }?.let { RadioDialogOption(text = Locale.forLanguageTag(it).displayName, selected = true) {} },
+                RadioDialogOption(text = "All languages…", desc = "Every language your speech engine has") { dialog = "language_all" },
+            ),
+    ) { if (dialog == "language") dialog = null }
+    RadioDialog(
+        visible = dialog == "language_all",
+        title = "All languages",
+        options = languages.map { l -> RadioDialogOption(text = l.displayName, selected = tts.language == l.toLanguageTag()) { tts.setLanguage(l.toLanguageTag()); refresh++ } },
+    ) { if (dialog == "language_all") dialog = null }
     RadioDialog(
         visible = dialog == "voice",
         title = "Voice",

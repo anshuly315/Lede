@@ -18,6 +18,7 @@ object FeedCatalogue {
         Sports("sports", R.string.cat_sports),
         Opinion("opinion", R.string.cat_opinion),
         Local("local", R.string.cat_local),
+        Medicine("medicine", R.string.cat_medicine), // Lede
         Other("other", R.string.cat_other);
 
         companion object {

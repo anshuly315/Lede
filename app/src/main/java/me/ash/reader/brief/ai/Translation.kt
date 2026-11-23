@@ -69,8 +69,8 @@ object TranslationPrefs {
     private const val PREFS = "translate"
     private const val KEY = "language"
 
-    /** Languages offered besides the phone's own. */
-    val LANGUAGES = listOf("en", "es", "fr", "de", "pt", "it", "ar", "hi", "ur", "tr", "ru", "zh", "ja", "ko", "id")
+    /** Languages offered besides the phone's own: the short list first (Lede), the rest under "All languages". */
+    val LANGUAGES = LedeLanguages.ALL
 
     fun phoneLanguage(): String = Locale.getDefault().language.ifBlank { "en" }
 
@@ -545,7 +545,9 @@ fun TranslateLanguageSheet(controller: TranslateController, onDismiss: () -> Uni
     var selected by remember { mutableStateOf(TranslationPrefs.language(context)) }
     val sheetState = me.ash.reader.brief.ui.rememberFullSheetState()
     val scope = rememberCoroutineScope()
-    val others = remember(phone) { TranslationPrefs.LANGUAGES.filter { it != phone } }
+    // Lede: the short list (English, Hindi, Spanish, Portuguese, French, German); the rest on request.
+    var showAll by remember { mutableStateOf(!LedeLanguages.isShort(selected) && selected != phone) }
+    val others = remember(phone, showAll) { (if (showAll) LedeLanguages.ALL else LedeLanguages.SHORT).filter { it != phone } }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
             me.ash.reader.brief.ui.SheetTitle(
@@ -581,6 +583,10 @@ fun TranslateLanguageSheet(controller: TranslateController, onDismiss: () -> Uni
                         onClick = { selected = tag },
                     )
                 }
+                androidx.compose.material3.TextButton(
+                    onClick = { showAll = !showAll },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (showAll) "Fewer languages" else "All languages") }
             }
             Spacer(Modifier.height(16.dp))
             Button(

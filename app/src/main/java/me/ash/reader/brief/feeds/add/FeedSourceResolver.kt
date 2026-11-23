@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
  */
 object FeedSourceResolver {
 
-    enum class Kind { Reddit, YouTube, YouTubePlaylist }
+    enum class Kind { Reddit, YouTube, YouTubePlaylist, Substack, Medium, Mastodon, Bluesky, Podcast } // Lede: more platforms
 
     /** What the text looks like, found without the network: [feedUrl] is null when a lookup is needed. */
     data class Detected(val kind: Kind, val title: String, val feedUrl: String?)
@@ -37,6 +37,14 @@ object FeedSourceResolver {
     private val YT_NAMED = Regex("youtube\\.com/(?:c|user)/([\\w.\\-]+)", RegexOption.IGNORE_CASE)
     private val YT_VIDEO = Regex("(?:youtube\\.com/(?:watch|shorts/|live/)|youtu\\.be/)", RegexOption.IGNORE_CASE)
 
+    private val SUBSTACK = Regex("^(?:https?://)?([a-z0-9-]{2,63})\\.substack\\.com(?:/.*)?$", RegexOption.IGNORE_CASE)
+    private val MEDIUM = Regex("^(?:https?://)?(?:www\\.)?medium\\.com/(@[\\w.\\-]+|[\\w\\-]+)(?:/.*)?$", RegexOption.IGNORE_CASE)
+    private val MEDIUM_SUB = Regex("^(?:https?://)?([a-z0-9-]{2,63})\\.medium\\.com(?:/.*)?$", RegexOption.IGNORE_CASE)
+    private val BLUESKY = Regex("^(?:(?:https?://)?bsky\\.app/profile/([\\w.:\\-]+)(?:/.*)?|@?([\\w\\-]+\\.bsky\\.social))$", RegexOption.IGNORE_CASE)
+    private val MASTODON_HANDLE = Regex("^@([\\w.]+)@([a-z0-9.\\-]+\\.[a-z]{2,})$", RegexOption.IGNORE_CASE)
+    private val MASTODON_URL = Regex("^(?:https?://)?((?:mastodon|mstdn|fosstodon|hachyderm|infosec|mas)\\.[a-z0-9.\\-]+)/@([\\w.]+)/?$", RegexOption.IGNORE_CASE)
+    private val APPLE_PODCAST = Regex("podcasts\\.apple\\.com/.*?id(\\d{5,})", RegexOption.IGNORE_CASE)
+
     private fun channelFeed(id: String) = "https://www.youtube.com/feeds/videos.xml?channel_id=$id"
 
     fun detect(input: String): Detected? {
@@ -52,6 +60,31 @@ object FeedSourceResolver {
                 Detected(Kind.Reddit, "u/$name", "https://www.reddit.com/user/$name/.rss")
             }
         }
+
+        // Lede: Substack, Medium, Mastodon, Bluesky and Apple Podcasts links, turned into their feeds.
+        SUBSTACK.matchEntire(text)?.let { m ->
+            val name = m.groupValues[1]
+            return Detected(Kind.Substack, "$name on Substack", "https://$name.substack.com/feed")
+        }
+        MEDIUM.matchEntire(text)?.let { m ->
+            val who = m.groupValues[1]
+            return Detected(Kind.Medium, "$who on Medium", "https://medium.com/feed/$who")
+        }
+        MEDIUM_SUB.matchEntire(text)?.let { m ->
+            val name = m.groupValues[1]
+            return Detected(Kind.Medium, "$name on Medium", "https://$name.medium.com/feed")
+        }
+        BLUESKY.matchEntire(text)?.let { m ->
+            val who = m.groupValues[1].ifEmpty { m.groupValues[2] }.removePrefix("@")
+            return Detected(Kind.Bluesky, "@$who on Bluesky", "https://bsky.app/profile/$who/rss")
+        }
+        MASTODON_HANDLE.matchEntire(text)?.let { m ->
+            return Detected(Kind.Mastodon, "@${m.groupValues[1]}@${m.groupValues[2]}", "https://${m.groupValues[2]}/@${m.groupValues[1]}.rss")
+        }
+        MASTODON_URL.matchEntire(text)?.let { m ->
+            return Detected(Kind.Mastodon, "@${m.groupValues[2]}@${m.groupValues[1]}", "https://${m.groupValues[1]}/@${m.groupValues[2]}.rss")
+        }
+        APPLE_PODCAST.find(text)?.let { return Detected(Kind.Podcast, "Apple Podcasts show", null) }
 
         if (YT_FEED.containsMatchIn(text)) return Detected(Kind.YouTube, "YouTube", text.withScheme())
         if (YT_HOST.matches(text) || YT_HANDLE_BARE.matches(text)) {
@@ -82,6 +115,7 @@ object FeedSourceResolver {
         val text = input.trim()
         val found = detect(text) ?: return text
         found.feedUrl?.let { return it }
+        if (found.kind == Kind.Podcast) return withContext(Dispatchers.IO) { podcastFeed(text) }
         return withContext(Dispatchers.IO) { channelFeedFromPage(pageUrl(text)) }
     }
 
@@ -111,6 +145,14 @@ object FeedSourceResolver {
         throw IOException("Couldn't find this channel's feed. Open the channel on YouTube, copy its link and paste it here.")
     }
 
+    /** Apple's public lookup gives a show's own feed address (no key needed). */
+    private fun podcastFeed(text: String): String {
+        val id = APPLE_PODCAST.find(text)?.groupValues?.get(1) ?: throw IOException("Couldn't read the show number in this link.")
+        val json = fetch("https://itunes.apple.com/lookup?id=$id&entity=podcast")
+        return Regex("\"feedUrl\":\"([^\"]+)\"").find(json)?.groupValues?.get(1)?.replace("\\/", "/")
+            ?: throw IOException("Apple doesn't list a feed for this show.")
+    }
+
     private fun fetch(url: String): String {
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
@@ -122,7 +164,7 @@ object FeedSourceResolver {
                 "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36",
             )
             connection.setRequestProperty("Accept-Language", "en")
-            if (connection.responseCode !in 200..299) throw IOException("YouTube answered ${connection.responseCode}")
+            if (connection.responseCode !in 200..299) throw IOException("${URL(url).host} answered ${connection.responseCode}")
             // The channel number is near the top of the page: no need to read all of it.
             val out = StringBuilder()
             connection.inputStream.bufferedReader().use { reader ->

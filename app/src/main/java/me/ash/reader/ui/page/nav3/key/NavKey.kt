@@ -63,6 +63,8 @@ sealed interface Route : NavKey {
 
     @Serializable data object Glass : Route // Lede
 
+    @Serializable data object SavedWords : Route // Lede
+
     // Languages
     @Serializable data object Languages : Route
 

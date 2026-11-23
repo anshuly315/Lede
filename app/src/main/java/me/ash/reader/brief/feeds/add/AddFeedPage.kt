@@ -1,5 +1,7 @@
 package me.ash.reader.brief.feeds.add
 
+import androidx.compose.foundation.horizontalScroll
+
 import me.ash.reader.brief.ui.Corner
 import android.content.ClipboardManager
 import android.content.Context
@@ -32,6 +34,8 @@ import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.BusinessCenter
 import androidx.compose.material.icons.rounded.Check
@@ -121,8 +125,9 @@ fun AddFeedPage(
     var browsing by rememberSaveable { mutableStateOf(false) }
     val category = categoryId?.let { FeedCatalogue.Category.of(it) }
     var country by remember { mutableStateOf(AddFeedPrefs.country(context)) }
-    // Brief You: no language filter here any more (articles in other languages are read with the AI translation).
-    val language = ""
+    // Lede: a short language filter (English, Hindi and the languages being learnt).
+    var language by remember { mutableStateOf(AddFeedPrefs.language(context)) }
+    var platformHint by remember { mutableStateOf<String?>(null) }
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     var resolving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -202,6 +207,17 @@ fun AddFeedPage(
                                 AddFeedPrefs.setCountry(context, it)
                             },
                         )
+                        Spacer(Modifier.width(8.dp))
+                        PickerChip(
+                            value = if (language.isEmpty()) "All languages" else me.ash.reader.brief.ai.LedeLanguages.englishName(language),
+                            options = listOf(FeedCatalogue.ALL) + me.ash.reader.brief.ai.LedeLanguages.SHORT,
+                            label = { if (it.isEmpty()) "All languages" else me.ash.reader.brief.ai.LedeLanguages.englishName(it) },
+                            selected = language,
+                            onPick = {
+                                language = it
+                                AddFeedPrefs.setLanguage(context, it)
+                            },
+                        )
                     }
                     Spacer(Modifier.height(12.dp))
 
@@ -265,6 +281,24 @@ fun AddFeedPage(
                         )
                     }
 
+                    if (query.isBlank() && !browsing) {
+                        // Lede: platform shortcuts. Each fills the box with how that platform's link starts.
+                        PlatformShortcuts(
+                            onPick = { prefix, hint ->
+                                platformHint = hint
+                                error = null
+                                linkState.edit { replace(0, length, prefix) }
+                            },
+                        )
+                    }
+                    platformHint?.takeIf { query.isNotBlank() }?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp, start = 4.dp),
+                        )
+                    }
                     if (query.isBlank() && !browsing) {
                         Text(
                             stringResource(R.string.add_page_browse),
@@ -413,6 +447,7 @@ private val categoryIcons: Map<FeedCatalogue.Category, ImageVector> =
         FeedCatalogue.Category.Sports to Icons.Rounded.SportsSoccer,
         FeedCatalogue.Category.Opinion to Icons.Rounded.Forum,
         FeedCatalogue.Category.Local to Icons.Outlined.Newspaper,
+        FeedCatalogue.Category.Medicine to Icons.Rounded.MedicalServices, // Lede
         FeedCatalogue.Category.Other to Icons.Rounded.MoreHoriz,
     )
 
@@ -462,14 +497,25 @@ private fun Results(
 
     Column {
         if (detected != null) {
-            val titleRes =
+            val heading =
                 when (detected.kind) {
-                    FeedSourceResolver.Kind.Reddit -> R.string.add_page_hint_reddit
-                    FeedSourceResolver.Kind.YouTube -> R.string.add_page_hint_youtube
-                    FeedSourceResolver.Kind.YouTubePlaylist -> R.string.add_page_hint_playlist
+                    FeedSourceResolver.Kind.Reddit -> stringResource(R.string.add_page_hint_reddit)
+                    FeedSourceResolver.Kind.YouTube -> stringResource(R.string.add_page_hint_youtube)
+                    FeedSourceResolver.Kind.YouTubePlaylist -> stringResource(R.string.add_page_hint_playlist)
+                    FeedSourceResolver.Kind.Substack -> "Substack newsletter"
+                    FeedSourceResolver.Kind.Medium -> "Medium writer or publication"
+                    FeedSourceResolver.Kind.Mastodon -> "Mastodon account"
+                    FeedSourceResolver.Kind.Bluesky -> "Bluesky account"
+                    FeedSourceResolver.Kind.Podcast -> "Podcast"
                 }
-            val icon = if (detected.kind == FeedSourceResolver.Kind.Reddit) Icons.Rounded.Forum else Icons.Rounded.PlayCircle
-            ResultRow(icon, stringResource(titleRes), detected.title) { onAdd(query) }
+            val icon =
+                when (detected.kind) {
+                    FeedSourceResolver.Kind.Reddit, FeedSourceResolver.Kind.Mastodon, FeedSourceResolver.Kind.Bluesky -> Icons.Rounded.Forum
+                    FeedSourceResolver.Kind.YouTube, FeedSourceResolver.Kind.YouTubePlaylist -> Icons.Rounded.PlayCircle
+                    FeedSourceResolver.Kind.Podcast -> Icons.Rounded.Podcasts
+                    else -> Icons.Outlined.Newspaper
+                }
+            ResultRow(icon, heading, detected.title) { onAdd(query) }
         } else if (looksLikeAddress) {
             ResultRow(Icons.Rounded.RssFeed, stringResource(R.string.add_page_hint_site), query.trim()) { onAdd(query) }
         }
@@ -562,6 +608,31 @@ private fun GroupPicker(
                     onCreate()
                 },
             )
+        }
+    }
+}
+
+
+/** Lede: the platforms you can follow, as a row of chips; a tap starts the link for you. */
+@Composable
+private fun PlatformShortcuts(onPick: (prefix: String, hint: String) -> Unit) {
+    val items =
+        listOf(
+            Triple("Blogs", "https://", "Type or paste the blog's address; Lede finds its feed."),
+            Triple("Podcasts", "https://podcasts.apple.com/", "Paste the show's Apple Podcasts link, or the podcast's own feed address."),
+            Triple("YouTube", "@", "Type the channel's @handle, or paste a channel, video or playlist link."),
+            Triple("Reddit", "r/", "Type the subreddit's name after r/ (or u/ for a person)."),
+            Triple("Substack", "https://", "Paste the newsletter's link, such as name.substack.com."),
+            Triple("Medium", "https://medium.com/@", "Type the writer's name after @, or paste a publication link."),
+            Triple("Mastodon", "@", "Type the full handle, such as @name@mastodon.social."),
+            Triple("Bluesky", "https://bsky.app/profile/", "Type the handle after profile/, such as name.bsky.social."),
+        )
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items.forEach { (name, prefix, hint) ->
+            AssistChip(onClick = { onPick(prefix, hint) }, label = { Text(name) })
         }
     }
 }

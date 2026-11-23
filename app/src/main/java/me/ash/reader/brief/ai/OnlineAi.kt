@@ -115,14 +115,14 @@ class OnlineAi(context: Context) {
     fun stream(system: String, user: String): Flow<String> =
         flow { emit(complete(system, user)) }.flowOn(Dispatchers.IO)
 
-    suspend fun complete(system: String, user: String): String =
+    suspend fun complete(system: String, user: String, retry: Boolean = true): String =
         withContext(Dispatchers.IO) {
             val c = _config.value
             val p = c.provider
             val key = key(p).orEmpty()
-            val base = c.baseUrl.trim().trimEnd('/')
+            val base = normalizedBase(c.baseUrl, p)
             require(base.startsWith("https://") || base.startsWith("http://")) { "Type the provider's address (Base URL) first." }
-            val model = c.model.trim()
+            val model = c.model.trim().removePrefix("models/")
             require(model.isNotEmpty()) { "Type a model name for ${p.label}." }
             val request =
                 when (p.format) {
@@ -160,7 +160,18 @@ class OnlineAi(context: Context) {
                 }.build()
             client.newCall(request).execute().use { response ->
                 val text = response.body?.string().orEmpty()
-                if (!response.isSuccessful) throw IllegalStateException(errorMessage(response.code, text, p))
+                if (!response.isSuccessful) {
+                    // A model name that no longer exists (companies retire them): pick a current one
+                    // from the company's own list, keep it, and ask again once.
+                    if (retry && (response.code == 404 || (response.code == 400 && text.contains("model", true)))) {
+                        val better = runCatching { pickModel(listModels()) }.getOrNull()
+                        if (better != null && better != model) {
+                            setModel(better)
+                            return@withContext complete(system, user, retry = false)
+                        }
+                    }
+                    throw IllegalStateException(errorMessage(response.code, text, p))
+                }
                 val json = JSONObject(text)
                 val answer =
                     when (p.format) {
@@ -171,27 +182,114 @@ class OnlineAi(context: Context) {
                             buildString { for (i in 0 until parts.length()) append(parts.getJSONObject(i).optString("text")) }
                         }
                         OnlineProvider.Format.Gemini -> {
-                            val parts = json.getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts")
-                            buildString { for (i in 0 until parts.length()) append(parts.getJSONObject(i).optString("text")) }
+                            val candidate = json.optJSONArray("candidates")?.optJSONObject(0)
+                            val parts = candidate?.optJSONObject("content")?.optJSONArray("parts")
+                            if (parts == null) {
+                                val blocked = json.optJSONObject("promptFeedback")?.optString("blockReason").orEmpty()
+                                val finish = candidate?.optString("finishReason").orEmpty()
+                                throw IllegalStateException(
+                                    when {
+                                        blocked.isNotBlank() -> "Gemini refused this article ($blocked)."
+                                        finish == "MAX_TOKENS" -> "Gemini ran out of room before answering. Try a shorter request or another model."
+                                        finish.isNotBlank() -> "Gemini stopped without an answer ($finish)."
+                                        else -> "Gemini sent an answer Lede couldn't read."
+                                    }
+                                )
+                            }
+                            // Skip the model's "thinking" parts; keep only the answer.
+                            buildString {
+                                for (i in 0 until parts.length()) {
+                                    val part = parts.getJSONObject(i)
+                                    if (!part.optBoolean("thought")) append(part.optString("text"))
+                                }
+                            }
                         }
                     }
                 answer.trim().ifEmpty { throw IllegalStateException("${p.label} sent an empty answer.") }
             }
         }
 
+    /** The address without a version on the end (people paste ".../v1beta" or ".../v1"), as the requests add it. */
+    private fun normalizedBase(url: String, p: OnlineProvider): String {
+        var b = url.trim().trimEnd('/')
+        when (p.format) {
+            OnlineProvider.Format.Gemini -> b = b.removeSuffix("/v1beta").removeSuffix("/v1")
+            OnlineProvider.Format.Anthropic -> b = b.removeSuffix("/v1")
+            OnlineProvider.Format.OpenAi -> b = b.removeSuffix("/chat/completions")
+        }
+        return b
+    }
+
+    /** The models the key can use, as the company lists them (newest names as they give them). */
+    suspend fun listModels(): List<String> =
+        withContext(Dispatchers.IO) {
+            val c = _config.value
+            val p = c.provider
+            val key = key(p).orEmpty()
+            val base = normalizedBase(c.baseUrl, p)
+            val request =
+                when (p.format) {
+                    OnlineProvider.Format.OpenAi ->
+                        Request.Builder().url("$base/models").apply { if (key.isNotEmpty()) header("Authorization", "Bearer $key") }
+                    OnlineProvider.Format.Anthropic ->
+                        Request.Builder().url("$base/v1/models?limit=100").header("x-api-key", key).header("anthropic-version", "2023-06-01")
+                    OnlineProvider.Format.Gemini ->
+                        Request.Builder().url("$base/v1beta/models?pageSize=200").header("x-goog-api-key", key)
+                }.get().build()
+            client.newCall(request).execute().use { response ->
+                val text = response.body?.string().orEmpty()
+                if (!response.isSuccessful) throw IllegalStateException(errorMessage(response.code, text, p))
+                val json = JSONObject(text)
+                when (p.format) {
+                    OnlineProvider.Format.Gemini -> {
+                        val a = json.optJSONArray("models") ?: JSONArray()
+                        (0 until a.length()).map { a.getJSONObject(it) }
+                            .filter { m ->
+                                val methods = m.optJSONArray("supportedGenerationMethods")
+                                methods == null || (0 until methods.length()).any { methods.getString(it) == "generateContent" }
+                            }
+                            .map { it.getString("name").removePrefix("models/") }
+                            .filter { it.startsWith("gemini") && !it.contains("embedding") && !it.contains("image") && !it.contains("tts") && !it.contains("live") }
+                    }
+                    else -> {
+                        val a = json.optJSONArray("data") ?: JSONArray()
+                        (0 until a.length()).map { a.getJSONObject(it).getString("id") }
+                    }
+                }
+            }
+        }
+
+    /** A sensible model from the list: a fast one (flash, mini, haiku) if there is one. */
+    private fun pickModel(models: List<String>): String? {
+        val stable = models.filterNot { it.contains("preview") || it.contains("exp") }.ifEmpty { models }
+        return stable.firstOrNull { it.contains("flash") && !it.contains("lite") }
+            ?: stable.firstOrNull { it.contains("flash") || it.contains("mini") || it.contains("haiku") }
+            ?: stable.firstOrNull()
+    }
+
+    /** "Test": a tiny request; returns null when it works, or what went wrong in plain words. */
+    suspend fun test(): String? =
+        runCatching { complete("Reply with the single word OK.", "Say OK.") }
+            .fold(onSuccess = { null }, onFailure = { it.message ?: it.javaClass.simpleName })
+
     private fun errorMessage(code: Int, body: String, p: OnlineProvider): String {
         val detail = runCatching {
             val j = JSONObject(body)
             j.optJSONObject("error")?.optString("message")?.takeIf { it.isNotBlank() } ?: j.optString("message")
         }.getOrNull().orEmpty().take(200)
+        val keyProblem = body.contains("API_KEY_INVALID") || body.contains("API key not valid", true) ||
+            body.contains("invalid x-api-key", true) || body.contains("invalid_api_key", true)
         val head =
-            when (code) {
+            when {
+                keyProblem -> "${p.label} rejected the key. Copy it again from the key page and paste it in Settings → AI features."
+                else -> when (code) {
                 400 -> "${p.label} did not accept the request (check the model name)."
                 401, 403 -> "${p.label} rejected the key. Check it in Settings → AI features."
                 404 -> "${p.label} could not find that model or address."
                 429 -> "${p.label} says the limit is reached. Try again later."
                 in 500..599 -> "${p.label} had a problem. Try again in a moment."
                 else -> "${p.label} answered with error $code."
+                }
             }
         return if (detail.isNotBlank()) "$head $detail" else head
     }

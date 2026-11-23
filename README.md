@@ -42,7 +42,13 @@ you what matters.*
   Nothing leaves the phone.
 - **Online AI (optional, off by default)**: Gemini, ChatGPT, Claude, or any OpenAI-compatible
   address. Your key is stored encrypted on the phone and only sent to the company you pick; a
-  warning shows while it is on.
+  warning shows while it is on. *Test* checks the key and model at once, and the model can be
+  picked from the company's own list.
+- **Learn a language** (article ⋮): the article rewritten in Spanish, Portuguese, French, German or
+  Hindi at Beginner, Intermediate or Advanced level, with the English under each paragraph. Tap a
+  word for its meaning and sound, save it to your words, and listen to a paragraph or the whole piece.
+- **Summary language**: summaries, answers and actions in English, the article's own language, or
+  any other; English, Hindi, Spanish, Portuguese, French and German come first in every language list.
 - **AI actions**: your own named actions (Keywords, Explain simply, Key facts, or anything you write),
   shown as buttons under a summary. Add, edit, delete, and drag to reorder.
 - **Briefing prompts**: change the instructions for article summaries, group gists and Triage cards.
@@ -63,6 +69,15 @@ you what matters.*
   with a sleep timer and a sentence to try. Podcasts and videos play inside the article.
 - **Gestures**: swipe between articles (optional), swipe actions in lists, pull to the next article,
   reopen the last article on start, haptics on or off.
+
+### Follow anything
+- **Add Feed**: search a ready-made list of about 150 feeds from 12 countries in six languages,
+  including a *Medicine & Psychiatry* section (NEJM, The Lancet Psychiatry, JAMA Psychiatry and more).
+  The list is checked every month and feeds that are gone are removed.
+- **Platforms**: shortcuts for blogs, podcasts (Apple Podcasts links), **YouTube** (@handle, channel,
+  video or playlist), **Reddit** (r/name, u/name), Substack, Medium, Mastodon and Bluesky.
+- **YouTube feeds**: videos show as picture cards and play inside the article with YouTube's own
+  player, with *Open in YouTube* always there (both can be switched off in Gestures).
 
 ### Calm and private
 - **Your feeds stay on your phone**: one local account, no sign-in, no cloud service. Export your feeds

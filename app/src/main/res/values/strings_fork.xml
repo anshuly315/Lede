@@ -612,6 +612,7 @@
     <string name="cat_opinion">Opinion</string>
     <string name="cat_local">Local News</string>
     <string name="cat_other">Other</string>
+    <string name="cat_medicine">Medicine &amp; Psychiatry</string>
 
     <!-- List look (Brief You) -->
     <string name="list_look_view">Article view</string>

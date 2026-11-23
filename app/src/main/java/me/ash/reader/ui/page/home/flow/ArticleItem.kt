@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -118,7 +119,9 @@ fun ArticleItem(
         title = article.title,
         shortDescription = article.shortDescription,
         timeString = article.dateString,
-        imgData = FeedContent.listImage(article.img, article.link), // Brief You: better pictures
+        imgData = FeedContent.listImage(article.img, article.link) ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(article.link), // Brief You: better pictures (Lede: YouTube thumbnails)
+        videoCard = me.ash.reader.brief.webview.LedeYouTube.videoId(article.link) != null &&
+            me.ash.reader.brief.webview.LedeYouTube.cards(androidx.compose.ui.platform.LocalContext.current), // Lede
         isStarred = article.isStarred,
         isUnread = isUnread,
         readingMinutes = remember(article.id) { me.ash.reader.brief.reading.ListReadingTime.of(article.id) }, // Brief You: worked out in the background
@@ -140,6 +143,7 @@ fun ArticleItem(
     isStarred: Boolean = false,
     isUnread: Boolean = false,
     readingMinutes: Int? = null, // Brief You
+    videoCard: Boolean = false, // Lede: a YouTube video, shown as a big picture card
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -152,8 +156,8 @@ fun ArticleItem(
     val articleListReadIndicator = LocalFlowArticleListReadIndicator.current
     // Brief You: view mode, density, picture size and corners (Flow page settings).
     me.ash.reader.brief.ui.style.BriefLook.init(androidx.compose.ui.platform.LocalContext.current) // Brief You
-    val lookCards = me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Cards && me.ash.reader.brief.ui.style.BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic // Brief You: no cards in Classic
-    val lookMagazine = me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Magazine || (me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Cards && me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) // Brief You
+    val lookCards = videoCard || me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Cards && me.ash.reader.brief.ui.style.BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic // Brief You: no cards in Classic (Lede: videos are always cards)
+    val lookMagazine = !videoCard && (me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Magazine || (me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Cards && me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic)) // Brief You
     val lookCorner = me.ash.reader.brief.ui.style.BriefLook.corner.dp // Brief You
     val lookImage = me.ash.reader.brief.ui.style.BriefLook.imageSize.dp // Brief You
     val lookCompact = me.ash.reader.brief.ui.style.BriefLook.density == me.ash.reader.brief.ui.style.ListDensity.Compact // Brief You
@@ -283,7 +287,22 @@ fun ArticleItem(
         }
 
         // Brief You: a card's picture, above the title (its height follows the picture size setting)
-        if (lookCards && imgData != null && articleListImage.value) {
+        if (videoCard && imgData != null) {
+            // Lede: a YouTube video: the whole 16:9 picture with a play mark.
+            Box(
+                modifier = Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)),
+                contentAlignment = Alignment.Center,
+            ) {
+                RYAsyncImage(
+                    modifier = Modifier.matchParentSize(),
+                    data = imgData,
+                    scale = Scale.FILL,
+                    precision = Precision.INEXACT,
+                    contentScale = ContentScale.Crop,
+                )
+                me.ash.reader.brief.webview.VideoPlayMark()
+            }
+        } else if (lookCards && imgData != null && articleListImage.value) {
             RYAsyncImage(
                 modifier = Modifier.padding(top = 8.dp).fillMaxWidth().height(lookImage * 2).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)),
                 data = imgData,

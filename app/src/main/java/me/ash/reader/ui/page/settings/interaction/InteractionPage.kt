@@ -258,6 +258,27 @@ fun InteractionPage(
                         }
                     }
                     Spacer(modifier = Modifier.height(24.dp))
+                    // Lede: YouTube feeds
+                    var ytPlayer by remember { mutableStateOf(me.ash.reader.brief.webview.LedeYouTube.player(context)) }
+                    var ytCards by remember { mutableStateOf(me.ash.reader.brief.webview.LedeYouTube.cards(context)) }
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "YouTube")
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = "Play YouTube in Lede",
+                            desc = "Videos play inside the article with YouTube's own player. Off: they open in the YouTube app",
+                            onClick = { ytPlayer = !ytPlayer; me.ash.reader.brief.webview.LedeYouTube.setPlayer(context, ytPlayer) },
+                        ) {
+                            RYSwitch(activated = ytPlayer) { ytPlayer = !ytPlayer; me.ash.reader.brief.webview.LedeYouTube.setPlayer(context, ytPlayer) }
+                        }
+                        SettingItem(
+                            title = "Videos as cards",
+                            desc = "YouTube videos show as big pictures in the article list",
+                            onClick = { ytCards = !ytCards; me.ash.reader.brief.webview.LedeYouTube.setCards(context, ytCards) },
+                        ) {
+                            RYSwitch(activated = ytCards) { ytCards = !ytCards; me.ash.reader.brief.webview.LedeYouTube.setCards(context, ytCards) }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
                     me.ash.reader.brief.player.PlayerSettings() // Brief You: Audio and video (podcasts, read aloud)
 
                     Subtitle(

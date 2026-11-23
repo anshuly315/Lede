@@ -13,7 +13,7 @@ import org.json.JSONObject
 object LedeSettingsBackup {
     const val ENTRY = "lede_settings.json"
 
-    private val FILES = listOf("brief_look", "brief_style", "brief_glass", "brief_player", "lede_ai_actions", "lede_gestures", "read_aloud", "translate", "notification_digest")
+    private val FILES = listOf("brief_look", "brief_style", "brief_glass", "brief_player", "lede_ai_actions", "lede_gestures", "read_aloud", "translate", "notification_digest", "lede_learn")
     private val SKIP = mapOf("read_aloud" to setOf("engine", "voice"), "lede_gestures" to setOf("lastArticle"))
 
     fun export(context: Context): String {
