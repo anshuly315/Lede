@@ -71,4 +71,64 @@ object AiActions {
     }
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    // Lede: Auto AI action, run when an article opens: "" = off, "summary" = the summary only,
+    // or an action's id (the summary opens with that action run under it).
+    private const val KEY_AUTO = "auto_action"
+    const val AUTO_SUMMARY = "summary"
+
+    fun autoAction(context: Context): String = prefs(context).getString(KEY_AUTO, "") ?: ""
+
+    fun setAutoAction(context: Context, value: String) = prefs(context).edit { putString(KEY_AUTO, value) }
+
+    /** The name shown for the auto setting. */
+    fun autoLabel(context: Context): String {
+        init(context)
+        return when (val v = autoAction(context)) {
+            "" -> "Off"
+            AUTO_SUMMARY -> "Summary"
+            else -> _list.value.firstOrNull { it.id == v }?.let { "Summary + ${it.name}" } ?: "Off"
+        }
+    }
+
+    // Lede: after each refresh the AI picks a few articles worth reading from what is new today.
+    private const val KEY_PICKS = "picks_after_refresh"
+    private const val KEY_STAR_PICKS = "star_picks"
+
+    fun picksAfterRefresh(context: Context): Boolean = prefs(context).getBoolean(KEY_PICKS, false)
+
+    fun setPicksAfterRefresh(context: Context, on: Boolean) = prefs(context).edit { putBoolean(KEY_PICKS, on) }
+
+    fun starPicks(context: Context): Boolean = prefs(context).getBoolean(KEY_STAR_PICKS, false)
+
+    fun setStarPicks(context: Context, on: Boolean) = prefs(context).edit { putBoolean(KEY_STAR_PICKS, on) }
+
+    /** Lede: ready-made actions to add with one tap (Smart RSS-style template library). */
+    val templates: List<Pair<String, List<AiAction>>> = listOf(
+        "Understand" to listOf(
+            AiAction("t_eli5", "Explain like I'm 12", "Explain this article to a curious 12-year-old in 5 short sentences, with one everyday comparison.", false),
+            AiAction("t_background", "Background", "What background does a reader need to understand this article? Give 3 to 5 short bullet points about the history and context, then one line on what is new here."),
+            AiAction("t_terms", "Hard words", "List the technical words and abbreviations in this article with a plain one-line meaning for each."),
+            AiAction("t_questions", "Questions to ask", "What are the 3 most important questions this article leaves unanswered? One line each."),
+        ),
+        "Check" to listOf(
+            AiAction("t_claims", "Check the claims", "List the main claims in this article. For each, say what evidence the article gives (a source, data, a quote, or none). Do not judge whether they are true beyond what the article says."),
+            AiAction("t_sides", "Both sides", "Who disagrees about this story, and what does each side say? Use only what the article reports; say if only one side is given."),
+            AiAction("t_numbers", "Numbers in context", "List every number in this article and say in a few words what each one measures and compares to, if the article says."),
+            AiAction("t_bias", "Tone and framing", "Describe the article's tone and framing in 3 short bullet points: word choices, what is emphasised, and what is left out, using only the text."),
+        ),
+        "Work and study" to listOf(
+            AiAction("t_clinical", "Clinical takeaways", "If this article is about health or medicine, give the clinical takeaways for a doctor in 3 bullet points: who it applies to, what changes in practice, and the strength of the evidence (study type and size if given). If it is not about health, say so."),
+            AiAction("t_study", "Study design", "If this article reports a study, give: design, participants (number and who), what was compared, main result with numbers, and limitations mentioned. Otherwise say it reports no study."),
+            AiAction("t_teach", "Teaching points", "Turn this article into 4 teaching points for students, each one sentence, plus one question to start a discussion."),
+            AiAction("t_actions", "What to do", "List practical actions a reader could take after reading this article, as short bullet points. Only use what the article supports."),
+        ),
+        "Language" to listOf(
+            AiAction("t_vocab", "Useful words", "Pick 8 useful words or phrases from this article for a language learner, in {language}, each with a short English meaning."),
+            AiAction("t_tweet", "In one line", "Say what this article is about in one sentence of at most 25 words."),
+            AiAction("t_headline", "Plain headline", "Write a plain, non-sensational headline for this article, under 12 words."),
+        ),
+    )
+
+    fun addTemplate(context: Context, t: AiAction) = add(context, t.name, t.prompt)
 }

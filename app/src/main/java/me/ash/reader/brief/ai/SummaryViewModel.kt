@@ -168,8 +168,11 @@ constructor(
             }
     }
 
-    /** Write the summary again. Summaries are never saved, so this always starts fresh. */
-    fun regenerate() = load()
+    /** Write the summary again (Lede: replaces the saved one). */
+    fun regenerate() {
+        (request as? SummaryRequest.Article)?.let { summarizer.forgetSummary(it.articleId) }
+        load()
+    }
 
     fun retry() = load()
 
@@ -187,6 +190,11 @@ constructor(
                     _state.value = SummaryUiState.Error("The article hasn't finished loading yet.")
                     return
                 }
+                // Lede: a summary written before shows at once.
+                summarizer.savedSummary(req.articleId)?.let {
+                    _state.value = SummaryUiState.Streaming(it, done = true, null)
+                    return
+                }
                 _state.value = SummaryUiState.Thinking()
                 job =
                     viewModelScope.launch {
@@ -197,7 +205,7 @@ constructor(
                                 ?: articleText.best(req.articleId, req.html).also {
                                     articleHtml = req.articleId to it
                                 }
-                        collect(summarizer.summarize(req.title, html), null)
+                        collect(summarizer.summarize(req.title, html), null)?.let { summarizer.saveSummary(req.articleId, it) }
                     }
             }
             is SummaryRequest.Gist -> {

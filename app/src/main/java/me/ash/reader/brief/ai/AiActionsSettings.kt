@@ -211,6 +211,7 @@ fun AiActionsPage(onBack: () -> Unit) {
             androidx.compose.foundation.lazy.LazyColumn {
                 item { me.ash.reader.ui.component.base.DisplayText(text = "AI actions", desc = "") }
                 item { AiActionsSection() }
+                item { AiExtrasSection() } // Lede: templates, Auto AI action, picks after refresh
                 item { Spacer(Modifier.height(32.dp)) }
             }
         },

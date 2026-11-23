@@ -21,6 +21,7 @@ constructor(
     private val feedIconOverrides: FeedIconOverrides,
     private val notificationHelper: NotificationHelper,
     private val cleanup: BriefCleanup,
+    private val picks: me.ash.reader.brief.intel.FeaturedPicks, // Lede
 ) {
     /** Runs a sync; the new-articles notification is posted once, when it's all done. */
     suspend fun <T> duringSync(block: suspend () -> T): T {
@@ -49,5 +50,7 @@ constructor(
         }
         // The rest of Brief You's notes about things that are gone, now and then (see BriefCleanup).
         runCatching { cleanup.sweepIfDue() }
+        // Lede: the AI's picks from today (only when switched on).
+        picks.afterRefresh(accountId)
     }
 }

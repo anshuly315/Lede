@@ -1,6 +1,7 @@
 package me.ash.reader.brief.ai
 
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.LaunchedEffect
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,6 +77,8 @@ fun OnlineAiCard(online: OnlineAi) {
     var testOk by remember { mutableStateOf(false) }
     var models by remember(config.provider) { mutableStateOf<List<String>?>(null) }
     var modelsError by remember(config.provider) { mutableStateOf<String?>(null) }
+    var loadingModels by remember { mutableStateOf(false) }
+    var choosingModel by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -147,74 +150,113 @@ fun OnlineAiCard(online: OnlineAi) {
                 visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 trailingIcon = {
-                    Row {
-                        IconButton(onClick = { showKey = !showKey }) {
-                            Icon(if (showKey) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = "Show or hide the key")
-                        }
+                    IconButton(onClick = { showKey = !showKey }) {
+                        Icon(if (showKey) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = "Show or hide the key")
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            // Lede: a pasted key that belongs to another company (Gemini keys start "AIza", Claude's "sk-ant-").
+            OnlineAi.providerForKey(keyDraft)?.takeIf { it != config.provider && config.provider != OnlineProvider.Compatible }?.let { other ->
+                Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(16.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("This looks like a ${other.label} key.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        androidx.compose.material3.TextButton(onClick = {
+                            val key = keyDraft.trim()
+                            online.setProvider(other)
+                            online.setKey(key)
+                        }) { Text("Switch to ${other.label}") }
+                    }
+                }
+            }
 
+            // Lede: the address. The three companies have a fixed one (hidden unless changed);
+            // "OpenAI Compatible" needs one, so its field is always shown.
+            val needsAddress = config.provider == OnlineProvider.Compatible
+            val customAddress = config.baseUrl.trim().trimEnd('/') != config.provider.baseUrl.trimEnd('/')
+            var showAddress by remember(config.provider) { mutableStateOf(needsAddress || customAddress) }
+            if (showAddress) {
+                OutlinedTextField(
+                    value = baseDraft,
+                    onValueChange = { baseDraft = it; online.setBaseUrl(it.trim()) },
+                    label = { Text(if (needsAddress) "Base URL (needed)" else "Base URL") },
+                    placeholder = { if (needsAddress) Text("http://192.168.1.5:11434/v1") },
+                    supportingText = {
+                        Text(
+                            if (needsAddress) "The address of the service, ending before /chat/completions. For example Ollama: http://<computer>:11434/v1, LM Studio: http://<computer>:1234/v1."
+                            else "Only for a proxy or your own server. The arrow puts back $label's address."
+                        )
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(20.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    trailingIcon = {
+                        if (!needsAddress) {
+                            IconButton(onClick = { baseDraft = config.provider.baseUrl; online.setBaseUrl(config.provider.baseUrl); showAddress = false }) {
+                                Icon(Icons.Outlined.Refresh, contentDescription = "Back to the usual address")
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                Text(
+                    "Address: $label's own (no Base URL needed). Change it only for a proxy or your own server.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp).clickable { showAddress = true },
+                )
+            }
+
+            // Lede: like Feeder and Smart RSS, the models are found by themselves a moment after the
+            // key or address changes, and a model the company no longer lists is replaced.
+            LaunchedEffect(config.provider, config.hasKey, config.baseUrl, keyDraft) {
+                models = null
+                modelsError = null
+                if (!config.hasKey && config.provider != OnlineProvider.Compatible) return@LaunchedEffect
+                if (config.provider == OnlineProvider.Compatible && !config.baseUrl.startsWith("http")) return@LaunchedEffect
+                kotlinx.coroutines.delay(750)
+                loadingModels = true
+                runCatching { online.listModels() }
+                    .onSuccess { list ->
+                        models = list
+                        if (list.isEmpty()) modelsError = "No models came back. Type the model name yourself."
+                        else if (config.model.trim().removePrefix("models/") !in list) {
+                            online.pickModel(list)?.let { online.setModel(it); modelDraft = it }
+                        }
                     }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = baseDraft,
-                onValueChange = { baseDraft = it; online.setBaseUrl(it.trim()) },
-                label = { Text("Base URL (optional)") },
-                supportingText = { Text("Leave as it is unless you know you need another address.") },
-                singleLine = true,
-                shape = RoundedCornerShape(20.dp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                trailingIcon = {
-                    IconButton(onClick = { baseDraft = config.provider.baseUrl; online.setBaseUrl(config.provider.baseUrl) }) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Back to the usual address")
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
+                    .onFailure { modelsError = "Couldn't find the models: ${it.message}" }
+                loadingModels = false
+            }
             OutlinedTextField(
                 value = modelDraft,
                 onValueChange = { modelDraft = it; online.setModel(it.trim()) },
-                label = { Text("Model (optional)") },
+                label = { Text("Model") },
                 supportingText = {
                     Text(
-                        if (config.provider.defaultModel.isEmpty()) "Type the model (or endpoint) name this service gives you."
-                        else "A default is filled in; type another model name to change it."
+                        when {
+                            loadingModels -> "Finding $label's models…"
+                            modelsError != null -> modelsError!!
+                            models?.isNotEmpty() == true -> "${models!!.size} models found. Tap the arrow to choose another."
+                            config.provider.defaultModel.isEmpty() -> "Type the model name this service gives you."
+                            else -> "Paste your key and the models are found by themselves."
+                        },
+                        color = if (modelsError != null) MaterialTheme.colorScheme.error else Color.Unspecified,
                     )
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(20.dp),
                 trailingIcon = {
-                    Row {
-                        IconButton(onClick = {
-                            modelsError = null
-                            scope.launch {
-                                runCatching { online.listModels() }
-                                    .onSuccess { models = it; if (it.isEmpty()) modelsError = "No models came back for this key." }
-                                    .onFailure { modelsError = it.message }
-                            }
-                        }) { Icon(Icons.Outlined.ArrowDropDown, contentDescription = "Choose from the company's models") }
-                        IconButton(onClick = { modelDraft = config.provider.defaultModel; online.setModel(config.provider.defaultModel) }) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = "Back to the usual model")
+                    if (loadingModels) {
+                        androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                    } else {
+                        IconButton(enabled = models?.isNotEmpty() == true, onClick = { choosingModel = true }) {
+                            Icon(Icons.Outlined.ArrowDropDown, contentDescription = "Choose from $label's models")
                         }
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("What is the Base URL?", style = MaterialTheme.typography.titleSmall)
-                    }
-                    Text(
-                        "It is the web address the app sends your request to. Each company has its own, and the app fills it in for you. " +
-                            "You only change it to use something else that speaks the same way: your own server, a program running on your PC or home network, " +
-                            "a company proxy, or another service that copies the OpenAI format. For normal use, leave it alone.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
             if (config.provider.keyPage.isNotEmpty()) {
                 OutlinedButton(
                     onClick = { uriHandler.openUri(config.provider.keyPage) },
@@ -246,9 +288,6 @@ fun OnlineAiCard(online: OnlineAi) {
                     shape = RoundedCornerShape(16.dp),
                 ) { Text(it, modifier = Modifier.fillMaxWidth().padding(14.dp), style = MaterialTheme.typography.bodyMedium) }
             }
-            modelsError?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 8.dp))
-            }
             Text(
                 if (config.hasKey) "A key is saved, encrypted on this phone. It is only sent to the company you picked."
                 else "No key saved yet. Your key stays on this phone, encrypted, and is only sent to the company you picked.",
@@ -260,7 +299,7 @@ fun OnlineAiCard(online: OnlineAi) {
     }
     Spacer(modifier = Modifier.height(20.dp))
 
-    models?.takeIf { it.isNotEmpty() }?.let { list ->
+    models?.takeIf { it.isNotEmpty() && choosingModel }?.let { list ->
         me.ash.reader.ui.component.base.RadioDialog(
             visible = true,
             title = "Model",
@@ -269,7 +308,7 @@ fun OnlineAiCard(online: OnlineAi) {
                     online.setModel(m); modelDraft = m
                 }
             },
-        ) { models = null }
+        ) { choosingModel = false }
     }
 
     if (picking) {

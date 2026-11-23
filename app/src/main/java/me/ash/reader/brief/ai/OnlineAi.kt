@@ -111,9 +111,100 @@ class OnlineAi(context: Context) {
         return c.hasKey || c.provider == OnlineProvider.Compatible
     }
 
-    /** One answer from the chosen company; the flow emits it once, whole. */
+    /**
+     * The answer as it is written (Lede: streamed, like Smart RSS): each emission is the text so far.
+     * If the company answers with an error, or streaming gives nothing, [complete] asks once more the
+     * plain way, which also explains the error and replaces a retired model.
+     */
     fun stream(system: String, user: String): Flow<String> =
-        flow { emit(complete(system, user)) }.flowOn(Dispatchers.IO)
+        flow {
+            val c = _config.value
+            val p = c.provider
+            val key = key(p).orEmpty()
+            val base = normalizedBase(c.baseUrl, p)
+            val model = c.model.trim().removePrefix("models/")
+            if (!(base.startsWith("https://") || base.startsWith("http://")) || model.isEmpty()) {
+                emit(complete(system, user))
+                return@flow
+            }
+            val so = StringBuilder()
+            val response = runCatching { client.newCall(buildRequest(system, user, base, model, key, p, stream = true)).execute() }.getOrNull()
+            if (response == null || !response.isSuccessful) {
+                response?.close()
+                emit(complete(system, user))
+                return@flow
+            }
+            response.use { r ->
+                val source = r.body?.source()
+                while (source != null && !source.exhausted()) {
+                    val line = source.readUtf8Line() ?: break
+                    if (!line.startsWith("data:")) continue
+                    val data = line.removePrefix("data:").trim()
+                    if (data == "[DONE]") break
+                    val piece = runCatching { streamPiece(p.format, JSONObject(data)) }.getOrNull().orEmpty()
+                    if (piece.isNotEmpty()) {
+                        so.append(piece)
+                        emit(so.toString())
+                    }
+                }
+            }
+            if (so.isEmpty()) emit(complete(system, user))
+        }.flowOn(Dispatchers.IO)
+
+    /** The new text in one streamed event. */
+    private fun streamPiece(format: OnlineProvider.Format, json: JSONObject): String =
+        when (format) {
+            OnlineProvider.Format.OpenAi ->
+                json.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("delta")?.opt("content") as? String ?: ""
+            OnlineProvider.Format.Anthropic ->
+                if (json.optString("type") == "content_block_delta") json.optJSONObject("delta")?.opt("text") as? String ?: "" else ""
+            OnlineProvider.Format.Gemini -> {
+                val parts = json.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+                buildString {
+                    if (parts != null) for (i in 0 until parts.length()) {
+                        val part = parts.getJSONObject(i)
+                        if (!part.optBoolean("thought")) append(part.opt("text") as? String ?: "")
+                    }
+                }
+            }
+        }
+
+    private fun buildRequest(system: String, user: String, base: String, model: String, key: String, p: OnlineProvider, stream: Boolean): Request =
+    when (p.format) {
+                OnlineProvider.Format.OpenAi -> {
+                    val body = JSONObject()
+                        .put("model", model)
+                        .put("stream", stream)
+                        .put("messages", JSONArray()
+                            .put(JSONObject().put("role", "system").put("content", system))
+                            .put(JSONObject().put("role", "user").put("content", user)))
+                    Request.Builder().url("$base/chat/completions")
+                        .apply { if (key.isNotEmpty()) header("Authorization", "Bearer $key") }
+                        .post(body.toString().toRequestBody(JSON))
+                }
+                OnlineProvider.Format.Anthropic -> {
+                    val body = JSONObject()
+                        .put("model", model)
+                        .put("max_tokens", 1500)
+                        .apply { if (stream) put("stream", true) }
+                        .put("system", system)
+                        .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", user)))
+                    Request.Builder().url("$base/v1/messages")
+                        .header("x-api-key", key)
+                        .header("anthropic-version", "2023-06-01")
+                        .post(body.toString().toRequestBody(JSON))
+                }
+                OnlineProvider.Format.Gemini -> {
+                    val body = JSONObject()
+                        .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
+                        .put("contents", JSONArray().put(JSONObject().put("role", "user")
+                            .put("parts", JSONArray().put(JSONObject().put("text", user)))))
+                    Request.Builder().url(if (stream) "$base/v1beta/models/$model:streamGenerateContent?alt=sse" else "$base/v1beta/models/$model:generateContent")
+                        .header("x-goog-api-key", key)
+                        .post(body.toString().toRequestBody(JSON))
+                }
+            }.build()
+
 
     suspend fun complete(system: String, user: String, retry: Boolean = true): String =
         withContext(Dispatchers.IO) {
@@ -124,40 +215,7 @@ class OnlineAi(context: Context) {
             require(base.startsWith("https://") || base.startsWith("http://")) { "Type the provider's address (Base URL) first." }
             val model = c.model.trim().removePrefix("models/")
             require(model.isNotEmpty()) { "Type a model name for ${p.label}." }
-            val request =
-                when (p.format) {
-                    OnlineProvider.Format.OpenAi -> {
-                        val body = JSONObject()
-                            .put("model", model)
-                            .put("stream", false)
-                            .put("messages", JSONArray()
-                                .put(JSONObject().put("role", "system").put("content", system))
-                                .put(JSONObject().put("role", "user").put("content", user)))
-                        Request.Builder().url("$base/chat/completions")
-                            .apply { if (key.isNotEmpty()) header("Authorization", "Bearer $key") }
-                            .post(body.toString().toRequestBody(JSON))
-                    }
-                    OnlineProvider.Format.Anthropic -> {
-                        val body = JSONObject()
-                            .put("model", model)
-                            .put("max_tokens", 1500)
-                            .put("system", system)
-                            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", user)))
-                        Request.Builder().url("$base/v1/messages")
-                            .header("x-api-key", key)
-                            .header("anthropic-version", "2023-06-01")
-                            .post(body.toString().toRequestBody(JSON))
-                    }
-                    OnlineProvider.Format.Gemini -> {
-                        val body = JSONObject()
-                            .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
-                            .put("contents", JSONArray().put(JSONObject().put("role", "user")
-                                .put("parts", JSONArray().put(JSONObject().put("text", user)))))
-                        Request.Builder().url("$base/v1beta/models/$model:generateContent")
-                            .header("x-goog-api-key", key)
-                            .post(body.toString().toRequestBody(JSON))
-                    }
-                }.build()
+            val request = buildRequest(system, user, base, model, key, p, stream = false)
             client.newCall(request).execute().use { response ->
                 val text = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
@@ -260,7 +318,7 @@ class OnlineAi(context: Context) {
         }
 
     /** A sensible model from the list: a fast one (flash, mini, haiku) if there is one. */
-    private fun pickModel(models: List<String>): String? {
+    fun pickModel(models: List<String>): String? {
         val stable = models.filterNot { it.contains("preview") || it.contains("exp") }.ifEmpty { models }
         return stable.firstOrNull { it.contains("flash") && !it.contains("lite") }
             ?: stable.firstOrNull { it.contains("flash") || it.contains("mini") || it.contains("haiku") }
@@ -294,8 +352,19 @@ class OnlineAi(context: Context) {
         return if (detail.isNotBlank()) "$head $detail" else head
     }
 
-    private companion object {
-        val JSON = "application/json; charset=utf-8".toMediaType()
+    companion object {
+        private val JSON = "application/json; charset=utf-8".toMediaType()
+
+        /** Which company a pasted key belongs to, from how it starts (null when it can't tell). */
+        fun providerForKey(key: String): OnlineProvider? {
+            val k = key.trim()
+            return when {
+                k.startsWith("AIza") -> OnlineProvider.Gemini
+                k.startsWith("sk-ant-") -> OnlineProvider.Claude
+                k.startsWith("sk-proj-") || k.startsWith("sk-svcacct-") || (k.startsWith("sk-") && k.length > 40) -> OnlineProvider.ChatGpt
+                else -> null
+            }
+        }
     }
 }
 

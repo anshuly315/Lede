@@ -136,6 +136,13 @@ constructor(
     /** Whether an answer can be made now: an online provider is ready, or the on-device model is imported. */
     fun canGenerate(): Boolean = online.active() || hasModel()
 
+    /** Lede: a saved summary of this article in the current summary language, or null. */
+    fun savedSummary(articleId: String): String? = SummaryCache.get(context, articleId, summaryLanguage.value)
+
+    fun saveSummary(articleId: String, text: String) = SummaryCache.put(context, articleId, summaryLanguage.value, text)
+
+    fun forgetSummary(articleId: String) = SummaryCache.remove(context, articleId, summaryLanguage.value)
+
     /** One whole answer to [userText] under [systemPrompt], from whichever engine is on (the briefing and Ask AI use it). */
     fun answer(systemPrompt: String, userText: String): Flow<String> = generate(systemPrompt, userText)
 

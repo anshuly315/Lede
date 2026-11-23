@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ai
 
+import kotlinx.coroutines.flow.first
+
 import androidx.compose.material3.toShape
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.ui.focus.focusRequester
@@ -139,6 +141,8 @@ fun SummarySheet(
     request: SummaryRequest,
     heading: String,
     onDismissRequest: () -> Unit,
+    /** Lede: an AI action to run once the summary is written (Auto AI action). */
+    autoAction: AiAction? = null,
     viewModel: SummaryViewModel = hiltViewModel(key = "ai-summary"),
 ) {
     val context = LocalContext.current
@@ -170,7 +174,14 @@ fun SummarySheet(
         )
     }
 
-    LaunchedEffect(requestKey) { viewModel.start(request) }
+    LaunchedEffect(requestKey) {
+        viewModel.start(request)
+        // Lede: Auto AI action: once the summary is written, run the chosen action under it.
+        if (autoAction != null && request is SummaryRequest.Article) {
+            val end = viewModel.state.first { (it is SummaryUiState.Streaming && it.done) || it is SummaryUiState.Error || it is SummaryUiState.NeedsModel }
+            if (end is SummaryUiState.Streaming) viewModel.runAction(autoAction)
+        }
+    }
     DisposableEffect(Unit) { onDispose { viewModel.stop() } }
 
     val picker =

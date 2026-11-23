@@ -45,6 +45,7 @@ constructor(
     private val summarizer: GemmaSummarizer,
     private val dao: BriefArticleDao,
     private val accountService: AccountService,
+    private val featured: FeaturedPicks, // Lede
 ) : ViewModel() {
     val range = MutableStateFlow(BriefingRange.Three)
     val stories = MutableStateFlow<List<Story>>(emptyList())
@@ -76,6 +77,14 @@ constructor(
             weekArticles = week
             stories.value = StoryClusters.group(all)
             loading.value = false
+            // Lede: the picks made after the last refresh, if "AI picks after each refresh" is on.
+            if (picks.value == null) {
+                featured.latest()?.let { (_, items) ->
+                    val byId = week.associateBy { it.article.id }
+                    val found = items.mapNotNull { (id, why) -> byId[id]?.let { it to why } }
+                    if (found.isNotEmpty()) picks.value = WorthReading(found, false, "Picked after the last refresh")
+                }
+            }
         }
     }
 
@@ -139,14 +148,13 @@ constructor(
         viewModelScope.launch {
             val list = pool.mapIndexed { i, a -> "#${i + 1} [${a.feed.name}] ${a.article.title}. ${a.article.shortDescription.take(220)}" }.joinToString("\n")
             run(
-                SYS_PICKS,
+                FeaturedPicks.SYSTEM,
                 "Articles:\n$list",
                 onUpdate = { },
                 onDone = { text, err ->
-                    val found = PICK_LINE.findAll(text).mapNotNull { m ->
-                        val n = m.groupValues[1].toIntOrNull() ?: return@mapNotNull null
-                        pool.getOrNull(n - 1)?.let { it to m.groupValues[2].trim().trimEnd('.') }
-                    }.distinctBy { it.first.article.id }.toList()
+                    val found = FeaturedPicks.parse(text).mapNotNull { (n, why) ->
+                        pool.getOrNull(n - 1)?.let { it to why }
+                    }.distinctBy { it.first.article.id }
                     picks.value = WorthReading(found, false, err ?: if (found.isEmpty()) "Nothing stood out in this time range." else null)
                 },
             )
@@ -170,15 +178,6 @@ constructor(
     }
 
     private companion object {
-        val PICK_LINE = Regex("""#\s*(\d{1,2})\s*[:.)\-–]\s*(.+)""")
-        // Smart RSS's editor instruction, with a plain answer format the small on-device model gets right.
-        const val SYS_PICKS =
-            "You are an expert editor curating a featured reading list. Select the articles that are MOST " +
-                "WORTH READING from the list. Be selective: it is better to return fewer articles than to include " +
-                "mediocre or redundant ones. Prefer articles with significant importance or impact, genuinely new " +
-                "information or insight, substance over superficiality, original reporting or expert analysis, and " +
-                "lasting value. Reply with one line per pick, in the form \"#<number>: <why, at most 12 words>\", " +
-                "best first, at most 6 picks. If nothing stands out, reply \"none\". Nothing else."
         const val SYS_COMPARE =
             "You compare news reports of one story. In at most 4 short bullet points say what the outlets agree on and " +
                 "where they differ in facts, numbers or framing. Use only the text given. If they do not differ, say so."

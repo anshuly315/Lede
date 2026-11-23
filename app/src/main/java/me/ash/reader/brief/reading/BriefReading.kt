@@ -131,6 +131,10 @@ class BriefReadingState internal constructor() {
     var showTextSheet by mutableStateOf(false)
     var showTranslateSheet by mutableStateOf(false)
     var showLearn by mutableStateOf(false) // Lede: Learn a language
+    /** Lede: the AI action to run under the summary when the sheet was opened by Auto AI action. */
+    var autoAction by mutableStateOf<me.ash.reader.brief.ai.AiAction?>(null)
+    /** Lede: the article Auto AI action last ran for (so it runs once per article). */
+    var autoDoneFor: String? = null
 
     /** Translating the article being read (see [TranslationState]). */
     val translation = me.ash.reader.brief.ai.TranslationState()
@@ -370,6 +374,18 @@ fun BriefReadingSheets(
     onNavigateToStylePage: () -> Unit,
 ) {
     val summaryArticleId = readerState.articleId
+    // Lede: Auto AI action. Once the article's text is in, open the summary (and run the chosen action).
+    val autoContext = androidx.compose.ui.platform.LocalContext.current
+    val hasText = !readerState.content.text.isNullOrBlank()
+    androidx.compose.runtime.LaunchedEffect(summaryArticleId, hasText) {
+        if (summaryArticleId == null || !hasText || state.autoDoneFor == summaryArticleId) return@LaunchedEffect
+        state.autoDoneFor = summaryArticleId
+        val auto = me.ash.reader.brief.ai.AiActions.autoAction(autoContext)
+        if (auto.isEmpty()) return@LaunchedEffect
+        me.ash.reader.brief.ai.AiActions.init(autoContext)
+        state.autoAction = me.ash.reader.brief.ai.AiActions.list.value.firstOrNull { it.id == auto }
+        state.showSummary = true
+    }
     if (state.showSummary && summaryArticleId != null) {
         SummarySheet(
             requestKey = summaryArticleId,
@@ -380,7 +396,8 @@ fun BriefReadingSheets(
                     html = readerState.content.text ?: "",
                 ),
             heading = stringResource(R.string.ai_summary),
-            onDismissRequest = { state.showSummary = false },
+            onDismissRequest = { state.showSummary = false; state.autoAction = null },
+            autoAction = state.autoAction,
         )
     }
     if (state.showTranslateSheet) {
