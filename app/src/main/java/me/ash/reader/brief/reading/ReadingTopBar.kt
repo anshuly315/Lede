@@ -217,7 +217,7 @@ fun BriefTopBar(
                         )
                         Box {
                             TonalCircleButton(icon = Icons.Outlined.MoreVert, description = "More") { menu = true }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(20.dp)) {
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)) {
                                 DropdownMenuItem(
                                     text = { Text("Share link") },
                                     leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Share, null) },

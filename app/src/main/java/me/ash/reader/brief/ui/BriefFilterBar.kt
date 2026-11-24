@@ -267,13 +267,7 @@ fun BriefFilterBar(
                 NavigationBarItem(
                     interactionSource = interaction,
                     // Lede: with labels, the sliding pill wraps the whole tab (icon and name), as in SimpMusic.
-                    modifier = Modifier.height(containerHeight).then(
-                        if (wholeTab) Modifier.tabPillSlot(
-                            pill, Filter.values.indexOf(item),
-                            insetX = with(density) { 4.dp.toPx() },
-                            insetY = with(density) { 6.dp.toPx() },
-                        ) else Modifier
-                    ),
+                    modifier = Modifier.height(containerHeight),
                     alwaysShowLabel = false,
                     // Lede: the name is drawn inside the icon slot, so the gap between icon and name is ours
                     // (Bottom bar → Icon to label gap) and the pill wraps both evenly.
@@ -288,7 +282,16 @@ fun BriefFilterBar(
                                 contentDescription = item.toName()
                             )
                         }
-                        androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        // Lede: the pill is measured around the icon and the name together (with room around
+                        // them), so it grows with the gap and with longer names instead of staying a circle.
+                        androidx.compose.foundation.layout.Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = if (wholeTab) Modifier.widthIn(min = 48.dp).tabPillSlot(
+                                pill, Filter.values.indexOf(item),
+                                insetX = with(density) { -16.dp.toPx() },
+                                insetY = with(density) { -6.dp.toPx() },
+                            ) else Modifier,
+                        ) {
                         // Brief You: the bar draws its own indicator, which wiggles a little when its tab is picked.
                         // Classic: a small rounded square, Expressive: a pill. With glass on it is a translucent tint.
                         BarIndicator(

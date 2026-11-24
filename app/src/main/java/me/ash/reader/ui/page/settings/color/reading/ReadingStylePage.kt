@@ -141,7 +141,7 @@ fun ReadingStylePage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 24.dp)
-                            .clip(RoundedCornerShape(24.dp))
+                            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
                             .background(
                                 MaterialTheme.colorScheme.inverseOnSurface
                                         onLight MaterialTheme.colorScheme.surface.copy(0.7f)
@@ -150,7 +150,8 @@ fun ReadingStylePage(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-
+                        // Lede: a live sample of the article in the chosen font, size and spacing
+                        TitleAndTextPreview()
                     }
                     Spacer(modifier = Modifier.height(24.dp))
                 }

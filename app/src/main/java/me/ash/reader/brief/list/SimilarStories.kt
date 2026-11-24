@@ -105,7 +105,7 @@ fun SimilarStrip(stories: List<Pair<ArticleWithFeed, Int>>, onClick: (ArticleWit
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(stories, key = { it.first.article.id }) { (a, index) ->
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier.width(220.dp).alpha(if (a.article.isUnread) 1f else 0.5f).clickable { onClick(a, index) },
                 ) {

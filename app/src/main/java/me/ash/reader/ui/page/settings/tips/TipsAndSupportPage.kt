@@ -206,7 +206,7 @@ fun TipsAndSupportPage(
                         // Lede: a header card (app icon, name, version, what it is), like Smart RSS's.
                         androidx.compose.material3.Surface(
                             modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth(),
-                            shape = RoundedCornerShape(28.dp),
+                            shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         ) {
                             Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {

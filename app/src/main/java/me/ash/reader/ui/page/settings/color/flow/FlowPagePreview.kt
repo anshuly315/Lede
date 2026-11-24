@@ -58,7 +58,7 @@ fun FlowPagePreview(
                 color = MaterialTheme.colorScheme.surfaceColorAtElevation(
                     articleListTonalElevation.value.dp
                 ) onDark MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(24.dp)
+                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
             )
     ) {
         val preview = generateArticleWithFeedPreview()

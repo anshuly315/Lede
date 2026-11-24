@@ -86,7 +86,7 @@ fun OnlineAiCard(online: OnlineAi) {
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(start = 8.dp, top = 8.dp),
         )
-        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(24.dp)) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)) {
             Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Use an online provider", style = MaterialTheme.typography.titleMedium)
@@ -104,7 +104,7 @@ fun OnlineAiCard(online: OnlineAi) {
             Surface(
                 color = MaterialTheme.colorScheme.tertiaryContainer,
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
             ) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.WarningAmber, contentDescription = null)
@@ -119,7 +119,7 @@ fun OnlineAiCard(online: OnlineAi) {
             SectionTitle("AI Provider")
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
                 modifier = Modifier.fillMaxWidth().clickable { picking = true },
             ) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -146,7 +146,7 @@ fun OnlineAiCard(online: OnlineAi) {
                 placeholder = { Text(if (config.hasKey) "Saved on this phone (paste to replace)" else "Paste your key") },
                 supportingText = { if (config.hasKey) Text("Key saved ✓") },
                 singleLine = true,
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
                 visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 trailingIcon = {
@@ -158,7 +158,7 @@ fun OnlineAiCard(online: OnlineAi) {
             )
             // Lede: a pasted key that belongs to another company (Gemini keys start "AIza", Claude's "sk-ant-").
             OnlineAi.providerForKey(keyDraft)?.takeIf { it != config.provider && config.provider != OnlineProvider.Compatible }?.let { other ->
-                Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(16.dp)) {
+                Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small)) {
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("This looks like a ${other.label} key.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                         androidx.compose.material3.TextButton(onClick = {
@@ -188,7 +188,7 @@ fun OnlineAiCard(online: OnlineAi) {
                         )
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     trailingIcon = {
                         if (!needsAddress) {
@@ -237,7 +237,9 @@ fun OnlineAiCard(online: OnlineAi) {
                         when {
                             loadingModels -> "Finding $label's models…"
                             modelsError != null -> modelsError!!
-                            models?.isNotEmpty() == true -> "${models!!.size} models found. Tap the arrow to choose another."
+                            models?.isNotEmpty() == true -> online.modelNote(modelDraft.trim()).takeIf { it.isNotEmpty() }
+                                ?.let { "$it. ${models!!.size} models found; tap the arrow to choose." }
+                                ?: "${models!!.size} models found. Tap the arrow to choose another."
                             config.provider.defaultModel.isEmpty() -> "Type the model name this service gives you."
                             else -> "Paste your key and the models are found by themselves."
                         },
@@ -245,7 +247,7 @@ fun OnlineAiCard(online: OnlineAi) {
                     )
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
                 trailingIcon = {
                     if (loadingModels) {
                         androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
@@ -285,7 +287,7 @@ fun OnlineAiCard(online: OnlineAi) {
             testResult?.let {
                 Surface(
                     color = if (testOk) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small),
                 ) { Text(it, modifier = Modifier.fillMaxWidth().padding(14.dp), style = MaterialTheme.typography.bodyMedium) }
             }
             Text(
@@ -304,7 +306,7 @@ fun OnlineAiCard(online: OnlineAi) {
             visible = true,
             title = "Model",
             options = list.map { m ->
-                me.ash.reader.ui.component.base.RadioDialogOption(text = m, selected = m == config.model) {
+                me.ash.reader.ui.component.base.RadioDialogOption(text = m, selected = m == config.model, desc = online.modelNote(m).takeIf { it.isNotEmpty() }) {
                     online.setModel(m); modelDraft = m
                 }
             },
@@ -313,7 +315,7 @@ fun OnlineAiCard(online: OnlineAi) {
 
     if (picking) {
         Dialog(onDismissRequest = { picking = false }) {
-            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Surface(shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Column(Modifier.padding(vertical = 12.dp)) {
                     Text("AI Provider", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
                     OnlineProvider.entries.forEach { p ->

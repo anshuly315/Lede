@@ -118,7 +118,7 @@ fun AiExtrasSection() {
 
     if (templates) {
         Dialog(onDismissRequest = { templates = false }) {
-            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Surface(shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Column(Modifier.heightIn(max = 620.dp).padding(vertical = 16.dp)) {
                     Text("Templates", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp))
                     Text(

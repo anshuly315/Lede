@@ -72,7 +72,7 @@ fun BoldCharactersPage(
                             .padding(horizontal = 24.dp, vertical = 24.dp)
                             .background(
                                 MaterialTheme.colorScheme.surfaceContainerLow,
-                                shape = RoundedCornerShape(24.dp)
+                                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
                             )
                             .padding(vertical = 48.dp),
                         horizontalArrangement = Arrangement.Center,

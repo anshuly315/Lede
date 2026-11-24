@@ -280,7 +280,7 @@ fun Palettes(
                 .padding(horizontal = 24.dp)
                 .fillMaxWidth()
                 .height(80.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small))
                 .background(
                     MaterialTheme.colorScheme.inverseOnSurface
                             onLight MaterialTheme.colorScheme.surfaceContainer,
@@ -356,7 +356,7 @@ fun SelectableMiniPalette(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small),
         color = if (isCustom) {
             MaterialTheme.colorScheme.primaryContainer
                 .copy(0.5f) onDark MaterialTheme.colorScheme.onPrimaryContainer.copy(0.3f)

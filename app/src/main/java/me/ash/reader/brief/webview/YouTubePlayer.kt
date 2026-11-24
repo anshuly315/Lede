@@ -107,7 +107,7 @@ fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier) {
 
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp)) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(24.dp)).background(Color.Black),
+            Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)).background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {
             if (playing) {

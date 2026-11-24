@@ -458,7 +458,7 @@ fun TranslationBanner(controller: TranslateController) {
             Modifier.fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(top = 16.dp)
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,

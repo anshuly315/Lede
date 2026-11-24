@@ -306,16 +306,63 @@ class OnlineAi(context: Context) {
                                 val methods = m.optJSONArray("supportedGenerationMethods")
                                 methods == null || (0 until methods.length()).any { methods.getString(it) == "generateContent" }
                             }
+                            .onEach { m ->
+                                // Lede: what the provider says about each model, for the model picker.
+                                val id = m.getString("name").removePrefix("models/")
+                                val limit = m.optInt("inputTokenLimit", 0)
+                                modelDetails[id] = ModelDetail(m.optString("description").takeIf { it.isNotBlank() }, limit.takeIf { it > 0 })
+                            }
                             .map { it.getString("name").removePrefix("models/") }
                             .filter { it.startsWith("gemini") && !it.contains("embedding") && !it.contains("image") && !it.contains("tts") && !it.contains("live") }
                     }
                     else -> {
                         val a = json.optJSONArray("data") ?: JSONArray()
-                        (0 until a.length()).map { a.getJSONObject(it).getString("id") }
+                        (0 until a.length()).map { a.getJSONObject(it) }.onEach { m ->
+                            val limit = m.optInt("context_length", m.optInt("context_window", 0))
+                            modelDetails[m.getString("id")] = ModelDetail(
+                                m.optString("display_name").takeIf { it.isNotBlank() && it != m.getString("id") },
+                                limit.takeIf { it > 0 },
+                            )
+                        }.map { it.getString("id") }
                     }
                 }
             }
         }
+
+    /** Lede: what a provider said about a model (its description or name, and how much it reads). */
+    data class ModelDetail(val about: String?, val inputTokens: Int?)
+
+    private val modelDetails = java.util.concurrent.ConcurrentHashMap<String, ModelDetail>()
+
+    /**
+     * Lede: one short line about a model for the picker: a plain note by its family (fast, strongest,
+     * small…), then how much text it takes in when the provider says, then the provider's own words.
+     */
+    fun modelNote(id: String): String {
+        val m = id.lowercase()
+        val family = when {
+            "nano" in m -> "Tiny, quickest and cheapest"
+            "lite" in m -> "Light: very fast and cheap"
+            "flash" in m -> "Fast and cheap, good for summaries"
+            "haiku" in m -> "Fast and cheap, good for summaries"
+            "mini" in m || "small" in m -> "Small, fast and cheap"
+            "sonnet" in m -> "Balanced: strong and fairly fast"
+            "opus" in m || "pro" in m || m.startsWith("o3") || m.startsWith("o1") -> "Strongest, slower and costs more"
+            "gpt" in m || "llama" in m || "qwen" in m || "mistral" in m -> "General-purpose model"
+            else -> null
+        }
+        val detail = modelDetails[id]
+        val reads = detail?.inputTokens?.let { t ->
+            val words = t * 3 / 4
+            "reads up to " + if (words >= 1_000_000) "${words / 1_000_000}M words" else "${words / 1000}k words"
+        }
+        val extra = listOfNotNull(
+            if ("preview" in m || "exp" in m) "test version, may change" else null,
+            reads,
+        )
+        val first = family ?: detail?.about?.substringBefore(". ")?.take(70)
+        return (listOfNotNull(first) + extra).joinToString(" · ").replaceFirstChar { it.uppercase() }
+    }
 
     /** A sensible model from the list: a fast one (flash, mini, haiku) if there is one. */
     fun pickModel(models: List<String>): String? {

@@ -538,7 +538,7 @@ private fun PhoneLine(phone: PhoneCheck, setUpAi: Boolean) {
     Row(
         modifier =
             Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
                 .background(if (poor) scheme.errorContainer else scheme.surfaceContainerHigh)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -562,7 +562,7 @@ private fun ResultLine(text: String, problem: Boolean, busy: Boolean = false) {
     Row(
         modifier =
             Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
                 .background(if (problem) scheme.errorContainer else scheme.surfaceContainerHigh)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,

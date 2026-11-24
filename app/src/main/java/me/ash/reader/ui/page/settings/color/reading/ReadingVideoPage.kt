@@ -77,27 +77,15 @@ fun ReadingVideoPage(
                     DisplayText(text = stringResource(R.string.videos), desc = "")
                 }
 
-                // Preview
+                // Lede: a live sample of a video in an article
                 item {
-                    Row(modifier = Modifier.horizontalScroll(rememberScrollState())
-                    ) {
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(
-                                MaterialTheme.colorScheme.inverseOnSurface
-                                        onLight MaterialTheme.colorScheme.surface.copy(0.7f)
-                            )
-                            .clickable { },
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-
-                    }
+                    val imgCorners = me.ash.reader.infrastructure.preference.LocalReadingImageRoundedCorners.current
+                    val imgPadding = me.ash.reader.infrastructure.preference.LocalReadingImageHorizontalPadding.current
+                    me.ash.reader.brief.ui.style.MediaPreview(
+                        corners = if (corners == SAME_AS_IMAGES) imgCorners else corners,
+                        padding = if (padding == SAME_AS_IMAGES) imgPadding else padding,
+                        maximize = maximize, video = true,
+                    )
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 

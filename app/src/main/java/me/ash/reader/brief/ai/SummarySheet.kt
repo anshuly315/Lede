@@ -402,7 +402,7 @@ fun SummarySheet(
                             )
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(28.dp),
+                        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         keyboardActions = KeyboardActions(onSend = { send() }),
                         trailingIcon = {
@@ -713,7 +713,7 @@ private fun WhyCard(text: String) {
         // Tertiary, so it stands apart from the key points.
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(modifier = Modifier.padding(16.dp)) {
@@ -879,7 +879,7 @@ private fun AiActionButtons(viewModel: SummaryViewModel) {
     }
     result?.let { (name, text, done) ->
         Spacer(Modifier.height(8.dp))
-        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(name, style = MaterialTheme.typography.labelLarge)
                 if (text.isEmpty() && !done) me.ash.reader.brief.ui.BriefLoading()

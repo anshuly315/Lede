@@ -274,7 +274,7 @@ class ReadLaterActivity : ComponentActivity() {
         }
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(

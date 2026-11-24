@@ -304,7 +304,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier) {
     val shape = if (classic) androidx.compose.foundation.shape.RoundedCornerShape(0.dp) else CircleShape
     val content = if (useGlass) scheme.onSurface else if (classic) scheme.onSurfaceVariant else scheme.onPrimaryContainer
     Box(
-        modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+        modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
             .background(scheme.surface),
     ) {
         // Sample article text behind the bar, so the glass has something to bend.

@@ -131,7 +131,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                 item {
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Try it")
                     Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedTextField(sample, { sample = it }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), minLines = 2)
+                        OutlinedTextField(sample, { sample = it }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), minLines = 2)
                         Button(onClick = { tts.readPlainText(sample, title = "Read aloud test") }, modifier = Modifier.fillMaxWidth()) {
                             Icon(Icons.AutoMirrored.Outlined.VolumeUp, null)
                             Spacer(Modifier.padding(4.dp))

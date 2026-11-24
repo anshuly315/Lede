@@ -199,7 +199,7 @@ fun YearRecapCard(
         interactionSource = press.interaction,
         color = scheme.primaryContainer,
         contentColor = scheme.onPrimaryContainer,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
         modifier = with(press) { modifier.squeeze() },
     ) {
         Box {
@@ -495,7 +495,7 @@ private fun YearPicture(recap: YearRecap, open: Boolean) {
         Column(
             modifier =
                 Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
+                    .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile))
                     .background(scheme.surfaceContainerHigh)
                     .padding(20.dp)
         ) {

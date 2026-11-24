@@ -120,7 +120,7 @@ private fun NextArticle(next: ArticleWithFeed, onNext: () -> Unit) {
     Surface(
         onClick = onNext,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
         modifier = Modifier.fillMaxWidth().heightIn(min = EndCardHeight),
     ) {
         Row(
@@ -149,7 +149,7 @@ private fun NextArticle(next: ArticleWithFeed, onNext: () -> Unit) {
             }
             next.article.img?.takeIf { !me.ash.reader.brief.media.MediaFiles.isMedia(it) }?.let { img ->
                 RYAsyncImage(
-                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)),
+                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small)),
                     data = FeedContent.listImage(img, next.article.link),
                     scale = Scale.FILL,
                     precision = Precision.INEXACT,
@@ -166,7 +166,7 @@ private fun NextArticle(next: ArticleWithFeed, onNext: () -> Unit) {
 private fun AllCaughtUp() {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
         modifier = Modifier.fillMaxWidth().heightIn(min = EndCardHeight),
     ) {
         Row(

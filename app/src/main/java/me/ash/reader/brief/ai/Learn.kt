@@ -580,7 +580,7 @@ private fun ParagraphCard(
 ) {
     Column(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .padding(16.dp)
     ) {

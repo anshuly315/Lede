@@ -179,12 +179,12 @@ private fun ActionDialog(action: AiAction?, onDismiss: () -> Unit, onSave: (Stri
         title = { Text(if (action == null) "New AI action" else "Edit AI action") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
                     prompt, { prompt = it },
                     label = { Text("Instruction") },
                     supportingText = { Text("What the AI should do with the article, e.g. \"List three questions this article leaves open.\" You can write {title}, {content} and {language}; they are filled in for you.") },
-                    minLines = 4, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
+                    minLines = 4, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), modifier = Modifier.fillMaxWidth(),
                 )
             }
         },

@@ -95,7 +95,7 @@ fun BottomBarPage(onBack: () -> Unit) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 24.dp)
-                                .clip(RoundedCornerShape(24.dp))
+                                .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
                                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                                 .padding(vertical = 16.dp),
                         ) {
