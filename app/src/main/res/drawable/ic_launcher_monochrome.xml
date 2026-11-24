@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lede themed (monochrome) icon: the L and the RSS waves in one colour. -->
+<!-- Lede themed (monochrome) icon: the L and the RSS waves of the glass icon, in one colour. Same
+     geometry as the glass icon (its 512 art inside a 708-unit adaptive canvas). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    
-    <group android:translateX="54" android:translateY="55" android:scaleX="0.62" android:scaleY="0.62">
-        <path android:pathData="M-42,-38 a10,10 0 0 1 10,-10 h4 a14,14 0 0 1 14,14 v50 h28 a16,16 0 0 1 16,16 v2 h-62 a10,10 0 0 1 -10,-10 z" android:fillColor="#FFFFFFFF"/><group android:rotation="0" android:translateX="6" android:translateY="-13" android:scaleX="0.84" android:scaleY="0.84"><path android:pathData="M0.5,26 a7.5,7.5 0 1 0 15.0,0 a7.5,7.5 0 1 0 -15.0,0 z" android:fillColor="#FFFFFFFF"/><path android:pathData="M2,2 a24,24 0 0 1 28,24" android:strokeColor="#FFFFFFFF" android:strokeWidth="10" android:strokeLineCap="round"/><path android:pathData="M2,-18 a44,44 0 0 1 48,44" android:strokeColor="#FFFFFFFF" android:strokeWidth="10" android:strokeLineCap="round"/></group>
+    android:viewportWidth="708" android:viewportHeight="708">
+    <group android:translateX="98" android:translateY="98">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M 118 118 C 118 104 128 96 142 96 C 166 96 184 114 184 138 L 184 316 C 184 334 198 348 216 348 L 356 348 C 380 348 398 366 398 390 C 398 396 393 402 386 402 L 166 402 C 139 402 118 381 118 354 Z"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M208,296 a24,24 0 1 0 48,0 a24,24 0 1 0 -48,0 z"/>
+        <path android:pathData="M 214 226 A 88 88 0 0 1 302 314" android:strokeColor="#FFFFFFFF" android:strokeWidth="28" android:strokeLineCap="round"/>
+        <path android:pathData="M 214 166 A 148 148 0 0 1 362 314" android:strokeColor="#FFFFFFFF" android:strokeWidth="28" android:strokeLineCap="round"/>
     </group>
 </vector>
