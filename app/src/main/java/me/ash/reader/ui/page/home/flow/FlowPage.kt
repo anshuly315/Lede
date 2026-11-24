@@ -182,7 +182,7 @@ fun FlowPage(
 
     val isTopBarElevated = topBarTonalElevation.value > 0
     val scrolledTopBarContainerColor =
-        with(MaterialTheme.colorScheme) { if (isTopBarElevated) surfaceContainer else surface }
+        with(MaterialTheme.colorScheme) { if (isTopBarElevated && surface != androidx.compose.ui.graphics.Color.Black) surfaceContainer else surface } // Lede: black on AMOLED
 
     val titleText =
         when {

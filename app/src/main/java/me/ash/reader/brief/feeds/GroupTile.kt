@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -65,11 +66,18 @@ fun CountPill(count: Int, modifier: Modifier = Modifier) {
     Text(
         text = count.toString(),
         style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        // Lede: on AMOLED black the count is a light pill with dark figures (clear, like Smart RSS);
+        // elsewhere a soft tonal pill.
+        color = if (amoledBlack()) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+        fontWeight = if (amoledBlack()) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
         modifier =
             modifier
                 .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .background(if (amoledBlack()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.surfaceContainerHighest)
                 .padding(horizontal = 10.dp, vertical = 3.dp),
     )
 }
+
+/** Lede: whether the page is AMOLED black (dark theme with "AMOLED" on). */
+@Composable
+fun amoledBlack(): Boolean = MaterialTheme.colorScheme.surface == Color.Black

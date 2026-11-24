@@ -247,7 +247,8 @@ fun FeedsPage(
                 colors =
                     TopAppBarDefaults.topAppBarColors(
                         containerColor =
-                            MaterialTheme.colorScheme.surfaceColorAtElevation(
+                            if (MaterialTheme.colorScheme.surface == androidx.compose.ui.graphics.Color.Black) androidx.compose.ui.graphics.Color.Black // Lede: AMOLED
+                            else MaterialTheme.colorScheme.surfaceColorAtElevation(
                                 topBarTonalElevation.value.dp
                             )
                     ),
