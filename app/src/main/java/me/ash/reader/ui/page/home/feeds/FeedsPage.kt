@@ -219,7 +219,9 @@ fun FeedsPage(
                         indication = null,
                         interactionSource = remember { MutableInteractionSource() },
                     ),
-                title = { CollapsedTitle() }, // Brief You: the account name moves up here as you scroll
+                // Lede: no small title here. With Settings and five buttons the bar has no room, so
+                // the name came out cut short ("Lede Ni…") as the big title scrolled away.
+                title = {},
                 // Brief You: Material 3 Expressive tonal buttons, the actions connected into one
                 // pill, with Sort and Filters added.
                 navigationIcon = {
