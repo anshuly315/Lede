@@ -164,8 +164,13 @@ fun SlidingTabPill(
                         highlight = { Highlight(width = 1.dp, alpha = 0.55f + 0.45f * moving) },
                         effects = {
                             vibrancy()
-                            blur(2.dp.toPx())
-                            val p = if (dragging) 1f else 0.35f + 0.65f * moving
+                            // Lede: at rest the pill is frosted like the bar's own glass (so the text under
+                            // it reads as blur, not as a clear window); it turns into a clear lens only
+                            // while it slides or is dragged, then frosts again.
+                            val live = if (dragging) 1f else moving
+                            val restBlur = maxOf(BriefGlass.blurDp(), 8f)
+                            blur((restBlur * (1f - 0.75f * live)).coerceAtLeast(2f).dp.toPx())
+                            val p = 0.2f + 0.8f * live
                             lens(8.dp.toPx() * p, 14.dp.toPx() * p, chromaticAberration = true)
                         },
                         onDrawSurface = { drawRect(color) },

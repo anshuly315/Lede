@@ -1,5 +1,8 @@
 package me.ash.reader.brief.ai
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.flow.first
 
 import androidx.compose.material3.toShape
@@ -242,7 +245,26 @@ fun SummarySheet(
                         .nestedScroll(KeepScrollInside)
                         // The same scroll thumb as the reading page, also shown while text streams in.
                         .drawVerticalScrollIndicator(scrollState, showWhenContentChanges = true)
+                        // Lede: the points fade out at the top and bottom edges instead of being cut off
+                        // mid-card, and the scroll thumb gets its own gutter instead of covering the cards.
+                        .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
+                        .drawWithContent {
+                            drawContent()
+                            val fade = 28.dp.toPx()
+                            if (scrollState.value > 0) drawRect(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = fade),
+                                size = androidx.compose.ui.geometry.Size(size.width, fade),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                            if (scrollState.canScrollForward) drawRect(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = size.height - fade, endY = size.height),
+                                topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - fade),
+                                size = androidx.compose.ui.geometry.Size(size.width, fade),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                        }
                         .verticalScroll(scrollState)
+                        .padding(end = 12.dp)
             ) {
                 when (state) {
                     SummaryUiState.NeedsModel -> {
