@@ -76,16 +76,20 @@ fun Modifier.measuresTitleBar(title: CollapsingTitle): Modifier = onGloballyPosi
 fun CollapsedTitle() {
     val title = LocalCollapsingTitle.current ?: return
     val text = title.text ?: return
+    // Lede: a name that doesn't fit whole stays hidden instead of showing cut short.
+    var fits by androidx.compose.runtime.remember(text) { androidx.compose.runtime.mutableStateOf(true) }
     Text(
         text = text,
         maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+        softWrap = false,
+        overflow = TextOverflow.Clip,
+        onTextLayout = { fits = !it.hasVisualOverflow },
         // Like the article list's collapsed title.
         style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium),
         modifier =
             Modifier.graphicsLayer {
                 val hidden = title.shown
-                alpha = 1f - hidden
+                alpha = if (fits) 1f - hidden else 0f
                 translationY = hidden * 10.dp.toPx()
             },
     )

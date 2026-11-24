@@ -219,9 +219,9 @@ fun FeedsPage(
                         indication = null,
                         interactionSource = remember { MutableInteractionSource() },
                     ),
-                // Lede: no small title here. With Settings and five buttons the bar has no room, so
-                // the name came out cut short ("Lede Ni…") as the big title scrolled away.
-                title = {},
+                // Lede: the buttons are packed closer (below) to leave room; a name that still doesn't
+                // fit whole is not shown, rather than cut short ("Lede Ni…").
+                title = { CollapsedTitle() }, // Brief You: the account name moves up here as you scroll
                 // Brief You: Material 3 Expressive tonal buttons, the actions connected into one
                 // pill, with Sort and Filters added.
                 navigationIcon = {
@@ -235,7 +235,8 @@ fun FeedsPage(
                 },
                 actions = {
                     TopBarButtonGroup( // Brief You
-                        buildList {
+                        buttonWidth = 42.dp, // Lede: packed closer, so the title has room
+                        actions = buildList {
                             add(TopBarAction(Icons.Outlined.Explore, stringResource(R.string.for_you)) { navigateToForYou() })
                             add(TopBarAction(Icons.Outlined.AutoAwesome, "Briefing") { navigateToBriefing() }) // Lede
                             add(TopBarAction(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort_title)) { sortSheetVisible = true })
