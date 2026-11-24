@@ -116,11 +116,11 @@ private fun seededScheme(seed: Color, isDark: Boolean, isAmoled: Boolean): Color
     dynamicColorScheme(
         seedColor = seed,
         isDark = isDark,
-        isAmoled = isAmoled,
+        isAmoled = false,
         style = me.ash.reader.brief.ui.style.BriefStyle.scheme.style, // Brief You: the chosen colour-scheme style
         contrastLevel = me.ash.reader.brief.ui.style.BriefStyle.contrast.value, // Brief You: the chosen contrast
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
-    )
+    ).let { if (isDark && isAmoled) it.amoled() else it } // Lede: one AMOLED look for every colour source
 
 /**
  * A scheme from an article's picture, for the reading page: Material's Content style, which keeps
@@ -136,17 +136,26 @@ fun pictureColorScheme(seed: Color, isDark: Boolean, isAmoled: Boolean): ColorSc
     )
 
 /** Black surfaces for AMOLED screens, keeping the containers just above black so cards show. */
-private fun ColorScheme.amoled(): ColorScheme =
-    copy(
+/**
+ * Lede: AMOLED black. The page is pure black, and the raised surfaces (top bar when scrolled, the
+ * bottom bar, feed counts, cards) keep a little of their own tinted colour, pulled most of the way
+ * towards black, so they still read as layers instead of flat grey slabs.
+ */
+private fun ColorScheme.amoled(): ColorScheme {
+    fun dim(c: Color, keep: Float) = androidx.compose.ui.graphics.lerp(Color.Black, c, keep)
+    return copy(
         background = Color.Black,
         surface = Color.Black,
         surfaceDim = Color.Black,
         surfaceContainerLowest = Color.Black,
-        surfaceContainerLow = Color(0xFF0A0A0A),
-        surfaceContainer = Color(0xFF0E0E0E),
-        surfaceContainerHigh = Color(0xFF141414),
-        surfaceContainerHighest = Color(0xFF1A1A1A),
+        surfaceContainerLow = dim(surfaceContainerLow, 0.45f),
+        surfaceContainer = dim(surfaceContainer, 0.55f),
+        surfaceContainerHigh = dim(surfaceContainerHigh, 0.62f),
+        surfaceContainerHighest = dim(surfaceContainerHighest, 0.7f),
+        surfaceVariant = dim(surfaceVariant, 0.7f),
+        secondaryContainer = dim(secondaryContainer, 0.75f),
     )
+}
 
 /**
  * The web view's colours on the reading page: the picture's scheme straight away (not the fading

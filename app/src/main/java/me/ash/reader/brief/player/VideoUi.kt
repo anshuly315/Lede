@@ -396,7 +396,7 @@ private fun FullscreenVideo(onClose: () -> Unit) {
             if (s.error) {
                 Surface(
                     modifier = Modifier.align(Alignment.Center).padding(24.dp).widthIn(max = 420.dp),
-                    shape = RoundedCornerShape(28.dp),
+                    shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                 ) {

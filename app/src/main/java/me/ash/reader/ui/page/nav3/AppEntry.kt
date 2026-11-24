@@ -41,6 +41,7 @@ import me.ash.reader.ui.page.nav3.key.Route
 import me.ash.reader.ui.page.settings.SettingsPage
 import me.ash.reader.ui.page.settings.accounts.AccountDetailsPage
 import me.ash.reader.ui.page.settings.accounts.AccountViewModel
+import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.page.settings.accounts.AccountsPage
 import me.ash.reader.ui.page.settings.accounts.AddAccountsPage
 import me.ash.reader.ui.page.settings.color.ColorAndStylePage
@@ -71,8 +72,26 @@ private const val INITIAL_OFFSET_FACTOR = 0.10f
 fun AppEntry(backStack: NavBackStack<NavKey>) {
     val subscribeViewModel = hiltViewModel<SubscribeViewModel>()
 
+    val appContext = androidx.compose.ui.platform.LocalContext.current
     val onBack: () -> Unit = {
+        // Lede: leaving an article on purpose means it is not reopened on the next start.
+        if (backStack.lastOrNull() is Route.Reading) me.ash.reader.brief.ui.LedeGestures.setLastArticle(appContext, null)
         if (backStack.size == 1) backStack[0] = Route.Feeds else backStack.removeLastOrNull()
+    }
+    // Lede: "speech settings" buttons open Lede's Read aloud page, not Android's.
+    androidx.compose.runtime.DisposableEffect(backStack) {
+        me.ash.reader.brief.readaloud.openReadAloudSettings = { backStack.add(Route.ReadAloud) }
+        onDispose { me.ash.reader.brief.readaloud.openReadAloudSettings = null }
+    }
+    // Lede: haptic feedback on or off for the whole app, and reopening the last article on start.
+    me.ash.reader.brief.ui.LedeGestures.init(appContext)
+    val rootView = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.SideEffect { rootView.rootView.isHapticFeedbackEnabled = me.ash.reader.brief.ui.LedeGestures.haptics }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val last = me.ash.reader.brief.ui.LedeGestures.lastArticle(appContext)
+        if (me.ash.reader.brief.ui.LedeGestures.restoreLast && last != null && backStack.lastOrNull() == Route.Feeds) {
+            backStack.add(Route.Reading(last))
+        }
     }
 
     val scaffoldDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo())
@@ -128,6 +147,8 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                 sharedTransitionScope = this@SharedTransitionLayout,
                                 animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                                 navigateToSettings = { backStack.add(Route.Settings) },
+                                navigateToForYou = { backStack.add(Route.ForYou) }, // Brief You
+                                navigateToBriefing = { backStack.add(Route.Briefing) }, // Lede
                                 navigationToFlow = { backStack.add(Route.Reading(null)) },
                                 navigateToAccountList = { backStack.add(Route.Accounts) },
                                 navigateToAccountDetail = {
@@ -209,6 +230,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                 navigateToLanguages = { backStack.add(Route.Languages) },
                                 navigateToAiModel = { backStack.add(Route.AiModel) }, // Brief You
                                 navigateToFilters = { backStack.add(Route.Filters) }, // Brief You
+                                navigateToRoute = { backStack.add(it) }, // Brief You: from the settings search
                                 navigateToTroubleshooting = {
                                     backStack.add(Route.Troubleshooting)
                                 },
@@ -217,7 +239,14 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                         }
                     Route.Accounts ->
                         NavEntry(key) {
-                            AccountsPage(
+                            // Lede: with only the local account, "Feeds & sync" opens its settings directly.
+                            val accountsVm = hiltViewModel<AccountViewModel>()
+                            val accountList = accountsVm.accounts.collectAsStateValue(initial = null)
+                            val only = accountList?.singleOrNull()
+                            if (only != null) {
+                                androidx.compose.runtime.LaunchedEffect(only.id) { only.id?.let { accountsVm.initData(it) } }
+                                AccountDetailsPage(viewModel = accountsVm, onBack = onBack, navigateToFeeds = { backStack.add(Route.Feeds) })
+                            } else if (accountList != null) AccountsPage(
                                 onBack = onBack,
                                 navigateToAddAccount = { backStack.add(Route.AddAccounts) },
                                 navigateToAccountDetails = {
@@ -252,6 +281,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                 navigateToDarkTheme = { backStack.add(Route.DarkTheme) },
                                 navigateToFeedsPageStyle = { backStack.add(Route.FeedsPageStyle) },
                                 navigateToFlowPageStyle = { backStack.add(Route.FlowPageStyle) },
+                                navigateToBottomBar = { backStack.add(Route.BottomBar) }, // Brief You
                                 navigateToReadingPageStyle = {
                                     backStack.add(Route.ReadingPageStyle)
                                 },
@@ -260,6 +290,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                     Route.DarkTheme -> NavEntry(key) { DarkThemePage(onBack = onBack) }
                     Route.FeedsPageStyle -> NavEntry(key) { FeedsPageStylePage(onBack = onBack) }
                     Route.FlowPageStyle -> NavEntry(key) { FlowPageStylePage(onBack = onBack) }
+                    Route.BottomBar -> NavEntry(key) { me.ash.reader.brief.ui.style.BottomBarPage(onBack = onBack) } // Brief You
                     Route.ReadingPageStyle ->
                         NavEntry(key) {
                             ReadingStylePage(
@@ -288,9 +319,16 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                     Route.ReadingPageImage -> NavEntry(key) { ReadingImagePage(onBack = onBack) }
                     Route.ReadingPageVideo -> NavEntry(key) { ReadingVideoPage(onBack = onBack) }
                     Route.Interaction -> NavEntry(key) { InteractionPage(onBack = onBack) }
+                    Route.ReadAloud -> NavEntry(key) { me.ash.reader.brief.readaloud.ReadAloudSettingsPage(onBack = onBack) } // Lede
+                    Route.AiActions -> NavEntry(key) { me.ash.reader.brief.ai.AiActionsPage(onBack = onBack) } // Lede
+                    Route.BriefingPrompts -> NavEntry(key) { AiSettingsPage(onBack = onBack, only = "prompts") } // Lede
+                    Route.Glass -> NavEntry(key) { me.ash.reader.brief.ui.style.GlassPage(onBack = onBack) } // Lede
+                    Route.SavedWords -> NavEntry(key) { me.ash.reader.brief.ai.SavedWordsPage(onBack = onBack) } // Lede
                     Route.Languages -> NavEntry(key) { LanguagesPage(onBack = onBack) }
                     Route.AiModel -> NavEntry(key) { AiSettingsPage(onBack = onBack) } // Brief You
                     Route.Filters -> NavEntry(key) { FiltersPage(onBack = onBack) } // Brief You
+                    Route.Briefing -> NavEntry(key) { me.ash.reader.brief.intel.BriefingPage(onBack = onBack, onOpenArticle = { backStack.add(Route.Reading(it)) }) } // Lede
+                    Route.ForYou -> NavEntry(key) { me.ash.reader.brief.foryou.ForYouPage(onBack = onBack) } // Brief You
                     Route.ReadingStats -> NavEntry(key) { me.ash.reader.brief.stats.ReadingStatsPage(onBack = onBack) } // Brief You
                     Route.Troubleshooting -> NavEntry(key) { TroubleshootingPage(onBack = onBack) }
                     Route.TipsAndSupport ->

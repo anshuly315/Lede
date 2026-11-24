@@ -56,9 +56,10 @@ class TextToSpeechManager @Inject constructor(
         }
 
     // Brief You: the engine connects the first time it is needed, not when the app starts.
-    private val ttsDelegate = lazy { initTts() }
-    private val tts: TextToSpeech by ttsDelegate
-    private val ttsOrNull: TextToSpeech? get() = if (ttsDelegate.isInitialized()) tts else null
+    // Lede: held in a variable (not lazy) so a different speech engine can be picked in settings.
+    private var ttsHolder: TextToSpeech? = null
+    private val tts: TextToSpeech get() = ttsHolder ?: initTts().also { ttsHolder = it }
+    private val ttsOrNull: TextToSpeech? get() = ttsHolder
 
     /** The engine has answered that it is ready; a reading asked for before that waits here. */
     @Volatile private var ttsReady = false
@@ -99,10 +100,12 @@ class TextToSpeechManager @Inject constructor(
     private var segmentStartTime = 0L
 
     private fun initTts(): TextToSpeech {
+        val engine = prefs.getString(KEY_ENGINE, null)?.takeIf { it.isNotBlank() }
         return TextToSpeech(context, TextToSpeech.OnInitListener {
             when (it) {
                 TextToSpeech.SUCCESS -> {
                     tts.setSpeechRate(_speed.value)
+                    tts.setPitch(pitch.value)
                     ttsReady = true
                     whenReady?.let {
                         whenReady = null
@@ -115,7 +118,89 @@ class TextToSpeechManager @Inject constructor(
                     Timber.e("TextToSpeech initialization failed $it")
                 }
             }
-        })
+        }, engine)
+    }
+
+    // ---- Lede: read-aloud settings (engine, language, voice, pitch, sleep timer) ----
+
+    private val _pitch = MutableStateFlow(prefs.getFloat(KEY_PITCH, 1f))
+    val pitch = _pitch.asStateFlow()
+    /** The chosen engine's package, or null for the phone's default. */
+    val engine: String? get() = prefs.getString(KEY_ENGINE, null)?.takeIf { it.isNotBlank() }
+    /** The chosen language (a tag like "en-GB"), or null to work it out from each article. */
+    val language: String? get() = prefs.getString(KEY_LANGUAGE, null)?.takeIf { it.isNotBlank() }
+    /** The chosen voice's name, or null for the language's default voice. */
+    val voiceName: String? get() = prefs.getString(KEY_VOICE, null)?.takeIf { it.isNotBlank() }
+    private val _sleepAt = MutableStateFlow<Long?>(null)
+    /** When reading stops by itself (a sleep timer), or null. */
+    val sleepAt = _sleepAt.asStateFlow()
+    private var sleepJob: kotlinx.coroutines.Job? = null
+
+    /** Connects the engine if needed, then runs [block] (on the engine's thread or now). */
+    fun whenConnected(block: () -> Unit) {
+        if (ttsReady) { block(); return }
+        val before = whenReady
+        whenReady = { before?.invoke(); block() }
+        tts
+    }
+
+    /** The speech engines on the phone: package to name. */
+    fun engines(): List<Pair<String, String>> = runCatching { tts.engines.map { it.name to it.label } }.getOrDefault(emptyList())
+
+    /** The languages the engine can speak, by name. */
+    fun languages(): List<Locale> = runCatching { tts.availableLanguages?.sortedBy { it.displayName }.orEmpty() }.getOrDefault(emptyList())
+
+    /** The voices for [tag] (or every voice), offline ones first. */
+    fun voices(tag: String?): List<android.speech.tts.Voice> = runCatching {
+        val all = tts.voices.orEmpty()
+        val want = tag?.let { Locale.forLanguageTag(it) }
+        all.filter { want == null || it.locale.language == want.language && (want.country.isBlank() || it.locale.country == want.country) }
+            .sortedWith(compareBy({ it.isNetworkConnectionRequired }, { it.name }))
+    }.getOrDefault(emptyList())
+
+    fun setEngine(pkg: String?) {
+        stop()
+        prefs.edit().putString(KEY_ENGINE, pkg ?: "").putString(KEY_VOICE, "").apply()
+        ttsHolder?.shutdown()
+        ttsHolder = null
+        ttsReady = false
+    }
+
+    fun setLanguage(tag: String?) { prefs.edit().putString(KEY_LANGUAGE, tag ?: "").putString(KEY_VOICE, "").apply() }
+
+    fun setVoice(name: String?) { prefs.edit().putString(KEY_VOICE, name ?: "").apply() }
+
+    fun setPitch(value: Float) {
+        val v = value.coerceIn(0.5f, 2f)
+        _pitch.value = v
+        prefs.edit().putFloat(KEY_PITCH, v).apply()
+        ttsOrNull?.setPitch(v)
+    }
+
+    /** Stops reading after [minutes] (0 turns the timer off). */
+    fun setSleepTimer(minutes: Int) {
+        sleepJob?.cancel()
+        if (minutes <= 0) { _sleepAt.value = null; return }
+        val at = System.currentTimeMillis() + minutes * 60_000L
+        _sleepAt.value = at
+        sleepJob = coroutineScope.launch {
+            kotlinx.coroutines.delay(minutes * 60_000L)
+            if (state is State.Reading || state is State.Paused) stop()
+            _sleepAt.value = null
+        }
+    }
+
+    /** Applies the chosen language and voice (or the language found in [sample]). */
+    private fun applyLanguage(sample: String) {
+        val fixed = language
+        if (fixed != null) tts.language = Locale.forLanguageTag(fixed)
+        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && sample.isNotBlank()) {
+            tts.language = context.detectLocaleFromText(sample).firstOrNull()?.locale
+        }
+        val name = voiceName ?: return
+        tts.voices?.firstOrNull { it.name == name }?.let { v ->
+            if (fixed != null || v.locale.language == tts.voice?.locale?.language) tts.voice = v
+        }
     }
 
     sealed interface State {
@@ -194,7 +279,7 @@ class TextToSpeechManager @Inject constructor(
         if (!ttsReady) {
             // The engine connects the first time it is needed: the reading starts once it has.
             whenReady = { read(parts, title, key) }
-            ttsDelegate.value // connects the engine
+            tts // connects the engine
             return
         }
 
@@ -204,9 +289,7 @@ class TextToSpeechManager @Inject constructor(
         tts.setSpeechRate(_speed.value)
 
         val sample = parts.joinToString(" ").take(500)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && sample.isNotBlank()) {
-            tts.language = context.detectLocaleFromText(sample).firstOrNull()?.locale
-        }
+        applyLanguage(sample) // Lede: your language and voice, or the article's language
 
         // Each part, with very long ones cut into pieces the speech engine accepts. Empty parts
         // aren't spoken.
@@ -395,6 +478,10 @@ class TextToSpeechManager @Inject constructor(
         private const val DEFAULT_MS_PER_CHAR = 70f
         private const val ESTIMATE_EVERY_MS = 250L
         private const val KEY_SPEED = "speed"
+        private const val KEY_PITCH = "pitch"
+        private const val KEY_ENGINE = "engine"
+        private const val KEY_LANGUAGE = "language"
+        private const val KEY_VOICE = "voice"
 
         /** The speeds to choose from: 0.8× to 2× in steps of 0.2. */
         val SPEEDS = listOf(0.8f, 1f, 1.2f, 1.4f, 1.6f, 1.8f, 2f)

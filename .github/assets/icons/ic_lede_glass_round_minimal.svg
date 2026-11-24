@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="glassBodyRound" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#F2F7FF"/>
+      <stop offset="100%" stop-color="#DCE8FC"/>
+    </linearGradient>
+    <linearGradient id="glassRimRound" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#B9D3FF"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <linearGradient id="topGlossRound" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+    <radialGradient id="bottomRoundGlow" cx="50%" cy="88%" r="48%">
+      <stop offset="0%" stop-color="#2D7FF9" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#2D7FF9" stop-opacity="0.0"/>
+    </radialGradient>
+    <radialGradient id="amberHaloRound" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF8C1A" stop-opacity="0.6"/>
+      <stop offset="60%" stop-color="#FFB347" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FF8C1A" stop-opacity="0.0"/>
+    </radialGradient>
+    <radialGradient id="sapphireHaloRound" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2D7FF9" stop-opacity="0.65"/>
+      <stop offset="60%" stop-color="#60A5FA" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#2D7FF9" stop-opacity="0.0"/>
+    </radialGradient>
+    <linearGradient id="amberStarRound" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFB703"/>
+      <stop offset="100%" stop-color="#F25200"/>
+    </linearGradient>
+    <linearGradient id="sapphireStarRound" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#388BFF"/>
+      <stop offset="100%" stop-color="#0E244D"/>
+    </linearGradient>
+    <linearGradient id="navyRound" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0E244D"/>
+      <stop offset="100%" stop-color="#051026"/>
+    </linearGradient>
+    <linearGradient id="blueRoundFold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#388BFF"/>
+      <stop offset="100%" stop-color="#0A4EC4"/>
+    </linearGradient>
+    <linearGradient id="rssOrangeRound" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF931E"/>
+      <stop offset="100%" stop-color="#F25200"/>
+    </linearGradient>
+    <clipPath id="circleClip">
+      <circle cx="256" cy="256" r="236"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#circleClip)">
+    <circle cx="256" cy="256" r="236" fill="url(#glassBodyRound)"/>
+    <circle cx="256" cy="256" r="236" fill="url(#bottomRoundGlow)"/>
+
+    <!-- Simplified Bold L Mark -->
+    <path d="M 136 126 C 136 112 146 104 160 104 C 184 104 202 122 202 146 L 202 312 C 202 330 216 344 234 344 L 352 344 C 376 344 394 362 394 386 C 394 392 389 398 382 398 L 184 398 C 157 398 136 377 136 350 Z" fill="url(#navyRound)"/>
+
+    <!-- Bright Blue Curved Ribbon Fold -->
+    <path d="M 136 238 C 140 292 196 354 274 398 L 184 398 C 157 398 136 377 136 350 Z" fill="url(#blueRoundFold)"/>
+
+    <!-- Minimal RSS Dot & Waves -->
+    <circle cx="248" cy="292" r="23" fill="url(#rssOrangeRound)"/>
+    <path d="M 232 224 A 84 84 0 0 1 316 308" fill="none" stroke="url(#rssOrangeRound)" stroke-width="27" stroke-linecap="round"/>
+    <path d="M 232 166 A 142 142 0 0 1 374 308" fill="none" stroke="url(#rssOrangeRound)" stroke-width="27" stroke-linecap="round"/>
+
+    <!-- Curved Glass Specular Sheen -->
+    <path d="M 20 20 L 492 20 L 492 195 C 365 245 145 245 20 195 Z" fill="url(#topGlossRound)"/>
+    <circle cx="256" cy="256" r="229" fill="none" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="6"/>
+  </g>
+
+  <circle cx="256" cy="256" r="236" fill="none" stroke="url(#glassRimRound)" stroke-width="7"/>
+
+  <!-- Color-Matched AI Sparkle Cluster -->
+  <circle cx="412" cy="90" r="28" fill="url(#amberHaloRound)"/>
+  <path d="M 412 66 L 417 85 L 436 90 L 417 95 L 412 114 L 407 95 L 388 90 L 407 85 Z" fill="url(#amberStarRound)" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M 380 64 L 383 73 L 392 76 L 383 79 L 380 88 L 377 79 L 368 76 L 377 73 Z" fill="url(#sapphireStarRound)" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+
+  <circle cx="98" cy="416" r="23" fill="url(#sapphireHaloRound)"/>
+  <path d="M 98 398 L 102 412 L 116 416 L 102 420 L 98 434 L 94 420 L 80 416 L 94 412 Z" fill="url(#sapphireStarRound)" stroke="#FFFFFF" stroke-width="1.75" stroke-linejoin="round"/>
+  <path d="M 126 432 L 128 438 L 134 440 L 128 442 L 126 448 L 124 442 L 118 440 L 124 438 Z" fill="url(#amberStarRound)"/>
+
+  <path d="M 96 96 L 99 105 L 108 108 L 99 111 L 96 120 L 93 111 L 84 108 L 93 105 Z" fill="url(#sapphireStarRound)" opacity="0.88"/>
+</svg>

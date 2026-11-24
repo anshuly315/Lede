@@ -74,7 +74,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.Button
+import me.ash.reader.brief.ui.Button // Brief You
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -88,7 +88,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
+import me.ash.reader.brief.ui.TextButton // Brief You
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -187,7 +187,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilledTonalButton
+import me.ash.reader.brief.ui.FilledTonalButton // Brief You
 /** How long a finger must stay still on a card before the long-press glow starts. */
 private const val CHARGE_DELAY_MS = 180L
 
@@ -1781,7 +1781,7 @@ private fun TriageCard(
                     Spacer(Modifier.height(16.dp * (imageHeight / 150.dp)))
                     RYAsyncImage(
                         modifier =
-                            Modifier.fillMaxWidth().height(imageHeight).clip(RoundedCornerShape(24.dp)),
+                            Modifier.fillMaxWidth().height(imageHeight).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)),
                         data = FeedContent.listImage(item.img, item.link),
                         scale = Scale.FILL,
                         precision = Precision.INEXACT,
@@ -2223,7 +2223,7 @@ private fun SessionTile(
     container: Color,
     content: Color,
 ) {
-    Surface(color = container, contentColor = content, shape = RoundedCornerShape(24.dp), modifier = modifier) {
+    Surface(color = container, contentColor = content, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card), modifier = modifier) {
         Column(
             modifier = Modifier.padding(vertical = 14.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -2982,7 +2982,7 @@ private fun SharePicture(article: ArticleWithFeed, summary: CardSummary?, modifi
                 .padding(22.dp)
     ) {
         Surface(
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
             color = scheme.surfaceContainerHigh,
             tonalElevation = 2.dp,
         ) {
@@ -3004,7 +3004,7 @@ private fun SharePicture(article: ArticleWithFeed, summary: CardSummary?, modifi
                 if (summary == null && FeedContent.listImage(item.img, item.link) != null) {
                     Spacer(Modifier.height(14.dp))
                     RYAsyncImage(
-                        modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(20.dp)),
+                        modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)),
                         data = FeedContent.listImage(item.img, item.link),
                         scale = Scale.FILL,
                         precision = Precision.INEXACT,

@@ -49,13 +49,91 @@ object BriefLook {
         private set
     var barBottom by mutableFloatStateOf(0f)
         private set
+    /** Size of the text in the article list, in percent (100 = normal), and whether titles stop at two lines (from Capy Reader). */
+    var listFontPct by mutableFloatStateOf(100f)
+        private set
+    var shortenTitles by mutableStateOf(false)
+        private set
+    /** The small Capy-style bar: icons only, and the name beside the one that is selected. */
+    var compactBar by mutableStateOf(false)
+        private set
+
+    /** Lede: the article page's bar height in dp (Classic's bar; the thickness of Expressive's pill). */
+    var readingBar by mutableStateOf(56f)
+        private set
+
+    fun setReadingBar(context: Context, value: Float) {
+        init(context); readingBar = value.coerceIn(44f, 72f)
+        prefs(context).edit { putFloat("readingBar", readingBar) }
+    }
+
+    /** Lede: the space between a tab's icon and its name in the bottom bar, in dp. */
+    var labelGap by mutableStateOf(4f)
+        private set
+
+    fun setLabelGap(context: Context, value: Float) {
+        init(context); labelGap = value.coerceIn(0f, 12f)
+        prefs(context).edit { putFloat("labelGap", labelGap) }
+    }
+
+    /** Lede: pinch the list to resize it (Text, then Cards, then Magazine). */
+    var pinchResize by mutableStateOf(true)
+        private set
+
+    /** Lede: in the All and Unread lists, similar stories sit under the first one in a sideways strip. */
+    var groupSimilar by mutableStateOf(true)
+        private set
+
+    fun setGroupSimilar(context: Context, value: Boolean) {
+        init(context); groupSimilar = value
+        prefs(context).edit { putBoolean("groupSimilar", value) }
+    }
+
+    fun setPinchResize(context: Context, value: Boolean) {
+        init(context); pinchResize = value
+        prefs(context).edit { putBoolean("pinchResize", value) }
+    }
+
+    /**
+     * Lede: where the list sits on one scale, 0 to 3. 0..1 is text only (text 80% to 100%), 1..2 is
+     * the magazine view (the side picture grows), 2..3 is cards (the card picture grows). Worked out
+     * from the settings, so changing them by hand and then pinching carries on from there.
+     */
+    fun level(): Float = when (mode) {
+        ListMode.Text -> ((listFontPct - 80f) / 20f).coerceIn(0f, 1f)
+        ListMode.Magazine -> 1f + ((imageSize - 56f) / 54f).coerceIn(0f, 1f)
+        ListMode.Cards -> if (classic) 2f else 2f + ((imageSize - 50f) / 40f).coerceIn(0f, 1f)
+    }
+
+    /** Sets everything for [level] (Classic stops at the end of Magazine, it has no cards). */
+    fun setLevel(context: Context, level: Float) {
+        init(context)
+        val l = level.coerceIn(0f, if (classic) 1.999f else 3f)
+        val newMode: ListMode
+        when {
+            l < 1f -> { newMode = ListMode.Text; listFontPct = 80f + 20f * l }
+            l < 2f -> { newMode = ListMode.Magazine; listFontPct = 100f + 10f * (l - 1f); imageSize = 56f + 54f * (l - 1f) }
+            else -> { newMode = ListMode.Cards; listFontPct = 110f + 10f * (l - 2f); imageSize = 50f + 40f * (l - 2f) }
+        }
+        mode = newMode
+        prefs(context).edit {
+            putString("mode", newMode.name); putFloat("listFontPct", listFontPct); putFloat("imageSize", imageSize)
+        }
+    }
 
     private val classic get() = BriefStyle.design == DesignStyle.Classic
     /** What "automatic" means for each measure, in this design style. */
     fun autoBarHeight(labels: Boolean) = if (classic) 72f else if (labels) 88f else 76f
     fun autoBarSide() = if (classic) 0f else 20f
-    fun barHeightDp(labels: Boolean) = if (barHeight >= 0f) barHeight else autoBarHeight(labels)
-    fun barSideDp() = if (barSide >= 0f) barSide else autoBarSide()
+    fun barHeightDp(labels: Boolean): Float {
+        val h = if (barHeight >= 0f) barHeight else autoBarHeight(labels)
+        // Brief You: icon + label needs room, otherwise the icon touches the top edge.
+        return if (labels) h.coerceAtLeast(MIN_LABEL_BAR) else h
+    }
+    const val MIN_LABEL_BAR = 68f
+    fun barSideDp() = if (classic) 0f else if (barSide >= 0f) barSide else autoBarSide()
+    /** Classic bar corners: square at the screen edge, rounding off as the bar moves in from the sides (a pill from 20 dp). */
+    fun classicBarCorner(): Float = (barSideDp() * 1.6f).coerceIn(0f, 32f)
 
     fun setBarHeight(context: Context, value: Float) {
         init(context); barHeight = value.coerceIn(48f, 100f)
@@ -70,6 +148,11 @@ object BriefLook {
     fun setBarBottom(context: Context, value: Float) {
         init(context); barBottom = value.coerceIn(0f, 32f)
         prefs(context).edit { putFloat("barBottom", barBottom) }
+    }
+
+    fun setCompactBar(context: Context, value: Boolean) {
+        init(context); compactBar = value
+        prefs(context).edit { putBoolean("compactBar", value) }
     }
 
     fun resetBar(context: Context) {
@@ -87,6 +170,13 @@ object BriefLook {
         barHeight = prefs.getFloat("barHeight", -1f)
         barSide = prefs.getFloat("barSide", -1f)
         barBottom = prefs.getFloat("barBottom", 0f)
+        compactBar = prefs.getBoolean("compactBar", false)
+        readingBar = prefs.getFloat("readingBar", 56f)
+        labelGap = prefs.getFloat("labelGap", 4f).coerceIn(0f, 12f)
+        listFontPct = prefs.getFloat("listFontPct", 100f).coerceIn(80f, 140f)
+        shortenTitles = prefs.getBoolean("shortenTitles", false)
+        pinchResize = prefs.getBoolean("pinchResize", true)
+        groupSimilar = prefs.getBoolean("groupSimilar", true)
         ready = true
     }
 
@@ -105,6 +195,16 @@ object BriefLook {
     fun setImageSize(context: Context, value: Float) {
         init(context); imageSize = value.coerceIn(48f, 140f)
         prefs(context).edit { putFloat("imageSize", imageSize) }
+    }
+
+    fun setListFontPct(context: Context, value: Float) {
+        init(context); listFontPct = value.coerceIn(80f, 140f)
+        prefs(context).edit { putFloat("listFontPct", listFontPct) }
+    }
+
+    fun setShortenTitles(context: Context, value: Boolean) {
+        init(context); shortenTitles = value
+        prefs(context).edit { putBoolean("shortenTitles", value) }
     }
 
     fun setCorner(context: Context, value: Float) {

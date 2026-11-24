@@ -227,7 +227,7 @@ fun RecapCard(
         interactionSource = press.interaction,
         color = scheme.primaryContainer,
         contentColor = scheme.onPrimaryContainer,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
         modifier = with(press) { modifier.squeeze() },
     ) {
         Box {
@@ -620,7 +620,7 @@ private fun RecapPicture(recap: MonthRecap, open: Boolean) {
         Column(
             modifier =
                 Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
+                    .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile))
                     .background(scheme.surfaceContainerHigh)
                     .padding(20.dp)
         ) {
@@ -819,7 +819,7 @@ fun HomeRecapTeaser(modifier: Modifier = Modifier) {
             interactionSource = press.interaction,
             color = scheme.primaryContainer,
             contentColor = scheme.onPrimaryContainer,
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
             modifier = with(press) { Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp).squeeze() },
         ) {
             Row(

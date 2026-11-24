@@ -76,7 +76,7 @@ fun SelectableSettingGroupItem(
                 .padding(horizontal = if (inGroup) 0.dp else 16.dp) // Brief You: the card has its own
                 .background(
                     color = if (selected) MaterialTheme.colorScheme.onSurface else Color.Unspecified,
-                    shape = RoundedCornerShape(24.dp)
+                    shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
                 )
                 .padding(8.dp, if (inGroup) 12.dp else 16.dp), // Brief You: a little tighter in a card
             verticalAlignment = Alignment.CenterVertically,
@@ -128,7 +128,7 @@ fun SelectableSettingGroupItem(
                         text = it,
                         color = if (selected) MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
                         else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        maxLines = 1,
+                        maxLines = 3, // Lede: full descriptions, not cut after one line
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }

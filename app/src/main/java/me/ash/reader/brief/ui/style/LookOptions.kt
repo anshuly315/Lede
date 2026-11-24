@@ -1,5 +1,51 @@
 package me.ash.reader.brief.ui.style
 
+import androidx.compose.material.icons.outlined.ImageSearch
+
+import androidx.compose.material.icons.outlined.RadioButtonChecked
+
+import androidx.compose.material.icons.outlined.ChromeReaderMode
+
+import androidx.compose.material.icons.outlined.ViewDay
+
+import androidx.compose.material.icons.outlined.SwipeRight
+
+import androidx.compose.material.icons.outlined.Visibility
+
+import androidx.compose.material.icons.outlined.WbSunny
+
+import androidx.compose.material.icons.outlined.Grain
+
+import androidx.compose.material.icons.outlined.WaterDrop
+
+import androidx.compose.material.icons.outlined.Diamond
+
+import androidx.compose.material.icons.outlined.Cloud
+
+import androidx.compose.material.icons.outlined.ExpandMore
+
+import androidx.compose.material.icons.outlined.ExpandLess
+
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.BorderOuter
+import androidx.compose.material.icons.outlined.Lens
+
+import androidx.compose.material.icons.outlined.VerticalAlignBottom
+
+import androidx.compose.material.icons.outlined.SwapHoriz
+
+import androidx.compose.material.icons.outlined.Height
+
+import androidx.compose.material.icons.outlined.Contrast
+
+import androidx.compose.material.icons.outlined.Colorize
+
+import androidx.compose.material.icons.outlined.AcUnit
+
+import androidx.compose.material.icons.outlined.BlurOn
+
+import androidx.compose.ui.draw.alpha
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,18 +53,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CropSquare
+import androidx.compose.material.icons.outlined.RoundedCorner
 import androidx.compose.material.icons.outlined.PhotoSizeSelectLarge
+import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import me.ash.reader.brief.ui.TextButton // Brief You
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,25 +98,12 @@ fun ListLookSections() {
     val context = LocalContext.current
     BriefLook.init(context)
 
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.list_look_view))
-    SettingGroup {
-        ListMode.entries.forEach { option ->
-            SettingItem(
-                title = stringResource(option.title),
-                desc = stringResource(option.desc),
-                onClick = { BriefLook.setMode(context, option) },
-            ) {
-                if (BriefLook.mode == option) {
-                    Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-    }
+    DisplayModeTiles() // Lede: how articles are shown, as three picture tiles
 
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.list_look_density))
     SettingGroup {
         ListDensity.entries.forEach { option ->
-            SettingItem(title = stringResource(option.title), onClick = { BriefLook.setDensity(context, option) }) {
+            SettingItem(autoIcon = false, title = stringResource(option.title), onClick = { BriefLook.setDensity(context, option) }) {
                 if (BriefLook.density == option) {
                     Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
@@ -77,6 +112,17 @@ fun ListLookSections() {
     }
 
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.list_look_pictures))
+    // Lede: Feeder's "Enhance thumbnails from article metadata".
+    var findPictures by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(me.ash.reader.brief.media.PictureFinder.enabled(context)) }
+    SettingGroup {
+        SettingItem(
+            title = "Find missing pictures",
+            icon = Icons.Outlined.ImageSearch,
+            desc = "For articles whose feed sends no picture, use the one the article's page shares. After each refresh, on Wi-Fi only",
+            onClick = { findPictures = !findPictures; me.ash.reader.brief.media.PictureFinder.setEnabled(context, findPictures) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = findPictures) { findPictures = !findPictures; me.ash.reader.brief.media.PictureFinder.setEnabled(context, findPictures) } }
+    }
+    Spacer(Modifier.size(8.dp))
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
         LookSlider(
             icon = Icons.Outlined.PhotoSizeSelectLarge,
@@ -88,27 +134,56 @@ fun ListLookSections() {
         )
         Spacer(Modifier.size(2.dp))
         LookSlider(
-            icon = Icons.Outlined.CropSquare,
+            icon = Icons.Outlined.RoundedCorner,
             label = stringResource(R.string.list_look_corners),
             value = BriefLook.corner,
             range = 0f..32f,
             steps = 15,
             onChange = { BriefLook.setCorner(context, it) },
         )
+        Spacer(Modifier.size(2.dp))
+        LookSlider(
+            icon = Icons.Outlined.TextFields,
+            label = stringResource(R.string.list_look_text_size),
+            value = BriefLook.listFontPct,
+            range = 80f..140f,
+            steps = 11,
+            onChange = { BriefLook.setListFontPct(context, it) },
+            unit = "%",
+        )
         TextButton(
             onClick = {
                 BriefLook.setImageSize(context, BriefLook.IMAGE_DEFAULT)
                 BriefLook.setCorner(context, BriefLook.CORNER_DEFAULT)
+                BriefLook.setListFontPct(context, 100f)
+                BriefLook.setShortenTitles(context, false)
             }
         ) {
             Text(stringResource(R.string.list_look_reset))
         }
     }
+    SettingGroup {
+        SettingItem(
+            title = stringResource(R.string.list_look_shorten),
+            desc = stringResource(R.string.list_look_shorten_desc),
+            onClick = { BriefLook.setShortenTitles(context, !BriefLook.shortenTitles) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = BriefLook.shortenTitles) { BriefLook.setShortenTitles(context, !BriefLook.shortenTitles) } }
+        SettingItem( // Lede
+            title = "Group similar stories",
+            desc = "In All and Unread, stories with alike titles sit in a sideways strip under the first one",
+            onClick = { BriefLook.setGroupSimilar(context, !BriefLook.groupSimilar) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = BriefLook.groupSimilar) { BriefLook.setGroupSimilar(context, !BriefLook.groupSimilar) } }
+        SettingItem( // Lede
+            title = "Pinch to resize the list",
+            desc = "Two fingers: pinch in for smaller text, pinch out for pictures and cards",
+            onClick = { BriefLook.setPinchResize(context, !BriefLook.pinchResize) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = BriefLook.pinchResize) { BriefLook.setPinchResize(context, !BriefLook.pinchResize) } }
+    }
 }
 
 /** One slider row in the joined-card design: icon, name, the value in a pill, then the slider. */
 @Composable
-private fun LookSlider(
+internal fun LookSlider(
     icon: ImageVector,
     label: String,
     value: Float,
@@ -116,9 +191,10 @@ private fun LookSlider(
     steps: Int,
     onChange: (Float) -> Unit,
     unit: String = "dp",
+    format: ((Float) -> String)? = null, // Lede: for values like 1.2 or 0.5sp
 ) {
     var current by remember(value) { mutableStateOf(value) }
-    Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(Corner.Card), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(Corner.Card), color = lookCardColor(), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -131,7 +207,7 @@ private fun LookSlider(
                 Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
                     Text(
-                        "${current.roundToInt()} $unit",
+                        format?.invoke(current) ?: "${current.roundToInt()} $unit",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
@@ -156,29 +232,34 @@ private fun LookSlider(
 fun BottomBarSections() {
     val context = LocalContext.current
     BriefLook.init(context)
-    val labels = true
+    val labels =
+        me.ash.reader.infrastructure.preference.LocalFlowFilterBarStyle.current.value !=
+            me.ash.reader.infrastructure.preference.FlowFilterBarStylePreference.Icon.value
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.bottom_bar))
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
         LookSlider(
-            icon = Icons.Outlined.CropSquare,
+            icon = Icons.Outlined.Height,
             label = stringResource(R.string.bottom_bar_thickness),
             value = BriefLook.barHeightDp(labels),
-            range = 48f..100f,
+            range = (if (labels) BriefLook.MIN_LABEL_BAR else 48f)..100f,
             steps = 25,
             onChange = { BriefLook.setBarHeight(context, it) },
         )
         Spacer(Modifier.size(2.dp))
+        // Classic's bar always runs edge to edge, so it has no side distance to set.
+        if (BriefStyle.design != DesignStyle.Classic) {
+            LookSlider(
+                icon = Icons.Outlined.SwapHoriz,
+                label = stringResource(R.string.bottom_bar_sides),
+                value = BriefLook.barSideDp(),
+                range = 0f..32f,
+                steps = 15,
+                onChange = { BriefLook.setBarSide(context, it) },
+            )
+            Spacer(Modifier.size(2.dp))
+        }
         LookSlider(
-            icon = Icons.Outlined.CropSquare,
-            label = stringResource(R.string.bottom_bar_sides),
-            value = BriefLook.barSideDp(),
-            range = 0f..32f,
-            steps = 15,
-            onChange = { BriefLook.setBarSide(context, it) },
-        )
-        Spacer(Modifier.size(2.dp))
-        LookSlider(
-            icon = Icons.Outlined.CropSquare,
+            icon = Icons.Outlined.VerticalAlignBottom,
             label = stringResource(R.string.bottom_bar_bottom),
             value = BriefLook.barBottom,
             range = 0f..32f,
@@ -189,38 +270,214 @@ fun BottomBarSections() {
     }
 }
 
-/** Brief You: how the glass looks, with every part adjustable. Shown under the glass switch. */
+/**
+ * Lede: how the glass looks, shown under the glass switch: a live preview, four looks (My Reader's Soft,
+ * Frosted and Crystal, SimpMusic's Liquid), the sliders folded under Fine-tune, then where the glass shows.
+ */
 @Composable
 fun GlassCustomSections() {
     val context = LocalContext.current
     me.ash.reader.brief.ui.glass.BriefGlass.init(context)
     val g = me.ash.reader.brief.ui.glass.BriefGlass
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.glass_customise))
-    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-        LookSlider(Icons.Outlined.CropSquare, stringResource(R.string.glass_blur), g.blurDp(), 0f..30f, 29, { g.setBlur(context, it) })
-        Spacer(Modifier.size(2.dp))
-        LookSlider(Icons.Outlined.CropSquare, stringResource(R.string.glass_frost), g.frostPct(), 0f..80f, 15, { g.setFrost(context, it) }, unit = "%")
-        Spacer(Modifier.size(2.dp))
-        LookSlider(Icons.Outlined.CropSquare, stringResource(R.string.glass_tint), g.tintPct(), 0f..80f, 15, { g.setTint(context, it) }, unit = "%")
-        Spacer(Modifier.size(2.dp))
-        LookSlider(Icons.Outlined.CropSquare, stringResource(R.string.glass_saturation), g.saturationPct(), 50f..250f, 19, { g.setSaturation(context, it) }, unit = "%")
+    me.ash.reader.brief.ui.glass.GlassPreview(Modifier.padding(horizontal = 24.dp).fillMaxWidth())
+    Spacer(Modifier.size(16.dp))
+    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Look")
+    val current = g.currentLook()
+    SettingGroup {
+        me.ash.reader.brief.ui.glass.BriefGlass.Look.entries.forEachIndexed { i, look ->
+            if (i > 0) Spacer(Modifier.size(2.dp))
+            SettingItem(
+                title = look.label,
+                desc = look.description,
+                icon = when (look) {
+                    me.ash.reader.brief.ui.glass.BriefGlass.Look.Soft -> Icons.Outlined.Cloud
+                    me.ash.reader.brief.ui.glass.BriefGlass.Look.Frosted -> Icons.Outlined.AcUnit
+                    me.ash.reader.brief.ui.glass.BriefGlass.Look.Crystal -> Icons.Outlined.Diamond
+                    me.ash.reader.brief.ui.glass.BriefGlass.Look.Liquid -> Icons.Outlined.WaterDrop
+                },
+                onClick = { g.apply(context, look) },
+            ) { if (current == look) Icon(Icons.Outlined.Check, contentDescription = "Chosen", tint = MaterialTheme.colorScheme.primary) }
+        }
     }
+    if (current == null) {
+        Text(
+            "Custom: your own Fine-tune settings. Pick a look to start again from it.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+        )
+    }
+    Spacer(Modifier.size(12.dp))
+    // The sliders are folded under "Fine-tune"; most people pick a look and stop there.
+    var fineTune by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    SettingGroup {
+        SettingItem(
+            title = "Fine-tune",
+            desc = "Blur, frost, tint, colour, grain, shine and rim",
+            icon = Icons.Outlined.Tune,
+            onClick = { fineTune = !fineTune },
+        ) { Icon(if (fineTune) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null) }
+        if (fineTune) {
+            Spacer(Modifier.size(2.dp))
+            LookSlider(Icons.Outlined.BlurOn, stringResource(R.string.glass_blur), g.blurDp(), 0f..30f, 29, { g.setBlur(context, it) })
+            Spacer(Modifier.size(2.dp))
+            LookSlider(Icons.Outlined.AcUnit, stringResource(R.string.glass_frost), g.frostPct(), 0f..80f, 15, { g.setFrost(context, it) }, unit = "%")
+            Spacer(Modifier.size(2.dp))
+            LookSlider(Icons.Outlined.Colorize, stringResource(R.string.glass_tint), g.tintPct(), 0f..80f, 15, { g.setTint(context, it) }, unit = "%")
+            Spacer(Modifier.size(2.dp))
+            LookSlider(Icons.Outlined.Contrast, stringResource(R.string.glass_saturation), g.saturationPct(), 50f..250f, 19, { g.setSaturation(context, it) }, unit = "%")
+            Spacer(Modifier.size(2.dp))
+            LookSlider(Icons.Outlined.Grain, "Grain", g.grainPct(), 0f..30f, 14, { g.setGrain(context, it) }, unit = "%")
+            Spacer(Modifier.size(2.dp))
+            LookSlider(Icons.Outlined.WbSunny, "Shine", g.shinePct(), 0f..40f, 19, { g.setShine(context, it) }, unit = "%")
+            Spacer(Modifier.size(2.dp))
+            LookSlider(Icons.Outlined.BorderOuter, "Rim", g.rimPct(), 0f..100f, 19, { g.setRim(context, it) }, unit = "%")
+        }
+    }
+    Spacer(Modifier.size(12.dp))
     SettingGroup {
         SettingItem(
             title = stringResource(R.string.glass_refraction),
-            desc = stringResource(R.string.glass_refraction_desc),
+            icon = Icons.Outlined.Lens,
+            desc = stringResource(R.string.glass_refraction_desc) + if (BriefStyle.design == DesignStyle.Classic) " (best on Expressive's rounded bar)" else "",
             onClick = { g.setRefraction(context, !g.refractionOn()) },
         ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.refractionOn()) { g.setRefraction(context, !g.refractionOn()) } }
         SettingItem(
+            title = "Stay readable",
+            icon = Icons.Outlined.Visibility,
+            desc = "Over the article, the glass turns a little more solid so its icons stay easy to see",
+            onClick = { g.setReadable(context, !g.readable) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.readable) { g.setReadable(context, !g.readable) } }
+    }
+    Spacer(Modifier.size(16.dp))
+    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Motion")
+    SettingGroup {
+        SettingItem(
+            title = "Sliding tabs",
+            icon = Icons.Outlined.SwipeRight,
+            desc = "The chosen tab's pill slides and stretches between tabs; drag it to switch",
+            onClick = { g.setSlidingTabs(context, !g.slidingTabs) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.slidingTabs) { g.setSlidingTabs(context, !g.slidingTabs) } }
+    }
+    Spacer(Modifier.size(16.dp))
+    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Where the glass shows")
+    SettingGroup {
+        SettingItem(
+            title = "Bottom bar",
+            icon = Icons.Outlined.ViewDay,
+            desc = "On the feeds and article lists",
+            onClick = { g.setBarGlass(context, !g.barGlass) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.barGlass) { g.setBarGlass(context, !g.barGlass) } }
+        SettingItem(
             title = stringResource(R.string.glass_reading),
+            icon = Icons.Outlined.ChromeReaderMode,
             desc = stringResource(R.string.glass_reading_desc),
             onClick = { g.setReadingGlass(context, !g.readingGlass) },
         ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.readingGlass) { g.setReadingGlass(context, !g.readingGlass) } }
         SettingItem(
-            title = stringResource(R.string.glass_outline),
-            desc = stringResource(R.string.glass_outline_desc),
-            onClick = { g.setOutline(context, !g.outlineOn()) },
-        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.outlineOn()) { g.setOutline(context, !g.outlineOn()) } }
+            title = "Floating buttons",
+            icon = Icons.Outlined.RadioButtonChecked,
+            desc = "Mark as read, AI gist and Triage",
+            onClick = { g.setFabGlass(context, !g.fabGlass) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.fabGlass) { g.setFabGlass(context, !g.fabGlass) } }
     }
     TextButton(modifier = Modifier.padding(horizontal = 16.dp), onClick = { g.reset(context) }) { Text(stringResource(R.string.list_look_reset)) }
+}
+
+/**
+ * Lede: a choice made with a slider, in the same joined-card design as [LookSlider]: icon, name, the
+ * chosen option in a pill, then a slider that stops once per option.
+ */
+@Composable
+fun LookChoiceSlider(icon: ImageVector, label: String, options: List<String>, index: Int, caption: String? = null, onIndex: (Int) -> Unit) {
+    val i = index.coerceIn(0, options.lastIndex)
+    Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(Corner.Card), color = lookCardColor(), modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+                    Text(options[i], style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp))
+                }
+            }
+            if (options.size > 1) {
+                BriefSlider(
+                    value = i.toFloat(),
+                    onValueChange = { onIndex(it.roundToInt().coerceIn(0, options.lastIndex)) },
+                    valueRange = 0f..options.lastIndex.toFloat(),
+                    steps = (options.size - 2).coerceAtLeast(0),
+                )
+            } else Spacer(Modifier.height(8.dp))
+            if (caption != null) Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 10.dp))
+        }
+    }
+}
+
+/**
+ * Lede: the article display mode as three picture tiles (Text only, Magazine, Cards). Cards is
+ * greyed out in Classic Material 3, which has no cards look. Pinching the list changes this too.
+ */
+@Composable
+fun DisplayModeTiles() {
+    val context = LocalContext.current
+    BriefLook.init(context)
+    val classic = BriefStyle.design == DesignStyle.Classic
+    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Article display mode")
+    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        ListMode.entries.forEach { mode ->
+            val enabled = mode != ListMode.Cards || !classic
+            val selected = BriefLook.mode == mode
+            val c = MaterialTheme.colorScheme
+            val border by androidx.compose.animation.animateColorAsState(if (selected) c.primary else c.outlineVariant, label = "mode")
+            Surface(
+                onClick = { if (enabled) BriefLook.setMode(context, mode) },
+                enabled = enabled,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                color = if (selected) c.secondaryContainer else c.surfaceContainerLow,
+                border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, border),
+                modifier = Modifier.weight(1f).then(if (enabled) Modifier else Modifier.alpha(0.4f)),
+            ) {
+                Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    ModeThumb(mode)
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(mode.title), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    if (!enabled) Text("Expressive only", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+                }
+            }
+        }
+    }
+    Text(
+        stringResource(BriefLook.mode.desc) + "  ·  Pinch the list with two fingers to change it there too.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+    )
+    Spacer(Modifier.height(16.dp))
+}
+
+@Composable
+private fun ModeThumb(mode: ListMode) {
+    val c = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().height(60.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+        when (mode) {
+            ListMode.Text -> repeat(4) { Box(Modifier.fillMaxWidth(if (it % 2 == 0) 1f else 0.7f).height(8.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f))) }
+            ListMode.Magazine -> repeat(2) {
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp)) {
+                        Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f)))
+                        Box(Modifier.fillMaxWidth(0.6f).height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.3f)))
+                    }
+                    Box(Modifier.size(24.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(c.primary.copy(alpha = 0.6f)))
+                }
+            }
+            ListMode.Cards -> {
+                Box(Modifier.fillMaxWidth().height(34.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).background(c.primary.copy(alpha = 0.6f)))
+                Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f)))
+                Box(Modifier.fillMaxWidth(0.6f).height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.3f)))
+            }
+        }
+    }
 }

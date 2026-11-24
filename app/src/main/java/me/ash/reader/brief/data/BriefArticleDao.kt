@@ -45,6 +45,24 @@ interface BriefArticleDao {
     @Query("SELECT id FROM article WHERE isStarred = 1")
     suspend fun queryStarredIds(): List<String>
 
+    /** Lede: recent articles with no picture, for "Find pictures" (Feeder's thumbnails from the article page). */
+    @Query(
+        """
+        SELECT id, link FROM article
+        WHERE accountId = :accountId
+        AND (img IS NULL OR img = '')
+        AND date >= :since
+        AND link != ''
+        ORDER BY date DESC
+        LIMIT :limit
+        """
+    )
+    suspend fun queryWithoutPicture(accountId: Int, since: Date, limit: Int): List<ArticleLink>
+
+    /** Lede: sets the picture found on the article's page. */
+    @Query("UPDATE article SET img = :img WHERE id = :id AND (img IS NULL OR img = '')")
+    suspend fun setPicture(id: String, img: String)
+
     /** Every article id, so the filters' log can drop entries whose article is gone. */
     @Query("SELECT id FROM article")
     suspend fun queryAllIds(): List<String>
@@ -184,3 +202,6 @@ object BriefDataModule {
         androidDatabase.briefArticleDao()
 
 }
+
+/** Lede: an article's id and link. */
+data class ArticleLink(val id: String, val link: String)

@@ -40,6 +40,8 @@ import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.component.base.TextFieldDialog
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
+import androidx.compose.material.icons.outlined.RoundedCorner
+import androidx.compose.material.icons.outlined.SpaceBar
 
 @Composable
 fun ReadingImagePage(
@@ -71,40 +73,16 @@ fun ReadingImagePage(
             )
         },
         content = {
-            LazyColumn {
+            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.images), desc = "")
                 }
 
-                // Preview
+                // Lede: a live sample of an image in an article
                 item {
-//                    Row(
-//                        modifier = Modifier
-//                            .fillMaxWidth()
-//                            .padding(horizontal = 24.dp)
-//                            .clip(RoundedCornerShape(24.dp))
-//                            .background(
-//                                MaterialTheme.colorScheme.inverseOnSurface
-//                                        onLight MaterialTheme.colorScheme.surface.copy(0.7f)
-//                            )
-//                            .clickable { },
-//                        horizontalArrangement = Arrangement.Center,
-//                        verticalAlignment = Alignment.CenterVertically
-//                    ) {
-//                        RYAsyncImage(
-//                            modifier = Modifier
-//                                .fillMaxSize()
-//                                .padding(24.dp)
-//                                .padding(imageHorizontalPadding().dp)
-//                                .clip(imageShape()),
-//                            data = "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?ixlib=rb-1.2.1&ixid=MnwxMjA3fDB8MHxwaG90by1yZWxhdGVkfDJ8fHxlbnwwfHx8fA%3D%3D&auto=format&fit=crop&w=800&q=60",
-//                            contentDescription = stringResource(R.string.images),
-//                            contentScale = ContentScale.Inside,
-//                        )
-//                    }
+                    me.ash.reader.brief.ui.style.MediaPreview(roundedCorners, horizontalPadding, maximize.value, video = false)
                     Spacer(modifier = Modifier.height(24.dp))
                 }
-
 
                 // Images
                 item {
@@ -112,17 +90,30 @@ fun ReadingImagePage(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = stringResource(R.string.images)
                     )
+                    // Lede: sliders with their numbers, changing the sample above as they move
+                    androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp)) {
+                        me.ash.reader.brief.ui.style.LookSlider(
+                            icon = androidx.compose.material.icons.Icons.Outlined.RoundedCorner,
+                            label = stringResource(R.string.rounded_corners),
+                            value = roundedCorners.toFloat(), range = 0f..48f, steps = 11,
+                            onChange = {
+                                ReadingImageRoundedCornersPreference.put(context, scope, it.roundToInt())
+                                ReadingThemePreference.Custom.put(context, scope)
+                            },
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        me.ash.reader.brief.ui.style.LookSlider(
+                            icon = androidx.compose.material.icons.Icons.Outlined.SpaceBar,
+                            label = stringResource(R.string.horizontal_padding),
+                            value = horizontalPadding.toFloat(), range = 0f..64f, steps = 15,
+                            onChange = {
+                                ReadingImageHorizontalPaddingPreference.put(context, scope, it.roundToInt())
+                                ReadingThemePreference.Custom.put(context, scope)
+                            },
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.rounded_corners),
-                        desc = "${roundedCorners}dp",
-                        onClick = { roundedCornersDialogVisible = true },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.horizontal_padding), // Brief You: works in the web view too
-                        desc = "${horizontalPadding}dp",
-                        onClick = { horizontalPaddingDialogVisible = true },
-                    ) {}
                     SettingItem(
                         title = stringResource(R.string.maximize), // Brief You: works in the web view too
                         onClick = {

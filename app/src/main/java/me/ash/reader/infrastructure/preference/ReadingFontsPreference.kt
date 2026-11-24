@@ -37,6 +37,17 @@ sealed class ReadingFontsPreference(val value: Int) : Preference() {
     // Brief You: Google's serif for long reading.
     object Literata : ReadingFontsPreference(7)
 
+    // Brief You: more reading fonts, from Capy Reader (all SIL Open Font License).
+    object Atkinson : ReadingFontsPreference(8)
+    object Inter : ReadingFontsPreference(9)
+    object Jost : ReadingFontsPreference(10)
+    object Poppins : ReadingFontsPreference(11)
+    object Vollkorn : ReadingFontsPreference(12)
+    object Lora : ReadingFontsPreference(13)
+    object SourceSerif : ReadingFontsPreference(14)
+    object Newsreader : ReadingFontsPreference(15)
+    object Lexend : ReadingFontsPreference(16)
+
     override fun put(context: Context, scope: CoroutineScope) {
         scope.launch {
             context.dataStore.put(DataStoreKey.readingFonts, value)
@@ -56,12 +67,49 @@ sealed class ReadingFontsPreference(val value: Int) : Preference() {
             Cursive -> "Cursive"
             External -> context.getString(R.string.external_fonts)
             Literata -> "Literata" // Brief You
+            Atkinson -> "Atkinson Hyperlegible" // Brief You
+            Inter -> "Inter" // Brief You
+            Jost -> "Jost" // Brief You
+            Poppins -> "Poppins" // Brief You
+            Vollkorn -> "Vollkorn" // Brief You
+            Lora -> "Lora" // Brief You
+            SourceSerif -> "Source Serif 4" // Brief You
+            Newsreader -> "Newsreader" // Brief You
+            Lexend -> "Lexend" // Brief You
+        }
+
+    // Brief You: a few words about each font, shown under its name in the font list.
+    fun tagline(): String? =
+        when (this) {
+            GoogleSans -> "Round and friendly, the app's own look"
+            Literata -> "Made for long reading, easy on the eyes"
+            Lora -> "A warm serif for long reads"
+            SourceSerif -> "A clean serif, sharp at small sizes"
+            Newsreader -> "A serif made for reading news"
+            Vollkorn -> "A sturdy, bookish serif"
+            Lexend -> "Designed to make reading easier"
+            Atkinson -> "Very clear letters, good for low vision"
+            Inter -> "Neutral and crisp"
+            Jost -> "Geometric and elegant"
+            Poppins -> "Round, bold and geometric"
+            System -> "Your phone's own font"
+            External -> "A font file you choose"
+            else -> null
         }
 
     fun asFontFamily(context: Context): FontFamily =
         when (this) {
             GoogleSans -> GoogleSansReadingFontFamily // Brief You: the half-rounded reading cut
             Literata -> LiterataFontFamily // Brief You
+            Atkinson -> me.ash.reader.brief.ui.AtkinsonFontFamily // Brief You
+            Inter -> me.ash.reader.brief.ui.InterFontFamily // Brief You
+            Jost -> me.ash.reader.brief.ui.JostFontFamily // Brief You
+            Poppins -> me.ash.reader.brief.ui.PoppinsFontFamily // Brief You
+            Vollkorn -> me.ash.reader.brief.ui.VollkornFontFamily // Brief You
+            Lora -> me.ash.reader.brief.ui.LoraFontFamily // Brief You
+            SourceSerif -> me.ash.reader.brief.ui.SourceSerifFontFamily // Brief You
+            Newsreader -> me.ash.reader.brief.ui.NewsreaderFontFamily // Brief You
+            Lexend -> me.ash.reader.brief.ui.LexendFontFamily // Brief You
             System -> FontFamily.Default
             Serif -> FontFamily.Serif
             SansSerif -> FontFamily.SansSerif
@@ -75,8 +123,8 @@ sealed class ReadingFontsPreference(val value: Int) : Preference() {
     companion object {
 
         val default = GoogleSans
-        // Brief You: offers Google Sans Flex, Literata, the system font and your own font.
-        val values = listOf(GoogleSans, Literata, System, External)
+        // Brief You: offers Google Sans Flex, Literata, Capy Reader's fonts, the system font and your own font.
+        val values = listOf(GoogleSans, Literata, Lora, SourceSerif, Newsreader, Vollkorn, Lexend, Atkinson, Inter, Jost, Poppins, System, External)
 
         fun fromPreferences(preferences: Preferences): ReadingFontsPreference =
             when (preferences[DataStoreKey.keys[readingFonts]?.key as Preferences.Key<Int>]) {
@@ -88,6 +136,15 @@ sealed class ReadingFontsPreference(val value: Int) : Preference() {
                 5 -> External
                 6 -> GoogleSans
                 7 -> Literata // Brief You
+                8 -> Atkinson // Brief You
+                9 -> Inter // Brief You
+                10 -> Jost // Brief You
+                11 -> Poppins // Brief You
+                12 -> Vollkorn // Brief You
+                13 -> Lora // Brief You
+                14 -> SourceSerif // Brief You
+                15 -> Newsreader // Brief You
+                16 -> Lexend // Brief You
                 else -> default
             }
     }

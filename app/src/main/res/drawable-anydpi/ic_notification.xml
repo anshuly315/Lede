@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Brief You notification icon: icon A's front card, the three lines and the AI sparkle cut out. -->
+<!-- Lede notification icon: the L and the RSS waves of the Lede mark, in one colour. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
-        android:pathData="M8,3H16A3,3 0 0 1 19,6V18A3,3 0 0 1 16,21H8A3,3 0 0 1 5,18V6A3,3 0 0 1 8,3ZM8.6,5.8H14.9A1.1,1.1 0 0 1 16,6.9V6.9A1.1,1.1 0 0 1 14.9,8H8.6A1.1,1.1 0 0 1 7.5,6.9V6.9A1.1,1.1 0 0 1 8.6,5.8ZM8.1,9.8H15.9A0.6,0.6 0 0 1 16.5,10.4V10.4A0.6,0.6 0 0 1 15.9,11H8.1A0.6,0.6 0 0 1 7.5,10.4V10.4A0.6,0.6 0 0 1 8.1,9.8ZM8.1,12.6H13.4A0.6,0.6 0 0 1 14,13.2V13.2A0.6,0.6 0 0 1 13.4,13.8H8.1A0.6,0.6 0 0 1 7.5,13.2V13.2A0.6,0.6 0 0 1 8.1,12.6ZM14.8,14.8Q14.8,17.4 17.4,17.4Q14.8,17.4 14.8,20Q14.8,17.4 12.2,17.4Q14.8,17.4 14.8,14.8Z"/>
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <group android:translateX="11.6" android:translateY="12.3" android:scaleX="0.245" android:scaleY="0.245">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M-40,-40 h18 a10,10 0 0 1 10,10 v52 h34 a14,14 0 0 1 14,14 v2 h-66 a10,10 0 0 1 -10,-10 z"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M-3,12 a7,7 0 1 0 14,0 a7,7 0 1 0 -14,0 z"/>
+        <path android:pathData="M-3,-10 a22,22 0 0 1 29,22" android:strokeColor="#FFFFFFFF" android:strokeWidth="9" android:strokeLineCap="round"/>
+        <path android:pathData="M-3,-28 a40,40 0 0 1 47,40" android:strokeColor="#FFFFFFFF" android:strokeWidth="9" android:strokeLineCap="round"/>
+    </group>
 </vector>

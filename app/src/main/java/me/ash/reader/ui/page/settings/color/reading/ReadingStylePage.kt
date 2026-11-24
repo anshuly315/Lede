@@ -112,7 +112,7 @@ fun ReadingStylePage(
             )
         },
         content = {
-            LazyColumn {
+            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.reading_page), desc = "")
                 }
@@ -141,7 +141,7 @@ fun ReadingStylePage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 24.dp)
-                            .clip(RoundedCornerShape(24.dp))
+                            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
                             .background(
                                 MaterialTheme.colorScheme.inverseOnSurface
                                         onLight MaterialTheme.colorScheme.surface.copy(0.7f)
@@ -150,7 +150,8 @@ fun ReadingStylePage(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-
+                        // Lede: a live sample of the article in the chosen font, size and spacing
+                        TitleAndTextPreview()
                     }
                     Spacer(modifier = Modifier.height(24.dp))
                 }
@@ -210,19 +211,7 @@ fun ReadingStylePage(
                         })
                     }
                     } // Brief You
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.toolbars)
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.tonal_elevation),
-                        desc = "${tonalElevation.value}dp",
-                        onClick = {
-                            tonalElevationDialogVisible = true
-                        },
-                    ) {}
-                    } // Brief You
+                    // Brief You: the toolbars' tonal elevation is no longer shown (it has no visible effect in Classic)
 
                     Spacer(modifier = Modifier.height(24.dp))
                 }
@@ -307,6 +296,7 @@ fun ReadingStylePage(
                 text = it.toDesc(context),
                 style = TextStyle(fontFamily = it.asFontFamily(context)),
                 selected = it == fonts,
+                desc = it.tagline(), // Brief You
             ) {
                 if (it.value == ReadingFontsPreference.External.value) {
                     launcher.launch(arrayOf(MimeType.FONT))

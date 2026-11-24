@@ -58,7 +58,7 @@ import androidx.compose.material.icons.rounded.FormatLineSpacing
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.CropFree
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
+import me.ash.reader.brief.ui.FilledTonalButton // Brief You
 import androidx.compose.ui.unit.sp
 import coil.size.Precision
 import coil.size.Scale
@@ -120,7 +120,7 @@ private fun NextArticle(next: ArticleWithFeed, onNext: () -> Unit) {
     Surface(
         onClick = onNext,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
         modifier = Modifier.fillMaxWidth().heightIn(min = EndCardHeight),
     ) {
         Row(
@@ -149,7 +149,7 @@ private fun NextArticle(next: ArticleWithFeed, onNext: () -> Unit) {
             }
             next.article.img?.takeIf { !me.ash.reader.brief.media.MediaFiles.isMedia(it) }?.let { img ->
                 RYAsyncImage(
-                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)),
+                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small)),
                     data = FeedContent.listImage(img, next.article.link),
                     scale = Scale.FILL,
                     precision = Precision.INEXACT,
@@ -166,7 +166,7 @@ private fun NextArticle(next: ArticleWithFeed, onNext: () -> Unit) {
 private fun AllCaughtUp() {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
         modifier = Modifier.fillMaxWidth().heightIn(min = EndCardHeight),
     ) {
         Row(
@@ -310,17 +310,47 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
 
             Spacer(Modifier.height(16.dp))
             me.ash.reader.brief.ui.SheetSection(stringResource(R.string.text_settings_font))
-            me.ash.reader.brief.ui.JoinedChoices(
-                count = fonts.size,
-                selected = fonts.indexOf(font),
-                onPick = { fonts[it].put(context, scope) },
-            ) { i, on ->
-                // Each name in its own font, so you can see what you'd get.
-                me.ash.reader.brief.ui.JoinedLabel(
-                    fonts[i].toDesc(context),
-                    on,
-                    androidx.compose.ui.text.TextStyle(fontFamily = families[i]),
-                )
+            // Brief You: two-column tiles, each name in its own font, instead of one cramped row.
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                fonts.indices.chunked(2).forEach { rowIdx ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowIdx.forEach { i ->
+                            val on = fonts[i] == font
+                            Surface(
+                                onClick = { fonts[i].put(context, scope) },
+                                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+                                color =
+                                    if (on) MaterialTheme.colorScheme.secondaryContainer
+                                    else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                            ) {
+                                Row(
+                                    Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        fonts[i].toDesc(context),
+                                        style =
+                                            MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = families[i]
+                                            ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (on) {
+                                        Icon(
+                                            Icons.Rounded.Check,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (rowIdx.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
             }
 
             Spacer(Modifier.height(16.dp))

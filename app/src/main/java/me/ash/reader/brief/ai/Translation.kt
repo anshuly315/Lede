@@ -19,7 +19,7 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Button
+import me.ash.reader.brief.ui.Button // Brief You
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,7 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import me.ash.reader.brief.ui.OutlinedButton // Brief You
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -69,8 +69,8 @@ object TranslationPrefs {
     private const val PREFS = "translate"
     private const val KEY = "language"
 
-    /** Languages offered besides the phone's own. */
-    val LANGUAGES = listOf("en", "es", "fr", "de", "pt", "it", "ar", "hi", "ur", "tr", "ru", "zh", "ja", "ko", "id")
+    /** Languages offered besides the phone's own: the short list first (Lede), the rest under "All languages". */
+    val LANGUAGES = LedeLanguages.ALL
 
     fun phoneLanguage(): String = Locale.getDefault().language.ifBlank { "en" }
 
@@ -408,7 +408,7 @@ internal constructor(
     fun start(tag: String) {
         val html = articleHtml()
         if (html.isNullOrBlank()) return
-        if (!summarizer.hasModel()) {
+        if (!summarizer.canGenerate()) { // Lede: an online provider also works
             context.showToast(context.getString(R.string.translate_needs_model))
             return
         }
@@ -458,7 +458,7 @@ fun TranslationBanner(controller: TranslateController) {
             Modifier.fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(top = 16.dp)
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -545,7 +545,9 @@ fun TranslateLanguageSheet(controller: TranslateController, onDismiss: () -> Uni
     var selected by remember { mutableStateOf(TranslationPrefs.language(context)) }
     val sheetState = me.ash.reader.brief.ui.rememberFullSheetState()
     val scope = rememberCoroutineScope()
-    val others = remember(phone) { TranslationPrefs.LANGUAGES.filter { it != phone } }
+    // Lede: the short list (English, Hindi, Spanish, Portuguese, French, German); the rest on request.
+    var showAll by remember { mutableStateOf(!LedeLanguages.isShort(selected) && selected != phone) }
+    val others = remember(phone, showAll) { (if (showAll) LedeLanguages.ALL else LedeLanguages.SHORT).filter { it != phone } }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
             me.ash.reader.brief.ui.SheetTitle(
@@ -581,6 +583,10 @@ fun TranslateLanguageSheet(controller: TranslateController, onDismiss: () -> Uni
                         onClick = { selected = tag },
                     )
                 }
+                androidx.compose.material3.TextButton(
+                    onClick = { showAll = !showAll },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (showAll) "Fewer languages" else "All languages") }
             }
             Spacer(Modifier.height(16.dp))
             Button(

@@ -23,14 +23,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.PersonOff
-import androidx.compose.material3.Button
+import me.ash.reader.brief.ui.Button // Brief You
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import me.ash.reader.brief.ui.TextButton // Brief You
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -169,7 +169,7 @@ fun AccountDetailsPage(
                 item {
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.synchronous),
+                        text = "Sync",
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
                     selectedAccount?.let {
@@ -263,10 +263,8 @@ fun AccountDetailsPage(
                         title = stringResource(R.string.clear_all_articles),
                         onClick = { viewModel.showClearDialog() },
                     ) {}
-                    SettingItem(
-                        title = stringResource(R.string.delete_account),
-                        onClick = { viewModel.showDeleteDialog() },
-                    ) {}
+                    // Lede: no "Delete account": the local account is the only one, and deleting it would
+                    // remove every feed with nothing to replace it.
                     } // Brief You
                     Spacer(modifier = Modifier.height(24.dp))
                 }

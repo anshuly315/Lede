@@ -3,6 +3,12 @@ package me.ash.reader.ui.page.settings.color.reading
 import kotlin.math.roundToInt // Brief You: the number sheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material.icons.outlined.FormatLineSpacing
+import androidx.compose.material.icons.outlined.SpaceBar
+import androidx.compose.material.icons.outlined.FormatIndentIncrease
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -93,9 +99,68 @@ fun ReadingTextPage(
             )
         },
         content = {
-            LazyColumn {
+            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.text), desc = "")
+                }
+
+                // Lede: the sliders, in the same design as the glass settings
+                item {
+                    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        me.ash.reader.brief.ui.style.StepSliderRow(
+                            icon = Icons.Outlined.FormatSize,
+                            label = stringResource(R.string.font_size), value = fontSize.toFloat(), range = 12f..28f, step = 1f,
+                            format = { "${it.roundToInt()}sp" },
+                        ) {
+                            ReadingTextFontSizePreference.put(context, scope, it.roundToInt())
+                            ReadingThemePreference.Custom.put(context, scope)
+                        }
+                        me.ash.reader.brief.ui.style.StepSliderRow(
+                            icon = Icons.Outlined.FormatLineSpacing,
+                            label = stringResource(R.string.line_height_multiple), value = lineHeight, range = 0.8f..2f, step = 0.1f,
+                            format = { "%.1f".format(it) },
+                        ) {
+                            ReadingTextLineHeightPreference.put(context, scope, it.coerceToRange())
+                            ReadingThemePreference.Custom.put(context, scope)
+                        }
+                        me.ash.reader.brief.ui.style.StepSliderRow(
+                            icon = Icons.Outlined.SpaceBar,
+                            label = stringResource(R.string.letter_spacing), value = letterSpacing, range = 0f..2f, step = 0.1f,
+                            format = { "%.1fsp".format(it) },
+                        ) {
+                            ReadingTextLetterSpacingPreference.put(context, scope, it)
+                            ReadingThemePreference.Custom.put(context, scope)
+                        }
+                        me.ash.reader.brief.ui.style.StepSliderRow(
+                            icon = Icons.Outlined.FormatIndentIncrease,
+                            label = stringResource(R.string.horizontal_padding), value = horizontalPadding.toFloat(), range = 0f..64f, step = 4f,
+                            format = { "${it.roundToInt()}dp" },
+                        ) {
+                            ReadingTextHorizontalPaddingPreference.put(context, scope, it.roundToInt())
+                            ReadingThemePreference.Custom.put(context, scope)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = stringResource(R.string.alignment),
+                            desc = align.toDesc(context),
+                            onClick = { alignDialogVisible = true },
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.bold),
+                            onClick = {
+                                (!bold).put(context, scope)
+                                ReadingThemePreference.Custom.put(context, scope)
+                            },
+                        ) {
+                            RYSwitch(activated = bold.value) {
+                                (!bold).put(context, scope)
+                                ReadingThemePreference.Custom.put(context, scope)
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
 
                 // Preview
@@ -104,7 +169,7 @@ fun ReadingTextPage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 24.dp)
-                            .clip(RoundedCornerShape(24.dp))
+                            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
                             .background(
                                 MaterialTheme.colorScheme.inverseOnSurface
                                         onLight MaterialTheme.colorScheme.surface.copy(0.7f)
@@ -116,53 +181,6 @@ fun ReadingTextPage(
                         TitleAndTextPreview()
                     }
                     Spacer(modifier = Modifier.height(24.dp))
-                }
-
-                // Text
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.text)
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.font_size),
-                        desc = "${fontSize}sp",
-                        onClick = { fontSizeDialogVisible = true },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.bold),
-                        onClick = {
-                            (!bold).put(context, scope)
-                            ReadingThemePreference.Custom.put(context, scope)
-                        },
-                    ) {
-                        RYSwitch(activated = bold.value) {
-                            (!bold).put(context, scope)
-                            ReadingThemePreference.Custom.put(context, scope)
-                        }
-                    }
-                    SettingItem(
-                        title = stringResource(R.string.letter_spacing),
-                        desc = "${letterSpacing}sp",
-                        onClick = { letterSpacingDialogVisible = true },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.line_height_multiple),
-                        desc = lineHeightMultipleValue,
-                        onClick = { lineHeightDialogVisible = true },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.horizontal_padding),
-                        desc = "${horizontalPadding}dp",
-                        onClick = { horizontalPaddingDialogVisible = true },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.alignment),
-                        desc = align.toDesc(context),
-                        onClick = { alignDialogVisible = true },
-                    ) {}
-                    } // Brief You
                 }
 
                 item {

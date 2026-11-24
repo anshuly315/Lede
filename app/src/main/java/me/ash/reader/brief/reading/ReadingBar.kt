@@ -10,6 +10,10 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import com.kyant.backdrop.backdrops.layerBackdrop
+import me.ash.reader.brief.ui.glass.glass
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -25,6 +29,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.rounded.Article
@@ -94,9 +101,11 @@ fun BottomBar(
         modifier = Modifier.fillMaxSize().zIndex(1f),
         contentAlignment = Alignment.BottomCenter,
     ) {
+        // Lede: Classic Material 3 has a plain full-width bar at the bottom; Expressive keeps the pill.
+        val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
         AnimatedVisibility(
             visible = isShow,
-            modifier = Modifier.navigationBarsPadding().padding(bottom = FloatingBarGap),
+            modifier = if (classic) Modifier else Modifier.navigationBarsPadding().padding(bottom = FloatingBarGap),
             enter =
                 scaleIn(
                     transformOrigin = PillOrigin,
@@ -110,20 +119,28 @@ fun BottomBar(
         ) {
             // Brief You: glass pill when the glass switch is on, the normal accent pill otherwise.
             val content = me.ash.reader.brief.ui.glass.barContentColor()
+            // Lede: the bar's height (Bottom bar settings → Article page bar); the buttons grow with it.
+            me.ash.reader.brief.ui.style.BriefLook.init(androidx.compose.ui.platform.LocalContext.current)
+            val pill = (me.ash.reader.brief.ui.style.BriefLook.readingBar - 8f).coerceAtLeast(36f).dp
+            CompositionLocalProvider(LocalPillSize provides pill) {
             me.ash.reader.brief.ui.glass.GlassOrSurface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = content,
+                shape = if (classic) androidx.compose.foundation.shape.RoundedCornerShape(0.dp) else CircleShape, // Lede: glass needs a corner shape (a rectangle crashed it)
+                color = if (classic) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.primaryContainer,
+                contentColor = if (classic && !glass) MaterialTheme.colorScheme.onSurfaceVariant else content,
                 tonalElevation = 3.dp,
-                shadowElevation = 6.dp,
+                shadowElevation = if (classic) 0.dp else 6.dp,
+                overText = true, // Lede: "Stay readable" over the article
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = if (classic) Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 4.dp)
+                    else Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    horizontalArrangement = if (classic) Arrangement.SpaceAround else Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PillButton(
                         icon = if (isStarred) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                        tint = if (isStarred) StarGold else null, // Lede: a gold star
+                        hint = if (isUnread) "Marked as read" else "Marked as unread",
                         description =
                             stringResource(
                                 if (isStarred) R.string.mark_as_unstar else R.string.mark_as_starred
@@ -141,6 +158,7 @@ fun BottomBar(
                     PillButton(
                         icon = Icons.Outlined.AutoAwesome,
                         description = stringResource(R.string.ai_summarize),
+                        hint = "AI settings",
                         onLongClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onOpenAiSettings()
@@ -160,6 +178,7 @@ fun BottomBar(
                         icon = Icons.Rounded.ExpandMore,
                         description = stringResource(R.string.next_article),
                         enabled = isNextArticleAvailable,
+                        hint = "Previous article",
                         // Long press: the previous article (works even at the end of the list).
                         onLongClick =
                             if (isPreviousArticleAvailable) {
@@ -175,7 +194,7 @@ fun BottomBar(
                     // Read aloud keeps its own button, which shows the progress while reading.
                     // (It grows to the left with the speed chip while reading.)
                     Box(
-                        modifier = Modifier.height(48.dp).widthIn(min = 48.dp).animateContentSize(),
+                        modifier = Modifier.height(LocalPillSize.current).widthIn(min = LocalPillSize.current).animateContentSize(),
                         contentAlignment = Alignment.Center,
                     ) {
                         CompositionLocalProvider(LocalContentColor provides content) { ttsButton() }
@@ -185,6 +204,7 @@ fun BottomBar(
                             if (isFullContent) Icons.AutoMirrored.Rounded.Article
                             else Icons.AutoMirrored.Outlined.Article,
                         description = stringResource(R.string.parse_full_content),
+                        hint = "Opening in browser",
                         onLongClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onOpenInBrowser()
@@ -195,29 +215,48 @@ fun BottomBar(
                     }
                 }
             }
+            } // Lede: LocalPillSize
         }
     }
 }
 
-/** One icon in the pill: no label, the pill's content color, dimmed when it can't be used. */
+/** Lede: the size of each button in the article bar (from the bar's height setting). */
+private val LocalPillSize = androidx.compose.runtime.compositionLocalOf { 48.dp }
+
+/** Lede: the colour of a starred article's star. */
+val StarGold = androidx.compose.ui.graphics.Color(0xFFFFC107)
+
+/**
+ * One icon in the bar: no label, the bar's content colour, dimmed when it can't be used. Lede: a
+ * long press does the button's second job and shows a small label saying what happened ([hint]);
+ * a button without a second job shows its own name.
+ */
 @Composable
 private fun PillButton(
     icon: ImageVector,
     description: String,
     enabled: Boolean = true,
+    tint: androidx.compose.ui.graphics.Color? = null,
+    hint: String? = null,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
+    var label by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(label) {
+        if (label != null) { kotlinx.coroutines.delay(1400); label = null }
+    }
     Box(
         modifier =
-            Modifier.size(48.dp)
+            Modifier.size(LocalPillSize.current)
                 .clip(CircleShape)
                 .combinedClickable(
-                    // Dimmed buttons can still have a long press (next article: previous one).
-                    enabled = enabled || onLongClick != null,
+                    enabled = true,
                     role = Role.Button,
                     onClickLabel = description,
-                    onLongClick = onLongClick,
+                    onLongClick = {
+                        if (onLongClick != null) { onLongClick(); label = hint ?: description }
+                        else label = description
+                    },
                     onClick = { if (enabled) onClick() },
                 ),
         contentAlignment = Alignment.Center,
@@ -226,9 +265,89 @@ private fun PillButton(
             icon,
             contentDescription = description,
             modifier = Modifier.size(24.dp),
-            tint =
-                if (enabled) LocalContentColor.current
-                else LocalContentColor.current.copy(alpha = 0.38f),
+            tint = tint ?: if (enabled) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.38f),
         )
+        label?.let { HintLabel(it) }
+    }
+}
+
+/** A small dark label just above a button, for a moment (like a tooltip). */
+@Composable
+private fun HintLabel(text: String) {
+    androidx.compose.ui.window.Popup(
+        alignment = Alignment.TopCenter,
+        offset = androidx.compose.ui.unit.IntOffset(0, -150),
+    ) {
+        androidx.compose.material3.Surface(
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        ) {
+            androidx.compose.material3.Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+        }
+    }
+}
+
+/**
+ * Lede: a sample of the article page's bar for Bottom bar settings, drawn at the height the slider
+ * picks, over a few lines of sample text, with the same glass or plain look as the real one.
+ */
+@Composable
+fun ArticleBarPreview(modifier: Modifier = Modifier) {
+    me.ash.reader.brief.ui.style.BriefLook.init(androidx.compose.ui.platform.LocalContext.current)
+    me.ash.reader.brief.ui.glass.BriefGlass.init(androidx.compose.ui.platform.LocalContext.current)
+    val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val useGlass = me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.BriefGlass.readingGlass
+    val pill = (me.ash.reader.brief.ui.style.BriefLook.readingBar - 8f).coerceAtLeast(36f).dp
+    val backdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+    val scheme = MaterialTheme.colorScheme
+    val shape = if (classic) androidx.compose.foundation.shape.RoundedCornerShape(0.dp) else CircleShape
+    val content = if (useGlass) scheme.onSurface else if (classic) scheme.onSurfaceVariant else scheme.onPrimaryContainer
+    Box(
+        modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
+            .background(scheme.surface),
+    ) {
+        // Sample article text behind the bar, so the glass has something to bend.
+        androidx.compose.foundation.layout.Column(
+            Modifier.matchParentSize()
+                .then(if (useGlass) Modifier.layerBackdrop(backdrop) else Modifier)
+                .background(scheme.surface)
+                .padding(16.dp),
+        ) {
+            androidx.compose.material3.Text("Sample article", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+            androidx.compose.material3.Text(
+                "The bar below is drawn at the height you pick. Its buttons grow and shrink with it, so you can " +
+                    "see how much of the page it covers before you open an article.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+        Box(
+            Modifier.fillMaxWidth().padding(top = 96.dp, bottom = if (classic) 0.dp else 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            val surface = if (useGlass) Modifier.glass(backdrop, shape, overText = true)
+            else Modifier.clip(shape).background(if (classic) scheme.surfaceContainer else scheme.primaryContainer)
+            CompositionLocalProvider(LocalPillSize provides pill, LocalContentColor provides content) {
+                Row(
+                    modifier = (if (classic) Modifier.fillMaxWidth() else Modifier).then(surface)
+                        .padding(horizontal = if (classic) 0.dp else 10.dp, vertical = 4.dp),
+                    horizontalArrangement = if (classic) Arrangement.SpaceAround else Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    listOf(
+                        Icons.Rounded.StarOutline,
+                        Icons.Outlined.AutoAwesome,
+                        Icons.Rounded.ExpandMore,
+                        Icons.AutoMirrored.Outlined.VolumeUp,
+                        Icons.AutoMirrored.Outlined.Article,
+                    ).forEach { icon ->
+                        Box(Modifier.size(LocalPillSize.current), contentAlignment = Alignment.Center) {
+                            Icon(icon, contentDescription = null, tint = content)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

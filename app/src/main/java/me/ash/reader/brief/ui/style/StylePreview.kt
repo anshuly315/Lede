@@ -1,5 +1,9 @@
 package me.ash.reader.brief.ui.style
 
+import kotlinx.coroutines.launch
+
+import androidx.compose.foundation.clickable
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,6 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -31,15 +37,17 @@ import androidx.compose.ui.unit.dp
  * theme, so it changes the moment you pick a colour, a scheme style, a contrast level or dark mode.
  */
 @Composable
-fun StylePreview(modifier: Modifier = Modifier) {
+fun StylePreview(modifier: Modifier = Modifier, design: DesignStyle = BriefStyle.design) {
     val c = MaterialTheme.colorScheme
     val glassOn = me.ash.reader.brief.ui.glass.glassActive()
     val dark = c.surface.luminance() < 0.5f
-    val classic = BriefStyle.design == DesignStyle.Classic
-    val barHeight = (BriefLook.barHeightDp(true) * 0.4f).dp
+    val classic = design == DesignStyle.Classic
+    val compact = BriefLook.compactBar
+    val barHeight = ((if (compact) 56f else BriefLook.barHeightDp(true)) * 0.4f).dp
     val side = (BriefLook.barSideDp() * 0.4f).dp
     val bottom = (BriefLook.barBottom * 0.4f).dp
-    val barShape = if (classic) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(12.dp)
+    val classicFlat = classic && !compact // Lede: Classic's bar is a plain full-width bar
+    val barShape = if (classicFlat) RoundedCornerShape(0.dp) else if (classic) RoundedCornerShape((BriefLook.classicBarCorner() * 12f / 32f).dp) else if (compact) CircleShape else RoundedCornerShape(12.dp)
     Box(modifier = modifier.fillMaxSize()) {
         // The page behind the bar. With glass on it gets colourful stripes, so the glass has something to show.
         Column(
@@ -47,15 +55,16 @@ fun StylePreview(modifier: Modifier = Modifier) {
                 Modifier.fillMaxSize()
                     .then(
                         if (glassOn) Modifier.drawBehind {
-                            val stripe = 26.dp.toPx()
-                            val colors = listOf(c.primary, c.tertiary, c.secondary)
-                            var x = -size.height
-                            var i = 0
-                            while (x < size.width) {
-                                drawLine(colors[i % 3].copy(alpha = 0.55f), Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = stripe)
-                                x += stripe * 1.6f
-                                i++
-                            }
+                            // A soft colourful wallpaper, so the glass has something to show.
+                            fun blob(color: Color, cx: Float, cy: Float, r: Float) =
+                                drawCircle(
+                                    Brush.radialGradient(listOf(color.copy(alpha = 0.55f), Color.Transparent), center = Offset(cx * size.width, cy * size.height), radius = r * size.width),
+                                    radius = r * size.width,
+                                    center = Offset(cx * size.width, cy * size.height),
+                                )
+                            blob(c.primary, 0.15f, 0.25f, 0.55f)
+                            blob(c.tertiary, 0.85f, 0.55f, 0.5f)
+                            blob(c.secondary, 0.4f, 0.95f, 0.5f)
                         } else Modifier
                     ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -67,8 +76,21 @@ fun StylePreview(modifier: Modifier = Modifier) {
                 Spacer(Modifier.weight(1f))
                 Dot(18.dp, c.primary)
             }
-            // An article card in the primary container.
-            Column(
+            // Classic: flat article rows with thin lines between them. Expressive: a rounded card.
+            if (classic) {
+                Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    repeat(3) { i ->
+                        if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.outlineVariant))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(Modifier.size(22.dp).clip(RoundedCornerShape(4.dp)).background(c.primaryContainer))
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Line(if (i == 1) 130.dp else 160.dp, c.onSurface)
+                                Line(90.dp, c.onSurfaceVariant.copy(alpha = 0.6f))
+                            }
+                        }
+                    }
+                }
+            } else Column(
                 modifier =
                     Modifier.fillMaxWidth()
                         .weight(1f)
@@ -83,16 +105,37 @@ fun StylePreview(modifier: Modifier = Modifier) {
             }
             // Chips in the other accent roles.
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip(c.secondaryContainer)
-                Chip(c.tertiaryContainer)
-                Chip(c.surfaceContainerHigh)
+                Chip(c.secondaryContainer, classic)
+                Chip(c.tertiaryContainer, classic)
+                Chip(c.surfaceContainerHigh, classic)
             }
             Spacer(Modifier.height(barHeight))
         }
         // The bottom bar, drawn from the real bar settings: thickness, distance from the sides and from the bottom.
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = side).padding(bottom = bottom).height(barHeight)) {
+        Box(
+            Modifier.align(Alignment.BottomCenter)
+                .then(if (compact) Modifier.padding(bottom = bottom).height(barHeight) else if (classicFlat) Modifier.fillMaxWidth().height(barHeight) else Modifier.fillMaxWidth().padding(horizontal = side).padding(bottom = bottom).height(barHeight))
+        ) {
             val barContent: @Composable () -> Unit = {
-                Row(
+                if (compact) {
+                    // The small bar: icons, with the name beside the selected one.
+                    Row(
+                        modifier = Modifier.fillMaxHeight().padding(horizontal = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Dot(10.dp, c.onSecondaryContainer)
+                        Row(
+                            modifier = Modifier.clip(if (classic) RoundedCornerShape(5.dp) else CircleShape).background(c.primary).padding(horizontal = 8.dp, vertical = 5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Dot(8.dp, c.onPrimary)
+                            Line(26.dp, c.onPrimary)
+                        }
+                        Dot(10.dp, c.onSecondaryContainer)
+                    }
+                } else Row(
                     modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
@@ -108,12 +151,12 @@ fun StylePreview(modifier: Modifier = Modifier) {
                 val g = me.ash.reader.brief.ui.glass.BriefGlass
                 val veil = (if (dark) Color.Black else Color.White).copy(alpha = (g.frostPct() / 100f * 1.6f).coerceIn(0f, 0.9f))
                 Box(
-                    Modifier.fillMaxSize().clip(barShape)
+                    (if (compact) Modifier else Modifier.fillMaxSize()).clip(barShape)
                         .background(veil)
                         .background(c.primaryContainer.copy(alpha = (g.tintPct() / 100f).coerceIn(0f, 0.9f)))
                 ) { barContent() }
             } else {
-                Box(Modifier.fillMaxSize().clip(barShape).background(c.secondaryContainer)) { barContent() }
+                Box((if (compact) Modifier else Modifier.fillMaxSize()).clip(barShape).background(c.secondaryContainer)) { barContent() }
             }
         }
     }
@@ -126,5 +169,89 @@ private fun Line(width: Dp, color: Color) =
     Box(Modifier.width(width).height(8.dp).clip(RoundedCornerShape(4.dp)).background(color))
 
 @Composable
-private fun Chip(color: Color) =
-    Box(Modifier.width(48.dp).height(22.dp).clip(RoundedCornerShape(8.dp)).background(color))
+private fun Chip(color: Color, classic: Boolean = false) =
+    Box(Modifier.width(48.dp).height(22.dp).clip(if (classic) RoundedCornerShape(4.dp) else CircleShape).background(color))
+
+/**
+ * Lede: the big preview is also the design style picker: two pages, Classic and Expressive, swiped
+ * sideways (or tap a dot). The page that settles is the design. Each page draws its own design.
+ */
+@Composable
+fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    BriefStyle.init(context)
+    val designs = DesignStyle.entries
+    val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = designs.indexOf(BriefStyle.design)) { designs.size }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.compose.runtime.LaunchedEffect(pager) {
+        androidx.compose.runtime.snapshotFlow { pager.settledPage }.collect { page ->
+            if (designs[page] != BriefStyle.design) BriefStyle.setDesign(context, designs[page])
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(BriefStyle.design) {
+        val i = designs.indexOf(BriefStyle.design)
+        if (pager.currentPage != i && !pager.isScrollInProgress) pager.animateScrollToPage(i)
+    }
+    // Lede: once you scroll, the preview folds into a slim strip (the bar and your colours), giving
+    // the page most of the screen back; scrolling back to the top opens it again.
+    androidx.compose.animation.AnimatedContent(targetState = slim, label = "previewSize") { isSlim ->
+    if (isSlim) {
+        val c = MaterialTheme.colorScheme
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(56.dp).clip(RoundedCornerShape(18.dp)).background(c.surfaceContainerLow).padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf(c.primary, c.secondary, c.tertiary, c.primaryContainer).forEach { Box(Modifier.size(18.dp).clip(CircleShape).background(it)) }
+            Spacer(Modifier.weight(1f))
+            androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(BriefStyle.design.title), style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant)
+            Box(
+                Modifier.width(56.dp).height(22.dp)
+                    .clip(if (BriefStyle.design == DesignStyle.Classic) RoundedCornerShape(4.dp) else CircleShape)
+                    .background(c.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) { Box(Modifier.width(18.dp).height(10.dp).clip(CircleShape).background(c.primary)) }
+        }
+    } else
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.foundation.pager.HorizontalPager(
+            state = pager,
+            pageSpacing = 12.dp,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp),
+            modifier = Modifier.fillMaxWidth().height(210.dp),
+        ) { page ->
+            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                StylePreview(Modifier.padding(16.dp), designs[page])
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            designs.forEachIndexed { i, d ->
+                val on = pager.currentPage == i
+                Row(
+                    Modifier.clip(CircleShape)
+                        .background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                        .clickable { scope.launch { pager.animateScrollToPage(i) } }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline))
+                    androidx.compose.material3.Text(
+                        androidx.compose.ui.res.stringResource(d.title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        androidx.compose.material3.Text(
+            androidx.compose.ui.res.stringResource(BriefStyle.design.desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 32.dp, vertical = 6.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+    }
+    } // Lede: AnimatedContent
+}

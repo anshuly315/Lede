@@ -22,6 +22,7 @@ import me.ash.reader.ui.component.base.*
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun FlowPageStylePage(
     onBack: () -> Unit,
@@ -40,6 +41,7 @@ fun FlowPageStylePage(
     val articleListTonalElevation = LocalFlowArticleListTonalElevation.current
     val articleListReadIndicator = LocalFlowArticleListReadIndicator.current
     val sortUnreadArticles = LocalSortUnreadArticles.current
+    val groupListExpand = LocalFeedsGroupListExpand.current // Brief You
 
     val settings = LocalSettings.current
     val pullToSwitchFeed = settings.pullToSwitchFeed
@@ -70,56 +72,42 @@ fun FlowPageStylePage(
             )
         },
         content = {
-            LazyColumn {
+            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
                 item {
-                    DisplayText(text = stringResource(R.string.flow_page), desc = "")
+                    DisplayText(text = stringResource(R.string.lists_page), desc = "") // Brief You: Lists
                 }
 
-                // Preview
-                item {
-                    Row(
+                // Preview (Brief You: it stays on screen while you scroll, so every change shows at once)
+                stickyHeader {
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(
-                                MaterialTheme.colorScheme.inverseOnSurface
-                                        onLight MaterialTheme.colorScheme.surface.copy(0.7f)
-                            )
-                            .clickable { },
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                            .background(MaterialTheme.colorScheme.surface)
                     ) {
-                        FlowPagePreview(
-                            topBarTonalElevation = topBarTonalElevation,
-                            articleListTonalElevation = articleListTonalElevation,
-                            filterBarStyle = filterBarStyle.value,
-                            filterBarFilled = true,
-                            filterBarPadding = filterBarPadding.dp,
-                            filterBarTonalElevation = filterBarTonalElevation.value.dp,
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp)
+                                .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
+                                .background(
+                                    MaterialTheme.colorScheme.inverseOnSurface
+                                            onLight MaterialTheme.colorScheme.surface.copy(0.7f)
+                                )
+                                .clickable { },
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            FlowPagePreview(
+                                topBarTonalElevation = topBarTonalElevation,
+                                articleListTonalElevation = articleListTonalElevation,
+                                filterBarStyle = filterBarStyle.value,
+                                filterBarFilled = true,
+                                filterBarPadding = filterBarPadding.dp,
+                                filterBarTonalElevation = filterBarTonalElevation.value.dp,
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(20.dp))
                     }
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
-
-                // Top Bar
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.top_bar)
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    // Brief You: "Mark as read button position" is hidden until it works
-                    SettingItem(
-                        title = stringResource(R.string.tonal_elevation),
-                        desc = "${topBarTonalElevation.value}dp",
-                        onClick = {
-                            topBarTonalElevationDialogVisible = true
-                        },
-                    ) {}
-                    } // Brief You
-                    Tips(text = stringResource(R.string.tips_top_bar_tonal_elevation))
-                    Spacer(modifier = Modifier.height(24.dp))
                 }
 
                 // Article List
@@ -210,48 +198,25 @@ fun FlowPageStylePage(
                         },
                     )
 
-                    SettingItem(
-                        title = stringResource(R.string.tonal_elevation),
-                        desc = "${articleListTonalElevation.value}dp",
-                        onClick = {
-                            articleListTonalElevationDialogVisible = true
-                        },
-                    ) {}
                     } // Brief You
-                    Tips(text = stringResource(R.string.tips_article_list_tonal_elevation))
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
-                // Filter Bar
+                // Brief You: the Feeds page's one list setting lives here too; the bottom bar has its own page
                 item {
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.filter_bar),
+                        text = stringResource(R.string.feeds_page),
                     )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.style),
-                        desc = filterBarStyle.toDesc(context),
-                        onClick = {
-                            filterBarStyleDialogVisible = true
-                        },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.horizontal_padding),
-                        desc = "${filterBarPadding}dp",
-                        onClick = {
-                            filterBarPaddingValue = filterBarPadding
-                            filterBarPaddingDialogVisible = true
-                        },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.tonal_elevation),
-                        desc = "${filterBarTonalElevation.value}dp",
-                        onClick = {
-                            filterBarTonalElevationDialogVisible = true
-                        },
-                    ) {}
-                    } // Brief You
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = stringResource(R.string.always_expand),
+                            onClick = { (!groupListExpand).put(context, scope) },
+                        ) {
+                            RYSwitch(activated = groupListExpand.value) { (!groupListExpand).put(context, scope) }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
                 item { // Brief You: view mode, density, picture size and corners
                     Spacer(modifier = Modifier.height(24.dp))

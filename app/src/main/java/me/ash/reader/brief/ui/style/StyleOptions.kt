@@ -1,9 +1,33 @@
 package me.ash.reader.brief.ui.style
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.border
 import android.os.Build
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Tonality
+import androidx.compose.material.icons.outlined.Adjust
+import androidx.compose.material.icons.outlined.Contrast
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.Brush
+import androidx.compose.material.icons.outlined.Notes
+import androidx.compose.material.icons.outlined.Gradient
+import androidx.compose.material.icons.outlined.Grain
+import androidx.compose.material.icons.outlined.Lens
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
+import kotlin.math.roundToInt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -27,52 +51,6 @@ fun StyleOptionsSections() {
     BriefStyle.init(context)
     val glassSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.color_scheme_style))
-    SettingGroup {
-        SchemeStyle.entries.forEach { option ->
-            SettingItem(
-                title = stringResource(option.title),
-                desc = stringResource(option.desc),
-                onClick = { BriefStyle.setScheme(context, option) },
-            ) {
-                if (BriefStyle.scheme == option) {
-                    Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-    }
-
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.contrast_level))
-    SettingGroup {
-        ContrastLevel.entries.forEach { option ->
-            SettingItem(
-                title = stringResource(option.title),
-                onClick = { BriefStyle.setContrast(context, option) },
-            ) {
-                if (BriefStyle.contrast == option) {
-                    Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-    }
-
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.design_style))
-    SettingGroup {
-        DesignStyle.entries.forEach { option ->
-            SettingItem(
-                title = stringResource(option.title),
-                desc = stringResource(option.desc),
-                onClick = { BriefStyle.setDesign(context, option) },
-            ) {
-                if (BriefStyle.design == option) {
-                    Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-    }
-
-    BottomBarSections()
-
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.glass_effect))
     SettingGroup {
         SettingItem(
@@ -90,4 +68,148 @@ fun StyleOptionsSections() {
     }
 
     if (BriefStyle.glass && glassSupported) GlassCustomSections()
+}
+
+private fun schemeIcon(option: SchemeStyle): androidx.compose.ui.graphics.vector.ImageVector = when (option) {
+    SchemeStyle.TonalSpot -> Icons.Outlined.Tonality
+    SchemeStyle.Fidelity -> Icons.Outlined.Adjust
+    SchemeStyle.Neutral -> Icons.Outlined.Contrast
+    SchemeStyle.Vibrant -> Icons.Outlined.WaterDrop
+    SchemeStyle.Expressive -> Icons.Outlined.Brush
+    SchemeStyle.Content -> Icons.Outlined.Notes
+    SchemeStyle.Rainbow -> Icons.Outlined.Gradient
+    SchemeStyle.FruitSalad -> Icons.Outlined.Grain
+    SchemeStyle.Monochrome -> Icons.Outlined.Lens
+}
+
+/** Colour scheme style: one row (like Basic fonts) that opens the list of styles. */
+@Composable
+fun SchemeStyleItem() {
+    val context = LocalContext.current
+    BriefStyle.init(context)
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    me.ash.reader.brief.ui.SettingGroup {
+        SettingItem(
+            title = stringResource(R.string.color_scheme_style),
+            desc = stringResource(BriefStyle.scheme.title),
+            icon = schemeIcon(BriefStyle.scheme),
+            onClick = { open = true },
+        ) {}
+    }
+    val seed = MaterialTheme.colorScheme.primary
+    me.ash.reader.ui.component.base.RadioDialog(
+        visible = open,
+        title = stringResource(R.string.color_scheme_style),
+        options = SchemeStyle.entries.map {
+            me.ash.reader.ui.component.base.RadioDialogOption(
+                text = stringResource(it.title),
+                selected = BriefStyle.scheme == it,
+                desc = stringResource(it.desc),
+                leading = { SchemePreview(it, seed) },
+            ) { BriefStyle.setScheme(context, it) }
+        },
+    ) { open = false }
+}
+
+/**
+ * Lede: Contrast as one row with three small screens drawn in the current colours at each level
+ * (the owner's pick, "E2"): tap the one you want; its name shows under the title.
+ */
+@Composable
+fun ContrastSlider() {
+    val context = LocalContext.current
+    BriefStyle.init(context)
+    val levels = ContrastLevel.entries
+    val seed = MaterialTheme.colorScheme.primary
+    val dark = MaterialTheme.colorScheme.background.luminanceOf() < 0.5f
+    val schemes = androidx.compose.runtime.remember(seed, dark, BriefStyle.scheme) {
+        levels.map {
+            com.materialkolor.dynamicColorScheme(
+                seedColor = seed, isDark = dark, isAmoled = false, style = BriefStyle.scheme.style,
+                contrastLevel = it.value,
+                specVersion = com.materialkolor.dynamiccolor.ColorSpec.SpecVersion.SPEC_2025,
+            )
+        }
+    }
+    val selected = BriefStyle.contrast
+    androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp)) {
+        androidx.compose.material3.Surface(
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+            color = lookCardColor(),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            androidx.compose.foundation.layout.Row(
+                Modifier.padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) { Icon(Icons.Outlined.Contrast, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(20.dp)) }
+                androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
+                androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.contrast_level), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(stringResource(selected.title), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+                    levels.forEachIndexed { i, level ->
+                        val on = level == selected
+                        val sc = schemes[i]
+                        val name = stringResource(level.title)
+                        androidx.compose.foundation.layout.Box(
+                            Modifier
+                                .width(64.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                .border(2.dp, if (on) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                .semantics { contentDescription = name; this.selected = on }
+                                .clickable(role = androidx.compose.ui.semantics.Role.RadioButton) { BriefStyle.setContrast(context, level) }
+                                .padding(4.dp)
+                        ) {
+                            // A tiny screen: a title line, two text lines and a button, in that level's colours.
+                            androidx.compose.foundation.layout.Column(
+                                Modifier.fillMaxWidth().height(44.dp)
+                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(7.dp))
+                                    .background(sc.surface).padding(horizontal = 6.dp, vertical = 5.dp)
+                            ) {
+                                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(0.75f).height(5.dp).clip(androidx.compose.foundation.shape.CircleShape).background(sc.onSurface))
+                                androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
+                                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(0.95f).height(3.dp).clip(androidx.compose.foundation.shape.CircleShape).background(sc.onSurfaceVariant))
+                                androidx.compose.foundation.layout.Spacer(Modifier.height(3.dp))
+                                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(0.65f).height(3.dp).clip(androidx.compose.foundation.shape.CircleShape).background(sc.onSurfaceVariant))
+                                androidx.compose.foundation.layout.Spacer(Modifier.height(5.dp))
+                                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(0.55f).height(9.dp).clip(androidx.compose.foundation.shape.CircleShape).background(sc.primary))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun androidx.compose.ui.graphics.Color.luminanceOf(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
+
+/** An icon tile and three colour dots showing what this style makes of the current colour. */
+@Composable
+private fun SchemePreview(option: SchemeStyle, seed: androidx.compose.ui.graphics.Color) {
+    val dark = MaterialTheme.colorScheme.background.red < 0.5f && MaterialTheme.colorScheme.background.green < 0.5f
+    val scheme = androidx.compose.runtime.remember(option, seed, dark) {
+        com.materialkolor.dynamicColorScheme(
+            seedColor = seed,
+            isDark = dark,
+            isAmoled = false,
+            style = option.style,
+            specVersion = com.materialkolor.dynamiccolor.ColorSpec.SpecVersion.SPEC_2025,
+        )
+    }
+    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(scheme.primaryContainer),
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+        ) { Icon(schemeIcon(option), contentDescription = null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(22.dp)) }
+        androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+        listOf(scheme.primary, scheme.secondary, scheme.tertiary).forEach {
+            androidx.compose.foundation.layout.Box(Modifier.padding(end = 3.dp).size(14.dp).clip(androidx.compose.foundation.shape.CircleShape).background(it))
+        }
+    }
 }

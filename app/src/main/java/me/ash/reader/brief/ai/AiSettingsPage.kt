@@ -2,7 +2,8 @@
 
 package me.ash.reader.brief.ai
 
-import androidx.compose.material3.OutlinedButton
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.OutlinedButton // Brief You
 import androidx.compose.foundation.BorderStroke
 import me.ash.reader.brief.ui.GoogleSansWideFontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -11,13 +12,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.material3.toShape
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.FilledTonalButton
+import me.ash.reader.brief.ui.FilledTonalButton // Brief You
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Button
+import me.ash.reader.brief.ui.Button // Brief You
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Newspaper
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.foundation.shape.CircleShape
@@ -56,7 +58,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import me.ash.reader.brief.ui.TextButton // Brief You
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,7 +88,13 @@ private enum class PromptKind {
 }
 
 @Composable
-fun AiSettingsPage(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltViewModel()) {
+fun AiSettingsPage(
+    onBack: () -> Unit,
+    /** Lede: "prompts" shows only the Briefing prompts (their own page); null is the main page. */
+    only: String? = null,
+    viewModel: AiSettingsViewModel = hiltViewModel(),
+) {
+    val backStack = me.ash.reader.brief.ui.LocalBackStack.current
     val context = LocalContext.current
     val model = viewModel.modelState.collectAsStateValue()
     val articlePrompt = viewModel.articlePrompt.collectAsStateValue()
@@ -94,6 +102,9 @@ fun AiSettingsPage(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltView
     val cardPrompt = viewModel.cardPrompt.collectAsStateValue()
     var editing by rememberSaveable { mutableStateOf<PromptKind?>(null) }
     var downloadAsk by rememberSaveable { mutableStateOf(false) }
+    var languageDialog by rememberSaveable { mutableStateOf(false) } // Lede
+    var allLanguagesDialog by rememberSaveable { mutableStateOf(false) } // Lede
+    val summaryLanguage = viewModel.summaryLanguage.collectAsStateValue() // Lede
     if (downloadAsk) {
         DownloadDialog(
             onDownload = {
@@ -128,8 +139,11 @@ fun AiSettingsPage(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltView
             )
         },
         content = {
-            LazyColumn {
-                item {
+            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
+                if (only == "prompts") item {
+                    DisplayText(text = stringResource(R.string.ai_settings_instructions), desc = "")
+                }
+                if (only == null) item {
                     DisplayText(text = stringResource(R.string.ai_settings), desc = "")
                     Spacer(modifier = Modifier.height(8.dp))
                     // The model at a glance, with what to do next right inside the card.
@@ -143,11 +157,40 @@ fun AiSettingsPage(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltView
                     )
                     Spacer(modifier = Modifier.height(28.dp))
                 }
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.ai_settings_instructions),
-                    )
+                if (only == null) item { OnlineAiCard(viewModel.online) } // Lede: optional online providers
+                // Lede: AI actions and Briefing prompts each have their own page.
+                if (only == null) item {
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Your instructions")
+                    me.ash.reader.brief.ui.SettingGroup {
+                        // Lede: which language summaries, gists, answers and actions are written in
+                        me.ash.reader.ui.page.settings.SettingItem(
+                            title = "Summary language",
+                            desc = summaryLanguage.ifBlank { "Same as the article" },
+                            icon = Icons.Outlined.Translate,
+                            onClick = { languageDialog = true },
+                        ) {}
+                        me.ash.reader.ui.page.settings.SettingItem(
+                            title = "AI actions",
+                            desc = "Your own buttons under a summary, such as Keywords or Explain simply",
+                            icon = Icons.Outlined.AutoAwesome,
+                            onClick = {
+                                @Suppress("UNCHECKED_CAST")
+                                (backStack as? MutableList<Any>)?.add(me.ash.reader.ui.page.nav3.key.Route.AiActions)
+                            },
+                        ) {}
+                        me.ash.reader.ui.page.settings.SettingItem(
+                            title = stringResource(R.string.ai_settings_instructions),
+                            desc = "How article summaries, group gists and Triage cards are written",
+                            icon = Icons.Outlined.Newspaper,
+                            onClick = {
+                                @Suppress("UNCHECKED_CAST")
+                                (backStack as? MutableList<Any>)?.add(me.ash.reader.ui.page.nav3.key.Route.BriefingPrompts)
+                            },
+                        ) {}
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+                if (only == "prompts") item {
                     // The three instructions as connected cards, each with a preview of its text.
                     Column(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -180,12 +223,12 @@ fun AiSettingsPage(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltView
                     }
                     Spacer(modifier = Modifier.height(20.dp))
                 }
-                item {
+                if (only == null) item {
                     // Privacy, as a soft card with a lock on an Expressive shape.
                     Surface(
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(Corner.Card),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     ) {
                         Row(
@@ -216,6 +259,31 @@ fun AiSettingsPage(onBack: () -> Unit, viewModel: AiSettingsViewModel = hiltView
             }
         },
     )
+
+    me.ash.reader.ui.component.base.RadioDialog( // Lede
+        visible = languageDialog,
+        title = "Summary language",
+        options = (
+            listOf("" to "Same as the article") +
+                LedeLanguages.SHORT.map { LedeLanguages.englishName(it) to LedeLanguages.label(it) }
+            ).map { (value, label) ->
+                me.ash.reader.ui.component.base.RadioDialogOption(text = label, selected = summaryLanguage == value) { viewModel.setSummaryLanguage(value) }
+            } + listOfNotNull(
+                // A language chosen from the long list stays visible here.
+                summaryLanguage.takeIf { it.isNotBlank() && LedeLanguages.tagOf(it)?.let(LedeLanguages::isShort) != true }?.let {
+                    me.ash.reader.ui.component.base.RadioDialogOption(text = it, selected = true) {}
+                },
+                me.ash.reader.ui.component.base.RadioDialogOption(text = "All languages…", desc = "More languages the AI can write in") { allLanguagesDialog = true },
+            ),
+    ) { languageDialog = false }
+    me.ash.reader.ui.component.base.RadioDialog( // Lede: the long list
+        visible = allLanguagesDialog,
+        title = "All languages",
+        options = LedeLanguages.ALL.map { tag ->
+            val value = LedeLanguages.englishName(tag)
+            me.ash.reader.ui.component.base.RadioDialogOption(text = LedeLanguages.label(tag), selected = summaryLanguage == value) { viewModel.setSummaryLanguage(value) }
+        },
+    ) { allLanguagesDialog = false }
 
     when (editing) {
         PromptKind.Article ->
@@ -309,7 +377,7 @@ private fun ModelHero(
     Surface(
         color = container,
         contentColor = content,
-        shape = RoundedCornerShape(32.dp),
+        shape = RoundedCornerShape(Corner.Banner),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
         Column(modifier = Modifier.padding(horizontal = 22.dp, vertical = 22.dp)) {

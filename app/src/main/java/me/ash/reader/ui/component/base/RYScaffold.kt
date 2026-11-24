@@ -47,7 +47,8 @@ fun RYScaffold(
     Scaffold(
         modifier =
             modifier.background(
-                MaterialTheme.colorScheme.surfaceColorAtElevation(
+                if (MaterialTheme.colorScheme.surface == Color.Black) Color.Black // Lede: AMOLED
+                else MaterialTheme.colorScheme.surfaceColorAtElevation(
                     topBarTonalElevation,
                     color = containerColor,
                 )
@@ -67,8 +68,11 @@ fun RYScaffold(
                     actions = { actions?.invoke(this) },
                     colors =
                         TopAppBarDefaults.topAppBarColors(
+                            // Lede: on AMOLED black the top bar stays black, so it doesn't sit on
+                            // the page as a grey slab.
                             containerColor =
-                                MaterialTheme.colorScheme.surfaceColorAtElevation(
+                                if (MaterialTheme.colorScheme.surface == Color.Black) Color.Black
+                                else MaterialTheme.colorScheme.surfaceColorAtElevation(
                                     topBarTonalElevation
                                 )
                         ),

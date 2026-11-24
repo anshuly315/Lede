@@ -54,7 +54,7 @@ fun FeedsPagePreview(
             .animateContentSize()
             .background(
                 color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(24.dp)
+                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
             )
     ) {
         TopAppBar(

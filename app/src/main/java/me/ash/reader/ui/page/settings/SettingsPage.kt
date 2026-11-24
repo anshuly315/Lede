@@ -23,6 +23,9 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,11 +61,13 @@ fun SettingsPage(
     navigateToFilters: () -> Unit,
     navigateToTroubleshooting: () -> Unit,
     navigateToTipsAndSupport: () -> Unit,
+    navigateToRoute: (me.ash.reader.ui.page.nav3.key.Route) -> Unit = {}, // Brief You: from the settings search
 ) {
     val context = LocalContext.current
     val newVersion = LocalNewVersionNumber.current
     val skipVersion = LocalSkipVersionNumber.current
     val currentVersion by remember { mutableStateOf(context.getCurrentVersion()) }
+    var searchQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") } // Brief You
 
     RYScaffold(
         containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
@@ -75,7 +80,17 @@ fun SettingsPage(
             )
         },
         content = {
-            LazyColumn {
+            // Brief You: swiping right (from the Feeds page's Starred tab you came in the same way) goes back to the Feeds page.
+            var swiped by remember { mutableStateOf(0f) }
+            LazyColumn(
+                modifier = Modifier.pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { swiped = 0f },
+                        onDragEnd = { if (swiped > 72.dp.toPx()) onBack(); swiped = 0f },
+                        onDragCancel = { swiped = 0f },
+                    ) { _, drag -> swiped += drag }
+                }
+            ) {
                 item {
                     DisplayText(text = stringResource(R.string.settings), desc = "")
                 }
@@ -108,69 +123,24 @@ fun SettingsPage(
                         // )
                     }
                 }
-                // Brief You: three sections, each one joined card (was one long column).
-                item { // Brief You
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.settings_section_reading)) // Brief You
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You
-                    SelectableSettingGroupItem(
-                        title = stringResource(R.string.color_and_style),
-                        desc = stringResource(R.string.color_and_style_desc),
-                        icon = Icons.Outlined.Palette,
-                        onClick = navigateToColorAndStyle
+                // Brief You: search the settings; while something is typed, the matches replace the sections.
+                item { me.ash.reader.brief.search.SettingsSearchBar(searchQuery, { searchQuery = it }) } // Brief You
+                if (searchQuery.isNotBlank()) item { // Brief You
+                    me.ash.reader.brief.search.SettingsSearchResults(searchQuery, navigateToRoute) // Brief You
+                } else
+                // Lede: a flat settings home (see FlatSettingsHome)
+                item {
+                    me.ash.reader.brief.ui.FlatSettingsHome(
+                        onColorAndStyle = navigateToColorAndStyle,
+                        onInteraction = navigateToInteraction,
+                        onLanguages = navigateToLanguages,
+                        onAi = navigateToAiModel,
+                        onFilters = navigateToFilters,
+                        onAccounts = navigateToAccounts,
+                        onTroubleshooting = navigateToTroubleshooting,
+                        onTips = navigateToTipsAndSupport,
                     )
-                    // Brief You: the same card
-                    SelectableSettingGroupItem(
-                        title = stringResource(R.string.interaction),
-                        desc = stringResource(R.string.interaction_desc),
-                        icon = Icons.Outlined.TouchApp,
-                        onClick = navigateToInteraction
-                    )
-                    // Brief You: no Languages entry: the app ships in English only (smaller app).
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(16.dp)) // Brief You
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.settings_section_brief)) // Brief You
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You
-                    SelectableSettingGroupItem(
-                        title = stringResource(R.string.ai_settings),
-                        desc = stringResource(R.string.ai_settings_desc),
-                        icon = Icons.Outlined.AutoAwesome,
-                        onClick = navigateToAiModel
-                    )
-                    // Brief You: the same card
-                    SelectableSettingGroupItem(
-                        title = stringResource(R.string.filters_settings),
-                        desc = stringResource(R.string.filters_settings_desc),
-                        icon = Icons.Outlined.FilterAlt,
-                        onClick = navigateToFilters
-                    )
-                    // Brief You: the same card
-                    me.ash.reader.brief.stats.ReadingStatsSettingsItem()
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(16.dp)) // Brief You
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.settings_section_app)) // Brief You
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You
-                    SelectableSettingGroupItem(
-                        title = stringResource(R.string.accounts),
-                        desc = stringResource(R.string.accounts_desc),
-                        icon = Icons.Outlined.AccountCircle,
-                        onClick = navigateToAccounts
-                    )
-                    // Brief You: the same card
-                    SelectableSettingGroupItem(
-                        title = stringResource(R.string.troubleshooting),
-                        desc = stringResource(R.string.troubleshooting_desc),
-                        icon = Icons.Outlined.BugReport,
-                        onClick = navigateToTroubleshooting
-                    )
-                    // Brief You: the same card
-                    SelectableSettingGroupItem(
-                        title = stringResource(R.string.tips_and_support),
-                        desc = stringResource(R.string.tips_and_support_desc),
-                        icon = Icons.Outlined.TipsAndUpdates,
-                        onClick = navigateToTipsAndSupport
-                    )
-                    } // Brief You
-                } // Brief You
+                }
                 item {
                     Spacer(modifier = Modifier.height(24.dp))
                     Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))

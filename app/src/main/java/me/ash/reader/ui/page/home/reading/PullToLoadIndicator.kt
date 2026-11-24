@@ -40,7 +40,9 @@ fun BoxScope.PullToLoadIndicator(
     modifier: Modifier = Modifier,
     state: PullToLoadState,
     canLoadPrevious: Boolean = true,
-    canLoadNext: Boolean = true
+    canLoadNext: Boolean = true,
+    pulledDownIcon: androidx.compose.ui.graphics.vector.ImageVector? = null, // Lede: the chosen action's icon
+    pulledUpIcon: androidx.compose.ui.graphics.vector.ImageVector? = null, // Lede
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val status = state.status
@@ -63,8 +65,8 @@ fun BoxScope.PullToLoadIndicator(
     val absFraction = abs(fraction)
 
     val imageVector = when (status) {
-        PulledDown -> Icons.Rounded.KeyboardArrowUp
-        PulledUp -> Icons.Rounded.KeyboardArrowDown
+        PulledDown -> pulledDownIcon ?: Icons.Rounded.KeyboardArrowUp
+        PulledUp -> pulledUpIcon ?: Icons.Rounded.KeyboardArrowDown
         else -> null
     }
 

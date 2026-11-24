@@ -60,12 +60,15 @@ fun FlowActionsFab(
 ) {
     AnimatedVisibility(
         visible = visible,
+        // Brief You: no fade or shrink while glass is on (a fading pill over glass leaves a ghost).
         enter =
+            if (me.ash.reader.brief.ui.glass.glassActive()) androidx.compose.animation.EnterTransition.None else
             scaleIn(
                 transformOrigin = FabOrigin,
                 animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             ) + fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
         exit =
+            if (me.ash.reader.brief.ui.glass.glassActive()) androidx.compose.animation.ExitTransition.None else
             scaleOut(
                 transformOrigin = FabOrigin,
                 animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
@@ -80,12 +83,14 @@ fun FlowActionsFab(
             key = BriefHints.UNREAD_TRIAGE,
             text = hintText(stringResource(R.string.triage), stringResource(R.string.hint_unread_triage)),
         )
-        Surface(
+        // Lede: glass like the bar under it, when glass is on.
+        me.ash.reader.brief.ui.glass.GlassOrSurface(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = content,
+            contentColor = if (me.ash.reader.brief.ui.glass.glassActive()) me.ash.reader.brief.ui.glass.barContentColor() else content,
             tonalElevation = 3.dp,
             shadowElevation = 6.dp,
+            enabled = me.ash.reader.brief.ui.glass.BriefGlass.fabGlass, // Lede: Glass → Where the glass shows
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FabSegment(

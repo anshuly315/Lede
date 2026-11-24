@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds
 
+import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.InWindowAlertDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,13 +22,13 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
+import me.ash.reader.brief.ui.FilledTonalButton // Brief You
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import me.ash.reader.brief.ui.OutlinedButton // Brief You
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import me.ash.reader.brief.ui.TextButton // Brief You
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -112,7 +113,7 @@ fun FeedIconDialog(
                                 onDismiss()
                             },
                             // The chosen one is a circle in the accent colour; the rest rounded tiles.
-                            shape = if (selected) CircleShape else RoundedCornerShape(12.dp),
+                            shape = if (selected) CircleShape else RoundedCornerShape(Corner.Small),
                             color =
                                 if (selected) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -164,7 +165,7 @@ fun FeedIconDialog(
                                     isError = false,
                                     interactionSource = interaction,
                                     colors = OutlinedTextFieldDefaults.colors(),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(Corner.Small),
                                 )
                             },
                         )

@@ -1,5 +1,9 @@
 package me.ash.reader.brief.ui
 
+import me.ash.reader.brief.ui.glass.tabPillDrag
+import me.ash.reader.brief.ui.glass.tabPillOrigin
+import me.ash.reader.brief.ui.glass.tabPillSlot
+
 // Brief You's copy of Read You's filter bar (ui/component/FilterBar.kt), which it rewrote: a
 // taller, floating bar with rounded corners and a fade behind it. Read You's original stays
 // untouched; see .github/fork/copies.txt.
@@ -7,6 +11,18 @@ package me.ash.reader.brief.ui
 import android.os.Build
 import android.view.SoundEffectConstants
 import androidx.compose.foundation.background
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -45,7 +61,7 @@ import me.ash.reader.ui.theme.palette.onDark
 /** A tall bar, like a music player's. Taller than the stock navigation bar. */
 fun filterBarContainerHeight(filterBarStyle: Int): Dp =
     // Brief You: the height can be set (Color & Style > Bottom bar); automatic is 88/76 dp, or 72 in Classic.
-    me.ash.reader.brief.ui.style.BriefLook.barHeightDp(filterBarStyle != FlowFilterBarStylePreference.Icon.value).dp
+    if (me.ash.reader.brief.ui.style.BriefLook.compactBar) 56.dp else me.ash.reader.brief.ui.style.BriefLook.barHeightDp(filterBarStyle != FlowFilterBarStylePreference.Icon.value).dp
 
 /**
  * The gap under everything that floats at the bottom of the screen: the reading page's pill (above
@@ -67,7 +83,15 @@ fun BriefFilterBar(
 ) {
     val view = LocalView.current
     val themeIndex = LocalThemeIndex.current
-    val glassBar = me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.GlassHost.backdrop != null
+    me.ash.reader.brief.ui.glass.BriefGlass.init(view.context)
+    val glassBar = me.ash.reader.brief.ui.glass.BriefGlass.barGlass && me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.GlassHost.backdrop != null
+    // Lede: the selected tab's pill slides (and can be dragged) between tabs, after SimpMusic's glass tab bar.
+    val sliding = me.ash.reader.brief.ui.glass.BriefGlass.slidingTabs
+    val pill = me.ash.reader.brief.ui.glass.rememberTabPillState()
+    val selectedIndex = Filter.values.indexOf(filter)
+    // Lede: with sliding tabs a tab lights up when the pill reaches it, not the moment it is tapped.
+    fun lit(item: Filter): Boolean = if (sliding && pill.over >= 0) pill.over == Filter.values.indexOf(item) else filter == item
+    val density = androidx.compose.ui.platform.LocalDensity.current
     val indicatorColor = if (themeIndex == 5 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         MaterialTheme.colorScheme.secondaryContainer
     } else {
@@ -80,20 +104,24 @@ fun BriefFilterBar(
     me.ash.reader.brief.ui.style.BriefLook.init(LocalView.current.context)
     val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
 
-    val insideInsets = classic && me.ash.reader.brief.ui.style.BriefLook.barBottom == 0f
+    val compactBar = me.ash.reader.brief.ui.style.BriefLook.compactBar
+    // A compact bar floats (rounded, a little above the bottom), in Classic too.
+    val insideInsets = classic && !compactBar && me.ash.reader.brief.ui.style.BriefLook.barBottom == 0f
     // A fade to black behind the bar: clear at the top, fully black from the bottom of the bar down
     // to the screen edge, so nothing shows below the bar. On a light theme it fades into the page
     // color instead, since black would look harsh there.
-    val scrim =
-        if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color.Black
-        else MaterialTheme.colorScheme.background
+    // Lede: the page's own colour (it was pure black in dark mode, which showed as a black box when the page
+    // colour isn't pure black, e.g. around the compact bar).
+    val scrim = MaterialTheme.colorScheme.background
 
     // Brief You: a floating bar with rounded corners (not a full-width strip, and not a pill). It
     // sits right on top of the system gesture area, with side margins and a little room above.
+    val compact = me.ash.reader.brief.ui.style.BriefLook.compactBar
     Box(
+        contentAlignment = Alignment.Center,
         modifier =
             modifier
-                .then(if (classic) Modifier else Modifier.drawBehind {
+                .then(if (classic || compact) Modifier else Modifier.drawBehind { // Lede: a floating compact bar has no fade box behind it
                     // Where the bar ends: everything from there down is solid.
                     val barBottom = (FILTER_BAR_TOP_PADDING + containerHeight).toPx()
                     val solidFrom = (barBottom / size.height).coerceIn(0.3f, 1f)
@@ -107,48 +135,146 @@ fun BriefFilterBar(
                 })
                 // Brief You: a flat Classic bar with no gap below it draws itself down to the screen edge (insets inside it).
                 .then(if (insideInsets) Modifier else Modifier.windowInsetsPadding(NavigationBarDefaults.windowInsets))
-                .padding(start = me.ash.reader.brief.ui.style.BriefLook.barSideDp().dp, end = me.ash.reader.brief.ui.style.BriefLook.barSideDp().dp, top = if (classic) 0.dp else FILTER_BAR_TOP_PADDING, bottom = me.ash.reader.brief.ui.style.BriefLook.barBottom.dp)
+                .padding(start = me.ash.reader.brief.ui.style.BriefLook.barSideDp().dp, end = me.ash.reader.brief.ui.style.BriefLook.barSideDp().dp, top = if (classic && !compactBar) 0.dp else FILTER_BAR_TOP_PADDING, bottom = if (classic && compactBar) maxOf(me.ash.reader.brief.ui.style.BriefLook.barBottom, 8f).dp else me.ash.reader.brief.ui.style.BriefLook.barBottom.dp)
     ) {
     val barColor = if (classic) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceColorAtElevation(filterBarTonalElevation)
     // Brief You: glass when the switch is on (needs a glass source on the page behind it).
     me.ash.reader.brief.ui.glass.GlassOrSurface(
         color = barColor,
         contentColor = MaterialTheme.colorScheme.contentColorFor(barColor),
-        shape = RoundedCornerShape(if (classic) 0.dp else 32.dp), // Brief You: same shape type for both designs
-        shadowElevation = if (classic) 0.dp else 6.dp,
+        shape = RoundedCornerShape(if (classic && !compactBar) me.ash.reader.brief.ui.style.BriefLook.classicBarCorner().dp else if (classic) 22.dp else 32.dp), // Brief You: same shape type for both designs
+        shadowElevation = if (classic && !compactBar) 0.dp else if (classic) 2.dp else 6.dp,
+        enabled = me.ash.reader.brief.ui.glass.BriefGlass.barGlass, // Lede: Glass → Where the glass shows
     ) {
+        Box(
+            modifier = Modifier
+                .then(if (compact) Modifier else Modifier.fillMaxWidth())
+                .then(if (sliding) Modifier.tabPillOrigin(pill).tabPillDrag(pill) { i ->
+                Filter.values.getOrNull(i)?.let { picked ->
+                    if (me.ash.reader.brief.ui.LedeGestures.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                    filterOnClick(picked)
+                }
+            } else Modifier),
+        ) {
+        if (sliding) {
+            Box(Modifier.matchParentSize()) {
+                me.ash.reader.brief.ui.glass.SlidingTabPill(
+                    state = pill,
+                    selected = selectedIndex,
+                    backdrop = if (glassBar) me.ash.reader.brief.ui.glass.GlassHost.backdrop else null,
+                    shape = if (compact) RoundedCornerShape(if (classic) 16.dp else 50.dp) else if (classic) RoundedCornerShape(if (filterBarStyle != FlowFilterBarStylePreference.Icon.value) 16.dp else 8.dp) else RoundedCornerShape(50),
+                    color = if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.26f) else indicatorColor,
+                )
+            }
+        }
+        // Lede: the compact bar keeps one width (room for the longest name), so it does not grow and shrink.
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val labelStyle = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp)
+        val names = Filter.values.map { it.toName().uppercase() }
+        val compactMin = with(density) {
+            val longest = names.maxOf { measurer.measure(it, labelStyle).size.width }.toDp()
+            longest + me.ash.reader.brief.ui.style.BriefLook.labelGap.dp + 52.dp * Filter.values.size + 4.dp * (Filter.values.size - 1) + 12.dp
+        }
         Row(
             modifier =
             Modifier
+                .then(if (compact) Modifier.widthIn(min = compactMin) else Modifier)
                 .then(if (insideInsets) Modifier.windowInsetsPadding(NavigationBarDefaults.windowInsets) else Modifier)
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = containerHeight)
+                .then(if (compact) Modifier.padding(horizontal = 6.dp) else Modifier.fillMaxWidth())
+                .defaultMinSize(minHeight = if (compact) 56.dp else containerHeight)
                 .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
 
-            Spacer(modifier = Modifier.width(filterBarPadding))
+            if (compact) {
+                // Brief You: the small bar (like Capy Reader's): icons, and the name beside the selected one.
+                // Lede: no tap flash beside the sliding pill.
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.material3.LocalRippleConfiguration provides (if (sliding) null else androidx.compose.material3.LocalRippleConfiguration.current)
+                ) {
+                Filter.values.forEach { item ->
+                    val selected = lit(item)
+                    val itemName = item.toName()
+                    val latestClick by androidx.compose.runtime.rememberUpdatedState(filterOnClick)
+                    val chip by androidx.compose.animation.animateColorAsState(
+                        targetValue = if (selected && !sliding) (if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f) else indicatorColor) else Color.Transparent,
+                        label = "compactChip",
+                    )
+                    // Lede: the tab is Capy Reader's own: a plain Surface button (its click is the standard one, so
+                    // every tab takes a tap, selected or not) with the colour fade and the label that opens beside
+                    // the picked icon. The springy wiggle stays on the regular (non-compact) bar.
+                    val latestSelect by androidx.compose.runtime.rememberUpdatedState(item)
+                    Surface(
+                        onClick = {
+                            view.playSoundEffect(SoundEffectConstants.CLICK)
+                            latestClick(latestSelect)
+                        },
+                        selected = selected,
+                        shape = RoundedCornerShape(if (classic) 16.dp else 50.dp),
+                        color = chip,
+                        modifier = Modifier
+                            .tabPillSlot(pill, Filter.values.indexOf(item))
+                            .semantics { role = androidx.compose.ui.semantics.Role.Tab },
+                    ) {
+                    Row(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                            .padding(horizontal = 14.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = if (selected && filterBarFilled) item.iconFilled else item.iconOutline,
+                            contentDescription = item.toName(),
+                            tint = if (selected) {
+                                if (glassBar) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.contentColorFor(indicatorColor)
+                            } else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = selected,
+                            // Lede: the label opens on the pill's own spring and its text fades in as the pill arrives.
+                            enter = androidx.compose.animation.expandHorizontally(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 600f)) +
+                                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160, delayMillis = if (sliding) 140 else 0)),
+                            exit = androidx.compose.animation.shrinkHorizontally(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 600f)) +
+                                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Spacer(Modifier.width(me.ash.reader.brief.ui.style.BriefLook.labelGap.dp))
+                                Text(
+                                    text = item.toName().uppercase(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    letterSpacing = 0.8.sp,
+                                    maxLines = 1,
+                                    color = if (glassBar) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.contentColorFor(indicatorColor),
+                                )
+                            }
+                        }
+                    }
+                    } // Lede: Surface
+                }
+                } // Lede: ripple
+            } else {
+            Spacer(modifier = Modifier.width(filterBarPadding.coerceAtMost(MAX_BAR_PADDING.dp)))
             // Brief You: Classic and glass have no pill-shaped press highlight around a tab (its own square marks the selected one).
             androidx.compose.runtime.CompositionLocalProvider(
-                androidx.compose.material3.LocalRippleConfiguration provides (if (classic || glassBar) null else androidx.compose.material3.LocalRippleConfiguration.current)
+                androidx.compose.material3.LocalRippleConfiguration provides null // Lede: no grey press pill; the tab's own highlight swells instead
             ) {
             Filter.values.forEach { item ->
                 val interaction = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                 val pressed by interaction.collectIsPressedAsState()
+                val wholeTab = sliding && filterBarStyle != FlowFilterBarStylePreference.Icon.value
                 NavigationBarItem(
                     interactionSource = interaction,
+                    // Lede: with labels, the sliding pill wraps the whole tab (icon and name), as in SimpMusic.
                     modifier = Modifier.height(containerHeight),
-                    alwaysShowLabel = when (filterBarStyle) {
-                        FlowFilterBarStylePreference.Icon.value -> false
-                        FlowFilterBarStylePreference.IconLabel.value -> true
-                        FlowFilterBarStylePreference.IconLabelOnlySelected.value -> false
-                        else -> false
-                    },
+                    alwaysShowLabel = false,
+                    // Lede: the name is drawn inside the icon slot, so the gap between icon and name is ours
+                    // (Bottom bar → Icon to label gap) and the pill wraps both evenly.
                     icon = {
                         val glyph: @Composable () -> Unit = {
                             Icon(
-                                imageVector = if (filter == item && filterBarFilled) {
+                                imageVector = if (lit(item) && filterBarFilled) {
                                     item.iconFilled
                                 } else {
                                     item.iconOutline
@@ -156,28 +282,45 @@ fun BriefFilterBar(
                                 contentDescription = item.toName()
                             )
                         }
+                        // Lede: the pill is measured around the icon and the name together (with room around
+                        // them), so it grows with the gap and with longer names instead of staying a circle.
+                        androidx.compose.foundation.layout.Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = if (wholeTab) Modifier.widthIn(min = 48.dp).tabPillSlot(
+                                pill, Filter.values.indexOf(item),
+                                insetX = with(density) { -16.dp.toPx() },
+                                insetY = with(density) { -6.dp.toPx() },
+                            ) else Modifier,
+                        ) {
                         // Brief You: the bar draws its own indicator, which wiggles a little when its tab is picked.
                         // Classic: a small rounded square, Expressive: a pill. With glass on it is a translucent tint.
                         BarIndicator(
                             selected = filter == item,
                             pressed = pressed,
                             shape = if (classic) RoundedCornerShape(8.dp) else RoundedCornerShape(50),
-                            color = if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f) else indicatorColor,
+                            color = if (sliding) Color.Transparent else if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f) else indicatorColor,
+                            modifier = if (wholeTab) Modifier else Modifier.tabPillSlot(pill, Filter.values.indexOf(item)),
                         ) { glyph() }
-                    },
-                    label = if (filterBarStyle == FlowFilterBarStylePreference.Icon.value) {
-                        null
-                    } else {
-                        {
-                            Text(
-                                text = item.toName(),
-//                            style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                        if (filterBarStyle != FlowFilterBarStylePreference.Icon.value) {
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = filterBarStyle == FlowFilterBarStylePreference.IconLabel.value || lit(item),
+                            ) {
+                                androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Spacer(Modifier.height(me.ash.reader.brief.ui.style.BriefLook.labelGap.dp))
+                                    Text(
+                                        text = item.toName(),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (lit(item)) (if (glassBar) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
                         }
                     },
-                    selected = filter == item,
+                    label = null,
+                    selected = lit(item),
                     onClick = {
 //                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         view.playSoundEffect(SoundEffectConstants.CLICK)
@@ -193,8 +336,10 @@ fun BriefFilterBar(
                 )
             }
             }
-            Spacer(modifier = Modifier.width(filterBarPadding))
+            Spacer(modifier = Modifier.width(filterBarPadding.coerceAtMost(MAX_BAR_PADDING.dp)))
+            } // Brief You: not compact
         }
+        } // Lede: the box holding the sliding pill
     }
     } // Brief You
 }
@@ -206,6 +351,7 @@ private fun BarIndicator(
     pressed: Boolean,
     shape: androidx.compose.ui.graphics.Shape,
     color: Color,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val wiggle = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
@@ -231,7 +377,7 @@ private fun BarIndicator(
         label = "swell",
     )
     Box(
-        modifier = Modifier
+        modifier = modifier
             .graphicsLayer {
                 val w = wiggle.value
                 rotationZ = 5f * w
@@ -243,3 +389,6 @@ private fun BarIndicator(
             .padding(horizontal = 20.dp, vertical = 4.dp)
     ) { content() }
 }
+
+/** Lede: past this the tabs no longer fit and overlap. */
+const val MAX_BAR_PADDING = 48

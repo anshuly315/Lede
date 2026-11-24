@@ -59,7 +59,7 @@ fun BoldCharactersPage(
             )
         },
         content = {
-            LazyColumn {
+            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.bold_characters), desc = "")
                 }
@@ -72,7 +72,7 @@ fun BoldCharactersPage(
                             .padding(horizontal = 24.dp, vertical = 24.dp)
                             .background(
                                 MaterialTheme.colorScheme.surfaceContainerLow,
-                                shape = RoundedCornerShape(24.dp)
+                                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
                             )
                             .padding(vertical = 48.dp),
                         horizontalArrangement = Arrangement.Center,

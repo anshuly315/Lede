@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="glassBodyDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#132952"/>
+      <stop offset="55%" stop-color="#09152E"/>
+      <stop offset="100%" stop-color="#040A17"/>
+    </linearGradient>
+    <linearGradient id="glassRimDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7EB2FF"/>
+      <stop offset="45%" stop-color="#274A8A"/>
+      <stop offset="80%" stop-color="#4A8BFF"/>
+      <stop offset="100%" stop-color="#9CC4FF"/>
+    </linearGradient>
+    <linearGradient id="topGlossDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8FC0FF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#8FC0FF" stop-opacity="0.0"/>
+    </linearGradient>
+    <radialGradient id="bottomDarkGlow" cx="50%" cy="88%" r="48%">
+      <stop offset="0%" stop-color="#2D7FF9" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#2D7FF9" stop-opacity="0.0"/>
+    </radialGradient>
+    <radialGradient id="amberHaloDark" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF9929" stop-opacity="0.72"/>
+      <stop offset="60%" stop-color="#F55600" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FF9929" stop-opacity="0.0"/>
+    </radialGradient>
+    <radialGradient id="cyanHaloDark" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.78"/>
+      <stop offset="60%" stop-color="#2563EB" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#60A5FA" stop-opacity="0.0"/>
+    </radialGradient>
+    <linearGradient id="amberStarDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFD166"/>
+      <stop offset="100%" stop-color="#FF7B00"/>
+    </linearGradient>
+    <linearGradient id="cyanStarDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="iceL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#BFD7FC"/>
+    </linearGradient>
+    <linearGradient id="blueDarkFold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4796FF"/>
+      <stop offset="100%" stop-color="#1256CC"/>
+    </linearGradient>
+    <linearGradient id="rssOrangeDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF9929"/>
+      <stop offset="100%" stop-color="#F55600"/>
+    </linearGradient>
+    <clipPath id="squircleClipDark">
+      <rect x="20" y="20" width="472" height="472" rx="112"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#squircleClipDark)">
+    <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#glassBodyDark)"/>
+    <rect x="20" y="20" width="472" height="472" fill="url(#bottomDarkGlow)"/>
+
+    <!-- Stacked Glass Pages -->
+    <rect x="122" y="88" width="212" height="236" rx="34" transform="rotate(-11 122 88)" fill="#163061" opacity="0.7"/>
+    <rect x="150" y="96" width="216" height="240" rx="34" transform="rotate(-5 150 96)" fill="#1D3D78" opacity="0.82"/>
+    <rect x="176" y="108" width="224" height="244" rx="36" fill="#122852" stroke="#3662B0" stroke-width="2.5"/>
+
+    <!-- Subtle Text Lines -->
+    <rect x="318" y="142" width="52" height="12" rx="6" fill="#355FA8"/>
+    <rect x="332" y="164" width="38" height="12" rx="6" fill="#355FA8"/>
+    <rect x="344" y="186" width="26" height="12" rx="6" fill="#355FA8"/>
+
+    <!-- Frosted Ice L Base -->
+    <path d="M 118 118 C 118 104 128 96 142 96 C 166 96 184 114 184 138 L 184 316 C 184 334 198 348 216 348 L 356 348 C 380 348 398 366 398 390 C 398 396 393 402 386 402 L 166 402 C 139 402 118 381 118 354 Z" fill="url(#iceL)"/>
+
+    <!-- Bright Blue Curved Ribbon Fold -->
+    <path d="M 118 232 C 122 288 182 356 266 402 L 166 402 C 139 402 118 381 118 354 Z" fill="url(#blueDarkFold)"/>
+
+    <!-- RSS Dot & Waves -->
+    <circle cx="232" cy="296" r="24" fill="url(#rssOrangeDark)"/>
+    <path d="M 214 226 A 88 88 0 0 1 302 314" fill="none" stroke="url(#rssOrangeDark)" stroke-width="28" stroke-linecap="round"/>
+    <path d="M 214 166 A 148 148 0 0 1 362 314" fill="none" stroke="url(#rssOrangeDark)" stroke-width="28" stroke-linecap="round"/>
+
+    <!-- Curved Glass Specular Sheen -->
+    <path d="M 20 20 L 492 20 L 492 195 C 365 245 145 245 20 195 Z" fill="url(#topGlossDark)"/>
+    <rect x="27" y="27" width="458" height="458" rx="105" fill="none" stroke="#9AC3FF" stroke-opacity="0.35" stroke-width="6"/>
+  </g>
+
+  <rect x="20" y="20" width="472" height="472" rx="112" fill="none" stroke="url(#glassRimDark)" stroke-width="7"/>
+
+  <!-- Luminous Amber & Ice-Cyan Sparkle Cluster -->
+  <circle cx="434" cy="66" r="30" fill="url(#amberHaloDark)"/>
+  <path d="M 434 40 L 440 60 L 460 66 L 440 72 L 434 92 L 428 72 L 408 66 L 428 60 Z" fill="url(#amberStarDark)" stroke="#FFFBEB" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M 400 42 L 403 52 L 413 55 L 403 58 L 400 68 L 397 58 L 387 55 L 397 52 Z" fill="url(#cyanStarDark)"/>
+
+  <circle cx="76" cy="442" r="24" fill="url(#cyanHaloDark)"/>
+  <path d="M 76 422 L 80 438 L 96 442 L 80 446 L 76 462 L 72 446 L 56 442 L 72 438 Z" fill="url(#cyanStarDark)" stroke="#FFFFFF" stroke-width="1.25" stroke-linejoin="round"/>
+  <path d="M 106 456 L 108 463 L 115 465 L 108 467 L 106 474 L 104 467 L 97 465 L 104 463 Z" fill="url(#amberStarDark)"/>
+
+  <path d="M 74 74 L 77 84 L 87 87 L 77 90 L 74 100 L 71 90 L 61 87 L 71 84 Z" fill="url(#cyanStarDark)" opacity="0.9"/>
+</svg>

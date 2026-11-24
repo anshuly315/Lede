@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import me.ash.reader.brief.ui.style.designChangeFade
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -93,6 +94,7 @@ fun ColorAndStylePage(
     navigateToDarkTheme: () -> Unit,
     navigateToFeedsPageStyle: () -> Unit,
     navigateToFlowPageStyle: () -> Unit,
+    navigateToBottomBar: () -> Unit = {}, // Brief You
     navigateToReadingPageStyle: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -106,6 +108,10 @@ fun ColorAndStylePage(
     val wallpaperTonalPalettes = extractTonalPalettesFromUserWallpaper()
     var radioButtonSelected by remember { mutableStateOf(if (themeIndex > 4) 0 else 1) }
     var fontsDialogVisible by remember { mutableStateOf(false) }
+    var customColorDialog by remember { mutableStateOf(false) } // Lede
+    val ledeBackStack = me.ash.reader.brief.ui.LocalBackStack.current // Lede
+    val ledeList = androidx.compose.foundation.lazy.rememberLazyListState() // Lede: the preview shrinks as you scroll
+    var customColorText by remember { mutableStateOf(customPrimaryColor) } // Lede
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let {
@@ -125,122 +131,112 @@ fun ColorAndStylePage(
             )
         },
         content = {
-            LazyColumn {
+            androidx.compose.foundation.layout.Box(Modifier.designChangeFade()) { // Lede: fade when the design changes
+            me.ash.reader.brief.search.SettingsLazyColumn(state = ledeList) { // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.color_and_style), desc = "")
                 }
                 // Brief You: the preview stays on screen while you scroll, so every change shows at once.
                 stickyHeader {
-                    Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 24.dp)
-                                .height(210.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            me.ash.reader.brief.ui.style.StylePreview(modifier = Modifier.padding(16.dp))
-                        }
-                        Spacer(modifier = Modifier.height(12.dp))
+                    Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                        val slim by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { ledeList.firstVisibleItemIndex >= 3 } }
+                        me.ash.reader.brief.ui.style.DesignPreviewPager(slim = slim) // Lede: the preview is the design style picker; slim once you scroll
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
                 item {
-                    BlockRadioButton(
-                        selected = radioButtonSelected,
-                        onSelected = { radioButtonSelected = it },
-                        itemRadioGroups = listOf(
-                            BlockRadioGroupButtonItem(
-                                text = stringResource(R.string.wallpaper_colors),
-                                onClick = {},
-                            ) {
-                                Palettes(
-                                    context = context,
-                                    palettes = wallpaperTonalPalettes.run {
-                                        if (this.size > 5) {
-                                            this.subList(5, wallpaperTonalPalettes.size)
-                                        } else {
-                                            emptyList()
-                                        }
-                                    },
-                                    themeIndex = themeIndex,
-                                    themeIndexPrefix = 5,
-                                    customPrimaryColor = customPrimaryColor,
-                                )
-                            },
-                            BlockRadioGroupButtonItem(
-                                text = stringResource(R.string.basic_colors),
-                                onClick = {},
-                            ) {
-                                Palettes(
-                                    context = context,
-                                    themeIndex = themeIndex,
-                                    palettes = wallpaperTonalPalettes.subList(0, 5),
-                                    customPrimaryColor = customPrimaryColor,
-                                )
-                            },
-                        ),
-                    )
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.appearance)) // Lede: the ways onward come first
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = stringResource(R.string.basic_fonts),
+                            desc = fonts.toDesc(context),
+                            onClick = { fontsDialogVisible = true },
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.lists_page),
+                            desc = stringResource(R.string.lists_page_desc),
+                            onClick = navigateToFlowPageStyle,
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.bottom_bar),
+                            desc = stringResource(R.string.bottom_bar_page_desc),
+                            onClick = navigateToBottomBar,
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.reading_page),
+                            onClick = navigateToReadingPageStyle,
+                        ) {}
+                    }
                     Spacer(modifier = Modifier.height(24.dp))
                 }
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.appearance),
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.dark_theme),
-                        desc = darkTheme.toDesc(context),
-                        separatedActions = true,
-                        onClick = navigateToDarkTheme,
-                    ) {
-                        RYSwitch(
-                            activated = darkTheme.isDarkTheme()
+                item { // Lede: style sliders and the one theme mode card
+                    me.ash.reader.brief.ui.style.ThemeModeCard()
+                }
+                item { // Lede: named colours, with the custom colour dialog
+                    me.ash.reader.brief.ui.style.NamedColourGrid(onCustom = { customColorDialog = true })
+                }
+                item { // Lede: wallpaper colours only (the fixed colours are the grid above)
+                    if (wallpaperTonalPalettes.size > 5) {
+                        Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.wallpaper_colors))
+                        Palettes(
+                            context = context,
+                            palettes = wallpaperTonalPalettes.subList(5, wallpaperTonalPalettes.size),
+                            themeIndex = themeIndex,
+                            themeIndexPrefix = 5,
+                            customPrimaryColor = customPrimaryColor,
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
+                }
+                item { // Lede: colour scheme style (a popup, like Basic fonts) and contrast
+                    me.ash.reader.brief.ui.style.SchemeStyleItem()
+                    Spacer(modifier = Modifier.height(8.dp))
+                    me.ash.reader.brief.ui.style.ContrastSlider()
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+                item { // Lede: glass has its own page; here, one row with its switch
+                    val ctx = LocalContext.current
+                    val g = me.ash.reader.brief.ui.glass.BriefGlass
+                    g.init(ctx)
+                    val glassOn = me.ash.reader.brief.ui.style.BriefStyle.glass
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.glass_effect))
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = stringResource(R.string.glass_effect_title),
+                            desc = if (glassOn) "On · " + (g.currentLook()?.label ?: "Custom") + " · tap for looks and fine-tuning" else "Off · frosted, see-through bars",
+                            onClick = {
+                                @Suppress("UNCHECKED_CAST")
+                                (ledeBackStack as? MutableList<Any>)?.add(me.ash.reader.ui.page.nav3.key.Route.Glass)
+                            },
                         ) {
-                            darkThemeNot.put(context, scope)
+                            RYSwitch(activated = glassOn) { me.ash.reader.brief.ui.style.BriefStyle.setGlass(ctx, !glassOn) }
                         }
                     }
-                    SettingItem(
-                        title = stringResource(R.string.basic_fonts),
-                        desc = fonts.toDesc(context),
-                        onClick = { fontsDialogVisible = true },
-                    ) {}
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.style)
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.feeds_page),
-                        onClick = navigateToFeedsPageStyle,
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.flow_page),
-                        onClick = navigateToFlowPageStyle,
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.reading_page),
-                        onClick = navigateToReadingPageStyle,
-                    ) {}
-                    } // Brief You
-                }
-                item { // Brief You: colour-scheme style, contrast and the glass switch
-                    Spacer(modifier = Modifier.height(24.dp))
-                    me.ash.reader.brief.ui.style.StyleOptionsSections()
                 }
                 item {
                     Spacer(modifier = Modifier.height(24.dp))
                     Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
                 }
             }
+            } // Lede: the fading box
         }
+    )
+
+    TextFieldDialog( // Lede: the Custom tile of the colour grid
+        visible = customColorDialog,
+        title = stringResource(R.string.primary_color),
+        icon = Icons.Outlined.Palette,
+        value = customColorText,
+        placeholder = stringResource(R.string.primary_color_hint),
+        onValueChange = { customColorText = it },
+        onDismissRequest = { customColorDialog = false },
+        onConfirm = {
+            it.checkColorHex()?.let { hex ->
+                CustomPrimaryColorPreference.put(context, scope, hex)
+                ThemeIndexPreference.put(context, scope, 4)
+                customColorDialog = false
+            }
+        },
     )
 
     RadioDialog(
@@ -251,6 +247,7 @@ fun ColorAndStylePage(
                 text = it.toDesc(context),
                 style = TextStyle(fontFamily = it.asFontFamily(context)),
                 selected = it == fonts,
+                desc = it.tagline(), // Brief You
             ) {
                 if (it.value == BasicFontsPreference.External.value) {
                     launcher.launch(arrayOf(MimeType.FONT))
@@ -283,7 +280,7 @@ fun Palettes(
                 .padding(horizontal = 24.dp)
                 .fillMaxWidth()
                 .height(80.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small))
                 .background(
                     MaterialTheme.colorScheme.inverseOnSurface
                             onLight MaterialTheme.colorScheme.surfaceContainer,
@@ -359,7 +356,7 @@ fun SelectableMiniPalette(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small),
         color = if (isCustom) {
             MaterialTheme.colorScheme.primaryContainer
                 .copy(0.5f) onDark MaterialTheme.colorScheme.onPrimaryContainer.copy(0.3f)

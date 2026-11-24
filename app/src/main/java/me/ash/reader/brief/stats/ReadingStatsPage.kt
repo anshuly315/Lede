@@ -2,6 +2,7 @@
 
 package me.ash.reader.brief.stats
 
+import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.rememberPressFeel
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -42,7 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import me.ash.reader.brief.ui.TextButton // Brief You
 import androidx.compose.material3.toShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -164,17 +165,7 @@ fun ReadingStatsPage(onBack: () -> Unit) {
                                 .queryAll(deps.accountService().getCurrentAccountId())
                                 .associate { it.name to it.icon }
                         }
-                        .onFailure {
-                            me.ash.reader.brief.perf.PerfLog.note("stats: feed icons not looked up: ${it.javaClass.simpleName}") // Nightly stutter log
-                        }
                         .getOrDefault(emptyMap())
-                        .also { icons ->
-                            val named = topFeeds.count { (name, _) -> name in icons }
-                            val withIcon = topFeeds.count { (name, _) -> !icons[name].isNullOrBlank() }
-                            me.ash.reader.brief.perf.PerfLog.note(
-                                "stats: ${topFeeds.size} top feeds, $named found by name, $withIcon with an icon"
-                            ) // Nightly stutter log
-                        }
                 }
         }
     val chartValues =
@@ -203,7 +194,7 @@ fun ReadingStatsPage(onBack: () -> Unit) {
             )
         },
         content = {
-            LazyColumn {
+            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.stats_title), desc = "")
                     Spacer(Modifier.height(8.dp))
@@ -366,9 +357,9 @@ fun ReadingStatsPage(onBack: () -> Unit) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Switch(
-                            checked = ReadingStats.recapOnHome,
-                            onCheckedChange = { ReadingStats.setRecapOnHome(context, it) },
+                        me.ash.reader.ui.component.base.RYSwitch(
+                            activated = ReadingStats.recapOnHome,
+                            onClick = { ReadingStats.setRecapOnHome(context, !ReadingStats.recapOnHome) },
                         )
                     }
                     Text(
@@ -459,7 +450,7 @@ private fun HeroCard(minutes: Long, daysRead: Int) {
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = RoundedCornerShape(32.dp),
+        shape = RoundedCornerShape(Corner.Banner),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
         Row(
@@ -527,7 +518,7 @@ private fun WeekChart(week: List<LocalDate>, today: LocalDate, values: List<Long
     LaunchedEffect(Unit) { grow.animateTo(1f) }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(Corner.Tile),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Row(
@@ -695,7 +686,7 @@ private fun SmallTile(
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(Corner.Card),
         modifier = modifier,
     ) {
         Row(

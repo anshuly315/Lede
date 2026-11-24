@@ -1,5 +1,10 @@
 package me.ash.reader.brief.ai
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.flow.first
+
 import androidx.compose.material3.toShape
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.ui.focus.focusRequester
@@ -21,6 +26,8 @@ import me.ash.reader.brief.readaloud.ReadAloudSpeedSheet // Brief You
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.automirrored.rounded.Send
@@ -74,18 +81,18 @@ import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.Button
+import me.ash.reader.brief.ui.Button // Brief You
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
+import me.ash.reader.brief.ui.FilledTonalButton // Brief You
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import me.ash.reader.brief.ui.OutlinedButton // Brief You
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -137,6 +144,8 @@ fun SummarySheet(
     request: SummaryRequest,
     heading: String,
     onDismissRequest: () -> Unit,
+    /** Lede: an AI action to run once the summary is written (Auto AI action). */
+    autoAction: AiAction? = null,
     viewModel: SummaryViewModel = hiltViewModel(key = "ai-summary"),
 ) {
     val context = LocalContext.current
@@ -168,7 +177,14 @@ fun SummarySheet(
         )
     }
 
-    LaunchedEffect(requestKey) { viewModel.start(request) }
+    LaunchedEffect(requestKey) {
+        viewModel.start(request)
+        // Lede: Auto AI action: once the summary is written, run the chosen action under it.
+        if (autoAction != null && request is SummaryRequest.Article) {
+            val end = viewModel.state.first { (it is SummaryUiState.Streaming && it.done) || it is SummaryUiState.Error || it is SummaryUiState.NeedsModel }
+            if (end is SummaryUiState.Streaming) viewModel.runAction(autoAction)
+        }
+    }
     DisposableEffect(Unit) { onDispose { viewModel.stop() } }
 
     val picker =
@@ -229,7 +245,26 @@ fun SummarySheet(
                         .nestedScroll(KeepScrollInside)
                         // The same scroll thumb as the reading page, also shown while text streams in.
                         .drawVerticalScrollIndicator(scrollState, showWhenContentChanges = true)
+                        // Lede: the points fade out at the top and bottom edges instead of being cut off
+                        // mid-card, and the scroll thumb gets its own gutter instead of covering the cards.
+                        .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
+                        .drawWithContent {
+                            drawContent()
+                            val fade = 28.dp.toPx()
+                            if (scrollState.value > 0) drawRect(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = fade),
+                                size = androidx.compose.ui.geometry.Size(size.width, fade),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                            if (scrollState.canScrollForward) drawRect(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = size.height - fade, endY = size.height),
+                                topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - fade),
+                                size = androidx.compose.ui.geometry.Size(size.width, fade),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                        }
                         .verticalScroll(scrollState)
+                        .padding(end = 12.dp)
             ) {
                 when (state) {
                     SummaryUiState.NeedsModel -> {
@@ -296,6 +331,8 @@ fun SummarySheet(
 
                     is SummaryUiState.Streaming -> {
                         SummaryCards(text = state.text, streaming = !state.done)
+                        // Lede: your AI actions, under an article's finished summary
+                        if (state.done && request is SummaryRequest.Article) AiActionButtons(viewModel)
                         // Ask this article: the questions and answers, under the summary.
                         if (asks.isNotEmpty()) {
                             Spacer(Modifier.height(16.dp))
@@ -387,7 +424,7 @@ fun SummarySheet(
                             )
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(28.dp),
+                        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         keyboardActions = KeyboardActions(onSend = { send() }),
                         trailingIcon = {
@@ -698,7 +735,7 @@ private fun WhyCard(text: String) {
         // Tertiary, so it stands apart from the key points.
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(modifier = Modifier.padding(16.dp)) {
@@ -842,3 +879,34 @@ private fun SegmentLabel(text: String) {
     )
 }
 
+/** Lede: a row of your AI actions, and the result of the last one tapped. */
+@Composable
+private fun AiActionButtons(viewModel: SummaryViewModel) {
+    val context = LocalContext.current
+    AiActions.init(context)
+    val actions by AiActions.list.collectAsState()
+    val result by viewModel.action.collectAsState()
+    if (actions.isEmpty()) return
+    Spacer(Modifier.height(16.dp))
+    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(actions.size) { i ->
+            val a = actions[i]
+            androidx.compose.material3.FilterChip(
+                selected = result?.first == a.name,
+                onClick = { viewModel.runAction(a) },
+                label = { Text(a.name) },
+                leadingIcon = { Icon(Icons.Outlined.AutoAwesome, null, modifier = Modifier.size(16.dp)) },
+            )
+        }
+    }
+    result?.let { (name, text, done) ->
+        Spacer(Modifier.height(8.dp))
+        Surface(shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(name, style = MaterialTheme.typography.labelLarge)
+                if (text.isEmpty() && !done) me.ash.reader.brief.ui.BriefLoading()
+                else Text(text.trim(), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}

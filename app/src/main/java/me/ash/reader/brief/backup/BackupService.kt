@@ -109,6 +109,7 @@ data class ExtrasBackup(
  *   to keep read articles, block list).
  * - `stats.json`: reading stats (time read, articles opened, top feeds, inbox zero, Triage).
  * - `extras.json`: your AI instructions, the Triage auto-advance delay and read aloud's speed.
+ * - `lede_settings.json` (Lede): looks, glass, gestures, AI actions, read aloud; never the online AI key.
  * - `order.json`: how groups and feeds are sorted (by name, by count or by hand), if you set one.
  *   The OPML above is written in that same order, too.
  * - `group_icons.json`: the icons chosen for groups, by group name (a Material icon, an emoji, or
@@ -238,6 +239,7 @@ constructor(
                     me.ash.reader.brief.feeds.GroupIcons.export(context, groupDao.queryAll(accountId).map { it.id to it.name })
                 if (groupIcons.isNotEmpty()) zip.put(GROUP_ICONS, json.encodeToString(groupIcons))
                 zip.put(PREFERENCES, portablePreferences())
+                zip.put(LedeSettingsBackup.ENTRY, LedeSettingsBackup.export(context)) // Lede
             }
             out.toByteArray()
         }
@@ -253,7 +255,7 @@ constructor(
             val manifest =
                 entries[MANIFEST]?.let {
                     runCatching { json.decodeFromString<BackupManifest>(String(it)) }.getOrNull()
-                } ?: error("This is not a Brief You backup file")
+                } ?: error("This is not a Lede backup file")
             if (manifest.format > FORMAT) {
                 error("This backup was made by a newer version of the app")
             }
@@ -312,6 +314,8 @@ constructor(
                                 }
                                 // Reading stats (added later; older backups don't have them).
                                 entries[STATS]?.let { ReadingStats.restore(context, String(it)) }
+                                // Lede's own settings (looks, glass, gestures, AI actions); the app picks them up on its next start.
+                                entries[LedeSettingsBackup.ENTRY]?.let { LedeSettingsBackup.restore(context, String(it)) }
                             }
                         }
                     }
@@ -474,7 +478,7 @@ constructor(
                 result[entry.name] = buffer.toByteArray()
             }
         }
-        if (result.isEmpty()) error("This is not a Brief You backup file")
+        if (result.isEmpty()) error("This is not a Lede backup file")
         return result
     }
 

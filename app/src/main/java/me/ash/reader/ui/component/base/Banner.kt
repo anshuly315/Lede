@@ -121,7 +121,7 @@ fun Banner(
                         text = it,
                         style = MaterialTheme.typography.bodyMedium,
                         color = contentColor.copy(alpha = .7f),
-                        maxLines = 1,
+                        maxLines = 3, // Lede: full descriptions
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

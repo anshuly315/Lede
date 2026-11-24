@@ -4,7 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import me.ash.reader.brief.ui.TextButton // Brief You
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -135,7 +135,7 @@ fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewMode
         desc = stringResource(R.string.backup_everything_desc),
         onClick = {
             backupLauncher.launch(
-                "BriefYou-backup-" +
+                "Lede-backup-" +
                     "${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.zip"
             )
         },

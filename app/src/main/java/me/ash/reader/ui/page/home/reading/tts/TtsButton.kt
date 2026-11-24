@@ -92,6 +92,7 @@ fun TtsButton(
                             hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
                             onClick(state)
                         }, onLongClick = {
+                            me.ash.reader.brief.readaloud.openReadAloudSettings?.let { it(); return@combinedClickable } // Lede
                             try {
                                 val intent = Intent().apply {
                                     action = "com.android.settings.TTS_SETTINGS"

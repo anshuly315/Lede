@@ -55,6 +55,16 @@ sealed interface Route : NavKey {
     // Interaction
     @Serializable data object Interaction : Route
 
+    @Serializable data object ReadAloud : Route // Lede
+
+    @Serializable data object AiActions : Route // Lede
+
+    @Serializable data object BriefingPrompts : Route // Lede
+
+    @Serializable data object Glass : Route // Lede
+
+    @Serializable data object SavedWords : Route // Lede
+
     // Languages
     @Serializable data object Languages : Route
 
@@ -62,6 +72,10 @@ sealed interface Route : NavKey {
     @Serializable data object AiModel : Route
 
     @Serializable data object Filters : Route
+    @Serializable data object ForYou : Route // Brief You
+
+    @Serializable data object Briefing : Route // Lede
+    @Serializable data object BottomBar : Route // Brief You
 
     @Serializable data object ReadingStats : Route // Brief You
 

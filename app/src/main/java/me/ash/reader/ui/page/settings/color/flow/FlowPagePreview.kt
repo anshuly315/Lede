@@ -4,6 +4,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -17,6 +18,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,12 +54,11 @@ fun FlowPagePreview(
 
     Column(
         modifier = Modifier
-            .animateContentSize()
             .background(
                 color = MaterialTheme.colorScheme.surfaceColorAtElevation(
                     articleListTonalElevation.value.dp
                 ) onDark MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(24.dp)
+                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
             )
     ) {
         val preview = generateArticleWithFeedPreview()
@@ -97,8 +98,10 @@ fun FlowPagePreview(
                 ),
             )
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
+        // Lede: the preview box keeps one size; what is inside changes with the look settings.
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(150.dp).clipToBounds()) {
         ArticleItem(
             modifier = Modifier,
             feedName = feed.name,
@@ -112,9 +115,11 @@ fun FlowPagePreview(
             onClick = {},
             onLongClick = null
         )
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
         BriefFilterBar( // Brief You: the preview shows Brief You's bar
+            modifier = Modifier.fillMaxWidth(),
             filter = filter,
             filterBarStyle = filterBarStyle,
             filterBarFilled = filterBarFilled,

@@ -83,7 +83,24 @@ object BriefStyle {
     }
 
     fun setDesign(context: Context, value: DesignStyle) {
-        init(context); design = value
+        init(context)
+        val changed = design != value
+        design = value
         prefs(context).edit { putString("design", value.name) }
+        // Lede: each style brings its own fonts (from the ones in the app). They can still be
+        // changed afterwards; they are set again only when the style is switched.
+        if (changed) {
+            val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+            when (value) {
+                DesignStyle.Expressive -> {
+                    me.ash.reader.infrastructure.preference.BasicFontsPreference.GoogleSans.put(context, scope)
+                    me.ash.reader.infrastructure.preference.ReadingFontsPreference.Literata.put(context, scope)
+                }
+                DesignStyle.Classic -> {
+                    me.ash.reader.infrastructure.preference.BasicFontsPreference.Inter.put(context, scope)
+                    me.ash.reader.infrastructure.preference.ReadingFontsPreference.SourceSerif.put(context, scope)
+                }
+            }
+        }
     }
 }

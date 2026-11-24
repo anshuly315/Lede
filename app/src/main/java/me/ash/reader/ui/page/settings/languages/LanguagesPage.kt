@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -59,22 +60,18 @@ fun LanguagesPage(
             LazyColumn {
                 item(key = languages.value) {
                     DisplayText(text = stringResource(R.string.languages), desc = "")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Banner(
-                        title = stringResource(R.string.help_translate),
-                        icon = Icons.Outlined.Lightbulb,
-                        action = {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                                contentDescription = stringResource(R.string.go_to),
-                            )
-                        },
-                    ) {
-                        context.openURL(
-                            context.getString(R.string.translatable_url),
-                            OpenLinkPreference.AutoPreferCustomTabs
-                        )
+                    // Lede: learning (the Read You translation banner is gone; Lede has no translation site).
+                    val backStack = me.ash.reader.brief.ui.LocalBackStack.current
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = "Saved words",
+                            desc = "Words you kept while learning a language (article ⋮ → Learn a language)",
+                            icon = Icons.Outlined.Bookmarks,
+                            onClick = { (backStack as? MutableList<Any>)?.add(me.ash.reader.ui.page.nav3.key.Route.SavedWords) },
+                        ) {}
                     }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "App language")
                     Spacer(modifier = Modifier.height(16.dp))
                 }
                 item {

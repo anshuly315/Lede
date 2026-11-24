@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -117,7 +119,9 @@ fun ArticleItem(
         title = article.title,
         shortDescription = article.shortDescription,
         timeString = article.dateString,
-        imgData = FeedContent.listImage(article.img, article.link), // Brief You: better pictures
+        imgData = FeedContent.listImage(article.img, article.link) ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(article.link), // Brief You: better pictures (Lede: YouTube thumbnails)
+        videoCard = me.ash.reader.brief.webview.LedeYouTube.videoId(article.link) != null &&
+            me.ash.reader.brief.webview.LedeYouTube.cards(androidx.compose.ui.platform.LocalContext.current), // Lede
         isStarred = article.isStarred,
         isUnread = isUnread,
         readingMinutes = remember(article.id) { me.ash.reader.brief.reading.ListReadingTime.of(article.id) }, // Brief You: worked out in the background
@@ -139,6 +143,7 @@ fun ArticleItem(
     isStarred: Boolean = false,
     isUnread: Boolean = false,
     readingMinutes: Int? = null, // Brief You
+    videoCard: Boolean = false, // Lede: a YouTube video, shown as a big picture card
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -151,8 +156,8 @@ fun ArticleItem(
     val articleListReadIndicator = LocalFlowArticleListReadIndicator.current
     // Brief You: view mode, density, picture size and corners (Flow page settings).
     me.ash.reader.brief.ui.style.BriefLook.init(androidx.compose.ui.platform.LocalContext.current) // Brief You
-    val lookCards = me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Cards // Brief You
-    val lookMagazine = me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Magazine // Brief You
+    val lookCards = videoCard || me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Cards && me.ash.reader.brief.ui.style.BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic // Brief You: no cards in Classic (Lede: videos are always cards)
+    val lookMagazine = !videoCard && (me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Magazine || (me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Cards && me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic)) // Brief You
     val lookCorner = me.ash.reader.brief.ui.style.BriefLook.corner.dp // Brief You
     val lookImage = me.ash.reader.brief.ui.style.BriefLook.imageSize.dp // Brief You
     val lookCompact = me.ash.reader.brief.ui.style.BriefLook.density == me.ash.reader.brief.ui.style.ListDensity.Compact // Brief You
@@ -171,11 +176,23 @@ fun ArticleItem(
         ).joinToString(", ") // Brief You
     val rowClick = onClick // Brief You
     val rowLongClick = onLongClick // Brief You
+    // Lede: when pinching changes the view (text, magazine, cards), the rows fade in. A row that is
+    // just scrolling into view starts already in the current view, so it does not fade.
+    val fade = remember { androidx.compose.animation.core.Animatable(1f) }
+    var shownMode by remember { mutableStateOf(me.ash.reader.brief.ui.style.BriefLook.mode) }
+    androidx.compose.runtime.LaunchedEffect(me.ash.reader.brief.ui.style.BriefLook.mode) {
+        if (shownMode != me.ash.reader.brief.ui.style.BriefLook.mode) {
+            shownMode = me.ash.reader.brief.ui.style.BriefLook.mode
+            fade.snapTo(0.3f)
+            fade.animateTo(1f, androidx.compose.animation.core.tween(260))
+        }
+    }
 
     Column(
         modifier =
             modifier
                 .padding(horizontal = 12.dp)
+                .graphicsLayer { alpha = fade.value } // Lede
                 .clip(if (lookCards) androidx.compose.foundation.shape.RoundedCornerShape(lookCorner) else Shape20) // Brief You: cards use the corner setting
                 .then(if (lookCards) Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow) else Modifier) // Brief You
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
@@ -270,7 +287,22 @@ fun ArticleItem(
         }
 
         // Brief You: a card's picture, above the title (its height follows the picture size setting)
-        if (lookCards && imgData != null && articleListImage.value) {
+        if (videoCard && imgData != null) {
+            // Lede: a YouTube video: the whole 16:9 picture with a play mark.
+            Box(
+                modifier = Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)),
+                contentAlignment = Alignment.Center,
+            ) {
+                RYAsyncImage(
+                    modifier = Modifier.matchParentSize(),
+                    data = imgData,
+                    scale = Scale.FILL,
+                    precision = Precision.INEXACT,
+                    contentScale = ContentScale.Crop,
+                )
+                me.ash.reader.brief.webview.VideoPlayMark()
+            }
+        } else if (lookCards && imgData != null && articleListImage.value) {
             RYAsyncImage(
                 modifier = Modifier.padding(top = 8.dp).fillMaxWidth().height(lookImage * 2).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)),
                 data = imgData,
@@ -295,9 +327,10 @@ fun ArticleItem(
                         style =
                             MaterialTheme.typography.titleMedium
                                 .applyTextDirection(title.requiresBidi())
-                                .merge(lineHeight = 22.sp),
+                                .merge(lineHeight = 22.sp)
+                                .let { it.copy(fontSize = it.fontSize * (me.ash.reader.brief.ui.style.BriefLook.listFontPct / 100f), lineHeight = it.lineHeight * (me.ash.reader.brief.ui.style.BriefLook.listFontPct / 100f)) }, // Brief You: list text size
                         maxLines =
-                            if (articleListDesc != FlowArticleListDescPreference.NONE) 2 else 4,
+                            if (me.ash.reader.brief.ui.style.BriefLook.shortenTitles || articleListDesc != FlowArticleListDescPreference.NONE) 2 else 4, // Brief You: shorten titles
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
@@ -322,7 +355,7 @@ fun ArticleItem(
                         style =
                             MaterialTheme.typography.bodySmall.applyTextDirection(
                                 shortDescription.requiresBidi()
-                            ),
+                            ).let { it.copy(fontSize = it.fontSize * (me.ash.reader.brief.ui.style.BriefLook.listFontPct / 100f), lineHeight = it.lineHeight * (me.ash.reader.brief.ui.style.BriefLook.listFontPct / 100f)) }, // Brief You: list text size
                         maxLines =
                             when (articleListDesc) {
                                 FlowArticleListDescPreference.LONG -> 4
@@ -362,7 +395,7 @@ fun StarredIcon(modifier: Modifier = Modifier) {
             .padding(end = 2.dp),
         imageVector = Icons.Rounded.Star,
         contentDescription = stringResource(R.string.starred),
-        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+        tint = me.ash.reader.brief.reading.StarGold, // Lede: gold, as on the reading bar
     )
 }
 

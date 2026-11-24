@@ -20,12 +20,12 @@ on:
     workflow_call:
         inputs:
             nightly:
-                description: "Build Brief You Nightly and publish it as the Nightly prerelease"
+                description: "Build Lede Nightly and publish it as the Nightly prerelease"
                 type: boolean
                 default: false
 
 env:
-    # The build type: release for Brief You, nightly for Brief You Nightly.
+    # The build type: release for Lede, nightly for Lede Nightly.
     VARIANT: ${{ inputs.nightly && 'nightly' || 'release' }}
 
 jobs:
@@ -61,7 +61,9 @@ jobs:
               # This workflow's run number: 1, 2, 3… (it started again at 1 when the workflow
               # was renamed to build.yaml). It's also the app's version code, so each build
               # installs as an update over the one before.
-              run: echo "CI_BUILD_NUMBER=${{ github.run_number }}" >> "$GITHUB_ENV"
+              # Lede continues above the numbers the earlier Brief You test builds used (they reached 21),
+              # so a phone that has one of those installs this as an update, not a downgrade.
+              run: echo "CI_BUILD_NUMBER=$(( ${{ github.run_number }} + 100 ))" >> "$GITHUB_ENV"
 
             - name: Use Brief You's signing key
               # Builds are signed with the key in the repo's secrets, never with Read You's public
@@ -78,9 +80,9 @@ jobs:
                       echo "::error title=Signing::No KEYSTORE_BASE64 secret: the build stops instead of using Read You's public key."
                       exit 1
                   fi
-                  echo "$KEYSTORE_BASE64" | base64 -d > signature/briefyou-release.jks
+                  echo "$KEYSTORE_BASE64" | base64 -d > signature/lede-release.jks
                   {
-                      echo "storeFile=../signature/briefyou-release.jks"
+                      echo "storeFile=../signature/lede-release.jks"
                       echo "storePassword=$KEYSTORE_PASSWORD"
                       echo "keyPassword=$KEYSTORE_PASSWORD"
                       echo "keyAlias=${KEY_ALIAS:-briefyou}"
@@ -100,14 +102,14 @@ jobs:
                       ./gradlew "assembleGithub${VARIANT^}" $skip --stacktrace --refresh-dependencies 2>&1 | tee build.log
                   fi
             - name: Name the APK
-              # BriefYou-<version>-<commit>.apk (0.16.2.36, or 0.16.2.137-nightly). AGP 9 removed the
+              # Lede-<version>-<commit>.apk (0.16.2.36, or 0.16.2.137-nightly). AGP 9 removed the
               # old variant API the build file used to name it with.
               run: |
                   readyou=$(grep -m1 'versionName = "' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
                   suffix=""; [ "$VARIANT" = "nightly" ] && suffix="-nightly"
                   dir="app/build/outputs/apk/github/$VARIANT"
                   for f in "$dir"/*.apk; do
-                      mv "$f" "$dir/BriefYou-${readyou}.${CI_BUILD_NUMBER}${suffix}-$(git rev-parse --short HEAD).apk"
+                      mv "$f" "$dir/Lede-${readyou}.${CI_BUILD_NUMBER}${suffix}-$(git rev-parse --short HEAD).apk"
                   done
                   ls "$dir"
             - name: Summarise warnings
@@ -150,7 +152,7 @@ jobs:
 
             - uses: actions/upload-artifact@v7
               with:
-                  name: ReadYou-GitHub-Build-${{ github.sha }}
+                  name: Lede-APK-${{ github.sha }}
                   path: app/build/outputs/apk/github/${{ env.VARIANT }}/*.apk
 
             - uses: actions/upload-artifact@v7
@@ -170,14 +172,14 @@ jobs:
                   apk=$(ls app/build/outputs/apk/github/nightly/*.apk | head -1)
                   readyou=$(grep -m1 'versionName = "' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
                   {
-                      echo "Brief You Nightly: a test build of \`${{ github.ref_name }}\` at ${GITHUB_SHA::7}. It installs next to Brief You, with its own data."
+                      echo "Lede Nightly: a test build of \`${{ github.ref_name }}\` at ${GITHUB_SHA::7}. It installs next to Lede, with its own data."
                       echo
                       echo "### Changes"
                       git log -1 --format='%s%n%n%b' | grep -vE '^(Co-Authored-By|Claude-Session):'
                   } > notes.md
                   gh release delete nightly --cleanup-tag --yes 2>/dev/null || true
                   gh release create nightly "$apk" \
-                      --title "Brief You Nightly ${readyou}.${CI_BUILD_NUMBER}" \
+                      --title "Lede Nightly ${readyou}.${CI_BUILD_NUMBER}" \
                       --notes-file notes.md \
                       --target "$GITHUB_SHA" \
                       --prerelease \
@@ -203,15 +205,17 @@ jobs:
                       -q '.workflow_runs[0].updated_at // empty' 2>/dev/null | cut -c1-10 || true)
                   [ -n "$checked" ] && checked=$(date -d "$checked" '+%b %-d, %Y') || checked="never"
                   {
+                      # Lede: hand-written notes for this version, when there are any.
+                      if [ -f .github/release-notes.md ]; then cat .github/release-notes.md; echo; fi
                       echo "Automatic build of \`${{ github.ref_name }}\` at ${GITHUB_SHA::7}."
                       echo
-                      echo "Based on **Read You ${readyou}**: includes Read You's changes up to ${included} (last checked for updates ${checked})."
+                      echo "Based on **Read You 0.16.2** (by way of Brief You): includes Read You's changes up to ${included} (last checked for updates ${checked})."
                       echo
-                      echo "### Changes"
+                      echo "### Latest change"
                       git log -1 --format='%s%n%n%b' | grep -vE '^(Co-Authored-By|Claude-Session):'
                   } > notes.md
                   gh release create "$tag" "$apk" \
-                      --title "Brief You ${tag}" \
+                      --title "Lede ${tag%.*} (build ${CI_BUILD_NUMBER})" \
                       --notes-file notes.md \
                       --target "$GITHUB_SHA" \
                       --latest

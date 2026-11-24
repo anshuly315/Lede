@@ -1,5 +1,8 @@
 package me.ash.reader.brief.feeds.add
 
+import androidx.compose.foundation.horizontalScroll
+
+import me.ash.reader.brief.ui.Corner
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
@@ -31,6 +34,8 @@ import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.BusinessCenter
 import androidx.compose.material.icons.rounded.Check
@@ -47,8 +52,8 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SportsSoccer
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
+import me.ash.reader.brief.ui.Button // Brief You
+import me.ash.reader.brief.ui.BriefDropdownMenu // Brief You
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
@@ -56,7 +61,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import me.ash.reader.brief.ui.OutlinedButton // Brief You
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,6 +84,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -119,7 +125,9 @@ fun AddFeedPage(
     var browsing by rememberSaveable { mutableStateOf(false) }
     val category = categoryId?.let { FeedCatalogue.Category.of(it) }
     var country by remember { mutableStateOf(AddFeedPrefs.country(context)) }
+    // Lede: a short language filter (English, Hindi and the languages being learnt).
     var language by remember { mutableStateOf(AddFeedPrefs.language(context)) }
+    var platformHint by remember { mutableStateOf<String?>(null) }
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     var resolving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -181,7 +189,7 @@ fun AddFeedPage(
                 Column(
                     modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
                 ) {
-                    // Sources from / Language
+                    // Sources from
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             stringResource(R.string.add_page_sources_from),
@@ -199,17 +207,11 @@ fun AddFeedPage(
                                 AddFeedPrefs.setCountry(context, it)
                             },
                         )
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            stringResource(R.string.add_page_language),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                         Spacer(Modifier.width(8.dp))
                         PickerChip(
-                            value = language.ifEmpty { stringResource(R.string.add_page_all_languages) },
-                            options = listOf(FeedCatalogue.ALL) + FeedCatalogue.languages(context),
-                            label = { it.ifEmpty { stringResource(R.string.add_page_all_languages) } },
+                            value = if (language.isEmpty()) "All languages" else me.ash.reader.brief.ai.LedeLanguages.englishName(language),
+                            options = listOf(FeedCatalogue.ALL) + me.ash.reader.brief.ai.LedeLanguages.SHORT,
+                            label = { if (it.isEmpty()) "All languages" else me.ash.reader.brief.ai.LedeLanguages.englishName(it) },
                             selected = language,
                             onPick = {
                                 language = it
@@ -221,7 +223,7 @@ fun AddFeedPage(
 
                     // The one box: search the list, or paste a link / r/name / @channel.
                     Surface(
-                        shape = RoundedCornerShape(28.dp),
+                        shape = RoundedCornerShape(Corner.Tile),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         modifier = Modifier.fillMaxWidth().height(56.dp),
                     ) {
@@ -279,6 +281,24 @@ fun AddFeedPage(
                         )
                     }
 
+                    if (query.isBlank() && !browsing) {
+                        // Lede: platform shortcuts. Each fills the box with how that platform's link starts.
+                        PlatformShortcuts(
+                            onPick = { prefix, hint ->
+                                platformHint = hint
+                                error = null
+                                linkState.edit { replace(0, length, prefix) }
+                            },
+                        )
+                    }
+                    platformHint?.takeIf { query.isNotBlank() }?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp, start = 4.dp),
+                        )
+                    }
                     if (query.isBlank() && !browsing) {
                         Text(
                             stringResource(R.string.add_page_browse),
@@ -402,7 +422,7 @@ private fun PickerChip(
         AssistChip(onClick = { open = true }, label = { Text(value, maxLines = 1) }, trailingIcon = {
             Icon(Icons.Rounded.ArrowDropDown, contentDescription = null, modifier = Modifier.size(18.dp))
         })
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        BriefDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(label(option)) },
@@ -427,6 +447,7 @@ private val categoryIcons: Map<FeedCatalogue.Category, ImageVector> =
         FeedCatalogue.Category.Sports to Icons.Rounded.SportsSoccer,
         FeedCatalogue.Category.Opinion to Icons.Rounded.Forum,
         FeedCatalogue.Category.Local to Icons.Outlined.Newspaper,
+        FeedCatalogue.Category.Medicine to Icons.Rounded.MedicalServices, // Lede
         FeedCatalogue.Category.Other to Icons.Rounded.MoreHoriz,
     )
 
@@ -442,7 +463,7 @@ private fun CategoryGrid(onPick: (FeedCatalogue.Category?) -> Unit) {
                 row.forEach { (cat, icon) ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { onPick(cat) }.padding(vertical = 8.dp, horizontal = 2.dp),
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(Corner.Small)).clickable { onPick(cat) }.padding(vertical = 8.dp, horizontal = 2.dp),
                     ) {
                         Icon(icon, contentDescription = null, modifier = Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(6.dp))
@@ -476,14 +497,25 @@ private fun Results(
 
     Column {
         if (detected != null) {
-            val titleRes =
+            val heading =
                 when (detected.kind) {
-                    FeedSourceResolver.Kind.Reddit -> R.string.add_page_hint_reddit
-                    FeedSourceResolver.Kind.YouTube -> R.string.add_page_hint_youtube
-                    FeedSourceResolver.Kind.YouTubePlaylist -> R.string.add_page_hint_playlist
+                    FeedSourceResolver.Kind.Reddit -> stringResource(R.string.add_page_hint_reddit)
+                    FeedSourceResolver.Kind.YouTube -> stringResource(R.string.add_page_hint_youtube)
+                    FeedSourceResolver.Kind.YouTubePlaylist -> stringResource(R.string.add_page_hint_playlist)
+                    FeedSourceResolver.Kind.Substack -> "Substack newsletter"
+                    FeedSourceResolver.Kind.Medium -> "Medium writer or publication"
+                    FeedSourceResolver.Kind.Mastodon -> "Mastodon account"
+                    FeedSourceResolver.Kind.Bluesky -> "Bluesky account"
+                    FeedSourceResolver.Kind.Podcast -> "Podcast"
                 }
-            val icon = if (detected.kind == FeedSourceResolver.Kind.Reddit) Icons.Rounded.Forum else Icons.Rounded.PlayCircle
-            ResultRow(icon, stringResource(titleRes), detected.title) { onAdd(query) }
+            val icon =
+                when (detected.kind) {
+                    FeedSourceResolver.Kind.Reddit, FeedSourceResolver.Kind.Mastodon, FeedSourceResolver.Kind.Bluesky -> Icons.Rounded.Forum
+                    FeedSourceResolver.Kind.YouTube, FeedSourceResolver.Kind.YouTubePlaylist -> Icons.Rounded.PlayCircle
+                    FeedSourceResolver.Kind.Podcast -> Icons.Rounded.Podcasts
+                    else -> Icons.Outlined.Newspaper
+                }
+            ResultRow(icon, heading, detected.title) { onAdd(query) }
         } else if (looksLikeAddress) {
             ResultRow(Icons.Rounded.RssFeed, stringResource(R.string.add_page_hint_site), query.trim()) { onAdd(query) }
         }
@@ -505,7 +537,7 @@ private fun Results(
 private fun ResultRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Small)).clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp),
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(16.dp))
@@ -536,12 +568,14 @@ private fun GroupPicker(
     onCreate: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    Box {
+    var anchorWidth by remember { mutableStateOf(0.dp) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    Box(modifier = Modifier.onSizeChanged { anchorWidth = with(density) { it.width.toDp() } }) {
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(Corner.Small),
             color = MaterialTheme.colorScheme.background,
             border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
-            modifier = Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(14.dp)).clickable { open = true },
+            modifier = Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(Corner.Small)).clickable { open = true },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
                 Icon(Icons.Rounded.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -553,7 +587,7 @@ private fun GroupPicker(
                 Icon(Icons.Rounded.ArrowDropDown, contentDescription = null)
             }
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        BriefDropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.width(anchorWidth)) {
             groups.forEach { g ->
                 DropdownMenuItem(
                     text = { Text(g.name) },
@@ -574,6 +608,31 @@ private fun GroupPicker(
                     onCreate()
                 },
             )
+        }
+    }
+}
+
+
+/** Lede: the platforms you can follow, as a row of chips; a tap starts the link for you. */
+@Composable
+private fun PlatformShortcuts(onPick: (prefix: String, hint: String) -> Unit) {
+    val items =
+        listOf(
+            Triple("Blogs", "https://", "Type or paste the blog's address; Lede finds its feed."),
+            Triple("Podcasts", "https://podcasts.apple.com/", "Paste the show's Apple Podcasts link, or the podcast's own feed address."),
+            Triple("YouTube", "@", "Type the channel's @handle, or paste a channel, video or playlist link."),
+            Triple("Reddit", "r/", "Type the subreddit's name after r/ (or u/ for a person)."),
+            Triple("Substack", "https://", "Paste the newsletter's link, such as name.substack.com."),
+            Triple("Medium", "https://medium.com/@", "Type the writer's name after @, or paste a publication link."),
+            Triple("Mastodon", "@", "Type the full handle, such as @name@mastodon.social."),
+            Triple("Bluesky", "https://bsky.app/profile/", "Type the handle after profile/, such as name.bsky.social."),
+        )
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items.forEach { (name, prefix, hint) ->
+            AssistChip(onClick = { onPick(prefix, hint) }, label = { Text(name) })
         }
     }
 }

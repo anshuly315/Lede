@@ -78,14 +78,14 @@
     <string name="ai_model_tile_importing_label">Copying the model into the app</string>
     <string name="ai_settings_download_desc">Downloads Gemma 4 E2B (about 2.6 GB) from Hugging Face, after a quick check of your phone. Or import a .litertlm file you already have.</string>
     <string name="ai_settings_remove">Remove model</string>
-    <string name="ai_settings_instructions">Instructions</string>
+    <string name="ai_settings_instructions">Briefing prompts</string>
     <string name="ai_settings_article_prompt">Article summary instructions</string>
     <string name="ai_settings_gist_prompt">Group gist instructions</string>
     <string name="ai_settings_card_prompt">Triage card summary instructions</string>
     <string name="ai_settings_reset">Reset to default</string>
     <string name="ai_settings_save">Save</string>
     <string name="ai_settings_cancel">Cancel</string>
-    <string name="ai_settings_privacy">Everything runs on this device. Articles and instructions are never sent anywhere.</string>
+    <string name="ai_settings_privacy">Everything runs on this device unless you turn on Online AI above. With it on, the text you ask about goes to the company you pick.</string>
 
     <!-- Sheet extras -->
     <plurals name="ai_gist_mark_read">
@@ -254,8 +254,8 @@
     <string name="sort_most_first">Most first</string>
     <string name="sort_fewest_first">Fewest first</string>
     <!-- First-start terms for Brief You (Read You's own text names Read You and its repo). -->
-    <string name="brief_tos_tips">Please read and agree to Brief You\'s terms of service and privacy policy to continue.</string>
-    <string name="brief_tos_content"><h5> Privacy policy </h5> <br /> <p> <b>Brief You</b> does not collect any user data. Your feeds, articles and settings, and any account passwords, stay in the app\'s storage on your device. AI summaries run on your device with a model you add yourself; nothing is sent anywhere for them. </p> <br /> <p> <b>Brief You</b> uses these permissions: </p> <br /> <p> - Network access (to fetch the feeds and pages you choose) </p> <p> - Network status (to know whether you are online, or on Wi-Fi) </p> <p> - Background work and notifications (to sync on a schedule, and for read aloud) </p> <br /> <br /> <h5> Third-party services </h5> <br /> <p> This policy does not cover services you use with <b>Brief You</b>, such as an RSS server. See their own privacy policies. </p> <br /> <br /> <h5> Disclaimers </h5> <br /> <p> <b>Brief You</b> is only a tool for reading content you choose. You are responsible for using it within the laws of your country or region. </p> <br /> <br /> <h5> Open source license </h5> <br /> <p> <b>Brief You</b> is a fork of Read You[1], and like it is open source under the GNU GPL 3.0 license[2]: you may use, study and change the source code for free, but changed or derived versions may not be distributed as closed-source software. </p> <br /> <br /> <h5> Appendix </h5> <br /> <p> - [1] https://github.com/Humorist2601/BriefYou (based on https://github.com/ReadYouApp/ReadYou) </p> <p> - [2] https://www.gnu.org/licenses/gpl-3.0.html </p></string>
+    <string name="brief_tos_tips">Please read and agree to Lede\'s terms of service and privacy policy to continue.</string>
+    <string name="brief_tos_content"><h5> Privacy policy </h5> <br /> <p> <b>Lede</b> does not collect any user data. Your feeds, articles and settings, and any account passwords, stay in the app\'s storage on your device. AI summaries run on your device with a model you add yourself; nothing is sent anywhere for them, unless you choose to add your own key for an online AI provider, which then receives the articles you ask it about. </p> <br /> <p> <b>Lede</b> uses these permissions: </p> <br /> <p> - Network access (to fetch the feeds and pages you choose) </p> <p> - Network status (to know whether you are online, or on Wi-Fi) </p> <p> - Background work and notifications (to sync on a schedule, and for read aloud) </p> <br /> <br /> <h5> Third-party services </h5> <br /> <p> This policy does not cover services you use with <b>Lede</b>, such as an RSS server. See their own privacy policies. </p> <br /> <br /> <h5> Disclaimers </h5> <br /> <p> <b>Lede</b> is only a tool for reading content you choose. You are responsible for using it within the laws of your country or region. </p> <br /> <br /> <h5> Open source license </h5> <br /> <p> <b>Lede</b> is a fork of Read You[1], and like it is open source under the GNU GPL 3.0 license[2]: you may use, study and change the source code for free, but changed or derived versions may not be distributed as closed-source software. </p> <br /> <br /> <h5> Appendix </h5> <br /> <p> - [1] https://github.com/Humorist2601/BriefYou (based on https://github.com/ReadYouApp/ReadYou) </p> <p> - [2] https://www.gnu.org/licenses/gpl-3.0.html </p></string>
     <!-- Reading stats -->
     <string name="stats_title">Reading stats</string>
     <string name="stats_settings_desc">Time spent reading, streak, top feeds</string>
@@ -362,24 +362,24 @@
     <string name="player_try_again">Try again</string>
     <string name="player_open_browser">Open in browser</string>
     <string name="tour_restore_title">Coming from another phone?</string>
-    <string name="tour_restore_text">Bring back your feeds, starred articles, filters and settings from a backup. On the other phone, make one in Settings → Accounts → your account → Back up everything.</string>
+    <string name="tour_restore_text">Bring back your feeds, starred articles, filters and settings from a backup. On the other phone, make one in Settings → Feeds &amp; sync → Back up everything.</string>
     <string name="tour_restore">Restore</string>
     <string name="tour_restore_done">Backup restored</string>
     <string name="tour_restoring">Restoring…</string>
-    <string name="tour_restore_failed">That file isn\'t a Brief You backup. Try another one, or tap Later.</string>
-    <string name="tour_triage_title">Triage your news</string>
-    <string name="tour_triage_text">Swipe through your unread articles like cards: right to read, left to save, up to open, down to skip. Hold a card for a 3-point summary.</string>
-    <string name="tour_ai_title">AI on your phone</string>
-    <string name="tour_ai_text">Article summaries, group gists and questions, all private: nothing leaves your phone. It needs a 2.6 GB model, downloaded once.</string>
+    <string name="tour_restore_failed">That file isn\'t a Lede backup. Try another one, or tap Later.</string>
+    <string name="tour_triage_title">Your feeds, on your phone</string>
+    <string name="tour_triage_text">Lede keeps your feeds here: no account, no cloud. Add websites, YouTube channels or subreddits in Add Feed, and clear a backlog card by card with Triage.</string>
+    <string name="tour_ai_title">Briefing and Ask AI</string>
+    <string name="tour_ai_text">Briefing groups the same story from different outlets and shows where they differ. Ask a question and the answer cites the articles it comes from. The AI runs on your phone (one download), or with your own Gemini, ChatGPT or Claude key if you choose.</string>
     <string name="tour_ai_after">You\'ll get to set up the AI when you start.</string>
-    <string name="tour_calm_title">Calmer feeds</string>
-    <string name="tour_calm_text">One digest instead of a notification per article. Mute words you\'re tired of, watch the ones you care about, and hide stories published twice.</string>
+    <string name="tour_calm_title">Make it yours</string>
+    <string name="tour_calm_text">Pick Classic or Expressive, and Text, Magazine or Cards; pinch the list to resize it. Mute words you\'re tired of, and get one calm digest instead of a notification per article.</string>
     <string name="tour_hold_title">Hold for more</string>
     <string name="tour_hold_text">Many buttons do a second thing when you hold them:</string>
     <string name="tour_hold_sparkle">Hold ✨ in an article: AI settings</string>
     <string name="tour_hold_star">Hold the star: mark read or unread</string>
     <string name="tour_hold_next">Hold Next: the previous article</string>
-    <string name="tour_hold_listen">Hold read aloud: voice and speed</string>
+    <string name="tour_hold_listen">Hold read aloud: Read aloud settings</string>
     <string name="tour_hold_triage">Hold auto-advance in Triage: its delay</string>
     <string name="tour_agree_start">Agree and start</string>
     <string name="tour_done">Start reading</string>
@@ -401,7 +401,7 @@
     <string name="empty_unread_text">New articles arrive with the next sync.</string>
     <string name="empty_all_title">No articles yet</string>
     <string name="empty_all_text">Pull down to sync your feeds.</string>
-    <string name="settings_section_brief">Brief You</string>
+    <string name="settings_section_brief">Lede</string>
     <string name="settings_section_app">Account and app</string>
     <string name="hint_show_again">Show hints again</string>
     <string name="hint_reset_done">The hints will show again</string>
@@ -448,7 +448,7 @@
     <string name="triage_next_up">Next up</string>
     <string name="triage_back_to">Back to</string>
     <string name="triage_share_picture">Share the card as a picture</string>
-    <string name="triage_share_brand" translatable="false">Brief You</string>
+    <string name="triage_share_brand" translatable="false">Lede</string>
     <string name="triage_next_unread">%1$d unread</string>
     <string name="triage_places_groups">Groups in this run</string>
     <string name="triage_places_feeds">Feeds in this run</string>
@@ -581,7 +581,7 @@
     <string name="contrast_high">High</string>
     <string name="glass_effect">Glass</string>
     <string name="glass_effect_title">Glass effect</string>
-    <string name="glass_effect_desc">Frosted, see-through bars over the article (reading bar for now)</string>
+    <string name="glass_effect_desc">Frosted, see-through bars over the article</string>
     <string name="glass_effect_unsupported">Needs Android 13 or newer</string>
 
     <!-- Add Feed page (Brief You) -->
@@ -612,6 +612,7 @@
     <string name="cat_opinion">Opinion</string>
     <string name="cat_local">Local News</string>
     <string name="cat_other">Other</string>
+    <string name="cat_medicine">Medicine &amp; Psychiatry</string>
 
     <!-- List look (Brief You) -->
     <string name="list_look_view">Article view</string>
@@ -619,6 +620,10 @@
     <string name="list_look_pictures">Pictures and corners</string>
     <string name="list_look_image_size">Picture size</string>
     <string name="list_look_corners">Corner roundness</string>
+    <string name="list_look_text_size">Text size</string>
+    <string name="list_look_shorten">Shorten titles</string>
+    <string name="list_look_shorten_desc">Titles stop at two lines</string>
+    <string name="list_look_preview">Preview</string>
     <string name="list_look_reset">Reset to default</string>
     <string name="list_mode_text">Text only</string>
     <string name="list_mode_text_desc">Titles and short text, no pictures</string>
@@ -640,6 +645,8 @@
     <string name="bottom_bar">Bottom bar</string>
     <string name="bottom_bar_thickness">Thickness</string>
     <string name="bottom_bar_sides">Distance from the sides</string>
+    <string name="bottom_bar_compact">Compact bar</string>
+    <string name="bottom_bar_compact_desc">A small floating bar: icons only, with the name beside the selected one</string>
     <string name="bottom_bar_bottom">Distance from the bottom</string>
     <string name="glass_customise">Customise the glass</string>
     <string name="glass_blur">Blur</string>
@@ -651,5 +658,23 @@
     <string name="glass_outline">Outline</string>
     <string name="glass_outline_desc">A thin light edge around the glass</string>
     <string name="glass_reading">Glass on the article page</string>
-    <string name="glass_reading_desc">May flicker while scrolling an article. Off by default.</string>
+    <string name="glass_reading_desc">Frosts the bar over the article. Off by default.</string>
+    <string name="lists_page">Lists</string>
+    <string name="lists_page_desc">Article rows, pictures, text size, sorting</string>
+    <string name="bottom_bar_page_desc">Style, compact bar, thickness and spacing</string>
+    <string name="for_you">For you</string>
+    <string name="for_you_add_topic">Add topic</string>
+    <string name="for_you_add">Add</string>
+    <string name="for_you_remove_topic">Remove topic</string>
+    <string name="for_you_topic_hint">e.g. Cricket, Space, Diabetes</string>
+    <string name="for_you_refresh">Refresh</string>
+    <string name="for_you_source_note">Stories from Google News for your topics. Only the topic words are sent.</string>
+    <string name="for_you_not_interested">Not interested</string>
+    <string name="for_you_hide_source">Hide %1$s</string>
+    <string name="for_you_opening">Opening in the app…</string>
+    <string name="for_you_empty">Nothing found right now. Check your connection or add more topics.</string>
+    <string name="for_you_no_topics">Add a topic to see stories.</string>
+    <!-- Settings search -->
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_empty">No settings found</string>
 </resources>

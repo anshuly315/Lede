@@ -35,6 +35,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.ModalBottomSheetValue
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.UnfoldLess
@@ -115,6 +117,8 @@ fun FeedsPage(
     navigateToAccountList: () -> Unit,
     navigateToAccountDetail: (Int) -> Unit,
     navigateToFilters: () -> Unit = {}, // Brief You
+    navigateToForYou: () -> Unit = {}, // Brief You
+    navigateToBriefing: () -> Unit = {}, // Lede
 ) {
     var accountTabVisible by remember { mutableStateOf(false) }
     var sortSheetVisible by remember { mutableStateOf(false) } // Brief You
@@ -215,6 +219,8 @@ fun FeedsPage(
                         indication = null,
                         interactionSource = remember { MutableInteractionSource() },
                     ),
+                // Lede: the buttons are packed closer (below) to leave room; a name that still doesn't
+                // fit whole is not shown, rather than cut short ("Lede Ni…").
                 title = { CollapsedTitle() }, // Brief You: the account name moves up here as you scroll
                 // Brief You: Material 3 Expressive tonal buttons, the actions connected into one
                 // pill, with Sort and Filters added.
@@ -229,7 +235,10 @@ fun FeedsPage(
                 },
                 actions = {
                     TopBarButtonGroup( // Brief You
-                        buildList {
+                        buttonWidth = 42.dp, // Lede: packed closer, so the title has room
+                        actions = buildList {
+                            add(TopBarAction(Icons.Outlined.Explore, stringResource(R.string.for_you)) { navigateToForYou() })
+                            add(TopBarAction(Icons.Outlined.AutoAwesome, "Briefing") { navigateToBriefing() }) // Lede
                             add(TopBarAction(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort_title)) { sortSheetVisible = true })
                             add(TopBarAction(Icons.Outlined.FilterAlt, stringResource(R.string.filters_settings)) { navigateToFilters() })
                             if (subscribeViewModel.rssService.get().addSubscription) {
@@ -241,7 +250,8 @@ fun FeedsPage(
                 colors =
                     TopAppBarDefaults.topAppBarColors(
                         containerColor =
-                            MaterialTheme.colorScheme.surfaceColorAtElevation(
+                            if (MaterialTheme.colorScheme.surface == androidx.compose.ui.graphics.Color.Black) androidx.compose.ui.graphics.Color.Black // Lede: AMOLED
+                            else MaterialTheme.colorScheme.surfaceColorAtElevation(
                                 topBarTonalElevation.value.dp
                             )
                     ),
@@ -250,7 +260,7 @@ fun FeedsPage(
         content = {
             // Brief You: swipeable Starred / Unread / All pages; each runs Read You's list below
             // with its own filter state, groups, count line and list state.
-            BriefFeedsPages(feedsPager, feedsViewModel, filterState, state = syncingState, isRefreshing = isSyncing, onRefresh = doSync) { filterState, groupWithFeedList, importantSum, listState ->
+            BriefFeedsPages(feedsPager, feedsViewModel, filterState, state = syncingState, isRefreshing = isSyncing, onRefresh = doSync, onSwipePastStart = navigateToSettings) { filterState, groupWithFeedList, importantSum, listState ->
                 LazyColumn(modifier = Modifier.fillMaxSize().then(me.ash.reader.brief.ui.glass.rememberGlassSource()).drawVerticalScrollIndicator(listState), state = listState) { // Brief You: glass source
                     item {
                         DisplayText(text = feedsUiState.account?.name ?: "", desc = "") {

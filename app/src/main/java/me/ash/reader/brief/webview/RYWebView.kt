@@ -9,6 +9,7 @@ import androidx.compose.runtime.key
 import org.json.JSONObject
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -105,6 +106,24 @@ fun RYWebView(
             "/android_res/font/google_sans_flex.ttf"
         } else if (readingFonts is ReadingFontsPreference.Literata) {
             "/android_res/font/literata.ttf"
+        } else if (readingFonts is ReadingFontsPreference.Atkinson) {
+            "/android_res/font/atkinson_hyperlegible.ttf"
+        } else if (readingFonts is ReadingFontsPreference.Inter) {
+            "/android_res/font/inter.ttf"
+        } else if (readingFonts is ReadingFontsPreference.Jost) {
+            "/android_res/font/jost.ttf"
+        } else if (readingFonts is ReadingFontsPreference.Poppins) {
+            "/android_res/font/poppins.ttf"
+        } else if (readingFonts is ReadingFontsPreference.Vollkorn) {
+            "/android_res/font/vollkorn.ttf"
+        } else if (readingFonts is ReadingFontsPreference.Lora) {
+            "/android_res/font/lora.ttf"
+        } else if (readingFonts is ReadingFontsPreference.SourceSerif) {
+            "/android_res/font/source_serif_4.ttf"
+        } else if (readingFonts is ReadingFontsPreference.Newsreader) {
+            "/android_res/font/newsreader.ttf"
+        } else if (readingFonts is ReadingFontsPreference.Lexend) {
+            "/android_res/font/lexend.ttf"
         } else null
 
     // Made again only when a setting or colour changes, not on every redraw while the article
@@ -225,6 +244,65 @@ fun RYWebView(
                         null,
                     )
                 }
+        }
+        // Lede: the reading page's glass bar frosts a still picture of the article; take one when the page
+        // has stopped moving, and once shortly after the text is drawn.
+        val stillGlass = me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.BriefGlass.readingGlass
+        LaunchedEffect(webView, stillGlass) {
+            if (!stillGlass) return@LaunchedEffect
+            // Copies are cheap (pixels already on screen), so keep the bar close to live while
+            // scrolling, and take a last one when the page settles.
+            while (true) {
+                if (scrolling()) {
+                    me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
+                    kotlinx.coroutines.delay(90)
+                } else {
+                    me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
+                    androidx.compose.runtime.snapshotFlow { scrolling() }.first { it }
+                }
+            }
+        }
+        LaunchedEffect(webView, stillGlass, drawn) {
+            if (!stillGlass || !drawn) return@LaunchedEffect
+            kotlinx.coroutines.delay(300)
+            me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
+            kotlinx.coroutines.delay(700) // pictures finishing loading
+            me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
+        }
+        // Lede: swipe left or right for the next or previous article (a switch in Gestures, off by
+        // default). Only a quick, clearly sideways flick that starts away from the screen edges counts,
+        // and not when the touched part of the page can scroll sideways itself (a wide table, a
+        // carousel) or the page is zoomed. The touch is never taken: the page scrolls as usual.
+        LaunchedEffect(webView) {
+            val density = webView.resources.displayMetrics.density
+            var downX = 0f; var downY = 0f; var downT = 0L; var valid = false
+            val innerScroll = booleanArrayOf(false)
+            webView.setOnTouchListener { v, e ->
+                val g = me.ash.reader.brief.ui.LedeGestures
+                when (e.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        downX = e.x; downY = e.y; downT = e.eventTime
+                        val edge = 32 * density
+                        valid = g.swipeArticles && e.x > edge && e.x < v.width - edge
+                        innerScroll[0] = false
+                        if (valid) {
+                            val js = "(function(x,y){var n=document.elementFromPoint(x,y);while(n&&n!==document.body){" +
+                                "var s=getComputedStyle(n);if(n.scrollWidth>n.clientWidth+2&&/(auto|scroll)/.test(s.overflowX))return true;n=n.parentElement;}return false;})" +
+                                "(${e.x / density},${e.y / density})"
+                            webView.evaluateJavascript(js) { innerScroll[0] = it == "true" }
+                        }
+                    }
+                    android.view.MotionEvent.ACTION_POINTER_DOWN -> valid = false
+                    android.view.MotionEvent.ACTION_UP -> if (valid) {
+                        val dx = e.x - downX; val dy = e.y - downY; val dt = e.eventTime - downT
+                        val next = dx < 0
+                        if (kotlin.math.abs(dx) > 110 * density && kotlin.math.abs(dx) > 2.5f * kotlin.math.abs(dy) && dt < 450 &&
+                            !innerScroll[0] && !webView.canScrollHorizontally(if (next) 1 else -1)
+                        ) g.onSwipeArticle?.invoke(next)
+                    }
+                }
+                false
+            }
         }
         // Have the next article's web view ready (made at a quiet moment, see WebViewPool).
         LaunchedEffect(webView) { WebViewPool.prepare(context) }

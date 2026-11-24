@@ -28,8 +28,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.OutlinedButton
+import me.ash.reader.brief.ui.FilledTonalButton // Brief You
+import me.ash.reader.brief.ui.OutlinedButton // Brief You
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -189,7 +189,7 @@ fun ArticleMediaCard(title: String, feedName: String, artwork: String?, modifier
                 .padding(horizontal = 16.dp)
                 .onGloballyPositioned { onScreen = it.boundsInWindow().height > 0f },
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
     ) {
         Column(modifier = Modifier.padding(if (now.isVideo) 8.dp else 14.dp)) {
             if (now.isVideo) {

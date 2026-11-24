@@ -14,9 +14,13 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
@@ -75,6 +79,7 @@ fun rememberBriefFeedsPager(filterState: FilterState, feedsViewModel: FeedsViewM
         // A swipe changes the filter itself, half way; the pager is then already on that page and
         // finishes the swipe on its own. Animating here too would fight your finger (and the fling)
         // and make swiping feel laggy, so only a filter the pager isn't on yet slides it.
+        me.ash.reader.brief.perf.PerfLog.action("Feeds pager: filter now page $currentPage, pager on ${pagerState.currentPage}")
         if (pagerState.currentPage != currentPage) {
             slidingToPage = true
             try {
@@ -83,6 +88,23 @@ fun rememberBriefFeedsPager(filterState: FilterState, feedsViewModel: FeedsViewM
                 slidingToPage = false
             }
         }
+    }
+    // Brief You: safety net. If the bar says one filter and the pager rests on another page (a
+    // swipe that was cut short, a filter changed elsewhere), a tap on the bar's selected tab changes
+    // nothing and the screen looked stuck. Whenever the pager comes to rest, put it on the filter's page.
+    val latestPage by rememberUpdatedState(currentPage)
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.isScrollInProgress }
+            .collect { moving ->
+                if (!moving && !slidingToPage && pagerState.currentPage != latestPage) {
+                    slidingToPage = true
+                    try {
+                        pagerState.animateScrollToPage(latestPage, animationSpec = pageSpec)
+                    } finally {
+                        slidingToPage = false
+                    }
+                }
+            }
     }
     // Swiping: the filter follows the page as soon as you pass the middle, so the new page has its
     // own data by the time it settles. A tick marks the change, like a segmented control.
@@ -116,6 +138,8 @@ fun BriefFeedsPages(
     state: PullToRefreshState,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
+    /** Called when you pull the first page (Starred) further right than it goes: opens Settings. */
+    onSwipePastStart: () -> Unit = {},
     content:
         @Composable
         (
@@ -140,18 +164,60 @@ fun BriefFeedsPages(
         state = state,
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
-        // Material 3 Expressive shape-morphing refresh indicator.
+        // Material 3 Expressive shape-morphing refresh indicator; Classic gets the plain round one.
         indicator = {
-            PullToRefreshDefaults.LoadingIndicator(
-                state = state,
-                isRefreshing = isRefreshing,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
+            if (BriefStyle.design == DesignStyle.Classic) {
+                PullToRefreshDefaults.Indicator(
+                    state = state,
+                    isRefreshing = isRefreshing,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+            } else {
+                PullToRefreshDefaults.LoadingIndicator(
+                    state = state,
+                    isRefreshing = isRefreshing,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+            }
         },
     ) {
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val haptics = LocalHapticFeedback.current
+        val latestSwipePast by rememberUpdatedState(onSwipePastStart)
+        // Dragging right on the first page (Starred) has nowhere to go; a long enough pull there
+        // opens Settings when you let go.
+        val pastStart = remember(pagerState) {
+            object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+                var pulled = 0f
+                override fun onPostScroll(
+                    consumed: androidx.compose.ui.geometry.Offset,
+                    available: androidx.compose.ui.geometry.Offset,
+                    source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
+                ): androidx.compose.ui.geometry.Offset {
+                    if (pagerState.currentPage == 0 && available.x > 0f &&
+                        source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput
+                    ) {
+                        pulled += available.x
+                    } else if (available.x < 0f || pagerState.currentPage != 0) {
+                        pulled = 0f
+                    }
+                    return androidx.compose.ui.geometry.Offset.Zero
+                }
+
+                override suspend fun onPostFling(consumed: androidx.compose.ui.unit.Velocity, available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
+                    val enough = pulled > with(density) { 72.dp.toPx() }
+                    pulled = 0f
+                    if (enough && pagerState.currentPage == 0) {
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        latestSwipePast()
+                    }
+                    return androidx.compose.ui.unit.Velocity.Zero
+                }
+            }
+        }
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().nestedScroll(pastStart),
             key = { filters[it].index },
             // All three pages stay ready (once the screen has settled), so the one you swipe to
             // is already filled in.

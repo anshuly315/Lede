@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
-import me.ash.reader.domain.model.account.AccountType
 import me.ash.reader.infrastructure.di.ApplicationScope
 
 class RssService
@@ -16,8 +15,6 @@ constructor(
     @ApplicationScope private val coroutineScope: CoroutineScope,
     private val accountService: AccountService,
     private val localRssService: LocalRssService,
-    private val feverRssService: FeverRssService,
-    private val googleReaderRssService: GoogleReaderRssService,
 ) {
 
     private val currentServiceFlow =
@@ -33,13 +30,6 @@ constructor(
     fun flow() = currentServiceFlow
 
     fun get(accountTypeId: Int) =
-        when (accountTypeId) {
-            AccountType.Local.id -> localRssService
-            AccountType.Fever.id -> feverRssService
-            AccountType.GoogleReader.id -> googleReaderRssService
-            AccountType.FreshRSS.id -> googleReaderRssService
-            AccountType.Inoreader.id -> localRssService
-            AccountType.Feedly.id -> localRssService
-            else -> localRssService
-        }
+        // Lede: one local account only; the online services were removed (November 2026).
+        localRssService
 }

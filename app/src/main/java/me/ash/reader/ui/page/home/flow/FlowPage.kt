@@ -26,6 +26,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -38,11 +39,15 @@ import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import me.ash.reader.brief.ui.style.pinchToResizeList // Lede
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Search
@@ -177,7 +182,7 @@ fun FlowPage(
 
     val isTopBarElevated = topBarTonalElevation.value > 0
     val scrolledTopBarContainerColor =
-        with(MaterialTheme.colorScheme) { if (isTopBarElevated) surfaceContainer else surface }
+        with(MaterialTheme.colorScheme) { if (isTopBarElevated && surface != androidx.compose.ui.graphics.Color.Black) surfaceContainer else surface } // Lede: black on AMOLED
 
     val titleText =
         when {
@@ -723,7 +728,7 @@ fun FlowPage(
                             )
                             .also { currentPullToLoadState = it }
 
-                    Box(modifier = Modifier.fillMaxSize().then(me.ash.reader.brief.ui.glass.rememberGlassSource())) { // Brief You: what the glass bar refracts
+                    Box(modifier = Modifier.fillMaxSize().then(me.ash.reader.brief.ui.glass.rememberGlassSource()).pinchToResizeList()) { // Brief You: what the glass bar refracts
                         LazyColumn(
                             modifier =
                                 Modifier.nestedScroll(brief.listScroll) // Brief You
@@ -760,6 +765,7 @@ fun FlowPage(
                                 articleListTonalElevation = articleListTonalElevation.value,
                                 isSwipeEnabled = swipeEnabled, // Brief You: made once (see onArticleClick)
                                 listState = listState, // Brief You: the pinned day's line
+                                groupSimilar = me.ash.reader.brief.ui.style.BriefLook.groupSimilar && (filterState.filter.isAll() || filterState.filter.isUnread()) && filterState.searchContent.isNullOrBlank(), // Lede
                                 onClick = onArticleClick, // Brief You: made once
                                 onToggleStarred = onToggleStarred,
                                 onToggleRead = onToggleRead,
@@ -825,6 +831,37 @@ fun FlowPage(
                             WindowInsets.safeContent.only(WindowInsetsSides.Horizontal)
                         ),
             )
+        }
+
+        // Lede: the optional floating "Mark as read" button (Gestures → Article list).
+        val ledeFab = me.ash.reader.brief.ui.LedeGestures.markReadFab
+        if (ledeFab != me.ash.reader.brief.ui.MarkReadFab.Off && !brief.fabHiddenByFinger) {
+            // Lede: glass like the AI gist button when Glass → Floating buttons is on.
+            Box(
+                modifier = Modifier
+                    .align(if (ledeFab == me.ash.reader.brief.ui.MarkReadFab.Left) Alignment.BottomStart else Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(start = 20.dp, end = 20.dp, bottom = 96.dp),
+            ) {
+                me.ash.reader.brief.ui.glass.GlassOrSurface(
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shadowElevation = 4.dp,
+                    enabled = me.ash.reader.brief.ui.glass.BriefGlass.fabGlass,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp) // Lede: a full-size touch target
+                            .clickable(onClickLabel = "Mark everything here as read") {
+                                brief.markAllAsRead(pagingItems?.itemSnapshotList?.items.orEmpty(), viewModel.diffMapHolder) { viewModel.markAllAsRead() }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.DoneAll, contentDescription = "Mark everything here as read")
+                    }
+                }
+            }
         }
 
         // Brief You: inbox zero, Triage and the AI gist sheet.
