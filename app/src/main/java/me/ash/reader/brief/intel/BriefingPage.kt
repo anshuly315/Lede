@@ -1,5 +1,7 @@
 package me.ash.reader.brief.intel
 
+import androidx.compose.ui.text.withStyle
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -52,6 +54,9 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
     var question by remember { mutableStateOf("") }
     var scope by remember { mutableStateOf(AskScope.All) }
     var storyScope by remember { mutableStateOf<Story?>(null) }
+    // Lede: "Ask about this" opens a sheet for that story. It used to only switch the scope of the
+    // question box at the top of the page, which was scrolled out of sight, so nothing seemed to happen.
+    var askSheetFor by remember { mutableStateOf<Story?>(null) }
 
     RYScaffold(
         containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
@@ -106,7 +111,7 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                                 when {
                                     a.error != null -> Text(a.error, style = MaterialTheme.typography.bodyMedium)
                                     a.text.isEmpty() && a.loading -> BriefLoading()
-                                    else -> Text(a.text, style = MaterialTheme.typography.bodyMedium)
+                                    else -> Text(lightMarkdown(a.text), style = MaterialTheme.typography.bodyMedium)
                                 }
                                 if (a.sources.isNotEmpty()) {
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -161,13 +166,104 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                         ai = compare[story.lead.article.id],
                         onOpen = onOpenArticle,
                         onCompare = { viewModel.compare(story) },
-                        onAsk = { storyScope = story; scope = AskScope.Story },
+                        onAsk = { storyScope = story; scope = AskScope.Story; askSheetFor = story },
                     )
                 }
             }
         },
     )
+
+    askSheetFor?.let { story ->
+        StoryAskSheet(
+            story = story,
+            ask = ask,
+            onAsk = { q -> viewModel.ask(q, AskScope.Story, story) },
+            onOpenArticle = onOpenArticle,
+            onDismiss = { askSheetFor = null },
+        )
+    }
 }
+
+/** Lede: ask about one story, with a few ready questions and the answer (with its sources) right there. */
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun StoryAskSheet(
+    story: Story,
+    ask: AskResult?,
+    onAsk: (String) -> Unit,
+    onOpenArticle: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var q by remember(story) { mutableStateOf("") }
+    var asked by remember(story) { mutableStateOf(false) }
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)
+                .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("Ask about this story", style = MaterialTheme.typography.titleLarge)
+            Text(story.lead.article.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("What happened?", "Why does it matter?", "What do the sources disagree on?", "What happens next?").forEach { s ->
+                    AssistChip(onClick = { q = s; asked = true; onAsk(s) }, label = { Text(s) })
+                }
+            }
+            OutlinedTextField(
+                value = q,
+                onValueChange = { q = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Your question") },
+                singleLine = false,
+            )
+            Button(onClick = { asked = true; onAsk(q.trim()) }, enabled = q.isNotBlank()) { Text("Ask") }
+            val a = ask
+            if (asked && a != null) {
+                Card(
+                    Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(a.question, style = MaterialTheme.typography.labelLarge)
+                        when {
+                            a.error != null -> Text(a.error, style = MaterialTheme.typography.bodyMedium)
+                            a.text.isEmpty() && a.loading -> BriefLoading()
+                            else -> Text(lightMarkdown(a.text), style = MaterialTheme.typography.bodyMedium)
+                        }
+                        if (a.sources.isNotEmpty()) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                a.sources.forEachIndexed { i, src ->
+                                    AssistChip(
+                                        onClick = { onOpenArticle(src.article.id) },
+                                        label = { Text("[${i + 1}] ${src.feed.name}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Lede: the AI's answers come as light Markdown (**bold**, "* " bullets, "#" headings); draw them as such. */
+private fun lightMarkdown(text: String): androidx.compose.ui.text.AnnotatedString =
+    androidx.compose.ui.text.buildAnnotatedString {
+        text.lines().forEachIndexed { n, raw ->
+            if (n > 0) append("\n")
+            var line = raw
+            val bullet = Regex("^\\s*[*-]\\s+").find(line)
+            if (bullet != null) { append("•  "); line = line.substring(bullet.range.last + 1) }
+            val heading = Regex("^\\s*#{1,6}\\s+").find(line)
+            if (heading != null) line = "**" + line.substring(heading.range.last + 1) + "**"
+            val parts = line.split("**")
+            parts.forEachIndexed { i, part ->
+                if (i % 2 == 1) withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)) { append(part) }
+                else append(part)
+            }
+        }
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -195,7 +291,7 @@ private fun StoryCard(story: Story, ai: AiText?, onOpen: (String) -> Unit, onCom
                 when {
                     it.error != null -> Text(it.error, style = MaterialTheme.typography.bodySmall)
                     it.text.isEmpty() && it.loading -> BriefLoading()
-                    else -> Text(it.text, style = MaterialTheme.typography.bodyMedium)
+                    else -> Text(lightMarkdown(it.text), style = MaterialTheme.typography.bodyMedium) // Lede: no raw **…**
                 }
             }
         }
