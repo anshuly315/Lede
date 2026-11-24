@@ -1,31 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Brief You Nightly launcher icon (test builds): the same card stack on a night sky, with a
-     moon instead of the AI sparkle and a few stars, so it's easy to tell from Brief You. Adaptive
-     icon foreground on the 108 dp canvas; the stars stay inside the visible area. -->
+<!-- Lede Nightly launcher icon (test builds): the Lede mark in light ink on a night sky with a few stars, so it's easy to tell from Lede. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- Stars -->
-    <path android:pathData="M30,34m-1.1,0a1.1,1.1 0 1 1 2.2,0a1.1,1.1 0 1 1 -2.2,0" android:fillColor="#FFE9B8"/>
-    <path android:pathData="M76,31m-1.4,0a1.4,1.4 0 1 1 2.8,0a1.4,1.4 0 1 1 -2.8,0" android:fillColor="#FFE9B8"/>
-    <path android:pathData="M82,52m-0.9,0a0.9,0.9 0 1 1 1.8,0a0.9,0.9 0 1 1 -1.8,0" android:fillColor="#FFE9B8"/>
-    <path android:pathData="M27,62m-0.8,0a0.8,0.8 0 1 1 1.6,0a0.8,0.8 0 1 1 -1.6,0" android:fillColor="#FFE9B8"/>
-    <path android:pathData="M74,80m-1,0a1,1 0 1 1 2,0a1,1 0 1 1 -2,0" android:fillColor="#FFE9B8"/>
-    <group android:pivotX="49.87" android:pivotY="51.81" android:scaleX="0.86" android:scaleY="0.86" android:translateX="4.13" android:translateY="2.19">
-        <group android:pivotX="54" android:pivotY="72" android:rotation="-16">
-            <path android:pathData="M42,26H66A7,7 0 0 1 73,33V69A7,7 0 0 1 66,76H42A7,7 0 0 1 35,69V33A7,7 0 0 1 42,26Z" android:fillColor="#5B43A8"/>
-        </group>
-        <group android:pivotX="54" android:pivotY="72" android:rotation="-7">
-            <path android:pathData="M42,26H66A7,7 0 0 1 73,33V69A7,7 0 0 1 66,76H42A7,7 0 0 1 35,69V33A7,7 0 0 1 42,26Z" android:fillColor="#8268D4"/>
-        </group>
-        <group android:pivotX="54" android:pivotY="72" android:rotation="3">
-            <path android:pathData="M42,26H66A7,7 0 0 1 73,33V69A7,7 0 0 1 66,76H42A7,7 0 0 1 35,69V33A7,7 0 0 1 42,26Z" android:fillColor="#FFFDF8"/>
-            <path android:pathData="M43.25,35H62.75A2.25,2.25 0 0 1 65,37.25V37.25A2.25,2.25 0 0 1 62.75,39.5H43.25A2.25,2.25 0 0 1 41,37.25V37.25A2.25,2.25 0 0 1 43.25,35Z" android:fillColor="#422E80"/>
-            <path android:pathData="M42.5,44H65.5A1.5,1.5 0 0 1 67,45.5V45.5A1.5,1.5 0 0 1 65.5,47H42.5A1.5,1.5 0 0 1 41,45.5V45.5A1.5,1.5 0 0 1 42.5,44Z" android:fillColor="#422E80" android:fillAlpha="0.55"/>
-            <path android:pathData="M42.5,50H58.5A1.5,1.5 0 0 1 60,51.5V51.5A1.5,1.5 0 0 1 58.5,53H42.5A1.5,1.5 0 0 1 41,51.5V51.5A1.5,1.5 0 0 1 42.5,50Z" android:fillColor="#422E80" android:fillAlpha="0.55"/>
-            <path android:pathData="M66,56.5A7.5,7.5 0 1 0 68.5,70.2A6,6 0 1 1 66,56.5Z" android:fillColor="#FFB47E"/>
-        </group>
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M28,32m-1.1,0a1.1,1.1 0 1 1 2.2,0a1.1,1.1 0 1 1 -2.2,0" android:fillColor="#FFFFE9B8"/><path android:pathData="M80,28m-1.4,0a1.4,1.4 0 1 1 2.8,0a1.4,1.4 0 1 1 -2.8,0" android:fillColor="#FFFFE9B8"/><path android:pathData="M84,50m-0.9,0a0.9,0.9 0 1 1 1.8,0a0.9,0.9 0 1 1 -1.8,0" android:fillColor="#FFFFE9B8"/><path android:pathData="M25,58m-0.8,0a0.8,0.8 0 1 1 1.6,0a0.8,0.8 0 1 1 -1.6,0" android:fillColor="#FFFFE9B8"/><path android:pathData="M74,82m-1.0,0a1.0,1.0 0 1 1 2.0,0a1.0,1.0 0 1 1 -2.0,0" android:fillColor="#FFFFE9B8"/><path android:pathData="M34,80m-0.7,0a0.7,0.7 0 1 1 1.4,0a0.7,0.7 0 1 1 -1.4,0" android:fillColor="#FFFFE9B8"/>
+    <group android:translateX="52.8" android:translateY="57.5" android:scaleX="0.62" android:scaleY="0.62">
+        <group android:rotation="-9"><path android:pathData="M-17,-48 h46 a9,9 0 0 1 9,9 v56 a9,9 0 0 1 -9,9 h-46 a9,9 0 0 1 -9,-9 v-56 a9,9 0 0 1 9,-9 z" android:fillColor="#FF2A3D6B"/></group>
+        <group android:rotation="-5"><path android:pathData="M-9,-44 h50 a9,9 0 0 1 9,9 v58 a9,9 0 0 1 -9,9 h-50 a9,9 0 0 1 -9,-9 v-58 a9,9 0 0 1 9,-9 z" android:fillColor="#FF33497D"/></group>
+        <path android:pathData="M-40,-40 h18 a10,10 0 0 1 10,10 v52 h34 a14,14 0 0 1 14,14 v2 h-66 a10,10 0 0 1 -10,-10 z" android:fillColor="#FFF3F6FF"/>
+        <path android:pathData="M-40,6 c12,8 26,12 34,22 c4,4 8,8 14,10 h-38 a10,10 0 0 1 -10,-10 z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="-40" android:startY="40" android:endX="10" android:endY="5"><item android:offset="0" android:color="#FF5B97FF"/><item android:offset="1" android:color="#FF1F55D6"/></gradient></aapt:attr></path>
+        <path android:pathData="M-3,12 a7,7 0 1 0 14,0 a7,7 0 1 0 -14,0 z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="-5" android:startY="-30" android:endX="45" android:endY="20"><item android:offset="0" android:color="#FFFF9A1F"/><item android:offset="1" android:color="#FFFF5A0A"/></gradient></aapt:attr></path>
+        <path android:pathData="M-3,-10 a22,22 0 0 1 29,22" android:strokeWidth="9" android:strokeLineCap="round" android:fillColor="#00000000"><aapt:attr name="android:strokeColor"><gradient android:type="linear" android:startX="-5" android:startY="-30" android:endX="45" android:endY="20"><item android:offset="0" android:color="#FFFF9A1F"/><item android:offset="1" android:color="#FFFF5A0A"/></gradient></aapt:attr></path>
+        <path android:pathData="M-3,-28 a40,40 0 0 1 47,40" android:strokeWidth="9" android:strokeLineCap="round" android:fillColor="#00000000"><aapt:attr name="android:strokeColor"><gradient android:type="linear" android:startX="-5" android:startY="-30" android:endX="45" android:endY="20"><item android:offset="0" android:color="#FFFF9A1F"/><item android:offset="1" android:color="#FFFF5A0A"/></gradient></aapt:attr></path>
     </group>
 </vector>
