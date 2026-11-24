@@ -507,3 +507,12 @@ A fresh install subscribes to Lede's own feed (`AccountService.getInitialFeed`),
 releases: `.github/assets/feed/lede.xml` plus its pictures, served from **main** via
 raw.githubusercontent. To add a tip, edit that file on main (asset paths make no release). The
 pictures are drawn by a small script (SVG → PNG with rsvg-convert) in the Lede palette.
+
+### Lede 1.0 (2026-11-24)
+- Version is `1.0.0` in `app/build.gradle.kts` (Read You base is still 0.16.2; the release notes
+  say so). Release tags are `1.0.0.<build>`, titled "Lede 1.0.0 (build N)".
+- `.github/release-notes.md` is put at the top of each release's notes; update it per version.
+- Icons: the owner's glass SVGs in `.github/assets/icons/` are split into adaptive background and
+  foreground PNGs per density (light for Lede, dark for Nightly); monochrome is a vector.
+  Wordmark and README brand images are in `.github/assets/brand/`.
+- Taglines: "News, understood." and "Read · Discover · Stay informed".

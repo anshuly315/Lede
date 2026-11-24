@@ -205,15 +205,17 @@ jobs:
                       -q '.workflow_runs[0].updated_at // empty' 2>/dev/null | cut -c1-10 || true)
                   [ -n "$checked" ] && checked=$(date -d "$checked" '+%b %-d, %Y') || checked="never"
                   {
+                      # Lede: hand-written notes for this version, when there are any.
+                      if [ -f .github/release-notes.md ]; then cat .github/release-notes.md; echo; fi
                       echo "Automatic build of \`${{ github.ref_name }}\` at ${GITHUB_SHA::7}."
                       echo
-                      echo "Based on **Read You ${readyou}**: includes Read You's changes up to ${included} (last checked for updates ${checked})."
+                      echo "Based on **Read You 0.16.2** (by way of Brief You): includes Read You's changes up to ${included} (last checked for updates ${checked})."
                       echo
-                      echo "### Changes"
+                      echo "### Latest change"
                       git log -1 --format='%s%n%n%b' | grep -vE '^(Co-Authored-By|Claude-Session):'
                   } > notes.md
                   gh release create "$tag" "$apk" \
-                      --title "Lede ${tag}" \
+                      --title "Lede ${tag%.*} (build ${CI_BUILD_NUMBER})" \
                       --notes-file notes.md \
                       --target "$GITHUB_SHA" \
                       --latest

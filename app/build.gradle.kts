@@ -43,7 +43,7 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = 47
-        versionName = "0.16.2"
+        versionName = "1.0.0" // Lede 1.0 (based on Read You 0.16.2)
 
         buildConfigField(
             "String",
