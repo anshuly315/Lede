@@ -509,7 +509,9 @@ private fun SwipeActionBox(
     onToggleRead: (ArticleWithFeed) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val containerColor = MaterialTheme.colorScheme.tertiaryContainer
+    // Lede: each action has its own colour, so the two swipes look different: Read in the theme's
+    // accent, Star in a warm gold (the colour people expect for stars), whatever the theme.
+    val swipeColors = swipeActionColors()
     // Brief You: the icon sits on the page color until the swipe passes the threshold, then on the accent
     // container: it uses the accent there, and the container's own "on" color (which Material You
     // keeps readable on it, whatever the theme) after.
@@ -552,12 +554,12 @@ private fun SwipeActionBox(
                             Icon(
                                 imageVector = it,
                                 contentDescription = null,
-                                tint = swipeIconTint(swipeState), // Brief You
+                                tint = swipeIconTint(swipeState, swipeColors.of(swipeToEndAction == SwipeEndActionPreference.ToggleStarred)), // Brief You
                                 modifier = Modifier.padding(horizontal = 24.dp),
                             )
                         }
                 },
-                background = containerColor,
+                background = swipeColors.of(swipeToEndAction == SwipeEndActionPreference.ToggleStarred).container,
                 isUndo = false,
                 onSwipe = { onSwipeStartToEnd.invoke(articleWithFeed) },
             )
@@ -576,12 +578,12 @@ private fun SwipeActionBox(
                             Icon(
                                 imageVector = it,
                                 contentDescription = null,
-                                tint = swipeIconTint(swipeState), // Brief You
+                                tint = swipeIconTint(swipeState, swipeColors.of(swipeToStartAction == SwipeStartActionPreference.ToggleStarred)), // Brief You
                                 modifier = Modifier.padding(horizontal = 24.dp),
                             )
                         }
                 },
-                background = containerColor,
+                background = swipeColors.of(swipeToStartAction == SwipeStartActionPreference.ToggleStarred).container,
                 isUndo = false,
                 onSwipe = { onSwipeEndToStart.invoke(articleWithFeed) },
             )
@@ -799,15 +801,33 @@ fun MenuContentPreview() {
 
 /** Brief You: the swipe icon's color: the accent on the page color, then the container's "on" color. */
 @Composable
-private fun swipeIconTint(state: SwipeableActionsState): Color {
+private fun swipeIconTint(state: SwipeableActionsState, c: SwipeColor): Color {
     val tint by
         animateColorAsState(
             if (state.hasCrossedSwipeThreshold() || state.isResettingOnRelease) {
-                MaterialTheme.colorScheme.onTertiaryContainer
+                c.onContainer
             } else {
-                MaterialTheme.colorScheme.tertiary
+                c.accent
             },
             label = "swipeIconTint",
         )
     return tint
+}
+
+/** Lede: the colours of one swipe action: the background once past the threshold, the icon on it, and the icon before it. */
+data class SwipeColor(val container: Color, val onContainer: Color, val accent: Color)
+
+data class SwipeColors(val read: SwipeColor, val star: SwipeColor) {
+    fun of(isStar: Boolean) = if (isStar) star else read
+}
+
+@Composable
+private fun swipeActionColors(): SwipeColors {
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.surface.red * 0.2126f + scheme.surface.green * 0.7152f + scheme.surface.blue * 0.0722f < 0.5f
+    val read = SwipeColor(scheme.primaryContainer, scheme.onPrimaryContainer, scheme.primary)
+    val star =
+        if (dark) SwipeColor(Color(0xFF5C4300), Color(0xFFFFE08A), Color(0xFFF2C14E))
+        else SwipeColor(Color(0xFFFFE08A), Color(0xFF3D2E00), Color(0xFFB8860B))
+    return SwipeColors(read, star)
 }
