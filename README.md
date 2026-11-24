@@ -1,5 +1,10 @@
 <div align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/lede/hero-dark.svg"><img alt="Lede: your own RSS reader for Android" src=".github/assets/lede/hero-light.svg" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/brand/wordmark-dark.svg"><img alt="Lede" src=".github/assets/brand/wordmark-light.svg" width="300"></picture>
+
+**News, understood.**<br>
+<sub>Read · Discover · Stay informed</sub>
+
+<img alt="Lede: intelligent, beautiful RSS reading, powered by AI" src=".github/assets/brand/hero.jpg" width="100%">
 <p>
 <a href="../../releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/download-dark.svg"><img alt="Download APK" src=".github/assets/badges/download-light.svg" height="56"></picture></a>
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/anshuly315/Lede"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/obtainium-dark.svg"><img alt="Get it on Obtainium" src=".github/assets/badges/obtainium-light.svg" height="56"></picture></a>
@@ -109,6 +114,15 @@ Android 8.0 or newer, 64-bit ARM phones.
 Builds run on GitHub Actions: a push to `lede-test` makes a *Lede Nightly* test build, which installs
 next to Lede. Signing needs the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` and
 `KEY_ALIAS`. Developers and AI assistants: read [HANDOVER.md](HANDOVER.md) first.
+
+## Brand
+
+<p align="center"><img alt="Lede icons: light, dark, monochrome, Material You and round" src=".github/assets/brand/brand-sheet.jpg" width="70%"></p>
+
+The icon is a navy L with a blue swish and orange RSS waves on stacked story pages. The
+source files (light, dark, monochrome, Material You and round) are in
+[`.github/assets/icons`](.github/assets/icons), and the wordmark in
+[`.github/assets/brand`](.github/assets/brand).
 
 ## Credits and license
 
