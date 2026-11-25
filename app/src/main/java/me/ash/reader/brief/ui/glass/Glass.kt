@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -58,7 +59,17 @@ import me.ash.reader.brief.ui.style.BriefStyle
 
 /** The backdrop of the glass source currently on screen (one reading page at a time). */
 object GlassHost {
-    var backdrop by mutableStateOf<LayerBackdrop?>(null)
+    /**
+     * Lede: every glass source currently composed, oldest first. A page that was already on screen keeps its
+     * source while another page opens over it, and the page on top used to overwrite one shared slot and then
+     * clear it when it closed, so glass went flat until the page below was rebuilt (switching Unread/All/Starred
+     * or coming back from an article). Now the newest source still alive wins, and closing one hands the slot
+     * back to the one beneath it.
+     */
+    private val sources = mutableStateListOf<LayerBackdrop>()
+    val backdrop: LayerBackdrop? get() = sources.lastOrNull()
+    fun add(b: LayerBackdrop) { sources.remove(b); sources.add(b) }
+    fun remove(b: LayerBackdrop) { sources.remove(b) }
 }
 
 /**
@@ -165,8 +176,8 @@ fun Modifier.glassSource(recordContent: Boolean = true, still: Boolean = false):
         }
     }
     DisposableEffect(backdrop) {
-        GlassHost.backdrop = backdrop
-        onDispose { if (GlassHost.backdrop === backdrop) GlassHost.backdrop = null }
+        GlassHost.add(backdrop)
+        onDispose { GlassHost.remove(backdrop) }
     }
     return this.layerBackdrop(backdrop)
 }
