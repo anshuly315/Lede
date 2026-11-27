@@ -82,6 +82,8 @@ fun materialYouColorScheme(
     isAmoled: Boolean,
 ): ColorScheme {
     val context = LocalContext.current
+    // Lede: the e-ink look replaces the whole scheme, whatever the colour source.
+    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return if (isDark) EinkInkScheme else EinkPaperScheme
     return when (source) {
         ThemeColorSource.System ->
             // Brief You: with a non-default scheme style or contrast, build the scheme from the
@@ -207,3 +209,44 @@ fun animateColorScheme(target: ColorScheme, durationMillis: Int = 400): ColorSch
     )
 }
 
+
+
+/** Lede: the e-ink look, paper-toned. Only the orange of the logo is a colour; the rest is grey and ink. */
+private val EinkPaperScheme: ColorScheme = androidx.compose.material3.lightColorScheme(
+    primary = Color(0xFF1F3A5F), onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFE3E8EF), onPrimaryContainer = Color(0xFF1F3A5F),
+    secondary = Color(0xFF4A4A4A), onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFECE7DC), onSecondaryContainer = Color(0xFF1A1A1A),
+    tertiary = Color(0xFFB5532A), onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFF6E0D2), onTertiaryContainer = Color(0xFF5A2410),
+    background = Color(0xFFF4EFE6), onBackground = Color(0xFF1A1A1A),
+    surface = Color(0xFFF4EFE6), onSurface = Color(0xFF1A1A1A),
+    surfaceVariant = Color(0xFFECE7DC), onSurfaceVariant = Color(0xFF555555),
+    surfaceDim = Color(0xFFE4DED1), surfaceBright = Color(0xFFF4EFE6),
+    surfaceContainerLowest = Color(0xFFF4EFE6), surfaceContainerLow = Color(0xFFF4EFE6),
+    surfaceContainer = Color(0xFFF4EFE6), surfaceContainerHigh = Color(0xFFECE7DC),
+    surfaceContainerHighest = Color(0xFFE4DED1),
+    outline = Color(0xFF8A8A8A), outlineVariant = Color(0xFFCFC8BA),
+    inverseSurface = Color(0xFF1A1A1A), inverseOnSurface = Color(0xFFF4EFE6), inversePrimary = Color(0xFFA9C2E0),
+    error = Color(0xFFB3261E), onError = Color(0xFFFFFFFF),
+)
+
+/** Lede: the e-ink look in the dark: ink with paper-coloured text. */
+private val EinkInkScheme: ColorScheme = androidx.compose.material3.darkColorScheme(
+    primary = Color(0xFFA9C2E0), onPrimary = Color(0xFF10243D),
+    primaryContainer = Color(0xFF2A3F5C), onPrimaryContainer = Color(0xFFDCE6F4),
+    secondary = Color(0xFFB8B2A6), onSecondary = Color(0xFF1A1A1A),
+    secondaryContainer = Color(0xFF2B2B2B), onSecondaryContainer = Color(0xFFEDE8DD),
+    tertiary = Color(0xFFF0A070), onTertiary = Color(0xFF3D1C08),
+    tertiaryContainer = Color(0xFF4A2A18), onTertiaryContainer = Color(0xFFF6E0D2),
+    background = Color(0xFF161616), onBackground = Color(0xFFEDE8DD),
+    surface = Color(0xFF161616), onSurface = Color(0xFFEDE8DD),
+    surfaceVariant = Color(0xFF232323), onSurfaceVariant = Color(0xFFB8B2A6),
+    surfaceDim = Color(0xFF121212), surfaceBright = Color(0xFF2A2A2A),
+    surfaceContainerLowest = Color(0xFF161616), surfaceContainerLow = Color(0xFF161616),
+    surfaceContainer = Color(0xFF161616), surfaceContainerHigh = Color(0xFF1E1E1E),
+    surfaceContainerHighest = Color(0xFF242424),
+    outline = Color(0xFF7A766E), outlineVariant = Color(0xFF3A3832),
+    inverseSurface = Color(0xFFEDE8DD), inverseOnSurface = Color(0xFF161616), inversePrimary = Color(0xFF1F3A5F),
+    error = Color(0xFFF2B8B5), onError = Color(0xFF601410),
+)

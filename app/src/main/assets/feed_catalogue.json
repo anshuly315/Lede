@@ -1,1048 +1,1557 @@
 {
- "note": "Lede's starter list for Add Feed. Checked monthly by .github/workflows/catalogue.yaml (tools/validate_catalogue.py): feeds that are gone are removed; ones that only block the check are kept.",
+ "note": "Lede's starter list for Add Feed, merged from Lede's own list and Tether's Add a site catalogue. Checked monthly by .github/workflows/catalogue.yaml (tools/validate_catalogue.py): feeds that are gone are removed; ones that only block the check are kept.",
  "feeds": [
+  {
+   "title": "The Conversation",
+   "url": "https://theconversation.com/global/articles.atom",
+   "desc": "Academics write about the news",
+   "category": "world",
+   "language": "en",
+   "region": "World"
+  },
   {
    "title": "BBC News, World",
    "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
-   "country": "International",
+   "desc": "World news from the BBC",
    "category": "world",
-   "language": "en"
-  },
-  {
-   "title": "Al Jazeera, all news",
-   "url": "https://www.aljazeera.com/xml/rss/all.xml",
-   "country": "International",
-   "category": "world",
-   "language": "en"
+   "language": "en",
+   "region": "World"
   },
   {
    "title": "The Guardian, World",
    "url": "https://www.theguardian.com/world/rss",
-   "country": "International",
+   "desc": "News from the UK",
    "category": "world",
-   "language": "en"
+   "language": "en",
+   "region": "World"
   },
   {
-   "title": "NPR News",
-   "url": "https://feeds.npr.org/1001/rss.xml",
-   "country": "United States",
+   "title": "Al Jazeera English",
+   "url": "https://www.aljazeera.com/xml/rss/all.xml",
+   "desc": "News from Qatar",
    "category": "world",
-   "language": "en"
+   "language": "en",
+   "region": "World"
   },
   {
-   "title": "DW, all English news",
+   "title": "DW",
    "url": "https://rss.dw.com/rdf/rss-en-all",
-   "country": "International",
+   "desc": "Germany's public broadcaster",
    "category": "world",
-   "language": "en"
+   "language": "en",
+   "region": "World"
   },
   {
-   "title": "France 24, English",
+   "title": "France 24",
    "url": "https://www.france24.com/en/rss",
-   "country": "International",
+   "desc": "France's public broadcaster",
    "category": "world",
-   "language": "en"
+   "language": "en",
+   "region": "World"
   },
   {
-   "title": "The New York Times, Home",
-   "url": "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml",
-   "country": "United States",
+   "title": "RFI",
+   "url": "https://www.rfi.fr/en/rss",
+   "desc": "France's public broadcaster",
    "category": "world",
-   "language": "en"
+   "language": "en",
+   "region": "World"
+  },
+  {
+   "title": "UN News",
+   "url": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
+   "desc": "News from the United Nations",
+   "category": "world",
+   "language": "en",
+   "region": "World"
+  },
+  {
+   "title": "Global Voices",
+   "url": "https://globalvoices.org/feed/",
+   "desc": "Voices from local writers and bloggers",
+   "category": "world",
+   "language": "en",
+   "region": "World"
   },
   {
    "title": "The Hindu, National",
    "url": "https://www.thehindu.com/news/national/feeder/default.rss",
-   "country": "India",
-   "category": "politics",
-   "language": "en"
+   "desc": "National news",
+   "category": "world",
+   "language": "en",
+   "region": "India"
   },
   {
-   "title": "Times of India, Top stories",
-   "url": "https://timesofindia.indiatimes.com/rssfeedstopstories.cms",
-   "country": "India",
+   "title": "The Hindu, International",
+   "url": "https://www.thehindu.com/news/international/feeder/default.rss",
+   "desc": "World news from India",
    "category": "world",
-   "language": "en"
+   "language": "en",
+   "region": "India"
   },
   {
    "title": "The Indian Express",
    "url": "https://indianexpress.com/feed/",
-   "country": "India",
+   "desc": "News",
    "category": "world",
-   "language": "en"
+   "language": "en",
+   "region": "India"
+  },
+  {
+   "title": "The Indian Express, India",
+   "url": "https://indianexpress.com/section/india/feed/",
+   "desc": "National news",
+   "category": "world",
+   "language": "en",
+   "region": "India"
+  },
+  {
+   "title": "Times of India",
+   "url": "https://timesofindia.indiatimes.com/rssfeedstopstories.cms",
+   "desc": "Top stories",
+   "category": "world",
+   "language": "en",
+   "region": "India"
+  },
+  {
+   "title": "Hindustan Times",
+   "url": "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml",
+   "desc": "National news",
+   "category": "world",
+   "language": "en",
+   "region": "India"
   },
   {
    "title": "NDTV, Top stories",
    "url": "https://feeds.feedburner.com/ndtvnews-top-stories",
-   "country": "India",
+   "desc": "Top stories",
    "category": "world",
-   "language": "en"
+   "language": "en",
+   "region": "India"
   },
   {
-   "title": "Hindustan Times, India news",
-   "url": "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml",
-   "country": "India",
-   "category": "politics",
-   "language": "en"
+   "title": "NDTV, Latest",
+   "url": "https://feeds.feedburner.com/ndtvnews-latest",
+   "desc": "Latest news",
+   "category": "world",
+   "language": "en",
+   "region": "India"
   },
   {
-   "title": "Scroll.in",
+   "title": "India Today",
+   "url": "https://www.indiatoday.in/rss/home",
+   "desc": "News",
+   "category": "world",
+   "language": "en",
+   "region": "India"
+  },
+  {
+   "title": "Scroll",
    "url": "https://feeds.feedburner.com/ScrollinArticles.rss",
-   "country": "India",
-   "category": "politics",
+   "desc": "News and analysis",
+   "category": "world",
+   "language": "en",
+   "region": "India"
+  },
+  {
+   "title": "PBS News",
+   "url": "https://www.pbs.org/newshour/feeds/rss/headlines",
+   "desc": "Public broadcaster news",
+   "category": "world",
+   "language": "en",
+   "region": "United States"
+  },
+  {
+   "title": "NPR News",
+   "url": "https://feeds.npr.org/1001/rss.xml",
+   "desc": "Public radio news",
+   "category": "world",
+   "language": "en",
+   "region": "United States"
+  },
+  {
+   "title": "NPR, Politics",
+   "url": "https://feeds.npr.org/1014/rss.xml",
+   "desc": "Politics",
+   "category": "world",
+   "language": "en",
+   "region": "United States"
+  },
+  {
+   "title": "ProPublica",
+   "url": "https://www.propublica.org/feeds/propublica/main",
+   "desc": "Investigative reporting",
+   "category": "world",
+   "language": "en",
+   "region": "United States"
+  },
+  {
+   "title": "The 19th",
+   "url": "https://19thnews.org/feed/",
+   "desc": "Women, gender and politics",
+   "category": "world",
+   "language": "en",
+   "region": "United States"
+  },
+  {
+   "title": "Vox",
+   "url": "https://www.vox.com/rss/index.xml",
+   "desc": "The news, with context",
+   "category": "world",
+   "language": "en",
+   "region": "United States"
+  },
+  {
+   "title": "Politico",
+   "url": "https://rss.politico.com/politics-news.xml",
+   "desc": "Politics and policy",
+   "category": "world",
+   "language": "en",
+   "region": "United States"
+  },
+  {
+   "title": "The New York Times",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml",
+   "desc": "Top stories",
+   "category": "world",
+   "language": "en",
+   "region": "United States"
+  },
+  {
+   "title": "The New York Times, World",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
+   "desc": "World news",
+   "category": "world",
+   "language": "en",
+   "region": "United States"
+  },
+  {
+   "title": "The Washington Post, World",
+   "url": "https://feeds.washingtonpost.com/rss/world",
+   "desc": "World news",
+   "category": "world",
+   "language": "en",
+   "region": "United States"
+  },
+  {
+   "title": "The Conversation US",
+   "url": "https://theconversation.com/us/articles.atom",
+   "desc": "Academics write about the news",
+   "category": "world",
+   "language": "en",
+   "region": "United States"
+  },
+  {
+   "title": "CBC News",
+   "url": "https://www.cbc.ca/webfeed/rss/rss-topstories",
+   "desc": "Public broadcaster news",
+   "category": "world",
+   "language": "en",
+   "region": "Canada"
+  },
+  {
+   "title": "CBC News, World",
+   "url": "https://www.cbc.ca/webfeed/rss/rss-world",
+   "desc": "World news",
+   "category": "world",
+   "language": "en",
+   "region": "Canada"
+  },
+  {
+   "title": "The Tyee",
+   "url": "https://thetyee.ca/rss2.xml",
+   "desc": "Independent reporting",
+   "category": "world",
+   "language": "en",
+   "region": "Canada"
+  },
+  {
+   "title": "The Narwhal",
+   "url": "https://thenarwhal.ca/feed/",
+   "desc": "In-depth environment reporting",
+   "category": "world",
+   "language": "en",
+   "region": "Canada"
+  },
+  {
+   "title": "Global News",
+   "url": "https://globalnews.ca/feed/",
+   "desc": "News",
+   "category": "world",
+   "language": "en",
+   "region": "Canada"
+  },
+  {
+   "title": "The Conversation Canada",
+   "url": "https://theconversation.com/ca/articles.atom",
+   "desc": "Academics write about the news",
+   "category": "world",
+   "language": "en",
+   "region": "Canada"
+  },
+  {
+   "title": "MercoPress",
+   "url": "https://en.mercopress.com/rss",
+   "desc": "News from Uruguay",
+   "category": "world",
+   "language": "en",
+   "region": "Latin America"
+  },
+  {
+   "title": "Buenos Aires Times",
+   "url": "https://www.batimes.com.ar/feed",
+   "desc": "News from Argentina",
+   "category": "world",
+   "language": "en",
+   "region": "Latin America"
+  },
+  {
+   "title": "InSight Crime",
+   "url": "https://insightcrime.org/feed/",
+   "desc": "Crime and security across the Americas",
+   "category": "world",
+   "language": "en",
+   "region": "Latin America"
+  },
+  {
+   "title": "Brazil Reports",
+   "url": "https://brazilreports.com/feed/",
+   "desc": "News from Brazil",
+   "category": "world",
+   "language": "en",
+   "region": "Latin America"
+  },
+  {
+   "title": "Global Voices: Latin America",
+   "url": "https://globalvoices.org/-/world/latin-america/feed/",
+   "desc": "Voices from local writers and bloggers",
+   "category": "world",
+   "language": "en",
+   "region": "Latin America"
+  },
+  {
+   "title": "The Guardian, UK news",
+   "url": "https://www.theguardian.com/uk-news/rss",
+   "desc": "News from the UK",
+   "category": "world",
+   "language": "en",
+   "region": "Europe"
+  },
+  {
+   "title": "Sky News",
+   "url": "https://feeds.skynews.com/feeds/rss/home.xml",
+   "desc": "News from the UK",
+   "category": "world",
+   "language": "en",
+   "region": "Europe"
+  },
+  {
+   "title": "The Independent",
+   "url": "https://www.independent.co.uk/news/uk/rss",
+   "desc": "News from the UK",
+   "category": "world",
+   "language": "en",
+   "region": "Europe"
+  },
+  {
+   "title": "The Conversation UK",
+   "url": "https://theconversation.com/uk/articles.atom",
+   "desc": "Academics write about the news, UK",
+   "category": "world",
+   "language": "en",
+   "region": "Europe"
+  },
+  {
+   "title": "RTÉ News",
+   "url": "https://www.rte.ie/feeds/rss/?index=/news/",
+   "desc": "Ireland's public broadcaster",
+   "category": "world",
+   "language": "en",
+   "region": "Europe"
+  },
+  {
+   "title": "DER SPIEGEL International",
+   "url": "https://www.spiegel.de/international/index.rss",
+   "desc": "News in English, Germany",
+   "category": "world",
+   "language": "en",
+   "region": "Europe"
+  },
+  {
+   "title": "Balkan Insight",
+   "url": "https://balkaninsight.com/feed/",
+   "desc": "Investigations from the Balkans",
+   "category": "world",
+   "language": "en",
+   "region": "Europe"
+  },
+  {
+   "title": "The Kyiv Independent",
+   "url": "https://kyivindependent.com/news-archive/rss/",
+   "desc": "News from Ukraine",
+   "category": "world",
+   "language": "en",
+   "region": "Europe"
+  },
+  {
+   "title": "Notes from Poland",
+   "url": "https://notesfrompoland.com/feed/",
+   "desc": "News from Poland",
+   "category": "world",
+   "language": "en",
+   "region": "Europe"
+  },
+  {
+   "title": "Euronews",
+   "url": "https://www.euronews.com/rss",
+   "desc": "Across Europe, every day",
+   "category": "world",
+   "language": "en",
+   "region": "Europe"
+  },
+  {
+   "title": "The Conversation Africa",
+   "url": "https://theconversation.com/africa/articles.atom",
+   "desc": "Academics write about the news",
+   "category": "world",
+   "language": "en",
+   "region": "Africa"
+  },
+  {
+   "title": "Daily Maverick",
+   "url": "https://www.dailymaverick.co.za/dmrss/",
+   "desc": "News and analysis, South Africa",
+   "category": "world",
+   "language": "en",
+   "region": "Africa"
+  },
+  {
+   "title": "Premium Times",
+   "url": "https://www.premiumtimesng.com/feed",
+   "desc": "Investigative reporting, Nigeria",
+   "category": "world",
+   "language": "en",
+   "region": "Africa"
+  },
+  {
+   "title": "GroundUp",
+   "url": "https://groundup.org.za/sitenews/rss/",
+   "desc": "Independent reporting, South Africa",
+   "category": "world",
+   "language": "en",
+   "region": "Africa"
+  },
+  {
+   "title": "The Elephant",
+   "url": "https://www.theelephant.info/feed/",
+   "desc": "Long reads, Kenya",
+   "category": "world",
+   "language": "en",
+   "region": "Africa"
+  },
+  {
+   "title": "African Arguments",
+   "url": "https://africanarguments.org/feed/",
+   "desc": "Debate and analysis on Africa",
+   "category": "world",
+   "language": "en",
+   "region": "Africa"
+  },
+  {
+   "title": "Africa Is a Country",
+   "url": "https://africasacountry.com/feed",
+   "desc": "Africa's politics and culture",
+   "category": "world",
+   "language": "en",
+   "region": "Africa"
+  },
+  {
+   "title": "The National",
+   "url": "https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml",
+   "desc": "News from the UAE",
+   "category": "world",
+   "language": "en",
+   "region": "Middle East and North Africa"
+  },
+  {
+   "title": "The New Arab",
+   "url": "https://www.newarab.com/rss",
+   "desc": "The Arab world, reported",
+   "category": "world",
+   "language": "en",
+   "region": "Middle East and North Africa"
+  },
+  {
+   "title": "Egyptian Streets",
+   "url": "https://egyptianstreets.com/feed/",
+   "desc": "Independent reporting, Egypt",
+   "category": "world",
+   "language": "en",
+   "region": "Middle East and North Africa"
+  },
+  {
+   "title": "Global Voices: Middle East",
+   "url": "https://globalvoices.org/-/world/middle-east-north-africa/feed/",
+   "desc": "Voices from local writers and bloggers",
+   "category": "world",
+   "language": "en",
+   "region": "Middle East and North Africa"
+  },
+  {
+   "title": "Dawn",
+   "url": "https://www.dawn.com/feeds/home",
+   "desc": "News from Pakistan",
+   "category": "world",
+   "language": "en",
+   "region": "South Asia"
+  },
+  {
+   "title": "Himal Southasian",
+   "url": "https://www.himalmag.com/feed/",
+   "desc": "Long reads",
+   "category": "world",
+   "language": "en",
+   "region": "South Asia"
+  },
+  {
+   "title": "Mongabay India",
+   "url": "https://india.mongabay.com/feed/",
+   "desc": "In-depth environment reporting, India",
+   "category": "world",
+   "language": "en",
+   "region": "South Asia"
+  },
+  {
+   "title": "Global Voices: South Asia",
+   "url": "https://globalvoices.org/-/world/south-asia/feed/",
+   "desc": "Voices from local writers and bloggers",
+   "category": "world",
+   "language": "en",
+   "region": "South Asia"
+  },
+  {
+   "title": "VnExpress International",
+   "url": "https://e.vnexpress.net/rss/news.rss",
+   "desc": "News from Vietnam",
+   "category": "world",
+   "language": "en",
+   "region": "Southeast Asia"
+  },
+  {
+   "title": "Mothership",
+   "url": "https://mothership.sg/feed/",
+   "desc": "News from Singapore",
+   "category": "world",
+   "language": "en",
+   "region": "Southeast Asia"
+  },
+  {
+   "title": "New Mandala",
+   "url": "https://www.newmandala.org/feed/",
+   "desc": "Southeast Asian politics, explained",
+   "category": "world",
+   "language": "en",
+   "region": "Southeast Asia"
+  },
+  {
+   "title": "Fulcrum",
+   "url": "https://fulcrum.sg/feed/",
+   "desc": "Southeast Asian politics, explained",
+   "category": "world",
+   "language": "en",
+   "region": "Southeast Asia"
+  },
+  {
+   "title": "The Korea Herald",
+   "url": "https://www.koreaherald.com/rss/kh_rss.xml",
+   "desc": "News from South Korea",
+   "category": "world",
+   "language": "en",
+   "region": "East Asia"
+  },
+  {
+   "title": "Taipei Times",
+   "url": "https://www.taipeitimes.com/xml/index.rss",
+   "desc": "News from Taiwan",
+   "category": "world",
+   "language": "en",
+   "region": "East Asia"
+  },
+  {
+   "title": "Unseen Japan",
+   "url": "https://unseen-japan.com/feed/",
+   "desc": "Culture and ideas, Japan",
+   "category": "world",
+   "language": "en",
+   "region": "East Asia"
+  },
+  {
+   "title": "The Diplomat",
+   "url": "https://thediplomat.com/feed/",
+   "desc": "Asia-Pacific politics and security",
+   "category": "world",
+   "language": "en",
+   "region": "East Asia"
+  },
+  {
+   "title": "Global Voices: East Asia",
+   "url": "https://globalvoices.org/-/world/east-asia/feed/",
+   "desc": "Voices from local writers and bloggers",
+   "category": "world",
+   "language": "en",
+   "region": "East Asia"
+  },
+  {
+   "title": "ABC News",
+   "url": "https://www.abc.net.au/news/feed/51120/rss.xml",
+   "desc": "Australia's public broadcaster",
+   "category": "world",
+   "language": "en",
+   "region": "Australia and the Pacific"
+  },
+  {
+   "title": "SBS News",
+   "url": "https://www.sbs.com.au/news/feed",
+   "desc": "Australia's public broadcaster",
+   "category": "world",
+   "language": "en",
+   "region": "Australia and the Pacific"
+  },
+  {
+   "title": "The Sydney Morning Herald",
+   "url": "https://www.smh.com.au/rss/feed.xml",
+   "desc": "News from Australia",
+   "category": "world",
+   "language": "en",
+   "region": "Australia and the Pacific"
+  },
+  {
+   "title": "The Conversation Australia",
+   "url": "https://theconversation.com/au/articles.atom",
+   "desc": "Academics write about the news, Australia",
+   "category": "world",
+   "language": "en",
+   "region": "Australia and the Pacific"
+  },
+  {
+   "title": "Inside Story",
+   "url": "https://insidestory.org.au/feed/",
+   "desc": "Long reads, Australia",
+   "category": "world",
+   "language": "en",
+   "region": "Australia and the Pacific"
+  },
+  {
+   "title": "The Conversation New Zealand",
+   "url": "https://theconversation.com/nz/articles.atom",
+   "desc": "Academics write about the news, New Zealand",
+   "category": "world",
+   "language": "en",
+   "region": "Australia and the Pacific"
+  },
+  {
+   "title": "The Guardian: Pacific",
+   "url": "https://www.theguardian.com/world/pacific-islands/rss",
+   "desc": "The Pacific Islands",
+   "category": "world",
+   "language": "en",
+   "region": "Australia and the Pacific"
+  },
+  {
+   "title": "The Economist",
+   "url": "https://www.economist.com/the-world-this-week/rss.xml",
+   "desc": "The world this week",
+   "category": "money",
    "language": "en"
   },
   {
-   "title": "The Hindu, Opinion",
-   "url": "https://www.thehindu.com/opinion/feeder/default.rss",
-   "country": "India",
-   "category": "opinion",
-   "language": "en"
-  },
-  {
-   "title": "The Hindu, Sport",
-   "url": "https://www.thehindu.com/sport/feeder/default.rss",
-   "country": "India",
-   "category": "sports",
-   "language": "en"
-  },
-  {
-   "title": "The Hindu, Business",
-   "url": "https://www.thehindu.com/business/feeder/default.rss",
-   "country": "India",
-   "category": "business",
-   "language": "en"
-  },
-  {
-   "title": "Mint, News",
-   "url": "https://www.livemint.com/rss/news",
-   "country": "India",
-   "category": "business",
-   "language": "en"
-  },
-  {
-   "title": "Business Standard, Top stories",
-   "url": "https://www.business-standard.com/rss/home_page_top_stories.rss",
-   "country": "India",
-   "category": "business",
+   "title": "Financial Times",
+   "url": "https://www.ft.com/rss/home",
+   "desc": "Business and world news",
+   "category": "money",
    "language": "en"
   },
   {
    "title": "BBC News, Business",
    "url": "https://feeds.bbci.co.uk/news/business/rss.xml",
-   "country": "United Kingdom",
-   "category": "business",
+   "desc": "Business news",
+   "category": "money",
    "language": "en"
   },
   {
-   "title": "CNBC, Top news",
+   "title": "CNBC",
    "url": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
-   "country": "United States",
-   "category": "business",
+   "desc": "Markets and business news",
+   "category": "money",
    "language": "en"
   },
   {
-   "title": "BBC News, Science and environment",
-   "url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
-   "country": "United Kingdom",
-   "category": "scitech",
-   "language": "en"
-  },
-  {
-   "title": "The Guardian, Science",
-   "url": "https://www.theguardian.com/science/rss",
-   "country": "International",
-   "category": "scitech",
-   "language": "en"
-  },
-  {
-   "title": "The New York Times, Science",
-   "url": "https://rss.nytimes.com/services/xml/rss/nyt/Science.xml",
-   "country": "United States",
-   "category": "scitech",
-   "language": "en"
-  },
-  {
-   "title": "Ars Technica",
-   "url": "https://feeds.arstechnica.com/arstechnica/index",
-   "country": "United States",
-   "category": "scitech",
-   "language": "en"
-  },
-  {
-   "title": "The Verge",
-   "url": "https://www.theverge.com/rss/index.xml",
-   "country": "United States",
-   "category": "scitech",
-   "language": "en"
-  },
-  {
-   "title": "WIRED",
-   "url": "https://www.wired.com/feed/rss",
-   "country": "United States",
-   "category": "scitech",
-   "language": "en"
-  },
-  {
-   "title": "Nature, latest",
-   "url": "https://www.nature.com/nature.rss",
-   "country": "International",
-   "category": "scitech",
-   "language": "en"
-  },
-  {
-   "title": "ScienceDaily, all",
-   "url": "https://www.sciencedaily.com/rss/all.xml",
-   "country": "International",
-   "category": "scitech",
-   "language": "en"
-  },
-  {
-   "title": "STAT News",
-   "url": "https://www.statnews.com/feed/",
-   "country": "United States",
-   "category": "scitech",
-   "language": "en"
-  },
-  {
-   "title": "Hacker News",
-   "url": "https://news.ycombinator.com/rss",
-   "country": "International",
-   "category": "scitech",
-   "language": "en"
-  },
-  {
-   "title": "BBC Sport",
-   "url": "https://feeds.bbci.co.uk/sport/rss.xml",
-   "country": "United Kingdom",
-   "category": "sports",
-   "language": "en"
-  },
-  {
-   "title": "The Guardian, Opinion",
-   "url": "https://www.theguardian.com/uk/commentisfree/rss",
-   "country": "United Kingdom",
-   "category": "opinion",
-   "language": "en"
-  },
-  {
-   "title": "The Guardian, Life and style",
-   "url": "https://www.theguardian.com/lifeandstyle/rss",
-   "country": "United Kingdom",
-   "category": "lifestyle",
-   "language": "en"
-  },
-  {
-   "title": "The Hindu, International",
-   "url": "https://www.thehindu.com/news/international/feeder/default.rss",
-   "country": "India",
-   "category": "world",
-   "language": "en"
-  },
-  {
-   "title": "The Hindu, Sci-Tech",
-   "url": "https://www.thehindu.com/sci-tech/feeder/default.rss",
-   "country": "India",
-   "category": "scitech",
-   "language": "en"
-  },
-  {
-   "title": "The Hindu, Health",
-   "url": "https://www.thehindu.com/sci-tech/health/feeder/default.rss",
-   "country": "India",
-   "category": "medicine",
-   "language": "en"
-  },
-  {
-   "title": "The Indian Express, India",
-   "url": "https://indianexpress.com/section/india/feed/",
-   "country": "India",
-   "category": "politics",
-   "language": "en"
-  },
-  {
-   "title": "NDTV, Latest",
-   "url": "https://feeds.feedburner.com/ndtvnews-latest",
-   "country": "India",
-   "category": "world",
-   "language": "en"
-  },
-  {
-   "title": "India Today",
-   "url": "https://www.indiatoday.in/rss/home",
-   "country": "India",
-   "category": "world",
+   "title": "Mint",
+   "url": "https://www.livemint.com/rss/news",
+   "desc": "Business news, India",
+   "category": "money",
    "language": "en"
   },
   {
    "title": "Mint, Markets",
    "url": "https://www.livemint.com/rss/markets",
-   "country": "India",
-   "category": "business",
+   "desc": "Markets, India",
+   "category": "money",
    "language": "en"
   },
   {
-   "title": "Moneycontrol, Latest",
-   "url": "https://www.moneycontrol.com/rss/latestnews.xml",
-   "country": "India",
-   "category": "business",
+   "title": "Business Standard",
+   "url": "https://www.business-standard.com/rss/home_page_top_stories.rss",
+   "desc": "Business news, India",
+   "category": "money",
    "language": "en"
   },
   {
    "title": "The Hindu BusinessLine",
    "url": "https://www.thehindubusinessline.com/feeder/default.rss",
-   "country": "India",
-   "category": "business",
+   "desc": "Business news, India",
+   "category": "money",
    "language": "en"
   },
   {
-   "title": "ESPNcricinfo",
-   "url": "https://www.espncricinfo.com/rss/content/story/feeds/0.xml",
-   "country": "India",
-   "category": "sports",
+   "title": "The Hindu, Business",
+   "url": "https://www.thehindu.com/business/feeder/default.rss",
+   "desc": "Business news, India",
+   "category": "money",
    "language": "en"
   },
   {
-   "title": "Times of India, Jaipur",
-   "url": "https://timesofindia.indiatimes.com/rssfeeds/3012544.cms",
-   "country": "India",
-   "category": "local",
+   "title": "Moneycontrol",
+   "url": "https://www.moneycontrol.com/rss/latestnews.xml",
+   "desc": "Markets and money, India",
+   "category": "money",
    "language": "en"
   },
   {
-   "title": "BBC हिन्दी",
-   "url": "https://feeds.bbci.co.uk/hindi/rss.xml",
-   "country": "India",
-   "category": "world",
-   "language": "hi"
-  },
-  {
-   "title": "NDTV इंडिया",
-   "url": "https://feeds.feedburner.com/ndtvkhabar-latest",
-   "country": "India",
-   "category": "world",
-   "language": "hi"
-  },
-  {
-   "title": "अमर उजाला, ब्रेकिंग",
-   "url": "https://www.amarujala.com/rss/breaking-news.xml",
-   "country": "India",
-   "category": "world",
-   "language": "hi"
-  },
-  {
-   "title": "आज तक",
-   "url": "https://www.aajtak.in/rssfeeds/?id=home",
-   "country": "India",
-   "category": "world",
-   "language": "hi"
-  },
-  {
-   "title": "The Conversation, Global",
-   "url": "https://theconversation.com/global/articles.atom",
-   "country": "International",
-   "category": "world",
+   "title": "Ars Technica",
+   "url": "https://feeds.arstechnica.com/arstechnica/index",
+   "desc": "Deep dives on tech, science and policy",
+   "category": "tech",
    "language": "en"
   },
   {
-   "title": "Euronews",
-   "url": "https://www.euronews.com/rss",
-   "country": "International",
-   "category": "world",
+   "title": "WIRED",
+   "url": "https://www.wired.com/feed/rss",
+   "desc": "How tech is changing life and culture",
+   "category": "tech",
    "language": "en"
   },
   {
-   "title": "RFI, English",
-   "url": "https://www.rfi.fr/en/rss",
-   "country": "International",
-   "category": "world",
+   "title": "The Markup",
+   "url": "https://themarkup.org/feeds/rss.xml",
+   "desc": "Investigations into tech and its effects on people",
+   "category": "tech",
    "language": "en"
   },
   {
-   "title": "WHO, News",
-   "url": "https://www.who.int/rss-feeds/news-english.xml",
-   "country": "International",
-   "category": "medicine",
+   "title": "Rest of World",
+   "url": "https://restofworld.org/feed/latest",
+   "desc": "Tech beyond Silicon Valley",
+   "category": "tech",
    "language": "en"
   },
   {
-   "title": "The New York Times, World",
-   "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
-   "country": "United States",
-   "category": "world",
+   "title": "Engadget",
+   "url": "https://www.engadget.com/rss.xml",
+   "desc": "Phones, gadgets and reviews",
+   "category": "tech",
    "language": "en"
   },
   {
-   "title": "The Washington Post, World",
-   "url": "https://feeds.washingtonpost.com/rss/world",
-   "country": "United States",
-   "category": "world",
-   "language": "en"
-  },
-  {
-   "title": "NPR, Politics",
-   "url": "https://feeds.npr.org/1014/rss.xml",
-   "country": "United States",
-   "category": "politics",
-   "language": "en"
-  },
-  {
-   "title": "PBS NewsHour",
-   "url": "https://www.pbs.org/newshour/feeds/rss/headlines",
-   "country": "United States",
-   "category": "world",
-   "language": "en"
-  },
-  {
-   "title": "The Atlantic",
-   "url": "https://www.theatlantic.com/feed/all/",
-   "country": "United States",
-   "category": "opinion",
-   "language": "en"
-  },
-  {
-   "title": "Politico",
-   "url": "https://rss.politico.com/politics-news.xml",
-   "country": "United States",
-   "category": "politics",
+   "title": "The Verge",
+   "url": "https://www.theverge.com/rss/index.xml",
+   "desc": "Technology, science and culture news",
+   "category": "tech",
    "language": "en"
   },
   {
    "title": "TechCrunch",
    "url": "https://techcrunch.com/feed/",
-   "country": "United States",
-   "category": "scitech",
+   "desc": "Startups and tech business",
+   "category": "tech",
+   "language": "en"
+  },
+  {
+   "title": "Hacker News",
+   "url": "https://news.ycombinator.com/rss",
+   "desc": "Links picked by programmers",
+   "category": "tech",
+   "language": "en"
+  },
+  {
+   "title": "Quanta Magazine",
+   "url": "https://www.quantamagazine.org/feed/",
+   "desc": "Big ideas in maths, physics and biology",
+   "category": "science",
+   "language": "en"
+  },
+  {
+   "title": "Science News",
+   "url": "https://www.sciencenews.org/feed",
+   "desc": "New research, in plain words",
+   "category": "science",
+   "language": "en"
+  },
+  {
+   "title": "Smithsonian Magazine",
+   "url": "https://www.smithsonianmag.com/rss/latest_articles/",
+   "desc": "History, nature and the arts",
+   "category": "science",
+   "language": "en"
+  },
+  {
+   "title": "Undark",
+   "url": "https://undark.org/feed/",
+   "desc": "Where science meets politics and daily life",
+   "category": "science",
+   "language": "en"
+  },
+  {
+   "title": "Nautilus",
+   "url": "https://nautil.us/feed/",
+   "desc": "Science told through stories",
+   "category": "science",
+   "language": "en"
+  },
+  {
+   "title": "Big Think",
+   "url": "https://bigthink.com/feed/",
+   "desc": "Thinkers on science and big questions",
+   "category": "science",
+   "language": "en"
+  },
+  {
+   "title": "ScienceAlert",
+   "url": "https://www.sciencealert.com/feed",
+   "desc": "Quick daily science news",
+   "category": "science",
+   "language": "en"
+  },
+  {
+   "title": "Nature",
+   "url": "https://www.nature.com/nature.rss",
+   "desc": "Research news from the journal",
+   "category": "science",
+   "language": "en"
+  },
+  {
+   "title": "ScienceDaily",
+   "url": "https://www.sciencedaily.com/rss/all.xml",
+   "desc": "Research news, every day",
+   "category": "science",
+   "language": "en"
+  },
+  {
+   "title": "The Guardian, Science",
+   "url": "https://www.theguardian.com/science/rss",
+   "desc": "Science news",
+   "category": "science",
+   "language": "en"
+  },
+  {
+   "title": "The New York Times, Science",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/Science.xml",
+   "desc": "Science news",
+   "category": "science",
+   "language": "en"
+  },
+  {
+   "title": "BBC News, Science",
+   "url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+   "desc": "Science and environment news",
+   "category": "science",
+   "language": "en"
+  },
+  {
+   "title": "The Hindu, Sci-Tech",
+   "url": "https://www.thehindu.com/sci-tech/feeder/default.rss",
+   "desc": "Science and technology, India",
+   "category": "science",
    "language": "en"
   },
   {
    "title": "KFF Health News",
    "url": "https://kffhealthnews.org/feed/",
-   "country": "United States",
-   "category": "medicine",
+   "desc": "How American healthcare is run and paid for",
+   "category": "health",
    "language": "en"
   },
   {
-   "title": "MedPage Today, Psychiatry",
-   "url": "https://www.medpagetoday.com/rss/psychiatry.xml",
-   "country": "United States",
-   "category": "medicine",
+   "title": "The Conversation: Health",
+   "url": "https://theconversation.com/global/topics/health-27/articles.atom",
+   "desc": "Doctors and researchers on health questions",
+   "category": "health",
    "language": "en"
   },
   {
-   "title": "Psychiatric Times",
-   "url": "https://www.psychiatrictimes.com/rss",
-   "country": "United States",
-   "category": "medicine",
+   "title": "Science-Based Medicine",
+   "url": "https://sciencebasedmedicine.org/feed/",
+   "desc": "Popular health claims, tested against studies",
+   "category": "health",
    "language": "en"
   },
   {
-   "title": "BBC News, UK",
-   "url": "https://feeds.bbci.co.uk/news/uk/rss.xml",
-   "country": "United Kingdom",
-   "category": "local",
+   "title": "STAT",
+   "url": "https://www.statnews.com/feed/",
+   "desc": "Health, medicine and life sciences",
+   "category": "health",
    "language": "en"
   },
   {
-   "title": "The Guardian, UK news",
-   "url": "https://www.theguardian.com/uk-news/rss",
-   "country": "United Kingdom",
-   "category": "politics",
+   "title": "WHO, News",
+   "url": "https://www.who.int/rss-feeds/news-english.xml",
+   "desc": "News from the World Health Organization",
+   "category": "health",
    "language": "en"
   },
   {
-   "title": "Sky News",
-   "url": "https://feeds.skynews.com/feeds/rss/home.xml",
-   "country": "United Kingdom",
-   "category": "world",
+   "title": "The Hindu, Health",
+   "url": "https://www.thehindu.com/sci-tech/health/feeder/default.rss",
+   "desc": "Health news, India",
+   "category": "health",
    "language": "en"
   },
   {
-   "title": "Financial Times, Home",
-   "url": "https://www.ft.com/rss/home",
-   "country": "United Kingdom",
-   "category": "business",
+   "title": "ScienceDaily, Health",
+   "url": "https://www.sciencedaily.com/rss/health_medicine.xml",
+   "desc": "Health and medicine research",
+   "category": "health",
    "language": "en"
   },
   {
-   "title": "The Economist, The world this week",
-   "url": "https://www.economist.com/the-world-this-week/rss.xml",
-   "country": "United Kingdom",
-   "category": "business",
-   "language": "en"
-  },
-  {
-   "title": "CBC News, Top stories",
-   "url": "https://www.cbc.ca/webfeed/rss/rss-topstories",
-   "country": "Canada",
-   "category": "world",
-   "language": "en"
-  },
-  {
-   "title": "CBC News, World",
-   "url": "https://www.cbc.ca/webfeed/rss/rss-world",
-   "country": "Canada",
-   "category": "world",
-   "language": "en"
-  },
-  {
-   "title": "Global News",
-   "url": "https://globalnews.ca/feed/",
-   "country": "Canada",
-   "category": "world",
-   "language": "en"
-  },
-  {
-   "title": "The Globe and Mail, Canada",
-   "url": "https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/canada/",
-   "country": "Canada",
-   "category": "local",
-   "language": "en"
-  },
-  {
-   "title": "Radio-Canada, À la une",
-   "url": "https://ici.radio-canada.ca/rss/4159",
-   "country": "Canada",
-   "category": "world",
-   "language": "fr"
-  },
-  {
-   "title": "Le Devoir, Manchettes",
-   "url": "https://www.ledevoir.com/rss/manchettes.xml",
-   "country": "Canada",
-   "category": "politics",
-   "language": "fr"
-  },
-  {
-   "title": "ABC News, Just in",
-   "url": "https://www.abc.net.au/news/feed/51120/rss.xml",
-   "country": "Australia",
-   "category": "world",
-   "language": "en"
-  },
-  {
-   "title": "SBS News",
-   "url": "https://www.sbs.com.au/news/feed",
-   "country": "Australia",
-   "category": "world",
-   "language": "en"
-  },
-  {
-   "title": "The Guardian, Australia",
-   "url": "https://www.theguardian.com/australia-news/rss",
-   "country": "Australia",
-   "category": "local",
-   "language": "en"
-  },
-  {
-   "title": "The Sydney Morning Herald",
-   "url": "https://www.smh.com.au/rss/feed.xml",
-   "country": "Australia",
-   "category": "world",
-   "language": "en"
-  },
-  {
-   "title": "The Conversation, Australia",
-   "url": "https://theconversation.com/au/articles.atom",
-   "country": "Australia",
-   "category": "opinion",
-   "language": "en"
-  },
-  {
-   "title": "BBC Mundo",
-   "url": "https://feeds.bbci.co.uk/mundo/rss.xml",
-   "country": "International",
-   "category": "world",
-   "language": "es"
-  },
-  {
-   "title": "DW Español",
-   "url": "https://rss.dw.com/rdf/rss-sp-all",
-   "country": "International",
-   "category": "world",
-   "language": "es"
-  },
-  {
-   "title": "France 24, Español",
-   "url": "https://www.france24.com/es/rss",
-   "country": "International",
-   "category": "world",
-   "language": "es"
-  },
-  {
-   "title": "El País, Portada",
-   "url": "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada",
-   "country": "Spain",
-   "category": "world",
-   "language": "es"
-  },
-  {
-   "title": "El País, Ciencia",
-   "url": "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/ciencia/portada",
-   "country": "Spain",
-   "category": "scitech",
-   "language": "es"
-  },
-  {
-   "title": "El Mundo, Portada",
-   "url": "https://e00-elmundo.uecdn.es/elmundo/rss/portada.xml",
-   "country": "Spain",
-   "category": "world",
-   "language": "es"
-  },
-  {
-   "title": "20minutos",
-   "url": "https://www.20minutos.es/rss/",
-   "country": "Spain",
-   "category": "world",
-   "language": "es"
-  },
-  {
-   "title": "La Vanguardia",
-   "url": "https://www.lavanguardia.com/rss/home.xml",
-   "country": "Spain",
-   "category": "world",
-   "language": "es"
-  },
-  {
-   "title": "elDiario.es",
-   "url": "https://www.eldiario.es/rss/",
-   "country": "Spain",
-   "category": "politics",
-   "language": "es"
-  },
-  {
-   "title": "Xataka",
-   "url": "https://www.xataka.com/feedburner.xml",
-   "country": "Spain",
-   "category": "scitech",
-   "language": "es"
-  },
-  {
-   "title": "Marca",
-   "url": "https://e00-marca.uecdn.es/rss/portada.xml",
-   "country": "Spain",
-   "category": "sports",
-   "language": "es"
-  },
-  {
-   "title": "El Universal",
-   "url": "https://www.eluniversal.com.mx/arc/outboundfeeds/rss/?outputType=xml",
-   "country": "Mexico",
-   "category": "world",
-   "language": "es"
-  },
-  {
-   "title": "Proceso",
-   "url": "https://www.proceso.com.mx/rss/",
-   "country": "Mexico",
-   "category": "politics",
-   "language": "es"
-  },
-  {
-   "title": "La Jornada",
-   "url": "https://www.jornada.com.mx/rss/edicion.xml",
-   "country": "Mexico",
-   "category": "world",
-   "language": "es"
-  },
-  {
-   "title": "Expansión",
-   "url": "https://expansion.mx/rss",
-   "country": "Mexico",
-   "category": "business",
-   "language": "es"
-  },
-  {
-   "title": "El Financiero",
-   "url": "https://www.elfinanciero.com.mx/arc/outboundfeeds/rss/?outputType=xml",
-   "country": "Mexico",
-   "category": "business",
-   "language": "es"
-  },
-  {
-   "title": "BBC News Brasil",
-   "url": "https://feeds.bbci.co.uk/portuguese/rss.xml",
-   "country": "International",
-   "category": "world",
-   "language": "pt"
-  },
-  {
-   "title": "DW Brasil",
-   "url": "https://rss.dw.com/rdf/rss-br-all",
-   "country": "International",
-   "category": "world",
-   "language": "pt"
-  },
-  {
-   "title": "g1",
-   "url": "https://g1.globo.com/rss/g1/",
-   "country": "Brazil",
-   "category": "world",
-   "language": "pt"
-  },
-  {
-   "title": "g1, Ciência e Saúde",
-   "url": "https://g1.globo.com/rss/g1/ciencia-e-saude/",
-   "country": "Brazil",
-   "category": "medicine",
-   "language": "pt"
-  },
-  {
-   "title": "Folha, Em cima da hora",
-   "url": "https://feeds.folha.uol.com.br/emcimadahora/rss091.xml",
-   "country": "Brazil",
-   "category": "world",
-   "language": "pt"
-  },
-  {
-   "title": "Agência Brasil",
-   "url": "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml",
-   "country": "Brazil",
-   "category": "politics",
-   "language": "pt"
-  },
-  {
-   "title": "CNN Brasil",
-   "url": "https://www.cnnbrasil.com.br/feed/",
-   "country": "Brazil",
-   "category": "world",
-   "language": "pt"
-  },
-  {
-   "title": "Tecnoblog",
-   "url": "https://tecnoblog.net/feed/",
-   "country": "Brazil",
-   "category": "scitech",
-   "language": "pt"
-  },
-  {
-   "title": "Público",
-   "url": "https://feeds.feedburner.com/PublicoRSS",
-   "country": "Portugal",
-   "category": "world",
-   "language": "pt"
-  },
-  {
-   "title": "RTP Notícias",
-   "url": "https://www.rtp.pt/noticias/rss",
-   "country": "Portugal",
-   "category": "world",
-   "language": "pt"
-  },
-  {
-   "title": "Observador",
-   "url": "https://observador.pt/feed/",
-   "country": "Portugal",
-   "category": "politics",
-   "language": "pt"
-  },
-  {
-   "title": "Expresso",
-   "url": "https://expresso.pt/rss",
-   "country": "Portugal",
-   "category": "world",
-   "language": "pt"
-  },
-  {
-   "title": "Jornal de Negócios",
-   "url": "https://www.jornaldenegocios.pt/rss",
-   "country": "Portugal",
-   "category": "business",
-   "language": "pt"
-  },
-  {
-   "title": "France 24, Français",
-   "url": "https://www.france24.com/fr/rss",
-   "country": "International",
-   "category": "world",
-   "language": "fr"
-  },
-  {
-   "title": "RFI",
-   "url": "https://www.rfi.fr/fr/rss",
-   "country": "International",
-   "category": "world",
-   "language": "fr"
-  },
-  {
-   "title": "Le Monde, À la une",
-   "url": "https://www.lemonde.fr/rss/une.xml",
-   "country": "France",
-   "category": "world",
-   "language": "fr"
-  },
-  {
-   "title": "Le Monde, International",
-   "url": "https://www.lemonde.fr/international/rss_full.xml",
-   "country": "France",
-   "category": "world",
-   "language": "fr"
-  },
-  {
-   "title": "Le Monde, Sciences",
-   "url": "https://www.lemonde.fr/sciences/rss_full.xml",
-   "country": "France",
-   "category": "scitech",
-   "language": "fr"
-  },
-  {
-   "title": "franceinfo, Titres",
-   "url": "https://www.francetvinfo.fr/titres.rss",
-   "country": "France",
-   "category": "world",
-   "language": "fr"
-  },
-  {
-   "title": "Le Figaro, Actualités",
-   "url": "https://www.lefigaro.fr/rss/figaro_actualites.xml",
-   "country": "France",
-   "category": "world",
-   "language": "fr"
-  },
-  {
-   "title": "Libération",
-   "url": "https://www.liberation.fr/arc/outboundfeeds/rss-all/?outputType=xml",
-   "country": "France",
-   "category": "politics",
-   "language": "fr"
-  },
-  {
-   "title": "Les Echos, À la une",
-   "url": "https://syndication.lesechos.fr/rss/rss_une.xml",
-   "country": "France",
-   "category": "business",
-   "language": "fr"
-  },
-  {
-   "title": "20 Minutes, Une",
-   "url": "https://www.20minutes.fr/feeds/rss-une.xml",
-   "country": "France",
-   "category": "world",
-   "language": "fr"
-  },
-  {
-   "title": "Numerama",
-   "url": "https://www.numerama.com/feed/",
-   "country": "France",
-   "category": "scitech",
-   "language": "fr"
-  },
-  {
-   "title": "DW Deutsch",
-   "url": "https://rss.dw.com/rdf/rss-de-all",
-   "country": "International",
-   "category": "world",
-   "language": "de"
-  },
-  {
-   "title": "tagesschau",
-   "url": "https://www.tagesschau.de/index~rss2.xml",
-   "country": "Germany",
-   "category": "world",
-   "language": "de"
-  },
-  {
-   "title": "DER SPIEGEL, Schlagzeilen",
-   "url": "https://www.spiegel.de/schlagzeilen/index.rss",
-   "country": "Germany",
-   "category": "world",
-   "language": "de"
-  },
-  {
-   "title": "DER SPIEGEL, International",
-   "url": "https://www.spiegel.de/international/index.rss",
-   "country": "Germany",
-   "category": "world",
-   "language": "en"
-  },
-  {
-   "title": "ZEIT ONLINE",
-   "url": "https://newsfeed.zeit.de/index",
-   "country": "Germany",
-   "category": "world",
-   "language": "de"
-  },
-  {
-   "title": "FAZ, Aktuell",
-   "url": "https://www.faz.net/rss/aktuell/",
-   "country": "Germany",
-   "category": "politics",
-   "language": "de"
-  },
-  {
-   "title": "Süddeutsche Zeitung, Topthemen",
-   "url": "https://rss.sueddeutsche.de/rss/Topthemen",
-   "country": "Germany",
-   "category": "world",
-   "language": "de"
-  },
-  {
-   "title": "heise online",
-   "url": "https://www.heise.de/rss/heise-atom.xml",
-   "country": "Germany",
-   "category": "scitech",
-   "language": "de"
-  },
-  {
-   "title": "Handelsblatt, Top-Themen",
-   "url": "https://www.handelsblatt.com/contentexport/feed/top-themen",
-   "country": "Germany",
-   "category": "business",
-   "language": "de"
-  },
-  {
-   "title": "kicker",
-   "url": "https://newsfeed.kicker.de/news/aktuell",
-   "country": "Germany",
-   "category": "sports",
-   "language": "de"
-  },
-  {
-   "title": "NEJM, Current issue",
+   "title": "NEJM",
    "url": "https://www.nejm.org/action/showFeed?jc=nejm&type=etoc&feed=rss",
-   "country": "International",
+   "desc": "Current issue",
    "category": "medicine",
    "language": "en"
   },
   {
-   "title": "The Lancet, Current issue",
+   "title": "The Lancet",
    "url": "https://www.thelancet.com/rssfeed/lancet_current.xml",
-   "country": "International",
-   "category": "medicine",
-   "language": "en"
-  },
-  {
-   "title": "The Lancet Psychiatry",
-   "url": "https://www.thelancet.com/rssfeed/lanpsy_current.xml",
-   "country": "International",
+   "desc": "Current issue",
    "category": "medicine",
    "language": "en"
   },
   {
    "title": "JAMA",
    "url": "https://jamanetwork.com/rss/site_3/67.xml",
-   "country": "International",
-   "category": "medicine",
-   "language": "en"
-  },
-  {
-   "title": "JAMA Psychiatry",
-   "url": "https://jamanetwork.com/rss/site_14/70.xml",
-   "country": "International",
-   "category": "medicine",
-   "language": "en"
-  },
-  {
-   "title": "The BMJ, Recent",
-   "url": "https://www.bmj.com/rss/recent.xml",
-   "country": "International",
+   "desc": "Latest research",
    "category": "medicine",
    "language": "en"
   },
   {
    "title": "Nature Medicine",
    "url": "https://www.nature.com/nm.rss",
-   "country": "International",
-   "category": "medicine",
-   "language": "en"
-  },
-  {
-   "title": "Molecular Psychiatry",
-   "url": "https://www.nature.com/mp.rss",
-   "country": "International",
-   "category": "medicine",
-   "language": "en"
-  },
-  {
-   "title": "Translational Psychiatry",
-   "url": "https://www.nature.com/tp.rss",
-   "country": "International",
-   "category": "medicine",
-   "language": "en"
-  },
-  {
-   "title": "The American Journal of Psychiatry",
-   "url": "https://psychiatryonline.org/action/showFeed?type=etoc&feed=rss&jc=ajp",
-   "country": "International",
-   "category": "medicine",
-   "language": "en"
-  },
-  {
-   "title": "World Psychiatry",
-   "url": "https://onlinelibrary.wiley.com/feed/20515545/most-recent",
-   "country": "International",
+   "desc": "Latest research",
    "category": "medicine",
    "language": "en"
   },
   {
    "title": "PLOS Medicine",
    "url": "https://journals.plos.org/plosmedicine/feed/atom",
-   "country": "International",
+   "desc": "Open-access research",
    "category": "medicine",
    "language": "en"
   },
   {
-   "title": "medRxiv, Psychiatry and clinical psychology",
+   "title": "The Lancet Psychiatry",
+   "url": "https://www.thelancet.com/rssfeed/lanpsy_current.xml",
+   "desc": "Current issue",
+   "category": "medicine",
+   "language": "en"
+  },
+  {
+   "title": "JAMA Psychiatry",
+   "url": "https://jamanetwork.com/rss/site_14/70.xml",
+   "desc": "Latest research",
+   "category": "medicine",
+   "language": "en"
+  },
+  {
+   "title": "The American Journal of Psychiatry",
+   "url": "https://psychiatryonline.org/action/showFeed?type=etoc&feed=rss&jc=ajp",
+   "desc": "Current issue",
+   "category": "medicine",
+   "language": "en"
+  },
+  {
+   "title": "World Psychiatry",
+   "url": "https://onlinelibrary.wiley.com/feed/20515545/most-recent",
+   "desc": "Latest articles",
+   "category": "medicine",
+   "language": "en"
+  },
+  {
+   "title": "Molecular Psychiatry",
+   "url": "https://www.nature.com/mp.rss",
+   "desc": "Latest research",
+   "category": "medicine",
+   "language": "en"
+  },
+  {
+   "title": "Translational Psychiatry",
+   "url": "https://www.nature.com/tp.rss",
+   "desc": "Latest research",
+   "category": "medicine",
+   "language": "en"
+  },
+  {
+   "title": "Psychiatric Times",
+   "url": "https://www.psychiatrictimes.com/rss",
+   "desc": "News and clinical updates",
+   "category": "medicine",
+   "language": "en"
+  },
+  {
+   "title": "MedPage Today, Psychiatry",
+   "url": "https://www.medpagetoday.com/rss/psychiatry.xml",
+   "desc": "Psychiatry news for clinicians",
+   "category": "medicine",
+   "language": "en"
+  },
+  {
+   "title": "medRxiv, Psychiatry",
    "url": "https://connect.medrxiv.org/medrxiv_xml.php?subject=Psychiatry_and_Clinical_Psychology",
-   "country": "International",
+   "desc": "Preprints in psychiatry and clinical psychology",
    "category": "medicine",
    "language": "en"
   },
   {
    "title": "ScienceDaily, Mind and brain",
    "url": "https://www.sciencedaily.com/rss/mind_brain.xml",
-   "country": "International",
+   "desc": "Brain and behaviour research",
    "category": "medicine",
    "language": "en"
   },
   {
-   "title": "ScienceDaily, Health and medicine",
-   "url": "https://www.sciencedaily.com/rss/health_medicine.xml",
-   "country": "International",
-   "category": "medicine",
+   "title": "ADDitude",
+   "url": "https://www.additudemag.com/feed/",
+   "desc": "Practical help for living with ADHD",
+   "category": "focus",
    "language": "en"
   },
   {
-   "title": "UN News, all",
-   "url": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
-   "country": "International",
-   "category": "world",
+   "title": "CHADD",
+   "url": "https://chadd.org/feed/",
+   "desc": "ADHD news and support",
+   "category": "focus",
    "language": "en"
   },
   {
-   "title": "ESPN, top news",
+   "title": "Ness Labs",
+   "url": "https://nesslabs.com/feed",
+   "desc": "Learning, focus and how the mind works",
+   "category": "focus",
+   "language": "en"
+  },
+  {
+   "title": "Cal Newport",
+   "url": "https://calnewport.com/feed/",
+   "desc": "Focused work in a distracted world",
+   "category": "focus",
+   "language": "en"
+  },
+  {
+   "title": "Inside Climate News",
+   "url": "https://insideclimatenews.org/feed/",
+   "desc": "Award-winning climate and energy reporting",
+   "category": "planet",
+   "language": "en"
+  },
+  {
+   "title": "Carbon Brief",
+   "url": "https://www.carbonbrief.org/feed/",
+   "desc": "Climate science and policy, made clear",
+   "category": "planet",
+   "language": "en"
+  },
+  {
+   "title": "Yale Environment 360",
+   "url": "https://e360.yale.edu/feed.xml",
+   "desc": "In-depth environment reporting",
+   "category": "planet",
+   "language": "en"
+  },
+  {
+   "title": "Mongabay",
+   "url": "https://news.mongabay.com/feed/",
+   "desc": "Wildlife, forests and conservation",
+   "category": "planet",
+   "language": "en"
+  },
+  {
+   "title": "Canary Media",
+   "url": "https://www.canarymedia.com/rss.rss",
+   "desc": "Solar, wind, batteries and the grid",
+   "category": "planet",
+   "language": "en"
+  },
+  {
+   "title": "Dialogue Earth",
+   "url": "https://dialogue.earth/feed/",
+   "desc": "Environment news from Asia, Africa and Latin America",
+   "category": "planet",
+   "language": "en"
+  },
+  {
+   "title": "Aeon",
+   "url": "https://aeon.co/feed.rss",
+   "desc": "Long essays on how we think and live",
+   "category": "longreads",
+   "language": "en"
+  },
+  {
+   "title": "Psyche",
+   "url": "https://psyche.co/feed.rss",
+   "desc": "Essays on the mind and a good life",
+   "category": "longreads",
+   "language": "en"
+  },
+  {
+   "title": "Noema",
+   "url": "https://www.noemamag.com/feed/",
+   "desc": "Essays on where the world is heading",
+   "category": "longreads",
+   "language": "en"
+  },
+  {
+   "title": "The Public Domain Review",
+   "url": "https://publicdomainreview.org/rss.xml",
+   "desc": "Forgotten art, books and curiosities",
+   "category": "longreads",
+   "language": "en"
+  },
+  {
+   "title": "The Marginalian",
+   "url": "https://www.themarginalian.org/feed/",
+   "desc": "Notes on books, art and meaning",
+   "category": "longreads",
+   "language": "en"
+  },
+  {
+   "title": "Longreads",
+   "url": "https://longreads.com/feed/",
+   "desc": "The best long reads, picked for you",
+   "category": "longreads",
+   "language": "en"
+  },
+  {
+   "title": "JSTOR Daily",
+   "url": "https://daily.jstor.org/feed/",
+   "desc": "The history and scholarship behind the news",
+   "category": "longreads",
+   "language": "en"
+  },
+  {
+   "title": "The Atlantic",
+   "url": "https://www.theatlantic.com/feed/all/",
+   "desc": "Ideas, politics and culture",
+   "category": "longreads",
+   "language": "en"
+  },
+  {
+   "title": "The Guardian, Opinion",
+   "url": "https://www.theguardian.com/uk/commentisfree/rss",
+   "desc": "Opinion and comment",
+   "category": "longreads",
+   "language": "en"
+  },
+  {
+   "title": "The Hindu, Opinion",
+   "url": "https://www.thehindu.com/opinion/feeder/default.rss",
+   "desc": "Opinion and editorials, India",
+   "category": "longreads",
+   "language": "en"
+  },
+  {
+   "title": "Open Culture",
+   "url": "https://www.openculture.com/feed",
+   "desc": "Free courses, films and books worth finding",
+   "category": "arts",
+   "language": "en"
+  },
+  {
+   "title": "Hyperallergic",
+   "url": "https://hyperallergic.com/latest/rss/",
+   "desc": "Exhibitions, artists and the business of art",
+   "category": "arts",
+   "language": "en"
+  },
+  {
+   "title": "Atlas Obscura",
+   "url": "https://www.atlasobscura.com/feeds/latest",
+   "desc": "Strange places and the stories behind them",
+   "category": "arts",
+   "language": "en"
+  },
+  {
+   "title": "Colossal",
+   "url": "https://www.thisiscolossal.com/feed/",
+   "desc": "Striking art and craft from everywhere",
+   "category": "arts",
+   "language": "en"
+  },
+  {
+   "title": "The Guardian, Life and style",
+   "url": "https://www.theguardian.com/lifeandstyle/rss",
+   "desc": "Food, wellbeing, home and fashion",
+   "category": "arts",
+   "language": "en"
+  },
+  {
+   "title": "Dezeen",
+   "url": "https://www.dezeen.com/feed/",
+   "desc": "New buildings, interiors and products",
+   "category": "arts",
+   "language": "en"
+  },
+  {
+   "title": "Smashing Magazine",
+   "url": "https://www.smashingmagazine.com/feed/",
+   "desc": "Practical guides for building websites",
+   "category": "arts",
+   "language": "en"
+  },
+  {
+   "title": "designboom",
+   "url": "https://www.designboom.com/feed/",
+   "desc": "Buildings, objects and art projects",
+   "category": "arts",
+   "language": "en"
+  },
+  {
+   "title": "Literary Hub",
+   "url": "https://lithub.com/feed/",
+   "desc": "Essays, excerpts and talk about books",
+   "category": "arts",
+   "language": "en"
+  },
+  {
+   "title": "Electric Literature",
+   "url": "https://electricliterature.com/feed/",
+   "desc": "Short fiction and essays on reading",
+   "category": "arts",
+   "language": "en"
+  },
+  {
+   "title": "Public Books",
+   "url": "https://www.publicbooks.org/feed/",
+   "desc": "Academics review new books",
+   "category": "arts",
+   "language": "en"
+  },
+  {
+   "title": "The Millions",
+   "url": "https://themillions.com/feed",
+   "desc": "Reviews and essays for keen readers",
+   "category": "arts",
+   "language": "en"
+  },
+  {
+   "title": "Positive News",
+   "url": "https://www.positive.news/feed/",
+   "desc": "Stories of things that are working",
+   "category": "uplifting",
+   "language": "en"
+  },
+  {
+   "title": "Reasons to be Cheerful",
+   "url": "https://reasonstobecheerful.world/feed/",
+   "desc": "Ideas that are fixing real problems",
+   "category": "uplifting",
+   "language": "en"
+  },
+  {
+   "title": "The Optimist Daily",
+   "url": "https://www.optimistdaily.com/feed/",
+   "desc": "Daily news about solutions",
+   "category": "uplifting",
+   "language": "en"
+  },
+  {
+   "title": "Good Good Good",
+   "url": "https://www.goodgoodgood.co/articles/rss.xml",
+   "desc": "A daily dose of good news",
+   "category": "uplifting",
+   "language": "en"
+  },
+  {
+   "title": "BBC Sport",
+   "url": "https://feeds.bbci.co.uk/sport/rss.xml",
+   "desc": "Sport news",
+   "category": "sport",
+   "language": "en"
+  },
+  {
+   "title": "ESPN",
    "url": "https://www.espn.com/espn/rss/news",
-   "country": "United States",
-   "category": "sports",
+   "desc": "Top sport news",
+   "category": "sport",
    "language": "en"
   },
   {
-   "title": "The Wire",
-   "url": "https://thewire.in/rss",
-   "country": "India",
-   "category": "politics",
+   "title": "ESPNcricinfo",
+   "url": "https://www.espncricinfo.com/rss/content/story/feeds/0.xml",
+   "desc": "Cricket news",
+   "category": "sport",
    "language": "en"
   },
   {
-   "title": "ThePrint",
-   "url": "https://theprint.in/feed/",
-   "country": "India",
-   "category": "politics",
+   "title": "The Hindu, Sport",
+   "url": "https://www.thehindu.com/sport/feeder/default.rss",
+   "desc": "Sport news, India",
+   "category": "sport",
    "language": "en"
   },
   {
-   "title": "DW हिन्दी",
-   "url": "https://rss.dw.com/rdf/rss-hi-all",
-   "country": "International",
-   "category": "world",
+   "title": "Times of India, Jaipur",
+   "url": "https://timesofindia.indiatimes.com/rssfeeds/3012544.cms",
+   "desc": "Jaipur and Rajasthan news",
+   "category": "local",
+   "language": "en"
+  },
+  {
+   "title": "BBC News, UK",
+   "url": "https://feeds.bbci.co.uk/news/uk/rss.xml",
+   "desc": "Local news, UK",
+   "category": "local",
+   "language": "en"
+  },
+  {
+   "title": "The Globe and Mail, Canada",
+   "url": "https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/canada/",
+   "desc": "National news, Canada",
+   "category": "local",
+   "language": "en"
+  },
+  {
+   "title": "The Guardian, Australia",
+   "url": "https://www.theguardian.com/australia-news/rss",
+   "desc": "News from Australia",
+   "category": "local",
+   "language": "en"
+  },
+  {
+   "title": "BBC हिन्दी",
+   "url": "https://feeds.bbci.co.uk/hindi/rss.xml",
+   "desc": "Public broadcaster news",
+   "category": "languages",
    "language": "hi"
   },
   {
-   "title": "The Independent, UK",
-   "url": "https://www.independent.co.uk/news/uk/rss",
-   "country": "United Kingdom",
-   "category": "world",
-   "language": "en"
+   "title": "NDTV इंडिया",
+   "url": "https://feeds.feedburner.com/ndtvkhabar-latest",
+   "desc": "News",
+   "category": "languages",
+   "language": "hi"
+  },
+  {
+   "title": "आज तक",
+   "url": "https://www.aajtak.in/rssfeeds/?id=home",
+   "desc": "News",
+   "category": "languages",
+   "language": "hi"
+  },
+  {
+   "title": "अमर उजाला",
+   "url": "https://www.amarujala.com/rss/breaking-news.xml",
+   "desc": "Breaking news",
+   "category": "languages",
+   "language": "hi"
+  },
+  {
+   "title": "The Conversation España",
+   "url": "https://theconversation.com/es/articles.atom",
+   "desc": "Academics write about the news, Spain",
+   "category": "languages",
+   "language": "es"
+  },
+  {
+   "title": "elDiario.es",
+   "url": "https://www.eldiario.es/rss/",
+   "desc": "News from Spain",
+   "category": "languages",
+   "language": "es"
+  },
+  {
+   "title": "elDiarioAR",
+   "url": "https://www.eldiarioar.com/rss/",
+   "desc": "News from Argentina",
+   "category": "languages",
+   "language": "es"
+  },
+  {
+   "title": "El País",
+   "url": "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada",
+   "desc": "News from Spain",
+   "category": "languages",
+   "language": "es"
+  },
+  {
+   "title": "BBC Mundo",
+   "url": "https://feeds.bbci.co.uk/mundo/rss.xml",
+   "desc": "Public broadcaster news",
+   "category": "languages",
+   "language": "es"
+  },
+  {
+   "title": "DW Español",
+   "url": "https://rss.dw.com/rdf/rss-sp-all",
+   "desc": "Germany's public broadcaster",
+   "category": "languages",
+   "language": "es"
+  },
+  {
+   "title": "Xataka",
+   "url": "https://www.xataka.com/feedburner.xml",
+   "desc": "Technology news, Spain",
+   "category": "languages",
+   "language": "es"
+  },
+  {
+   "title": "The Conversation France",
+   "url": "https://theconversation.com/fr/articles.atom",
+   "desc": "Academics write about the news, France",
+   "category": "languages",
+   "language": "fr"
+  },
+  {
+   "title": "RFI",
+   "url": "https://www.rfi.fr/fr/rss",
+   "desc": "France's public broadcaster",
+   "category": "languages",
+   "language": "fr"
+  },
+  {
+   "title": "Le Monde",
+   "url": "https://www.lemonde.fr/rss/une.xml",
+   "desc": "News from France",
+   "category": "languages",
+   "language": "fr"
+  },
+  {
+   "title": "franceinfo",
+   "url": "https://www.francetvinfo.fr/titres.rss",
+   "desc": "France's public broadcaster",
+   "category": "languages",
+   "language": "fr"
+  },
+  {
+   "title": "Futura",
+   "url": "https://www.futura-sciences.com/rss/actualites.xml",
+   "desc": "Science news, France",
+   "category": "languages",
+   "language": "fr"
+  },
+  {
+   "title": "tagesschau",
+   "url": "https://www.tagesschau.de/index~rss2.xml",
+   "desc": "Germany's public broadcaster",
+   "category": "languages",
+   "language": "de"
+  },
+  {
+   "title": "DW Deutsch",
+   "url": "https://rss.dw.com/rdf/rss-de-all",
+   "desc": "Germany's public broadcaster",
+   "category": "languages",
+   "language": "de"
+  },
+  {
+   "title": "SRF News",
+   "url": "https://www.srf.ch/news/bnf/rss/1646",
+   "desc": "Switzerland's public broadcaster",
+   "category": "languages",
+   "language": "de"
+  },
+  {
+   "title": "DER SPIEGEL",
+   "url": "https://www.spiegel.de/schlagzeilen/index.rss",
+   "desc": "News from Germany",
+   "category": "languages",
+   "language": "de"
+  },
+  {
+   "title": "netzpolitik.org",
+   "url": "https://netzpolitik.org/feed/",
+   "desc": "Digital rights and policy, Germany",
+   "category": "languages",
+   "language": "de"
+  },
+  {
+   "title": "Focus.it",
+   "url": "https://www.focus.it/rss",
+   "desc": "Science news, Italy",
+   "category": "languages",
+   "language": "it"
+  },
+  {
+   "title": "Linkiesta",
+   "url": "https://www.linkiesta.it/feed/",
+   "desc": "News and analysis, Italy",
+   "category": "languages",
+   "language": "it"
+  },
+  {
+   "title": "Valigia Blu",
+   "url": "https://www.valigiablu.it/feed/",
+   "desc": "Independent reporting, Italy",
+   "category": "languages",
+   "language": "it"
+  },
+  {
+   "title": "Il Tascabile",
+   "url": "https://www.iltascabile.com/feed/",
+   "desc": "Culture and ideas, Italy",
+   "category": "languages",
+   "language": "it"
+  },
+  {
+   "title": "The Conversation Brasil",
+   "url": "https://theconversation.com/br/articles.atom",
+   "desc": "Academics write about the news, Brazil",
+   "category": "languages",
+   "language": "pt"
+  },
+  {
+   "title": "Agência Brasil",
+   "url": "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml",
+   "desc": "Brazil's public broadcaster",
+   "category": "languages",
+   "language": "pt"
+  },
+  {
+   "title": "Agência Pública",
+   "url": "https://apublica.org/feed/",
+   "desc": "Investigative reporting, Brazil",
+   "category": "languages",
+   "language": "pt"
+  },
+  {
+   "title": "Pesquisa FAPESP",
+   "url": "https://revistapesquisa.fapesp.br/feed/",
+   "desc": "Science news, Brazil",
+   "category": "languages",
+   "language": "pt"
+  },
+  {
+   "title": "Jornal da USP",
+   "url": "https://jornal.usp.br/feed/",
+   "desc": "University research news, Brazil",
+   "category": "languages",
+   "language": "pt"
+  },
+  {
+   "title": "Público",
+   "url": "https://feeds.feedburner.com/PublicoRSS",
+   "desc": "News from Portugal",
+   "category": "languages",
+   "language": "pt"
   }
  ]
 }

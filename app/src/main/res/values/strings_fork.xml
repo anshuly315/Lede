@@ -592,7 +592,7 @@
     <string name="add_page_language">Language</string>
     <string name="add_page_all_countries">All countries</string>
     <string name="add_page_all_languages">All languages</string>
-    <string name="add_page_browse">Browse Categories</string>
+    <string name="add_page_browse">Browse</string>
     <string name="add_page_group">Select Group</string>
     <string name="add_page_add">Add Feed</string>
     <string name="add_page_no_results">Nothing in the list for this. Paste a link to add any site.</string>
@@ -603,16 +603,23 @@
     <string name="add_page_hint_playlist">YouTube playlist</string>
     <string name="add_page_hint_site">Add this address</string>
     <string name="cat_all">All</string>
-    <string name="cat_world">World / International</string>
-    <string name="cat_business">Business &amp; Economy</string>
-    <string name="cat_politics">Politics &amp; Society</string>
-    <string name="cat_lifestyle">Lifestyle &amp; Culture</string>
-    <string name="cat_scitech">Science &amp; Technology</string>
-    <string name="cat_sports">Sports</string>
-    <string name="cat_opinion">Opinion</string>
-    <string name="cat_local">Local News</string>
-    <string name="cat_other">Other</string>
-    <string name="cat_medicine">Medicine &amp; Psychiatry</string>
+    <string name="cat_world">World news</string>
+    <string name="cat_money">Money</string>
+    <string name="cat_tech">Tech</string>
+    <string name="cat_science">Science</string>
+    <string name="cat_health">Health</string>
+    <string name="cat_medicine">Medicine &amp; psychiatry</string>
+    <string name="cat_focus">Mind &amp; focus</string>
+    <string name="cat_planet">Planet</string>
+    <string name="cat_longreads">Long reads</string>
+    <string name="cat_arts">Arts &amp; books</string>
+    <string name="cat_uplifting">Uplifting</string>
+    <string name="cat_sport">Sport</string>
+    <string name="cat_local">Local</string>
+    <string name="cat_languages">Other languages</string>
+    <string name="add_page_sites_count">%1$d sites</string>
+    <string name="add_page_follow">Follow</string>
+    <string name="add_page_independent">These are independent publishers. Lede isn\'t affiliated with them.</string>
 
     <!-- List look (Brief You) -->
     <string name="list_look_view">Article view</string>
@@ -677,4 +684,18 @@
     <!-- Settings search -->
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_search_empty">No settings found</string>
+    <!-- Lede: animation, e-ink look and bar motion (Color and style) -->
+    <string name="animation_section">Animation</string>
+    <string name="opening_animation">Opening animation</string>
+    <string name="opening_animation_desc">A short book opens when the app starts</string>
+    <string name="opening_every_launch">Every launch</string>
+    <string name="opening_after_update">After an update</string>
+    <string name="opening_off">Off</string>
+    <string name="bar_motion">Bottom bar motion</string>
+    <string name="bar_motion_desc">How the pill slides between tabs</string>
+    <string name="bar_motion_current">Current</string>
+    <string name="bar_motion_solcube">SolCube-style</string>
+    <string name="eink_look">E-ink look</string>
+    <string name="eink_look_desc">Paper colours, flat surfaces, no glass</string>
+    <!-- Lede: Discover -->
 </resources>

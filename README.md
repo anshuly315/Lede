@@ -82,9 +82,11 @@ you what matters.*
   reopen the last article on start, haptics on or off.
 
 ### Follow anything
-- **Add Feed**: search a ready-made list of about 150 feeds from 12 countries in six languages,
-  including a *Medicine & Psychiatry* section (NEJM, The Lancet Psychiatry, JAMA Psychiatry and more).
-  The list is checked every month and feeds that are gone are removed.
+- **Add Feed**: about 210 hand-picked sites in 14 category tiles (World news by region, Money, Tech,
+  Science, Health, *Medicine & psychiatry*, Mind & focus, Planet, Long reads, Arts & books, Uplifting,
+  Sport, Local, and Other languages), each with a one-line description and a Follow button. A tile
+  opens in place; World news and Other languages pick a region or language inside it. The list is
+  checked every month and feeds that are gone are removed.
 - **Platforms**: shortcuts for blogs, podcasts (Apple Podcasts links), **YouTube** (@handle, channel,
   video or playlist), **Reddit** (r/name, u/name), Substack, Medium, Mastodon and Bluesky.
 - **YouTube feeds**: videos show as picture cards and play inside the article with YouTube's own

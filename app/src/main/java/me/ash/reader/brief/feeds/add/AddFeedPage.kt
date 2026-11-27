@@ -34,6 +34,14 @@ import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.Eco
+import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.ArrowDropDown
@@ -97,8 +105,7 @@ import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeState
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
 
 /**
- * Add Feed as one full page (Follow sources and Add Feed in one): the country and language the
- * sources come from, one box that searches the ready-made list as you type and also takes a pasted
+ * Add Feed as one full page (Follow sources and Add Feed in one): one box that searches the ready-made list as you type and also takes a pasted
  * link, `r/subreddit` or `@youtubechannel` (with a paste button), the category grid, the group the
  * feed goes into, and Add Feed / Import OPML. Add Feed hands the address to the same found-feed
  * step as before (SubscribeViewModel.searchFeed), which shows the feed's settings. Brief You.
@@ -120,13 +127,8 @@ fun AddFeedPage(
     val query = linkState.text.toString()
     val fetching = state is SubscribeState.Fetching
 
-    var categoryId by rememberSaveable { mutableStateOf<String?>(null) }
-    // Browsing the list (a category, or "All") instead of the category grid.
-    var browsing by rememberSaveable { mutableStateOf(false) }
-    val category = categoryId?.let { FeedCatalogue.Category.of(it) }
-    var country by remember { mutableStateOf(AddFeedPrefs.country(context)) }
-    // Lede: a short language filter (English, Hindi and the languages being learnt).
-    var language by remember { mutableStateOf(AddFeedPrefs.language(context)) }
+    // Lede: the category tile that is open (shows its sites in place), if any.
+    var openTile by rememberSaveable { mutableStateOf<String?>(null) }
     var platformHint by remember { mutableStateOf<String?>(null) }
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     var resolving by remember { mutableStateOf(false) }
@@ -189,38 +191,6 @@ fun AddFeedPage(
                 Column(
                     modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
                 ) {
-                    // Sources from
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.add_page_sources_from),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        PickerChip(
-                            value = country.ifEmpty { stringResource(R.string.add_page_all_countries) },
-                            options = listOf(FeedCatalogue.ALL) + FeedCatalogue.countries(context),
-                            label = { it.ifEmpty { stringResource(R.string.add_page_all_countries) } },
-                            selected = country,
-                            onPick = {
-                                country = it
-                                AddFeedPrefs.setCountry(context, it)
-                            },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        PickerChip(
-                            value = if (language.isEmpty()) "All languages" else me.ash.reader.brief.ai.LedeLanguages.englishName(language),
-                            options = listOf(FeedCatalogue.ALL) + me.ash.reader.brief.ai.LedeLanguages.SHORT,
-                            label = { if (it.isEmpty()) "All languages" else me.ash.reader.brief.ai.LedeLanguages.englishName(it) },
-                            selected = language,
-                            onPick = {
-                                language = it
-                                AddFeedPrefs.setLanguage(context, it)
-                            },
-                        )
-                    }
-                    Spacer(Modifier.height(12.dp))
-
                     // The one box: search the list, or paste a link / r/name / @channel.
                     Surface(
                         shape = RoundedCornerShape(Corner.Tile),
@@ -257,8 +227,6 @@ fun AddFeedPage(
                             IconButton(
                                 onClick = {
                                     pasteFromClipboard(context)?.let { text ->
-                                        categoryId = null
-                                        browsing = false
                                         error = null
                                         linkState.edit { replace(0, length, text) }
                                     }
@@ -281,7 +249,7 @@ fun AddFeedPage(
                         )
                     }
 
-                    if (query.isBlank() && !browsing) {
+                    if (query.isBlank()) {
                         // Lede: platform shortcuts. Each fills the box with how that platform's link starts.
                         PlatformShortcuts(
                             onPick = { prefix, hint ->
@@ -299,42 +267,26 @@ fun AddFeedPage(
                             modifier = Modifier.padding(top = 8.dp, start = 4.dp),
                         )
                     }
-                    if (query.isBlank() && !browsing) {
+                    if (query.isBlank()) {
                         Text(
                             stringResource(R.string.add_page_browse),
                             style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
+                            modifier = Modifier.padding(top = 20.dp, bottom = 10.dp),
                         )
-                        CategoryGrid(
-                            onPick = {
-                                categoryId = it?.id
-                                browsing = true
-                            }
+                        CategoryTiles(
+                            open = openTile,
+                            onToggle = { openTile = if (openTile == it) null else it },
+                            onAdd = { submit(it) },
+                        )
+                        Text(
+                            stringResource(R.string.add_page_independent),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 12.dp, start = 4.dp),
                         )
                     } else {
                         Spacer(Modifier.height(8.dp))
-                        if (browsing) {
-                            AssistChip(
-                                onClick = {
-                                    categoryId = null
-                                    browsing = false
-                                },
-                                label = {
-                                    Text(
-                                        stringResource(R.string.add_page_back_to_categories) +
-                                            (category?.let { "  ·  " + stringResource(it.title) } ?: "")
-                                    )
-                                },
-                            )
-                        }
-                        Results(
-                            query = query,
-                            category = category,
-                            country = country,
-                            language = language,
-                            listAll = browsing,
-                            onAdd = { submit(it) },
-                        )
+                        Results(query = query, onAdd = { submit(it) })
                     }
                     Spacer(Modifier.height(16.dp))
                 }
@@ -440,59 +392,192 @@ private fun PickerChip(
 private val categoryIcons: Map<FeedCatalogue.Category, ImageVector> =
     mapOf(
         FeedCatalogue.Category.World to Icons.Rounded.Public,
-        FeedCatalogue.Category.Business to Icons.Rounded.BusinessCenter,
-        FeedCatalogue.Category.Politics to Icons.Rounded.AccountBalance,
-        FeedCatalogue.Category.Lifestyle to Icons.Rounded.Palette,
-        FeedCatalogue.Category.SciTech to Icons.Rounded.Devices,
-        FeedCatalogue.Category.Sports to Icons.Rounded.SportsSoccer,
-        FeedCatalogue.Category.Opinion to Icons.Rounded.Forum,
+        FeedCatalogue.Category.Money to Icons.Rounded.BusinessCenter,
+        FeedCatalogue.Category.Tech to Icons.Rounded.Devices,
+        FeedCatalogue.Category.Science to Icons.Rounded.Science,
+        FeedCatalogue.Category.Health to Icons.Rounded.Favorite,
+        FeedCatalogue.Category.Medicine to Icons.Rounded.MedicalServices,
+        FeedCatalogue.Category.Focus to Icons.Rounded.Psychology,
+        FeedCatalogue.Category.Planet to Icons.Rounded.Eco,
+        FeedCatalogue.Category.LongReads to Icons.Rounded.AutoStories,
+        FeedCatalogue.Category.Arts to Icons.Rounded.Palette,
+        FeedCatalogue.Category.Uplifting to Icons.Rounded.WbSunny,
+        FeedCatalogue.Category.Sport to Icons.Rounded.SportsSoccer,
         FeedCatalogue.Category.Local to Icons.Outlined.Newspaper,
-        FeedCatalogue.Category.Medicine to Icons.Rounded.MedicalServices, // Lede
-        FeedCatalogue.Category.Other to Icons.Rounded.MoreHoriz,
+        FeedCatalogue.Category.Languages to Icons.Rounded.Translate,
     )
 
-/** "All" then the nine categories, four to a row. [onPick] gets null for "All" (the whole list). */
+/**
+ * Lede: the categories as tinted tiles, two to a row, every third row one wide tile. Tapping a
+ * tile opens it across the full width with its sites (and, for World news and Other languages,
+ * a row of chips to pick the region or language). Colours come from the current Material You
+ * scheme, so the tiles follow Colour & style.
+ */
 @Composable
-private fun CategoryGrid(onPick: (FeedCatalogue.Category?) -> Unit) {
-    val items: List<Pair<FeedCatalogue.Category?, ImageVector>> =
-        listOf<Pair<FeedCatalogue.Category?, ImageVector>>(null to Icons.Rounded.RssFeed) +
-            FeedCatalogue.Category.entries.map { it to categoryIcons.getValue(it) }
+private fun CategoryTiles(open: String?, onToggle: (String) -> Unit, onAdd: (String) -> Unit) {
+    val context = LocalContext.current
+    val cats = FeedCatalogue.Category.entries
+    // Rows of 2, 2, 1 (wide), repeating.
+    val rows = mutableListOf<List<FeedCatalogue.Category>>()
+    var i = 0
+    var step = 0
+    while (i < cats.size) {
+        val n = if (step % 3 == 2) 1 else 2
+        rows += cats.subList(i, minOf(i + n, cats.size))
+        i += n
+        step++
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items.chunked(4).forEach { row ->
-            Row(modifier = Modifier.fillMaxWidth()) {
-                row.forEach { (cat, icon) ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(Corner.Small)).clickable { onPick(cat) }.padding(vertical = 8.dp, horizontal = 2.dp),
-                    ) {
-                        Icon(icon, contentDescription = null, modifier = Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            stringResource(cat?.title ?: R.string.cat_all),
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        rows.forEach { row ->
+            val opened = row.firstOrNull { it.id == open }
+            if (opened != null) {
+                // The open tile takes the whole row; its neighbour moves to a row of its own.
+                row.filter { it != opened }.forEach { Tile(it, strong = false, onClick = { onToggle(it.id) }, modifier = Modifier.fillMaxWidth()) }
+                OpenTile(opened, FeedCatalogue.inCategory(context, opened), onClose = { onToggle(opened.id) }, onAdd = onAdd)
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    row.forEach { cat ->
+                        Tile(
+                            cat,
+                            strong = cats.indexOf(cat) % 3 == 0,
+                            onClick = { onToggle(cat.id) },
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
 }
 
 @Composable
-private fun Results(
-    query: String,
-    category: FeedCatalogue.Category?,
-    country: String,
-    language: String,
-    listAll: Boolean,
+private fun Tile(cat: FeedCatalogue.Category, strong: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val count = remember(cat) { FeedCatalogue.count(context, cat) }
+    val bg = if (strong) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+    val fg = if (strong) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+    val sub = if (strong) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(
+        shape = RoundedCornerShape(Corner.Tile),
+        color = bg,
+        modifier = modifier.height(92.dp).clip(RoundedCornerShape(Corner.Tile)).clickable(onClick = onClick),
+    ) {
+        Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.padding(14.dp)) {
+            Icon(categoryIcons.getValue(cat), contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
+            Column {
+                Text(stringResource(cat.title), style = MaterialTheme.typography.titleSmall, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.add_page_sites_count, count), style = MaterialTheme.typography.bodySmall, color = sub)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OpenTile(
+    cat: FeedCatalogue.Category,
+    entries: List<FeedCatalogue.Entry>,
+    onClose: () -> Unit,
     onAdd: (String) -> Unit,
 ) {
+    val groups = remember(cat) { entries.map { it.group }.filter { it.isNotEmpty() }.distinct() }
+    var group by rememberSaveable(cat) { mutableStateOf(groups.firstOrNull() ?: "") }
+    val shown = if (groups.isEmpty()) entries else entries.filter { it.group == group }
+    Surface(
+        shape = RoundedCornerShape(Corner.Tile),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(categoryIcons.getValue(cat), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    stringResource(cat.title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+            }
+            if (groups.size > 1) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp),
+                ) {
+                    groups.forEach { g ->
+                        val label = if (cat == FeedCatalogue.Category.Languages) me.ash.reader.brief.ai.LedeLanguages.englishName(g) else g
+                        val on = g == group
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                            modifier = Modifier.clip(RoundedCornerShape(50)).clickable { group = g },
+                        ) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            shown.forEach { e -> SiteRow(e, onContainer = true) { onAdd(e.url) } }
+        }
+    }
+}
+
+/** Lede: one site — a letter avatar, its name and one-line description, and a Follow pill. */
+@Composable
+private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onFollow: () -> Unit) {
+    val fg = if (onContainer) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+    val sub = if (onContainer) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Small)).clickable(onClick = onFollow).padding(vertical = 8.dp, horizontal = 2.dp),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(Corner.Inner + 4.dp),
+            color = if (onContainer) MaterialTheme.colorScheme.surface.copy(alpha = 0.55f) else MaterialTheme.colorScheme.secondaryContainer,
+            modifier = Modifier.size(36.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    e.title.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "•",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (onContainer) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(e.title, style = MaterialTheme.typography.bodyLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (e.desc.isNotEmpty()) {
+                Text(e.desc, style = MaterialTheme.typography.bodySmall, color = sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onFollow),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)) {
+                Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.add_page_follow), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Results(query: String, onAdd: (String) -> Unit) {
     val context = LocalContext.current
     val detected = remember(query) { FeedSourceResolver.detect(query) }
-    val found = remember(query, category, country, language, listAll) { FeedCatalogue.find(context, query, category, country, language, listAll) }
+    val found = remember(query) { FeedCatalogue.find(context, query) }
     val looksLikeAddress = remember(query) { query.trim().let { it.startsWith("http", true) || ('.' in it && ' ' !in it) } }
 
     Column {
@@ -519,12 +604,10 @@ private fun Results(
         } else if (looksLikeAddress) {
             ResultRow(Icons.Rounded.RssFeed, stringResource(R.string.add_page_hint_site), query.trim()) { onAdd(query) }
         }
-        found.forEach { e ->
-            ResultRow(Icons.Outlined.Newspaper, e.title, "${e.shortUrl}  ·  ${e.country}") { onAdd(e.url) }
-        }
+        found.forEach { e -> SiteRow(e) { onAdd(e.url) } }
         if (found.isEmpty() && detected == null && !looksLikeAddress) {
             Text(
-                stringResource(if (category != null && query.isBlank()) R.string.add_page_empty_category else R.string.add_page_no_results),
+                stringResource(R.string.add_page_no_results),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 16.dp, horizontal = 4.dp),

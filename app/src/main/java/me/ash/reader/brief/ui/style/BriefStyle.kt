@@ -28,6 +28,19 @@ enum class DesignStyle(val title: Int, val desc: Int) {
     Expressive(R.string.design_expressive, R.string.design_expressive_desc),
 }
 
+/** Lede: how the bottom bar's pill moves: the current glide, or SolCube-style physics (a lift, then a slower settle). */
+enum class BarMotion(val title: Int) {
+    Current(R.string.bar_motion_current),
+    SolCube(R.string.bar_motion_solcube),
+}
+
+/** Lede: when the opening animation (the book) plays: every cold launch, once after an update, or never. */
+enum class OpeningMode(val title: Int) {
+    EveryLaunch(R.string.opening_every_launch),
+    AfterUpdate(R.string.opening_after_update),
+    Off(R.string.opening_off),
+}
+
 /** Contrast levels: standard, medium, high (Material's 0, 0.5 and 1). */
 enum class ContrastLevel(val value: Double, val title: Int) {
     Standard(0.0, R.string.contrast_standard),
@@ -52,6 +65,13 @@ object BriefStyle {
         private set
     var design by mutableStateOf(DesignStyle.Expressive)
         private set
+    /** Lede: the e-ink look: paper-toned colours, no glass, flat surfaces. */
+    var paper by mutableStateOf(false)
+        private set
+    var barMotion by mutableStateOf(BarMotion.Current)
+        private set
+    var opening by mutableStateOf(OpeningMode.EveryLaunch)
+        private set
 
     /** Reads the saved choices, once. Safe to call from anywhere, any number of times. */
     fun init(context: Context) {
@@ -61,6 +81,9 @@ object BriefStyle {
         contrast = ContrastLevel.entries.firstOrNull { it.name == prefs.getString("contrast", null) } ?: ContrastLevel.Standard
         glass = prefs.getBoolean("glass", false)
         design = DesignStyle.entries.firstOrNull { it.name == prefs.getString("design", null) } ?: DesignStyle.Expressive
+        paper = prefs.getBoolean("paper", false)
+        barMotion = BarMotion.entries.firstOrNull { it.name == prefs.getString("bar_motion", null) } ?: BarMotion.Current
+        opening = OpeningMode.entries.firstOrNull { it.name == prefs.getString("opening", null) } ?: OpeningMode.EveryLaunch
         ready = true
     }
 
@@ -80,6 +103,42 @@ object BriefStyle {
     fun setGlass(context: Context, value: Boolean) {
         init(context); glass = value
         prefs(context).edit { putBoolean("glass", value) }
+    }
+
+    fun setPaper(context: Context, value: Boolean) {
+        init(context); paper = value
+        prefs(context).edit { putBoolean("paper", value) }
+    }
+
+    fun setBarMotion(context: Context, value: BarMotion) {
+        init(context); barMotion = value
+        prefs(context).edit { putString("bar_motion", value.name) }
+    }
+
+    fun setOpening(context: Context, value: OpeningMode) {
+        init(context); opening = value
+        prefs(context).edit { putString("opening", value.name) }
+    }
+
+    /**
+     * Whether the opening animation plays on this launch. Called once per fresh launch, before the
+     * first frame. "After update" compares the app's version code with the one seen last time; the
+     * code is stored on every launch, so the animation plays again only after an update.
+     */
+    fun shouldPlayOpening(context: Context): Boolean {
+        init(context)
+        val code = try {
+            context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
+        } catch (e: Exception) {
+            0L
+        }
+        val last = prefs(context).getLong("opening_version", -1L)
+        prefs(context).edit { putLong("opening_version", code) }
+        return when (opening) {
+            OpeningMode.EveryLaunch -> true
+            OpeningMode.AfterUpdate -> last != code
+            OpeningMode.Off -> false
+        }
     }
 
     fun setDesign(context: Context, value: DesignStyle) {

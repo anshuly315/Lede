@@ -137,7 +137,8 @@ object GlassStill {
 @Composable
 fun glassActive(): Boolean {
     BriefStyle.init(LocalContext.current)
-    return BriefStyle.glass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    // Lede: the e-ink look has no glass.
+    return BriefStyle.glass && !BriefStyle.paper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 }
 
 /** Marks this part of the page as what glass surfaces next to it refract. */

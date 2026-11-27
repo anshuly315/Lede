@@ -115,7 +115,11 @@ fun SlidingTabPill(
     // Lede: the old tab highlight's wiggle, on the pill: a small turn and swell when it lands, settling like a spring.
     val wiggle = remember { Animatable(0f) }
     val wiggleScope = androidx.compose.runtime.rememberCoroutineScope() // so a tab still resizing cannot cut it off
-    val glide = spring<Float>(dampingRatio = 1f, stiffness = 1400f) // Lede: ~0.2 s, so a tap is as quick as a swipe
+    // Lede: the bar-motion setting. Current glides in ~0.2 s with no bounce; SolCube-style settles slower with a
+    // slight give at the end, and its wiggle is left out, so the pill reads as following the finger and then
+    // easing into its tab (an approximation of SolCube's motion, not its code).
+    val solCube = me.ash.reader.brief.ui.style.BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.SolCube
+    val glide = if (solCube) spring<Float>(dampingRatio = 0.72f, stiffness = 260f) else spring<Float>(dampingRatio = 1f, stiffness = 1400f) // Lede
     LaunchedEffect(targetLeft, target.width, drag != null) {
         if (x.value.isNaN() || drag != null || arrivedAt == selected) {
             x.snapTo(targetLeft); w.snapTo(target.width)
@@ -126,7 +130,7 @@ fun SlidingTabPill(
                 launch { w.animateTo(target.width, glide) }
             }
             arrivedAt = selected
-            wiggleScope.launch {
+            if (!solCube) wiggleScope.launch {
                 wiggle.snapTo(1f)
                 wiggle.animateTo(0f, spring(dampingRatio = 0.28f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))
             }

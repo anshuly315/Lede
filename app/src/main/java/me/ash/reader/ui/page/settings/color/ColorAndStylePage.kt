@@ -108,6 +108,8 @@ fun ColorAndStylePage(
     val wallpaperTonalPalettes = extractTonalPalettesFromUserWallpaper()
     var radioButtonSelected by remember { mutableStateOf(if (themeIndex > 4) 0 else 1) }
     var fontsDialogVisible by remember { mutableStateOf(false) }
+    var openingDialogVisible by remember { mutableStateOf(false) } // Lede: opening animation choice
+    var barMotionDialogVisible by remember { mutableStateOf(false) } // Lede: bottom bar motion choice
     var customColorDialog by remember { mutableStateOf(false) } // Lede
     val ledeBackStack = me.ash.reader.brief.ui.LocalBackStack.current // Lede
     val ledeList = androidx.compose.foundation.lazy.rememberLazyListState() // Lede: the preview shrinks as you scroll
@@ -213,6 +215,30 @@ fun ColorAndStylePage(
                         }
                     }
                 }
+                item { // Lede: animation (opening book, bar motion) and the e-ink look
+                    val ctx = LocalContext.current
+                    val style = me.ash.reader.brief.ui.style.BriefStyle
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.animation_section))
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = stringResource(R.string.opening_animation),
+                            desc = stringResource(style.opening.title),
+                            onClick = { openingDialogVisible = true },
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.bar_motion),
+                            desc = stringResource(style.barMotion.title),
+                            onClick = { barMotionDialogVisible = true },
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.eink_look),
+                            desc = stringResource(R.string.eink_look_desc),
+                            onClick = { style.setPaper(ctx, !style.paper) },
+                        ) {
+                            RYSwitch(activated = style.paper) { style.setPaper(ctx, !style.paper) }
+                        }
+                    }
+                }
                 item {
                     Spacer(modifier = Modifier.height(24.dp))
                     Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -238,6 +264,28 @@ fun ColorAndStylePage(
             }
         },
     )
+
+    RadioDialog(
+        visible = openingDialogVisible,
+        title = stringResource(R.string.opening_animation),
+        options = me.ash.reader.brief.ui.style.OpeningMode.entries.map {
+            RadioDialogOption(
+                text = stringResource(it.title),
+                selected = it == me.ash.reader.brief.ui.style.BriefStyle.opening,
+            ) { me.ash.reader.brief.ui.style.BriefStyle.setOpening(context, it) }
+        },
+    ) { openingDialogVisible = false }
+
+    RadioDialog(
+        visible = barMotionDialogVisible,
+        title = stringResource(R.string.bar_motion),
+        options = me.ash.reader.brief.ui.style.BarMotion.entries.map {
+            RadioDialogOption(
+                text = stringResource(it.title),
+                selected = it == me.ash.reader.brief.ui.style.BriefStyle.barMotion,
+            ) { me.ash.reader.brief.ui.style.BriefStyle.setBarMotion(context, it) }
+        },
+    ) { barMotionDialogVisible = false }
 
     RadioDialog(
         visible = fontsDialogVisible,

@@ -5,40 +5,46 @@ import androidx.annotation.StringRes
 import me.ash.reader.R
 import org.json.JSONObject
 
-/** The ready-made list the Add Feed page searches and browses (assets/feed_catalogue.json). Brief You. */
+/** The ready-made list the Add Feed page searches and browses (assets/feed_catalogue.json). Lede. */
 object FeedCatalogue {
 
-    /** The categories of the browse grid, in the order shown ("All" is not one of them). */
+    /** The category tiles, in the order shown. */
     enum class Category(val id: String, @StringRes val title: Int) {
         World("world", R.string.cat_world),
-        Business("business", R.string.cat_business),
-        Politics("politics", R.string.cat_politics),
-        Lifestyle("lifestyle", R.string.cat_lifestyle),
-        SciTech("scitech", R.string.cat_scitech),
-        Sports("sports", R.string.cat_sports),
-        Opinion("opinion", R.string.cat_opinion),
+        Money("money", R.string.cat_money),
+        Tech("tech", R.string.cat_tech),
+        Science("science", R.string.cat_science),
+        Health("health", R.string.cat_health),
+        Medicine("medicine", R.string.cat_medicine),
+        Focus("focus", R.string.cat_focus),
+        Planet("planet", R.string.cat_planet),
+        LongReads("longreads", R.string.cat_longreads),
+        Arts("arts", R.string.cat_arts),
+        Uplifting("uplifting", R.string.cat_uplifting),
+        Sport("sport", R.string.cat_sport),
         Local("local", R.string.cat_local),
-        Medicine("medicine", R.string.cat_medicine), // Lede
-        Other("other", R.string.cat_other);
+        Languages("languages", R.string.cat_languages);
 
         companion object {
-            fun of(id: String) = entries.firstOrNull { it.id == id } ?: Other
+            fun of(id: String) = entries.firstOrNull { it.id == id } ?: World
         }
     }
 
     data class Entry(
         val title: String,
         val url: String,
-        val country: String,
+        val desc: String,
         val category: Category,
+        /** World news only: the region it is grouped under ("World", "India", "Europe"…). */
+        val region: String,
         val language: String,
     ) {
-        /** The address without its scheme, as a short second line. */
+        /** The address without its scheme. */
         val shortUrl: String get() = url.removePrefix("https://").removePrefix("http://")
-    }
 
-    const val ALL = ""
-    const val INTERNATIONAL = "International"
+        /** The sub-group shown inside a tile: the region for World news, the language for Other languages. */
+        val group: String get() = if (category == Category.Languages) language else region
+    }
 
     @Volatile private var cache: List<Entry>? = null
 
@@ -52,8 +58,9 @@ object FeedCatalogue {
                         Entry(
                             title = o.getString("title"),
                             url = o.getString("url"),
-                            country = o.optString("country", INTERNATIONAL),
-                            category = Category.of(o.optString("category", "other")),
+                            desc = o.optString("desc", ""),
+                            category = Category.of(o.optString("category", "world")),
+                            region = o.optString("region", ""),
                             language = o.optString("language", "en"),
                         )
                     }
@@ -61,55 +68,23 @@ object FeedCatalogue {
                 .getOrDefault(emptyList())
                 .also { cache = it }
 
-    fun countries(context: Context): List<String> =
-        all(context).map { it.country }.filter { it != INTERNATIONAL }.distinct().sorted()
+    fun inCategory(context: Context, category: Category): List<Entry> = all(context).filter { it.category == category }
 
-    fun languages(context: Context): List<String> = all(context).map { it.language }.distinct().sorted()
+    fun count(context: Context, category: Category): Int = all(context).count { it.category == category }
 
-    /**
-     * The entries for what is typed (every word must appear in the name, address, country or
-     * category), narrowed to a category, a country (its own plus the international ones) and a
-     * language. Empty [query] with no category gives nothing unless [listAll] (the "All" tile): the page shows the browse grid then.
-     */
-    fun find(
-        context: Context,
-        query: String,
-        category: Category? = null,
-        country: String = ALL,
-        language: String = ALL,
-        listAll: Boolean = false,
-    ): List<Entry> {
+    /** Every word typed must appear in the name, address, description or region. Empty query gives nothing. */
+    fun find(context: Context, query: String): List<Entry> {
         val words = query.trim().lowercase().split(' ').filter { it.isNotEmpty() }
-        if (words.isEmpty() && category == null && !listAll) return emptyList()
-        return all(context)
-            .asSequence()
-            .filter { category == null || it.category == category }
-            .filter { country == ALL || it.country == country || it.country == INTERNATIONAL }
-            .filter { language == ALL || it.language == language }
-            .filter { e ->
-                val hay = "${e.title} ${e.url} ${e.country}".lowercase()
-                words.all { it in hay }
-            }
-            .toList()
+        if (words.isEmpty()) return emptyList()
+        return all(context).filter { e ->
+            val hay = "${e.title} ${e.url} ${e.desc} ${e.region}".lowercase()
+            words.all { it in hay }
+        }
     }
 }
 
-/** The country and language last chosen on the Add Feed page (kept for next time). */
+/** Kept between the Add Feed page and the found-feed step. */
 object AddFeedPrefs {
-    private const val FILE = "brief_add_feed"
-
-    fun country(context: Context): String =
-        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("country", FeedCatalogue.ALL) ?: FeedCatalogue.ALL
-
-    fun language(context: Context): String =
-        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("language", FeedCatalogue.ALL) ?: FeedCatalogue.ALL
-
-    fun setCountry(context: Context, value: String) =
-        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString("country", value).apply()
-
-    fun setLanguage(context: Context, value: String) =
-        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString("language", value).apply()
-
     /** The group picked on the page, applied when the found feed's settings open (see AddFeedDialog). */
     var pendingGroupId: String? = null
 }
