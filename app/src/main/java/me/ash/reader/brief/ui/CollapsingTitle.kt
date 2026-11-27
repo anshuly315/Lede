@@ -83,7 +83,7 @@ fun CollapsedTitle() {
     if (title.logo) {
         // Lede: the small logo, no swish, fading and sliding in like the small title.
         me.ash.reader.brief.brand.LedeWordmark(
-            height = 18.dp,
+            height = 26.dp,
             swish = false,
             showTag = false,
             modifier = Modifier.graphicsLayer {

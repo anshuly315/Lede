@@ -140,6 +140,19 @@ fun BriefFilterBar(
     ) {
     val barColor = if (classic) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceColorAtElevation(filterBarTonalElevation)
     // Brief You: glass when the switch is on (needs a glass source on the page behind it).
+    // Lede (SolCube-style): the whole bar expands a little while a finger is on it, so the pill grows
+    // inside it instead of being cut off at the bar's edge.
+    val solCubeBar = sliding && me.ash.reader.brief.ui.style.BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.SolCube
+    val barGrow by androidx.compose.animation.core.animateFloatAsState(
+        if (solCubeBar && (pill.pressed || pill.dragCenter != null)) 1f else 0f,
+        androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 420f),
+        label = "barGrow",
+    )
+    Box(Modifier.graphicsLayer {
+        scaleX = 1f + 0.05f * barGrow
+        scaleY = 1f + 0.14f * barGrow
+        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) // grows upward from its bottom edge
+    }) {
     me.ash.reader.brief.ui.glass.GlassOrSurface(
         color = barColor,
         contentColor = MaterialTheme.colorScheme.contentColorFor(barColor),
@@ -343,6 +356,8 @@ fun BriefFilterBar(
         }
         } // Lede: the box holding the sliding pill
     }
+    } // Lede: SolCube expand
+
     } // Brief You
 }
 

@@ -276,10 +276,10 @@ fun FeedsPage(
                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
                                         accountTabVisible = true
                                     }
-                                    .padding(start = 24.dp, top = 40.dp, end = 24.dp, bottom = 20.dp)
+                                    .padding(start = 20.dp, top = 28.dp, end = 24.dp, bottom = 16.dp)
                             ) {
                                 me.ash.reader.brief.brand.LedeWordmark(
-                                    height = 40.dp,
+                                    height = 72.dp, // about half the screen wide, as in the approved mockup
                                     swish = true,
                                     modifier = Modifier.reportsCollapsingTitle("Lede", logo = true),
                                 )

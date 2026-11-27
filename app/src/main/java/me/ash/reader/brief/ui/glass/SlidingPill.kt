@@ -197,10 +197,10 @@ fun SlidingTabPill(
             }
             .graphicsLayer {
                 // Stretch along the way it moves, squash a little across (SimpMusic's damped drag); a held pill swells.
-                val swell = (if (dragging && !solCube) 1.08f else 1f) * (1f + 0.12f * lift) // Lede: SolCube lift
-                translationY = -4.dp.toPx() * lift
-                // Lede: kept small (it was up to 35%) so the pill glides instead of wobbling.
-                scaleX = swell * (1f + (speed / 6000f).coerceIn(0f, 0.10f)) * (1f + 0.08f * wiggle.value)
+                val swell = if (dragging && !solCube) 1.08f else 1f
+                // Lede: kept small (it was up to 35%) so the pill glides instead of wobbling. SolCube-style: the
+                // bar itself expands (BriefFilterBar), and the pill only widens a little inside it, so it is never cut off.
+                scaleX = swell * (1f + 0.06f * lift) * (1f + (speed / 6000f).coerceIn(0f, 0.10f)) * (1f + 0.08f * wiggle.value)
                 scaleY = swell * (1f - (speed / 12000f).coerceIn(0f, 0.05f)) * (1f + 0.08f * wiggle.value)
                 // A wide pill (one wrapping icon and name) turns less, so its ends do not swing far.
                 rotationZ = wiggle.value * (if (size.width > 90.dp.toPx()) 2.5f else 5f)
