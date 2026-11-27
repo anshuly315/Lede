@@ -72,6 +72,9 @@ object BriefStyle {
         private set
     var opening by mutableStateOf(OpeningMode.EveryLaunch)
         private set
+    /** Lede: the Feeds page shows the Lede logo (with its swish) instead of the account name. */
+    var showLogo by mutableStateOf(true)
+        private set
 
     /** Reads the saved choices, once. Safe to call from anywhere, any number of times. */
     fun init(context: Context) {
@@ -84,6 +87,7 @@ object BriefStyle {
         paper = prefs.getBoolean("paper", false)
         barMotion = BarMotion.entries.firstOrNull { it.name == prefs.getString("bar_motion", null) } ?: BarMotion.Current
         opening = OpeningMode.entries.firstOrNull { it.name == prefs.getString("opening", null) } ?: OpeningMode.EveryLaunch
+        showLogo = prefs.getBoolean("show_logo", true)
         ready = true
     }
 
@@ -113,6 +117,11 @@ object BriefStyle {
     fun setBarMotion(context: Context, value: BarMotion) {
         init(context); barMotion = value
         prefs(context).edit { putString("bar_motion", value.name) }
+    }
+
+    fun setShowLogo(context: Context, value: Boolean) {
+        init(context); showLogo = value
+        prefs(context).edit { putBoolean("show_logo", value) }
     }
 
     fun setOpening(context: Context, value: OpeningMode) {

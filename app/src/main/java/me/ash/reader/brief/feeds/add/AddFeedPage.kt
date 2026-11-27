@@ -84,6 +84,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -430,20 +433,34 @@ private fun CategoryTiles(open: String?, onToggle: (String) -> Unit, onAdd: (Str
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEach { row ->
             val opened = row.firstOrNull { it.id == open }
-            if (opened != null) {
-                // The open tile takes the whole row; its neighbour moves to a row of its own.
-                row.filter { it != opened }.forEach { Tile(it, strong = false, onClick = { onToggle(it.id) }, modifier = Modifier.fillMaxWidth()) }
-                OpenTile(opened, FeedCatalogue.inCategory(context, opened), onClose = { onToggle(opened.id) }, onAdd = onAdd)
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    row.forEach { cat ->
-                        Tile(
-                            cat,
-                            strong = cats.indexOf(cat) % 3 == 0,
-                            onClick = { onToggle(cat.id) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                row.forEach { cat ->
+                    Tile(
+                        cat,
+                        strong = cats.indexOf(cat) % 3 == 0,
+                        isOpen = cat == opened,
+                        onClick = { onToggle(cat.id) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            // Lede: the open tile's sites unfold under its row (and fold back up), the row itself stays put.
+            // The last category shown is remembered so the list still has content while it folds away.
+            var shown by remember { mutableStateOf<FeedCatalogue.Category?>(null) }
+            if (opened != null) shown = opened
+            androidx.compose.animation.AnimatedVisibility(
+                visible = opened != null,
+                enter = androidx.compose.animation.expandVertically(
+                    animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 380f),
+                    expandFrom = Alignment.Top,
+                ) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 60)),
+                exit = androidx.compose.animation.shrinkVertically(
+                    animationSpec = androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 500f),
+                    shrinkTowards = Alignment.Top,
+                ) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)),
+            ) {
+                shown?.let { cat ->
+                    OpenTile(cat, remember(cat) { FeedCatalogue.inCategory(context, cat) }, onClose = { onToggle(cat.id) }, onAdd = onAdd)
                 }
             }
         }
@@ -451,16 +468,37 @@ private fun CategoryTiles(open: String?, onToggle: (String) -> Unit, onAdd: (Str
 }
 
 @Composable
-private fun Tile(cat: FeedCatalogue.Category, strong: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun Tile(cat: FeedCatalogue.Category, strong: Boolean, isOpen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val count = remember(cat) { FeedCatalogue.count(context, cat) }
-    val bg = if (strong) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
-    val fg = if (strong) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-    val sub = if (strong) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val lit = strong || isOpen
+    // Lede: colours ease between the plain and the open look instead of switching in one frame.
+    val bg by androidx.compose.animation.animateColorAsState(
+        when {
+            isOpen -> MaterialTheme.colorScheme.primary
+            strong -> MaterialTheme.colorScheme.primaryContainer
+            else -> MaterialTheme.colorScheme.surfaceContainerHigh
+        }, androidx.compose.animation.core.tween(220), label = "tileBg")
+    val fg by androidx.compose.animation.animateColorAsState(
+        when {
+            isOpen -> MaterialTheme.colorScheme.onPrimary
+            lit -> MaterialTheme.colorScheme.onPrimaryContainer
+            else -> MaterialTheme.colorScheme.onSurface
+        }, androidx.compose.animation.core.tween(220), label = "tileFg")
+    val sub = fg.copy(alpha = 0.75f)
+    // Lede: the tile presses in a little under the finger and springs back.
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        if (pressed) 0.95f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 600f), label = "tilePress")
     Surface(
         shape = RoundedCornerShape(Corner.Tile),
         color = bg,
-        modifier = modifier.height(92.dp).clip(RoundedCornerShape(Corner.Tile)).clickable(onClick = onClick),
+        modifier = modifier
+            .height(92.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(RoundedCornerShape(Corner.Tile))
+            .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick),
     ) {
         Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.padding(14.dp)) {
             Icon(categoryIcons.getValue(cat), contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
@@ -481,7 +519,6 @@ private fun OpenTile(
 ) {
     val groups = remember(cat) { entries.map { it.group }.filter { it.isNotEmpty() }.distinct() }
     var group by rememberSaveable(cat) { mutableStateOf(groups.firstOrNull() ?: "") }
-    val shown = if (groups.isEmpty()) entries else entries.filter { it.group == group }
     Surface(
         shape = RoundedCornerShape(Corner.Tile),
         color = MaterialTheme.colorScheme.primaryContainer,
@@ -524,7 +561,22 @@ private fun OpenTile(
                     }
                 }
             }
-            shown.forEach { e -> SiteRow(e, onContainer = true) { onAdd(e.url) } }
+            // Lede: switching region or language crossfades the list instead of swapping it in one frame.
+            androidx.compose.animation.AnimatedContent(
+                targetState = group,
+                transitionSpec = {
+                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, delayMillis = 60)) togetherWith
+                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) using
+                        androidx.compose.animation.SizeTransform(clip = false)
+                },
+                label = "siteGroup",
+            ) { g ->
+                Column {
+                    (if (groups.isEmpty()) entries else entries.filter { it.group == g }).forEach { e ->
+                        SiteRow(e, onContainer = true) { onAdd(e.url) }
+                    }
+                }
+            }
         }
     }
 }

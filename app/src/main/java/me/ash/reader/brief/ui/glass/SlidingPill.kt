@@ -59,6 +59,18 @@ class TabPillState {
     var dragCenter by mutableStateOf<Float?>(null)
     /** Lede: the tab the pill is over right now (so a tab can light up as the pill reaches it). */
     var over by mutableStateOf(-1)
+    /** Lede (SolCube-style): a finger is down on the bar. */
+    var pressed by mutableStateOf(false)
+    /** Lede (SolCube-style): the pill's centre while it travels (null at rest), for the nearby tabs to grow. */
+    var travelCenter by mutableStateOf<Float?>(null)
+
+    /** Lede: 0..1, how close the travelling pill is to tab [i] (1 = right on it). 0 while the pill rests. */
+    fun nearness(i: Int): Float {
+        val c = travelCenter ?: return 0f
+        val r = local(i) ?: return 0f
+        val reach = maxOf(r.width, 1f) * 1.1f
+        return (1f - abs(r.center.x - c) / reach).coerceIn(0f, 1f)
+    }
 
     fun local(i: Int): Rect? = bounds[i]?.translate(-origin)
 
@@ -76,8 +88,26 @@ fun Modifier.tabPillSlot(state: TabPillState, index: Int, insetX: Float = 0f, in
         state.bounds[index] = Rect(r.left + insetX, r.top + insetY, r.right - insetX, r.bottom - insetY)
     }
 
+/**
+ * Lede (SolCube-style): the tab under the travelling pill grows a little and eases back as it passes,
+ * read in the draw phase so the bar does not recompose every frame.
+ */
+fun Modifier.tabPillNear(state: TabPillState, index: Int): Modifier = graphicsLayer {
+    val n = if (me.ash.reader.brief.ui.style.BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.SolCube) state.nearness(index) else 0f
+    val k = 1f + 0.14f * n * n * (3f - 2f * n) // smoothstep, so the growth starts and ends softly
+    scaleX = k; scaleY = k
+}
+
 /** Drag the pill sideways; on release it lands on the nearest tab, which is then picked. */
 fun Modifier.tabPillDrag(state: TabPillState, onPick: (Int) -> Unit): Modifier = pointerInput(state) {
+    // Lede: SolCube-style lift while a finger is down (watched on the Initial pass, nothing consumed).
+    awaitPointerEventScope {
+        while (true) {
+            val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+            state.pressed = e.changes.any { it.pressed }
+        }
+    }
+}.pointerInput(state) {
     detectHorizontalDragGestures(
         onDragStart = { o -> state.dragCenter = o.x },
         onHorizontalDrag = { change, dx ->
@@ -121,7 +151,14 @@ fun SlidingTabPill(
     val solCube = me.ash.reader.brief.ui.style.BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.SolCube
     val glide = if (solCube) spring<Float>(dampingRatio = 0.72f, stiffness = 260f) else spring<Float>(dampingRatio = 1f, stiffness = 1400f) // Lede
     LaunchedEffect(targetLeft, target.width, drag != null) {
-        if (x.value.isNaN() || drag != null || arrivedAt == selected) {
+        if (solCube && drag != null && !x.value.isNaN()) {
+            // Lede: SolCube-style: the pill trails the finger on a quick, critically damped spring
+            // (exponential smoothing) instead of being glued to it.
+            kotlinx.coroutines.coroutineScope {
+                launch { x.animateTo(targetLeft, spring(dampingRatio = 1f, stiffness = 900f)) }
+                launch { w.animateTo(target.width, spring(dampingRatio = 1f, stiffness = 900f)) }
+            }
+        } else if (x.value.isNaN() || drag != null || arrivedAt == selected) {
             x.snapTo(targetLeft); w.snapTo(target.width)
             if (drag == null) arrivedAt = selected
         } else {
@@ -139,6 +176,13 @@ fun SlidingTabPill(
     if (x.value.isNaN() || w.value.isNaN()) return
     val overNow = state.nearest(x.value + w.value / 2f) ?: selected
     androidx.compose.runtime.SideEffect { state.over = overNow }
+    // Lede (SolCube-style): lift while held or dragged, and tell the tabs where the pill is while it travels.
+    val lifted = solCube && (state.pressed || drag != null)
+    val lift by androidx.compose.animation.core.animateFloatAsState(
+        if (lifted) 1f else 0f, spring(dampingRatio = 0.62f, stiffness = 520f), label = "pillLift")
+    val travelling = solCube && (drag != null || abs(x.velocity) > 40f || abs(x.value - targetLeft) > 1f)
+    val centerNow = x.value + w.value / 2f
+    androidx.compose.runtime.SideEffect { state.travelCenter = if (travelling) centerNow else null }
     val speed = abs(x.velocity)
     val moving = (speed / 1500f).coerceIn(0f, 1f) // 0 at rest, 1 when flying across
     val dragging = drag != null
@@ -153,7 +197,8 @@ fun SlidingTabPill(
             }
             .graphicsLayer {
                 // Stretch along the way it moves, squash a little across (SimpMusic's damped drag); a held pill swells.
-                val swell = if (dragging) 1.08f else 1f
+                val swell = (if (dragging && !solCube) 1.08f else 1f) * (1f + 0.12f * lift) // Lede: SolCube lift
+                translationY = -4.dp.toPx() * lift
                 // Lede: kept small (it was up to 35%) so the pill glides instead of wobbling.
                 scaleX = swell * (1f + (speed / 6000f).coerceIn(0f, 0.10f)) * (1f + 0.08f * wiggle.value)
                 scaleY = swell * (1f - (speed / 12000f).coerceIn(0f, 0.05f)) * (1f + 0.08f * wiggle.value)

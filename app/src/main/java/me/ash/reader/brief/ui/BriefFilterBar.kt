@@ -3,6 +3,7 @@ package me.ash.reader.brief.ui
 import me.ash.reader.brief.ui.glass.tabPillDrag
 import me.ash.reader.brief.ui.glass.tabPillOrigin
 import me.ash.reader.brief.ui.glass.tabPillSlot
+import me.ash.reader.brief.ui.glass.tabPillNear
 
 // Brief You's copy of Read You's filter bar (ui/component/FilterBar.kt), which it rewrote: a
 // taller, floating bar with rounded corners and a fade behind it. Read You's original stays
@@ -219,6 +220,7 @@ fun BriefFilterBar(
                     ) {
                     Row(
                         modifier = Modifier
+                            .tabPillNear(pill, Filter.values.indexOf(item)) // Lede: SolCube-style growth as the pill passes
                             .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
                             .padding(horizontal = 14.dp),
                         horizontalArrangement = Arrangement.Center,
@@ -286,11 +288,11 @@ fun BriefFilterBar(
                         // them), so it grows with the gap and with longer names instead of staying a circle.
                         androidx.compose.foundation.layout.Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = if (wholeTab) Modifier.widthIn(min = 48.dp).tabPillSlot(
+                            modifier = (if (wholeTab) Modifier.widthIn(min = 48.dp).tabPillSlot(
                                 pill, Filter.values.indexOf(item),
                                 insetX = with(density) { -16.dp.toPx() },
                                 insetY = with(density) { -6.dp.toPx() },
-                            ) else Modifier,
+                            ) else Modifier).then(if (wholeTab) Modifier.tabPillNear(pill, Filter.values.indexOf(item)) else Modifier), // Lede: grows after the slot is measured (never around a measured child)
                         ) {
                         // Brief You: the bar draws its own indicator, which wiggles a little when its tab is picked.
                         // Classic: a small rounded square, Expressive: a pill. With glass on it is a translucent tint.

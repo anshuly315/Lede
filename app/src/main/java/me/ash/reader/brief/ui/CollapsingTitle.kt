@@ -32,6 +32,9 @@ import androidx.compose.ui.unit.sp
 class CollapsingTitle {
     var text by mutableStateOf<String?>(null)
 
+    /** Lede: the big title is the Lede logo, so the bar shows the small logo (without the swish). */
+    var logo by mutableStateOf(false)
+
     /** 1 while the big title is fully below the top bar, 0 once it has gone under it. */
     var shown by mutableFloatStateOf(1f)
 
@@ -47,11 +50,12 @@ val LocalCollapsingTitle = staticCompositionLocalOf<CollapsingTitle?> { null }
 
 /** Put on the big title: tells the top bar how far it has scrolled under it. */
 @Composable
-fun Modifier.reportsCollapsingTitle(text: String): Modifier {
+fun Modifier.reportsCollapsingTitle(text: String, logo: Boolean = false): Modifier {
     val title = LocalCollapsingTitle.current ?: return this
     val me = androidx.compose.runtime.remember { Any() }
-    DisposableEffect(title, text) {
+    DisposableEffect(title, text, logo) {
         title.text = text
+        title.logo = logo
         // Scrolled far away (the list let go of it): the small title stays in the bar. Only for
         // the big title on screen, not one on a page sliding away beside it.
         onDispose { if (title.reporter === me) title.shown = 0f }
@@ -76,6 +80,20 @@ fun Modifier.measuresTitleBar(title: CollapsingTitle): Modifier = onGloballyPosi
 fun CollapsedTitle() {
     val title = LocalCollapsingTitle.current ?: return
     val text = title.text ?: return
+    if (title.logo) {
+        // Lede: the small logo, no swish, fading and sliding in like the small title.
+        me.ash.reader.brief.brand.LedeWordmark(
+            height = 18.dp,
+            swish = false,
+            showTag = false,
+            modifier = Modifier.graphicsLayer {
+                val hidden = title.shown
+                alpha = 1f - hidden
+                translationY = hidden * 10.dp.toPx()
+            },
+        )
+        return
+    }
     // Lede: a name that doesn't fit whole stays hidden instead of showing cut short.
     var fits by androidx.compose.runtime.remember(text) { androidx.compose.runtime.mutableStateOf(true) }
     Text(

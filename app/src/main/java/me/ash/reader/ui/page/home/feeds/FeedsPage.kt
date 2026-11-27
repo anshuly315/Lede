@@ -9,6 +9,7 @@ import me.ash.reader.brief.feeds.BriefFeedSortSheet
 import me.ash.reader.brief.feeds.BriefFeedsPages
 import me.ash.reader.brief.feeds.rememberBriefFeedsPager
 import me.ash.reader.brief.ui.SharedFilterBarSlot
+import me.ash.reader.brief.ui.reportsCollapsingTitle // Lede
 import me.ash.reader.brief.ui.TonalCircleButton
 import me.ash.reader.brief.ui.TopBarAction
 import me.ash.reader.brief.ui.TopBarButtonGroup
@@ -263,9 +264,31 @@ fun FeedsPage(
             BriefFeedsPages(feedsPager, feedsViewModel, filterState, state = syncingState, isRefreshing = isSyncing, onRefresh = doSync, onSwipePastStart = navigateToSettings) { filterState, groupWithFeedList, importantSum, listState ->
                 LazyColumn(modifier = Modifier.fillMaxSize().then(me.ash.reader.brief.ui.glass.rememberGlassSource()).drawVerticalScrollIndicator(listState), state = listState) { // Brief You: glass source
                     item {
-                        DisplayText(text = feedsUiState.account?.name ?: "", desc = "") {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                            accountTabVisible = true
+                        if (me.ash.reader.brief.ui.style.BriefStyle.showLogo) {
+                            // Lede: the Lede logo with its swish instead of the account name (Colour & style).
+                            androidx.compose.foundation.layout.Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable(
+                                        indication = null,
+                                        interactionSource = remember { MutableInteractionSource() },
+                                    ) {
+                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                        accountTabVisible = true
+                                    }
+                                    .padding(start = 24.dp, top = 40.dp, end = 24.dp, bottom = 20.dp)
+                            ) {
+                                me.ash.reader.brief.brand.LedeWordmark(
+                                    height = 40.dp,
+                                    swish = true,
+                                    modifier = Modifier.reportsCollapsingTitle("Lede", logo = true),
+                                )
+                            }
+                        } else {
+                            DisplayText(text = feedsUiState.account?.name ?: "", desc = "") {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                accountTabVisible = true
+                            }
                         }
                     }
                     item {
