@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lede Dev: builds run straight from Android Studio (the "debug" build type). They install
+     next to Lede and Lede Nightly with their own name and icon colour. -->
+<resources>
+    <string name="read_you" translatable="false">Lede Dev</string>
+    <!-- A mint green behind the usual mark, so Dev is easy to tell apart. -->
+    <color name="ic_launcher_background">#CFEBDB</color>
+    <string name="update_link" translatable="false">https://api.github.com/repos/anshuly315/Lede/releases/tags/nightly</string>
+</resources>

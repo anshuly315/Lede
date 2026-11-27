@@ -107,6 +107,12 @@ android {
             )
             signingConfig = signingConfigs.getByName("release")
         }
+        // Lede: builds run from Android Studio ("Lede Dev") get their own app ID, name and icon
+        // (app/src/debug), so they install next to Lede and Lede Nightly without touching their data.
+        getByName("debug") {
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+        }
         // Brief You: test builds ("Lede Nightly"), the same as release but with their own
         // app ID, name and icon (app/src/nightly), so they install next to Lede.
         create("nightly") {
