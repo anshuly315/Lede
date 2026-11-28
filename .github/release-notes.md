@@ -1,30 +1,35 @@
-## Lede 1.0: News, understood.
+## Lede 1.1: News, understood.
 
 *Read · Discover · Stay informed*
 
-The first release of Lede, an RSS reader for Android that keeps your feeds on your phone and helps
-you make sense of the news.
+### New pages
+- **Front page** (was Briefing): swipe up past the end of your feeds and it rises over them,
+  following your finger. Today's stories grouped by story, under a time-of-day greeting or a
+  newspaper masthead.
+- **Discover** (was For you): drag left past All and it slides in over Feeds. Stories on topics you
+  choose, under Wikimedia's picture of the day: tap the picture to see it clearly, hold it for full
+  screen.
 
-### Make sense of the news
-- **Briefing**: the same story from different outlets grouped together, with a timeline of who
-  reported it and when.
-- **AI summaries** on your phone, with numbered sources you can tap; ask follow-up questions, run
-  AI actions, and pick the summary language. An online AI provider with your own key is optional,
-  and Lede finds its models for you.
-- **AI Gist and Triage** for a whole feed or folder at once.
+### AI
+- **A summary in the article**, only when you ask: tap ✦ and it is written under the headline, with
+  the gist, key takeaways, a timeline and background. Bold, lists and headings show properly
+  everywhere the AI writes, and the line under a summary says which AI wrote it.
 
-### Read your way
-- **Read aloud**, **translate** any article, and **learn a language** from the news, with saved words.
-- YouTube channels, podcasts, Substack, Medium, Mastodon and Bluesky as feeds, and about 150
-  hand-picked feeds to start with.
-- Find missing pictures for articles that come without one.
+### Look and feel
+- **The Lede colour**, now the default: the logo's blue, orange and navy across the whole app.
+- **A new opening animation**: the logo draws itself and glides into the top bar.
+- **Sync shows in the logo** on Feeds; the article lists use a loader that matches your look.
+- **Glass looks** picked by swiping live previews; the bottom bar's pill sets off the moment you touch
+  a tab.
+- **Settings** in four short groups under a new header, and **Hidden settings** for the extras
+  (seven taps on the version in About), including one speed for every animation in the app.
+- The first of a group of similar stories is a picture card; the rest stay in the strip.
+- **Lede voices**: natural voices for Read aloud that work offline once downloaded.
 
-### Make it yours
-- **Expressive** or **Classic** style, each with its own fonts and shapes.
-- **Glass**: Soft, Frosted, Crystal or Liquid, with a sliding glass tab on the bottom bar.
-- Colours, contrast, AMOLED black, list and reading-page layouts, all with live previews.
-- A new icon and logo.
+### Fixes
+- Adding a feed shows all your groups without scrolling.
+- The read-aloud button is no longer cut off at the bottom of the article bar.
+- The app icon shows properly in About.
 
 Your feeds and settings stay on your device. Lede is open source (GPL-3.0), built on Read You by way
 of Brief You.
-

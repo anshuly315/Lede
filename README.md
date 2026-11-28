@@ -30,18 +30,24 @@ you what matters.*
 ## Features
 
 ### Make sense of the news
-- **Briefing**: today's, the last 3 days' or the week's stories, with articles about the same story
-  grouped together. A story covered by two or more outlets is marked *Developing story · N sources*,
+- **Front page**: swipe up past the end of your feeds and it slides up over them, following your
+  finger: today's, the last 3 days' or the week's stories, with articles about the same story
+  grouped together, under a time-of-day greeting or a newspaper masthead. A story covered by two or more outlets is marked *Developing story · N sources*,
   with a timeline of who reported it and when.
 - **Where sources differ**: one tap and the AI compares how the outlets cover the story: what they
   agree on, and where facts, numbers or framing differ.
 - **Ask AI with cited sources**: ask about all your sources, one story or this week. The answer cites
   the articles it comes from as [1], [2], and each number is a chip that opens the article. If your
   articles don't answer the question, it says so instead of guessing.
-- **Similar stories in a strip**: in the All and Unread lists, stories with alike titles sit in a
-  sideways strip under the first one. Each keeps its own read state.
+- **Discover**: drag left past All and it slides in over Feeds: stories on topics you choose, under
+  Wikimedia's picture of the day (tap the picture to see it clearly, hold it for full screen).
+- **Similar stories**: in the All and Unread lists, the first of a group of alike stories is a picture
+  card and the others sit in a sideways strip under it. Each keeps its own read state.
 
 ### AI, on your terms
+- **Summary in the article**: tap ✦ and a summary is written under the headline: the gist, key
+  takeaways, a timeline and background, with Listen, Share and Copy. The line under it always says
+  which AI wrote it.
 - **On-device AI** (Google's Gemma through LiteRT-LM): summaries with key points and *why it
   matters*, a gist of a whole list, Ask this article, Translate, and short summaries in Triage.
   Nothing leaves the phone.
@@ -56,30 +62,38 @@ you what matters.*
   any other; English, Hindi, Spanish, Portuguese, French and German come first in every language list.
 - **AI actions**: your own named actions (Keywords, Explain simply, Key facts, or anything you write),
   shown as buttons under a summary. Add, edit, delete, and drag to reorder.
-- **Briefing prompts**: change the instructions for article summaries, group gists and Triage cards.
+- **AI instructions** (Hidden settings): change how article summaries, group gists and Triage cards
+  are written.
 
 ### Read your way
 - **Two designs**: *Classic Material 3* (flat rows, a plain bar) or *Material 3 Expressive* (rounded
   cards, a floating pill). Swipe the big preview in *Color & style* to switch.
 - **Text, Magazine or Cards**, and **pinch the list** with two fingers to change the size: smaller
   text, then pictures, then cards. The size is remembered.
-- **Glass**: frosted, see-through bars with a live preview and four looks: *Soft*, *Frosted*,
-  *Crystal* and *Liquid*. Every part can be fine-tuned (blur, frost, tint, colour strength, grain,
+- **Glass**: frosted, see-through bars in four looks, *Soft*, *Frosted*, *Crystal* and *Liquid*,
+  picked by swiping their live previews. Every part can be fine-tuned in Hidden settings (blur, frost, tint, colour strength, grain,
   shine, rim, refraction), and it can stay readable over the article. Choose where it shows: bottom
   bar, article bar, floating buttons. On the article page it frosts a copy of the screen, so the
   article never flickers.
-- **Sliding tabs**: the bottom bar's pill slides and stretches between tabs, bends the page like a
-  lens on glass, and can be dragged with a finger.
+- **Sliding tabs**: the bottom bar's pill sets off the moment you touch a tab, slides between tabs
+  (Glide or Spring), bends the page like a lens on glass, and can be dragged with a finger.
+- **E-ink look**: paper colours, flat surfaces, hairline rules and a newspaper-style first story.
+- **Animations**: a short opening animation in which the logo draws itself and lands in the top bar,
+  and one setting for every animation in the app: like the system, full, fast or off.
 - **Find missing pictures**: for articles whose feed sends no picture, Lede uses the one the
   article's page shares (after each refresh, on Wi-Fi).
+- **The Lede colour** (the default): the logo's blue for the main colour, its orange for accents and
+  counts, navy surfaces in dark mode, so the whole app matches the brand.
 - **Colours**: named colours or your own, wallpaper colours, nine colour scheme styles with
   previews, and three contrast levels. Theme follows the system, or Light, Dark or AMOLED black.
 - **Reading page**: fonts, sizes and spacing as sliders; a gold star for starred articles; Open in
   browser; long-press any bar button for a hint of what it does.
 - **Read aloud**: choose the speech engine, language (or from each article), voice, speed and pitch,
-  with a sleep timer and a sentence to try. Podcasts and videos play inside the article.
-- **Gestures**: swipe between articles (optional), swipe actions in lists, pull to the next article,
-  reopen the last article on start, haptics on or off.
+  with a sleep timer and a sentence to try. **Lede voices**: natural voices (Piper) that read
+  offline once downloaded. Podcasts and videos play inside the article.
+- **Gestures**: swipe between articles (optional), swipe actions in lists, pull to the next article.
+- **Hidden settings** (tap the version in About seven times): small extras most people never need,
+  so Settings stays short.
 
 ### Follow anything
 - **Add Feed**: about 210 hand-picked sites in 14 category tiles (World news by region, Money, Tech,
