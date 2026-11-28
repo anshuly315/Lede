@@ -84,7 +84,7 @@ fun SettingsPage(
                 }
             ) {
                 item {
-                    me.ash.reader.brief.ui.SettingsHeader(stringResource(R.string.settings), onBack)
+                    me.ash.reader.brief.ui.SettingsHeader(stringResource(R.string.settings), onBack, searchQuery, { searchQuery = it }) // Lede: the search bar sits in the header
                 }
                 item {
                     Box {
@@ -116,7 +116,6 @@ fun SettingsPage(
                     }
                 }
                 // Brief You: search the settings; while something is typed, the matches replace the sections.
-                item { me.ash.reader.brief.search.SettingsSearchBar(searchQuery, { searchQuery = it }) } // Brief You
                 if (searchQuery.isNotBlank()) item { // Brief You
                     me.ash.reader.brief.search.SettingsSearchResults(searchQuery, navigateToRoute) // Brief You
                 } else

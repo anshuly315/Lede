@@ -219,3 +219,23 @@ private fun SyncingMark(ink: Color, swish: Boolean, height: Dp, ratio: Float, pu
         }
     }
 }
+
+/** Lede: the parts of the mark for the opening animation: letters (in [ink]) and the swish. */
+internal fun ledeLettersVector(ink: Color): ImageVector = wordmarkVector(ink, true, setOf(Part.Letters))
+internal fun ledeSwishVector(): ImageVector = wordmarkVector(Color.White, true, setOf(Part.Swish))
+
+/** Lede: the drawn area of the mark with the swish, in the artboard's units (for placing the waves). */
+internal const val MARK_X = CROP_X
+internal const val MARK_Y = CROP_Y
+internal const val MARK_W = CROP_W
+internal const val MARK_H = CROP_H_SWISH
+
+/**
+ * Lede: where the small logo sits in the Feeds top bar (window coordinates), so the opening
+ * animation can land on it; and whether the opening animation is still on screen (the bar's logo
+ * waits, hidden, until the animated one has landed).
+ */
+object LogoAnchor {
+    var bounds by androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
+    var splashShowing by androidx.compose.runtime.mutableStateOf(false)
+}

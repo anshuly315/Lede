@@ -2,9 +2,17 @@ package me.ash.reader.brief.tour
 
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,21 +26,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Gesture
-import androidx.compose.material.icons.outlined.SwipeUp
-import androidx.compose.material.icons.outlined.TextFields
-import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,43 +44,59 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import kotlinx.coroutines.launch
 
 /**
- * Lede: the what's-new cards (roadmap item 20; the first-run tour is BriefTour). Short cards you can
- * skip, shown once after an update per [WHATS_NEW_ID]. Settings → About → "What's new" shows them again.
+ * Lede: the what's-new tour (roadmap item 20; owner's pick, 28 Nov). Full-screen pages: story-style
+ * bars at the top, "What's new in Lede" and Skip, a big picture of the feature (moving where it
+ * helps), a kicker, a serif headline and one short paragraph; "Show me" jumps to the feature and
+ * Next / Done move on. Shown once after an update per [WHATS_NEW_ID]; Settings → About → "What's new
+ * in Lede" shows it again. The first-run tour is BriefTour.
  */
 object LedeTour {
-    /** Change when the what's-new cards change, so they show once more after an update. */
-    private const val WHATS_NEW_ID = "1.1-a"
+    private const val WHATS_NEW_ID = "1.1-b"
 
-    data class Card(val icon: ImageVector, val title: String, val text: String)
+    enum class Art { ForYou, Briefing, Summary, Voices }
+    /** Where "Show me" goes (the Feeds page picks it up). */
+    enum class Target { ForYou, Briefing }
+
+    data class Card(val art: Art, val kicker: String, val title: String, val text: String, val target: Target? = null)
 
     val whatsNew = listOf(
-        Card(Icons.Outlined.Explore, "For you", "Stories on topics you choose, under Wikimedia's picture of the day. Swipe past All to open it. Save a story for later or follow its site from the ⋮ menu."),
-        Card(Icons.Outlined.SwipeUp, "Briefing from Feeds", "Swipe up past the end of the Feeds list to open Briefing, with a greeting in Expressive or a masthead in Classic."),
-        Card(Icons.Outlined.AutoAwesome, "Summary box", "A summary box under the headline of each article: write, listen, copy, share or ask."),
-        Card(Icons.Outlined.TextFields, "Reading", "Font chips in Reading style, Fast Reading, and the E-ink look's newspaper-style list."),
-        Card(Icons.Outlined.RecordVoiceOver, "Lede voices", "Natural Piper voices for reading aloud, downloaded only when you pick one (Settings → Read aloud)."),
-        Card(Icons.Outlined.Gesture, "Small touches", "The sync signal turns grey when a sync fails, Add Feed shows what you already follow, and the article pill's padding can be set."),
+        Card(Art.ForYou, "New page", "For you", "Stories on topics you choose, under Wikimedia’s picture of the day. Swipe past All to open it.", Target.ForYou),
+        Card(Art.Briefing, "Gesture", "Swipe up for Briefing", "At the end of your feeds, keep swiping up. Today’s stories, who covers them, and Ask AI.", Target.Briefing),
+        Card(Art.Summary, "Reading", "A summary when you ask", "Tap ✦ in an article: a summary, key takeaways, timeline and background appear under the headline."),
+        Card(Art.Voices, "Listen", "Lede voices", "Natural voices that read articles aloud, offline once downloaded. Pick one in Settings → Read aloud."),
     )
 
     var cards by mutableStateOf<List<Card>>(emptyList())
         private set
 
-    /** Called once per fresh launch, after the opening animation. */
+    /** Set by "Show me"; the Feeds page opens it and clears this. */
+    var showMe by mutableStateOf<Target?>(null)
+
+    /** Called once per launch, after the opening animation. */
     fun checkOnLaunch(context: Context) {
         val p = prefs(context)
         val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
         val fresh = info != null && info.firstInstallTime == info.lastUpdateTime
-        // A fresh install already gets the first-run tour (BriefTour); it skips these cards.
+        // A fresh install already gets the first-run tour (BriefTour); it skips these pages.
         if (p.getString("whats_new_seen", null) != WHATS_NEW_ID) {
             if (!fresh) cards = whatsNew
             p.edit { putString("whats_new_seen", WHATS_NEW_ID) }
@@ -96,82 +111,215 @@ object LedeTour {
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("lede_tour", Context.MODE_PRIVATE)
 }
 
-/** Draws the tour over the app while it has cards. */
+private val Navy = Color(0xFF0E244D)
+private val Orange = Color(0xFFF25200)
+private val Amber = Color(0xFFFF931E)
+private val Blue = Color(0xFF2D7FF9)
+
+/** Draws the tour over the app while it has pages. */
 @Composable
 fun LedeTourHost() {
     val cards = LedeTour.cards
-    AnimatedVisibility(visible = cards.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
+    AnimatedVisibility(
+        visible = cards.isNotEmpty(),
+        enter = fadeIn() + slideInVertically { it / 12 },
+        exit = fadeOut() + slideOutVertically { it / 12 },
+    ) {
         val shown = remember(cards.isNotEmpty()) { cards }
         if (shown.isEmpty()) return@AnimatedVisibility
         val pager = rememberPagerState { shown.size }
         val scope = rememberCoroutineScope()
+        val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+        val bg = if (dark) Color(0xFF0F1420) else Color.White
+        val onBg = if (dark) Color(0xFFE8ECF4) else Color(0xFF1B1F27)
+        val sub = if (dark) Color(0xFFAAB3C4) else Color(0xFF5B6474)
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.55f))
+                .background(bg)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
-            contentAlignment = Alignment.BottomCenter,
         ) {
-            Surface(
-                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Banner),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(16.dp)
-                    .widthIn(max = 480.dp)
-                    .fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(vertical = 20.dp)) {
-                    HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(250.dp)) { i ->
-                        val c = shown[i]
-                        Column(
-                            Modifier.fillMaxSize().padding(horizontal = 24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(72.dp)) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(c.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(36.dp))
-                                }
-                            }
-                            Spacer(Modifier.height(16.dp))
-                            Text(c.title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), textAlign = TextAlign.Center)
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                c.text,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                            )
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                // Story-style bars.
+                Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    repeat(shown.size) { i ->
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(if (i <= pager.currentPage) Orange else onBg.copy(alpha = 0.15f)),
+                        )
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("What’s new in Lede", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (dark) Color.White else Navy, modifier = Modifier.weight(1f))
+                    if (pager.currentPage < shown.lastIndex) TextButton(onClick = { LedeTour.dismiss() }) { Text("Skip", color = sub) }
+                    else Spacer(Modifier.height(48.dp))
+                }
+                HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth()) { i ->
+                    val c = shown[i]
+                    Column(Modifier.fillMaxSize()) {
+                        Box(
+                            Modifier
+                                .padding(start = 18.dp, end = 18.dp, top = 10.dp)
+                                .fillMaxWidth()
+                                .height(300.dp)
+                                .clip(RoundedCornerShape(26.dp)),
+                        ) { TourArt(c.art, dark) }
+                        Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp)) {
+                            Text(c.kicker.uppercase(), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold), color = Orange)
+                            Text(c.title, style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), color = onBg, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+                            Text(c.text, style = MaterialTheme.typography.bodyLarge, color = sub)
                         }
                     }
-                    // Dots
-                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.Center) {
-                        repeat(shown.size) { i ->
-                            Box(
-                                Modifier
-                                    .padding(3.dp)
-                                    .size(if (i == pager.currentPage) 8.dp else 6.dp)
-                                    .background(
-                                        if (i == pager.currentPage) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                        CircleShape,
-                                    )
-                            )
+                }
+                Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 18.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val current = shown.getOrNull(pager.currentPage)
+                    if (current?.target != null) {
+                        TextButton(onClick = { LedeTour.showMe = current.target; LedeTour.dismiss() }) {
+                            Text("Show me", color = Blue, fontWeight = FontWeight.SemiBold)
                         }
                     }
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val last = pager.currentPage == shown.lastIndex
-                        TextButton(onClick = { LedeTour.dismiss() }, enabled = !last) { Text(if (last) "" else "Skip") }
-                        Button(onClick = {
-                            if (last) LedeTour.dismiss() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
-                        }) { Text(if (last) "Done" else "Next") }
+                    Spacer(Modifier.weight(1f))
+                    val last = pager.currentPage == shown.lastIndex
+                    Button(
+                        onClick = { if (last) LedeTour.dismiss() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                        colors = ButtonDefaults.buttonColors(containerColor = if (dark) Color.White else Navy, contentColor = if (dark) Navy else Color.White),
+                    ) { Text(if (last) "Done" else "Next") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TourArt(art: LedeTour.Art, dark: Boolean) {
+    when (art) {
+        LedeTour.Art.ForYou -> ForYouArt()
+        LedeTour.Art.Briefing -> BriefingArt()
+        LedeTour.Art.Summary -> SummaryArt()
+        LedeTour.Art.Voices -> VoicesArt(dark)
+    }
+}
+
+/** A picture of the day: sunrise over mountains, with the For you title and credit on it. */
+@Composable
+private fun ForYouArt() {
+    Box(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width; val h = size.height
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF8FB3E8), Color(0xFFE9B48F), Color(0xFFF0A46C))))
+            val sc = Offset(w * 0.78f, h * 0.24f)
+            drawCircle(Color(0xFFFFE2A8).copy(alpha = 0.45f), radius = w * 0.17f, center = sc)
+            drawCircle(Color(0xFFFFE2A8), radius = w * 0.11f, center = sc)
+            val far = Path().apply { moveTo(0f, h); lineTo(0f, h * 0.55f); lineTo(w * 0.27f, h * 0.30f); lineTo(w * 0.46f, h * 0.52f); lineTo(w * 0.65f, h * 0.24f); lineTo(w, h * 0.58f); lineTo(w, h); close() }
+            drawPath(far, Color(0xFF2C3E60))
+            val near = Path().apply { moveTo(0f, h); lineTo(0f, h * 0.76f); lineTo(w * 0.35f, h * 0.55f); lineTo(w * 0.58f, h * 0.74f); lineTo(w * 0.81f, h * 0.60f); lineTo(w, h * 0.76f); lineTo(w, h); close() }
+            drawPath(near, Color(0xFF1B2A45))
+            drawRect(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f)))
+        }
+        Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.9f), modifier = Modifier.padding(14.dp)) {
+            Text("Picture of the day", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color(0xFF7A2C00), modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp))
+        }
+        Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+            Text("For you", style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), color = Color.White)
+            Text("Saturday, 28 November", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.9f))
+            Text("Wikimedia Commons · Photo credit · CC BY-SA", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.75f), modifier = Modifier.padding(top = 8.dp))
+        }
+    }
+}
+
+/** The gesture, looping: the list reaches its end, a finger pulls up, the pill rises, Briefing slides up. */
+@Composable
+private fun BriefingArt() {
+    val t by rememberInfiniteTransition(label = "brief").animateFloat(0f, 1f, infiniteRepeatable(tween(4500, easing = LinearEasing), RepeatMode.Restart), label = "t")
+    fun seg(a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
+    fun ease(x: Float) = x * x * (3f - 2f * x)
+    Canvas(Modifier.fillMaxSize()) {
+        val w = size.width; val h = size.height
+        drawRect(Color(0xFFF6EFE6))
+        // The list, scrolling to its end.
+        val scroll = ease(seg(0.10f, 0.40f)) * h * 0.25f
+        for (i in 0 until 9) {
+            drawRoundRect(Color.White, topLeft = Offset(w * 0.06f, h * 0.05f + i * h * 0.13f - scroll), size = Size(w * 0.88f, h * 0.10f), cornerRadius = CornerRadius(14f))
+        }
+        // The finger.
+        val fy = h * (0.85f - 0.35f * ease(seg(0.10f, 0.55f)))
+        val fa = if (t < 0.10f || t > 0.62f) 0f else 1f
+        drawCircle(Orange.copy(alpha = 0.3f * fa), radius = 18.dp.toPx(), center = Offset(w / 2f, fy))
+        drawCircle(Orange.copy(alpha = fa), radius = 18.dp.toPx(), center = Offset(w / 2f, fy), style = Stroke(2.dp.toPx()))
+        // The pill.
+        val pa = ease(seg(0.38f, 0.45f)) * (1f - seg(0.58f, 0.62f))
+        if (pa > 0f) {
+            val pw = w * 0.50f; val ph = 30.dp.toPx()
+            drawRoundRect(Navy.copy(alpha = pa), topLeft = Offset((w - pw) / 2f, h * 0.86f - ph / 2f + (1f - pa) * 30f), size = Size(pw, ph), cornerRadius = CornerRadius(ph / 2f))
+        }
+        // Briefing slides up.
+        val up = ease(seg(0.58f, 0.72f)) * (1f - ease(seg(0.92f, 1f)))
+        if (up > 0f) {
+            val top = h * (1f - up)
+            drawRect(Color(0xFFFBF6EF), topLeft = Offset(0f, top), size = Size(w, h))
+            drawRect(Brush.verticalGradient(listOf(Color(0xFFFFD9B0), Color(0xFFFBEBD8)), startY = top, endY = top + h * 0.42f), topLeft = Offset(0f, top), size = Size(w, h * 0.42f))
+            drawCircle(Color(0xFFFFB347).copy(alpha = 0.25f), radius = w * 0.14f, center = Offset(w * 0.80f, top + h * 0.14f))
+            drawCircle(Color(0xFFFFB347), radius = w * 0.10f, center = Offset(w * 0.80f, top + h * 0.14f))
+            drawRoundRect(Color(0xFF2B1D12), topLeft = Offset(w * 0.07f, top + h * 0.17f), size = Size(w * 0.38f, h * 0.06f), cornerRadius = CornerRadius(10f))
+            drawRoundRect(Color(0xFF6B4A32).copy(alpha = 0.6f), topLeft = Offset(w * 0.07f, top + h * 0.10f), size = Size(w * 0.30f, h * 0.025f), cornerRadius = CornerRadius(8f))
+            for (i in 0 until 3) drawRoundRect(Color(0xFFC9A98A), topLeft = Offset(w * (0.07f + i * 0.17f), top + h * 0.30f), size = Size(w * 0.14f, h * 0.05f), cornerRadius = CornerRadius(40f), style = Stroke(1.5f))
+            for (i in 0 until 3) drawRoundRect(Color(0xFFEFE6DC), topLeft = Offset(w * 0.06f, top + h * (0.47f + i * 0.17f)), size = Size(w * 0.88f, h * 0.14f), cornerRadius = CornerRadius(16f))
+        }
+    }
+}
+
+/** An article with the AI box under its headline. */
+@Composable
+private fun SummaryArt() {
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Navy, Color(0xFF2350C0))))) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawCircle(Brush.radialGradient(listOf(Amber.copy(alpha = 0.55f), Color.Transparent), center = Offset(size.width, 0f), radius = size.width * 0.5f), radius = size.width * 0.5f, center = Offset(size.width, 0f))
+        }
+        Surface(shape = RoundedCornerShape(18.dp), color = Color.White, modifier = Modifier.fillMaxSize().padding(18.dp)) {
+            Column(Modifier.padding(16.dp)) {
+                Box(Modifier.fillMaxWidth(0.8f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF2B2F3A)))
+                Spacer(Modifier.height(8.dp))
+                Box(Modifier.fillMaxWidth(0.55f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF2B2F3A)))
+                Spacer(Modifier.height(14.dp))
+                Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFEEF2FB), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Surface(shape = RoundedCornerShape(50), color = Color(0xFFDDE6FA)) {
+                            Text("✦ AI", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Navy, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                        }
+                        for (f in listOf(1f, 0.9f, 0.6f)) { Spacer(Modifier.height(8.dp)); Box(Modifier.fillMaxWidth(f).height(7.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFC7D3EE))) }
+                        Spacer(Modifier.height(10.dp))
+                        Text("Key takeaways", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Navy)
+                        for (f in listOf(0.85f, 0.7f)) { Spacer(Modifier.height(6.dp)); Box(Modifier.fillMaxWidth(f).height(7.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFD5DDEF))) }
                     }
                 }
             }
         }
     }
+}
+
+/** The signal curves and the voices' names. */
+@Composable
+private fun VoicesArt(dark: Boolean) {
+    val pulse by rememberInfiniteTransition(label = "v").animateFloat(0f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "p")
+    Box(Modifier.fillMaxSize().background(if (dark) Color(0xFF2A1A10) else Color(0xFFFFF3EA))) {
+        Canvas(Modifier.fillMaxSize()) {
+            val o = Offset(size.width * 0.25f, size.height * 0.72f)
+            drawCircle(Orange, radius = 12.dp.toPx(), center = o)
+            val st = Stroke(12.dp.toPx(), cap = StrokeCap.Round)
+            arc(o, 45.dp.toPx(), Amber.copy(alpha = 0.5f + 0.5f * pulse), st)
+            arc(o, 80.dp.toPx(), Orange.copy(alpha = 1f - 0.5f * pulse), st)
+        }
+        Column(Modifier.align(Alignment.CenterEnd).padding(end = 26.dp)) {
+            for (n in listOf("Amy · Ryan", "Jenny · Alan", "+5 more")) {
+                Text(n, style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif), color = if (dark) Color(0xFFFFD2B0) else Color(0xFF7A2C00), modifier = Modifier.padding(vertical = 3.dp))
+            }
+        }
+    }
+}
+
+private fun DrawScope.arc(o: Offset, r: Float, c: Color, st: Stroke) {
+    drawArc(c, -90f, 90f, false, topLeft = Offset(o.x - r, o.y - r), size = Size(r * 2, r * 2), style = st)
 }

@@ -63,6 +63,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.graphicsLayer
 import me.ash.reader.brief.ui.onFingerDown // Brief You
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -128,6 +131,15 @@ fun FeedsPage(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     me.ash.reader.brief.ui.LedeGestures.init(context) // Lede: which pages the top bar offers
+    // Lede: "Show me" in the what's-new tour opens the page it is about.
+    LaunchedEffect(me.ash.reader.brief.tour.LedeTour.showMe) {
+        when (me.ash.reader.brief.tour.LedeTour.showMe) {
+            me.ash.reader.brief.tour.LedeTour.Target.ForYou -> navigateToForYou()
+            me.ash.reader.brief.tour.LedeTour.Target.Briefing -> navigateToBriefing()
+            null -> {}
+        }
+        me.ash.reader.brief.tour.LedeTour.showMe = null
+    }
     val hapticFeedback = LocalHapticFeedback.current
     val topBarTonalElevation = LocalFeedsTopBarTonalElevation.current
     val groupListTonalElevation = LocalFeedsGroupListTonalElevation.current
@@ -236,7 +248,11 @@ fun FeedsPage(
                             pull = { syncingState.distanceFraction },
                             syncing = isSyncing,
                             failed = me.ash.reader.brief.app.SyncStatus.failed,
-                            modifier = Modifier.clickable(
+                            // Lede: the opening animation lands on this logo; it stays hidden until then.
+                            modifier = Modifier
+                                .onGloballyPositioned { me.ash.reader.brief.brand.LogoAnchor.bounds = it.boundsInWindow() }
+                                .graphicsLayer { alpha = if (me.ash.reader.brief.brand.LogoAnchor.splashShowing) 0f else 1f }
+                                .clickable(
                                 indication = null,
                                 interactionSource = remember { MutableInteractionSource() },
                             ) {

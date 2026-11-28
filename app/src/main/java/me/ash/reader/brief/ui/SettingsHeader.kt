@@ -8,45 +8,64 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import me.ash.reader.R
 import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 
 /** Lede: the looks of the Settings header (owner's placeholders, 28 Nov). */
 private enum class HeaderLook { Light, Dark, Amoled, Eink, Glass }
 
 /**
- * Lede: the Settings header: a deep navy-to-blue banner behind the status bar with a big serif
- * "Settings", its lower edge a soft curve with Lede's orange line glowing along it. Dark adds the
- * orange line across the top too; AMOLED is black with the line turning cyan; E-ink is charcoal on
- * paper with an orange halftone edge; Glass is lighter, for the frosted search bar to sit over.
+ * Lede: the Settings header from the owner's placeholder images. A deep blue banner under the status
+ * bar with large, faint curved glass panes in it, a big serif "Settings" with a soft shadow, and a
+ * lower edge rising gently to the right with Lede's orange line glowing along it. The search bar
+ * sits just under the edge.
+ *  - Light: a thick orange band with a white glow, on a light page.
+ *  - Dark: the line glows softer, and two thin orange lines sweep across the top.
+ *  - AMOLED: black, with blue only on the right; the line runs orange into cyan.
+ *  - Glass: lighter blue; below the edge the banner goes on, frosted, with the search bar on the glass.
+ *  - E-ink: charcoal on paper with an orange halftone edge, no glow.
+ * Expressive has a deeper, wavier edge, a bigger title and a pill search bar; Classic a flatter edge,
+ * a smaller title and a squarer search bar.
  */
 @Composable
-fun SettingsHeader(title: String, onBack: () -> Unit) {
+fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChange: (String) -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val classic = BriefStyle.design == DesignStyle.Classic
     val look = when {
         BriefStyle.paper -> HeaderLook.Eink
         scheme.surface == Color.Black -> HeaderLook.Amoled
@@ -66,64 +85,78 @@ fun SettingsHeader(title: String, onBack: () -> Unit) {
         controller?.isAppearanceLightStatusBars = false
         onDispose { if (before != null) controller.isAppearanceLightStatusBars = before }
     }
+    val page = scheme.surface
     Box(Modifier.fillMaxWidth()) {
         Canvas(Modifier.matchParentSize()) {
             val w = size.width
-            val h = size.height
-            // The lower edge: high on the left, sweeping down to the right, then a gentle lift.
+            val searchBand = 88.dp.toPx() // the search bar's strip under the edge
+            val h = size.height - searchBand // where the banner's edge is drawn
+            // The edge rises to the right (Expressive: a soft S; Classic: nearly straight).
+            val y0 = h * (if (classic) 0.93f else 0.96f)
+            val y1 = h * (if (classic) 0.80f else 0.74f)
             val edge = Path().apply {
-                moveTo(0f, h * 0.92f)
-                cubicTo(w * 0.35f, h * 0.80f, w * 0.70f, h * 0.84f, w, h * 0.70f)
+                moveTo(0f, y0)
+                if (classic) cubicTo(w * 0.35f, y0 - (y0 - y1) * 0.35f, w * 0.65f, y0 - (y0 - y1) * 0.70f, w, y1)
+                else cubicTo(w * 0.30f, y0 - (y0 - y1) * 0.10f, w * 0.55f, y0 - (y0 - y1) * 0.75f, w, y1)
             }
-            val shape = Path().apply {
-                moveTo(0f, 0f); lineTo(w, 0f); lineTo(w, h * 0.70f)
-                cubicTo(w * 0.70f, h * 0.84f, w * 0.35f, h * 0.80f, 0f, h * 0.92f)
-                close()
+            val above = Path().apply {
+                addPath(edge); lineTo(w, 0f); lineTo(0f, 0f); close()
             }
-            val (top, bottom) = when (look) {
-                HeaderLook.Light -> Color(0xFF0B2457) to Color(0xFF2A5FD6)
-                HeaderLook.Glass -> Color(0xFF1B3E8C) to Color(0xFF4D7FE0)
-                HeaderLook.Dark -> Color(0xFF0A1C45) to Color(0xFF2350C0)
-                HeaderLook.Amoled -> Color.Black to Color(0xFF0B1F4D)
-                HeaderLook.Eink -> Color(0xFF1C1C1C) to Color(0xFF2B2B2B)
+            val below = Path().apply {
+                addPath(edge); lineTo(w, size.height); lineTo(0f, size.height); close()
             }
-            clipPath(shape) {
-                drawRect(Brush.linearGradient(listOf(top, bottom), start = Offset(0f, 0f), end = Offset(w, h)))
-                if (look != HeaderLook.Eink) {
-                    // Soft sheens, like light on curved glass.
-                    drawCircle(Color.White.copy(alpha = 0.06f), radius = w * 0.55f, center = Offset(w * 0.95f, h * 0.05f))
-                    drawCircle(Color.White.copy(alpha = 0.04f), radius = w * 0.40f, center = Offset(w * 0.20f, h * 0.55f))
-                } else {
-                    // Orange halftone along the edge.
-                    val step = 9.dp.toPx()
-                    var y = h * 0.55f
-                    while (y < h) {
-                        var x = 0f
-                        while (x < w) {
-                            val edgeY = h * 0.92f + (h * 0.70f - h * 0.92f) * (x / w)
-                            val near = 1f - ((edgeY - y) / (h * 0.30f)).coerceIn(0f, 1f)
-                            if (near > 0.05f) drawCircle(Color(0xFFE0703A), radius = step * 0.42f * near, center = Offset(x, y))
-                            x += step
-                        }
-                        y += step
-                    }
-                }
+            val (c0, c1, glow) = when (look) {
+                HeaderLook.Light -> Triple(Color(0xFF0A1E4A), Color(0xFF2B63D9), Color(0xFF3B78EA))
+                HeaderLook.Glass -> Triple(Color(0xFF15387F), Color(0xFF3D74DA), Color(0xFF6A98EE))
+                HeaderLook.Dark -> Triple(Color(0xFF081739), Color(0xFF1F55C6), Color(0xFF2F6BE0))
+                HeaderLook.Amoled -> Triple(Color(0xFF000000), Color(0xFF07152F), Color(0xFF173E86))
+                HeaderLook.Eink -> Triple(Color(0xFF1A1A1A), Color(0xFF2A2A2A), Color(0xFF333333))
+            }
+            val whole = Path().apply { addRect(androidx.compose.ui.geometry.Rect(0f, 0f, w, size.height)) }
+            // The banner (Glass: it carries on under the search bar too).
+            clipPath(if (look == HeaderLook.Glass) whole else above) {
+                drawRect(Brush.linearGradient(listOf(c0, c1), start = Offset(0f, 0f), end = Offset(w, size.height)))
+                val gc = Offset(w * 0.85f, h * 0.62f)
+                drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.55f), Color.Transparent), center = gc, radius = w * 0.6f), radius = w * 0.6f, center = gc)
+                if (look != HeaderLook.Eink) glassPanes(w, h) else halftone(w, h, y0, y1)
                 if (look == HeaderLook.Dark) {
-                    // A thin orange line across the top, as in the dark placeholder.
-                    val topLine = Path().apply {
-                        moveTo(0f, h * 0.20f)
-                        cubicTo(w * 0.30f, h * 0.14f, w * 0.55f, h * 0.40f, w, h * 0.42f)
+                    // Two thin orange lines across the top, as in the dark placeholder.
+                    val t1 = Path().apply { moveTo(-w * 0.05f, h * 0.20f); cubicTo(w * 0.25f, h * 0.10f, w * 0.50f, h * 0.38f, w * 1.05f, h * 0.45f) }
+                    val t2 = Path().apply { moveTo(w * 0.55f, -h * 0.02f); cubicTo(w * 0.62f, h * 0.20f, w * 0.80f, h * 0.30f, w * 1.05f, h * 0.36f) }
+                    for (t in listOf(t1, t2)) {
+                        drawPath(t, Color(0xFFFFA866).copy(alpha = 0.18f), style = Stroke(6.dp.toPx(), cap = StrokeCap.Round))
+                        drawPath(t, Color(0xFFFFB27A).copy(alpha = 0.85f), style = Stroke(1.4.dp.toPx(), cap = StrokeCap.Round))
                     }
-                    drawPath(topLine, Color(0xFFF2A15A).copy(alpha = 0.75f), style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
                 }
             }
-            if (look != HeaderLook.Eink) {
-                val line = if (look == HeaderLook.Amoled)
-                    Brush.horizontalGradient(listOf(Color(0xFFF25200), Color(0xFFFF931E), Color(0xFF2EE6FF)))
-                else Brush.horizontalGradient(listOf(Color(0xFFFF931E).copy(alpha = 0.6f), Color(0xFFF25200)))
-                // Glow, then the line itself.
-                drawPath(edge, line, alpha = 0.25f, style = Stroke(10.dp.toPx(), cap = StrokeCap.Round), blendMode = BlendMode.SrcOver)
-                drawPath(edge, line, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+            if (look == HeaderLook.Glass) {
+                // Frosted below the edge: the page's colour, mostly see-through.
+                drawPath(below, page.copy(alpha = 0.55f))
+                drawPath(below, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), startY = y1, endY = size.height))
+            } else {
+                drawPath(below, page)
+            }
+            // The orange line along the edge.
+            when (look) {
+                HeaderLook.Light -> {
+                    drawPath(edge, Color.White.copy(alpha = 0.85f), style = Stroke(16.dp.toPx(), cap = StrokeCap.Round))
+                    drawPath(edge, Brush.horizontalGradient(listOf(Color(0xFFF07A1A), Color(0xFFFF9A2E), Color(0xFFF26A10))), style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
+                }
+                HeaderLook.Dark -> {
+                    drawPath(edge, Color(0xFFFF8A2A).copy(alpha = 0.22f), style = Stroke(12.dp.toPx(), cap = StrokeCap.Round))
+                    drawPath(edge, Brush.horizontalGradient(listOf(Color(0xFFE0661A), Color(0xFFFFA24A))), style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+                }
+                HeaderLook.Amoled -> {
+                    val line = Brush.horizontalGradient(listOf(Color(0xFFF25200), Color(0xFFFF9A3C), Color(0xFF8FD3FF), Color(0xFF2EE6FF)))
+                    drawPath(edge, line, alpha = 0.30f, style = Stroke(12.dp.toPx(), cap = StrokeCap.Round))
+                    drawPath(edge, line, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                }
+                HeaderLook.Glass -> {
+                    val line = Brush.horizontalGradient(listOf(Color(0xFFBFD5FF), Color(0xFFFFB07A), Color(0xFFFF9A50), Color(0xFFE8F0FF)))
+                    drawPath(edge, line, alpha = 0.35f, style = Stroke(10.dp.toPx(), cap = StrokeCap.Round))
+                    drawPath(edge, line, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                }
+                HeaderLook.Eink -> drawPath(edge, Color(0xFF222222), style = Stroke(1.dp.toPx()))
             }
         }
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
@@ -132,10 +165,90 @@ fun SettingsHeader(title: String, onBack: () -> Unit) {
             }
             Text(
                 title,
-                style = MaterialTheme.typography.displayMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 48.sp),
+                style = MaterialTheme.typography.displayMedium.copy(
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (classic) 40.sp else 50.sp,
+                    shadow = Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 3f), 10f),
+                ),
                 color = if (look == HeaderLook.Eink) Color(0xFFF4EFE6) else Color.White,
-                modifier = Modifier.padding(start = 24.dp, top = 20.dp, bottom = 56.dp),
+                modifier = Modifier.padding(start = 24.dp, top = if (classic) 36.dp else 44.dp, bottom = if (classic) 52.dp else 64.dp),
             )
+            HeaderSearch(query, onQueryChange, look, classic)
         }
     }
+}
+
+/** Big, faint, overlapping curved panes, like light on layered glass (top right and behind the title). */
+private fun DrawScope.glassPanes(w: Float, h: Float) {
+    val edge = Color.White.copy(alpha = 0.10f)
+    val fill = Color.White.copy(alpha = 0.035f)
+    val c = Offset(w * 1.02f, -h * 0.05f)
+    for (r in listOf(0.42f, 0.62f, 0.84f)) {
+        drawCircle(fill, radius = w * r, center = c)
+        drawCircle(edge, radius = w * r, center = c, style = Stroke(1.2.dp.toPx()))
+    }
+    val c2 = Offset(w * 0.30f, h * 0.62f)
+    drawCircle(Color.White.copy(alpha = 0.025f), radius = w * 0.48f, center = c2)
+    drawCircle(Color.White.copy(alpha = 0.06f), radius = w * 0.48f, center = c2, style = Stroke(1.dp.toPx()))
+    // A soft highlight sweeping across the panes.
+    val hc = Offset(w * 0.70f, h * 0.18f)
+    drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), center = hc, radius = w * 0.35f), radius = w * 0.35f, center = hc)
+}
+
+/** E-ink: an orange halftone that thickens towards the edge. */
+private fun DrawScope.halftone(w: Float, h: Float, y0: Float, y1: Float) {
+    val step = 8.dp.toPx()
+    var y = h * 0.45f
+    while (y < h) {
+        var x = 0f
+        while (x < w) {
+            val edgeY = y0 + (y1 - y0) * (x / w)
+            val near = 1f - ((edgeY - y) / (h * 0.32f)).coerceIn(0f, 1f)
+            if (near > 0.05f && y < edgeY) drawCircle(Color(0xFFE0703A), radius = step * 0.45f * near, center = Offset(x, y))
+            x += step
+        }
+        y += step
+    }
+}
+
+/** The search bar under the edge: a pill (Expressive) or rounded square (Classic); frosted on glass. */
+@Composable
+private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: HeaderLook, classic: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val glass = look == HeaderLook.Glass
+    val container = when (look) {
+        HeaderLook.Glass -> Color.White.copy(alpha = 0.28f)
+        HeaderLook.Amoled -> Color(0xFF1C1C1E)
+        HeaderLook.Eink -> Color(0xFFE6E0D4)
+        else -> scheme.surfaceContainerHigh
+    }
+    TextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp),
+        singleLine = true,
+        shape = RoundedCornerShape(if (classic) 12.dp else 50.dp),
+        placeholder = { Text(stringResource(R.string.settings_search_hint)) },
+        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+        trailingIcon = {
+            if (query.isNotEmpty()) IconButton(onClick = { onQueryChange("") }) {
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close))
+            }
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = container,
+            unfocusedContainerColor = container,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+            focusedPlaceholderColor = if (glass) Color.White.copy(alpha = 0.85f) else scheme.onSurfaceVariant,
+            unfocusedPlaceholderColor = if (glass) Color.White.copy(alpha = 0.85f) else scheme.onSurfaceVariant,
+            focusedLeadingIconColor = if (glass) Color.White else scheme.onSurfaceVariant,
+            unfocusedLeadingIconColor = if (glass) Color.White else scheme.onSurfaceVariant,
+            focusedTextColor = if (glass) Color.White else scheme.onSurface,
+            unfocusedTextColor = if (glass) Color.White else scheme.onSurface,
+        ),
+    )
 }
