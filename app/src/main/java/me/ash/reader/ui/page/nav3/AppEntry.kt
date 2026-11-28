@@ -118,6 +118,10 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
 
     val backPreviewRunning = rememberBackPreviewRunning() // Brief You
     BriefNavigationHost(backStack) { // Brief You: back preview, shared filter bar
+    // Lede: Discover's picture of the day fetched (and its image loaded) at start, so the page
+    // slides in with it already there.
+    val warmContext = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { me.ash.reader.brief.foryou.ForYouFetcher.warmPicture(warmContext.applicationContext) }
     // Lede: Discover and the Front page as pages laid over Feeds (see LedeOverlay).
     me.ash.reader.brief.app.LedeOverlayHost(
         isFeedsOnTop = backStack.lastOrNull() == Route.Feeds,

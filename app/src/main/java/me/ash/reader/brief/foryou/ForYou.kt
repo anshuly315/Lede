@@ -213,7 +213,30 @@ object ForYouFetcher {
     /** Lede: Wikimedia's picture of the day (with who made it and under which licence), or null offline. */
     data class Picture(val url: String, val title: String, val artist: String?, val license: String?, val page: String?)
 
-    suspend fun pictureOfTheDay(): Picture? = withContext(Dispatchers.IO) {
+    /**
+     * Lede: the picture already fetched today, so Discover opens with it in place instead of
+     * swapping it in partway through the page sliding in.
+     */
+    @Volatile var cachedPicture: Picture? = null
+        private set
+    @Volatile private var cachedDay: String? = null
+
+    private fun today(): String = java.text.SimpleDateFormat("yyyyMMdd", Locale.US).format(java.util.Date())
+
+    /** The picture of the day, fetched once a day (and its image loaded), ready before Discover opens. */
+    suspend fun warmPicture(context: android.content.Context) {
+        val pic = pictureOfTheDay() ?: return
+        runCatching {
+            coil.Coil.imageLoader(context).execute(coil.request.ImageRequest.Builder(context).data(pic.url).build())
+        }
+    }
+
+    suspend fun pictureOfTheDay(): Picture? {
+        if (cachedDay == today()) cachedPicture?.let { return it }
+        return fetchPictureOfTheDay()?.also { cachedPicture = it; cachedDay = today() }
+    }
+
+    private suspend fun fetchPictureOfTheDay(): Picture? = withContext(Dispatchers.IO) {
         val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
         for (back in 0..1) { // today's may not be out yet in UTC: fall back to yesterday's
             val c = cal.clone() as java.util.Calendar
@@ -529,7 +552,7 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
     var addVisible by remember { mutableStateOf(false) }
     var infoVisible by remember { mutableStateOf(false) }
     var opening by remember { mutableStateOf<String?>(null) }
-    var picture by remember { mutableStateOf<ForYouFetcher.Picture?>(null) }
+    var picture by remember { mutableStateOf(ForYouFetcher.cachedPicture) } // Lede: ready from the warm-up
     val images = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() } // story link -> picture ("" = none)
     val toast: (String) -> Unit = { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
 
