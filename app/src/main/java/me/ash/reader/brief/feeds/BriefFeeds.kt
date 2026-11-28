@@ -174,6 +174,8 @@ fun BriefFeedsPages(
         onRefresh = onRefresh,
         // Lede: the RSS "signal" (dot, inner and outer curve light up with the pull, then in turn while syncing).
         indicator = {
+            // Lede: with the logo in the top bar, the logo itself shows the pull and the sync (no disc).
+            if (!me.ash.reader.brief.ui.style.BriefStyle.showLogo) {
             val threshold = PullToRefreshDefaults.PositionalThreshold
             me.ash.reader.brief.brand.RssSignal(
                 pull = { state.distanceFraction },
@@ -190,6 +192,7 @@ fun BriefFeedsPages(
                         scaleY = grow
                     },
             )
+            } // Lede: no disc with the logo
         },
     ) {
         val density = androidx.compose.ui.platform.LocalDensity.current

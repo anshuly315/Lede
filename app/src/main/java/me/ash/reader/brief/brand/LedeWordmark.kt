@@ -1,6 +1,10 @@
 package me.ash.reader.brief.brand
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -53,23 +57,27 @@ private const val CROP_W = 520f
 private const val CROP_H_SWISH = 210f // down to below the swish
 private const val CROP_H_PLAIN = 162f // letters and waves only
 
-private fun wordmarkVector(ink: Color, swish: Boolean): ImageVector {
+/** Lede: which parts of the mark a vector draws (the sync animation draws each wave on its own). */
+private enum class Part { Letters, Inner, Outer, Swish }
+
+private fun wordmarkVector(ink: Color, swish: Boolean, parts: Set<Part> = Part.entries.toSet(), waveColour: Color? = null): ImageVector {
     val h = if (swish) CROP_H_SWISH else CROP_H_PLAIN
     return ImageVector.Builder(
-        name = if (swish) "LedeWordmark" else "LedeWordmarkSmall",
+        name = (if (swish) "LedeWordmark" else "LedeWordmarkSmall") + parts.joinToString("") { it.name.take(1) },
         defaultWidth = CROP_W.dp,
         defaultHeight = h.dp,
         viewportWidth = CROP_W,
         viewportHeight = h,
     ).apply {
         group(translationX = -CROP_X, translationY = -CROP_Y) {
-            addPath(pathData = addPathNodes(LETTERS), fill = SolidColor(ink))
-            val orange = Brush.linearGradient(
+            if (Part.Letters in parts) addPath(pathData = addPathNodes(LETTERS), fill = SolidColor(ink))
+            val orange = if (waveColour != null) SolidColor(waveColour) else Brush.linearGradient(
                 listOf(Color(0xFFFF931E), Color(0xFFF25200)),
                 start = Offset(475.57f, 58f),
                 end = Offset(547.57f, 130f),
             )
-            for (wave in listOf(WAVE_INNER, WAVE_OUTER)) {
+            for ((part, wave) in listOf(Part.Inner to WAVE_INNER, Part.Outer to WAVE_OUTER)) {
+                if (part !in parts) continue
                 addPath(
                     pathData = addPathNodes(wave),
                     fill = null,
@@ -78,7 +86,7 @@ private fun wordmarkVector(ink: Color, swish: Boolean): ImageVector {
                     strokeLineCap = StrokeCap.Round,
                 )
             }
-            if (swish) {
+            if (swish && Part.Swish in parts) {
                 addPath(
                     pathData = addPathNodes(SWISH),
                     fill = Brush.horizontalGradient(
@@ -101,13 +109,28 @@ private fun wordmarkVector(ink: Color, swish: Boolean): ImageVector {
  * drawn mark. A small "Nightly" / "Dev" pill follows on test builds when [showTag] is on.
  */
 @Composable
-fun LedeWordmark(height: Dp, swish: Boolean, modifier: Modifier = Modifier, showTag: Boolean = true) {
+fun LedeWordmark(
+    height: Dp,
+    swish: Boolean,
+    modifier: Modifier = Modifier,
+    showTag: Boolean = true,
+    /** Lede: while pulling to sync, 0..1: the inner then the outer wave light up with the pull. Null: no pull feedback. */
+    pull: (() -> Float)? = null,
+    /** Lede: while syncing, the waves light in turn and the whole mark pulses. */
+    syncing: Boolean = false,
+    /** Lede: the last sync failed: the waves go grey for a moment. */
+    failed: Boolean = false,
+) {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val ink = if (dark) Color.White else LedeNavy
-    val vector = remember(ink, swish) { wordmarkVector(ink, swish) }
     val ratio = CROP_W / (if (swish) CROP_H_SWISH else CROP_H_PLAIN)
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Image(vector, contentDescription = "Lede", modifier = Modifier.height(height).aspectRatio(ratio))
+        if (pull == null && !syncing) {
+            val vector = remember(ink, swish) { wordmarkVector(ink, swish) }
+            Image(vector, contentDescription = "Lede", modifier = Modifier.height(height).aspectRatio(ratio))
+        } else {
+            SyncingMark(ink, swish, height, ratio, pull, syncing, failed)
+        }
         val tag = if (showTag) ledeBuildTag() else null
         if (tag != null) {
             Spacer(Modifier.width(8.dp))
@@ -123,6 +146,75 @@ fun LedeWordmark(height: Dp, swish: Boolean, modifier: Modifier = Modifier, show
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
+        }
+    }
+}
+
+/**
+ * Lede: the mark as the sync indicator (instead of the RSS signal disc). The letters and swish are
+ * one layer and each wave its own, so the waves can light in turn: with the pull (inner, then outer),
+ * then in a loop while syncing while the whole mark pulses, then one flash when it's done; grey if
+ * the sync failed.
+ */
+@Composable
+private fun SyncingMark(ink: Color, swish: Boolean, height: Dp, ratio: Float, pull: (() -> Float)?, syncing: Boolean, failed: Boolean) {
+    val base = remember(ink, swish) { wordmarkVector(ink, swish, setOf(Part.Letters, Part.Swish)) }
+    val inner = remember(swish) { wordmarkVector(ink, swish, setOf(Part.Inner)) }
+    val outer = remember(swish) { wordmarkVector(ink, swish, setOf(Part.Outer)) }
+    val greyInner = remember(swish) { wordmarkVector(ink, swish, setOf(Part.Inner), Color(0xFF9E9E9E)) }
+    val greyOuter = remember(swish) { wordmarkVector(ink, swish, setOf(Part.Outer), Color(0xFF9E9E9E)) }
+
+    val loop = androidx.compose.animation.core.rememberInfiniteTransition(label = "logoSync")
+    val phase by loop.animateFloat(
+        initialValue = 0f,
+        targetValue = 3f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(1200, easing = androidx.compose.animation.core.LinearEasing),
+        ),
+        label = "phase",
+    )
+    val glow = remember { androidx.compose.animation.core.Animatable(0f) }
+    var wasSyncing by remember { androidx.compose.runtime.mutableStateOf(syncing) }
+    androidx.compose.runtime.LaunchedEffect(syncing) {
+        if (wasSyncing && !syncing && !failed) {
+            // The one flash when a sync is done.
+            glow.snapTo(1f)
+            glow.animateTo(0f, androidx.compose.animation.core.tween(800))
+        }
+        wasSyncing = syncing
+    }
+    // A failed sync greys the waves for a few seconds, then the logo is back to normal.
+    var showFailed by remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(syncing, failed) {
+        if (!syncing && failed) {
+            showFailed = true
+            kotlinx.coroutines.delay(3000)
+        }
+        showFailed = false
+    }
+    // How lit each wave is (0 = faint, 1 = full), and how bright the mark is.
+    fun lit(i: Int): Float {
+        val g = glow.value
+        val b = when {
+            syncing -> if (phase < 2f) (phase - i).coerceIn(0f, 1f) else (3f - phase).coerceIn(0f, 1f)
+            pull != null -> (pull() * 2f - i).coerceIn(0f, 1f)
+            else -> 1f
+        }
+        return maxOf(b, g)
+    }
+    val markAlpha = if (syncing) 0.7f + 0.3f * (kotlin.math.abs(phase - 1.5f) / 1.5f) else 1f
+    val pulling = !syncing && pull != null && pull() > 0f
+    val sizeMod = Modifier.height(height).aspectRatio(ratio)
+    Box(sizeMod, contentAlignment = Alignment.Center) {
+        Image(base, contentDescription = "Lede", modifier = Modifier.matchParentSize().graphicsLayer { alpha = markAlpha })
+        if (showFailed && !syncing) {
+            Image(greyInner, null, Modifier.matchParentSize())
+            Image(greyOuter, null, Modifier.matchParentSize())
+        } else {
+            // Idle and not pulling: both waves fully lit, as in the plain logo.
+            val faint = if (syncing || pulling || glow.value > 0f) 0.18f else 1f
+            Image(inner, null, Modifier.matchParentSize().graphicsLayer { alpha = faint + (1f - faint) * lit(0) })
+            Image(outer, null, Modifier.matchParentSize().graphicsLayer { alpha = faint + (1f - faint) * lit(1) })
         }
     }
 }

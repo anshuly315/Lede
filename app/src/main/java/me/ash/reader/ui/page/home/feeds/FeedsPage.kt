@@ -232,6 +232,10 @@ fun FeedsPage(
                             height = 34.dp,
                             swish = true,
                             showTag = false,
+                            // Lede: the logo is the sync indicator: its waves light with the pull, then flash while syncing.
+                            pull = { syncingState.distanceFraction },
+                            syncing = isSyncing,
+                            failed = me.ash.reader.brief.app.SyncStatus.failed,
                             modifier = Modifier.clickable(
                                 indication = null,
                                 interactionSource = remember { MutableInteractionSource() },
