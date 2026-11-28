@@ -185,7 +185,11 @@ constructor(
     private suspend fun savedFeed(accountId: Int, forYou: Boolean = false): Feed {
         if (forYou) { // Lede: stories saved from For you live in a feed of their own, so Starred can tag them
             val forYouId = accountId.spacerDollar(FOR_YOU_FEED)
-            feedDao.queryById(forYouId)?.let { return it }
+            feedDao.queryById(forYouId)?.let {
+                // Lede: renamed from "For you" to "Discover" (28 Nov); older installs get the new name.
+                if (it.name != FOR_YOU_NAME) { val renamed = it.copy(name = FOR_YOU_NAME); feedDao.update(renamed); return renamed }
+                return it
+            }
             return Feed(
                 id = forYouId,
                 name = FOR_YOU_NAME,
@@ -255,7 +259,7 @@ constructor(
 
         private const val FOR_YOU_FEED = "lede_for_you_saved"
         /** The name of the feed that holds stories saved from For you; the star mark is what Starred shows. */
-        const val FOR_YOU_NAME = "\u2726 For you"
+        const val FOR_YOU_NAME = "\u2726 Discover"
         /** Not a real address either. */
         const val FOR_YOU_URL = "briefyou://for-you"
 

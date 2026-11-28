@@ -70,7 +70,7 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                         val srcs = shownStories.flatMap { st -> st.articles.map { StoryClusters.outlet(it.feed.name) } }.distinct().size
                         "$n ${if (n == 1) "story" else "stories"} \u00b7 $srcs ${if (srcs == 1) "source" else "sources"}"
                     }
-                    me.ash.reader.brief.ui.BriefingHeader("Briefing", countLine = count, onBack = onBack) {
+                    me.ash.reader.brief.ui.BriefingHeader("Front page", countLine = count, onBack = onBack) {
                         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             BriefingRange.entries.forEach {
                                 FilterChip(selected = range == it, onClick = { viewModel.setRange(it) }, label = { Text(it.label) })

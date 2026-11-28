@@ -370,9 +370,9 @@ fun BriefFeedsPages(
                     androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
                     androidx.compose.material3.Text(
                         when {
-                            briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Button -> "Open Briefing"
-                            armed -> "Release for Briefing"
-                            else -> "Pull up for Briefing"
+                            briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Button -> "Open Front page"
+                            armed -> "Release for Front page"
+                            else -> "Pull up for Front page"
                         },
                         style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
                     )
@@ -414,7 +414,7 @@ fun BriefFeedsPages(
                     )
                     androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
                     androidx.compose.material3.Text(
-                        if (endArmed) "Release for For you" else "For you",
+                        if (endArmed) "Release for Discover" else "Discover",
                         style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
                     )
                 }

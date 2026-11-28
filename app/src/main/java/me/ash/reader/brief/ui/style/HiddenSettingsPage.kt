@@ -151,12 +151,12 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Pages")
                     SettingGroup {
                         SettingItem(
-                            title = "Hide For you",
+                            title = "Hide Discover",
                             desc = "No swipe and no icon on Feeds",
                             onClick = { g.setHideForYou(context, !g.hideForYou) },
                         ) { RYSwitch(activated = g.hideForYou) { g.setHideForYou(context, !g.hideForYou) } }
                         SettingItem(
-                            title = "Hide Briefing",
+                            title = "Hide Front page",
                             desc = "No swipe, no button and no icon on Feeds",
                             onClick = { g.setHideBriefing(context, !g.hideBriefing) },
                         ) { RYSwitch(activated = g.hideBriefing) { g.setHideBriefing(context, !g.hideBriefing) } }

@@ -80,7 +80,7 @@ fun AiExtrasSection() {
         ) {}
         SettingItem(
             title = "AI picks after each refresh",
-            desc = "After new articles come in, the AI picks up to 6 from today worth your time (Briefing → Worth reading)",
+            desc = "After new articles come in, the AI picks up to 6 from today worth your time (Front page → Worth reading)",
             icon = Icons.Outlined.ThumbUp,
             onClick = { picks = !picks; AiActions.setPicksAfterRefresh(context, picks) },
         ) { RYSwitch(activated = picks) { picks = !picks; AiActions.setPicksAfterRefresh(context, picks) } }

@@ -130,10 +130,10 @@ object SettingsIndex {
         Extra("Glass", Route.Glass, "Color and style", "liquid blur frosted crystal transparent effect", isPage = true),
         Extra("Read aloud", Route.ReadAloud, "", "voice speech tts listen speak audio", isPage = true),
         Extra("AI actions", Route.AiActions, "AI", "prompts templates explain", isPage = true),
-        Extra("Briefing prompts", Route.BriefingPrompts, "AI", "daily brief", isPage = true),
+        Extra("AI instructions", Route.BriefingPrompts, "AI", "daily brief", isPage = true),
         Extra("Saved words", Route.SavedWords, "Languages", "learn vocabulary flashcards", isPage = true),
         Extra("Languages", Route.Languages, "", "translate translation app language", isPage = true),
-        Extra("Daily briefing", Route.Briefing, "", "brief digest summary of the day", isPage = true),
+        Extra("Front page", Route.Briefing, "", "briefing brief digest summary of the day", isPage = true),
         Extra("For You", Route.ForYou, "", "recommendations interests", isPage = true),
         // Glass
         Extra("Look", Route.Glass, "Glass", "soft frosted crystal liquid preset"),

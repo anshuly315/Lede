@@ -202,12 +202,12 @@ fun InteractionPage(
                         onClick = { ledeFabDialog = true },
                     ) {}
                     SettingItem( // Lede: Briefing from the end of the Feeds list
-                        title = "Open Briefing from Feeds",
+                        title = "Open Front page from Feeds",
                         desc = if (me.ash.reader.brief.ui.LedeGestures.hideBriefing) "Hidden (Hidden settings)" else me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds.let { it.label + " · " + it.desc },
                         onClick = { ledeBriefingDialog = true },
                     ) {}
                     SettingItem( // Lede: For you from the Feeds page
-                        title = "Open For you",
+                        title = "Open Discover",
                         desc = if (me.ash.reader.brief.ui.LedeGestures.hideForYou) "Hidden (Hidden settings)" else me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds.let { it.label + " · " + it.desc },
                         onClick = { ledeForYouDialog = true },
                     ) {}
@@ -351,7 +351,7 @@ fun InteractionPage(
     ) { ledeFabDialog = false }
     RadioDialog(
         visible = ledeBriefingDialog,
-        title = "Open Briefing from Feeds",
+        title = "Open Front page from Feeds",
         options = me.ash.reader.brief.ui.BriefingFromFeeds.entries.map { b ->
             RadioDialogOption(text = b.label, selected = b == me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds) {
                 me.ash.reader.brief.ui.LedeGestures.setBriefingFromFeeds(context, b)
@@ -360,7 +360,7 @@ fun InteractionPage(
     ) { ledeBriefingDialog = false }
     RadioDialog(
         visible = ledeForYouDialog,
-        title = "Open For you",
+        title = "Open Discover",
         options = me.ash.reader.brief.ui.ForYouFromFeeds.entries.map { b ->
             RadioDialogOption(text = b.label, selected = b == me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds) {
                 me.ash.reader.brief.ui.LedeGestures.setForYouFromFeeds(context, b)

@@ -271,7 +271,7 @@ fun FeedsPage(
                         buttonWidth = 42.dp, // Lede: packed closer, so the title has room
                         actions = buildList {
                             if (!me.ash.reader.brief.ui.LedeGestures.hideForYou && me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds == me.ash.reader.brief.ui.ForYouFromFeeds.Button) add(TopBarAction(Icons.Outlined.Explore, stringResource(R.string.for_you)) { navigateToForYou() }) // Lede: Hidden settings can hide it
-                            if (!me.ash.reader.brief.ui.LedeGestures.hideBriefing && me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds != me.ash.reader.brief.ui.BriefingFromFeeds.Swipe) add(TopBarAction(Icons.Outlined.AutoAwesome, "Briefing") { navigateToBriefing() }) // Lede
+                            if (!me.ash.reader.brief.ui.LedeGestures.hideBriefing && me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds != me.ash.reader.brief.ui.BriefingFromFeeds.Swipe) add(TopBarAction(Icons.Outlined.AutoAwesome, "Front page") { navigateToBriefing() }) // Lede
                             add(TopBarAction(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort_title)) { sortSheetVisible = true })
                             add(TopBarAction(Icons.Outlined.FilterAlt, stringResource(R.string.filters_settings)) { navigateToFilters() })
                             if (subscribeViewModel.rssService.get().addSubscription) {

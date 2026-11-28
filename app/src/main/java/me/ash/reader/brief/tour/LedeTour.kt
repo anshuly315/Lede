@@ -79,8 +79,8 @@ object LedeTour {
     data class Card(val art: Art, val kicker: String, val title: String, val text: String, val target: Target? = null)
 
     val whatsNew = listOf(
-        Card(Art.ForYou, "New page", "For you", "Stories on topics you choose, under Wikimedia’s picture of the day. Swipe past All to open it.", Target.ForYou),
-        Card(Art.Briefing, "Gesture", "Swipe up for Briefing", "At the end of your feeds, keep swiping up. Today’s stories, who covers them, and Ask AI.", Target.Briefing),
+        Card(Art.ForYou, "New page", "Discover", "Stories on topics you choose, under Wikimedia’s picture of the day. Swipe past All to open it.", Target.ForYou),
+        Card(Art.Briefing, "Gesture", "Swipe up for the Front page", "At the end of your feeds, keep swiping up. Today’s stories, who covers them, and Ask AI.", Target.Briefing),
         Card(Art.Summary, "Reading", "A summary when you ask", "Tap ✦ in an article: a summary, key takeaways, timeline and background appear under the headline."),
         Card(Art.Voices, "Listen", "Lede voices", "Natural voices that read articles aloud, offline once downloaded. Pick one in Settings → Read aloud."),
     )
@@ -223,7 +223,7 @@ private fun ForYouArt() {
             Text("Picture of the day", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color(0xFF7A2C00), modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp))
         }
         Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-            Text("For you", style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), color = Color.White)
+            Text("Discover", style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), color = Color.White)
             Text("Saturday, 28 November", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.9f))
             Text("Wikimedia Commons · Photo credit · CC BY-SA", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.75f), modifier = Modifier.padding(top = 8.dp))
         }

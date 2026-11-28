@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -155,10 +156,12 @@ fun BottomBar(
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         onStarred(!isStarred)
                     }
+                    val aiOn = me.ash.reader.brief.ai.SummaryBox.openFor != null
                     Box {
                     PillButton(
-                        icon = Icons.Outlined.AutoAwesome,
-                        tint = barAccent(0xFFE65100, 0xFFFFA45C), // Lede: AI in Lede orange
+                        // Lede: like the star, coloured only while it is on: filled blue while the summary is showing.
+                        icon = if (aiOn) Icons.Rounded.AutoAwesome else Icons.Outlined.AutoAwesome,
+                        tint = if (aiOn) barAccent(0xFF1565C0, 0xFF64B5F6) else null,
                         description = stringResource(R.string.ai_summarize),
                         hint = "AI settings",
                         onLongClick = {
@@ -200,7 +203,9 @@ fun BottomBar(
                         contentAlignment = Alignment.Center,
                     ) {
                         CompositionLocalProvider(
-                            LocalContentColor provides (barAccent(0xFF0277BD, 0xFF4FC3F7) ?: content), // Lede: read aloud in blue
+                            LocalContentColor provides content,
+                            // Lede: blue only while it reads (or is paused), like the gold star
+                            me.ash.reader.brief.readaloud.LocalReadAloudActiveColor provides barAccent(0xFF1565C0, 0xFF64B5F6),
                             me.ash.reader.brief.readaloud.LocalReadAloudButtonSize provides LocalPillSize.current,
                         ) { ttsButton() }
                     }
@@ -208,8 +213,6 @@ fun BottomBar(
                         icon =
                             if (isFullContent) Icons.AutoMirrored.Rounded.Article
                             else Icons.AutoMirrored.Outlined.Article,
-                        // Lede: full article in green, the feed's short version in violet
-                        tint = if (isFullContent) barAccent(0xFF2E7D32, 0xFF81C784) else barAccent(0xFF6A1B9A, 0xFFCE93D8),
                         description = stringResource(R.string.parse_full_content),
                         hint = "Opening in browser",
                         onLongClick = {

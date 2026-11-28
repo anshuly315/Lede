@@ -132,7 +132,7 @@ private fun ExpressiveGreeting(title: String, countLine: String?) {
             title = { Text("Your name") },
             text = {
                 Column {
-                    Text("For the greeting at the top of Briefing. It stays on this phone.", style = MaterialTheme.typography.bodyMedium)
+                    Text("For the greeting at the top of the Front page. It stays on this phone.", style = MaterialTheme.typography.bodyMedium)
                     androidx.compose.material3.OutlinedTextField(
                         value = text, onValueChange = { text = it }, singleLine = true,
                         modifier = Modifier.padding(top = 12.dp),

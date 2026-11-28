@@ -207,7 +207,7 @@ private fun ClassicMasthead(title: String, countLine: String?, glass: Boolean, o
                     RssMark(Modifier.size(22.dp).padding(bottom = 10.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (title == "Briefing") "The Briefing" else title,
+                        if (title == "Front page") "The Front Page" else title,
                         style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
                         color = ink,
                     )
@@ -269,7 +269,7 @@ private fun NameDialog(onDone: () -> Unit) {
         title = { Text("Your name") },
         text = {
             Column {
-                Text("For the greeting at the top of Briefing. It stays on this phone.", style = MaterialTheme.typography.bodyMedium)
+                Text("For the greeting at the top of the Front page. It stays on this phone.", style = MaterialTheme.typography.bodyMedium)
                 androidx.compose.material3.OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true, modifier = Modifier.padding(top = 12.dp))
             }
         },

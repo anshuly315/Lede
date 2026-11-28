@@ -80,7 +80,7 @@
     <string name="ai_model_tile_importing_label">Copying the model into the app</string>
     <string name="ai_settings_download_desc">Downloads Gemma 4 E2B (about 2.6 GB) from Hugging Face, after a quick check of your phone. Or import a .litertlm file you already have.</string>
     <string name="ai_settings_remove">Remove model</string>
-    <string name="ai_settings_instructions">Briefing prompts</string>
+    <string name="ai_settings_instructions">AI instructions</string>
     <string name="ai_settings_article_prompt">Article summary instructions</string>
     <string name="ai_settings_gist_prompt">Group gist instructions</string>
     <string name="ai_settings_card_prompt">Triage card summary instructions</string>
@@ -371,8 +371,8 @@
     <string name="tour_restore_failed">That file isn\'t a Lede backup. Try another one, or tap Later.</string>
     <string name="tour_triage_title">Your feeds, on your phone</string>
     <string name="tour_triage_text">Lede keeps your feeds here: no account, no cloud. Add websites, YouTube channels or subreddits in Add Feed, and clear a backlog card by card with Triage.</string>
-    <string name="tour_ai_title">Briefing and Ask AI</string>
-    <string name="tour_ai_text">Briefing groups the same story from different outlets and shows where they differ. Ask a question and the answer cites the articles it comes from. The AI runs on your phone (one download), or with your own Gemini, ChatGPT or Claude key if you choose.</string>
+    <string name="tour_ai_title">Front page and Ask AI</string>
+    <string name="tour_ai_text">The Front page groups the same story from different outlets and shows where they differ. Ask a question and the answer cites the articles it comes from. The AI runs on your phone (one download), or with your own Gemini, ChatGPT or Claude key if you choose.</string>
     <string name="tour_ai_after">You\'ll get to set up the AI when you start.</string>
     <string name="tour_calm_title">Make it yours</string>
     <string name="tour_calm_text">Pick Classic or Expressive, and Text, Magazine or Cards; pinch the list to resize it. Mute words you\'re tired of, and get one calm digest instead of a notification per article.</string>
@@ -675,7 +675,7 @@
     <string name="lists_page">Lists</string>
     <string name="lists_page_desc">Article rows, pictures, text size, sorting</string>
     <string name="bottom_bar_page_desc">Style, compact bar, thickness and spacing</string>
-    <string name="for_you">For you</string>
+    <string name="for_you">Discover</string>
     <string name="for_you_add_topic">Add topic</string>
     <string name="for_you_add">Add</string>
     <string name="for_you_remove_topic">Remove topic</string>

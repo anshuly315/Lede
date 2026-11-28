@@ -65,6 +65,9 @@ import me.ash.reader.ui.motion.sharedYAxisTransitionSlow
  */
 val LocalReadAloudButtonSize = androidx.compose.runtime.compositionLocalOf { 48.dp }
 
+/** Lede: the colour the button takes while it reads or is paused (null: the content colour). */
+val LocalReadAloudActiveColor = androidx.compose.runtime.compositionLocalOf<androidx.compose.ui.graphics.Color?> { null }
+
 @Composable
 fun TtsButton(
     modifier: Modifier = Modifier,
@@ -96,6 +99,7 @@ fun TtsButton(
             is TextToSpeechManager.State.Reading, is TextToSpeechManager.State.Paused -> {
                 val playing = state is TextToSpeechManager.State.Reading
                 val btn = LocalReadAloudButtonSize.current
+                androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides (LocalReadAloudActiveColor.current ?: LocalContentColor.current)) {
                 Box(
                     modifier = modifier
                         .size(btn)
@@ -126,6 +130,7 @@ fun TtsButton(
                         tint = LocalContentColor.current
                     )
                 }
+                } // Lede: active colour
             }
 
             else -> {
