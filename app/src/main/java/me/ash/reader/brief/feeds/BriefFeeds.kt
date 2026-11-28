@@ -5,6 +5,7 @@
 
 package me.ash.reader.brief.feeds
 
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
