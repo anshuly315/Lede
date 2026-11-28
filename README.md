@@ -20,11 +20,10 @@ turn it on, with a provider and key of your choice.
 you what matters.*
 
 <p align="center">
-<img alt="Article list" src=".github/assets/lede/list.jpg" width="19%">
-<img alt="Color and style" src=".github/assets/lede/style.jpg" width="19%">
-<img alt="Colours" src=".github/assets/lede/colours.jpg" width="19%">
-<img alt="Colour scheme styles" src=".github/assets/lede/scheme.jpg" width="19%">
-<img alt="Bottom bar settings" src=".github/assets/lede/bar.jpg" width="19%">
+<img alt="Feeds, grouped in folders with unread counts" src=".github/assets/lede/feeds.jpg" width="24%">
+<img alt="An article list with pictures" src=".github/assets/lede/list.jpg" width="24%">
+<img alt="An article with its AI summary under the headline" src=".github/assets/lede/summary.jpg" width="24%">
+<img alt="Colour and style, with the Lede colour" src=".github/assets/lede/style.jpg" width="24%">
 </p>
 
 ## Features
@@ -32,7 +31,7 @@ you what matters.*
 ### Make sense of the news
 - **Front page**: swipe up past the end of your feeds and it slides up over them, following your
   finger: today's, the last 3 days' or the week's stories, with articles about the same story
-  grouped together, under a time-of-day greeting or a newspaper masthead. A story covered by two or more outlets is marked *Developing story · N sources*,
+  grouped together, under a time-of-day picture with a greeting (and, in Classic, a newspaper masthead with Lede's quarter mark). Pull down from the top to put it away. A story covered by two or more outlets is marked *Developing story · N sources*,
   with a timeline of who reported it and when.
 - **Where sources differ**: one tap and the AI compares how the outlets cover the story: what they
   agree on, and where facts, numbers or framing differ.
@@ -40,7 +39,7 @@ you what matters.*
   the articles it comes from as [1], [2], and each number is a chip that opens the article. If your
   articles don't answer the question, it says so instead of guessing.
 - **Discover**: drag left past All and it slides in over Feeds: stories on topics you choose, under
-  Wikimedia's picture of the day (tap the picture to see it clearly, hold it for full screen).
+  Wikimedia's picture of the day (tap the picture to see it clearly, hold it for full screen). Drag it back to the right to close it.
 - **Similar stories**: in the All and Unread lists, the first of a group of alike stories is a picture
   card and the others sit in a sideways strip under it. Each keeps its own read state.
 
@@ -82,8 +81,8 @@ you what matters.*
   and one setting for every animation in the app: like the system, full, fast or off.
 - **Find missing pictures**: for articles whose feed sends no picture, Lede uses the one the
   article's page shares (after each refresh, on Wi-Fi).
-- **The Lede colour** (the default): the logo's blue for the main colour, its orange for accents and
-  counts, navy surfaces in dark mode, so the whole app matches the brand.
+- **The Lede colour** (the default): the logo's exact blue for the main colour and filled cards, its
+  orange for accents and counts, navy surfaces in dark mode, so the whole app matches the brand.
 - **Colours**: named colours or your own, wallpaper colours, nine colour scheme styles with
   previews, and three contrast levels. Theme follows the system, or Light, Dark or AMOLED black.
 - **Reading page**: fonts, sizes and spacing as sliders; a gold star for starred articles; Open in

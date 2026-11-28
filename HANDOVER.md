@@ -48,10 +48,12 @@ These are the owner's standing preferences. A new assistant should follow them.
 2. **Ask questions before building a feature**, and show a **preview/mock-up for anything
    visual** before building it. Keep it if they like it; remove it cleanly if they don't.
 3. **Keep the README updated** with every user-visible change, in the same commit.
-   The README is plain Markdown. Its pictures are in `.github/assets/lede/`: the banner
-   (`hero-light.svg`, `hero-dark.svg`) and real screenshots from the app (`*.jpg`, 420 px wide, status
-   bar cropped off). To add a screenshot, crop and resize it the same way and add it to the row near
-   the top of the README. Brief You's drawn pictures and their script were removed (November 2026).
+   The README is plain Markdown. The banner, wordmark and brand sheet are in `.github/assets/brand/`;
+   real screenshots from the app are in `.github/assets/lede/` (`*.jpg`, 420 px wide, the top 120 px
+   of the phone's 1216 px-wide screenshot cropped off with the status bar). To add one, crop and
+   resize it the same way and add it to the row near the top of the README. Screenshots can be taken
+   from Android Studio's Running Devices toolbar (camera button). Brief You's drawn pictures, their
+   scripts and the old SVG banner were removed (November 2026).
 4. **Watch every build to the end.** After a push, follow the GitHub Actions run until it
    finishes; read failures, fix them, push again, and report the result (and the release name).
 5. **Plain language** in replies: what changed and what the owner will notice, not jargon.
@@ -255,15 +257,6 @@ gh api repos/anshuly315/Lede/releases --jq '.[0:2][] | "\(.tag_name) \(.name) \(
 
 The build also lists Kotlin warnings: **Brief You's own code should have 0 warnings** (Read
 You's warnings are left alone on purpose).
-
-**README pictures** are SVGs drawn with Google Sans Flex outlines and Material Symbols
-(older note, from Brief You; the README pictures are now in `.github/assets/lede/`) (`tools/readme/make_assets.py`: hero, feature tiles, section headers; `tools/readme/make_media.py`:
-the Podcasts and videos header and table, and the Listen and watch tile, in the same style). Run
-them with an output folder, the Material Symbols rounded SVG folder (npm
-`@material-symbols/svg-400`), `app/src/main/res/font/google_sans_flex.ttf` and
-`.github/assets/icon-round.png`, then copy only the files you meant to change. The tables
-(`t-*.svg`) of the other sections came from an earlier script that wasn't kept; `make_media.py`'s
-`table()` draws the same layout.
 
 **Usual flow for a change:**
 1. `git checkout -b <topic>` from `main`; make the change; run the fork check; update README.
