@@ -164,21 +164,23 @@ fun BriefFeedsPages(
         state = state,
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
-        // Material 3 Expressive shape-morphing refresh indicator; Classic gets the plain round one.
+        // Lede: the RSS "signal" (dot, inner and outer curve light up with the pull, then in turn while syncing).
         indicator = {
-            if (BriefStyle.design == DesignStyle.Classic) {
-                PullToRefreshDefaults.Indicator(
-                    state = state,
-                    isRefreshing = isRefreshing,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
-            } else {
-                PullToRefreshDefaults.LoadingIndicator(
-                    state = state,
-                    isRefreshing = isRefreshing,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
-            }
+            val threshold = PullToRefreshDefaults.PositionalThreshold
+            me.ash.reader.brief.brand.RssSignal(
+                pull = { state.distanceFraction },
+                syncing = isRefreshing,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .graphicsLayer {
+                        val f = state.distanceFraction
+                        translationY = f * threshold.toPx() - size.height
+                        alpha = (f * 2f).coerceIn(0f, 1f)
+                        val grow = 0.6f + 0.4f * f.coerceIn(0f, 1f)
+                        scaleX = grow
+                        scaleY = grow
+                    },
+            )
         },
     ) {
         val density = androidx.compose.ui.platform.LocalDensity.current

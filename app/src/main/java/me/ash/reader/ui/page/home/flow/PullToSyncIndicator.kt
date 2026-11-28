@@ -93,6 +93,7 @@ fun BoxScope.PullToSyncIndicator(
                     animateOffsetFraction.animateTo(0f, offsetSpec)
                 }
             } else {
+                if (showIndeterminateIndicator) kotlinx.coroutines.delay(600) // Lede: let the signal glow once first
                 animateAlpha.animateTo(0f, alphaSpec)
                 animateScale.snapTo(0f)
                 showIndeterminateIndicator = false
@@ -128,10 +129,12 @@ fun BoxScope.PullToSyncIndicator(
 
     val fraction by remember { derivedStateOf { animateOffsetFraction.value } }
     // Brief You: Classic Material 3 gets the plain round indicator, Expressive keeps the turning shape.
-    val classic = BriefStyle.design == DesignStyle.Classic
 
 
-    Surface(
+    // Lede: the RSS "signal" instead of the turning shape (roadmap item 10).
+    me.ash.reader.brief.brand.RssSignal(
+        pull = { fraction.coerceIn(0f, 1f) },
+        syncing = isSyncing,
         modifier = modifier
             .statusBarsPadding()
             .padding(top = 72.dp)
@@ -146,47 +149,6 @@ fun BoxScope.PullToSyncIndicator(
                 this.alpha = animateAlpha.value
                 this.scaleX = animateScale.value
                 this.scaleY = animateScale.value
-            }
-            .size(48.dp),
-        color = if (classic) MaterialTheme.colorScheme.surfaceContainerHigh // Brief You
-                else MaterialTheme.colorScheme.primaryFixedDim,
-        shape = if (classic) CircleShape else MaterialTheme.shapes.extraLarge, // Brief You
-        shadowElevation = if (classic) 6.dp else 0.dp, // Brief You
-    ) {
-        Box(
-            modifier = Modifier, contentAlignment = Alignment.Center
-        ) {
-            if (showIndeterminateIndicator) {
-                val scale = remember { Animatable(1f) }
-                LaunchedEffect(Unit) {
-                    scale.animateTo(1.2f, animationSpec = scaleSpec)
-                }
-                if (classic) { // Brief You
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.primary,
-                        strokeWidth = 3.dp,
-                        modifier = Modifier.size(26.dp),
-                    )
-                } else LoadingIndicator(
-                    color = MaterialTheme.colorScheme.onPrimaryFixedVariant,
-                    modifier = Modifier
-                        .size(38.dp)
-                        .scale(scale.value)
-                )
-            } else {
-                if (classic) { // Brief You
-                    CircularProgressIndicator(
-                        progress = { fraction.coerceIn(0f, 1f) },
-                        color = MaterialTheme.colorScheme.primary,
-                        strokeWidth = 3.dp,
-                        modifier = Modifier.size(26.dp),
-                    )
-                } else LoadingIndicator(
-                    progress = { fraction },
-                    color = MaterialTheme.colorScheme.onPrimaryFixedVariant,
-                    modifier = Modifier.size(34.dp)
-                )
-            }
-        }
-    }
+            },
+    )
 }
