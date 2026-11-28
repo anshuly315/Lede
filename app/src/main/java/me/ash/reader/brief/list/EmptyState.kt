@@ -90,7 +90,7 @@ fun EmptyState(icon: ImageVector, title: String, text: String, modifier: Modifie
         Box(
             modifier =
                 Modifier.size(96.dp)
-                    .clip(MaterialShapes.Cookie9Sided.toShape())
+                    .clip(ledeBadgeShape(MaterialShapes.Cookie9Sided.toShape()))
                     .background(MaterialTheme.colorScheme.tertiaryContainer),
             contentAlignment = Alignment.Center,
         ) {
@@ -102,3 +102,12 @@ fun EmptyState(icon: ImageVector, title: String, text: String, modifier: Modifie
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
+
+/**
+ * Lede: a badge's shape: Expressive's cookie, or a plain circle in Material Classic (the cookie is
+ * an Expressive shape and looked out of place there).
+ */
+@Composable
+fun ledeBadgeShape(expressive: androidx.compose.ui.graphics.Shape): androidx.compose.ui.graphics.Shape =
+    if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) androidx.compose.foundation.shape.CircleShape
+    else expressive

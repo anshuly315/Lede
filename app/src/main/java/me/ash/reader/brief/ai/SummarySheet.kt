@@ -115,6 +115,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import me.ash.reader.R
@@ -495,7 +496,7 @@ fun SummarySheet(
                             label = "segment",
                         ).value
                     SheetSegment(
-                        modifier = Modifier.weight(weightOf(0)),
+                        modifier = Modifier.weight(weightOf(0) * 1.25f), // Lede: the longest label
                         shape = RoundedCornerShape(50, 8, 8, 50),
                         enabled = done,
                         interaction = interactions[0],
@@ -710,7 +711,7 @@ private fun PointCard(number: Int, text: String, shape: RoundedCornerShape) {
             Box(
                 modifier =
                     Modifier.size(30.dp)
-                        .clip(MaterialShapes.Cookie9Sided.toShape())
+                        .clip(me.ash.reader.brief.list.ledeBadgeShape(MaterialShapes.Cookie9Sided.toShape()))
                         .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
@@ -747,7 +748,7 @@ private fun WhyCard(text: String) {
             Box(
                 modifier =
                     Modifier.size(40.dp)
-                        .clip(MaterialShapes.Cookie9Sided.toShape())
+                        .clip(me.ash.reader.brief.list.ledeBadgeShape(MaterialShapes.Cookie9Sided.toShape()))
                         .background(MaterialTheme.colorScheme.tertiary),
                 contentAlignment = Alignment.Center,
             ) {
@@ -876,11 +877,15 @@ private fun SheetSegment(
 
 @Composable
 private fun SegmentLabel(text: String) {
-    Text(
+    // Lede: shrinks a step rather than cutting the word ("Regener…" on narrow phones).
+    val ink = androidx.compose.material3.LocalContentColor.current
+    androidx.compose.foundation.text.BasicText(
         text,
         style = MaterialTheme.typography.labelLarge,
+        color = { ink },
         maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+        softWrap = false,
+        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize, stepSize = 0.5.sp),
     )
 }
 

@@ -87,6 +87,15 @@ fun IconSourceButtons(
     val websiteNeeds = remember(websiteLabel, style) { need(websiteLabel) }
     androidx.compose.foundation.layout.BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val total = maxWidth - GAP
+        // Lede: too narrow for both labels side by side (a dialog on a phone): one above the
+        // other, full width, so neither label is cut.
+        if (total < feedNeeds + websiteNeeds + 12.dp) {
+            androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Half(Icons.Rounded.RssFeed, feedPainter, null, feedName, feedLabel, feedPicture == true, null, first, onFeedPicture, Modifier.fillMaxWidth())
+                Half(Icons.Outlined.Public, null, websiteIconUrl, feedName, websiteLabel, feedPicture == false, null, second, onWebsiteIcon, Modifier.fillMaxWidth())
+            }
+            return@BoxWithConstraints
+        }
         // Halves are equal, unless a narrow screen can't fit a label in half: then each gets
         // its share of the room by how much it needs.
         val roomy = total / 2 >= feedNeeds && total / 2 >= websiteNeeds

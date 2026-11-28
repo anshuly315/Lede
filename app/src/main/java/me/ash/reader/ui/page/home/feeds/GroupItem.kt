@@ -8,8 +8,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.Badge // Brief You
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -74,11 +74,30 @@ fun GroupItem(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            me.ash.reader.brief.feeds.GroupIconTile(group.id, Modifier.padding(start = 14.dp)) // Brief You: its icon (a folder, or the one chosen)
+            // Lede: Smart RSS's layout: the expand arrow in a dark round button first, then the
+            // folder, the name, and the count in a pill on the right (no arrow on the right).
+            val turn by androidx.compose.animation.core.animateFloatAsState(if (isExpanded()) 90f else 0f, label = "groupArrow")
+            Box(
+                modifier = Modifier
+                    .padding(start = 12.dp)
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .clickable { onExpanded() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = stringResource(if (isExpanded()) R.string.expand_less else R.string.expand_more),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = turn },
+                )
+            }
+            me.ash.reader.brief.feeds.GroupIconTile(group.id, Modifier.padding(start = 10.dp)) // Brief You: its icon (a folder, or the one chosen)
             Text(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 14.dp), // Brief You: after the tile
+                    .padding(horizontal = 12.dp), // Brief You: after the tile
                 text = group.name,
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp), // Brief You: 16 sp, like every row
                 color = MaterialTheme.colorScheme.onSurface, // Brief You
@@ -86,24 +105,10 @@ fun GroupItem(
                 overflow = TextOverflow.Ellipsis,
             )
             me.ash.reader.brief.filters.WatchedCount(me.ash.reader.brief.filters.WatchedWords.groupCounts[group.id] ?: 0) // Brief You: watched words
-            if (count > 0) { // Brief You: the group's count in a pill, next to its arrow
-                me.ash.reader.brief.feeds.CountPill(count, Modifier.padding(end = 10.dp))
-            }
-            Row(
-                modifier = Modifier
-                    .padding(end = 20.dp)
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest) // Brief You: shows on the row
-                    .clickable { onExpanded() },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = if (isExpanded()) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                    contentDescription = stringResource(if (isExpanded()) R.string.expand_less else R.string.expand_more),
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
+            if (count > 0) { // Brief You: the group's count in a pill
+                me.ash.reader.brief.feeds.CountPill(count, Modifier.padding(end = 16.dp))
+            } else {
+                Spacer(Modifier.width(16.dp))
             }
         }
     }

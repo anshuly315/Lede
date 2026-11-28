@@ -64,7 +64,7 @@ private fun FeedItemImpl(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 6.dp),
+                .padding(start = 52.dp, end = 6.dp), // Lede: the icon under the group's folder (after its arrow button)
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -75,7 +75,7 @@ private fun FeedItemImpl(
                 )
                 } // Brief You
                 Text(
-                    modifier = Modifier.padding(start = 14.dp, end = 6.dp), // Brief You: 14, as after the group's tile
+                    modifier = Modifier.padding(start = 12.dp, end = 6.dp), // Lede: 12, as after the group's folder
                     text = feed.name,
                     style = MaterialTheme.typography.labelLarge.merge(
                         lineHeight = 20.sp,

@@ -230,7 +230,7 @@ fun AiSettingsPage(
                             Box(
                                 modifier =
                                     Modifier.size(40.dp)
-                                        .clip(MaterialShapes.Cookie4Sided.toShape())
+                                        .clip(me.ash.reader.brief.list.ledeBadgeShape(MaterialShapes.Cookie4Sided.toShape()))
                                         .background(
                                             MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.1f)
                                         ),
@@ -549,7 +549,7 @@ private fun PromptCard(
             Box(
                 modifier =
                     Modifier.size(40.dp)
-                        .clip(MaterialShapes.Cookie4Sided.toShape())
+                        .clip(me.ash.reader.brief.list.ledeBadgeShape(MaterialShapes.Cookie4Sided.toShape()))
                         .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {

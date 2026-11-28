@@ -177,7 +177,7 @@ private fun AllCaughtUp() {
             Box(
                 modifier =
                     Modifier.size(48.dp)
-                        .clip(MaterialShapes.Cookie9Sided.toShape())
+                        .clip(me.ash.reader.brief.list.ledeBadgeShape(MaterialShapes.Cookie9Sided.toShape()))
                         .background(MaterialTheme.colorScheme.tertiaryContainer),
                 contentAlignment = Alignment.Center,
             ) {

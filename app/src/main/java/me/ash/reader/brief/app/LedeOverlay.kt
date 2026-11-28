@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 
 /**
  * Lede: Discover and the Front page as pages laid over Feeds, like Google Discover: they follow the
@@ -70,6 +72,23 @@ object LedeOverlay {
         page = p
         dragging = false
         settle(1f)
+    }
+
+    /**
+     * Lede: the page being pushed back the way it came (Discover to the right, the Front page down
+     * from its top) while open; [delta] is the share of the screen moved, positive towards closed.
+     */
+    fun dragClosing(delta: Float) {
+        if (page == null) return
+        dragging = true
+        progress = (progress - delta).coerceIn(0f, 1f)
+    }
+
+    /** The finger lifts after [dragClosing]: closes if pushed far enough or flicked, else settles open. */
+    fun releaseClosing(flungClosed: Boolean, flungOpen: Boolean = false) {
+        if (!dragging) return
+        dragging = false
+        settle(if (flungOpen) 1f else if (flungClosed || progress < 0.72f) 0f else 1f)
     }
 
     /** The back gesture in progress: the page follows it. */
@@ -149,8 +168,55 @@ fun LedeOverlayHost(
                     }
                     .background(MaterialTheme.colorScheme.surface)
             ) {
-                if (page == LedeOverlay.Page.Discover) discover(close) else front(close)
+                // Lede: closed by the opposite of the gesture that opened it: Discover by dragging it to
+                // the right, the Front page by pulling down from its top.
+                val closeDrag = if (page == LedeOverlay.Page.Discover) {
+                    Modifier.draggable(
+                        state = androidx.compose.foundation.gestures.rememberDraggableState { dx -> o.dragClosing(dx / w) },
+                        orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
+                        onDragStopped = { v -> o.releaseClosing(flungClosed = v > 1500f, flungOpen = v < -1500f) },
+                    )
+                } else {
+                    Modifier.nestedScroll(remember(h) { frontCloseConnection(h) })
+                }
+                Box(Modifier.fillMaxSize().then(closeDrag)) {
+                    if (page == LedeOverlay.Page.Discover) discover(close) else front(close)
+                }
             }
         }
+    }
+}
+
+
+/**
+ * Lede: pulling down at the top of the Front page pushes the page down and away; moving back up
+ * brings it back before the list scrolls again. Letting go closes it past a quarter or a flick.
+ */
+private fun frontCloseConnection(h: Float) = object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+    override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+        val o = LedeOverlay
+        if (o.dragging && o.progress < 1f && available.y < 0f && source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput) {
+            val room = (1f - o.progress) * h
+            val take = minOf(-available.y, room)
+            o.dragClosing(-take / h)
+            return androidx.compose.ui.geometry.Offset(0f, -take)
+        }
+        return androidx.compose.ui.geometry.Offset.Zero
+    }
+
+    override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+        if (available.y > 0f && source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput) {
+            LedeOverlay.dragClosing(available.y / h)
+            return androidx.compose.ui.geometry.Offset(0f, available.y)
+        }
+        return androidx.compose.ui.geometry.Offset.Zero
+    }
+
+    override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
+        if (LedeOverlay.dragging) {
+            LedeOverlay.releaseClosing(flungClosed = available.y > 1500f, flungOpen = available.y < -1500f)
+            return available
+        }
+        return androidx.compose.ui.unit.Velocity.Zero
     }
 }

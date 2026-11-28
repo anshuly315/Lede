@@ -155,6 +155,19 @@ private fun ledeScheme(isDark: Boolean, isAmoled: Boolean): ColorScheme {
         tertiaryContainer = orange.primaryContainer,
         onTertiaryContainer = orange.onPrimaryContainer,
     )
+    // Lede: the logo's exact blue and orange carry the filled parts (the Unread card, buttons, the
+    // counts), so the brand reads as itself rather than a tone Material picked near it (dark mode
+    // had turned the blue lavender). The text and outline roles stay Material's, with contrast.
+    s = s.copy(
+        primaryContainer = LedeBlue,
+        onPrimaryContainer = Color.White,
+        tertiaryContainer = LedeOrange,
+        onTertiaryContainer = Color.White,
+        secondaryContainer = if (isDark) Color(0xFF1B3A6B) else Color(0xFFDCE8FF),
+        onSecondaryContainer = if (isDark) Color(0xFFD6E4FF) else Color(0xFF0A2A5C),
+    )
+    s = if (isDark) s.copy(tertiary = Color(0xFFFF8A4C), onTertiary = Color(0xFF3A1200))
+        else s.copy(primary = LedeBlue, onPrimary = Color.White, tertiary = LedeOrange, onTertiary = Color.White)
     if (isDark) {
         val navy = brand(LedeNavy, true, PaletteStyle.TonalSpot)
         s = s.copy(
