@@ -179,7 +179,7 @@ constructor(
     }
 
     /** The "Saved Articles" feed of [accountId], for restoring a backup's saved pages. */
-    suspend fun savedFeedFor(accountId: Int): Feed = withContext(ioDispatcher) { savedFeed(accountId) }
+    suspend fun savedFeedFor(accountId: Int, forYou: Boolean = false): Feed = withContext(ioDispatcher) { savedFeed(accountId, forYou) }
 
     /** The "Saved Articles" feed of [accountId], made the first time something is saved. */
     private suspend fun savedFeed(accountId: Int, forYou: Boolean = false): Feed {

@@ -27,7 +27,11 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
@@ -54,11 +58,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import me.ash.reader.brief.readaloud.TextToSpeechManager
 import me.ash.reader.ui.ext.collectAsStateValue
 
-/** Lede: when the summary box at the top of an article shows, and whether it writes on its own. */
+/** Lede: where the AI summary shows when you tap the AI button. */
 enum class SummaryBoxMode(val label: String, val desc: String) {
-    Off("Off", "No box; the AI button still opens the summary"),
-    Tap("Tap to write", "A small box under the headline; tap it to write the summary"),
-    Auto("Write on its own", "The summary is written as soon as the article opens"),
+    Off("In a sheet", "The AI button opens the summary sheet over the article"),
+    Tap("In the article", "Tap the AI button and the summary is written in a box under the headline"),
+    Auto("In the article, on its own", "The summary box is written as soon as an article opens"),
 }
 
 object SummaryBox {
@@ -66,6 +70,9 @@ object SummaryBox {
     var mode by mutableStateOf(SummaryBoxMode.Tap)
         private set
     private var ready = false
+
+    /** The article whose box is open (the AI button opens it; closing it clears this). */
+    var openFor by mutableStateOf<String?>(null)
 
     fun init(context: Context) {
         if (ready) return
@@ -78,12 +85,21 @@ object SummaryBox {
         init(context); mode = value
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("mode", value.name) }
     }
+
+    /** The AI button: opens (or closes) the box for [articleId]. False when the box is off (use the sheet). */
+    fun toggle(context: Context, articleId: String?): Boolean {
+        init(context)
+        if (mode == SummaryBoxMode.Off || articleId == null) return false
+        openFor = if (openFor == articleId) null else articleId
+        return true
+    }
 }
 
 /**
- * Lede (roadmap item 2, like Smart RSS): the AI summary as a box at the top of the article, under
- * the headline. An "AI" chip and a title; once written, listen / copy / share, and a button that
- * opens the full summary sheet (to ask questions and run your actions). Tap the title to fold it.
+ * Lede (like Smart RSS): the AI summary in a box under the headline. Nothing shows until you tap the
+ * AI button (or, set to "on its own", until the article opens). Then: an "AI" chip, "Thinking…",
+ * and the summary written in: Summary, Key takeaways, Timeline, Background. Once done: listen,
+ * share and copy; ⋯ has Ask about it (the full sheet), Write again and Close.
  */
 @Composable
 fun ArticleSummaryBox(
@@ -96,101 +112,136 @@ fun ArticleSummaryBox(
     SummaryBox.init(context)
     val mode = SummaryBox.mode
     if (mode == SummaryBoxMode.Off || articleId == null || html.isNullOrBlank()) return
+    val visible = SummaryBox.openFor == articleId || (mode == SummaryBoxMode.Auto && SummaryBox.openFor != "closed:$articleId")
 
     val viewModel: SummaryViewModel = hiltViewModel(key = "ai-summary-box")
-    var started by rememberSaveable(articleId) { mutableStateOf(mode == SummaryBoxMode.Auto) }
-    var open by rememberSaveable(articleId) { mutableStateOf(true) }
-    LaunchedEffect(articleId, started) {
-        if (started) viewModel.start(SummaryRequest.Article(articleId = articleId, title = title, html = html))
+    LaunchedEffect(articleId, visible) {
+        if (visible) viewModel.startBox(SummaryRequest.Article(articleId = articleId, title = title, html = html))
     }
-    DisposableEffect(articleId) { onDispose { viewModel.stop() } }
-
-    val state = viewModel.state.collectAsStateValue()
-    val streaming = state as? SummaryUiState.Streaming
-    val done = streaming?.done == true
+    val result by viewModel.action.collectAsState()
+    val text = result?.second.orEmpty()
+    val done = result?.third == true
     val ttsAny = viewModel.textToSpeechManager.stateFlow.collectAsStateValue()
     val reading = viewModel.textToSpeechManager.sourceKey == viewModel.readKey &&
         ttsAny is TextToSpeechManager.State.Reading
     val colours = MaterialTheme.colorScheme
     val accent = colours.primary
+    var menu by remember { mutableStateOf(false) }
 
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .padding(top = 16.dp)
-            .animateContentSize(spring(dampingRatio = 0.9f, stiffness = 400f)),
-        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
-        color = colours.surfaceContainerHigh,
+    AnimatedVisibility(
+        visible = visible,
+        enter = expandVertically(spring(dampingRatio = 0.9f, stiffness = 400f)) + fadeIn(),
+        exit = shrinkVertically() + fadeOut(),
     ) {
-        Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = if (started && open) 14.dp else 6.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { if (!started) started = true else open = !open },
-            ) {
-                Surface(shape = RoundedCornerShape(50), color = colours.primary) {
-                    Row(Modifier.padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.AutoAwesome, null, tint = colours.onPrimary, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("AI", style = MaterialTheme.typography.labelMedium, color = colours.onPrimary)
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(top = 14.dp)
+                .animateContentSize(spring(dampingRatio = 0.9f, stiffness = 400f)),
+            shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+            color = colours.surfaceContainerHigh,
+        ) {
+            Column(Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Surface(shape = RoundedCornerShape(50), color = colours.secondaryContainer) {
+                        Row(Modifier.padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.AutoAwesome, null, tint = colours.onSecondaryContainer, modifier = Modifier.size(13.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text("AI", style = MaterialTheme.typography.labelMedium, color = colours.onSecondaryContainer)
+                        }
                     }
-                }
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    "Summary",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colours.onSurface,
-                    modifier = Modifier.weight(1f).padding(vertical = 12.dp),
-                )
-                when {
-                    !started -> TextButton(onClick = { started = true }) { Text("Write") }
-                    done && open -> {
-                        val text = streaming!!.text
-                        IconButton(onClick = { viewModel.readAloud(text, title, accent.toArgb()) }) {
+                    Spacer(Modifier.weight(1f))
+                    if (done && text.isNotBlank()) {
+                        IconButton(onClick = { viewModel.readAloud(text.replace("**", "").replace("*", ""), title, accent.toArgb()) }) {
                             Icon(if (reading) Icons.Rounded.Pause else Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = if (reading) "Pause" else "Listen")
                         }
-                        IconButton(onClick = { copyText(context, text) }) {
-                            Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy")
-                        }
-                        IconButton(onClick = { shareText(context, title, text) }) {
+                        IconButton(onClick = { shareText(context, title, text.replace("**", "")) }) {
                             Icon(Icons.Outlined.Share, contentDescription = "Share")
                         }
-                        IconButton(onClick = onOpenSheet) {
-                            Icon(Icons.Outlined.Forum, contentDescription = "Ask and more")
+                    } else {
+                        Box {
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreHoriz, contentDescription = "More") }
+                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(text = { Text("Ask about it") }, onClick = { menu = false; onOpenSheet() })
+                                DropdownMenuItem(text = { Text("Close") }, onClick = {
+                                    menu = false
+                                    SummaryBox.openFor = if (mode == SummaryBoxMode.Auto) "closed:$articleId" else null
+                                })
+                            }
                         }
                     }
-                    else -> IconButton(onClick = { open = !open }) {
-                        Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = if (open) "Fold" else "Unfold")
+                    IconButton(onClick = { copyText(context, text.replace("**", "")) }, enabled = text.isNotBlank()) {
+                        Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy")
                     }
                 }
-            }
-            AnimatedVisibility(
-                visible = started && open,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-            ) {
-                Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    when (state) {
-                        is SummaryUiState.Streaming -> SummaryCards(text = state.text, streaming = !state.done)
-                        is SummaryUiState.Thinking, is SummaryUiState.Importing -> Row(verticalAlignment = Alignment.CenterVertically) {
-                            me.ash.reader.brief.ui.BriefLoading(Modifier.size(28.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Text("Reading the article…", style = MaterialTheme.typography.bodyMedium, color = colours.onSurfaceVariant)
+                Column(Modifier.padding(end = 10.dp)) {
+                    if (text.isBlank()) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                            Icon(Icons.Outlined.AutoAwesome, null, tint = colours.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Thinking\u2026", style = MaterialTheme.typography.bodyMedium, color = colours.onSurfaceVariant)
                         }
-                        is SummaryUiState.Error -> Column {
-                            Text(state.message, style = MaterialTheme.typography.bodyMedium, color = colours.onSurfaceVariant)
-                            TextButton(onClick = viewModel::retry) { Text("Try again") }
-                        }
-                        SummaryUiState.NeedsModel -> Column {
-                            Text("Choose an AI first: on this phone or online, in Settings → AI.", style = MaterialTheme.typography.bodyMedium, color = colours.onSurfaceVariant)
-                            TextButton(onClick = onOpenSheet) { Text("Set up") }
+                    } else {
+                        BoxText(text, streaming = !done)
+                        if (done) {
+                            Row(Modifier.padding(top = 6.dp)) {
+                                TextButton(onClick = onOpenSheet) { Text("Ask about it") }
+                                TextButton(onClick = { SummaryBox.openFor = if (mode == SummaryBoxMode.Auto) "closed:$articleId" else null }) { Text("Close") }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** Lede: the box's text: "Summary:" / "Background:" lead-ins in bold, headings, bullets, **bold** and *italic*. */
+@Composable
+private fun BoxText(text: String, streaming: Boolean) {
+    val colours = MaterialTheme.colorScheme
+    val body = MaterialTheme.typography.bodyMedium
+    val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        lines.forEachIndexed { i, raw ->
+            val cursor = if (streaming && i == lines.lastIndex) " \u258D" else ""
+            val heading = raw.trimEnd(':').removeSurrounding("**").trimEnd(':')
+            when {
+                heading.equals("Key takeaways", true) || heading.equals("Timeline", true) ->
+                    Text(heading.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleSmall, color = colours.onSurface, modifier = Modifier.padding(top = 6.dp))
+                raw.startsWith("• ") || raw.startsWith("- ") || raw.startsWith("– ") || raw.startsWith("* ") ->
+                    Row {
+                        Text("\u2022", style = body, color = colours.onSurface, modifier = Modifier.width(18.dp).padding(start = 4.dp))
+                        Text(styled(raw.drop(2) + cursor), style = body, color = colours.onSurface)
+                    }
+                else -> {
+                    val lead = Regex("^\\**(Summary|Background)\\**:?\\**\\s*", RegexOption.IGNORE_CASE).find(raw)
+                    val shown = if (lead != null) "**" + lead.groupValues[1].replaceFirstChar { it.uppercase() } + "** " + raw.substring(lead.range.last + 1) else raw
+                    Text(styled(shown + cursor), style = body, color = colours.onSurface, modifier = Modifier.padding(top = if (lead != null && i > 0) 6.dp else 0.dp))
+                }
+            }
+        }
+    }
+}
+
+/** **bold** and *italic* as styles (the stars themselves are not shown). */
+private fun styled(s: String): androidx.compose.ui.text.AnnotatedString = androidx.compose.ui.text.buildAnnotatedString {
+    var i = 0
+    var bold = false
+    var italic = false
+    while (i < s.length) {
+        if (s.startsWith("**", i)) { bold = !bold; i += 2; continue }
+        if (s[i] == '*' && (i + 1 < s.length && s[i + 1] != ' ' || italic)) { italic = !italic; i++; continue }
+        val start = length
+        append(s[i])
+        if (bold || italic) addStyle(
+            androidx.compose.ui.text.SpanStyle(
+                fontWeight = if (bold) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
+                fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic else null,
+            ), start, length,
+        )
+        i++
     }
 }
 

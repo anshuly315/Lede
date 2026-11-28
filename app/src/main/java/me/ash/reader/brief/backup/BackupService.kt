@@ -340,6 +340,8 @@ constructor(
                 feeds.getOrPut(item.feedUrl) {
                     if (item.feedUrl == me.ash.reader.brief.readlater.ReadLater.SAVED_FEED_URL) {
                         if (readLater.canSave()) readLater.savedFeedFor(accountId) else null
+                    } else if (item.feedUrl == me.ash.reader.brief.readlater.ReadLater.FOR_YOU_URL) { // Lede: For you saves come back too
+                        if (readLater.canSave()) readLater.savedFeedFor(accountId, forYou = true) else null
                     } else feedDao.queryByLink(accountId, item.feedUrl).firstOrNull()
                 } ?: continue
             val existing =

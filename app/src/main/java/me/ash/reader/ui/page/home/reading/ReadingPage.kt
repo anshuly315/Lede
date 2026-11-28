@@ -159,7 +159,7 @@ fun ReadingPage(
                 val ledePull: (me.ash.reader.brief.ui.PullAction, Boolean, () -> Unit) -> (() -> Unit)? = { action, articleAvailable, loadArticle ->
                     when (action) {
                         me.ash.reader.brief.ui.PullAction.Article -> if (articleAvailable) loadArticle else null
-                        me.ash.reader.brief.ui.PullAction.Summary -> { { brief.showSummary = true } }
+                        me.ash.reader.brief.ui.PullAction.Summary -> { { if (!me.ash.reader.brief.ai.SummaryBox.toggle(context, readerState.articleId)) brief.showSummary = true } }
                         me.ash.reader.brief.ui.PullAction.FullText -> { { viewModel.renderFullContent() } }
                         me.ash.reader.brief.ui.PullAction.Browser -> readerState.link?.takeIf { it.isNotBlank() }?.let { url -> { runCatching { ledeUri.openUri(url) }; Unit } }
                         me.ash.reader.brief.ui.PullAction.Off -> null
@@ -292,6 +292,13 @@ fun ReadingPage(
                                         .collectAsStateValue(initial = false)
 
                                 BriefTrackReadingProgress(brief, scrollState, listState) // Brief You
+                                // Lede: tapping AI opens the summary box under the headline; bring it into view.
+                                LaunchedEffect(me.ash.reader.brief.ai.SummaryBox.openFor) {
+                                    if (me.ash.reader.brief.ai.SummaryBox.openFor != null && me.ash.reader.brief.ai.SummaryBox.openFor == readerState.articleId) {
+                                        if (scrollState.value != 0) scrollState.animateScrollTo(0)
+                                        else if (listState.firstVisibleItemIndex != 0) listState.animateScrollToItem(0)
+                                    }
+                                }
 
                                 CompositionLocalProvider(
                                     me.ash.reader.brief.ai.LocalTranslation provides brief.translation, // Brief You

@@ -1,6 +1,9 @@
 package me.ash.reader.brief.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,13 +80,35 @@ private fun greeting(): String {
     }
 }
 
+/** Lede: the name the greeting uses ("Good morning, Anshul"); tap the greeting to set it. */
+object LedeProfile {
+    var name by androidx.compose.runtime.mutableStateOf<String?>(null)
+        private set
+    private var ready = false
+    fun init(context: android.content.Context) {
+        if (ready) return
+        ready = true
+        name = prefs(context).getString("name", null)?.takeIf { it.isNotBlank() }
+    }
+    fun setName(context: android.content.Context, value: String?) {
+        name = value?.trim()?.takeIf { it.isNotEmpty() }
+        prefs(context).edit().putString("name", name).apply()
+    }
+    private fun prefs(context: android.content.Context) =
+        context.applicationContext.getSharedPreferences("lede_profile", android.content.Context.MODE_PRIVATE)
+}
+
 @Composable
 private fun ExpressiveGreeting(title: String, countLine: String?) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LedeProfile.init(context)
+    var asking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp)) {
         Text(
-            greeting(),
+            greeting() + (LedeProfile.name?.let { ", $it" } ?: ""),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clickable { asking = true },
         )
         Text(
             title,
@@ -99,6 +124,24 @@ private fun ExpressiveGreeting(title: String, countLine: String?) {
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
+    }
+    if (asking) {
+        var text by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(LedeProfile.name.orEmpty()) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text("Your name") },
+            text = {
+                Column {
+                    Text("For the greeting at the top of Briefing. It stays on this phone.", style = MaterialTheme.typography.bodyMedium)
+                    androidx.compose.material3.OutlinedTextField(
+                        value = text, onValueChange = { text = it }, singleLine = true,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { LedeProfile.setName(context, text); asking = false }) { Text("Save") } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { asking = false }) { Text("Cancel") } },
+        )
     }
 }
 

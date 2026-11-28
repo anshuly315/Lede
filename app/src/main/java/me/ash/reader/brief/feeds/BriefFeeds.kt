@@ -177,7 +177,11 @@ fun BriefFeedsPages(
             // Lede: with the logo in the top bar, the logo itself shows the pull and the sync (no disc).
             if (!me.ash.reader.brief.ui.style.BriefStyle.showLogo) {
             val threshold = PullToRefreshDefaults.PositionalThreshold
-            me.ash.reader.brief.brand.RssSignal(
+            me.ash.reader.brief.brand.LedeWordmark( // Lede: the sync indicator is always the logo and its curves
+                height = 30.dp,
+                swish = false,
+                showTag = false,
+               
                 pull = { state.distanceFraction },
                 syncing = isRefreshing,
                 failed = me.ash.reader.brief.app.SyncStatus.failed,

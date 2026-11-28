@@ -73,7 +73,7 @@ fun AiExtrasSection() {
     me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp), text = "Automatic")
     me.ash.reader.brief.ui.SettingGroup {
         SettingItem( // Lede: the summary box under the headline
-            title = "Summary box in articles",
+            title = "Where the AI summary shows",
             desc = SummaryBox.mode.label + " · " + SummaryBox.mode.desc,
             icon = Icons.Outlined.AutoAwesome,
             onClick = { boxDialog = true },
@@ -108,7 +108,7 @@ fun AiExtrasSection() {
 
     RadioDialog(
         visible = boxDialog,
-        title = "Summary box in articles",
+        title = "Where the AI summary shows",
         options = SummaryBoxMode.entries.map { m ->
             RadioDialogOption(text = m.label, selected = SummaryBox.mode == m) { SummaryBox.setMode(context, m) }
         },

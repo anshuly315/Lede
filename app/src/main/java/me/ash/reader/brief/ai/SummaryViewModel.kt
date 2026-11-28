@@ -111,6 +111,22 @@ constructor(
         }
     }
 
+    /**
+     * Lede: the summary box in the article (like Smart RSS): a summary, key takeaways, a timeline
+     * and background, written into [action] for [req]. Asked again for the same article, it keeps
+     * what it already wrote.
+     */
+    fun startBox(req: SummaryRequest.Article) {
+        val old = request as? SummaryRequest.Article
+        if (old?.articleId != req.articleId) {
+            actionJob?.cancel()
+            _action.value = null
+        }
+        request = req
+        if (_action.value != null && (actionJob?.isActive == true || _action.value?.third == true)) return
+        runAction(AiAction("lede_box", "Summary", BOX_PROMPT))
+    }
+
     fun start(newRequest: SummaryRequest) {
         // A different article or list starts a new conversation.
         val old = request
@@ -358,3 +374,20 @@ constructor(
         const val GIST_LIMIT = 40
     }
 }
+
+
+/** Lede: what the summary box asks the AI for (Smart RSS's sections). */
+internal const val BOX_PROMPT =
+    "You write the summary box at the top of an article in a news reader app. Use exactly this layout, " +
+        "in plain text with **bold** only where shown, and nothing before it:\n" +
+        "Summary: 3 or 4 sentences on what the article reports and why it matters.\n" +
+        "Key takeaways\n" +
+        "• **A short label:** one sentence. (3 or 4 of these)\n" +
+        "Timeline\n" +
+        "– *When or which step:* what happened. (2 to 4 of these, in order; leave the whole Timeline " +
+        "section out if the article has no order of events or steps)\n" +
+        "Background: 2 or 3 sentences of context a reader needs: what the topic is and why it is studied " +
+        "or debated. Keep background general and well known; do not invent specific facts.\n" +
+        "Use only facts stated in the article for the summary, takeaways and timeline, and never invent " +
+        "numbers, names, quotes or dates. If the article text looks cut off or behind a paywall, end with " +
+        "the line: The article text looks incomplete."

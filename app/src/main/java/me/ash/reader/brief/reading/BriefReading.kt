@@ -334,7 +334,7 @@ fun BriefReadingBar(
             if (it) viewModel.renderFullContent() else viewModel.renderDescriptionContent()
         },
         onBoldCharacters = { (!boldCharacters).put(context, coroutineScope) },
-        onSummarize = { state.showSummary = true },
+        onSummarize = { if (!me.ash.reader.brief.ai.SummaryBox.toggle(context, readerState.articleId)) state.showSummary = true }, // Lede: the box under the headline, like Smart RSS
         onReadAloud = startReadAloud,
         ttsButton = {
             // Only this article's reading: a summary being read aloud shows as not reading here,

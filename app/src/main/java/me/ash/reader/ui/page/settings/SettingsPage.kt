@@ -69,17 +69,9 @@ fun SettingsPage(
     val currentVersion by remember { mutableStateOf(context.getCurrentVersion()) }
     var searchQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") } // Brief You
 
-    RYScaffold(
-        containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
-        navigationIcon = {
-            FeedbackIconButton(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-                tint = MaterialTheme.colorScheme.onSurface,
-                onClick = onBack
-            )
-        },
-        content = {
+    // Lede: the Settings header from the owner's placeholders: no top bar, the banner runs under the status bar.
+    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface) {
+        run {
             // Brief You: swiping right (from the Feeds page's Starred tab you came in the same way) goes back to the Feeds page.
             var swiped by remember { mutableStateOf(0f) }
             LazyColumn(
@@ -92,7 +84,7 @@ fun SettingsPage(
                 }
             ) {
                 item {
-                    DisplayText(text = stringResource(R.string.settings), desc = "")
+                    me.ash.reader.brief.ui.SettingsHeader(stringResource(R.string.settings), onBack)
                 }
                 item {
                     Box {
@@ -147,7 +139,7 @@ fun SettingsPage(
                 }
             }
         }
-    )
+    }
 
     UpdateDialog()
 }

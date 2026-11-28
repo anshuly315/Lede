@@ -132,7 +132,11 @@ fun BoxScope.PullToSyncIndicator(
 
 
     // Lede: the RSS "signal" instead of the turning shape (roadmap item 10).
-    me.ash.reader.brief.brand.RssSignal(
+    me.ash.reader.brief.brand.LedeWordmark( // Lede: the sync indicator is always the logo and its curves
+                height = 30.dp,
+                swish = false,
+                showTag = false,
+               
         pull = { fraction.coerceIn(0f, 1f) },
         syncing = isSyncing,
         failed = me.ash.reader.brief.app.SyncStatus.failed,

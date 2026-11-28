@@ -156,7 +156,8 @@ constructor(
                     predicate = { it.group.id != defaultGroupId || it.feeds.isNotEmpty() },
                     transform = {
                         val feedList =
-                            it.feeds.map { feed -> feed.copy(important = articleCountMap[feed.id] ?: 0) }
+                            it.feeds.filterNot { f -> me.ash.reader.brief.readlater.ReadLater.isForYouFeed(f) } // Lede: For you saves show under Starred only
+                                .map { feed -> feed.copy(important = articleCountMap[feed.id] ?: 0) }
                         it.copy(feeds = feedList.toMutableList())
                     },
                 )
@@ -188,7 +189,7 @@ constructor(
                 val readDiffs = diffMap.values.filterNot { it.isUnread }
                 groupWithFeedsList.mapNotNull { groupItem ->
                     val feedList =
-                        groupItem.feeds.map { feed ->
+                        groupItem.feeds.filterNot { f -> me.ash.reader.brief.readlater.ReadLater.isForYouFeed(f) }.map { feed -> // Lede: Starred only
                             val feedId = feed.id
                             val count =
                                 (unreadCountMap[feedId] ?: 0) +
