@@ -180,7 +180,7 @@ fun BriefFilterBar(
                 }
             } else Modifier),
         ) {
-        if (sliding) {
+        if (sliding && !compact) { // Lede: the compact bar draws its own pill (CompactMorphTabs)
             Box(Modifier.matchParentSize()) {
                 me.ash.reader.brief.ui.glass.SlidingTabPill(
                     state = pill,
@@ -211,7 +211,23 @@ fun BriefFilterBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
 
-            if (compact) {
+            if (compact && sliding) {
+                // Lede: one animated position drives the pill, the names and the tab widths together.
+                me.ash.reader.brief.ui.CompactMorphTabs(
+                    tabs = Filter.values.map { me.ash.reader.brief.ui.CompactTab(it.toName().uppercase(), it.iconOutline, if (filterBarFilled) it.iconFilled else it.iconOutline) },
+                    selected = selectedIndex,
+                    pillColor = if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.26f) else indicatorColor,
+                    selectedContent = if (glassBar) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.contentColorFor(indicatorColor),
+                    content = MaterialTheme.colorScheme.onSurfaceVariant,
+                    labelStyle = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
+                    labelGap = me.ash.reader.brief.ui.style.BriefLook.labelGap.dp,
+                    pillShapeRadius = if (classic) 16.dp else 50.dp,
+                ) { i ->
+                    view.playSoundEffect(SoundEffectConstants.CLICK)
+                    if (me.ash.reader.brief.ui.LedeGestures.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                    pickNow(Filter.values[i])
+                }
+            } else if (compact) {
                 // Brief You: the small bar (like Capy Reader's): icons, and the name beside the selected one.
                 // Lede: no tap flash beside the sliding pill.
                 androidx.compose.runtime.CompositionLocalProvider(

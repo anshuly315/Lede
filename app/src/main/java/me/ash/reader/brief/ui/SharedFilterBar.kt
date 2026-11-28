@@ -117,7 +117,8 @@ fun SharedFilterBar(
     val last = remember { arrayOfNulls<FilterBarSpec>(1) }
     if (spec != null) last[0] = spec
     val shown = spec ?: last[0]
-    val visible = hasBar(top) && shown != null && (spec?.enabled ?: true)
+    val visible = hasBar(top) && shown != null && (spec?.enabled ?: true) &&
+        me.ash.reader.brief.app.LedeOverlay.page == null // Lede: no bottom bar over Discover or the Front page
 
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()

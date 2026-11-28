@@ -109,7 +109,6 @@ fun LedeOverlayHost(
     }
     val page = o.page
     val shown = page != null && isFeedsOnTop
-    BackHandler(enabled = shown && o.target == 1f) { o.close() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
@@ -121,6 +120,8 @@ fun LedeOverlayHost(
             }
         ) { content() }
         if (shown) {
+            // Composed after the screens, so this Back is asked first (before Feeds' own).
+            BackHandler(enabled = o.target == 1f || o.progress > 0f) { o.close() }
             // Feeds dims behind the page.
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.45f * o.progress }.background(Color.Black))
             val close = { o.close() }

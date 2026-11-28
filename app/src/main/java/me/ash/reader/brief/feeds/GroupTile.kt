@@ -44,7 +44,7 @@ fun GroupIconTile(groupId: String, modifier: Modifier = Modifier, size: Dp = 36.
             Icon(
                 symbol,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                tint = tileInk(),
                 modifier = Modifier.size(size * 0.55f),
             )
         } else if (icon != null) {
@@ -53,7 +53,7 @@ fun GroupIconTile(groupId: String, modifier: Modifier = Modifier, size: Dp = 36.
             Icon(
                 Icons.Outlined.Folder,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                tint = tileInk(),
                 modifier = Modifier.size(size * 0.55f),
             )
         }
@@ -68,12 +68,13 @@ fun CountPill(count: Int, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.labelMedium,
         // Lede: on AMOLED black the count is a light pill with dark figures (clear, like Smart RSS);
         // elsewhere a soft tonal pill.
-        color = if (amoledBlack()) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+        // Lede: the counts carry the accent (the Lede colour's orange), so the brand shows on Feeds.
+        color = if (amoledBlack()) Color.Black else MaterialTheme.colorScheme.onTertiaryContainer,
         fontWeight = if (amoledBlack()) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
         modifier =
             modifier
                 .clip(RoundedCornerShape(50))
-                .background(if (amoledBlack()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.surfaceContainerHighest)
+                .background(if (amoledBlack()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer)
                 .padding(horizontal = 10.dp, vertical = 3.dp),
     )
 }
@@ -81,3 +82,12 @@ fun CountPill(count: Int, modifier: Modifier = Modifier) {
 /** Lede: whether the page is AMOLED black (dark theme with "AMOLED" on). */
 @Composable
 fun amoledBlack(): Boolean = MaterialTheme.colorScheme.surface == Color.Black
+
+/**
+ * Lede: the folder's colour: the tile's own ink on Expressive's tile; on Classic, with no tile, the
+ * main colour (the tile's ink was nearly white there and the folder barely showed).
+ */
+@Composable
+private fun tileInk(): Color =
+    if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) MaterialTheme.colorScheme.primary
+    else MaterialTheme.colorScheme.onSecondaryContainer
