@@ -221,13 +221,6 @@ fun ColorAndStylePage(
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.look_section))
                     me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(
-                            title = stringResource(R.string.show_logo),
-                            desc = stringResource(R.string.show_logo_desc),
-                            onClick = { style.setShowLogo(ctx, !style.showLogo) },
-                        ) {
-                            RYSwitch(activated = style.showLogo) { style.setShowLogo(ctx, !style.showLogo) }
-                        }
-                        SettingItem(
                             title = stringResource(R.string.eink_look),
                             desc = stringResource(R.string.eink_look_desc),
                             onClick = { style.setPaper(ctx, !style.paper) },

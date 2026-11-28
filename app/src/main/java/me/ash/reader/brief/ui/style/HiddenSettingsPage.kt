@@ -75,6 +75,17 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(24.dp))
                 }
+                item { // Lede: the logo in the Feeds top bar
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.look_section))
+                    SettingGroup {
+                        SettingItem(
+                            title = stringResource(R.string.show_logo),
+                            desc = stringResource(R.string.show_logo_desc),
+                            onClick = { BriefStyle.setShowLogo(context, !BriefStyle.showLogo) },
+                        ) { RYSwitch(activated = BriefStyle.showLogo) { BriefStyle.setShowLogo(context, !BriefStyle.showLogo) } }
+                    }
+                    Spacer(Modifier.height(24.dp))
+                }
                 item { // Lede: pages you can hide from Feeds entirely
                     val g = me.ash.reader.brief.ui.LedeGestures
                     g.init(context)

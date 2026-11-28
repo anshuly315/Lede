@@ -605,7 +605,7 @@
     <string name="list_look_image_left">Picture on the left</string>
     <string name="list_look_image_left_desc">In the Magazine view, put the picture before the title instead of after it</string>
     <string name="show_logo">Show logo instead of title</string>
-    <string name="show_logo_desc">The Lede logo at the top of the Feeds page, and small in the bar when you scroll</string>
+    <string name="show_logo_desc">The small Lede logo, with its curved line, in the Feeds top bar. Tap it for accounts</string>
     <string name="cat_all">All</string>
     <string name="cat_world">World news</string>
     <string name="cat_money">Money</string>

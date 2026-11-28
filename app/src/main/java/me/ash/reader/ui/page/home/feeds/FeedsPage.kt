@@ -224,7 +224,26 @@ fun FeedsPage(
                     ),
                 // Lede: the buttons are packed closer (below) to leave room; a name that still doesn't
                 // fit whole is not shown, rather than cut short ("Lede Ni…").
-                title = { CollapsedTitle() }, // Brief You: the account name moves up here as you scroll
+                title = {
+                    if (me.ash.reader.brief.ui.style.BriefStyle.showLogo) {
+                        // Lede: the small logo with its swish stays in the bar, always, instead of
+                        // fading in and out with the pages. Tap it for accounts, like the big logo did.
+                        me.ash.reader.brief.brand.LedeWordmark(
+                            height = 34.dp,
+                            swish = true,
+                            showTag = false,
+                            modifier = Modifier.clickable(
+                                indication = null,
+                                interactionSource = remember { MutableInteractionSource() },
+                            ) {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                accountTabVisible = true
+                            },
+                        )
+                    } else {
+                        CollapsedTitle() // Brief You: the account name moves up here as you scroll
+                    }
+                },
                 // Brief You: Material 3 Expressive tonal buttons, the actions connected into one
                 // pill, with Sort and Filters added.
                 navigationIcon = {
@@ -267,35 +286,8 @@ fun FeedsPage(
                 LazyColumn(modifier = Modifier.fillMaxSize().then(me.ash.reader.brief.ui.glass.rememberGlassSource()).drawVerticalScrollIndicator(listState), state = listState) { // Brief You: glass source
                     item {
                         if (me.ash.reader.brief.ui.style.BriefStyle.showLogo) {
-                            // Lede: the Lede logo with its swish instead of the account name (Colour & style).
-                            // Lede: the logo holds still while you swipe between Starred, Unread and All. Each page has
-                            // its own copy at the top of its list; this cancels the page's sideways slide and crossfades
-                            // the copies, so only the list below appears to move.
-                            val logoPage = me.ash.reader.domain.model.general.Filter.values.indexOf(filterState.filter)
-                            val logoPager = feedsPager.pagerState
-                            androidx.compose.foundation.layout.Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .graphicsLayer {
-                                        val d = (logoPage - logoPager.currentPage) - logoPager.currentPageOffsetFraction
-                                        translationX = -d * size.width
-                                        alpha = (1f - kotlin.math.abs(d)).coerceIn(0f, 1f)
-                                    }
-                                    .clickable(
-                                        indication = null,
-                                        interactionSource = remember { MutableInteractionSource() },
-                                    ) {
-                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                        accountTabVisible = true
-                                    }
-                                    .padding(start = 20.dp, top = 28.dp, end = 24.dp, bottom = 16.dp)
-                            ) {
-                                me.ash.reader.brief.brand.LedeWordmark(
-                                    height = 72.dp, // about half the screen wide, as in the approved mockup
-                                    swish = true,
-                                    modifier = Modifier.reportsCollapsingTitle("Lede", logo = true),
-                                )
-                            }
+                            // Lede: the logo lives in the top bar now (always visible); just a little air here.
+                            Spacer(Modifier.height(12.dp))
                         } else {
                             DisplayText(text = feedsUiState.account?.name ?: "", desc = "") {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
