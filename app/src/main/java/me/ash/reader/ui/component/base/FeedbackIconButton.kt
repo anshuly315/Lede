@@ -51,6 +51,7 @@ fun FeedbackIconButton(
         return // Brief You
     } // Brief You
 
+    me.ash.reader.brief.ui.LongPressHint(contentDescription) { // Lede: hold for the button's name
     BadgedBox(
         badge = {
             if (showBadge) {
@@ -80,4 +81,5 @@ fun FeedbackIconButton(
             )
         }
     }
+    } // Lede: LongPressHint
 }

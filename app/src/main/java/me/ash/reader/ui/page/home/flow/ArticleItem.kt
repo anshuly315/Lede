@@ -316,6 +316,17 @@ fun ArticleItem(
         // Bottom
         Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
             // (Brief You: the feed icon moved up, next to the feed name.)
+            // Lede: Magazine picture on the left (Lists → Picture on the left).
+            if (imgData != null && articleListImage.value && lookMagazine && me.ash.reader.brief.ui.style.BriefLook.imageLeft) {
+                RYAsyncImage(
+                    modifier = Modifier.padding(end = 12.dp).size(lookImage).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)),
+                    data = imgData,
+                    scale = Scale.FILL,
+                    precision = Precision.INEXACT,
+                    size = with(androidx.compose.ui.platform.LocalDensity.current) { lookImage.roundToPx() }.let { coil.size.Size(it, it) },
+                    contentScale = ContentScale.Crop,
+                )
+            }
             // Article
             Column(modifier = Modifier.weight(1f)) {
 
@@ -368,7 +379,7 @@ fun ArticleItem(
             }
 
             // Image
-            if (imgData != null && articleListImage.value && lookMagazine) { // Brief You: only in the Magazine view
+            if (imgData != null && articleListImage.value && lookMagazine && !me.ash.reader.brief.ui.style.BriefLook.imageLeft) { // Brief You: only in the Magazine view (Lede: on the right unless set to the left)
                 RYAsyncImage(
                     modifier = Modifier.padding(start = 10.dp).size(lookImage).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)), // Brief You: size and corners from the settings (80 dp, 16 dp by default)
                     data = imgData,

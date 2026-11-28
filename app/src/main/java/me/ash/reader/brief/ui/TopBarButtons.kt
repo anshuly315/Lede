@@ -185,6 +185,7 @@ private fun Segment(
             label = "content",
         )
 
+    LongPressHint(action.description) { // Lede: hold for the button's name
     Surface(
         shape =
             RoundedCornerShape(
@@ -226,4 +227,6 @@ private fun Segment(
             )
         }
     }
+    } // Lede: LongPressHint
+
 }

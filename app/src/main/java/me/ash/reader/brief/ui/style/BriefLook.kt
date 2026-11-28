@@ -54,6 +54,9 @@ object BriefLook {
         private set
     var shortenTitles by mutableStateOf(false)
         private set
+    /** Lede: in the Magazine view the picture sits on the left of the title instead of the right. */
+    var imageLeft by mutableStateOf(false)
+        private set
     /** The small Capy-style bar: icons only, and the name beside the one that is selected. */
     var compactBar by mutableStateOf(false)
         private set
@@ -175,6 +178,7 @@ object BriefLook {
         labelGap = prefs.getFloat("labelGap", 4f).coerceIn(0f, 12f)
         listFontPct = prefs.getFloat("listFontPct", 100f).coerceIn(80f, 140f)
         shortenTitles = prefs.getBoolean("shortenTitles", false)
+        imageLeft = prefs.getBoolean("imageLeft", false)
         pinchResize = prefs.getBoolean("pinchResize", true)
         groupSimilar = prefs.getBoolean("groupSimilar", true)
         ready = true
@@ -200,6 +204,11 @@ object BriefLook {
     fun setListFontPct(context: Context, value: Float) {
         init(context); listFontPct = value.coerceIn(80f, 140f)
         prefs(context).edit { putFloat("listFontPct", listFontPct) }
+    }
+
+    fun setImageLeft(context: Context, value: Boolean) {
+        init(context); imageLeft = value
+        prefs(context).edit { putBoolean("imageLeft", value) }
     }
 
     fun setShortenTitles(context: Context, value: Boolean) {

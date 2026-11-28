@@ -163,6 +163,11 @@ fun ListLookSections() {
         }
     }
     SettingGroup {
+        SettingItem( // Lede
+            title = stringResource(R.string.list_look_image_left),
+            desc = stringResource(R.string.list_look_image_left_desc),
+            onClick = { BriefLook.setImageLeft(context, !BriefLook.imageLeft) },
+        ) { me.ash.reader.ui.component.base.RYSwitch(activated = BriefLook.imageLeft) { BriefLook.setImageLeft(context, !BriefLook.imageLeft) } }
         SettingItem(
             title = stringResource(R.string.list_look_shorten),
             desc = stringResource(R.string.list_look_shorten_desc),
