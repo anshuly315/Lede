@@ -93,13 +93,13 @@ fun BriefFilterBar(
     // Lede: the pill sets off the moment a tab is touched. The real filter comes back through the
     // settings store a few frames later, which made the pill trail the finger; until it arrives the
     // tab just picked counts as selected.
-    var picked by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
-    androidx.compose.runtime.LaunchedEffect(filter) { picked = null }
+    val picked = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
+    androidx.compose.runtime.LaunchedEffect(filter) { picked.value = null }
     val pickNow: (Filter) -> Unit = { f ->
-        picked = Filter.values.indexOf(f)
+        picked.value = Filter.values.indexOf(f)
         filterOnClick(f)
     }
-    val selectedIndex = picked ?: Filter.values.indexOf(filter)
+    val selectedIndex = picked.value ?: Filter.values.indexOf(filter)
     // Lede: with sliding tabs a tab lights up when the pill reaches it, not the moment it is tapped.
     fun lit(item: Filter): Boolean = if (sliding && pill.over >= 0) pill.over == Filter.values.indexOf(item) else selectedIndex == Filter.values.indexOf(item)
     val density = androidx.compose.ui.platform.LocalDensity.current
