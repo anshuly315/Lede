@@ -144,31 +144,6 @@ fun ColorAndStylePage(
                         Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
-                item {
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.appearance)) // Lede: the ways onward come first
-                    me.ash.reader.brief.ui.SettingGroup {
-                        SettingItem(
-                            title = stringResource(R.string.basic_fonts),
-                            desc = fonts.toDesc(context),
-                            onClick = { fontsDialogVisible = true },
-                        ) {}
-                        SettingItem(
-                            title = stringResource(R.string.lists_page),
-                            desc = stringResource(R.string.lists_page_desc),
-                            onClick = navigateToFlowPageStyle,
-                        ) {}
-                        SettingItem(
-                            title = stringResource(R.string.bottom_bar),
-                            desc = stringResource(R.string.bottom_bar_page_desc),
-                            onClick = navigateToBottomBar,
-                        ) {}
-                        SettingItem(
-                            title = stringResource(R.string.reading_page),
-                            onClick = navigateToReadingPageStyle,
-                        ) {}
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
                 item { // Lede: style sliders and the one theme mode card
                     me.ash.reader.brief.ui.style.ThemeModeCard()
                 }
@@ -199,26 +174,18 @@ fun ColorAndStylePage(
                     val g = me.ash.reader.brief.ui.glass.BriefGlass
                     g.init(ctx)
                     val glassOn = me.ash.reader.brief.ui.style.BriefStyle.glass
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.glass_effect))
+                    val style = me.ash.reader.brief.ui.style.BriefStyle
+                    // Lede: glass and e-ink in one group: two ways the surfaces look.
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Surfaces")
                     me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(
                             title = stringResource(R.string.glass_effect_title),
-                            desc = if (glassOn) "On · " + (g.currentLook()?.label ?: "Custom") + " · tap for looks and fine-tuning" else "Off · frosted, see-through bars",
-                            onClick = {
-                                @Suppress("UNCHECKED_CAST")
-                                (ledeBackStack as? MutableList<Any>)?.add(me.ash.reader.ui.page.nav3.key.Route.Glass)
-                            },
+                            // Lede: looks and fine-tuning are in Hidden settings; here, only on or off.
+                            desc = if (glassOn) "On · " + (g.currentLook()?.label ?: "Custom") else "Off · frosted, see-through bars",
+                            onClick = { me.ash.reader.brief.ui.style.BriefStyle.setGlass(ctx, !glassOn) },
                         ) {
                             RYSwitch(activated = glassOn) { me.ash.reader.brief.ui.style.BriefStyle.setGlass(ctx, !glassOn) }
                         }
-                    }
-                }
-                item { // Lede: the logo and the e-ink look
-                    val ctx = LocalContext.current
-                    val style = me.ash.reader.brief.ui.style.BriefStyle
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.look_section))
-                    me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(
                             title = stringResource(R.string.eink_look),
                             desc = stringResource(R.string.eink_look_desc),
@@ -227,6 +194,32 @@ fun ColorAndStylePage(
                             RYSwitch(activated = style.paper) { style.setPaper(ctx, !style.paper) }
                         }
                     }
+                }
+                item { Spacer(modifier = Modifier.height(24.dp)) }
+                item {
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Pages and text") // Lede: the pages with their own settings, last (owner, 28 Nov: reorganise)
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = stringResource(R.string.basic_fonts),
+                            desc = fonts.toDesc(context),
+                            onClick = { fontsDialogVisible = true },
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.lists_page),
+                            desc = stringResource(R.string.lists_page_desc),
+                            onClick = navigateToFlowPageStyle,
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.bottom_bar),
+                            desc = stringResource(R.string.bottom_bar_page_desc),
+                            onClick = navigateToBottomBar,
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.reading_page),
+                            onClick = navigateToReadingPageStyle,
+                        ) {}
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
                 item {
                     Spacer(modifier = Modifier.height(24.dp))

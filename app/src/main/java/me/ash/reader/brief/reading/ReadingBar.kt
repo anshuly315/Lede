@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import me.ash.reader.R
@@ -157,6 +158,7 @@ fun BottomBar(
                     Box {
                     PillButton(
                         icon = Icons.Outlined.AutoAwesome,
+                        tint = barAccent(0xFFE65100, 0xFFFFA45C), // Lede: AI in Lede orange
                         description = stringResource(R.string.ai_summarize),
                         hint = "AI settings",
                         onLongClick = {
@@ -197,12 +199,17 @@ fun BottomBar(
                         modifier = Modifier.height(LocalPillSize.current).widthIn(min = LocalPillSize.current).animateContentSize(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CompositionLocalProvider(LocalContentColor provides content) { ttsButton() }
+                        CompositionLocalProvider(
+                            LocalContentColor provides (barAccent(0xFF0277BD, 0xFF4FC3F7) ?: content), // Lede: read aloud in blue
+                            me.ash.reader.brief.readaloud.LocalReadAloudButtonSize provides LocalPillSize.current,
+                        ) { ttsButton() }
                     }
                     PillButton(
                         icon =
                             if (isFullContent) Icons.AutoMirrored.Rounded.Article
                             else Icons.AutoMirrored.Outlined.Article,
+                        // Lede: full article in green, the feed's short version in violet
+                        tint = if (isFullContent) barAccent(0xFF2E7D32, 0xFF81C784) else barAccent(0xFF6A1B9A, 0xFFCE93D8),
                         description = stringResource(R.string.parse_full_content),
                         hint = "Opening in browser",
                         onLongClick = {
@@ -222,6 +229,17 @@ fun BottomBar(
 
 /** Lede: the size of each button in the article bar (from the bar's height setting). */
 private val LocalPillSize = androidx.compose.runtime.compositionLocalOf { 48.dp }
+
+/**
+ * Lede: a button's own colour in the article bar (a darker shade on a light bar, a lighter one on a
+ * dark bar); null on e-ink, where everything stays ink.
+ */
+@Composable
+private fun barAccent(light: Long, dark: Long): androidx.compose.ui.graphics.Color? {
+    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return null
+    val darkBar = LocalContentColor.current.luminance() > 0.5f
+    return androidx.compose.ui.graphics.Color(if (darkBar) dark else light)
+}
 
 /** Lede: the colour of a starred article's star. */
 val StarGold = androidx.compose.ui.graphics.Color(0xFFFFC107)

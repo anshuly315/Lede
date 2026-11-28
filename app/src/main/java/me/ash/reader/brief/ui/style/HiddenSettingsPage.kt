@@ -42,6 +42,11 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
     var openingDialog by remember { mutableStateOf(false) }
     var motionDialog by remember { mutableStateOf(false) }
     var barMotionDialog by remember { mutableStateOf(false) }
+    var boxDialog by remember { mutableStateOf(false) }
+    val backStack = me.ash.reader.brief.ui.LocalBackStack.current
+    @Suppress("UNCHECKED_CAST")
+    fun go(route: me.ash.reader.ui.page.nav3.key.Route) { (backStack as? MutableList<Any>)?.add(route) }
+    me.ash.reader.brief.ai.SummaryBox.init(context)
     LedeMotion.init(context)
 
     @Suppress("DEPRECATION")
@@ -99,6 +104,47 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(24.dp))
                 }
+                item { // Lede: moved here from Colour & style, Gestures and AI, to keep those pages short
+                    val g = me.ash.reader.brief.ui.LedeGestures
+                    g.init(context)
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Glass")
+                    SettingGroup {
+                        SettingItem(
+                            title = "Glass looks and fine-tuning",
+                            desc = "Presets, blur, tint, refraction, where the glass shows",
+                            onClick = { go(me.ash.reader.ui.page.nav3.key.Route.Glass) },
+                        ) {}
+                    }
+                    Spacer(Modifier.height(24.dp))
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Reading")
+                    SettingGroup {
+                        SettingItem(
+                            title = "Reopen the last article",
+                            desc = "If you left the app while reading, open that article again on the next start",
+                            onClick = { g.setRestoreLast(context, !g.restoreLast) },
+                        ) { RYSwitch(activated = g.restoreLast) { g.setRestoreLast(context, !g.restoreLast) } }
+                        SettingItem(
+                            title = "Haptic feedback",
+                            desc = "A light vibration on taps, swipes and long presses",
+                            onClick = { g.setHaptics(context, !g.haptics) },
+                        ) { RYSwitch(activated = g.haptics) { g.setHaptics(context, !g.haptics) } }
+                    }
+                    Spacer(Modifier.height(24.dp))
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "AI")
+                    SettingGroup {
+                        SettingItem(
+                            title = "Where the AI summary shows",
+                            desc = me.ash.reader.brief.ai.SummaryBox.mode.label + " · " + me.ash.reader.brief.ai.SummaryBox.mode.desc,
+                            onClick = { boxDialog = true },
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.ai_settings_instructions),
+                            desc = "How article summaries, group gists and Triage cards are written",
+                            onClick = { go(me.ash.reader.ui.page.nav3.key.Route.BriefingPrompts) },
+                        ) {}
+                    }
+                    Spacer(Modifier.height(24.dp))
+                }
                 item { // Lede: pages you can hide from Feeds entirely
                     val g = me.ash.reader.brief.ui.LedeGestures
                     g.init(context)
@@ -147,6 +193,14 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
             ) { BriefStyle.setOpening(context, it) }
         },
     ) { openingDialog = false }
+
+    RadioDialog(
+        visible = boxDialog,
+        title = "Where the AI summary shows",
+        options = me.ash.reader.brief.ai.SummaryBoxMode.entries.map { m ->
+            RadioDialogOption(text = m.label, selected = me.ash.reader.brief.ai.SummaryBox.mode == m) { me.ash.reader.brief.ai.SummaryBox.setMode(context, m) }
+        },
+    ) { boxDialog = false }
 
     RadioDialog(
         visible = motionDialog,

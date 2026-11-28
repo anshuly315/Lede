@@ -5,6 +5,7 @@
 
 package me.ash.reader.brief.feeds
 
+import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -208,7 +209,11 @@ fun BriefFeedsPages(
         val latestOpenBriefing by rememberUpdatedState(onOpenBriefing)
         val latestOpenForYou by rememberUpdatedState(onOpenForYou)
         var upPull by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+        // Lede: how far you have dragged left past All, so For you gets a hint like Briefing's.
+        var endPull by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
         val upThreshold = with(density) { 96.dp.toPx() }
+        fun forYouSwipe() = !me.ash.reader.brief.ui.LedeGestures.hideForYou &&
+            me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds == me.ash.reader.brief.ui.ForYouFromFeeds.Swipe
         // Dragging right on the first page (Starred) has nowhere to go; a long enough pull there
         // opens Settings when you let go.
         val pastStart = remember(pagerState) {
@@ -231,9 +236,14 @@ fun BriefFeedsPages(
                     if (pagerState.currentPage == filters.lastIndex && available.x < 0f &&
                         source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput
                     ) {
+                        val before = pulledEnd
                         pulledEnd += -available.x
+                        endPull = pulledEnd
+                        val armAt = with(density) { 72.dp.toPx() }
+                        if (before < armAt && pulledEnd >= armAt && forYouSwipe()) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                     } else if (available.x > 0f || pagerState.currentPage != filters.lastIndex) {
                         pulledEnd = 0f
+                        endPull = 0f
                     }
                     // Lede: dragging up with the list already at its end pulls Briefing up.
                     if (!me.ash.reader.brief.ui.LedeGestures.hideBriefing &&
@@ -256,6 +266,7 @@ fun BriefFeedsPages(
                     pulled = 0f
                     val forYou = pulledEnd > with(density) { 72.dp.toPx() }
                     pulledEnd = 0f
+                    endPull = 0f
                     if (forYou && !me.ash.reader.brief.ui.LedeGestures.hideForYou &&
                         me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds == me.ash.reader.brief.ui.ForYouFromFeeds.Swipe
                     ) {
@@ -318,8 +329,12 @@ fun BriefFeedsPages(
         val atEnd by remember(list) {
             androidx.compose.runtime.derivedStateOf { !list.canScrollForward && list.layoutInfo.totalItemsCount > 0 }
         }
+        // Lede: read through derived states, so the screen only recomposes when the hint appears or
+        // arms, not on every pixel of the pull (that made the Briefing hint lag behind the finger).
+        val pulling by remember { androidx.compose.runtime.derivedStateOf { upPull > 0f } }
+        val upArmed by remember { androidx.compose.runtime.derivedStateOf { upPull >= upThreshold } }
         val showHint = !me.ash.reader.brief.ui.LedeGestures.hideBriefing && when (briefingMode) {
-            me.ash.reader.brief.ui.BriefingFromFeeds.Swipe -> upPull > 0f
+            me.ash.reader.brief.ui.BriefingFromFeeds.Swipe -> pulling
             me.ash.reader.brief.ui.BriefingFromFeeds.Button -> atEnd
         }
         androidx.compose.animation.AnimatedVisibility(
@@ -328,7 +343,7 @@ fun BriefFeedsPages(
             enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it / 2 },
             exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it / 2 },
         ) {
-            val armed = briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Button || upPull >= upThreshold
+            val armed = briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Button || upArmed
             val colours = androidx.compose.material3.MaterialTheme.colorScheme
             androidx.compose.material3.Surface(
                 onClick = { latestOpenBriefing() },
@@ -359,6 +374,47 @@ fun BriefFeedsPages(
                             armed -> "Release for Briefing"
                             else -> "Pull up for Briefing"
                         },
+                        style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+        }
+        // Lede: For you's hint at the right edge: it slides in with the pull past All and turns
+        // solid once letting go will open the page.
+        val endShown by remember { androidx.compose.runtime.derivedStateOf { endPull > 0f } }
+        val endArmed by remember { androidx.compose.runtime.derivedStateOf { endPull >= with(density) { 72.dp.toPx() } } }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = endShown && forYouSwipe() && pagerState.currentPage == filters.lastIndex,
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInHorizontally { it / 2 },
+            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutHorizontally { it / 2 },
+        ) {
+            val colours = androidx.compose.material3.MaterialTheme.colorScheme
+            val bg by androidx.compose.animation.animateColorAsState(if (endArmed) colours.primary else colours.surfaceContainerHighest, label = "forYouHint")
+            val fg by androidx.compose.animation.animateColorAsState(if (endArmed) colours.onPrimary else colours.onSurface, label = "forYouHintText")
+            androidx.compose.material3.Surface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                color = bg,
+                contentColor = fg,
+                shadowElevation = 4.dp,
+                modifier = Modifier.graphicsLayer {
+                    translationX = -(endPull.coerceAtMost(72.dp.toPx() * 1.6f)) * 0.35f
+                    val grow = if (endArmed) 1.06f else 1f
+                    scaleX = grow; scaleY = grow
+                },
+            ) {
+                androidx.compose.foundation.layout.Row(
+                    Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.material.icons.Icons.Outlined.Explore,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                    androidx.compose.material3.Text(
+                        if (endArmed) "Release for For you" else "For you",
                         style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
                     )
                 }

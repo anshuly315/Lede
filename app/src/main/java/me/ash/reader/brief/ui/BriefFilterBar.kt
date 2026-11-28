@@ -89,9 +89,18 @@ fun BriefFilterBar(
     // Lede: the selected tab's pill slides (and can be dragged) between tabs, after SimpMusic's glass tab bar.
     val sliding = me.ash.reader.brief.ui.glass.BriefGlass.slidingTabs
     val pill = me.ash.reader.brief.ui.glass.rememberTabPillState()
-    val selectedIndex = Filter.values.indexOf(filter)
+    // Lede: the pill sets off the moment a tab is touched. The real filter comes back through the
+    // settings store a few frames later, which made the pill trail the finger; until it arrives the
+    // tab just picked counts as selected.
+    var picked by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
+    androidx.compose.runtime.LaunchedEffect(filter) { picked = null }
+    val pickNow: (Filter) -> Unit = { f ->
+        picked = Filter.values.indexOf(f)
+        filterOnClick(f)
+    }
+    val selectedIndex = picked ?: Filter.values.indexOf(filter)
     // Lede: with sliding tabs a tab lights up when the pill reaches it, not the moment it is tapped.
-    fun lit(item: Filter): Boolean = if (sliding && pill.over >= 0) pill.over == Filter.values.indexOf(item) else filter == item
+    fun lit(item: Filter): Boolean = if (sliding && pill.over >= 0) pill.over == Filter.values.indexOf(item) else selectedIndex == Filter.values.indexOf(item)
     val density = androidx.compose.ui.platform.LocalDensity.current
     val indicatorColor = if (themeIndex == 5 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         MaterialTheme.colorScheme.secondaryContainer
@@ -166,7 +175,7 @@ fun BriefFilterBar(
                 .then(if (sliding) Modifier.tabPillOrigin(pill).tabPillDrag(pill) { i ->
                 Filter.values.getOrNull(i)?.let { picked ->
                     if (me.ash.reader.brief.ui.LedeGestures.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
-                    filterOnClick(picked)
+                    pickNow(picked)
                 }
             } else Modifier),
         ) {
@@ -222,7 +231,7 @@ fun BriefFilterBar(
                     Surface(
                         onClick = {
                             view.playSoundEffect(SoundEffectConstants.CLICK)
-                            latestClick(latestSelect)
+                            pickNow(latestSelect)
                         },
                         selected = selected,
                         shape = RoundedCornerShape(if (classic) 16.dp else 50.dp),
@@ -307,7 +316,7 @@ fun BriefFilterBar(
                             modifier = (if (wholeTab) Modifier.widthIn(min = 48.dp).tabPillSlot(
                                 pill, Filter.values.indexOf(item),
                                 insetX = with(density) { -16.dp.toPx() },
-                                insetY = with(density) { -6.dp.toPx() },
+                                insetY = with(density) { -2.dp.toPx() },
                             ) else Modifier).then(if (wholeTab) Modifier.tabPillNear(pill, Filter.values.indexOf(item)) else Modifier), // Lede: grows after the slot is measured (never around a measured child)
                         ) {
                         // Brief You: the bar draws its own indicator, which wiggles a little when its tab is picked.
@@ -347,7 +356,7 @@ fun BriefFilterBar(
                     onClick = {
 //                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         view.playSoundEffect(SoundEffectConstants.CLICK)
-                        filterOnClick(item)
+                        pickNow(item)
                     },
                     colors = NavigationBarItemDefaults.colors(
                         indicatorColor = Color.Transparent,

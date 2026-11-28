@@ -55,6 +55,8 @@ class TabPillState {
     /** Each tab's highlight, in root coordinates. */
     val bounds = mutableStateMapOf<Int, Rect>()
     var origin by mutableStateOf(Offset.Zero)
+    /** Lede: the height of the box holding the tabs, so the pill never reaches past the bar. */
+    var boxHeight by mutableStateOf(0f)
     /** While a finger drags the pill: the pill's centre, in the holding box's coordinates. */
     var dragCenter by mutableStateOf<Float?>(null)
     /** Lede: the tab the pill is over right now (so a tab can light up as the pill reaches it). */
@@ -80,7 +82,10 @@ class TabPillState {
 @Composable
 fun rememberTabPillState() = remember { TabPillState() }
 
-fun Modifier.tabPillOrigin(state: TabPillState): Modifier = onGloballyPositioned { state.origin = it.positionInRoot() }
+fun Modifier.tabPillOrigin(state: TabPillState): Modifier = onGloballyPositioned {
+    state.origin = it.positionInRoot()
+    state.boxHeight = it.size.height.toFloat()
+}
 
 fun Modifier.tabPillSlot(state: TabPillState, index: Int, insetX: Float = 0f, insetY: Float = 0f): Modifier =
     onGloballyPositioned {
@@ -149,7 +154,8 @@ fun SlidingTabPill(
     // slight give at the end, and its wiggle is left out, so the pill reads as following the finger and then
     // easing into its tab (an approximation of SolCube's motion, not its code).
     val solCube = me.ash.reader.brief.ui.style.BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.SolCube
-    val glide = if (solCube) spring<Float>(dampingRatio = 0.72f, stiffness = 260f) else spring<Float>(dampingRatio = 1f, stiffness = 1400f) // Lede
+    // Lede: Spring is quicker than it was (stiffness 260 took about half a second to arrive, so it read as lag).
+    val glide = if (solCube) spring<Float>(dampingRatio = 0.78f, stiffness = 700f) else spring<Float>(dampingRatio = 1f, stiffness = 1400f) // Lede
     LaunchedEffect(targetLeft, target.width, drag != null) {
         if (solCube && drag != null && !x.value.isNaN()) {
             // Lede: SolCube-style: the pill trails the finger on a quick, critically damped spring
@@ -187,10 +193,15 @@ fun SlidingTabPill(
     val moving = (speed / 1500f).coerceIn(0f, 1f) // 0 at rest, 1 when flying across
     val dragging = drag != null
     val widthPx = w.value.roundToInt().coerceAtLeast(1)
-    val heightPx = target.height.roundToInt().coerceAtLeast(1)
+    // Lede: kept inside the bar with a small margin, so neither its swell nor the bar's rounded
+    // edge cuts it off (it reached past the bar's top and bottom).
+    val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 5.dp.toPx() }
+    val top = if (state.boxHeight > 0f) target.top.coerceAtLeast(margin) else target.top
+    val bottom = if (state.boxHeight > 0f) target.bottom.coerceAtMost(state.boxHeight - margin) else target.bottom
+    val heightPx = (bottom - top).roundToInt().coerceAtLeast(1)
     Box(
         Modifier
-            .offset { IntOffset(x.value.roundToInt(), target.top.roundToInt()) }
+            .offset { IntOffset(x.value.roundToInt(), top.roundToInt()) }
             .layout { m, _ ->
                 val p = m.measure(Constraints.fixed(widthPx, heightPx))
                 layout(widthPx, heightPx) { p.place(0, 0) }
@@ -201,7 +212,7 @@ fun SlidingTabPill(
                 // Lede: kept small (it was up to 35%) so the pill glides instead of wobbling. SolCube-style: the
                 // bar itself expands (BriefFilterBar), and the pill only widens a little inside it, so it is never cut off.
                 scaleX = swell * (1f + 0.06f * lift) * (1f + (speed / 6000f).coerceIn(0f, 0.10f)) * (1f + 0.08f * wiggle.value)
-                scaleY = swell * (1f - (speed / 12000f).coerceIn(0f, 0.05f)) * (1f + 0.08f * wiggle.value)
+                scaleY = (1f - (speed / 12000f).coerceIn(0f, 0.05f)) * (1f + 0.03f * wiggle.value) // Lede: no vertical swell, it has no room
                 // A wide pill (one wrapping icon and name) turns less, so its ends do not swing far.
                 rotationZ = wiggle.value * (if (size.width > 90.dp.toPx()) 2.5f else 5f)
             }

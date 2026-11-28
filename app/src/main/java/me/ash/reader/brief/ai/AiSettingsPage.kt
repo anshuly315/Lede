@@ -178,15 +178,7 @@ fun AiSettingsPage(
                                 (backStack as? MutableList<Any>)?.add(me.ash.reader.ui.page.nav3.key.Route.AiActions)
                             },
                         ) {}
-                        me.ash.reader.ui.page.settings.SettingItem(
-                            title = stringResource(R.string.ai_settings_instructions),
-                            desc = "How article summaries, group gists and Triage cards are written",
-                            icon = Icons.Outlined.Newspaper,
-                            onClick = {
-                                @Suppress("UNCHECKED_CAST")
-                                (backStack as? MutableList<Any>)?.add(me.ash.reader.ui.page.nav3.key.Route.BriefingPrompts)
-                            },
-                        ) {}
+                        // Lede: how the AI writes (its instructions) is in Hidden settings
                     }
                     Spacer(modifier = Modifier.height(24.dp))
                 }

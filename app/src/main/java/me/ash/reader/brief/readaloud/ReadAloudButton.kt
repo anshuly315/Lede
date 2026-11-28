@@ -59,6 +59,12 @@ import me.ash.reader.ui.motion.Direction
 import me.ash.reader.ui.motion.sharedYAxisTransitionSlow
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Lede: the read-aloud button's size; the article bar provides its own button size, so the ring
+ * fits inside the bar (at 48 dp in a shorter bar its bottom was cut off).
+ */
+val LocalReadAloudButtonSize = androidx.compose.runtime.compositionLocalOf { 48.dp }
+
 @Composable
 fun TtsButton(
     modifier: Modifier = Modifier,
@@ -89,9 +95,10 @@ fun TtsButton(
             // long press: the speed while reading, stop while paused.
             is TextToSpeechManager.State.Reading, is TextToSpeechManager.State.Paused -> {
                 val playing = state is TextToSpeechManager.State.Reading
+                val btn = LocalReadAloudButtonSize.current
                 Box(
                     modifier = modifier
-                        .size(48.dp)
+                        .size(btn)
                         .clip(CircleShape)
                         .combinedClickable(
                             onClick = {
@@ -108,7 +115,7 @@ fun TtsButton(
                     ReadAloudRing(
                         progress = state.readProgress(),
                         playing = playing,
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(btn - 6.dp),
                     )
                     Icon(
                         if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
@@ -124,7 +131,7 @@ fun TtsButton(
             else -> {
                 Box(
                     modifier = modifier
-                        .size(48.dp)
+                        .size(LocalReadAloudButtonSize.current)
                         .clip(CircleShape)
                         .combinedClickable(onClick = {
                             hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
@@ -208,12 +215,18 @@ fun ReadAloudRing(progress: Float, playing: Boolean, modifier: Modifier = Modifi
             label = "readAloudProgress",
         )
     val color = LocalContentColor.current
+    // Lede: one stroke for playing and paused, never thinner than 3.5 dp however small the button is.
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val strokeDp = 3.5.dp
+    val stroke = with(density) { androidx.compose.ui.graphics.drawscope.Stroke(width = strokeDp.toPx(), cap = StrokeCap.Round) }
     if (playing) {
         CircularWavyProgressIndicator(
             progress = { animated },
             modifier = modifier,
             color = color,
             trackColor = color.copy(alpha = 0.2f),
+            stroke = stroke,
+            trackStroke = stroke,
         )
     } else {
         CircularProgressIndicator(
@@ -221,7 +234,8 @@ fun ReadAloudRing(progress: Float, playing: Boolean, modifier: Modifier = Modifi
             modifier = modifier,
             color = color,
             trackColor = color.copy(alpha = 0.2f),
-            strokeWidth = 4.dp,
+            strokeWidth = strokeDp,
+            strokeCap = StrokeCap.Round,
         )
     }
 }

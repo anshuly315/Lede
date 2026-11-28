@@ -72,12 +72,6 @@ fun AiExtrasSection() {
     }
     me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp), text = "Automatic")
     me.ash.reader.brief.ui.SettingGroup {
-        SettingItem( // Lede: the summary box under the headline
-            title = "Where the AI summary shows",
-            desc = SummaryBox.mode.label + " · " + SummaryBox.mode.desc,
-            icon = Icons.Outlined.AutoAwesome,
-            onClick = { boxDialog = true },
-        ) {}
         SettingItem(
             title = "Auto AI action",
             desc = "When an article opens: $autoLabel",

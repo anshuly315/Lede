@@ -59,6 +59,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -215,15 +217,22 @@ fun TipsAndSupportPage(
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         ) {
                             Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                // Lede: the real app icon (its two layers), not Read You's tinted glyph, which drew as a black square.
                                 Box(
-                                    modifier = Modifier.size(96.dp).background(color = logoBGColor, shape = bgShape),
+                                    modifier = Modifier.size(96.dp).clip(bgShape),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Image(
-                                        modifier = Modifier.size(48.dp),
-                                        painter = painterResource(R.drawable.ic_launcher_pure),
+                                        modifier = Modifier.matchParentSize(),
+                                        painter = painterResource(R.drawable.ic_launcher_background_art),
+                                        contentDescription = null,
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    )
+                                    Image(
+                                        // An adaptive icon's foreground is 108 units with the art in the middle 72.
+                                        modifier = Modifier.requiredSize(144.dp),
+                                        painter = painterResource(R.drawable.ic_launcher_foreground),
                                         contentDescription = "Lede",
-                                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface alwaysLight true),
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(16.dp))

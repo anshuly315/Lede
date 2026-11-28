@@ -248,28 +248,10 @@ fun InteractionPage(
                     ) {
                         RYSwitch(activated = me.ash.reader.brief.ui.LedeGestures.swipeArticles) { me.ash.reader.brief.ui.LedeGestures.setSwipeArticles(context, !me.ash.reader.brief.ui.LedeGestures.swipeArticles) }
                     }
-                    // Lede: reopen the last article when the app starts
-                    SettingItem(
-                        title = "Reopen the last article",
-                        desc = "If you left the app while reading, open that article again on the next start",
-                        onClick = { me.ash.reader.brief.ui.LedeGestures.setRestoreLast(context, !me.ash.reader.brief.ui.LedeGestures.restoreLast) },
-                    ) {
-                        RYSwitch(activated = me.ash.reader.brief.ui.LedeGestures.restoreLast) { me.ash.reader.brief.ui.LedeGestures.setRestoreLast(context, !me.ash.reader.brief.ui.LedeGestures.restoreLast) }
-                    }
+                    // Lede: "Reopen the last article" is in Hidden settings now
                     } // Brief You
                     Spacer(modifier = Modifier.height(24.dp))
-                    // Lede: haptic feedback for the whole app
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Feel")
-                    me.ash.reader.brief.ui.SettingGroup {
-                        SettingItem(
-                            title = "Haptic feedback",
-                            desc = "A light vibration on taps, swipes and long presses",
-                            onClick = { me.ash.reader.brief.ui.LedeGestures.setHaptics(context, !me.ash.reader.brief.ui.LedeGestures.haptics) },
-                        ) {
-                            RYSwitch(activated = me.ash.reader.brief.ui.LedeGestures.haptics) { me.ash.reader.brief.ui.LedeGestures.setHaptics(context, !me.ash.reader.brief.ui.LedeGestures.haptics) }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
+                    // Lede: haptic feedback moved to Hidden settings
                     // Lede: YouTube feeds
                     var ytPlayer by remember { mutableStateOf(me.ash.reader.brief.webview.LedeYouTube.player(context)) }
                     var ytCards by remember { mutableStateOf(me.ash.reader.brief.webview.LedeYouTube.cards(context)) }
