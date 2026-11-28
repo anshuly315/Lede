@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import me.ash.reader.brief.ui.isLedeColour
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -229,10 +230,11 @@ private fun toggleSystem(context: android.content.Context, scope: kotlinx.corout
     else DarkThemePreference.UseDeviceTheme.put(context, scope)
 }
 
+// Lede: the Lede colour comes first (its own tile); then Blue, Purple and so on, Indigo last (owner, 28 Nov).
 private val NamedColours = listOf(
-    "Blue" to "2196F3", "Indigo" to "3F51B5", "Purple" to "9C27B0", "Pink" to "E91E63",
+    "Blue" to "2196F3", "Purple" to "9C27B0", "Pink" to "E91E63",
     "Red" to "F44336", "Orange" to "FF9800", "Yellow" to "FFEB3B", "Lime" to "CDDC39",
-    "Green" to "4CAF50", "Cyan" to "00BCD4",
+    "Green" to "4CAF50", "Cyan" to "00BCD4", "Indigo" to "3F51B5",
 )
 
 /**
@@ -247,10 +249,11 @@ fun NamedColourGrid(onCustom: () -> Unit) {
     val custom = LocalCustomPrimaryColor.current
     var expanded by remember { mutableStateOf(false) }
     val chosen = NamedColours.firstOrNull { themeIndex == 4 && custom.equals(it.second, ignoreCase = true) }
-    val firstCount = 4
+    val ledeSelected = themeIndex == 4 && custom.isLedeColour()
+    val firstCount = 3
     val firstRow = NamedColours.take(firstCount).let { base -> if (chosen != null && chosen !in base) base.take(firstCount - 1) + chosen else base }
     val rest = NamedColours.filter { it !in firstRow }
-    val customSelected = themeIndex == 4 && chosen == null && custom.isNotBlank()
+    val customSelected = themeIndex == 4 && chosen == null && !ledeSelected
 
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Colours")
     Text(
@@ -269,6 +272,11 @@ fun NamedColourGrid(onCustom: () -> Unit) {
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Lede: the brand colour first, drawn as the logo's navy, blue and orange together.
+            ColourTile("Lede", Color(0xFF2D7FF9), ledeSelected, Modifier.weight(1f), lede = true) {
+                CustomPrimaryColorPreference.put(context, scope, me.ash.reader.brief.ui.LEDE_COLOUR)
+                ThemeIndexPreference.put(context, scope, 4)
+            }
             firstRow.forEach { tile(it, Modifier.weight(1f)) }
             ColourTile("Custom", null, customSelected, Modifier.weight(1f), onClick = onCustom)
             ColourTile(if (expanded) "Less" else "More", null, false, Modifier.weight(1f), icon = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore) { expanded = !expanded }
@@ -286,7 +294,7 @@ fun NamedColourGrid(onCustom: () -> Unit) {
 }
 
 @Composable
-private fun ColourTile(name: String, colour: Color?, selected: Boolean, modifier: Modifier, icon: ImageVector = Icons.Outlined.Add, onClick: () -> Unit) {
+private fun ColourTile(name: String, colour: Color?, selected: Boolean, modifier: Modifier, icon: ImageVector = Icons.Outlined.Add, lede: Boolean = false, onClick: () -> Unit) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
@@ -296,7 +304,15 @@ private fun ColourTile(name: String, colour: Color?, selected: Boolean, modifier
     ) {
         Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Box(
-                Modifier.size(30.dp).clip(CircleShape).background(colour ?: MaterialTheme.colorScheme.secondaryContainer),
+                Modifier.size(30.dp).clip(CircleShape).then(
+                    if (lede) Modifier.background(
+                        androidx.compose.ui.graphics.Brush.sweepGradient(
+                            0f to Color(0xFF0E244D), 0.33f to Color(0xFF0E244D),
+                            0.33f to Color(0xFF2D7FF9), 0.66f to Color(0xFF2D7FF9),
+                            0.66f to Color(0xFFF25200), 1f to Color(0xFFF25200),
+                        )
+                    ) else Modifier.background(colour ?: MaterialTheme.colorScheme.secondaryContainer)
+                ),
                 contentAlignment = Alignment.Center,
             ) {
                 if (colour == null) Icon(icon, null, modifier = Modifier.size(18.dp))

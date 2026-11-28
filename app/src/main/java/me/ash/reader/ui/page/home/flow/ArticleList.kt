@@ -55,6 +55,7 @@ fun LazyListScope.ArticleList(
                     if (me.ash.reader.brief.eink.PaperList.on && index == 1) { // Lede: E-ink hero for the first story
                         me.ash.reader.brief.eink.PaperHero(articleWithFeed) { onClick(articleWithFeed, index) }
                     } else
+                    androidx.compose.runtime.CompositionLocalProvider(LocalLeadStoryCard provides (groups?.members?.containsKey(article.id) == true)) { // Lede: the lead of similar stories is a card
                     SwipeableArticleItem(
                         articleWithFeed = articleWithFeed, // Brief You
                         isUnread = diffMap[article.id]?.isUnread ?: article.isUnread,
@@ -71,6 +72,7 @@ fun LazyListScope.ArticleList(
                             if (index == pagingItems.itemCount - 1) null else onMarkBelowAsRead,
                         onShare = onShare,
                     )
+                    } // Lede: lead card
                     groups?.members?.get(article.id)?.let { me.ash.reader.brief.list.SimilarStrip(it, onClick) } // Lede
                     if (me.ash.reader.brief.eink.PaperList.on && index != 1) me.ash.reader.brief.eink.PaperRule() // Lede: hairline rules
                     } // Lede
@@ -98,6 +100,7 @@ fun LazyListScope.ArticleList(
                         if (me.ash.reader.brief.eink.PaperList.on && index == 1) { // Lede: E-ink hero for the first story
                             me.ash.reader.brief.eink.PaperHero(articleWithFeed) { onClick(articleWithFeed, index) }
                         } else
+                        androidx.compose.runtime.CompositionLocalProvider(LocalLeadStoryCard provides (groups?.members?.containsKey(article.id) == true)) { // Lede
                         SwipeableArticleItem(
                             articleWithFeed = articleWithFeed, // Brief You
                             isUnread = diffMap[article.id]?.isUnread ?: article.isUnread,
@@ -114,6 +117,7 @@ fun LazyListScope.ArticleList(
                                 if (index == pagingItems.itemCount - 1) null else onMarkBelowAsRead,
                             onShare = onShare,
                         )
+                        } // Lede: lead card
                         groups?.members?.get(article.id)?.let { me.ash.reader.brief.list.SimilarStrip(it, onClick) } // Lede
                     if (me.ash.reader.brief.eink.PaperList.on && index != 1) me.ash.reader.brief.eink.PaperRule() // Lede: hairline rules
                         } // Lede

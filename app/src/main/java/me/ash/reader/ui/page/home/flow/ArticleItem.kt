@@ -101,6 +101,9 @@ import me.ash.reader.ui.theme.palette.onDark
 
 private const val TAG = "ArticleItem"
 
+/** Lede: the lead story of a group of similar stories is a picture card in every list style and design. */
+val LocalLeadStoryCard = androidx.compose.runtime.compositionLocalOf { false }
+
 @Composable
 fun ArticleItem(
     modifier: Modifier = Modifier,
@@ -156,8 +159,9 @@ fun ArticleItem(
     val articleListReadIndicator = LocalFlowArticleListReadIndicator.current
     // Brief You: view mode, density, picture size and corners (Flow page settings).
     me.ash.reader.brief.ui.style.BriefLook.init(androidx.compose.ui.platform.LocalContext.current) // Brief You
-    val lookCards = videoCard || me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Cards && me.ash.reader.brief.ui.style.BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic // Brief You: no cards in Classic (Lede: videos are always cards)
-    val lookMagazine = !videoCard && (me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Magazine || (me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Cards && me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic)) // Brief You
+    val leadCard = LocalLeadStoryCard.current // Lede
+    val lookCards = videoCard || leadCard || me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Cards && me.ash.reader.brief.ui.style.BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic // Brief You: no cards in Classic (Lede: videos are always cards)
+    val lookMagazine = !videoCard && !leadCard && (me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Magazine || (me.ash.reader.brief.ui.style.BriefLook.mode == me.ash.reader.brief.ui.style.ListMode.Cards && me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic)) // Brief You
     val lookCorner = me.ash.reader.brief.ui.style.BriefLook.corner.dp // Brief You
     val lookImage = me.ash.reader.brief.ui.style.BriefLook.imageSize.dp // Brief You
     val lookCompact = me.ash.reader.brief.ui.style.BriefLook.density == me.ash.reader.brief.ui.style.ListDensity.Compact // Brief You

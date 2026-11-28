@@ -37,9 +37,10 @@ import me.ash.reader.ui.page.nav3.key.Route
  */
 fun NavEntry(
     key: NavKey,
+    metadata: Map<String, Any> = emptyMap(), // Lede: per-screen transitions (Discover, Front page)
     content: @Composable (NavKey) -> Unit,
 ): androidx.navigation3.runtime.NavEntry<NavKey> =
-    androidx.navigation3.runtime.NavEntry(key) { entryKey ->
+    androidx.navigation3.runtime.NavEntry(key, metadata = metadata) { entryKey ->
         BackPreviewPage(entryKey) {
             CompositionLocalProvider(LocalPageKey provides entryKey) { content(entryKey) }
         }
@@ -86,5 +87,25 @@ fun BriefNavigationHost(backStack: NavBackStack<NavKey>, content: @Composable ()
             // Takes a newspaper's picture off screen, at the screen's width.
             me.ash.reader.brief.share.NewspaperHost(newspapers)
         }
+    }
+}
+
+
+/**
+ * Lede: Discover and the Front page open like Google Discover, as a sheet laid over Feeds: Discover
+ * slides in from the right, the Front page rises from the bottom, and Feeds shrinks a little and
+ * dims behind it; going back slides the page out the way it came.
+ */
+fun overlayPageTransitions(fromBottom: Boolean): Map<String, Any> {
+    val spec = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 1f, stiffness = 380f)
+    val fade = androidx.compose.animation.core.tween<Float>(320)
+    fun enter() = if (fromBottom) androidx.compose.animation.slideInVertically(spec) { it } else androidx.compose.animation.slideInHorizontally(spec) { it }
+    fun exit() = if (fromBottom) androidx.compose.animation.slideOutVertically(spec) { it } else androidx.compose.animation.slideOutHorizontally(spec) { it }
+    val behindOut = androidx.compose.animation.scaleOut(fade, targetScale = 0.94f) + androidx.compose.animation.fadeOut(fade, targetAlpha = 0.55f)
+    val behindIn = androidx.compose.animation.scaleIn(fade, initialScale = 0.94f) + androidx.compose.animation.fadeIn(fade, initialAlpha = 0.55f)
+    return androidx.navigation3.ui.NavDisplay.transitionSpec {
+        androidx.compose.animation.ContentTransform(enter(), behindOut, targetContentZIndex = 1f)
+    } + androidx.navigation3.ui.NavDisplay.popTransitionSpec {
+        androidx.compose.animation.ContentTransform(behindIn, exit(), targetContentZIndex = -1f)
     }
 }

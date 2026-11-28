@@ -16,7 +16,7 @@ val LocalThemeIndex =
 
 object ThemeIndexPreference {
 
-    const val default = 5
+    const val default = 4 // Lede: the Lede colour (index 4 with the custom colour blank or "lede")
 
     fun put(context: Context, scope: CoroutineScope, value: Int) {
         scope.launch(Dispatchers.IO) {

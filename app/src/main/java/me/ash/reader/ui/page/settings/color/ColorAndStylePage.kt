@@ -194,6 +194,8 @@ fun ColorAndStylePage(
                             RYSwitch(activated = style.paper) { style.setPaper(ctx, !style.paper) }
                         }
                     }
+                    // Lede: with glass on, its four looks as a pager (like the design style picker).
+                    me.ash.reader.brief.ui.style.GlassLookPager(visible = glassOn && !style.paper)
                 }
                 item { Spacer(modifier = Modifier.height(24.dp)) }
                 item {

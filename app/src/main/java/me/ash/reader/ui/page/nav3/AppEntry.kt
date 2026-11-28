@@ -342,8 +342,8 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                     Route.Languages -> NavEntry(key) { LanguagesPage(onBack = onBack) }
                     Route.AiModel -> NavEntry(key) { AiSettingsPage(onBack = onBack) } // Brief You
                     Route.Filters -> NavEntry(key) { FiltersPage(onBack = onBack) } // Brief You
-                    Route.Briefing -> NavEntry(key) { me.ash.reader.brief.intel.BriefingPage(onBack = onBack, onOpenArticle = { backStack.add(Route.Reading(it)) }) } // Lede
-                    Route.ForYou -> NavEntry(key) { me.ash.reader.brief.foryou.ForYouPage(onBack = onBack) } // Brief You
+                    Route.Briefing -> NavEntry(key, metadata = me.ash.reader.brief.app.overlayPageTransitions(fromBottom = true)) { me.ash.reader.brief.intel.BriefingPage(onBack = onBack, onOpenArticle = { backStack.add(Route.Reading(it)) }) } // Lede
+                    Route.ForYou -> NavEntry(key, metadata = me.ash.reader.brief.app.overlayPageTransitions(fromBottom = false)) { me.ash.reader.brief.foryou.ForYouPage(onBack = onBack) } // Brief You
                     Route.ReadingStats -> NavEntry(key) { me.ash.reader.brief.stats.ReadingStatsPage(onBack = onBack) } // Brief You
                     Route.Troubleshooting -> NavEntry(key) { TroubleshootingPage(onBack = onBack) }
                     Route.TipsAndSupport ->

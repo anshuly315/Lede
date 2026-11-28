@@ -1,5 +1,11 @@
 package me.ash.reader.brief.foryou
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.combinedClickable
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -383,6 +389,7 @@ private fun dayOf(ms: Long): Day {
  * card holding "For you" and the top story ("TOP STORY · SOURCE · 2h", its headline, "Tap to read"),
  * and the credit under it.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun PictureHeader(picture: ForYouFetcher.Picture, top: ForYouItem?, onBack: () -> Unit, onOpenTop: (ForYouItem) -> Unit) {
     val context = LocalContext.current
@@ -397,15 +404,30 @@ private fun PictureHeader(picture: ForYouFetcher.Picture, top: ForYouItem?, onBa
         fontWeight = FontWeight.Bold,
         fontFamily = if (classic) FontFamily.Serif else MaterialTheme.typography.displaySmall.fontFamily,
     )
+    // Lede: tap the picture to see it clearly (the card and blur fade away; tap again to bring them
+    // back); press and hold to see it full screen.
+    var revealed by remember { mutableStateOf(false) }
+    var fullScreen by remember { mutableStateOf(false) }
+    val blurDp by androidx.compose.animation.core.animateDpAsState(if (glass && !revealed) 22.dp else 0.dp, androidx.compose.animation.core.tween(320), label = "pictureBlur")
+    val overlay by androidx.compose.animation.core.animateFloatAsState(if (revealed) 0f else 1f, androidx.compose.animation.core.tween(280), label = "pictureOverlay")
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Box(Modifier.fillMaxWidth().height(330.dp)) {
         me.ash.reader.ui.component.base.RYAsyncImage(
-            modifier = Modifier.matchParentSize().then(if (glass) Modifier.blur(22.dp) else Modifier),
+            modifier = Modifier.matchParentSize().then(if (blurDp > 0.dp) Modifier.blur(blurDp) else Modifier),
             data = picture.url,
             contentScale = ContentScale.Crop,
             contentDescription = picture.title,
         )
         Box(
-            Modifier.matchParentSize().background(
+            Modifier.matchParentSize().combinedClickable(
+                onClickLabel = "Show the picture",
+                onLongClickLabel = "Full screen",
+                onClick = { revealed = !revealed },
+                onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); fullScreen = true },
+            )
+        )
+        Box(
+            Modifier.matchParentSize().graphicsLayer { alpha = overlay }.background(
                 if (glass) Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.35f)))
                 else Brush.verticalGradient(0.0f to Color.Black.copy(alpha = 0.30f), 0.30f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.78f))
             )
@@ -413,8 +435,14 @@ private fun PictureHeader(picture: ForYouFetcher.Picture, top: ForYouItem?, onBa
         IconButton(onClick = onBack, modifier = Modifier.statusBarsPadding().padding(start = 4.dp, top = 4.dp)) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back), tint = Color.White)
         }
+        if (fullScreen) PictureFullScreen(picture, credit) { fullScreen = false }
+        if (revealed) {
+            // Only the credit while the picture is shown clearly.
+            Text(credit, style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.BottomStart).padding(16.dp).background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp).then(openCredit))
+        }
         if (glass) {
-            Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+            Column(Modifier.align(Alignment.BottomStart).padding(16.dp).graphicsLayer { alpha = overlay }) {
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = Color.White.copy(alpha = 0.20f),
@@ -440,10 +468,47 @@ private fun PictureHeader(picture: ForYouFetcher.Picture, top: ForYouItem?, onBa
                 Text(credit, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp, start = 4.dp).then(openCredit))
             }
         } else {
-            Column(Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
+            Column(Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = 24.dp, bottom = 16.dp).graphicsLayer { alpha = overlay }) {
                 Text(stringResource(R.string.for_you), style = titleStyle, color = Color.White)
                 Text(date, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f))
                 Text(credit, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 14.dp).then(openCredit))
+            }
+        }
+    }
+}
+
+/** Lede: the picture of the day full screen: pinch to zoom, drag to move, its title and credit at the bottom. */
+@Composable
+private fun PictureFullScreen(picture: ForYouFetcher.Picture, credit: String, onClose: () -> Unit) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onClose,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        var scale by remember { mutableStateOf(1f) }
+        var offset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+        val zoom = androidx.compose.foundation.gestures.rememberTransformableState { z, pan, _ ->
+            scale = (scale * z).coerceIn(1f, 5f)
+            offset = if (scale == 1f) androidx.compose.ui.geometry.Offset.Zero else offset + pan
+        }
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            me.ash.reader.ui.component.base.RYAsyncImage(
+                modifier = Modifier.fillMaxSize()
+                    .transformable(zoom)
+                    .graphicsLayer { scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y },
+                data = picture.url,
+                contentScale = ContentScale.Fit,
+                contentDescription = picture.title,
+            )
+            IconButton(onClick = onClose, modifier = Modifier.statusBarsPadding().padding(8.dp)) {
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close), tint = Color.White)
+            }
+            Column(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
+                    .navigationBarsPadding().padding(20.dp)
+            ) {
+                if (picture.title.isNotBlank()) picture.title.let { Text(it, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                Text(credit, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }

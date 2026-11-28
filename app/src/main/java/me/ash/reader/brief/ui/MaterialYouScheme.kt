@@ -42,7 +42,22 @@ sealed interface ThemeColorSource {
 
     /** A scheme generated from one color. */
     data class Seed(val color: Color) : ThemeColorSource
+
+    /**
+     * Lede: the brand's own colours together: Lede blue as the main colour, the logo's orange as
+     * the accent (tertiary), and navy-tinted surfaces in dark mode. The first and default colour.
+     */
+    data object Lede : ThemeColorSource
 }
+
+/** Lede: the value of the custom colour setting that means the Lede colour (blank means it too). */
+const val LEDE_COLOUR = "lede"
+
+fun String.isLedeColour(): Boolean = isBlank() || equals(LEDE_COLOUR, ignoreCase = true)
+
+private val LedeBlue = Color(0xFF2D7FF9)
+private val LedeOrange = Color(0xFFF25200)
+private val LedeNavy = Color(0xFF0E244D)
 
 /** The color picker's options, in its order: 4 presets, your color, then the wallpaper's. */
 @Composable
@@ -56,7 +71,7 @@ fun themeColorSources(): List<ThemeColorSource> {
             add(ThemeColorSource.Seed(PresetColor.pink))
             add(ThemeColorSource.Seed(PresetColor.purple))
             add(ThemeColorSource.Seed(PresetColor.yellow))
-            add(ThemeColorSource.Seed(custom.safeHexToColor()))
+            add(if (custom.isLedeColour()) ThemeColorSource.Lede else ThemeColorSource.Seed(custom.safeHexToColor()))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 && !inEditMode) {
                 val colors =
                     WallpaperManager.getInstance(context).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
@@ -111,7 +126,40 @@ fun materialYouColorScheme(
                 seededScheme(PresetColor.blue, isDark, isAmoled)
             }
         is ThemeColorSource.Seed -> seededScheme(source.color, isDark, isAmoled)
+        ThemeColorSource.Lede -> ledeScheme(isDark, isAmoled)
     }
+}
+
+/**
+ * Lede: blue from the logo for the main roles, its orange for the tertiary (accent) roles, and in
+ * dark mode the surfaces of a navy scheme, so the app is one family with the logo. The chosen
+ * colour-scheme style and contrast still apply to each part.
+ */
+private fun ledeScheme(isDark: Boolean, isAmoled: Boolean): ColorScheme {
+    val blue = seededScheme(LedeBlue, isDark, false)
+    val orange = seededScheme(LedeOrange, isDark, false)
+    var s = blue.copy(
+        tertiary = orange.primary,
+        onTertiary = orange.onPrimary,
+        tertiaryContainer = orange.primaryContainer,
+        onTertiaryContainer = orange.onPrimaryContainer,
+    )
+    if (isDark) {
+        val navy = seededScheme(LedeNavy, true, false)
+        s = s.copy(
+            background = navy.background,
+            surface = navy.surface,
+            surfaceDim = navy.surfaceDim,
+            surfaceBright = navy.surfaceBright,
+            surfaceContainerLowest = navy.surfaceContainerLowest,
+            surfaceContainerLow = navy.surfaceContainerLow,
+            surfaceContainer = navy.surfaceContainer,
+            surfaceContainerHigh = navy.surfaceContainerHigh,
+            surfaceContainerHighest = navy.surfaceContainerHighest,
+            surfaceVariant = navy.surfaceVariant,
+        )
+    }
+    return if (isDark && isAmoled) s.amoled() else s
 }
 
 private fun seededScheme(seed: Color, isDark: Boolean, isAmoled: Boolean): ColorScheme =
