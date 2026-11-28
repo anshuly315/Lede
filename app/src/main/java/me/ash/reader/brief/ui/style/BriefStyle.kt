@@ -71,6 +71,8 @@ object BriefStyle {
     var barMotion by mutableStateOf(BarMotion.Current)
         private set
     var opening by mutableStateOf(OpeningMode.EveryLaunch)
+    /** Lede: Hidden settings, unlocked by tapping the version seven times in About (like Android's developer options). */
+    var hiddenUnlocked by mutableStateOf(false)
         private set
     /** Lede: the Feeds page shows the Lede logo (with its swish) instead of the account name. */
     var showLogo by mutableStateOf(true)
@@ -86,7 +88,9 @@ object BriefStyle {
         design = DesignStyle.entries.firstOrNull { it.name == prefs.getString("design", null) } ?: DesignStyle.Expressive
         paper = prefs.getBoolean("paper", false)
         barMotion = BarMotion.entries.firstOrNull { it.name == prefs.getString("bar_motion", null) } ?: BarMotion.Current
-        opening = OpeningMode.entries.firstOrNull { it.name == prefs.getString("opening", null) } ?: OpeningMode.EveryLaunch
+        // Lede: a new key, so the opening animation plays on every launch again for everyone; the choice now lives in Hidden settings.
+        opening = OpeningMode.entries.firstOrNull { it.name == prefs.getString("opening_mode", null) } ?: OpeningMode.EveryLaunch
+        hiddenUnlocked = prefs.getBoolean("hidden_unlocked", false)
         showLogo = prefs.getBoolean("show_logo", true)
         ready = true
     }
@@ -124,9 +128,14 @@ object BriefStyle {
         prefs(context).edit { putBoolean("show_logo", value) }
     }
 
+    fun setHiddenUnlocked(context: Context, value: Boolean) {
+        init(context); hiddenUnlocked = value
+        prefs(context).edit { putBoolean("hidden_unlocked", value) }
+    }
+
     fun setOpening(context: Context, value: OpeningMode) {
         init(context); opening = value
-        prefs(context).edit { putString("opening", value.name) }
+        prefs(context).edit { putString("opening_mode", value.name) }
     }
 
     /**

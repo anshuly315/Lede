@@ -247,17 +247,14 @@ fun NamedColourGrid(onCustom: () -> Unit) {
     val custom = LocalCustomPrimaryColor.current
     var expanded by remember { mutableStateOf(false) }
     val chosen = NamedColours.firstOrNull { themeIndex == 4 && custom.equals(it.second, ignoreCase = true) }
-    // Lede: "Dynamic" (the system's Material You colours from the wallpaper, theme index 5) comes first on Android 12+.
-    val hasDynamic = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
-    val dynamicColour = if (hasDynamic) Color(context.getColor(android.R.color.system_accent1_400)) else null
-    val firstCount = if (hasDynamic) 3 else 4
+    val firstCount = 4
     val firstRow = NamedColours.take(firstCount).let { base -> if (chosen != null && chosen !in base) base.take(firstCount - 1) + chosen else base }
     val rest = NamedColours.filter { it !in firstRow }
     val customSelected = themeIndex == 4 && chosen == null && custom.isNotBlank()
 
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Colours")
     Text(
-        "Dynamic follows your wallpaper; or pick a fixed colour, or your own. The colour scheme style and contrast below apply to every choice.",
+        "Fixed colours, plus your own. The colour scheme style and contrast below apply to every choice.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
@@ -272,11 +269,6 @@ fun NamedColourGrid(onCustom: () -> Unit) {
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (dynamicColour != null) {
-                ColourTile("Dynamic", dynamicColour, themeIndex == 5, Modifier.weight(1f)) {
-                    ThemeIndexPreference.put(context, scope, 5)
-                }
-            }
             firstRow.forEach { tile(it, Modifier.weight(1f)) }
             ColourTile("Custom", null, customSelected, Modifier.weight(1f), onClick = onCustom)
             ColourTile(if (expanded) "Less" else "More", null, false, Modifier.weight(1f), icon = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore) { expanded = !expanded }

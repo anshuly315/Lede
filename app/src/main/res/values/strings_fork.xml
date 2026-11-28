@@ -691,6 +691,15 @@
     <!-- Lede: animation, e-ink look and bar motion (Color and style) -->
     <string name="animation_section">Animation</string>
     <string name="opening_animation">Opening animation</string>
+    <string name="look_section">Look</string>
+    <string name="hidden_settings">Hidden settings</string>
+    <string name="hidden_settings_desc">Small extras most people never need</string>
+    <string name="hidden_settings_intro">You found them. These change small things; the defaults suit most people.</string>
+    <string name="hidden_settings_taps_left">%1$d more taps for hidden settings</string>
+    <string name="hidden_settings_unlocked">Hidden settings are on. Find them at the bottom of About.</string>
+    <string name="hidden_settings_already">Hidden settings are already on</string>
+    <string name="hidden_settings_hide">Hide these settings</string>
+    <string name="hidden_settings_hide_desc">Takes them out of About again; your choices stay</string>
     <string name="opening_animation_desc">A short book opens when the app starts</string>
     <string name="opening_every_launch">Every launch</string>
     <string name="opening_after_update">After an update</string>

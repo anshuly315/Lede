@@ -62,6 +62,7 @@ sealed interface Route : NavKey {
     @Serializable data object BriefingPrompts : Route // Lede
 
     @Serializable data object Glass : Route // Lede
+    @Serializable data object HiddenSettings : Route // Lede: unlocked from About
 
     @Serializable data object SavedWords : Route // Lede
 

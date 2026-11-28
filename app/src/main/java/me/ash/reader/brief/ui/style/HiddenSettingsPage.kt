@@ -1,0 +1,107 @@
+package me.ash.reader.brief.ui.style
+
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import me.ash.reader.R
+import me.ash.reader.brief.ui.SettingGroup
+import me.ash.reader.ui.component.base.DisplayText
+import me.ash.reader.ui.component.base.FeedbackIconButton
+import me.ash.reader.ui.component.base.RYScaffold
+import me.ash.reader.ui.component.base.RadioDialog
+import me.ash.reader.ui.component.base.RadioDialogOption
+import me.ash.reader.ui.component.base.Subtitle
+import me.ash.reader.ui.page.settings.SettingItem
+
+/**
+ * Lede: small extras most people never need, kept out of the usual screens. Unlocked by tapping the
+ * version seven times in About, like Android's developer options; the row then shows at the bottom
+ * of About. Add a minor setting here rather than in Colour & style.
+ */
+@Composable
+fun HiddenSettingsPage(onBack: () -> Unit) {
+    val context = LocalContext.current
+    BriefStyle.init(context)
+    var openingDialog by remember { mutableStateOf(false) }
+
+    @Suppress("DEPRECATION")
+    RYScaffold(
+        containerColor = MaterialTheme.colorScheme.surface,
+        navigationIcon = {
+            FeedbackIconButton(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = stringResource(R.string.back),
+                tint = MaterialTheme.colorScheme.onSurface,
+                onClick = onBack,
+            )
+        },
+        content = {
+            me.ash.reader.brief.search.SettingsLazyColumn {
+                item { DisplayText(text = stringResource(R.string.hidden_settings), desc = "") }
+                item {
+                    Text(
+                        stringResource(R.string.hidden_settings_intro),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
+                item {
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.animation_section))
+                    SettingGroup {
+                        SettingItem(
+                            title = stringResource(R.string.opening_animation),
+                            desc = stringResource(BriefStyle.opening.title),
+                            onClick = { openingDialog = true },
+                        ) {}
+                    }
+                    Spacer(Modifier.height(24.dp))
+                }
+                item {
+                    SettingGroup {
+                        SettingItem(
+                            title = stringResource(R.string.hidden_settings_hide),
+                            desc = stringResource(R.string.hidden_settings_hide_desc),
+                            onClick = {
+                                BriefStyle.setHiddenUnlocked(context, false)
+                                onBack()
+                            },
+                        ) {}
+                    }
+                }
+                item {
+                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+                }
+            }
+        },
+    )
+
+    RadioDialog(
+        visible = openingDialog,
+        title = stringResource(R.string.opening_animation),
+        options = OpeningMode.entries.map {
+            RadioDialogOption(
+                text = stringResource(it.title),
+                selected = it == BriefStyle.opening,
+            ) { BriefStyle.setOpening(context, it) }
+        },
+    ) { openingDialog = false }
+}
