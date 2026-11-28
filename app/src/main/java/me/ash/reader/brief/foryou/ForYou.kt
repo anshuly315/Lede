@@ -59,6 +59,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.statusBarsPadding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -375,16 +377,18 @@ private fun dayOf(ms: Long): Day {
 }
 
 /**
- * Lede: the header with Wikimedia's picture of the day and its credit. Glass off (B): the picture
- * sharp, darkened at the bottom, white text. Glass on (G): the picture blurred, "For you" and the
- * date on a frosted card.
+ * Lede: the For you header from the mockups (final1), full width under the status bar with the back
+ * arrow on the picture. Glass off (B): Wikimedia's picture of the day, sharp, darkened at the
+ * bottom, "For you", the date and the credit. Glass on (G): the same picture blurred, with a frosted
+ * card holding "For you" and the top story ("TOP STORY · SOURCE · 2h", its headline, "Tap to read"),
+ * and the credit under it.
  */
 @Composable
-private fun PictureHeader(picture: ForYouFetcher.Picture) {
+private fun PictureHeader(picture: ForYouFetcher.Picture, top: ForYouItem?, onBack: () -> Unit, onOpenTop: (ForYouItem) -> Unit) {
     val context = LocalContext.current
     val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
     val glass = me.ash.reader.brief.ui.glass.glassActive()
-    val credit = listOfNotNull("Picture of the day", picture.artist, picture.license, "Wikimedia Commons").joinToString(" \u00b7 ")
+    val credit = listOfNotNull("Picture of the day", "Wikimedia Commons", picture.artist?.let { "Photo: $it" }, picture.license).joinToString(" \u00b7 ")
     val date = remember { java.text.SimpleDateFormat("EEEE, d MMMM", java.util.Locale.getDefault()).format(java.util.Date()) }
     val openCredit = Modifier.clickable(enabled = picture.page != null) {
         picture.page?.let { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
@@ -393,56 +397,53 @@ private fun PictureHeader(picture: ForYouFetcher.Picture) {
         fontWeight = FontWeight.Bold,
         fontFamily = if (classic) FontFamily.Serif else MaterialTheme.typography.displaySmall.fontFamily,
     )
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = if (classic) 0.dp else 16.dp)
-            .height(260.dp)
-            .clip(RoundedCornerShape(if (classic) 0.dp else Corner.Banner)),
-    ) {
+    Box(Modifier.fillMaxWidth().height(330.dp)) {
         me.ash.reader.ui.component.base.RYAsyncImage(
-            modifier = Modifier.matchParentSize().then(if (glass) Modifier.blur(18.dp) else Modifier),
+            modifier = Modifier.matchParentSize().then(if (glass) Modifier.blur(22.dp) else Modifier),
             data = picture.url,
             contentScale = ContentScale.Crop,
             contentDescription = picture.title,
         )
+        Box(
+            Modifier.matchParentSize().background(
+                if (glass) Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.35f)))
+                else Brush.verticalGradient(0.0f to Color.Black.copy(alpha = 0.30f), 0.30f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.78f))
+            )
+        )
+        IconButton(onClick = onBack, modifier = Modifier.statusBarsPadding().padding(start = 4.dp, top = 4.dp)) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back), tint = Color.White)
+        }
         if (glass) {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = Color.White.copy(alpha = 0.22f),
-                border = androidx.compose.foundation.BorderStroke(0.5.dp, Color.White.copy(alpha = 0.45f)),
-                modifier = Modifier.align(Alignment.BottomStart).padding(16.dp).fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-                    Text(date, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.9f))
-                    Text(stringResource(R.string.for_you), style = titleStyle, color = Color.White)
-                    Text(
-                        credit,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.85f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 6.dp).then(openCredit),
-                    )
+            Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color.White.copy(alpha = 0.20f),
+                    border = androidx.compose.foundation.BorderStroke(0.8.dp, Color.White.copy(alpha = 0.50f)),
+                    modifier = Modifier.fillMaxWidth().then(if (top != null) Modifier.clickable { onOpenTop(top) } else Modifier),
+                ) {
+                    Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+                        Text(stringResource(R.string.for_you), style = titleStyle, color = Color.White)
+                        if (top != null) {
+                            Text(
+                                listOf("TOP STORY", top.source.uppercase(), ago(top.publishedMs)).filter { it.isNotBlank() }.joinToString(" \u00b7 "),
+                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+                                color = Color.White.copy(alpha = 0.85f),
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                            Text(top.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                            Text("Tap to read \u2192", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(top = 6.dp))
+                        } else {
+                            Text(date, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.9f))
+                        }
+                    }
                 }
+                Text(credit, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp, start = 4.dp).then(openCredit))
             }
         } else {
-            Box(
-                Modifier.matchParentSize().background(
-                    Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))
-                )
-            )
-            Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
-                Text(date, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.9f))
+            Column(Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
                 Text(stringResource(R.string.for_you), style = titleStyle, color = Color.White)
-                Text(
-                    credit,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.9f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 8.dp).then(openCredit),
-                )
+                Text(date, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f))
+                Text(credit, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 14.dp).then(openCredit))
             }
         }
     }
@@ -616,22 +617,15 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
         }
     }
 
-    RYScaffold(
-        containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
-        navigationIcon = {
-            FeedbackIconButton(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-                tint = MaterialTheme.colorScheme.onSurface,
-                onClick = onBack,
-            )
-        },
-        content = {
+    // Lede: full-bleed header (picture or scene) under the status bar, so no top bar.
+    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface) {
+        run {
             LazyColumn {
                 item {
                     // The picture of the day when there is one; otherwise the same header Briefing has.
                     val pic = picture
-                    if (pic != null) PictureHeader(pic) else me.ash.reader.brief.ui.LedeHeader(stringResource(R.string.for_you))
+                    if (pic != null) PictureHeader(pic, shown.firstOrNull(), onBack, openStory)
+                    else me.ash.reader.brief.ui.BriefingHeader(stringResource(R.string.for_you), countLine = null, onBack = onBack)
                 }
                 item {
                     FlowRow(
@@ -687,9 +681,12 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
                     }
                 } else {
                     // The newest story is the hero; the rest follow under Today / Yesterday / Earlier.
-                    val hero = shown.first()
-                    item(key = "hero-" + hero.link) { StoryCard(hero, hero = true) }
-                    val grouped = shown.drop(1).groupBy { dayOf(it.publishedMs) }
+                    // With glass and a picture, the top story is already on the header's card (G).
+                    val topInHeader = glassStyle && picture != null
+                    val rest = if (topInHeader) shown.drop(1) else shown
+                    val hero = rest.firstOrNull()
+                    if (hero != null) item(key = "hero-" + hero.link) { StoryCard(hero, hero = true) }
+                    val grouped = rest.drop(1).groupBy { dayOf(it.publishedMs) }
                     Day.entries.forEach { day ->
                         val list = grouped[day].orEmpty()
                         if (list.isNotEmpty()) {
@@ -705,8 +702,8 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
                 }
                 item { Spacer(Modifier.height(48.dp)) }
             }
-        },
-    )
+        }
+    }
 
     if (infoVisible) {
         AlertDialog(

@@ -59,17 +59,9 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
     // question box at the top of the page, which was scrolled out of sight, so nothing seemed to happen.
     var askSheetFor by remember { mutableStateOf<Story?>(null) }
 
-    RYScaffold(
-        containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
-        navigationIcon = {
-            FeedbackIconButton(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-                tint = MaterialTheme.colorScheme.onSurface,
-                onClick = onBack,
-            )
-        },
-        content = {
+    // Lede: the header from the mockups (scene / masthead) runs under the status bar, so no top bar.
+    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface) {
+        run {
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 48.dp)) {
                 item { // Lede: greeting / masthead, the count, and the range chips (on a frosted strip with glass)
                     val shownStories = stories.filter { it.lead.article.title.isNotBlank() }
@@ -78,7 +70,7 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                         val srcs = shownStories.flatMap { st -> st.articles.map { StoryClusters.outlet(it.feed.name) } }.distinct().size
                         "$n ${if (n == 1) "story" else "stories"} \u00b7 $srcs ${if (srcs == 1) "source" else "sources"}"
                     }
-                    me.ash.reader.brief.ui.LedeHeader("Briefing", countLine = count) {
+                    me.ash.reader.brief.ui.BriefingHeader("Briefing", countLine = count, onBack = onBack) {
                         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             BriefingRange.entries.forEach {
                                 FilterChip(selected = range == it, onClick = { viewModel.setRange(it) }, label = { Text(it.label) })
@@ -192,8 +184,8 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                     )
                 }
             }
-        },
-    )
+        }
+    }
 
     askSheetFor?.let { story ->
         StoryAskSheet(

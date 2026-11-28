@@ -1,0 +1,279 @@
+package me.ash.reader.brief.ui
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import me.ash.reader.brief.brand.LedeOrange
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+
+/** Lede: the time of day the Briefing header paints (morning, afternoon, evening, night). */
+private enum class DayPart(val greeting: String) { Morning("Good morning"), Afternoon("Good afternoon"), Evening("Good evening"), Night("Good night") }
+
+private fun dayPart(): DayPart = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+    in 5..11 -> DayPart.Morning
+    in 12..16 -> DayPart.Afternoon
+    in 17..20 -> DayPart.Evening
+    else -> DayPart.Night
+}
+
+/**
+ * Lede: the Briefing header from the mockups (final2: D, D+glass, E, E+glass).
+ *  - Expressive (D): a time-of-day scene behind the status bar (morning peach with a sun, blue
+ *    afternoon, dusk, a night sky with a moon), "Good morning, Anshul", a big "Briefing", the count,
+ *    and the range chips. With glass, the date, the count and the chips sit on a frosted strip.
+ *  - Classic (E): a newspaper masthead: double rules, the RSS mark and "The Briefing" in serif,
+ *    double rules, then the date and "12 STORIES · 38 SOURCES" in small capitals, and square chips.
+ * [title] is "Briefing" (For you uses the same header without chips when it has no picture).
+ */
+@Composable
+fun BriefingHeader(
+    title: String,
+    countLine: String?,
+    onBack: () -> Unit,
+    chips: (@Composable () -> Unit)? = null,
+) {
+    val classic = BriefStyle.design == DesignStyle.Classic
+    val glass = me.ash.reader.brief.ui.glass.glassActive()
+    if (classic) ClassicMasthead(title, countLine, glass, onBack, chips)
+    else ExpressiveScene(title, countLine, glass, onBack, chips)
+}
+
+@Composable
+private fun ExpressiveScene(title: String, countLine: String?, glass: Boolean, onBack: () -> Unit, chips: (@Composable () -> Unit)?) {
+    val context = LocalContext.current
+    LedeProfile.init(context)
+    val part = remember { dayPart() }
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val page = MaterialTheme.colorScheme.surface
+    // The sky: top colour, bottom colour, the sun (or moon) and its halo, and the hill.
+    val (skyTop, skyBottom) = when (part) {
+        DayPart.Morning -> if (dark) Color(0xFF5A3A26) to Color(0xFF3A2A22) else Color(0xFFFFD9B0) to Color(0xFFFBEBD8)
+        DayPart.Afternoon -> if (dark) Color(0xFF1E3A5F) to Color(0xFF16263C) else Color(0xFFBFDDFB) to Color(0xFFEAF3FC)
+        DayPart.Evening -> if (dark) Color(0xFF4A2A4E) to Color(0xFF5A2E24) else Color(0xFFF4B6A0) to Color(0xFFFBD9B8)
+        DayPart.Night -> Color(0xFF0E1A3A) to Color(0xFF1B2A55)
+    }
+    val sun = when (part) {
+        DayPart.Morning -> Color(0xFFFFB347)
+        DayPart.Afternoon -> Color(0xFFFFD25E)
+        DayPart.Evening -> Color(0xFFFF8A4C)
+        DayPart.Night -> Color(0xFFF2EBD3)
+    }
+    val night = part == DayPart.Night
+    val ink = if (night || dark) Color(0xFFFFF4E6) else Color(0xFF2B1D12)
+    val subInk = ink.copy(alpha = 0.72f)
+    // A slow breath of the sun's halo, and the stars twinkling at night.
+    val t = rememberInfiniteTransition(label = "scene")
+    val breathe by t.animateFloat(0f, 1f, infiniteRepeatable(tween(3600, easing = LinearEasing), RepeatMode.Reverse), label = "breathe")
+    var asking by remember { mutableStateOf(false) }
+
+    Box(Modifier.fillMaxWidth()) {
+        Canvas(Modifier.matchParentSize()) {
+            val w = size.width
+            val h = size.height
+            drawRect(Brush.verticalGradient(listOf(skyTop, skyBottom)))
+            if (night) {
+                val stars = listOf(0.08f to 0.20f, 0.22f to 0.12f, 0.35f to 0.30f, 0.50f to 0.10f, 0.62f to 0.24f, 0.15f to 0.42f, 0.44f to 0.46f, 0.90f to 0.38f)
+                stars.forEachIndexed { i, (x, y) ->
+                    val a = 0.35f + 0.65f * (if (i % 2 == 0) breathe else 1f - breathe)
+                    drawCircle(Color.White.copy(alpha = a), radius = (1.2f + (i % 3)) * density, center = Offset(w * x, h * y))
+                }
+            }
+            val c = Offset(w * 0.80f, h * 0.30f)
+            val r = minOf(w, h) * 0.17f
+            drawCircle(sun.copy(alpha = 0.18f + 0.10f * breathe), radius = r * 1.55f, center = c)
+            drawCircle(sun, radius = r, center = c)
+            if (night) drawCircle(skyTop, radius = r * 0.85f, center = c + Offset(r * 0.45f, -r * 0.25f)) // a crescent
+            // A soft hill along the bottom, in the page's colour so the list flows out of it.
+            val hill = Path().apply {
+                moveTo(0f, h * 0.78f)
+                cubicTo(w * 0.35f, h * 0.70f, w * 0.65f, h * 0.62f, w, h * 0.58f)
+                lineTo(w, h); lineTo(0f, h); close()
+            }
+            drawPath(hill, skyBottom.copy(alpha = 0.55f))
+            val ground = Path().apply {
+                moveTo(0f, h * 0.97f)
+                cubicTo(w * 0.40f, h * 0.93f, w * 0.75f, h * 0.95f, w, h * 0.92f)
+                lineTo(w, h); lineTo(0f, h); close()
+            }
+            drawPath(ground, page)
+        }
+        Column(Modifier.fillMaxWidth().statusBarsPadding()) {
+            IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = ink)
+            }
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp)) {
+                Text(
+                    part.greeting + (LedeProfile.name?.let { ", $it" } ?: ""),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = subInk,
+                    modifier = Modifier.clickable { asking = true },
+                )
+                Text(
+                    title,
+                    style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ink,
+                )
+            }
+            val date = remember { SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date()) }
+            if (glass) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color.White.copy(alpha = if (night || dark) 0.12f else 0.45f),
+                    border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.55f)),
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+                ) {
+                    Column(Modifier.padding(vertical = 12.dp)) {
+                        Text(
+                            listOfNotNull(date, countLine).joinToString(" · "),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = subInk,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                        if (chips != null) Box(Modifier.padding(top = 8.dp)) { chips() }
+                    }
+                }
+            } else {
+                if (countLine != null) {
+                    Text(countLine, style = MaterialTheme.typography.bodyMedium, color = subInk, modifier = Modifier.padding(start = 24.dp, top = 6.dp))
+                }
+                Box(Modifier.padding(top = 12.dp, bottom = 28.dp)) { chips?.invoke() ?: Spacer(Modifier.size(1.dp)) }
+            }
+        }
+    }
+    if (asking) NameDialog { asking = false }
+}
+
+@Composable
+private fun ClassicMasthead(title: String, countLine: String?, glass: Boolean, onBack: () -> Unit, chips: (@Composable () -> Unit)?) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val date = remember { SimpleDateFormat("EEEE d MMM yyyy", Locale.getDefault()).format(Date()).uppercase(Locale.getDefault()) }
+    val bg = if (glass) Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), Color.Transparent))
+    else Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+    Box(Modifier.fillMaxWidth()) {
+        Canvas(Modifier.matchParentSize()) { drawRect(bg) }
+        Column(Modifier.fillMaxWidth().statusBarsPadding()) {
+            IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = ink)
+            }
+            Column(Modifier.padding(horizontal = 24.dp)) {
+                DoubleRule(ink)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
+                    RssMark(Modifier.size(22.dp).padding(bottom = 10.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (title == "Briefing") "The Briefing" else title,
+                        style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
+                        color = ink,
+                    )
+                }
+                DoubleRule(ink)
+                val meta: @Composable () -> Unit = {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                        Text(date, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = ink, modifier = Modifier.weight(1f))
+                        if (countLine != null) Text(countLine.uppercase(Locale.getDefault()), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = ink)
+                    }
+                }
+                if (glass) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                        border = BorderStroke(0.5.dp, ink.copy(alpha = 0.15f)),
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
+                    ) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                            meta()
+                            if (chips != null) Box(Modifier.padding(bottom = 8.dp)) { chips() }
+                        }
+                    }
+                } else {
+                    meta()
+                    if (chips != null) Box(Modifier.padding(bottom = 12.dp)) { chips() }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DoubleRule(ink: Color) {
+    HorizontalDivider(thickness = 1.5.dp, color = ink)
+    HorizontalDivider(thickness = 0.8.dp, color = ink, modifier = Modifier.padding(top = 2.dp))
+}
+
+/** The small orange RSS mark of the masthead. */
+@Composable
+private fun RssMark(modifier: Modifier) {
+    Canvas(modifier) {
+        val s = size.minDimension
+        val o = Offset(s * 0.15f, s * 0.85f)
+        drawCircle(LedeOrange, radius = s * 0.11f, center = o)
+        val st = androidx.compose.ui.graphics.drawscope.Stroke(s * 0.13f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawArc(LedeOrange, -90f, 90f, false, topLeft = o - Offset(s * 0.42f, s * 0.42f), size = androidx.compose.ui.geometry.Size(s * 0.84f, s * 0.84f), style = st)
+        drawArc(LedeOrange, -90f, 90f, false, topLeft = o - Offset(s * 0.72f, s * 0.72f), size = androidx.compose.ui.geometry.Size(s * 1.44f, s * 1.44f), style = st)
+    }
+}
+
+/** Asks the name the greeting uses. */
+@Composable
+private fun NameDialog(onDone: () -> Unit) {
+    val context = LocalContext.current
+    var text by remember { mutableStateOf(LedeProfile.name.orEmpty()) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text("Your name") },
+        text = {
+            Column {
+                Text("For the greeting at the top of Briefing. It stays on this phone.", style = MaterialTheme.typography.bodyMedium)
+                androidx.compose.material3.OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true, modifier = Modifier.padding(top = 12.dp))
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { LedeProfile.setName(context, text); onDone() }) { Text("Save") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text("Cancel") } },
+    )
+}
