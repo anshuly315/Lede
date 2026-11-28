@@ -47,3 +47,5 @@
 # Brief You: LiteRT-LM classes are called from native code via JNI
 -keep class com.google.ai.edge.litertlm.** { *; }
 -dontwarn com.google.ai.edge.litertlm.**
+# Lede: sherpa-onnx (Piper voices) is reached from native code by class and field names.
+-keep class com.k2fsa.sherpa.onnx.** { *; }

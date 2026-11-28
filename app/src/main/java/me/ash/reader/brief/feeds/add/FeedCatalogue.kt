@@ -88,3 +88,23 @@ object AddFeedPrefs {
     /** The group picked on the page, applied when the found feed's settings open (see AddFeedDialog). */
     var pendingGroupId: String? = null
 }
+
+/** Lede: compares a catalogue address with followed feeds (scheme, "www." and a trailing slash don't count). */
+object FollowKey {
+    fun of(url: String): String {
+        val u = url.trim().lowercase().substringBefore('#')
+            .removePrefix("https://").removePrefix("http://").removePrefix("feed://").removePrefix("www.")
+        return u.trimEnd('/')
+    }
+
+    /** Whether [url] (a catalogue entry) is one of [followed]: the same address, or the same site when the entry is just a site. */
+    fun isFollowed(url: String, followed: Set<String>): Boolean {
+        val k = of(url)
+        if (k in followed) return true
+        if ('/' !in k) return followed.any { it == k || it.startsWith("$k/") }
+        return false
+    }
+}
+
+/** Lede: the followed feeds' keys, provided by the Add Feed page. */
+val LocalFollowed = androidx.compose.runtime.compositionLocalOf { emptySet<String>() }

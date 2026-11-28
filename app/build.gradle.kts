@@ -258,6 +258,10 @@ dependencies {
     // On-device AI summaries (LiteRT-LM + Gemma) // Brief You
     implementation(libs.litertlm.android)
 
+    // Lede: Piper voices for read aloud. The sherpa-onnx engine (Apache-2.0, v1.12.21) cut down to
+    // its arm64 TTS libraries; the voices themselves are downloaded only when picked.
+    implementation(files("libs/sherpa-onnx-tts-arm64-1.12.21.aar"))
+
     // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.junit.ext)

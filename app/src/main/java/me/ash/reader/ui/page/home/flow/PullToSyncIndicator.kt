@@ -135,6 +135,7 @@ fun BoxScope.PullToSyncIndicator(
     me.ash.reader.brief.brand.RssSignal(
         pull = { fraction.coerceIn(0f, 1f) },
         syncing = isSyncing,
+        failed = me.ash.reader.brief.app.SyncStatus.failed,
         modifier = modifier
             .statusBarsPadding()
             .padding(top = 72.dp)

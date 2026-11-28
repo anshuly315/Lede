@@ -331,6 +331,11 @@ fun TipsAndSupportPage(
                     }
                     Spacer(modifier = Modifier.height(12.dp)) // Brief You
                     me.ash.reader.brief.tour.ShowHintsAgain() // Brief You
+                    me.ash.reader.ui.page.settings.SettingItem( // Lede: the what's-new cards again
+                        title = "What's new in Lede",
+                        desc = "The cards shown after the last update",
+                        onClick = { me.ash.reader.brief.tour.LedeTour.showWhatsNew() },
+                    ) {}
                     me.ash.reader.brief.perf.PerfLogButton() // Brief You: Nightly only
                     if (me.ash.reader.ui.ext.isGitHub) me.ash.reader.brief.update.UpdateCheckSetting() // Brief You: look for updates on start
                     if (me.ash.reader.brief.ui.style.BriefStyle.hiddenUnlocked) { // Lede: shows once unlocked from the version line

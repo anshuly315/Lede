@@ -1,5 +1,7 @@
 package me.ash.reader.brief.app
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import javax.inject.Inject
 import javax.inject.Singleton
 import me.ash.reader.brief.feeds.FeedIconOverrides
@@ -27,13 +29,26 @@ constructor(
     /** Runs a sync; the new-articles notification is posted once, when it's all done. */
     suspend fun <T> duringSync(block: suspend () -> T): T {
         notificationHelper.syncStarted()
+        // Lede: the pull-to-sync signal greys out when a sync fails (offline, or the sync gave up).
+        SyncStatus.failed = !online()
         try {
-            return block()
+            return block().also { r ->
+                if (r is androidx.work.ListenableWorker.Result && r !is androidx.work.ListenableWorker.Result.Success) SyncStatus.failed = true
+            }
+        } catch (e: Throwable) {
+            if (e !is kotlinx.coroutines.CancellationException) SyncStatus.failed = true
+            throw e
         } finally {
             // Also when the sync was cancelled: otherwise the digest would wait for it forever.
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { notificationHelper.syncFinished() }
         }
     }
+
+    private fun online(): Boolean = runCatching {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+        caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    }.getOrDefault(true)
 
     /**
      * After a sync and Read You's clean-up of old articles ([removed]): the filters forget those,
@@ -56,4 +71,9 @@ constructor(
         // Lede: the AI's picks from today (only when switched on).
         picks.afterRefresh(accountId)
     }
+}
+
+/** Lede: whether the last sync failed; the pull-to-sync signal reads it to show grey. */
+object SyncStatus {
+    var failed by androidx.compose.runtime.mutableStateOf(false)
 }

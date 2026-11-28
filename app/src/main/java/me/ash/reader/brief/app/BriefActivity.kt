@@ -162,5 +162,14 @@ fun BriefRoot(playSplash: Boolean, content: @Composable () -> Unit) {
         // Video full screen and picture-in-picture are drawn over the app (see VideoHost).
         me.ash.reader.brief.player.VideoHost { DialogHost { content() } }
         if (showSplash) me.ash.reader.brief.splash.LedeSplash(onFinished = { showSplash = false }) // Lede: its own mark
+        // Lede: the first-run tour / what's-new cards, once the opening animation is done (roadmap item 20).
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        androidx.compose.runtime.LaunchedEffect(showSplash) {
+            if (!showSplash && playSplash) me.ash.reader.brief.tour.LedeTour.checkOnLaunch(ctx)
+        }
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            if (!playSplash) me.ash.reader.brief.tour.LedeTour.checkOnLaunch(ctx)
+        }
+        me.ash.reader.brief.tour.LedeTourHost()
     }
 }

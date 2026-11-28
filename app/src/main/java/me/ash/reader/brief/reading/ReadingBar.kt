@@ -133,8 +133,8 @@ fun BottomBar(
             ) {
                 Row(
                     modifier = if (classic) Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 4.dp)
-                    else Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    horizontalArrangement = if (classic) Arrangement.SpaceAround else Arrangement.spacedBy(6.dp),
+                    else Modifier.padding(horizontal = me.ash.reader.brief.ui.style.BriefLook.readingBarPadding.dp, vertical = 4.dp),
+                    horizontalArrangement = if (classic) Arrangement.SpaceAround else Arrangement.spacedBy((me.ash.reader.brief.ui.style.BriefLook.readingBarPadding * 0.6f).dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PillButton(
@@ -331,8 +331,8 @@ fun ArticleBarPreview(modifier: Modifier = Modifier) {
             CompositionLocalProvider(LocalPillSize provides pill, LocalContentColor provides content) {
                 Row(
                     modifier = (if (classic) Modifier.fillMaxWidth() else Modifier).then(surface)
-                        .padding(horizontal = if (classic) 0.dp else 10.dp, vertical = 4.dp),
-                    horizontalArrangement = if (classic) Arrangement.SpaceAround else Arrangement.spacedBy(6.dp),
+                        .padding(horizontal = if (classic) 0.dp else me.ash.reader.brief.ui.style.BriefLook.readingBarPadding.dp, vertical = 4.dp),
+                    horizontalArrangement = if (classic) Arrangement.SpaceAround else Arrangement.spacedBy((me.ash.reader.brief.ui.style.BriefLook.readingBarPadding * 0.6f).dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     listOf(

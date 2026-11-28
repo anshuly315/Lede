@@ -70,6 +70,15 @@ object BriefLook {
         prefs(context).edit { putFloat("readingBar", readingBar) }
     }
 
+    /** Lede: the space at the ends of the article page's pill and between its buttons, in dp (roadmap item 5). */
+    var readingBarPadding by mutableStateOf(10f)
+        private set
+
+    fun setReadingBarPadding(context: Context, value: Float) {
+        init(context); readingBarPadding = value.coerceIn(2f, 28f)
+        prefs(context).edit { putFloat("readingBarPadding", readingBarPadding) }
+    }
+
     /** Lede: the space between a tab's icon and its name in the bottom bar, in dp. */
     var labelGap by mutableStateOf(4f)
         private set
@@ -175,6 +184,7 @@ object BriefLook {
         barBottom = prefs.getFloat("barBottom", 0f)
         compactBar = prefs.getBoolean("compactBar", false)
         readingBar = prefs.getFloat("readingBar", 56f)
+        readingBarPadding = prefs.getFloat("readingBarPadding", 10f)
         labelGap = prefs.getFloat("labelGap", 4f).coerceIn(0f, 12f)
         listFontPct = prefs.getFloat("listFontPct", 100f).coerceIn(80f, 140f)
         shortenTitles = prefs.getBoolean("shortenTitles", false)

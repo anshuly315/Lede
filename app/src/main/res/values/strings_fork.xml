@@ -709,6 +709,6 @@
     <string name="bar_motion_current">Current</string>
     <string name="bar_motion_solcube">SolCube-style</string>
     <string name="eink_look">E-ink look</string>
-    <string name="eink_look_desc">Paper colours, flat surfaces, no glass</string>
+    <string name="eink_look_desc">Paper colours, flat surfaces, hairline rules between stories and a newspaper-style first story; no glass</string>
     <!-- Lede: Discover -->
 </resources>

@@ -239,6 +239,8 @@ fun BriefFilterBar(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        // Lede: hold an unlabelled tab for its name (not with the sliding pill, whose hold is the slide).
+                        me.ash.reader.brief.ui.LongPressHint(if (sliding || selected) null else itemName) {
                         Icon(
                             imageVector = if (selected && filterBarFilled) item.iconFilled else item.iconOutline,
                             contentDescription = item.toName(),
@@ -246,6 +248,7 @@ fun BriefFilterBar(
                                 if (glassBar) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.contentColorFor(indicatorColor)
                             } else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        }
                         androidx.compose.animation.AnimatedVisibility(
                             visible = selected,
                             // Lede: the label opens on the pill's own spring and its text fades in as the pill arrives.
@@ -315,7 +318,12 @@ fun BriefFilterBar(
                             shape = if (classic) RoundedCornerShape(8.dp) else RoundedCornerShape(50),
                             color = if (sliding) Color.Transparent else if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f) else indicatorColor,
                             modifier = if (wholeTab) Modifier else Modifier.tabPillSlot(pill, Filter.values.indexOf(item)),
-                        ) { glyph() }
+                        ) {
+                            // Lede: hold an unlabelled tab for its name (not with the sliding pill, whose hold is the slide).
+                            val labelShown = filterBarStyle == FlowFilterBarStylePreference.IconLabel.value ||
+                                (filterBarStyle != FlowFilterBarStylePreference.Icon.value && lit(item))
+                            me.ash.reader.brief.ui.LongPressHint(if (sliding || labelShown) null else item.toName()) { glyph() }
+                        }
                         if (filterBarStyle != FlowFilterBarStylePreference.Icon.value) {
                             androidx.compose.animation.AnimatedVisibility(
                                 visible = filterBarStyle == FlowFilterBarStylePreference.IconLabel.value || lit(item),

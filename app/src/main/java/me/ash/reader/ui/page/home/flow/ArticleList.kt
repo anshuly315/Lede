@@ -52,6 +52,9 @@ fun LazyListScope.ArticleList(
                     val article = articleWithFeed.article // Brief You
                     if (groups != null && article.id in groups.hidden) return@items // Lede: shown in a strip
                     androidx.compose.foundation.layout.Column { // Lede
+                    if (me.ash.reader.brief.eink.PaperList.on && index == 1) { // Lede: E-ink hero for the first story
+                        me.ash.reader.brief.eink.PaperHero(articleWithFeed) { onClick(articleWithFeed, index) }
+                    } else
                     SwipeableArticleItem(
                         articleWithFeed = articleWithFeed, // Brief You
                         isUnread = diffMap[article.id]?.isUnread ?: article.isUnread,
@@ -69,6 +72,7 @@ fun LazyListScope.ArticleList(
                         onShare = onShare,
                     )
                     groups?.members?.get(article.id)?.let { me.ash.reader.brief.list.SimilarStrip(it, onClick) } // Lede
+                    if (me.ash.reader.brief.eink.PaperList.on && index != 1) me.ash.reader.brief.eink.PaperRule() // Lede: hairline rules
                     } // Lede
                 }
 
@@ -91,6 +95,9 @@ fun LazyListScope.ArticleList(
                         val articleWithFeed = remember(item.articleWithFeed) { item.articleWithFeed } // Brief You: see above
                         val article = articleWithFeed.article // Brief You
                         androidx.compose.foundation.layout.Column { // Lede
+                        if (me.ash.reader.brief.eink.PaperList.on && index == 1) { // Lede: E-ink hero for the first story
+                            me.ash.reader.brief.eink.PaperHero(articleWithFeed) { onClick(articleWithFeed, index) }
+                        } else
                         SwipeableArticleItem(
                             articleWithFeed = articleWithFeed, // Brief You
                             isUnread = diffMap[article.id]?.isUnread ?: article.isUnread,
@@ -108,6 +115,7 @@ fun LazyListScope.ArticleList(
                             onShare = onShare,
                         )
                         groups?.members?.get(article.id)?.let { me.ash.reader.brief.list.SimilarStrip(it, onClick) } // Lede
+                    if (me.ash.reader.brief.eink.PaperList.on && index != 1) me.ash.reader.brief.eink.PaperRule() // Lede: hairline rules
                         } // Lede
                     }
                 }

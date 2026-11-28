@@ -170,6 +170,8 @@ fun AddFeedPage(
         }
     }
 
+    val followed by viewModel.followedKeys.collectAsState()
+    androidx.compose.runtime.CompositionLocalProvider(LocalFollowed provides followed) {
     Dialog(
         onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -355,6 +357,7 @@ fun AddFeedPage(
         },
         onConfirm = { viewModel.addNewGroup() },
     )
+    } // Lede: LocalFollowed
 }
 
 private fun pasteFromClipboard(context: Context): String? {
@@ -584,11 +587,12 @@ private fun OpenTile(
 /** Lede: one site — a letter avatar, its name and one-line description, and a Follow pill. */
 @Composable
 private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onFollow: () -> Unit) {
+    val isFollowed = FollowKey.isFollowed(e.url, LocalFollowed.current) // Lede: already followed → "Following"
     val fg = if (onContainer) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
     val sub = if (onContainer) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Small)).clickable(onClick = onFollow).padding(vertical = 8.dp, horizontal = 2.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Small)).clickable(enabled = !isFollowed, onClick = onFollow).padding(vertical = 8.dp, horizontal = 2.dp),
     ) {
         Surface(
             shape = RoundedCornerShape(Corner.Inner + 4.dp),
@@ -611,6 +615,19 @@ private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onFoll
             }
         }
         Spacer(Modifier.width(8.dp))
+        if (isFollowed) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)) {
+                    Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Following", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        } else
         Surface(
             shape = RoundedCornerShape(50),
             color = MaterialTheme.colorScheme.primary,
@@ -664,6 +681,23 @@ private fun Results(query: String, onAdd: (String) -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 16.dp, horizontal = 4.dp),
             )
+        }
+        // Lede: not in the list — try it as a website, or look for its feed on the web.
+        if (detected == null && !looksLikeAddress && query.isNotBlank()) {
+            val guess = query.trim().lowercase().filter { it.isLetterOrDigit() || it == '-' }
+            if (guess.length >= 2) {
+                ResultRow(Icons.Rounded.RssFeed, "Try $guess.com", "Look for a feed on that website") { onAdd("$guess.com") }
+            }
+            ResultRow(Icons.Rounded.Search, "Search the web for \"${query.trim()}\"", "Find its feed address, then paste it above") {
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://duckduckgo.com/?q=" + java.net.URLEncoder.encode(query.trim() + " rss feed", "UTF-8")),
+                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            }
         }
     }
 }

@@ -10,7 +10,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,20 +28,42 @@ import me.ash.reader.brief.ui.style.DesignStyle
  *  - With glass on, either one sits on a frosted strip.
  */
 @Composable
-fun LedeHeader(title: String, modifier: Modifier = Modifier) {
+fun LedeHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    /** A line under the title, such as "12 stories · 30 sources". */
+    countLine: String? = null,
+    /** Chips or other controls; with glass on they share the frosted strip. */
+    below: (@Composable () -> Unit)? = null,
+) {
     val classic = BriefStyle.design == DesignStyle.Classic
     val glass = me.ash.reader.brief.ui.glass.glassActive()
-    val body: @Composable () -> Unit = {
-        if (classic) ClassicMasthead(title) else ExpressiveGreeting(title)
-    }
-    if (glass) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-            modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        ) { body() }
-    } else {
-        Column(modifier.fillMaxWidth()) { body() }
+    Column(modifier.fillMaxWidth()) {
+        if (classic) ClassicMasthead(title, countLine) else ExpressiveGreeting(title, if (glass) null else countLine)
+        val strip: @Composable () -> Unit = {
+            Column(Modifier.padding(vertical = 10.dp)) {
+                if (glass && !classic && countLine != null) {
+                    Text(
+                        countLine,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = if (below != null) 6.dp else 0.dp),
+                    )
+                }
+                below?.invoke()
+            }
+        }
+        if (glass && (below != null || (!classic && countLine != null))) {
+            // Glass: the count line and the chips on a frosted strip under the title.
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            ) { strip() }
+        } else if (below != null) {
+            Column(Modifier.padding(horizontal = 8.dp)) { below() }
+        }
     }
 }
 
@@ -57,7 +78,7 @@ private fun greeting(): String {
 }
 
 @Composable
-private fun ExpressiveGreeting(title: String) {
+private fun ExpressiveGreeting(title: String, countLine: String?) {
     Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp)) {
         Text(
             greeting(),
@@ -70,11 +91,19 @@ private fun ExpressiveGreeting(title: String) {
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(top = 2.dp),
         )
+        if (countLine != null) {
+            Text(
+                countLine,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
     }
 }
 
 @Composable
-private fun ClassicMasthead(title: String) {
+private fun ClassicMasthead(title: String, countLine: String?) {
     val date = SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(Date()).uppercase(Locale.getDefault())
     Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp)) {
         Text(
@@ -88,7 +117,16 @@ private fun ClassicMasthead(title: String) {
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
         )
+        // Double rule, then the count in small capitals, as on a newspaper's front page.
         HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f))
-        HorizontalDivider(thickness = 0.5.dp, color = Color.Transparent, modifier = Modifier.padding(top = 2.dp))
+        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f), modifier = Modifier.padding(top = 2.dp))
+        if (countLine != null) {
+            Text(
+                countLine.uppercase(Locale.getDefault()),
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
     }
 }

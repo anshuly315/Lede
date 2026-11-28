@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -373,13 +374,25 @@ private fun dayOf(ms: Long): Day {
     }
 }
 
-/** Lede: the header with Wikimedia's picture of the day, the credit on it. */
+/**
+ * Lede: the header with Wikimedia's picture of the day and its credit. Glass off (B): the picture
+ * sharp, darkened at the bottom, white text. Glass on (G): the picture blurred, "For you" and the
+ * date on a frosted card.
+ */
 @Composable
 private fun PictureHeader(picture: ForYouFetcher.Picture) {
     val context = LocalContext.current
     val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
     val glass = me.ash.reader.brief.ui.glass.glassActive()
-    val credit = listOfNotNull("Picture of the day", picture.artist, picture.license, "Wikimedia Commons").joinToString(" · ")
+    val credit = listOfNotNull("Picture of the day", picture.artist, picture.license, "Wikimedia Commons").joinToString(" \u00b7 ")
+    val date = remember { java.text.SimpleDateFormat("EEEE, d MMMM", java.util.Locale.getDefault()).format(java.util.Date()) }
+    val openCredit = Modifier.clickable(enabled = picture.page != null) {
+        picture.page?.let { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+    }
+    val titleStyle = MaterialTheme.typography.displaySmall.copy(
+        fontWeight = FontWeight.Bold,
+        fontFamily = if (classic) FontFamily.Serif else MaterialTheme.typography.displaySmall.fontFamily,
+    )
     Box(
         Modifier
             .fillMaxWidth()
@@ -388,41 +401,49 @@ private fun PictureHeader(picture: ForYouFetcher.Picture) {
             .clip(RoundedCornerShape(if (classic) 0.dp else Corner.Banner)),
     ) {
         me.ash.reader.ui.component.base.RYAsyncImage(
-            modifier = Modifier.matchParentSize(),
+            modifier = Modifier.matchParentSize().then(if (glass) Modifier.blur(18.dp) else Modifier),
             data = picture.url,
             contentScale = ContentScale.Crop,
             contentDescription = picture.title,
         )
-        Box(
-            Modifier.matchParentSize().background(
-                Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))
-            )
-        )
-        Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
-            Text(
-                stringResource(R.string.for_you),
-                style = MaterialTheme.typography.displaySmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = if (classic) FontFamily.Serif else MaterialTheme.typography.displaySmall.fontFamily,
-                ),
-                color = Color.White,
-            )
-            val creditModifier = Modifier
-                .padding(top = 8.dp)
-                .clip(RoundedCornerShape(50))
-                .then(if (glass) Modifier.background(Color.White.copy(alpha = 0.18f)) else Modifier)
-                .clickable(enabled = picture.page != null) {
-                    picture.page?.let { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+        if (glass) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = Color.White.copy(alpha = 0.22f),
+                border = androidx.compose.foundation.BorderStroke(0.5.dp, Color.White.copy(alpha = 0.45f)),
+                modifier = Modifier.align(Alignment.BottomStart).padding(16.dp).fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+                    Text(date, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.9f))
+                    Text(stringResource(R.string.for_you), style = titleStyle, color = Color.White)
+                    Text(
+                        credit,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.85f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 6.dp).then(openCredit),
+                    )
                 }
-                .padding(horizontal = if (glass) 12.dp else 0.dp, vertical = if (glass) 4.dp else 0.dp)
-            Text(
-                credit,
-                style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.9f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = creditModifier,
+            }
+        } else {
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))
+                )
             )
+            Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
+                Text(date, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.9f))
+                Text(stringResource(R.string.for_you), style = titleStyle, color = Color.White)
+                Text(
+                    credit,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.9f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 8.dp).then(openCredit),
+                )
+            }
         }
     }
 }

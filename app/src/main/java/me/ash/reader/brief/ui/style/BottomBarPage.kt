@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui.style
 
+import androidx.compose.material.icons.outlined.SettingsEthernet
 import androidx.compose.material.icons.outlined.ViewDay
 import androidx.compose.material.icons.outlined.Height
 import androidx.compose.material.icons.outlined.SpaceBar
@@ -161,6 +162,14 @@ fun BottomBarPage(onBack: () -> Unit) {
                             range = 44f..72f,
                             steps = 6,
                             onChange = { BriefLook.setReadingBar(context, it) },
+                        )
+                        if (BriefStyle.design != DesignStyle.Classic) LookSlider( // Lede: roadmap item 5
+                            icon = androidx.compose.material.icons.Icons.Outlined.SettingsEthernet,
+                            label = "Pill side padding",
+                            value = BriefLook.readingBarPadding,
+                            range = 2f..28f,
+                            steps = 12,
+                            onChange = { BriefLook.setReadingBarPadding(context, it) },
                         )
                     }
                 }

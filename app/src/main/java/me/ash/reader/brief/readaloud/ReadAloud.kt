@@ -276,7 +276,8 @@ class TextToSpeechManager @Inject constructor(
         stop()
         me.ash.reader.brief.player.BriefPlayer.pauseForReadAloud() // one thing plays at a time
         if (state != State.Idle) return
-        if (!ttsReady) {
+        val piper = PiperVoices.active(context) // Lede: a downloaded Piper voice reads instead of the phone's engine
+        if (piper == null && !ttsReady) {
             // The engine connects the first time it is needed: the reading starts once it has.
             whenReady = { read(parts, title, key) }
             tts // connects the engine
@@ -286,14 +287,15 @@ class TextToSpeechManager @Inject constructor(
         state = State.Preparing
         this.title = title
         this.sourceKey = key
-        tts.setSpeechRate(_speed.value)
-
-        val sample = parts.joinToString(" ").take(500)
-        applyLanguage(sample) // Lede: your language and voice, or the article's language
+        if (piper == null) {
+            tts.setSpeechRate(_speed.value)
+            val sample = parts.joinToString(" ").take(500)
+            applyLanguage(sample) // Lede: your language and voice, or the article's language
+        }
 
         // Each part, with very long ones cut into pieces the speech engine accepts. Empty parts
         // aren't spoken.
-        val maxLength = TextToSpeech.getMaxSpeechInputLength().coerceAtLeast(500) - 100
+        val maxLength = if (piper != null) 3000 else TextToSpeech.getMaxSpeechInputLength().coerceAtLeast(500) - 100
         val pieceList = ArrayList<String>()
         for (part in parts) {
             if (part.isBlank()) continue
@@ -320,6 +322,7 @@ class TextToSpeechManager @Inject constructor(
         val s = state as? State.Reading ?: return
         currentRun = null
         ttsOrNull?.stop()
+        PiperEngine.stop() // Lede
         state = State.Paused(s.spoken, s.total)
     }
 
@@ -347,6 +350,8 @@ class TextToSpeechManager @Inject constructor(
     private fun speakFrom(offset: Int) {
         if (pieces.isEmpty()) return
         ttsOrNull?.stop()
+        PiperEngine.stop() // Lede
+        val piper = PiperVoices.active(context) // Lede
         val run = Any().also { currentRun = it }
         val runId = ++runCounter
         val first = pieceAt(offset)
@@ -381,6 +386,38 @@ class TextToSpeechManager @Inject constructor(
 
         startPiece(first)
 
+        if (piper != null) {
+            // Lede: the Piper voice reports each sentence as it starts.
+            wordReports = true
+            PiperEngine.speak(
+                context = context,
+                voice = piper,
+                pieces = (first..lastIndex).map { i -> i to (if (i == first) firstPiece.substring(local) else pieces[i]) },
+                speed = _speed.value,
+                onSentence = { index, offset ->
+                    if (currentRun === run) {
+                        if (index > current) startPiece(index)
+                        if (index == current) update(base(index) + offset, total)
+                    }
+                },
+                onPieceDone = { index ->
+                    if (currentRun === run) {
+                        if (index >= lastIndex) {
+                            currentRun = null
+                            state = State.Idle
+                        } else if (index >= current) {
+                            startPiece(index + 1)
+                        }
+                    }
+                },
+                onError = {
+                    if (currentRun === run) {
+                        currentRun = null
+                        state = State.Error
+                    }
+                },
+            )
+        } else {
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
                 if (currentRun !== run) return
@@ -420,6 +457,7 @@ class TextToSpeechManager @Inject constructor(
             val text = if (index == first) firstPiece.substring(local) else pieces[index]
             tts.speak(text, TextToSpeech.QUEUE_ADD, null, "$runId:$index")
         }
+        } // Lede: phone engine
         // Without word reports, the place moves on through the piece at the measured reading
         // speed (never past its end), so the progress keeps moving.
         coroutineScope.launch {
@@ -470,6 +508,7 @@ class TextToSpeechManager @Inject constructor(
         currentRun = null
         whenReady = null
         ttsOrNull?.stop()
+        PiperEngine.stop() // Lede
         state = State.Idle
     }
 

@@ -178,6 +178,7 @@ fun BriefFeedsPages(
             me.ash.reader.brief.brand.RssSignal(
                 pull = { state.distanceFraction },
                 syncing = isRefreshing,
+                failed = me.ash.reader.brief.app.SyncStatus.failed,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .graphicsLayer {

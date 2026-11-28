@@ -86,8 +86,13 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
         content = {
             androidx.compose.foundation.lazy.LazyColumn {
                 item { DisplayText(text = "Read aloud", desc = "") }
+                item { // Lede: Piper voices (roadmap item 15)
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Lede voices")
+                    PiperVoicesSection(onTry = { tts.readPlainText("Hello, this is how articles will sound when Lede reads them to you.", title = "Read aloud test") })
+                    Spacer(Modifier.height(20.dp))
+                }
                 item {
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Voice")
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Phone's speech engine")
                     SettingGroup {
                         SettingItem(title = "Speech engine", desc = engineName, icon = Icons.Outlined.Mic, onClick = { dialog = "engine" }) {}
                         SettingItem(title = "Language", desc = languageName, icon = Icons.Outlined.Language, onClick = { dialog = "language" }) {}

@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.ash.reader.R
 import me.ash.reader.domain.model.group.Group
@@ -46,6 +48,12 @@ constructor(
     val subscribeState = _subscribeState.asStateFlow()
 
     val groupsFlow = MutableStateFlow<List<Group>>(emptyList())
+
+    /** Lede: the addresses of the feeds already followed, so the Add Feed list can say "Following". */
+    val followedKeys: StateFlow<Set<String>> =
+        rssService.get().pullFeeds()
+            .map { groups -> groups.flatMap { it.feeds }.map { me.ash.reader.brief.feeds.add.FollowKey.of(it.url) }.toSet() }
+            .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), emptySet())
 
     init {
         viewModelScope.launch {

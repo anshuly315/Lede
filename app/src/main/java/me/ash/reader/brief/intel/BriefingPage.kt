@@ -71,11 +71,18 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
         },
         content = {
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 48.dp)) {
-                item { me.ash.reader.brief.ui.LedeHeader("Briefing") } // Lede: greeting / masthead / frosted strip
-                item {
-                    Row(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        BriefingRange.entries.forEach {
-                            FilterChip(selected = range == it, onClick = { viewModel.setRange(it) }, label = { Text(it.label) })
+                item { // Lede: greeting / masthead, the count, and the range chips (on a frosted strip with glass)
+                    val shownStories = stories.filter { it.lead.article.title.isNotBlank() }
+                    val count = if (loading || shownStories.isEmpty()) null else {
+                        val n = shownStories.size
+                        val srcs = shownStories.flatMap { st -> st.articles.map { StoryClusters.outlet(it.feed.name) } }.distinct().size
+                        "$n ${if (n == 1) "story" else "stories"} \u00b7 $srcs ${if (srcs == 1) "source" else "sources"}"
+                    }
+                    me.ash.reader.brief.ui.LedeHeader("Briefing", countLine = count) {
+                        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            BriefingRange.entries.forEach {
+                                FilterChip(selected = range == it, onClick = { viewModel.setRange(it) }, label = { Text(it.label) })
+                            }
                         }
                     }
                 }
