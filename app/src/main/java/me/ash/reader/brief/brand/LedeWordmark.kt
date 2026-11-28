@@ -1,6 +1,7 @@
 package me.ash.reader.brief.brand
 
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -197,13 +198,13 @@ private fun SyncingMark(ink: Color, swish: Boolean, height: Dp, ratio: Float, pu
         val g = glow.value
         val b = when {
             syncing -> if (phase < 2f) (phase - i).coerceIn(0f, 1f) else (3f - phase).coerceIn(0f, 1f)
-            pull != null -> (pull() * 2f - i).coerceIn(0f, 1f)
+            pull != null -> (pull.invoke() * 2f - i).coerceIn(0f, 1f)
             else -> 1f
         }
         return maxOf(b, g)
     }
     val markAlpha = if (syncing) 0.7f + 0.3f * (kotlin.math.abs(phase - 1.5f) / 1.5f) else 1f
-    val pulling = !syncing && pull != null && pull() > 0f
+    val pulling = !syncing && (pull?.invoke() ?: 0f) > 0f
     val sizeMod = Modifier.height(height).aspectRatio(ratio)
     Box(sizeMod, contentAlignment = Alignment.Center) {
         Image(base, contentDescription = "Lede", modifier = Modifier.matchParentSize().graphicsLayer { alpha = markAlpha })
