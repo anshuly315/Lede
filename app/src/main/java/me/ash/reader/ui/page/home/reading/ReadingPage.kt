@@ -181,6 +181,10 @@ fun ReadingPage(
                         else -> null
                     }
                 }
+                val ledePullLabel: (me.ash.reader.brief.ui.PullAction, Boolean) -> String = { action, up -> // Lede: under the pull icon
+                    if (action == me.ash.reader.brief.ui.PullAction.Article) (if (up) "Next article" else "Previous article")
+                    else action.label
+                }
                 // Lede: a sideways flick on the article (see RYWebView) opens the next or previous one.
                 androidx.compose.runtime.SideEffect {
                     me.ash.reader.brief.ui.LedeGestures.onSwipeArticle = { next ->
@@ -345,6 +349,8 @@ fun ReadingPage(
                                             canLoadNext = ledeCan(me.ash.reader.brief.ui.LedeGestures.pullUp, isNextArticleAvailable),
                                             pulledDownIcon = ledePullIcon(me.ash.reader.brief.ui.LedeGestures.pullDown),
                                             pulledUpIcon = ledePullIcon(me.ash.reader.brief.ui.LedeGestures.pullUp),
+                                            pulledDownLabel = ledePullLabel(me.ash.reader.brief.ui.LedeGestures.pullDown, false), // Lede
+                                            pulledUpLabel = ledePullLabel(me.ash.reader.brief.ui.LedeGestures.pullUp, true), // Lede
                                         )
                                     }
                                 }
