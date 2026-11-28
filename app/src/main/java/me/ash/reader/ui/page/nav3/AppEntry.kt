@@ -94,6 +94,20 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
         }
     }
 
+    // Lede: "Show me" in the what's-new tour opens its page from wherever the tour was opened
+    // (Settings → What's new included): back to Feeds, then the page on top.
+    androidx.compose.runtime.LaunchedEffect(me.ash.reader.brief.tour.LedeTour.showMe) {
+        val route = when (me.ash.reader.brief.tour.LedeTour.showMe) {
+            me.ash.reader.brief.tour.LedeTour.Target.ForYou -> Route.ForYou
+            me.ash.reader.brief.tour.LedeTour.Target.Briefing -> Route.Briefing
+            null -> return@LaunchedEffect
+        }
+        me.ash.reader.brief.tour.LedeTour.showMe = null
+        while (backStack.size > 1) backStack.removeLastOrNull()
+        backStack[0] = Route.Feeds
+        backStack.add(route)
+    }
+
     val scaffoldDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo())
 
     val navigator =

@@ -131,15 +131,6 @@ fun FeedsPage(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     me.ash.reader.brief.ui.LedeGestures.init(context) // Lede: which pages the top bar offers
-    // Lede: "Show me" in the what's-new tour opens the page it is about.
-    LaunchedEffect(me.ash.reader.brief.tour.LedeTour.showMe) {
-        when (me.ash.reader.brief.tour.LedeTour.showMe) {
-            me.ash.reader.brief.tour.LedeTour.Target.ForYou -> navigateToForYou()
-            me.ash.reader.brief.tour.LedeTour.Target.Briefing -> navigateToBriefing()
-            null -> {}
-        }
-        me.ash.reader.brief.tour.LedeTour.showMe = null
-    }
     val hapticFeedback = LocalHapticFeedback.current
     val topBarTonalElevation = LocalFeedsTopBarTonalElevation.current
     val groupListTonalElevation = LocalFeedsGroupListTonalElevation.current
