@@ -24,6 +24,12 @@ enum class BriefingFromFeeds(val label: String, val desc: String) {
     Button("Small button", "A small Briefing button at the end of the Feeds list"),
 }
 
+/** Lede: how For you opens from Feeds. */
+enum class ForYouFromFeeds(val label: String, val desc: String) {
+    Swipe("Swipe past All", "Keep swiping left on the All page"),
+    Button("Button", "A compass button in the Feeds top bar"),
+}
+
 /** Lede: extra gesture settings (haptic feedback, reopening the last article on start). */
 object LedeGestures {
     var haptics by mutableStateOf(true)
@@ -42,6 +48,8 @@ object LedeGestures {
     var markReadFab by mutableStateOf(MarkReadFab.Off)
         private set
     var briefingFromFeeds by mutableStateOf(BriefingFromFeeds.Swipe)
+        private set
+    var forYouFromFeeds by mutableStateOf(ForYouFromFeeds.Swipe)
         private set
     /** Lede (Hidden settings): no Briefing at all from Feeds (no swipe, no pill, no top-bar icon). */
     var hideBriefing by mutableStateOf(false)
@@ -62,6 +70,7 @@ object LedeGestures {
         pullUp = runCatching { PullAction.valueOf(p.getString("pullUp", null)!!) }.getOrDefault(PullAction.Article)
         markReadFab = runCatching { MarkReadFab.valueOf(p.getString("markReadFab", null)!!) }.getOrDefault(MarkReadFab.Off)
         briefingFromFeeds = runCatching { BriefingFromFeeds.valueOf(p.getString("briefingFromFeeds", null)!!) }.getOrDefault(BriefingFromFeeds.Swipe)
+        forYouFromFeeds = runCatching { ForYouFromFeeds.valueOf(p.getString("forYouFromFeeds", null)!!) }.getOrDefault(ForYouFromFeeds.Swipe)
         // Lede: "Neither" used to be a Gestures choice; it is now "Hide Briefing" in Hidden settings.
         hideBriefing = p.getBoolean("hideBriefing", p.getString("briefingFromFeeds", null) == "Off")
         hideForYou = p.getBoolean("hideForYou", false)
@@ -71,6 +80,7 @@ object LedeGestures {
     fun setPullDown(context: Context, a: PullAction) { pullDown = a; prefs(context).edit { putString("pullDown", a.name) } }
     fun setPullUp(context: Context, a: PullAction) { pullUp = a; prefs(context).edit { putString("pullUp", a.name) } }
     fun setBriefingFromFeeds(context: Context, b: BriefingFromFeeds) { briefingFromFeeds = b; prefs(context).edit { putString("briefingFromFeeds", b.name) } }
+    fun setForYouFromFeeds(context: Context, b: ForYouFromFeeds) { forYouFromFeeds = b; prefs(context).edit { putString("forYouFromFeeds", b.name) } }
     fun setHideBriefing(context: Context, on: Boolean) { hideBriefing = on; prefs(context).edit { putBoolean("hideBriefing", on) } }
     fun setHideForYou(context: Context, on: Boolean) { hideForYou = on; prefs(context).edit { putBoolean("hideForYou", on) } }
     fun setMarkReadFab(context: Context, f: MarkReadFab) { markReadFab = f; prefs(context).edit { putString("markReadFab", f.name) } }

@@ -5,6 +5,15 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Xml
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -192,16 +201,100 @@ object ForYouFetcher {
         return out
     }
 
-    /** All topics at once, interleaved (one story from each in turn, newest first) so no topic floods the page. */
+    /** Lede: Wikimedia's picture of the day (with who made it and under which licence), or null offline. */
+    data class Picture(val url: String, val title: String, val artist: String?, val license: String?, val page: String?)
+
+    suspend fun pictureOfTheDay(): Picture? = withContext(Dispatchers.IO) {
+        val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
+        for (back in 0..1) { // today's may not be out yet in UTC: fall back to yesterday's
+            val c = cal.clone() as java.util.Calendar
+            c.add(java.util.Calendar.DAY_OF_MONTH, -back)
+            val day = String.format(Locale.US, "%04d/%02d/%02d", c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
+            val found = runCatching {
+                val conn = (URL("https://en.wikipedia.org/api/rest_v1/feed/featured/$day").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10_000; readTimeout = 15_000
+                    setRequestProperty("User-Agent", "Lede/1.0 (RSS reader; https://github.com/anshuly315/Lede)")
+                    setRequestProperty("Accept", "application/json")
+                }
+                val text = try { conn.inputStream.bufferedReader().readText() } finally { conn.disconnect() }
+                val image = org.json.JSONObject(text).optJSONObject("image") ?: return@runCatching null
+                if (image.optString("type", "image") == "video") return@runCatching null
+                val url = (image.optJSONObject("thumbnail") ?: image.optJSONObject("image"))?.optString("source").orEmpty()
+                if (url.isBlank()) return@runCatching null
+                val artist = image.optJSONObject("artist")?.optString("text")?.takeIf { it.isNotBlank() }
+                    ?: image.optJSONObject("credit")?.optString("text")?.takeIf { it.isNotBlank() }
+                Picture(
+                    url = url,
+                    title = image.optJSONObject("description")?.optString("text").orEmpty(),
+                    artist = artist,
+                    license = image.optJSONObject("license")?.optString("type")?.takeIf { it.isNotBlank() },
+                    page = image.optString("file_page").takeIf { it.isNotBlank() },
+                )
+            }.getOrNull()
+            if (found != null) return@withContext found
+        }
+        null
+    }
+
+    private val pictureCache = java.util.concurrent.ConcurrentHashMap<String, String>() // story link -> picture address ("" = none)
+
+    /** Lede: a story's picture (its page's og:image), found by opening the story's real address. Null when there isn't one. */
+    suspend fun imageFor(link: String): String? {
+        pictureCache[link]?.let { return it.ifEmpty { null } }
+        val found = withContext(Dispatchers.IO) {
+            runCatching {
+                val real = resolve(link) ?: return@runCatching null
+                val conn = (URL(real).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 8_000; readTimeout = 10_000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Android) Lede")
+                }
+                val html = try {
+                    conn.inputStream.use { ins ->
+                        val buf = ByteArray(200_000)
+                        var n = 0
+                        while (n < buf.size) { val r = ins.read(buf, n, buf.size - n); if (r < 0) break; n += r }
+                        String(buf, 0, n, Charsets.UTF_8)
+                    }
+                } finally { conn.disconnect() }
+                val doc = org.jsoup.Jsoup.parse(html, real)
+                (doc.selectFirst("meta[property=og:image]") ?: doc.selectFirst("meta[name=twitter:image]"))
+                    ?.absUrl("content")?.takeIf { it.startsWith("http") }
+            }.getOrNull()
+        }
+        pictureCache[link] = found ?: ""
+        return found
+    }
+
+    private fun words(title: String): Set<String> =
+        title.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 }.toSet()
+
+    private fun alike(a: Set<String>, b: Set<String>): Boolean {
+        if (a.isEmpty() || b.isEmpty()) return false
+        val common = a.intersect(b).size.toFloat()
+        return common / (a.size + b.size - common) >= 0.6f
+    }
+
+    /**
+     * All topics at once, interleaved (one story from each in turn, newest first) so no topic floods
+     * the page. The same story is shown once: a headline that reads (nearly) the same as one already
+     * taken is dropped, whichever source or topic it came from.
+     */
     suspend fun forYou(topics: List<String>): List<ForYouItem> = coroutineScope {
         val lists = topics.map { t -> async { fetch(t).sortedByDescending { it.publishedMs }.take(12) } }.awaitAll()
-        val seen = HashSet<String>()
+        val seenKeys = HashSet<String>()
+        val seenWords = mutableListOf<Set<String>>()
         val result = mutableListOf<ForYouItem>()
         var i = 0
         while (lists.any { i < it.size }) {
             lists.forEach { l ->
                 l.getOrNull(i)?.let {
-                    if (seen.add(it.title.lowercase().take(60))) result += it
+                    val w = words(it.title)
+                    val key = it.source.lowercase() + "|" + it.title.lowercase().take(60)
+                    if (seenKeys.add(key) && seenWords.none { s -> alike(s, w) }) {
+                        seenWords += w
+                        result += it
+                    }
                 }
             }
             i++
@@ -223,12 +316,114 @@ private fun ago(ms: Long): String {
 @dagger.hilt.android.lifecycle.HiltViewModel
 class ForYouViewModel @javax.inject.Inject constructor(
     private val readLater: me.ash.reader.brief.readlater.ReadLater,
+    private val rssService: me.ash.reader.domain.service.RssService,
+    private val rssHelper: me.ash.reader.infrastructure.rss.RssHelper,
 ) : androidx.lifecycle.ViewModel() {
     /** Brings the story into the app (as an unstarred article in "Saved Articles") and returns where to find it; null if that wasn't possible. */
     suspend fun bringIn(item: ForYouItem): me.ash.reader.brief.readlater.ReadLater.Saved? {
         if (!readLater.canSave()) return null
         val real = ForYouFetcher.resolve(item.link) ?: return null
         return runCatching { readLater.save(real, item.title, star = false) }.getOrNull()?.takeIf { it.fetched }
+    }
+
+    /** Lede: Save for later stars the story under the ✦ For you source. Returns a short message for a toast. */
+    suspend fun saveForLater(item: ForYouItem): String {
+        if (!readLater.canSave()) return "Saving needs a local account"
+        val real = ForYouFetcher.resolve(item.link) ?: return "Couldn't open that story to save it"
+        val saved = runCatching { readLater.save(real, item.title, star = true, forYou = true) }.getOrNull()
+            ?: return "Couldn't save it"
+        return if (saved.alreadySaved) "Already saved \u2726" else "Saved to Starred \u2726"
+    }
+
+    /** Lede: follows the story's website (finds its feed from the address). Returns a short message for a toast. */
+    suspend fun follow(item: ForYouItem): String {
+        val real = ForYouFetcher.resolve(item.link) ?: return "Couldn't find that website"
+        val origin = runCatching { java.net.URI(real).let { it.scheme + "://" + it.host } }.getOrNull()
+            ?: return "Couldn't find that website"
+        return runCatching {
+            val result = rssHelper.searchFeed(origin)
+            if (rssService.get().isFeedExist(result.feedLink)) return@runCatching "Already following ${item.source.ifBlank { origin }}"
+            val groupId = rssService.get().pullGroups().first().firstOrNull()?.id ?: return@runCatching "Couldn't add it"
+            rssService.get().subscribe(
+                searchedFeed = result.feed,
+                feedLink = result.feedLink,
+                groupId = groupId,
+                isNotification = false,
+                isFullContent = false,
+                isBrowser = false,
+            )
+            "Now following ${item.source.ifBlank { origin }}"
+        }.getOrElse { "This website has no feed to follow" }
+    }
+}
+
+private enum class Day { Today, Yesterday, Earlier }
+
+private fun dayOf(ms: Long): Day {
+    if (ms <= 0) return Day.Earlier
+    val cal = java.util.Calendar.getInstance().apply {
+        set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
+        set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+    }
+    val today = cal.timeInMillis
+    return when {
+        ms >= today -> Day.Today
+        ms >= today - 24L * 60 * 60 * 1000 -> Day.Yesterday
+        else -> Day.Earlier
+    }
+}
+
+/** Lede: the header with Wikimedia's picture of the day, the credit on it. */
+@Composable
+private fun PictureHeader(picture: ForYouFetcher.Picture) {
+    val context = LocalContext.current
+    val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val glass = me.ash.reader.brief.ui.glass.glassActive()
+    val credit = listOfNotNull("Picture of the day", picture.artist, picture.license, "Wikimedia Commons").joinToString(" · ")
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = if (classic) 0.dp else 16.dp)
+            .height(260.dp)
+            .clip(RoundedCornerShape(if (classic) 0.dp else Corner.Banner)),
+    ) {
+        me.ash.reader.ui.component.base.RYAsyncImage(
+            modifier = Modifier.matchParentSize(),
+            data = picture.url,
+            contentScale = ContentScale.Crop,
+            contentDescription = picture.title,
+        )
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))
+            )
+        )
+        Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
+            Text(
+                stringResource(R.string.for_you),
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = if (classic) FontFamily.Serif else MaterialTheme.typography.displaySmall.fontFamily,
+                ),
+                color = Color.White,
+            )
+            val creditModifier = Modifier
+                .padding(top = 8.dp)
+                .clip(RoundedCornerShape(50))
+                .then(if (glass) Modifier.background(Color.White.copy(alpha = 0.18f)) else Modifier)
+                .clickable(enabled = picture.page != null) {
+                    picture.page?.let { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+                }
+                .padding(horizontal = if (glass) 12.dp else 0.dp, vertical = if (glass) 4.dp else 0.dp)
+            Text(
+                credit,
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.9f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = creditModifier,
+            )
+        }
     }
 }
 
@@ -245,7 +440,12 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
     var hiddenLinks by remember { mutableStateOf(ForYouStore.hiddenLinks(context)) }
     var hiddenSources by remember { mutableStateOf(ForYouStore.hiddenSources(context)) }
     var addVisible by remember { mutableStateOf(false) }
+    var infoVisible by remember { mutableStateOf(false) }
     var opening by remember { mutableStateOf<String?>(null) }
+    var picture by remember { mutableStateOf<ForYouFetcher.Picture?>(null) }
+    val images = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() } // story link -> picture ("" = none)
+    val toast: (String) -> Unit = { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
+
     val openStory: (ForYouItem) -> Unit = { item ->
         if (opening == null) {
             opening = item.link
@@ -268,12 +468,132 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
         }
     }
 
+    LaunchedEffect(Unit) { picture = ForYouFetcher.pictureOfTheDay() }
     LaunchedEffect(topics, reload) {
         loading = true
         items = ForYouFetcher.forYou(topics)
         loading = false
     }
     val shown = items.filter { it.link !in hiddenLinks && it.source !in hiddenSources }
+    // Pictures: the hero first, then the next few, a few at a time (each needs the story's page).
+    LaunchedEffect(shown.take(10).map { it.link }) {
+        val gate = kotlinx.coroutines.sync.Semaphore(3)
+        coroutineScope {
+            shown.take(10).forEach { s ->
+                if (images[s.link] == null) launch {
+                    gate.acquire()
+                    try { images[s.link] = ForYouFetcher.imageFor(s.link).orEmpty() } finally { gate.release() }
+                }
+            }
+        }
+    }
+
+    val classicStyle = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val glassStyle = me.ash.reader.brief.ui.glass.glassActive()
+
+    @Composable
+    fun StoryCard(item: ForYouItem, hero: Boolean) {
+        var menu by remember { mutableStateOf(false) }
+        val image = images[item.link]?.takeIf { it.isNotEmpty() }
+        Surface(
+            shape = RoundedCornerShape(if (classicStyle) 0.dp else if (glassStyle) 28.dp else Corner.Small),
+            color = when {
+                classicStyle -> Color.Transparent
+                glassStyle -> MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                else -> MaterialTheme.colorScheme.surfaceContainerHigh
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (classicStyle) 0.dp else 16.dp, vertical = if (classicStyle) 0.dp else 4.dp)
+                .clickable { openStory(item) },
+        ) {
+            Column {
+                if (image != null && (hero || !classicStyle)) {
+                    me.ash.reader.ui.component.base.RYAsyncImage(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(if (hero) 200.dp else 150.dp)
+                            .then(if (classicStyle) Modifier else Modifier.clip(RoundedCornerShape(topStart = if (glassStyle) 28.dp else Corner.Small, topEnd = if (glassStyle) 28.dp else Corner.Small))),
+                        data = image,
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+                Row(modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            listOf(item.source, ago(item.publishedMs)).filter { it.isNotBlank() }.joinToString(" · "),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            item.title,
+                            style = if (hero) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                            maxLines = if (hero) 5 else 4,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                        if (opening == item.link) {
+                            Text(
+                                stringResource(R.string.for_you_opening),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                        }
+                        if (topics.size >= 2) { // the topic only says something when you follow more than one
+                            Text(
+                                item.topic,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                        }
+                    }
+                    Box {
+                        IconButton(onClick = { menu = true }) {
+                            Icon(Icons.Outlined.MoreVert, contentDescription = "More options")
+                        }
+                        BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Save for later") },
+                                onClick = {
+                                    menu = false
+                                    scope.launch { toast(viewModel.saveForLater(item)) }
+                                },
+                            )
+                            if (item.source.isNotBlank()) {
+                                DropdownMenuItem(
+                                    text = { Text("Follow ${item.source}") },
+                                    onClick = {
+                                        menu = false
+                                        scope.launch { toast(viewModel.follow(item)) }
+                                    },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.for_you_not_interested)) },
+                                onClick = {
+                                    menu = false
+                                    ForYouStore.hideLink(context, item.link)
+                                    hiddenLinks = ForYouStore.hiddenLinks(context)
+                                },
+                            )
+                            if (item.source.isNotBlank()) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.for_you_hide_source, item.source)) },
+                                    onClick = {
+                                        menu = false
+                                        ForYouStore.hideSource(context, item.source)
+                                        hiddenSources = ForYouStore.hiddenSources(context)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     RYScaffold(
         containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
@@ -287,10 +607,14 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
         },
         content = {
             LazyColumn {
-                item { DisplayText(text = stringResource(R.string.for_you), desc = "") }
+                item {
+                    // The picture of the day when there is one; otherwise the same header Briefing has.
+                    val pic = picture
+                    if (pic != null) PictureHeader(pic) else me.ash.reader.brief.ui.LedeHeader(stringResource(R.string.for_you))
+                }
                 item {
                     FlowRow(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                        modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         topics.forEach { t ->
@@ -312,21 +636,17 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
                         }
                         AssistChip(
                             onClick = { addVisible = true },
-                            label = { Text(stringResource(R.string.for_you_add_topic)) },
-                            leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                            label = { Text("+ " + stringResource(R.string.for_you_add_topic)) },
                         )
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            stringResource(R.string.for_you_source_note),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f).padding(start = 8.dp),
-                        )
+                        IconButton(onClick = { infoVisible = true }) {
+                            Icon(Icons.Outlined.Info, contentDescription = "How this page is made")
+                        }
                         IconButton(onClick = { reload++ }) {
                             Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.for_you_refresh))
                         }
@@ -345,85 +665,20 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
                         )
                     }
                 } else {
-                    item {
-                        me.ash.reader.ui.component.base.Subtitle(
-                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
-                            text = stringResource(R.string.for_you), // Brief You
-                        )
-                    }
-                    items(shown, key = { it.link }) { item ->
-                        var menu by remember { mutableStateOf(false) }
-                        // Brief You: follows the design style: plain rows in Classic, cards in Expressive,
-                        // a see-through tinted card with Glass.
-                        val classicStyle = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
-                        val glassStyle = me.ash.reader.brief.ui.glass.glassActive()
-                        Surface(
-                            shape = RoundedCornerShape(if (classicStyle) 0.dp else if (glassStyle) 28.dp else Corner.Small),
-                            color = when {
-                                classicStyle -> androidx.compose.ui.graphics.Color.Transparent
-                                glassStyle -> MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                                else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = if (classicStyle) 0.dp else 16.dp, vertical = if (classicStyle) 0.dp else 4.dp)
-                                .clickable { openStory(item) },
-                        ) {
-                            Row(modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        listOf(item.source, ago(item.publishedMs)).filter { it.isNotBlank() }.joinToString(" · "),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Text(
-                                        item.title,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        maxLines = 4,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(top = 4.dp),
-                                    )
-                                    if (opening == item.link) {
-                                        Text(
-                                            stringResource(R.string.for_you_opening),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.tertiary,
-                                            modifier = Modifier.padding(top = 6.dp),
-                                        )
-                                    }
-                                    Text(
-                                        item.topic,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(top = 6.dp),
-                                    )
-                                }
-                                Box {
-                                    IconButton(onClick = { menu = true }) {
-                                        Icon(Icons.Outlined.MoreVert, contentDescription = "More options")
-                                    }
-                                    BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.for_you_not_interested)) },
-                                            onClick = {
-                                                menu = false
-                                                ForYouStore.hideLink(context, item.link)
-                                                hiddenLinks = ForYouStore.hiddenLinks(context)
-                                            },
-                                        )
-                                        if (item.source.isNotBlank()) {
-                                            DropdownMenuItem(
-                                                text = { Text(stringResource(R.string.for_you_hide_source, item.source)) },
-                                                onClick = {
-                                                    menu = false
-                                                    ForYouStore.hideSource(context, item.source)
-                                                    hiddenSources = ForYouStore.hiddenSources(context)
-                                                },
-                                            )
-                                        }
-                                    }
-                                }
+                    // The newest story is the hero; the rest follow under Today / Yesterday / Earlier.
+                    val hero = shown.first()
+                    item(key = "hero-" + hero.link) { StoryCard(hero, hero = true) }
+                    val grouped = shown.drop(1).groupBy { dayOf(it.publishedMs) }
+                    Day.entries.forEach { day ->
+                        val list = grouped[day].orEmpty()
+                        if (list.isNotEmpty()) {
+                            item(key = "day-" + day.name) {
+                                me.ash.reader.ui.component.base.Subtitle(
+                                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                                    text = day.name,
+                                )
                             }
+                            items(list, key = { it.link }) { StoryCard(it, hero = false) }
                         }
                     }
                 }
@@ -432,6 +687,14 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
         },
     )
 
+    if (infoVisible) {
+        AlertDialog(
+            onDismissRequest = { infoVisible = false },
+            title = { Text("How this page is made") },
+            text = { Text(stringResource(R.string.for_you_source_note) + "\n\nThe picture at the top is Wikimedia Commons' picture of the day. Not interested and Hide source are remembered on this phone only.") },
+            confirmButton = { TextButton(onClick = { infoVisible = false }) { Text("OK") } },
+        )
+    }
     if (addVisible) {
         var text by remember { mutableStateOf("") }
         AlertDialog(

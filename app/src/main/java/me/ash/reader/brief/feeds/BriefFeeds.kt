@@ -145,6 +145,8 @@ fun BriefFeedsPages(
     onSwipePastStart: () -> Unit = {},
     /** Lede: swipe up past the end of the list (or the small button there) opens Briefing. */
     onOpenBriefing: () -> Unit = {},
+    /** Lede: dragging left past the last page (All) opens For you. */
+    onOpenForYou: () -> Unit = {},
     content:
         @Composable
         (
@@ -195,6 +197,7 @@ fun BriefFeedsPages(
         me.ash.reader.brief.ui.LedeGestures.init(androidx.compose.ui.platform.LocalContext.current)
         val briefingMode by rememberUpdatedState(me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds)
         val latestOpenBriefing by rememberUpdatedState(onOpenBriefing)
+        val latestOpenForYou by rememberUpdatedState(onOpenForYou)
         var upPull by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
         val upThreshold = with(density) { 96.dp.toPx() }
         // Dragging right on the first page (Starred) has nowhere to go; a long enough pull there
@@ -202,6 +205,7 @@ fun BriefFeedsPages(
         val pastStart = remember(pagerState) {
             object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
                 var pulled = 0f
+                var pulledEnd = 0f // Lede: dragging left on the last page (All)
                 override fun onPostScroll(
                     consumed: androidx.compose.ui.geometry.Offset,
                     available: androidx.compose.ui.geometry.Offset,
@@ -213,6 +217,14 @@ fun BriefFeedsPages(
                         pulled += available.x
                     } else if (available.x < 0f || pagerState.currentPage != 0) {
                         pulled = 0f
+                    }
+                    // Lede: dragging left past All opens For you.
+                    if (pagerState.currentPage == filters.lastIndex && available.x < 0f &&
+                        source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput
+                    ) {
+                        pulledEnd += -available.x
+                    } else if (available.x > 0f || pagerState.currentPage != filters.lastIndex) {
+                        pulledEnd = 0f
                     }
                     // Lede: dragging up with the list already at its end pulls Briefing up.
                     if (!me.ash.reader.brief.ui.LedeGestures.hideBriefing &&
@@ -233,6 +245,14 @@ fun BriefFeedsPages(
                 override suspend fun onPostFling(consumed: androidx.compose.ui.unit.Velocity, available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
                     val enough = pulled > with(density) { 72.dp.toPx() }
                     pulled = 0f
+                    val forYou = pulledEnd > with(density) { 72.dp.toPx() }
+                    pulledEnd = 0f
+                    if (forYou && !me.ash.reader.brief.ui.LedeGestures.hideForYou &&
+                        me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds == me.ash.reader.brief.ui.ForYouFromFeeds.Swipe
+                    ) {
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        latestOpenForYou()
+                    }
                     val briefing = upPull >= upThreshold // Lede
                     upPull = 0f
                     if (briefing) {

@@ -61,6 +61,7 @@ fun InteractionPage(
     var ledePullDialog by remember { mutableStateOf<String?>(null) } // Lede
     var ledeFabDialog by remember { mutableStateOf(false) } // Lede
     var ledeBriefingDialog by remember { mutableStateOf(false) } // Lede
+    var ledeForYouDialog by remember { mutableStateOf(false) }
     val initialPage = LocalInitialPage.current
     val initialFilter = LocalInitialFilter.current
     val swipeToStartAction = LocalArticleListSwipeStartAction.current
@@ -204,6 +205,11 @@ fun InteractionPage(
                         title = "Open Briefing from Feeds",
                         desc = if (me.ash.reader.brief.ui.LedeGestures.hideBriefing) "Hidden (Hidden settings)" else me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds.let { it.label + " · " + it.desc },
                         onClick = { ledeBriefingDialog = true },
+                    ) {}
+                    SettingItem( // Lede: For you from the Feeds page
+                        title = "Open For you",
+                        desc = if (me.ash.reader.brief.ui.LedeGestures.hideForYou) "Hidden (Hidden settings)" else me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds.let { it.label + " · " + it.desc },
+                        onClick = { ledeForYouDialog = true },
                     ) {}
                     } // Brief You
 
@@ -370,6 +376,15 @@ fun InteractionPage(
             }
         },
     ) { ledeBriefingDialog = false }
+    RadioDialog(
+        visible = ledeForYouDialog,
+        title = "Open For you",
+        options = me.ash.reader.brief.ui.ForYouFromFeeds.entries.map { b ->
+            RadioDialogOption(text = b.label, selected = b == me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds) {
+                me.ash.reader.brief.ui.LedeGestures.setForYouFromFeeds(context, b)
+            }
+        },
+    ) { ledeForYouDialog = false }
 
     RadioDialog(
         visible = initialPageDialogVisible,

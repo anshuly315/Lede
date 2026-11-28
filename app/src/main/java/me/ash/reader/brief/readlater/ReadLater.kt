@@ -68,12 +68,12 @@ constructor(
      * page can't be loaded (offline, blocked, or not a web page, like a PDF), the link is saved
      * anyway, titled [sharedTitle] when the sharing app gave one, so nothing shared is lost.
      */
-    suspend fun save(url: String, sharedTitle: String? = null, star: Boolean = true): Saved =
+    suspend fun save(url: String, sharedTitle: String? = null, star: Boolean = true, forYou: Boolean = false): Saved =
         withContext(ioDispatcher) {
             val account = accountService.getCurrentAccount()
             if (account.type.id != AccountType.Local.id) throw NotLocalAccount()
             val accountId = account.id!!
-            val feed = savedFeed(accountId)
+            val feed = savedFeed(accountId, forYou)
 
             // Saved before: starred (again) and shown as it is.
             articleDao.queryArticlesByLinks(listOf(url), feed.id, accountId).firstOrNull()?.let {
@@ -182,7 +182,19 @@ constructor(
     suspend fun savedFeedFor(accountId: Int): Feed = withContext(ioDispatcher) { savedFeed(accountId) }
 
     /** The "Saved Articles" feed of [accountId], made the first time something is saved. */
-    private suspend fun savedFeed(accountId: Int): Feed {
+    private suspend fun savedFeed(accountId: Int, forYou: Boolean = false): Feed {
+        if (forYou) { // Lede: stories saved from For you live in a feed of their own, so Starred can tag them
+            val forYouId = accountId.spacerDollar(FOR_YOU_FEED)
+            feedDao.queryById(forYouId)?.let { return it }
+            return Feed(
+                id = forYouId,
+                name = FOR_YOU_NAME,
+                icon = SAVED_FEED_ICON,
+                url = FOR_YOU_URL,
+                groupId = accountId.getDefaultGroupId(),
+                accountId = accountId,
+            ).also { feedDao.insert(it) }
+        }
         val id = accountId.spacerDollar(SAVED_FEED)
         feedDao.queryById(id)?.let { return upToDate(it) }
         val feed =
@@ -241,8 +253,17 @@ constructor(
         /** Not a real address: the saved feed is never fetched (see [isSavedFeed]). */
         const val SAVED_FEED_URL = "briefyou://saved-for-later"
 
-        /** Whether [feed] is the saved pages' feed, which syncing and OPML exports skip. */
-        fun isSavedFeed(feed: Feed): Boolean = feed.url == SAVED_FEED_URL
+        private const val FOR_YOU_FEED = "lede_for_you_saved"
+        /** The name of the feed that holds stories saved from For you; the star mark is what Starred shows. */
+        const val FOR_YOU_NAME = "\u2726 For you"
+        /** Not a real address either. */
+        const val FOR_YOU_URL = "briefyou://for-you"
+
+        /** Whether [feed] is the saved pages' feed (or the For you one), which syncing and OPML exports skip. */
+        fun isSavedFeed(feed: Feed): Boolean = feed.url == SAVED_FEED_URL || feed.url == FOR_YOU_URL
+
+        /** Whether [feed] holds stories saved from For you (Starred tags them). */
+        fun isForYouFeed(feed: Feed): Boolean = feed.url == FOR_YOU_URL
 
         /** The web address in text shared from another app ("Title https://…" counts too). */
         fun findUrl(text: String?): String? =

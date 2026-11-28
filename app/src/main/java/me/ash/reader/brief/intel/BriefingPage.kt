@@ -71,7 +71,7 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
         },
         content = {
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 48.dp)) {
-                item { DisplayText(text = "Briefing", desc = "") }
+                item { me.ash.reader.brief.ui.LedeHeader("Briefing") } // Lede: greeting / masthead / frosted strip
                 item {
                     Row(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         BriefingRange.entries.forEach {

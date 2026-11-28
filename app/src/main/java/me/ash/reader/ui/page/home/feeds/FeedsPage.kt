@@ -259,7 +259,7 @@ fun FeedsPage(
                     TopBarButtonGroup( // Brief You
                         buttonWidth = 42.dp, // Lede: packed closer, so the title has room
                         actions = buildList {
-                            if (!me.ash.reader.brief.ui.LedeGestures.hideForYou) add(TopBarAction(Icons.Outlined.Explore, stringResource(R.string.for_you)) { navigateToForYou() }) // Lede: Hidden settings can hide it
+                            if (!me.ash.reader.brief.ui.LedeGestures.hideForYou && me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds == me.ash.reader.brief.ui.ForYouFromFeeds.Button) add(TopBarAction(Icons.Outlined.Explore, stringResource(R.string.for_you)) { navigateToForYou() }) // Lede: Hidden settings can hide it
                             if (!me.ash.reader.brief.ui.LedeGestures.hideBriefing) add(TopBarAction(Icons.Outlined.AutoAwesome, "Briefing") { navigateToBriefing() }) // Lede
                             add(TopBarAction(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort_title)) { sortSheetVisible = true })
                             add(TopBarAction(Icons.Outlined.FilterAlt, stringResource(R.string.filters_settings)) { navigateToFilters() })
@@ -282,7 +282,7 @@ fun FeedsPage(
         content = {
             // Brief You: swipeable Starred / Unread / All pages; each runs Read You's list below
             // with its own filter state, groups, count line and list state.
-            BriefFeedsPages(feedsPager, feedsViewModel, filterState, state = syncingState, isRefreshing = isSyncing, onRefresh = doSync, onSwipePastStart = navigateToSettings, onOpenBriefing = navigateToBriefing) { filterState, groupWithFeedList, importantSum, listState ->
+            BriefFeedsPages(feedsPager, feedsViewModel, filterState, state = syncingState, isRefreshing = isSyncing, onRefresh = doSync, onSwipePastStart = navigateToSettings, onOpenBriefing = navigateToBriefing, onOpenForYou = navigateToForYou) { filterState, groupWithFeedList, importantSum, listState ->
                 LazyColumn(modifier = Modifier.fillMaxSize().then(me.ash.reader.brief.ui.glass.rememberGlassSource()).drawVerticalScrollIndicator(listState), state = listState) { // Brief You: glass source
                     item {
                         if (me.ash.reader.brief.ui.style.BriefStyle.showLogo) {
