@@ -41,6 +41,9 @@ object LedeGestures {
         private set
     /** Set by the article page: true = next article, false = previous. */
     var onSwipeArticle: ((Boolean) -> Unit)? = null
+
+    /** Lede: set by a sideways flick (true = next), so the article change slides sideways; read once. */
+    var lastSwipeNext: Boolean? = null
     var pullDown by mutableStateOf(PullAction.Article)
         private set
     var pullUp by mutableStateOf(PullAction.Article)

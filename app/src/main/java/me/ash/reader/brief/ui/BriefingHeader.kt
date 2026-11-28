@@ -214,63 +214,61 @@ private fun SkyScene(part: DayPart, modifier: Modifier) {
 
 @Composable
 private fun ClassicMasthead(title: String, countLine: String?, glass: Boolean, onBack: () -> Unit, chips: (@Composable () -> Unit)?) {
-    // Lede: Classic (mockup B): the time-of-day picture as a band at the top with the back arrow and
-    // the greeting on it; the newspaper masthead printed below it on the plain page.
+    // Lede: Classic (mockup A): the newspaper masthead printed over the same time-of-day picture as
+    // Expressive's header, with the greeting above it.
     val context = LocalContext.current
     LedeProfile.init(context)
     val part = remember { dayPart() }
     val sky = skyInks(part)
-    val ink = MaterialTheme.colorScheme.onSurface
+    val ink = sky.ink
     var asking by remember { mutableStateOf(false) }
     val date = remember { SimpleDateFormat("EEEE d MMM yyyy", Locale.getDefault()).format(Date()).uppercase(Locale.getDefault()) }
-    Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth()) {
-            SkyScene(part, Modifier.matchParentSize())
-            Column(Modifier.fillMaxWidth().statusBarsPadding()) {
-                IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = sky.ink)
-                }
+    Box(Modifier.fillMaxWidth()) {
+        SkyScene(part, Modifier.matchParentSize())
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = 16.dp)) {
+            IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = ink)
+            }
+            Column(Modifier.padding(horizontal = 24.dp)) {
                 Text(
                     part.greeting + (LedeProfile.name?.let { ", $it" } ?: ""),
                     style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Serif, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic),
                     color = sky.subInk,
-                    modifier = Modifier.padding(start = 24.dp, top = 36.dp, bottom = 34.dp).clickable { asking = true },
+                    modifier = Modifier.padding(top = 24.dp, bottom = 10.dp).clickable { asking = true },
                 )
-            }
-        }
-        Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 16.dp)) {
-            DoubleRule(ink)
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
-                QuarterMark(Modifier.size(22.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    if (title == "Front page") "The Front Page" else title,
-                    style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
-                    color = ink,
-                )
-            }
-            DoubleRule(ink)
-            val meta: @Composable () -> Unit = {
-                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    Text(date, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = ink, modifier = Modifier.weight(1f))
-                    if (countLine != null) Text(countLine.uppercase(Locale.getDefault()), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = ink)
+                DoubleRule(ink)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
+                    QuarterMark(Modifier.size(22.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        if (title == "Front page") "The Front Page" else title,
+                        style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
+                        color = ink,
+                    )
                 }
-            }
-            if (glass) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = ink.copy(alpha = 0.06f),
-                    border = BorderStroke(0.5.dp, ink.copy(alpha = 0.18f)),
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                ) {
-                    Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                        meta()
-                        if (chips != null) Box(Modifier.padding(bottom = 8.dp)) { chips() }
+                DoubleRule(ink)
+                val meta: @Composable () -> Unit = {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                        Text(date, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = ink, modifier = Modifier.weight(1f))
+                        if (countLine != null) Text(countLine.uppercase(Locale.getDefault()), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = ink)
                     }
                 }
-            } else {
-                meta()
-                if (chips != null) chips()
+                if (glass) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color.White.copy(alpha = if (sky.night || sky.dark) 0.12f else 0.45f),
+                        border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.5f)),
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
+                    ) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                            meta()
+                            if (chips != null) Box(Modifier.padding(bottom = 8.dp)) { chips() }
+                        }
+                    }
+                } else {
+                    meta()
+                    if (chips != null) Box(Modifier.padding(bottom = 12.dp)) { chips() }
+                }
             }
         }
     }

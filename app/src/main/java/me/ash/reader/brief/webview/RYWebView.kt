@@ -293,12 +293,19 @@ fun RYWebView(
                         }
                     }
                     android.view.MotionEvent.ACTION_POINTER_DOWN -> valid = false
-                    android.view.MotionEvent.ACTION_UP -> if (valid) {
+                    // Lede: judged on lift, and also when the page's parent takes the touch over
+                    // (CANCEL), which used to swallow many flicks. A flick needs to go 72 dp sideways,
+                    // mostly sideways (twice as far as up or down), within 700 ms.
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> if (valid) {
+                        valid = false
                         val dx = e.x - downX; val dy = e.y - downY; val dt = e.eventTime - downT
                         val next = dx < 0
-                        if (kotlin.math.abs(dx) > 110 * density && kotlin.math.abs(dx) > 2.5f * kotlin.math.abs(dy) && dt < 450 &&
+                        if (kotlin.math.abs(dx) > 72 * density && kotlin.math.abs(dx) > 2f * kotlin.math.abs(dy) && dt < 700 &&
                             !innerScroll[0] && !webView.canScrollHorizontally(if (next) 1 else -1)
-                        ) g.onSwipeArticle?.invoke(next)
+                        ) {
+                            g.lastSwipeNext = next
+                            g.onSwipeArticle?.invoke(next)
+                        }
                     }
                 }
                 false

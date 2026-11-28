@@ -5,7 +5,7 @@
 ### New pages
 - **Front page** (was Briefing): swipe up past the end of your feeds and it rises over them,
   following your finger, and a pull down from its top puts it away. Today's stories grouped by
-  story, under a time-of-day picture with a greeting (in Classic, a newspaper masthead below it).
+  story, under a time-of-day picture with a greeting (in Classic, a newspaper masthead printed over it).
 - **Discover** (was For you): drag left past All and it slides in over Feeds. Stories on topics you
   choose, under Wikimedia's picture of the day: tap the picture to see it clearly, hold it for full
   screen. Drag it back to the right to close it; the picture is there as soon as it opens.

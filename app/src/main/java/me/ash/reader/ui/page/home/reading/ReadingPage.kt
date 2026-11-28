@@ -198,6 +198,16 @@ fun ReadingPage(
                     AnimatedContent(
                         targetState = readerState,
                         transitionSpec = {
+                            // Lede: after a sideways flick, the articles slide sideways with the finger.
+                            val flick = me.ash.reader.brief.ui.LedeGestures.lastSwipeNext
+                            if (flick != null && initialState.articleId != targetState.articleId) {
+                                me.ash.reader.brief.ui.LedeGestures.lastSwipeNext = null
+                                val sign = if (flick) 1 else -1
+                                return@AnimatedContent (androidx.compose.animation.slideInHorizontally(spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)) { (it * 0.35f * sign).toInt() } +
+                                    fadeIn(tween(220, delayMillis = 60))) togetherWith
+                                    (androidx.compose.animation.slideOutHorizontally(spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow)) { (it * -0.35f * sign).toInt() } +
+                                        fadeOut(tween(120)))
+                            }
                             val direction =
                                 when {
                                     initialState.nextArticle?.articleId == targetState.articleId ->
