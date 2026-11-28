@@ -127,6 +127,7 @@ fun FeedsPage(
 
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    me.ash.reader.brief.ui.LedeGestures.init(context) // Lede: which pages the top bar offers
     val hapticFeedback = LocalHapticFeedback.current
     val topBarTonalElevation = LocalFeedsTopBarTonalElevation.current
     val groupListTonalElevation = LocalFeedsGroupListTonalElevation.current
@@ -239,8 +240,8 @@ fun FeedsPage(
                     TopBarButtonGroup( // Brief You
                         buttonWidth = 42.dp, // Lede: packed closer, so the title has room
                         actions = buildList {
-                            add(TopBarAction(Icons.Outlined.Explore, stringResource(R.string.for_you)) { navigateToForYou() })
-                            add(TopBarAction(Icons.Outlined.AutoAwesome, "Briefing") { navigateToBriefing() }) // Lede
+                            if (!me.ash.reader.brief.ui.LedeGestures.hideForYou) add(TopBarAction(Icons.Outlined.Explore, stringResource(R.string.for_you)) { navigateToForYou() }) // Lede: Hidden settings can hide it
+                            if (!me.ash.reader.brief.ui.LedeGestures.hideBriefing) add(TopBarAction(Icons.Outlined.AutoAwesome, "Briefing") { navigateToBriefing() }) // Lede
                             add(TopBarAction(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort_title)) { sortSheetVisible = true })
                             add(TopBarAction(Icons.Outlined.FilterAlt, stringResource(R.string.filters_settings)) { navigateToFilters() })
                             if (subscribeViewModel.rssService.get().addSubscription) {

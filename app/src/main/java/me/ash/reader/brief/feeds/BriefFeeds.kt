@@ -215,7 +215,8 @@ fun BriefFeedsPages(
                         pulled = 0f
                     }
                     // Lede: dragging up with the list already at its end pulls Briefing up.
-                    if (briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Swipe &&
+                    if (!me.ash.reader.brief.ui.LedeGestures.hideBriefing &&
+                        briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Swipe &&
                         source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput
                     ) {
                         if (available.y < 0f) {
@@ -288,10 +289,9 @@ fun BriefFeedsPages(
         val atEnd by remember(list) {
             androidx.compose.runtime.derivedStateOf { !list.canScrollForward && list.layoutInfo.totalItemsCount > 0 }
         }
-        val showHint = when (briefingMode) {
+        val showHint = !me.ash.reader.brief.ui.LedeGestures.hideBriefing && when (briefingMode) {
             me.ash.reader.brief.ui.BriefingFromFeeds.Swipe -> upPull > 0f
             me.ash.reader.brief.ui.BriefingFromFeeds.Button -> atEnd
-            me.ash.reader.brief.ui.BriefingFromFeeds.Off -> false
         }
         androidx.compose.animation.AnimatedVisibility(
             visible = showHint,

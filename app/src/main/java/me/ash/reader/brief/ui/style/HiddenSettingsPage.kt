@@ -24,6 +24,7 @@ import me.ash.reader.brief.ui.SettingGroup
 import me.ash.reader.ui.component.base.DisplayText
 import me.ash.reader.ui.component.base.FeedbackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
+import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.component.base.RadioDialog
 import me.ash.reader.ui.component.base.RadioDialogOption
 import me.ash.reader.ui.component.base.Subtitle
@@ -71,6 +72,24 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                             desc = stringResource(BriefStyle.opening.title),
                             onClick = { openingDialog = true },
                         ) {}
+                    }
+                    Spacer(Modifier.height(24.dp))
+                }
+                item { // Lede: pages you can hide from Feeds entirely
+                    val g = me.ash.reader.brief.ui.LedeGestures
+                    g.init(context)
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Pages")
+                    SettingGroup {
+                        SettingItem(
+                            title = "Hide For you",
+                            desc = "No swipe and no icon on Feeds",
+                            onClick = { g.setHideForYou(context, !g.hideForYou) },
+                        ) { RYSwitch(activated = g.hideForYou) { g.setHideForYou(context, !g.hideForYou) } }
+                        SettingItem(
+                            title = "Hide Briefing",
+                            desc = "No swipe, no button and no icon on Feeds",
+                            onClick = { g.setHideBriefing(context, !g.hideBriefing) },
+                        ) { RYSwitch(activated = g.hideBriefing) { g.setHideBriefing(context, !g.hideBriefing) } }
                     }
                     Spacer(Modifier.height(24.dp))
                 }

@@ -202,7 +202,7 @@ fun InteractionPage(
                     ) {}
                     SettingItem( // Lede: Briefing from the end of the Feeds list
                         title = "Open Briefing from Feeds",
-                        desc = me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds.let { it.label + " · " + it.desc },
+                        desc = if (me.ash.reader.brief.ui.LedeGestures.hideBriefing) "Hidden (Hidden settings)" else me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds.let { it.label + " · " + it.desc },
                         onClick = { ledeBriefingDialog = true },
                     ) {}
                     } // Brief You
