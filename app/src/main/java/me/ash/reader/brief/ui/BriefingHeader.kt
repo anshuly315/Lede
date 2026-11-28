@@ -89,60 +89,15 @@ private fun ExpressiveScene(title: String, countLine: String?, glass: Boolean, o
     val context = LocalContext.current
     LedeProfile.init(context)
     val part = remember { dayPart() }
-    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val page = MaterialTheme.colorScheme.surface
-    // The sky: top colour, bottom colour, the sun (or moon) and its halo, and the hill.
-    val (skyTop, skyBottom) = when (part) {
-        DayPart.Morning -> if (dark) Color(0xFF5A3A26) to Color(0xFF3A2A22) else Color(0xFFFFD9B0) to Color(0xFFFBEBD8)
-        DayPart.Afternoon -> if (dark) Color(0xFF1E3A5F) to Color(0xFF16263C) else Color(0xFFBFDDFB) to Color(0xFFEAF3FC)
-        DayPart.Evening -> if (dark) Color(0xFF4A2A4E) to Color(0xFF5A2E24) else Color(0xFFF4B6A0) to Color(0xFFFBD9B8)
-        DayPart.Night -> Color(0xFF0E1A3A) to Color(0xFF1B2A55)
-    }
-    val sun = when (part) {
-        DayPart.Morning -> Color(0xFFFFB347)
-        DayPart.Afternoon -> Color(0xFFFFD25E)
-        DayPart.Evening -> Color(0xFFFF8A4C)
-        DayPart.Night -> Color(0xFFF2EBD3)
-    }
-    val night = part == DayPart.Night
-    val ink = if (night || dark) Color(0xFFFFF4E6) else Color(0xFF2B1D12)
-    val subInk = ink.copy(alpha = 0.72f)
-    // A slow breath of the sun's halo, and the stars twinkling at night.
-    val t = rememberInfiniteTransition(label = "scene")
-    val breathe by t.animateFloat(0f, 1f, infiniteRepeatable(tween(3600, easing = LinearEasing), RepeatMode.Reverse), label = "breathe")
+    val sky = skyInks(part)
+    val night = sky.night
+    val dark = sky.dark
+    val ink = sky.ink
+    val subInk = sky.subInk
     var asking by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxWidth()) {
-        Canvas(Modifier.matchParentSize()) {
-            val w = size.width
-            val h = size.height
-            drawRect(Brush.verticalGradient(listOf(skyTop, skyBottom)))
-            if (night) {
-                val stars = listOf(0.08f to 0.20f, 0.22f to 0.12f, 0.35f to 0.30f, 0.50f to 0.10f, 0.62f to 0.24f, 0.15f to 0.42f, 0.44f to 0.46f, 0.90f to 0.38f)
-                stars.forEachIndexed { i, (x, y) ->
-                    val a = 0.35f + 0.65f * (if (i % 2 == 0) breathe else 1f - breathe)
-                    drawCircle(Color.White.copy(alpha = a), radius = (1.2f + (i % 3)) * density, center = Offset(w * x, h * y))
-                }
-            }
-            val c = Offset(w * 0.80f, h * 0.30f)
-            val r = minOf(w, h) * 0.17f
-            drawCircle(sun.copy(alpha = 0.18f + 0.10f * breathe), radius = r * 1.55f, center = c)
-            drawCircle(sun, radius = r, center = c)
-            if (night) drawCircle(skyTop, radius = r * 0.85f, center = c + Offset(r * 0.45f, -r * 0.25f)) // a crescent
-            // A soft hill along the bottom, in the page's colour so the list flows out of it.
-            val hill = Path().apply {
-                moveTo(0f, h * 0.78f)
-                cubicTo(w * 0.35f, h * 0.70f, w * 0.65f, h * 0.62f, w, h * 0.58f)
-                lineTo(w, h); lineTo(0f, h); close()
-            }
-            drawPath(hill, skyBottom.copy(alpha = 0.55f))
-            val ground = Path().apply {
-                moveTo(0f, h * 0.97f)
-                cubicTo(w * 0.40f, h * 0.93f, w * 0.75f, h * 0.95f, w, h * 0.92f)
-                lineTo(w, h); lineTo(0f, h); close()
-            }
-            drawPath(ground, page)
-        }
+        SkyScene(part, Modifier.matchParentSize())
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
             IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = ink)
@@ -189,55 +144,137 @@ private fun ExpressiveScene(title: String, countLine: String?, glass: Boolean, o
     if (asking) NameDialog { asking = false }
 }
 
+/** Lede: the colours a header's text takes over the time-of-day scene. */
+private class SkyInks(val night: Boolean, val dark: Boolean, val ink: Color, val subInk: Color)
+
+@Composable
+private fun skyInks(part: DayPart): SkyInks {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val night = part == DayPart.Night
+    val ink = if (night || dark) Color(0xFFFFF4E6) else Color(0xFF2B1D12)
+    return SkyInks(night, dark, ink, ink.copy(alpha = 0.72f))
+}
+
+/**
+ * Lede: the time-of-day scene (sky, sun or moon, hills) drawn behind a header; shared by
+ * Expressive's header and Classic's masthead.
+ */
+@Composable
+private fun SkyScene(part: DayPart, modifier: Modifier) {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val page = MaterialTheme.colorScheme.surface
+    // The sky: top colour, bottom colour, the sun (or moon) and its halo, and the hill.
+    val (skyTop, skyBottom) = when (part) {
+        DayPart.Morning -> if (dark) Color(0xFF5A3A26) to Color(0xFF3A2A22) else Color(0xFFFFD9B0) to Color(0xFFFBEBD8)
+        DayPart.Afternoon -> if (dark) Color(0xFF1E3A5F) to Color(0xFF16263C) else Color(0xFFBFDDFB) to Color(0xFFEAF3FC)
+        DayPart.Evening -> if (dark) Color(0xFF4A2A4E) to Color(0xFF5A2E24) else Color(0xFFF4B6A0) to Color(0xFFFBD9B8)
+        DayPart.Night -> Color(0xFF0E1A3A) to Color(0xFF1B2A55)
+    }
+    val sun = when (part) {
+        DayPart.Morning -> Color(0xFFFFB347)
+        DayPart.Afternoon -> Color(0xFFFFD25E)
+        DayPart.Evening -> Color(0xFFFF8A4C)
+        DayPart.Night -> Color(0xFFF2EBD3)
+    }
+    val night = part == DayPart.Night
+    // A slow breath of the sun's halo, and the stars twinkling at night.
+    val t = rememberInfiniteTransition(label = "scene")
+    val breathe by t.animateFloat(0f, 1f, infiniteRepeatable(tween(3600, easing = LinearEasing), RepeatMode.Reverse), label = "breathe")
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        drawRect(Brush.verticalGradient(listOf(skyTop, skyBottom)))
+        if (night) {
+            val stars = listOf(0.08f to 0.20f, 0.22f to 0.12f, 0.35f to 0.30f, 0.50f to 0.10f, 0.62f to 0.24f, 0.15f to 0.42f, 0.44f to 0.46f, 0.90f to 0.38f)
+            stars.forEachIndexed { i, (x, y) ->
+                val a = 0.35f + 0.65f * (if (i % 2 == 0) breathe else 1f - breathe)
+                drawCircle(Color.White.copy(alpha = a), radius = (1.2f + (i % 3)) * density, center = Offset(w * x, h * y))
+            }
+        }
+        val c = Offset(w * 0.80f, h * 0.30f)
+        val r = minOf(w, h) * 0.17f
+        drawCircle(sun.copy(alpha = 0.18f + 0.10f * breathe), radius = r * 1.55f, center = c)
+        drawCircle(sun, radius = r, center = c)
+        if (night) drawCircle(skyTop, radius = r * 0.85f, center = c + Offset(r * 0.45f, -r * 0.25f)) // a crescent
+        // A soft hill along the bottom, in the page's colour so the list flows out of it.
+        val hill = Path().apply {
+            moveTo(0f, h * 0.78f)
+            cubicTo(w * 0.35f, h * 0.70f, w * 0.65f, h * 0.62f, w, h * 0.58f)
+            lineTo(w, h); lineTo(0f, h); close()
+        }
+        drawPath(hill, skyBottom.copy(alpha = 0.55f))
+        val ground = Path().apply {
+            moveTo(0f, h * 0.97f)
+            cubicTo(w * 0.40f, h * 0.93f, w * 0.75f, h * 0.95f, w, h * 0.92f)
+            lineTo(w, h); lineTo(0f, h); close()
+        }
+        drawPath(ground, page)
+    }
+}
+
 @Composable
 private fun ClassicMasthead(title: String, countLine: String?, glass: Boolean, onBack: () -> Unit, chips: (@Composable () -> Unit)?) {
+    // Lede: Classic (mockup B): the time-of-day picture as a band at the top with the back arrow and
+    // the greeting on it; the newspaper masthead printed below it on the plain page.
+    val context = LocalContext.current
+    LedeProfile.init(context)
+    val part = remember { dayPart() }
+    val sky = skyInks(part)
     val ink = MaterialTheme.colorScheme.onSurface
+    var asking by remember { mutableStateOf(false) }
     val date = remember { SimpleDateFormat("EEEE d MMM yyyy", Locale.getDefault()).format(Date()).uppercase(Locale.getDefault()) }
-    val bg = if (glass) Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), Color.Transparent))
-    else Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
-    Box(Modifier.fillMaxWidth()) {
-        Canvas(Modifier.matchParentSize()) { drawRect(bg) }
-        Column(Modifier.fillMaxWidth().statusBarsPadding()) {
-            IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = ink)
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth()) {
+            SkyScene(part, Modifier.matchParentSize())
+            Column(Modifier.fillMaxWidth().statusBarsPadding()) {
+                IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = sky.ink)
+                }
+                Text(
+                    part.greeting + (LedeProfile.name?.let { ", $it" } ?: ""),
+                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Serif, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic),
+                    color = sky.subInk,
+                    modifier = Modifier.padding(start = 24.dp, top = 36.dp, bottom = 34.dp).clickable { asking = true },
+                )
             }
-            Column(Modifier.padding(horizontal = 24.dp)) {
-                DoubleRule(ink)
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
-                    RssMark(Modifier.size(22.dp).padding(bottom = 10.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (title == "Front page") "The Front Page" else title,
-                        style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
-                        color = ink,
-                    )
+        }
+        Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 16.dp)) {
+            DoubleRule(ink)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
+                QuarterMark(Modifier.size(22.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    if (title == "Front page") "The Front Page" else title,
+                    style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
+                    color = ink,
+                )
+            }
+            DoubleRule(ink)
+            val meta: @Composable () -> Unit = {
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Text(date, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = ink, modifier = Modifier.weight(1f))
+                    if (countLine != null) Text(countLine.uppercase(Locale.getDefault()), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = ink)
                 }
-                DoubleRule(ink)
-                val meta: @Composable () -> Unit = {
-                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                        Text(date, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = ink, modifier = Modifier.weight(1f))
-                        if (countLine != null) Text(countLine.uppercase(Locale.getDefault()), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = ink)
+            }
+            if (glass) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = ink.copy(alpha = 0.06f),
+                    border = BorderStroke(0.5.dp, ink.copy(alpha = 0.18f)),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                ) {
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                        meta()
+                        if (chips != null) Box(Modifier.padding(bottom = 8.dp)) { chips() }
                     }
                 }
-                if (glass) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                        border = BorderStroke(0.5.dp, ink.copy(alpha = 0.15f)),
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
-                    ) {
-                        Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                            meta()
-                            if (chips != null) Box(Modifier.padding(bottom = 8.dp)) { chips() }
-                        }
-                    }
-                } else {
-                    meta()
-                    if (chips != null) Box(Modifier.padding(bottom = 12.dp)) { chips() }
-                }
+            } else {
+                meta()
+                if (chips != null) chips()
             }
         }
     }
+    if (asking) NameDialog { asking = false }
 }
 
 @Composable
@@ -246,16 +283,22 @@ private fun DoubleRule(ink: Color) {
     HorizontalDivider(thickness = 0.8.dp, color = ink, modifier = Modifier.padding(top = 2.dp))
 }
 
-/** The small orange RSS mark of the masthead. */
+/**
+ * Lede: the masthead's small mark: an orange ring with its top-right quarter filled, like a clock
+ * at a quarter past (the day's news, read).
+ */
 @Composable
-private fun RssMark(modifier: Modifier) {
+private fun QuarterMark(modifier: Modifier) {
     Canvas(modifier) {
         val s = size.minDimension
-        val o = Offset(s * 0.15f, s * 0.85f)
-        drawCircle(LedeOrange, radius = s * 0.11f, center = o)
-        val st = androidx.compose.ui.graphics.drawscope.Stroke(s * 0.13f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        drawArc(LedeOrange, -90f, 90f, false, topLeft = o - Offset(s * 0.42f, s * 0.42f), size = androidx.compose.ui.geometry.Size(s * 0.84f, s * 0.84f), style = st)
-        drawArc(LedeOrange, -90f, 90f, false, topLeft = o - Offset(s * 0.72f, s * 0.72f), size = androidx.compose.ui.geometry.Size(s * 1.44f, s * 1.44f), style = st)
+        val stroke = s * 0.12f
+        val r = (s - stroke) / 2f
+        val c = Offset(size.width / 2f, size.height / 2f)
+        drawCircle(LedeOrange, radius = r, center = c, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+        drawArc(
+            LedeOrange, startAngle = -90f, sweepAngle = 90f, useCenter = true,
+            topLeft = c - Offset(r, r), size = androidx.compose.ui.geometry.Size(r * 2, r * 2),
+        )
     }
 }
 
