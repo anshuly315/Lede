@@ -5,11 +5,16 @@ import me.ash.reader.domain.model.article.ArticleWithFeed
 /** Lede: one story told by one or more articles (grouped by how alike their titles are). */
 data class Story(val articles: List<ArticleWithFeed>) {
     val lead: ArticleWithFeed get() = articles.first()
-    val sources: Int get() = articles.map { it.feed.id }.distinct().size
+    /** Lede: outlets, not feeds: "NYT" and "NYT › Science" count once. */
+    val sources: Int get() = articles.map { StoryClusters.outlet(it.feed.name) }.distinct().size
     val developing: Boolean get() = sources >= 2
 }
 
 object StoryClusters {
+    /** Lede: the outlet behind a feed name ("The Hindu - National" and "The Hindu › Sport" are both "the hindu"). */
+    fun outlet(feedName: String): String =
+        feedName.split(" › ", " > ", " - ", " – ", " — ", " | ", ": ").first().trim().lowercase()
+
     private val stop =
         ("the a an and or of to in on for with at by from as is are was were be been it its this that " +
                 "these those after before over into than then new says say said will can could would " +

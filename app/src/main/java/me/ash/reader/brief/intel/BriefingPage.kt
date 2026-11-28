@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -53,7 +55,6 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
     val picks by viewModel.picks.collectAsState()
     var question by remember { mutableStateOf("") }
     var scope by remember { mutableStateOf(AskScope.All) }
-    var storyScope by remember { mutableStateOf<Story?>(null) }
     // Lede: "Ask about this" opens a sheet for that story. It used to only switch the scope of the
     // question box at the top of the page, which was scrolled out of sight, so nothing seemed to happen.
     var askSheetFor by remember { mutableStateOf<Story?>(null) }
@@ -78,26 +79,35 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                         }
                     }
                 }
-                item {
+                item { // Lede: one rounded search-style bar with a send arrow, and two scopes
                     Column(Modifier.padding(24.dp, 16.dp, 24.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val send = { if (question.isNotBlank()) viewModel.ask(question.trim(), scope, null) }
                         OutlinedTextField(
                             value = question,
                             onValueChange = { question = it },
                             modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Ask AI about your articles") },
-                            supportingText = { Text("Answers cite the articles they come from.") },
+                            placeholder = { Text("Ask AI about your articles") },
+                            singleLine = true,
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                            leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.AutoAwesome, contentDescription = null) },
+                            trailingIcon = {
+                                androidx.compose.material3.IconButton(onClick = send) {
+                                    androidx.compose.material3.Icon(
+                                        androidx.compose.material.icons.Icons.AutoMirrored.Rounded.Send,
+                                        contentDescription = "Ask",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            },
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
+                            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { send() }),
                         )
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AskScope.entries.forEach {
-                                FilterChip(
-                                    selected = scope == it,
-                                    enabled = it != AskScope.Story || storyScope != null,
-                                    onClick = { scope = it },
-                                    label = { Text(it.label) },
-                                )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            listOf(AskScope.All, AskScope.Week).forEach {
+                                FilterChip(selected = scope == it, onClick = { scope = it }, label = { Text(if (it == AskScope.Week) "This week only" else it.label) })
                             }
+                            Text("Answers cite their articles", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Button(onClick = { viewModel.ask(question, scope, storyScope) }, enabled = question.isNotBlank()) { Text("Ask") }
                     }
                 }
                 ask?.let { a ->
@@ -131,10 +141,15 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                 item {
                     Card(
                         Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+                        // Lede: a soft tint of the theme colour, not the heavy tertiary brown
+                        colors = CardDefaults.cardColors(
+                            containerColor = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.primary, 0.10f),
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
                     ) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Worth reading", style = MaterialTheme.typography.titleMedium)
+                            Text("Worth reading", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                             val p = picks
                             when {
                                 p == null -> {
@@ -144,13 +159,13 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                                 p.loading -> BriefLoading()
                                 else -> {
                                     p.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                                    p.picks.forEach { (a, why) ->
+                                    p.picks.filter { it.first.article.title.isNotBlank() }.forEach { (a, why) -> // Lede: no picks without a headline
                                         Column(Modifier.fillMaxWidth().clickable { onOpenArticle(a.article.id) }.padding(vertical = 4.dp)) {
                                             Text(a.article.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                            Text("${a.feed.name} · $why", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f))
+                                            Text("${a.feed.name} · $why", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     }
-                                    androidx.compose.material3.TextButton(onClick = { viewModel.findWorthReading() }) { Text("Pick again") }
+                                    androidx.compose.material3.FilledTonalButton(onClick = { viewModel.findWorthReading() }) { Text("Pick again") }
                                 }
                             }
                         }
@@ -160,13 +175,13 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                 else if (stories.isEmpty()) item {
                     Text("No stories in this time range yet.", Modifier.padding(24.dp), style = MaterialTheme.typography.bodyMedium)
                 }
-                items(stories.take(40), key = { it.lead.article.id }) { story ->
+                items(stories.filter { it.lead.article.title.isNotBlank() }.take(40), key = { it.lead.article.id }) { story ->
                     StoryCard(
                         story = story,
                         ai = compare[story.lead.article.id],
                         onOpen = onOpenArticle,
                         onCompare = { viewModel.compare(story) },
-                        onAsk = { storyScope = story; scope = AskScope.Story; askSheetFor = story },
+                        onAsk = { askSheetFor = story },
                     )
                 }
             }
@@ -209,14 +224,22 @@ private fun StoryAskSheet(
                     AssistChip(onClick = { q = s; asked = true; onAsk(s) }, label = { Text(s) })
                 }
             }
+            val send = { if (q.isNotBlank()) { asked = true; onAsk(q.trim()) } } // Lede: the same rounded bar as the page
             OutlinedTextField(
                 value = q,
                 onValueChange = { q = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Your question") },
-                singleLine = false,
+                placeholder = { Text("Your question") },
+                singleLine = true,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                trailingIcon = {
+                    androidx.compose.material3.IconButton(onClick = send) {
+                        androidx.compose.material3.Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Ask", tint = MaterialTheme.colorScheme.primary)
+                    }
+                },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { send() }),
             )
-            Button(onClick = { asked = true; onAsk(q.trim()) }, enabled = q.isNotBlank()) { Text("Ask") }
             val a = ask
             if (asked && a != null) {
                 Card(
@@ -270,6 +293,7 @@ private fun lightMarkdown(text: String): androidx.compose.ui.text.AnnotatedStrin
 private fun StoryCard(story: Story, ai: AiText?, onOpen: (String) -> Unit, onCompare: () -> Unit, onAsk: () -> Unit) {
     Card(
         Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card), // Lede: follows Expressive / Classic
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -277,8 +301,19 @@ private fun StoryCard(story: Story, ai: AiText?, onOpen: (String) -> Unit, onCom
                 Text("Developing story · ${story.sources} sources", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             }
             Text(story.lead.article.title, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            // Timeline: oldest report first.
-            story.articles.sortedBy { it.article.date }.forEach { a -> SourceLine(a, onOpen) }
+            // Timeline: oldest report first. Lede: long stories show the 3 newest, then "+N more reports".
+            var allReports by remember(story.lead.article.id) { mutableStateOf(false) }
+            val timeline = story.articles.sortedBy { it.article.date }
+            val hidden = if (allReports) 0 else (timeline.size - 3).coerceAtLeast(0)
+            if (hidden > 0) {
+                Text(
+                    "+$hidden more report" + (if (hidden == 1) "" else "s"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable { allReports = true }.padding(vertical = 4.dp),
+                )
+            }
+            timeline.drop(hidden).forEach { a -> SourceLine(a, onOpen) }
             if (story.articles.size > 1) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AssistChip(onClick = onCompare, label = { Text("Where sources differ") })
