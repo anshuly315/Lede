@@ -58,6 +58,8 @@ fun AiExtrasSection() {
     var autoLabel by remember { mutableStateOf(AiActions.autoLabel(context)) }
     var picks by remember { mutableStateOf(AiActions.picksAfterRefresh(context)) }
     var star by remember { mutableStateOf(AiActions.starPicks(context)) }
+    var boxDialog by remember { mutableStateOf(false) } // Lede
+    SummaryBox.init(context)
 
     Spacer(Modifier.height(16.dp))
     me.ash.reader.brief.ui.SettingGroup {
@@ -70,6 +72,12 @@ fun AiExtrasSection() {
     }
     me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp), text = "Automatic")
     me.ash.reader.brief.ui.SettingGroup {
+        SettingItem( // Lede: the summary box under the headline
+            title = "Summary box in articles",
+            desc = SummaryBox.mode.label + " · " + SummaryBox.mode.desc,
+            icon = Icons.Outlined.AutoAwesome,
+            onClick = { boxDialog = true },
+        ) {}
         SettingItem(
             title = "Auto AI action",
             desc = "When an article opens: $autoLabel",
@@ -97,6 +105,14 @@ fun AiExtrasSection() {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
     )
+
+    RadioDialog(
+        visible = boxDialog,
+        title = "Summary box in articles",
+        options = SummaryBoxMode.entries.map { m ->
+            RadioDialogOption(text = m.label, selected = SummaryBox.mode == m) { SummaryBox.setMode(context, m) }
+        },
+    ) { boxDialog = false }
 
     RadioDialog(
         visible = autoDialog,

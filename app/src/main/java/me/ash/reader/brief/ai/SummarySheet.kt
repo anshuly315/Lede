@@ -622,7 +622,7 @@ private fun parseSummary(text: String): List<SummaryPart> =
  * slides in as it is written; a cursor marks the end while text is still coming.
  */
 @Composable
-private fun SummaryCards(text: String, streaming: Boolean) {
+internal fun SummaryCards(text: String, streaming: Boolean) {
     val parts = remember(text) { parseSummary(text) }
     // Split into runs, so a run of points becomes one connected group.
     val runs =
