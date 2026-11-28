@@ -18,6 +18,13 @@ enum class PullAction(val label: String) {
 /** Lede: where the floating "Mark as read" button sits on the list. */
 enum class MarkReadFab(val label: String) { Off("Off"), Left("Left"), Right("Right") }
 
+/** Lede: how Briefing opens from the end of the Feeds list (roadmap item 6). */
+enum class BriefingFromFeeds(val label: String, val desc: String) {
+    Swipe("Swipe up", "Swipe up past the end of the Feeds list"),
+    Button("Small button", "A small Briefing button at the end of the Feeds list"),
+    Off("Neither", "Open Briefing from its usual place only"),
+}
+
 /** Lede: extra gesture settings (haptic feedback, reopening the last article on start). */
 object LedeGestures {
     var haptics by mutableStateOf(true)
@@ -35,6 +42,8 @@ object LedeGestures {
         private set
     var markReadFab by mutableStateOf(MarkReadFab.Off)
         private set
+    var briefingFromFeeds by mutableStateOf(BriefingFromFeeds.Swipe)
+        private set
     private var ready = false
 
     fun init(context: Context) {
@@ -47,11 +56,13 @@ object LedeGestures {
         pullDown = runCatching { PullAction.valueOf(p.getString("pullDown", null)!!) }.getOrDefault(PullAction.Article)
         pullUp = runCatching { PullAction.valueOf(p.getString("pullUp", null)!!) }.getOrDefault(PullAction.Article)
         markReadFab = runCatching { MarkReadFab.valueOf(p.getString("markReadFab", null)!!) }.getOrDefault(MarkReadFab.Off)
+        briefingFromFeeds = runCatching { BriefingFromFeeds.valueOf(p.getString("briefingFromFeeds", null)!!) }.getOrDefault(BriefingFromFeeds.Swipe)
     }
 
     fun setHaptics(context: Context, on: Boolean) { haptics = on; prefs(context).edit { putBoolean("haptics", on) } }
     fun setPullDown(context: Context, a: PullAction) { pullDown = a; prefs(context).edit { putString("pullDown", a.name) } }
     fun setPullUp(context: Context, a: PullAction) { pullUp = a; prefs(context).edit { putString("pullUp", a.name) } }
+    fun setBriefingFromFeeds(context: Context, b: BriefingFromFeeds) { briefingFromFeeds = b; prefs(context).edit { putString("briefingFromFeeds", b.name) } }
     fun setMarkReadFab(context: Context, f: MarkReadFab) { markReadFab = f; prefs(context).edit { putString("markReadFab", f.name) } }
     fun setSwipeArticles(context: Context, on: Boolean) { swipeArticles = on; prefs(context).edit { putBoolean("swipeArticles", on) } }
     fun setRestoreLast(context: Context, on: Boolean) { restoreLast = on; prefs(context).edit { putBoolean("restoreLast", on) } }

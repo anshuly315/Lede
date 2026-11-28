@@ -7,6 +7,9 @@ package me.ash.reader.brief.feeds
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -140,6 +143,8 @@ fun BriefFeedsPages(
     onRefresh: () -> Unit,
     /** Called when you pull the first page (Starred) further right than it goes: opens Settings. */
     onSwipePastStart: () -> Unit = {},
+    /** Lede: swipe up past the end of the list (or the small button there) opens Briefing. */
+    onOpenBriefing: () -> Unit = {},
     content:
         @Composable
         (
@@ -186,6 +191,12 @@ fun BriefFeedsPages(
         val density = androidx.compose.ui.platform.LocalDensity.current
         val haptics = LocalHapticFeedback.current
         val latestSwipePast by rememberUpdatedState(onSwipePastStart)
+        // Lede: Briefing from the end of the list (roadmap item 6).
+        me.ash.reader.brief.ui.LedeGestures.init(androidx.compose.ui.platform.LocalContext.current)
+        val briefingMode by rememberUpdatedState(me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds)
+        val latestOpenBriefing by rememberUpdatedState(onOpenBriefing)
+        var upPull by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+        val upThreshold = with(density) { 96.dp.toPx() }
         // Dragging right on the first page (Starred) has nowhere to go; a long enough pull there
         // opens Settings when you let go.
         val pastStart = remember(pagerState) {
@@ -203,12 +214,30 @@ fun BriefFeedsPages(
                     } else if (available.x < 0f || pagerState.currentPage != 0) {
                         pulled = 0f
                     }
+                    // Lede: dragging up with the list already at its end pulls Briefing up.
+                    if (briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Swipe &&
+                        source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput
+                    ) {
+                        if (available.y < 0f) {
+                            val before = upPull
+                            upPull += -available.y
+                            if (before < upThreshold && upPull >= upThreshold) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                        } else if (consumed.y > 0f || available.y > 0f) {
+                            upPull = 0f
+                        }
+                    }
                     return androidx.compose.ui.geometry.Offset.Zero
                 }
 
                 override suspend fun onPostFling(consumed: androidx.compose.ui.unit.Velocity, available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
                     val enough = pulled > with(density) { 72.dp.toPx() }
                     pulled = 0f
+                    val briefing = upPull >= upThreshold // Lede
+                    upPull = 0f
+                    if (briefing) {
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        latestOpenBriefing()
+                    }
                     if (enough && pagerState.currentPage == 0) {
                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                         latestSwipePast()
@@ -251,6 +280,59 @@ fun BriefFeedsPages(
                     pageSum,
                     pager.listStates[page],
                 )
+            }
+        }
+        // Lede: the Briefing hint at the bottom: rises with the pull (Swipe), or a small button at
+        // the end of the list (Button).
+        val list = pager.listStates[pagerState.currentPage]
+        val atEnd by remember(list) {
+            androidx.compose.runtime.derivedStateOf { !list.canScrollForward && list.layoutInfo.totalItemsCount > 0 }
+        }
+        val showHint = when (briefingMode) {
+            me.ash.reader.brief.ui.BriefingFromFeeds.Swipe -> upPull > 0f
+            me.ash.reader.brief.ui.BriefingFromFeeds.Button -> atEnd
+            me.ash.reader.brief.ui.BriefingFromFeeds.Off -> false
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = showHint,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp),
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it / 2 },
+            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it / 2 },
+        ) {
+            val armed = briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Button || upPull >= upThreshold
+            val colours = androidx.compose.material3.MaterialTheme.colorScheme
+            androidx.compose.material3.Surface(
+                onClick = { latestOpenBriefing() },
+                enabled = briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Button,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                color = if (armed) colours.primary else colours.surfaceContainerHighest,
+                contentColor = if (armed) colours.onPrimary else colours.onSurface,
+                shadowElevation = 4.dp,
+                modifier = Modifier.graphicsLayer {
+                    if (briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Swipe) {
+                        translationY = -(upPull.coerceAtMost(upThreshold * 1.4f)) * 0.4f
+                    }
+                },
+            ) {
+                androidx.compose.foundation.layout.Row(
+                    Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.material.icons.Icons.Outlined.AutoAwesome,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                    androidx.compose.material3.Text(
+                        when {
+                            briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Button -> "Open Briefing"
+                            armed -> "Release for Briefing"
+                            else -> "Pull up for Briefing"
+                        },
+                        style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
+                    )
+                }
             }
         }
     }

@@ -60,6 +60,7 @@ fun InteractionPage(
     me.ash.reader.brief.ui.LedeGestures.init(context) // Lede
     var ledePullDialog by remember { mutableStateOf<String?>(null) } // Lede
     var ledeFabDialog by remember { mutableStateOf(false) } // Lede
+    var ledeBriefingDialog by remember { mutableStateOf(false) } // Lede
     val initialPage = LocalInitialPage.current
     val initialFilter = LocalInitialFilter.current
     val swipeToStartAction = LocalArticleListSwipeStartAction.current
@@ -198,6 +199,11 @@ fun InteractionPage(
                         desc = if (me.ash.reader.brief.ui.LedeGestures.markReadFab == me.ash.reader.brief.ui.MarkReadFab.Off) "Off"
                             else me.ash.reader.brief.ui.LedeGestures.markReadFab.label + " · marks everything in the list as read",
                         onClick = { ledeFabDialog = true },
+                    ) {}
+                    SettingItem( // Lede: Briefing from the end of the Feeds list
+                        title = "Open Briefing from Feeds",
+                        desc = me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds.let { it.label + " · " + it.desc },
+                        onClick = { ledeBriefingDialog = true },
                     ) {}
                     } // Brief You
 
@@ -355,6 +361,15 @@ fun InteractionPage(
             }
         },
     ) { ledeFabDialog = false }
+    RadioDialog(
+        visible = ledeBriefingDialog,
+        title = "Open Briefing from Feeds",
+        options = me.ash.reader.brief.ui.BriefingFromFeeds.entries.map { b ->
+            RadioDialogOption(text = b.label, selected = b == me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds) {
+                me.ash.reader.brief.ui.LedeGestures.setBriefingFromFeeds(context, b)
+            }
+        },
+    ) { ledeBriefingDialog = false }
 
     RadioDialog(
         visible = initialPageDialogVisible,
