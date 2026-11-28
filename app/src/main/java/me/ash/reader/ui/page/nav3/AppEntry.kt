@@ -97,15 +97,15 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     // Lede: "Show me" in the what's-new tour opens its page from wherever the tour was opened
     // (Settings → What's new included): back to Feeds, then the page on top.
     androidx.compose.runtime.LaunchedEffect(me.ash.reader.brief.tour.LedeTour.showMe) {
-        val route = when (me.ash.reader.brief.tour.LedeTour.showMe) {
-            me.ash.reader.brief.tour.LedeTour.Target.ForYou -> Route.ForYou
-            me.ash.reader.brief.tour.LedeTour.Target.Briefing -> Route.Briefing
+        val page = when (me.ash.reader.brief.tour.LedeTour.showMe) {
+            me.ash.reader.brief.tour.LedeTour.Target.ForYou -> me.ash.reader.brief.app.LedeOverlay.Page.Discover
+            me.ash.reader.brief.tour.LedeTour.Target.Briefing -> me.ash.reader.brief.app.LedeOverlay.Page.Front
             null -> return@LaunchedEffect
         }
         me.ash.reader.brief.tour.LedeTour.showMe = null
         while (backStack.size > 1) backStack.removeLastOrNull()
         backStack[0] = Route.Feeds
-        backStack.add(route)
+        me.ash.reader.brief.app.LedeOverlay.open(page)
     }
 
     val scaffoldDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo())
@@ -118,6 +118,12 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
 
     val backPreviewRunning = rememberBackPreviewRunning() // Brief You
     BriefNavigationHost(backStack) { // Brief You: back preview, shared filter bar
+    // Lede: Discover and the Front page as pages laid over Feeds (see LedeOverlay).
+    me.ash.reader.brief.app.LedeOverlayHost(
+        isFeedsOnTop = backStack.lastOrNull() == Route.Feeds,
+        discover = { close -> me.ash.reader.brief.foryou.ForYouPage(onBack = close) },
+        front = { close -> me.ash.reader.brief.intel.BriefingPage(onBack = close, onOpenArticle = { backStack.add(Route.Reading(it)) }) },
+    ) {
     SharedTransitionLayout {
         NavDisplay(
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
@@ -161,8 +167,8 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                 sharedTransitionScope = this@SharedTransitionLayout,
                                 animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                                 navigateToSettings = { backStack.add(Route.Settings) },
-                                navigateToForYou = { backStack.add(Route.ForYou) }, // Brief You
-                                navigateToBriefing = { backStack.add(Route.Briefing) }, // Lede
+                                navigateToForYou = { me.ash.reader.brief.app.LedeOverlay.open(me.ash.reader.brief.app.LedeOverlay.Page.Discover) }, // Lede: over Feeds
+                                navigateToBriefing = { me.ash.reader.brief.app.LedeOverlay.open(me.ash.reader.brief.app.LedeOverlay.Page.Front) }, // Lede: over Feeds
                                 navigationToFlow = { backStack.add(Route.Reading(null)) },
                                 navigateToAccountList = { backStack.add(Route.Accounts) },
                                 navigateToAccountDetail = {
@@ -361,5 +367,6 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
             },
         )
     }
+    } // Lede: overlay host
     } // Brief You
 }

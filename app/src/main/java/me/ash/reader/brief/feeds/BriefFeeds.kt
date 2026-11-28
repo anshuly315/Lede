@@ -201,6 +201,7 @@ fun BriefFeedsPages(
         },
     ) {
         val density = androidx.compose.ui.platform.LocalDensity.current
+        val configuration = androidx.compose.ui.platform.LocalConfiguration.current
         val haptics = LocalHapticFeedback.current
         val latestSwipePast by rememberUpdatedState(onSwipePastStart)
         // Lede: Briefing from the end of the list (roadmap item 6).
@@ -220,6 +221,33 @@ fun BriefFeedsPages(
             object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
                 var pulled = 0f
                 var pulledEnd = 0f // Lede: dragging left on the last page (All)
+                val screenW = with(density) { configuration.screenWidthDp.dp.toPx() }
+                val screenH = with(density) { configuration.screenHeightDp.dp.toPx() }
+                fun frontSwipe() = !me.ash.reader.brief.ui.LedeGestures.hideBriefing &&
+                    briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Swipe
+
+                // Lede: while Discover or the Front page is being dragged in, moving the finger back
+                // takes it back out (before the pager or the list can use that movement).
+                override fun onPreScroll(
+                    available: androidx.compose.ui.geometry.Offset,
+                    source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
+                ): androidx.compose.ui.geometry.Offset {
+                    if (source != androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput) return androidx.compose.ui.geometry.Offset.Zero
+                    if (pulledEnd > 0f && available.x > 0f) {
+                        val take = minOf(available.x, pulledEnd)
+                        pulledEnd -= take
+                        me.ash.reader.brief.app.LedeOverlay.drag(me.ash.reader.brief.app.LedeOverlay.Page.Discover, pulledEnd / screenW)
+                        return androidx.compose.ui.geometry.Offset(take, 0f)
+                    }
+                    if (upPull > 0f && available.y > 0f) {
+                        val take = minOf(available.y, upPull)
+                        upPull -= take
+                        me.ash.reader.brief.app.LedeOverlay.drag(me.ash.reader.brief.app.LedeOverlay.Page.Front, upPull / screenH)
+                        return androidx.compose.ui.geometry.Offset(0f, take)
+                    }
+                    return androidx.compose.ui.geometry.Offset.Zero
+                }
+
                 override fun onPostScroll(
                     consumed: androidx.compose.ui.geometry.Offset,
                     available: androidx.compose.ui.geometry.Offset,
@@ -232,31 +260,17 @@ fun BriefFeedsPages(
                     } else if (available.x < 0f || pagerState.currentPage != 0) {
                         pulled = 0f
                     }
-                    // Lede: dragging left past All opens For you.
-                    if (pagerState.currentPage == filters.lastIndex && available.x < 0f &&
+                    // Lede: dragging left past All brings Discover in over Feeds, following the finger.
+                    if (forYouSwipe() && pagerState.currentPage == filters.lastIndex && available.x < 0f &&
                         source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput
                     ) {
-                        val before = pulledEnd
                         pulledEnd += -available.x
-                        endPull = pulledEnd
-                        val armAt = with(density) { 72.dp.toPx() }
-                        if (before < armAt && pulledEnd >= armAt && forYouSwipe()) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                    } else if (available.x > 0f || pagerState.currentPage != filters.lastIndex) {
-                        pulledEnd = 0f
-                        endPull = 0f
+                        me.ash.reader.brief.app.LedeOverlay.drag(me.ash.reader.brief.app.LedeOverlay.Page.Discover, pulledEnd / screenW)
                     }
-                    // Lede: dragging up with the list already at its end pulls Briefing up.
-                    if (!me.ash.reader.brief.ui.LedeGestures.hideBriefing &&
-                        briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Swipe &&
-                        source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput
-                    ) {
-                        if (available.y < 0f) {
-                            val before = upPull
-                            upPull += -available.y
-                            if (before < upThreshold && upPull >= upThreshold) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                        } else if (consumed.y > 0f || available.y > 0f) {
-                            upPull = 0f
-                        }
+                    // Lede: dragging up with the list already at its end brings the Front page up.
+                    if (frontSwipe() && available.y < 0f && source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput) {
+                        upPull += -available.y
+                        me.ash.reader.brief.app.LedeOverlay.drag(me.ash.reader.brief.app.LedeOverlay.Page.Front, upPull / screenH)
                     }
                     return androidx.compose.ui.geometry.Offset.Zero
                 }
@@ -264,20 +278,15 @@ fun BriefFeedsPages(
                 override suspend fun onPostFling(consumed: androidx.compose.ui.unit.Velocity, available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
                     val enough = pulled > with(density) { 72.dp.toPx() }
                     pulled = 0f
-                    val forYou = pulledEnd > with(density) { 72.dp.toPx() }
+                    // Lede: letting go: the page settles open (far enough, or flung its way) or slides back.
+                    val dragged = pulledEnd > 0f || upPull > 0f
+                    val flungOpen = (pulledEnd > 0f && available.x < -1500f) || (upPull > 0f && available.y < -1500f)
                     pulledEnd = 0f
-                    endPull = 0f
-                    if (forYou && !me.ash.reader.brief.ui.LedeGestures.hideForYou &&
-                        me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds == me.ash.reader.brief.ui.ForYouFromFeeds.Swipe
-                    ) {
-                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        latestOpenForYou()
-                    }
-                    val briefing = upPull >= upThreshold // Lede
                     upPull = 0f
-                    if (briefing) {
-                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        latestOpenBriefing()
+                    if (dragged) {
+                        if (flungOpen) me.ash.reader.brief.app.LedeOverlay.open(me.ash.reader.brief.app.LedeOverlay.page ?: me.ash.reader.brief.app.LedeOverlay.Page.Discover)
+                        else me.ash.reader.brief.app.LedeOverlay.release()
+                        if (me.ash.reader.brief.app.LedeOverlay.target == 1f) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     }
                     if (enough && pagerState.currentPage == 0) {
                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -334,7 +343,7 @@ fun BriefFeedsPages(
         val pulling by remember { androidx.compose.runtime.derivedStateOf { upPull > 0f } }
         val upArmed by remember { androidx.compose.runtime.derivedStateOf { upPull >= upThreshold } }
         val showHint = !me.ash.reader.brief.ui.LedeGestures.hideBriefing && when (briefingMode) {
-            me.ash.reader.brief.ui.BriefingFromFeeds.Swipe -> pulling
+            me.ash.reader.brief.ui.BriefingFromFeeds.Swipe -> false // Lede: the page itself follows the finger now
             me.ash.reader.brief.ui.BriefingFromFeeds.Button -> atEnd
         }
         androidx.compose.animation.AnimatedVisibility(
@@ -374,47 +383,6 @@ fun BriefFeedsPages(
                             armed -> "Release for Front page"
                             else -> "Pull up for Front page"
                         },
-                        style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
-                    )
-                }
-            }
-        }
-        // Lede: For you's hint at the right edge: it slides in with the pull past All and turns
-        // solid once letting go will open the page.
-        val endShown by remember { androidx.compose.runtime.derivedStateOf { endPull > 0f } }
-        val endArmed by remember { androidx.compose.runtime.derivedStateOf { endPull >= with(density) { 72.dp.toPx() } } }
-        androidx.compose.animation.AnimatedVisibility(
-            visible = endShown && forYouSwipe() && pagerState.currentPage == filters.lastIndex,
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
-            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInHorizontally { it / 2 },
-            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutHorizontally { it / 2 },
-        ) {
-            val colours = androidx.compose.material3.MaterialTheme.colorScheme
-            val bg by androidx.compose.animation.animateColorAsState(if (endArmed) colours.primary else colours.surfaceContainerHighest, label = "forYouHint")
-            val fg by androidx.compose.animation.animateColorAsState(if (endArmed) colours.onPrimary else colours.onSurface, label = "forYouHintText")
-            androidx.compose.material3.Surface(
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
-                color = bg,
-                contentColor = fg,
-                shadowElevation = 4.dp,
-                modifier = Modifier.graphicsLayer {
-                    translationX = -(endPull.coerceAtMost(72.dp.toPx() * 1.6f)) * 0.35f
-                    val grow = if (endArmed) 1.06f else 1f
-                    scaleX = grow; scaleY = grow
-                },
-            ) {
-                androidx.compose.foundation.layout.Row(
-                    Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    androidx.compose.material3.Icon(
-                        androidx.compose.material.icons.Icons.Outlined.Explore,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
-                    androidx.compose.material3.Text(
-                        if (endArmed) "Release for Discover" else "Discover",
                         style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
                     )
                 }

@@ -230,12 +230,12 @@ private fun toggleSystem(context: android.content.Context, scope: kotlinx.corout
     else DarkThemePreference.UseDeviceTheme.put(context, scope)
 }
 
-// Lede: the Lede colour comes first (its own tile); then Blue, Purple and so on, Indigo last (owner, 28 Nov).
+// Lede: the Lede colour comes first (its own tile); then Blue, Purple and so on.
 private val NamedColours = listOf(
     "Blue" to "2196F3", "Purple" to "9C27B0", "Pink" to "E91E63",
     "Red" to "F44336", "Orange" to "FF9800", "Yellow" to "FFEB3B", "Lime" to "CDDC39",
-    "Green" to "4CAF50", "Cyan" to "00BCD4", "Indigo" to "3F51B5",
-)
+    "Green" to "4CAF50", "Cyan" to "00BCD4",
+) // Lede: no Indigo (owner, 28 Nov): Lede and three colours, then one full row of six
 
 /**
  * Fixed colours by name. Folded, one row of six: four colours, Custom, and an arrow that opens the

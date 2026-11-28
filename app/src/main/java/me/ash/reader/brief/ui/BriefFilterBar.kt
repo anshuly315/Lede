@@ -260,10 +260,13 @@ fun BriefFilterBar(
                         )
                         }
                         androidx.compose.animation.AnimatedVisibility(
-                            visible = selected,
+                            // Lede: the label opens with the tab picked, at the same time as the pill sets
+                            // off, so the pill glides to a tab already growing instead of arriving and then
+                            // being pushed by the label (that read as two jerks).
+                            visible = if (sliding) selectedIndex == Filter.values.indexOf(item) else selected,
                             // Lede: the label opens on the pill's own spring and its text fades in as the pill arrives.
                             enter = androidx.compose.animation.expandHorizontally(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 600f)) +
-                                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160, delayMillis = if (sliding) 140 else 0)),
+                                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180, delayMillis = if (sliding) 60 else 0)),
                             exit = androidx.compose.animation.shrinkHorizontally(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 600f)) +
                                 androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)),
                         ) {

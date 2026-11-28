@@ -136,8 +136,19 @@ fun materialYouColorScheme(
  * colour-scheme style and contrast still apply to each part.
  */
 private fun ledeScheme(isDark: Boolean, isAmoled: Boolean): ColorScheme {
-    val blue = seededScheme(LedeBlue, isDark, false)
-    val orange = seededScheme(LedeOrange, isDark, false)
+    // Lede: the brand colours keep their colour: Monochrome (and the other styles) would grey or
+    // shift them, so the Lede colour has its own style; contrast still applies.
+    // Fidelity keeps the logo's own blue and orange vivid; the navy surfaces use Tonal spot.
+    fun brand(seed: Color, dark: Boolean, style: PaletteStyle = PaletteStyle.Fidelity) = dynamicColorScheme(
+        seedColor = seed,
+        isDark = dark,
+        isAmoled = false,
+        style = style,
+        contrastLevel = me.ash.reader.brief.ui.style.BriefStyle.contrast.value,
+        specVersion = ColorSpec.SpecVersion.SPEC_2025,
+    )
+    val blue = brand(LedeBlue, isDark)
+    val orange = brand(LedeOrange, isDark)
     var s = blue.copy(
         tertiary = orange.primary,
         onTertiary = orange.onPrimary,
@@ -145,7 +156,7 @@ private fun ledeScheme(isDark: Boolean, isAmoled: Boolean): ColorScheme {
         onTertiaryContainer = orange.onPrimaryContainer,
     )
     if (isDark) {
-        val navy = seededScheme(LedeNavy, true, false)
+        val navy = brand(LedeNavy, true, PaletteStyle.TonalSpot)
         s = s.copy(
             background = navy.background,
             surface = navy.surface,

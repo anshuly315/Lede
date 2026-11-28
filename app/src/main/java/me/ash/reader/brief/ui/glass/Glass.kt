@@ -202,20 +202,22 @@ private val grainImage: ImageBitmap by lazy {
  * [overText]: the glass sits over the article's text, so "Stay readable" may make it more solid.
  */
 @Composable
-fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape, overText: Boolean = false): Modifier {
+fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape, overText: Boolean = false, look: BriefGlass.Look? = null): Modifier {
+    // Lede: [look] draws that look's values instead of the saved ones (the look picker's previews).
     BriefGlass.init(LocalContext.current)
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val scrim = if (isDark) Color.Black else Color.White
     val tint = MaterialTheme.colorScheme.primaryContainer
     val readable = overText && BriefGlass.readable
-    val blurDp = if (readable) maxOf(BriefGlass.blurDp(), 10f) else BriefGlass.blurDp()
-    val frost = (BriefGlass.frostPct() / 100f).let { if (readable) maxOf(it, if (isDark) 0.45f else 0.35f) else it }
-    val tintAmount = BriefGlass.tintPct() / 100f
-    val saturation = BriefGlass.saturationPct() / 100f
-    val grain = BriefGlass.grainPct() / 100f
-    val shine = BriefGlass.shinePct() / 100f
-    val rim = BriefGlass.rimPct() / 100f
-    val lens = BriefGlass.refractionOn()
+    val baseBlur = look?.blur ?: BriefGlass.blurDp()
+    val blurDp = if (readable) maxOf(baseBlur, 10f) else baseBlur
+    val frost = ((look?.frost ?: BriefGlass.frostPct()) / 100f).let { if (readable) maxOf(it, if (isDark) 0.45f else 0.35f) else it }
+    val tintAmount = (look?.tint ?: BriefGlass.tintPct()) / 100f
+    val saturation = (look?.saturation ?: BriefGlass.saturationPct()) / 100f
+    val grain = (look?.grain ?: BriefGlass.grainPct()) / 100f
+    val shine = (look?.shine ?: BriefGlass.shinePct()) / 100f
+    val rim = (look?.rim ?: BriefGlass.rimPct()) / 100f
+    val lens = look?.refraction ?: BriefGlass.refractionOn()
     // A square bar (Classic) gets no lens; it bends the page at the bar's ends into streaks.
     val squareShape = shape is androidx.compose.foundation.shape.RoundedCornerShape && shape == androidx.compose.foundation.shape.RoundedCornerShape(0.dp)
     val grainBrush = androidx.compose.runtime.remember {

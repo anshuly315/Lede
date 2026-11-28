@@ -168,9 +168,11 @@ fun SlidingTabPill(
             x.snapTo(targetLeft); w.snapTo(target.width)
             if (drag == null) arrivedAt = selected
         } else {
+            // Lede: the target moves while the picked tab's label opens; animateTo keeps the current
+            // velocity when it is restarted, so the pill bends its path instead of stopping and starting.
             kotlinx.coroutines.coroutineScope {
-                launch { x.animateTo(targetLeft, glide) }
-                launch { w.animateTo(target.width, glide) }
+                launch { x.animateTo(targetLeft, glide, initialVelocity = x.velocity) }
+                launch { w.animateTo(target.width, glide, initialVelocity = w.velocity) }
             }
             arrivedAt = selected
             if (!solCube) wiggleScope.launch {
