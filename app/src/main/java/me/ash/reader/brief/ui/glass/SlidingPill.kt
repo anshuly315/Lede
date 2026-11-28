@@ -109,7 +109,13 @@ fun Modifier.tabPillDrag(state: TabPillState, onPick: (Int) -> Unit): Modifier =
     awaitPointerEventScope {
         while (true) {
             val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+            val wasPressed = state.pressed
             state.pressed = e.changes.any { it.pressed }
+            // Lede: the pill sets off the moment a finger touches a tab, not when it lifts (a tap's
+            // click only fires on release, which left the pill a beat behind the finger).
+            if (!wasPressed && state.pressed) {
+                e.changes.firstOrNull { it.pressed }?.position?.x?.let { x -> state.nearest(x)?.let(onPick) }
+            }
         }
     }
 }.pointerInput(state) {
@@ -175,10 +181,7 @@ fun SlidingTabPill(
                 launch { w.animateTo(target.width, glide, initialVelocity = w.velocity) }
             }
             arrivedAt = selected
-            if (!solCube) wiggleScope.launch {
-                wiggle.snapTo(1f)
-                wiggle.animateTo(0f, spring(dampingRatio = 0.28f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))
-            }
+            // Lede: no landing wiggle any more (it tilted the pill and read as a stutter).
         }
     }
     if (x.value.isNaN() || w.value.isNaN()) return

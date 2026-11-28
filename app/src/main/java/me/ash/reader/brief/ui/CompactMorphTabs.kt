@@ -2,8 +2,9 @@ package me.ash.reader.brief.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -104,8 +105,9 @@ fun CompactMorphTabs(
                     .width(width(i))
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(pillShapeRadius))
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onPick(i) }
-                    .semantics { role = Role.Tab; this.selected = i == selected },
+                    // Lede: picked the moment the finger touches it (a click waits for the finger to lift).
+                    .pointerInput(i) { detectTapGestures(onPress = { onPick(i) }) }
+                    .semantics { role = Role.Tab; this.selected = i == selected; onClick { onPick(i); true } },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.width(iconWidth - labelGap * 0f).padding(start = 0.dp), contentAlignment = Alignment.Center) {

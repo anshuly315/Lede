@@ -281,10 +281,13 @@ fun BriefFilterBar(
                             // being pushed by the label (that read as two jerks).
                             visible = if (sliding) selectedIndex == Filter.values.indexOf(item) else selected,
                             // Lede: the label opens on the pill's own spring and its text fades in as the pill arrives.
-                            enter = androidx.compose.animation.expandHorizontally(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 600f)) +
-                                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180, delayMillis = if (sliding) 60 else 0)),
-                            exit = androidx.compose.animation.shrinkHorizontally(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 600f)) +
-                                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)),
+                            // Lede: the old name fades almost at once; the new one opens on the pill's own
+                            // spring and its text only shows once the pill is nearly there, so no letters
+                            // sit outside the pill while it travels.
+                            enter = androidx.compose.animation.expandHorizontally(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 1400f)) +
+                                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(140, delayMillis = if (sliding) 130 else 0)),
+                            exit = androidx.compose.animation.shrinkHorizontally(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 1400f)) +
+                                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(60)),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Spacer(Modifier.width(me.ash.reader.brief.ui.style.BriefLook.labelGap.dp))

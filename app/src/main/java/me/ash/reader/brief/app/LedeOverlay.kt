@@ -1,6 +1,5 @@
 package me.ash.reader.brief.app
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -73,6 +72,11 @@ object LedeOverlay {
         settle(1f)
     }
 
+    /** The back gesture in progress: the page follows it. */
+    fun backProgress(p: Float) {
+        progress = p.coerceIn(0f, 1f)
+    }
+
     fun close() {
         dragging = false
         settle(0f)
@@ -120,8 +124,17 @@ fun LedeOverlayHost(
             }
         ) { content() }
         if (shown) {
-            // Composed after the screens, so this Back is asked first (before Feeds' own).
-            BackHandler(enabled = o.target == 1f || o.progress > 0f) { o.close() }
+            // Composed after the screens, so this Back is asked first (before Feeds' own). Android's
+            // back gesture moves the page with the finger, then slides it out (or back in if cancelled).
+            androidx.activity.compose.PredictiveBackHandler(enabled = o.target == 1f || o.progress > 0f) { events ->
+                try {
+                    events.collect { e -> o.backProgress(1f - e.progress * 0.85f) }
+                    o.close()
+                } catch (c: kotlin.coroutines.cancellation.CancellationException) {
+                    o.open(page)
+                    throw c
+                }
+            }
             // Feeds dims behind the page.
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.45f * o.progress }.background(Color.Black))
             val close = { o.close() }
