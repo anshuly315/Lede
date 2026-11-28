@@ -108,7 +108,6 @@ fun ColorAndStylePage(
     val wallpaperTonalPalettes = extractTonalPalettesFromUserWallpaper()
     var radioButtonSelected by remember { mutableStateOf(if (themeIndex > 4) 0 else 1) }
     var fontsDialogVisible by remember { mutableStateOf(false) }
-    var barMotionDialogVisible by remember { mutableStateOf(false) } // Lede: bottom bar motion choice
     var customColorDialog by remember { mutableStateOf(false) } // Lede
     val ledeBackStack = me.ash.reader.brief.ui.LocalBackStack.current // Lede
     val ledeList = androidx.compose.foundation.lazy.rememberLazyListState() // Lede: the preview shrinks as you scroll
@@ -229,18 +228,6 @@ fun ColorAndStylePage(
                         }
                     }
                 }
-                item { // Lede: animation is the last group (the opening animation's choice is in Hidden settings)
-                    val style = me.ash.reader.brief.ui.style.BriefStyle
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.animation_section))
-                    me.ash.reader.brief.ui.SettingGroup {
-                        SettingItem(
-                            title = stringResource(R.string.bar_motion),
-                            desc = stringResource(style.barMotion.title),
-                            onClick = { barMotionDialogVisible = true },
-                        ) {}
-                    }
-                }
                 item {
                     Spacer(modifier = Modifier.height(24.dp))
                     Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -266,17 +253,6 @@ fun ColorAndStylePage(
             }
         },
     )
-
-    RadioDialog(
-        visible = barMotionDialogVisible,
-        title = stringResource(R.string.bar_motion),
-        options = me.ash.reader.brief.ui.style.BarMotion.entries.map {
-            RadioDialogOption(
-                text = stringResource(it.title),
-                selected = it == me.ash.reader.brief.ui.style.BriefStyle.barMotion,
-            ) { me.ash.reader.brief.ui.style.BriefStyle.setBarMotion(context, it) }
-        },
-    ) { barMotionDialogVisible = false }
 
     RadioDialog(
         visible = fontsDialogVisible,

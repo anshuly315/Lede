@@ -32,6 +32,13 @@ sealed interface SummaryRequest {
 }
 
 /** One question about the article and its answer (streamed in; [error] if it failed). */
+/** Lede: where an AI answer comes from. */
+sealed interface AiSource {
+    data class Online(val name: String) : AiSource
+    data object OnDevice : AiSource
+    data object None : AiSource
+}
+
 data class AskTurn(
     val question: String,
     val answer: String = "",
@@ -71,6 +78,21 @@ constructor(
 
     /** The article's text the summary was written from (the full article when it was a teaser). */
     private var articleHtml: Pair<String, String>? = null
+
+    /**
+     * Lede: who wrote the answer, for the line under the sheet's title: the online company when
+     * that is on, Gemma when the on-device model is there, nothing otherwise (it used to say Gemma
+     * even with no model imported).
+     */
+    fun source(): AiSource {
+        val online = summarizer.online
+        if (online.active()) {
+            val c = online.config.value
+            val name = if (c.provider == OnlineProvider.Compatible) c.model.ifBlank { "your AI service" } else c.provider.label.substringBefore(" (")
+            return AiSource.Online(name)
+        }
+        return if (summarizer.hasModel()) AiSource.OnDevice else AiSource.None
+    }
 
     private val _state = MutableStateFlow<SummaryUiState>(SummaryUiState.Thinking())
     val state: StateFlow<SummaryUiState> = _state.asStateFlow()

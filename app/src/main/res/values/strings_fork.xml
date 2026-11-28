@@ -17,6 +17,8 @@
     <string name="ai_summarize">Summarize</string>
     <string name="ai_summary">Summary</string>
     <string name="ai_summary_on_device">Generated on this device with Gemma</string>
+    <string name="ai_summary_online">Written by %1$s, online</string>
+    <string name="ai_summary_no_engine">No AI is set up yet</string>
     <string name="ai_why_it_matters">Why it matters</string>
     <string name="ai_summary_needs_model">To summarize articles privately on your phone, download a Gemma model in .litertlm format (Gemma 4 E2B is recommended; it is a few gigabytes), then choose the file here. It is copied into the app once and never leaves your device.</string>
     <string name="ai_summary_get_model">Get Gemma 4</string>
@@ -700,14 +702,23 @@
     <string name="hidden_settings_already">Hidden settings are already on</string>
     <string name="hidden_settings_hide">Hide these settings</string>
     <string name="hidden_settings_hide_desc">Takes them out of About again; your choices stay</string>
-    <string name="opening_animation_desc">A short book opens when the app starts</string>
+    <string name="opening_animation_desc">The Lede logo draws itself when the app starts</string>
+    <string name="motion_level">App animations</string>
+    <string name="motion_system">Like the system</string>
+    <string name="motion_system_desc">Follows Android\'s animation speed</string>
+    <string name="motion_full">Full</string>
+    <string name="motion_full_desc">Every animation, at normal speed</string>
+    <string name="motion_fast">Fast</string>
+    <string name="motion_fast_desc">The same animations in about half the time</string>
+    <string name="motion_off">Off</string>
+    <string name="motion_off_desc">Things change at once, no opening animation</string>
     <string name="opening_every_launch">Every launch</string>
     <string name="opening_after_update">After an update</string>
     <string name="opening_off">Off</string>
     <string name="bar_motion">Bottom bar motion</string>
     <string name="bar_motion_desc">How the pill slides between tabs</string>
-    <string name="bar_motion_current">Current</string>
-    <string name="bar_motion_solcube">SolCube-style</string>
+    <string name="bar_motion_current">Glide</string>
+    <string name="bar_motion_solcube">Spring</string>
     <string name="eink_look">E-ink look</string>
     <string name="eink_look_desc">Paper colours, flat surfaces, hairline rules between stories and a newspaper-style first story; no glass</string>
     <!-- Lede: Discover -->

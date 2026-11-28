@@ -197,53 +197,9 @@ fun ArticleSummaryBox(
     }
 }
 
-/** Lede: the box's text: "Summary:" / "Background:" lead-ins in bold, headings, bullets, **bold** and *italic*. */
+/** Lede: the box's text, read as Markdown (see AiText.kt). */
 @Composable
-private fun BoxText(text: String, streaming: Boolean) {
-    val colours = MaterialTheme.colorScheme
-    val body = MaterialTheme.typography.bodyMedium
-    val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        lines.forEachIndexed { i, raw ->
-            val cursor = if (streaming && i == lines.lastIndex) " \u258D" else ""
-            val heading = raw.trimEnd(':').removeSurrounding("**").trimEnd(':')
-            when {
-                heading.equals("Key takeaways", true) || heading.equals("Timeline", true) ->
-                    Text(heading.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleSmall, color = colours.onSurface, modifier = Modifier.padding(top = 6.dp))
-                raw.startsWith("• ") || raw.startsWith("- ") || raw.startsWith("– ") || raw.startsWith("* ") ->
-                    Row {
-                        Text("\u2022", style = body, color = colours.onSurface, modifier = Modifier.width(18.dp).padding(start = 4.dp))
-                        Text(styled(raw.drop(2) + cursor), style = body, color = colours.onSurface)
-                    }
-                else -> {
-                    val lead = Regex("^\\**(Summary|Background)\\**:?\\**\\s*", RegexOption.IGNORE_CASE).find(raw)
-                    val shown = if (lead != null) "**" + lead.groupValues[1].replaceFirstChar { it.uppercase() } + "** " + raw.substring(lead.range.last + 1) else raw
-                    Text(styled(shown + cursor), style = body, color = colours.onSurface, modifier = Modifier.padding(top = if (lead != null && i > 0) 6.dp else 0.dp))
-                }
-            }
-        }
-    }
-}
-
-/** **bold** and *italic* as styles (the stars themselves are not shown). */
-private fun styled(s: String): androidx.compose.ui.text.AnnotatedString = androidx.compose.ui.text.buildAnnotatedString {
-    var i = 0
-    var bold = false
-    var italic = false
-    while (i < s.length) {
-        if (s.startsWith("**", i)) { bold = !bold; i += 2; continue }
-        if (s[i] == '*' && (i + 1 < s.length && s[i + 1] != ' ' || italic)) { italic = !italic; i++; continue }
-        val start = length
-        append(s[i])
-        if (bold || italic) addStyle(
-            androidx.compose.ui.text.SpanStyle(
-                fontWeight = if (bold) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
-                fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic else null,
-            ), start, length,
-        )
-        i++
-    }
-}
+private fun BoxText(text: String, streaming: Boolean) = AiMarkdown(text, streaming)
 
 private fun copyText(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

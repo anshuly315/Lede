@@ -64,7 +64,7 @@ import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
 /**
  * Add a feed, as a floating dialog like Change URL (drawn in the app's window, so the keyboard and
  * the cursor's handle behave): the address first, then the found feed with its settings in the
- * same design as a feed's options sheet (tiles, a sideways row of groups), and Subscribe.
+ * same design as a feed's options sheet (tiles, the groups as wrapping chips), and Subscribe.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -212,7 +212,9 @@ private fun AddFeedDialogContent(
                     }
 
                     is SubscribeState.Configure -> {
-                        Column(modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
+                        // Lede: room for everything, groups included, without scrolling on a phone;
+                        // it still scrolls on a very short screen.
+                        Column(modifier = Modifier.heightIn(max = 620.dp).verticalScroll(rememberScrollState())) {
                             Text(
                                 text = s.feedLink,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -235,7 +237,7 @@ private fun AddFeedDialogContent(
                                     onFeedPictureFailed = { useFeedPicture = false },
                                 )
                             }
-                            Spacer(Modifier.height(18.dp))
+                            Spacer(Modifier.height(14.dp))
                             FeedOptions(
                                 fullContent = s.fullContent,
                                 browser = s.browser,

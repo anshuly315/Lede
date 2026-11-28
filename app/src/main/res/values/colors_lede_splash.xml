@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lede: Android's own splash is the flat colour Lede's opening animation (LedeSplash) starts on,
+     with no icon, so the hand-over has no step. -->
+<resources>
+    <color name="lede_splash_background">#F3F6FB</color>
+</resources>

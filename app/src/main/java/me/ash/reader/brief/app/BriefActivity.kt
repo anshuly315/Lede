@@ -60,7 +60,10 @@ object BriefActivity {
     @OptIn(kotlinx.coroutines.FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun onCreate(activity: ComponentActivity, savedInstanceState: Bundle?): Boolean {
         // Lede: the opening animation follows its setting (every launch, after an update, or off).
-        val playSplash = savedInstanceState == null && me.ash.reader.brief.ui.style.BriefStyle.shouldPlayOpening(activity)
+        // Lede: every animation's speed follows Hidden settings → Animation; with motion off there is no opening animation.
+        me.ash.reader.brief.ui.style.LedeMotion.install(activity)
+        val playSplash = savedInstanceState == null && me.ash.reader.brief.ui.style.BriefStyle.shouldPlayOpening(activity) &&
+            me.ash.reader.brief.ui.style.LedeMotion.level != me.ash.reader.brief.ui.style.MotionLevel.Off
         // The colour style, design style, glass and list look are read before the first frame, so
         // the theme never starts in the defaults and then jumps.
         me.ash.reader.brief.ui.style.BriefStyle.init(activity)

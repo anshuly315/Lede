@@ -1,6 +1,7 @@
 package me.ash.reader.brief.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import me.ash.reader.R
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Palette
@@ -50,9 +52,10 @@ import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.nav3.key.Route
 
 /**
- * Lede: the settings home, one flat list (like Smart RSS): each entry a filled icon in its own
- * colour, its name and a line under it. Only what Lede has; online accounts, premium and cloud sync
- * are left out.
+ * Lede: the settings home, in four short groups (Look & feel, Reading & AI, Feeds, Help) so it reads
+ * at a glance. Each entry is a tinted icon badge, its name and a line under it. The groups follow
+ * the look: joined tonal cards on Expressive (big outer corners, small ones between), a flat list
+ * with hairlines on Classic, frosted cards with glass, and plain rules on e-ink.
  */
 @Composable
 fun FlatSettingsHome(
@@ -71,32 +74,99 @@ fun FlatSettingsHome(
     @Suppress("UNCHECKED_CAST")
     fun go(route: Route) { (backStack as? MutableList<Any>)?.add(route) }
     Column(Modifier.padding(top = 4.dp)) {
-        HomeRow(Icons.Rounded.Palette, stringResource(R.string.color_and_style), "Design, colours, lists, bottom bar, reading page", c(0xFF8E24AA, 0xFFCE93D8), onColorAndStyle)
-        HomeRow(Icons.Rounded.TouchApp, "Gestures", "Swipes, pulls, opening links, haptics", c(0xFF00897B, 0xFF4DB6AC), onInteraction)
-        HomeRow(Icons.Rounded.Language, stringResource(R.string.languages), "App, AI and translation language", c(0xFF3949AB, 0xFF9FA8DA), onLanguages)
-        HomeRow(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_settings), "On-device model, online providers, AI actions", c(0xFFF4511E, 0xFFFFAB91), onAi)
-        HomeRow(Icons.Rounded.RecordVoiceOver, "Read aloud", "Engine, language, voice, speed, sleep timer", c(0xFFD81B60, 0xFFF48FB1)) { go(Route.ReadAloud) }
-        HomeRow(Icons.Rounded.FilterAlt, stringResource(R.string.filters_settings), stringResource(R.string.filters_settings_desc), c(0xFFF9A825, 0xFFFFE082), onFilters)
-        HomeRow(Icons.Rounded.Insights, stringResource(R.string.stats_title), stringResource(R.string.stats_settings_desc), c(0xFF43A047, 0xFFA5D6A7)) { go(Route.ReadingStats) }
-        HomeRow(Icons.Rounded.Build, stringResource(R.string.troubleshooting), stringResource(R.string.troubleshooting_desc), c(0xFF6D4C41, 0xFFBCAAA4), onTroubleshooting)
-        HomeRow(Icons.Rounded.Lightbulb, stringResource(R.string.tips_and_support), stringResource(R.string.tips_and_support_desc), c(0xFF546E7A, 0xFFB0BEC5), onTips)
-        // Lede: the local account's settings, under a name that says what they are for
-        HomeRow(Icons.Rounded.Sync, "Feeds & sync", "Refresh schedule, Wi-Fi only, keep old articles, export feeds", c(0xFF1E88E5, 0xFF64B5F6), onAccounts)
+        HomeSection("Look & feel", listOf(
+            HomeEntry(Icons.Rounded.Palette, stringResource(R.string.color_and_style), "Design, colours, lists, bottom bar, reading page", c(0xFF8E24AA, 0xFFCE93D8), onColorAndStyle),
+            HomeEntry(Icons.Rounded.TouchApp, "Gestures", "Swipes, pulls, opening links, haptics", c(0xFF00897B, 0xFF4DB6AC), onInteraction),
+            HomeEntry(Icons.Rounded.Language, stringResource(R.string.languages), "App, AI and translation language", c(0xFF3949AB, 0xFF9FA8DA), onLanguages),
+        ))
+        HomeSection("Reading & AI", listOf(
+            HomeEntry(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_settings), "On-device model, online providers, AI actions", c(0xFFF4511E, 0xFFFFAB91), onAi),
+            HomeEntry(Icons.Rounded.RecordVoiceOver, "Read aloud", "Engine, language, voice, speed, sleep timer", c(0xFFD81B60, 0xFFF48FB1)) { go(Route.ReadAloud) },
+            HomeEntry(Icons.Rounded.FilterAlt, stringResource(R.string.filters_settings), stringResource(R.string.filters_settings_desc), c(0xFFF9A825, 0xFFFFE082), onFilters),
+            HomeEntry(Icons.Rounded.Insights, stringResource(R.string.stats_title), stringResource(R.string.stats_settings_desc), c(0xFF43A047, 0xFFA5D6A7)) { go(Route.ReadingStats) },
+        ))
+        HomeSection("Feeds", listOf(
+            // Lede: the local account's settings, under a name that says what they are for
+            HomeEntry(Icons.Rounded.Sync, "Feeds & sync", "Refresh schedule, Wi-Fi only, keep old articles, export feeds", c(0xFF1E88E5, 0xFF64B5F6), onAccounts),
+        ))
+        HomeSection("Help", listOf(
+            HomeEntry(Icons.Rounded.Build, stringResource(R.string.troubleshooting), stringResource(R.string.troubleshooting_desc), c(0xFF6D4C41, 0xFFBCAAA4), onTroubleshooting),
+            HomeEntry(Icons.Rounded.Lightbulb, stringResource(R.string.tips_and_support), stringResource(R.string.tips_and_support_desc), c(0xFF546E7A, 0xFFB0BEC5), onTips),
+        ))
+    }
+}
+
+private class HomeEntry(val icon: ImageVector, val title: String, val desc: String, val tint: Color, val onClick: () -> Unit)
+
+@Composable
+private fun HomeSection(title: String, entries: List<HomeEntry>) {
+    val style = me.ash.reader.brief.ui.style.BriefStyle
+    val colours = MaterialTheme.colorScheme
+    val expressive = style.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive
+    Text(
+        title.uppercase(),
+        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.4.sp),
+        color = if (style.paper) colours.onSurface else colours.primary,
+        modifier = Modifier.padding(start = 28.dp, end = 24.dp, top = 18.dp, bottom = 8.dp),
+    )
+    when {
+        style.paper -> Column(Modifier.padding(horizontal = 16.dp)) {
+            entries.forEachIndexed { i, e ->
+                if (i > 0) androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = colours.onSurface.copy(alpha = 0.35f))
+                HomeRow(e, badge = false)
+            }
+        }
+        style.glass -> Column(
+            Modifier.padding(horizontal = 16.dp)
+                .clip(RoundedCornerShape(if (expressive) 24.dp else 14.dp))
+                .background(colours.surfaceContainerHigh.copy(alpha = 0.55f))
+                .border(1.dp, Color.White.copy(alpha = if (colours.surface.luminance() < 0.5f) 0.10f else 0.45f), RoundedCornerShape(if (expressive) 24.dp else 14.dp)),
+        ) {
+            entries.forEachIndexed { i, e ->
+                if (i > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 76.dp), thickness = 0.5.dp, color = colours.outlineVariant.copy(alpha = 0.5f))
+                HomeRow(e, badge = true)
+            }
+        }
+        expressive -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp)) {
+            entries.forEachIndexed { i, e ->
+                val top = if (i == 0) 24.dp else 6.dp
+                val bottom = if (i == entries.lastIndex) 24.dp else 6.dp
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(colours.surfaceContainer)) {
+                    HomeRow(e, badge = true)
+                }
+            }
+        }
+        else -> Column {
+            entries.forEachIndexed { i, e ->
+                if (i > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 76.dp), thickness = 0.5.dp, color = colours.outlineVariant)
+                HomeRow(e, badge = true)
+            }
+        }
     }
 }
 
 @Composable
-private fun HomeRow(icon: ImageVector, title: String, desc: String, tint: Color, onClick: () -> Unit) {
+private fun HomeRow(e: HomeEntry, badge: Boolean) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().clickable(onClick = e.onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(28.dp))
-        Spacer(Modifier.width(24.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(desc, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (badge) {
+            Box(
+                Modifier.size(40.dp).clip(
+                    if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive) RoundedCornerShape(14.dp) else androidx.compose.foundation.shape.CircleShape
+                ).background(e.tint.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(e.icon, null, tint = e.tint, modifier = Modifier.size(22.dp)) }
+        } else {
+            Icon(e.icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp).padding(1.dp))
         }
+        Spacer(Modifier.width(18.dp))
+        Column(Modifier.weight(1f)) {
+            Text(e.title, style = MaterialTheme.typography.titleMedium)
+            Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
     }
 }
 

@@ -223,7 +223,11 @@ fun SummarySheet(
             Text(
                 text =
                     if (count != null) pluralStringResource(R.plurals.ai_gist_based_on, count, count)
-                    else stringResource(R.string.ai_summary_on_device),
+                    else when (val src = viewModel.source()) {
+                        is AiSource.Online -> stringResource(R.string.ai_summary_online, src.name)
+                        AiSource.OnDevice -> stringResource(R.string.ai_summary_on_device)
+                        AiSource.None -> stringResource(R.string.ai_summary_no_engine)
+                    },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -658,7 +662,7 @@ internal fun SummaryCards(text: String, streaming: Boolean) {
                                     )
                                 is SummaryPart.Why -> WhyCard(text = part.text + cursor)
                                 is SummaryPart.Paragraph ->
-                                    Text(
+                                    AiMarkdown(
                                         text = part.text + cursor,
                                         style = style,
                                         modifier = Modifier.padding(horizontal = 4.dp),
@@ -719,7 +723,7 @@ private fun PointCard(number: Int, text: String, shape: RoundedCornerShape) {
             }
             Spacer(Modifier.width(14.dp))
             Text(
-                text = text,
+                text = inlineMarkdown(text),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
@@ -762,7 +766,7 @@ private fun WhyCard(text: String) {
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(4.dp))
-                Text(text = text, style = MaterialTheme.typography.bodyLarge)
+                Text(text = inlineMarkdown(text), style = MaterialTheme.typography.bodyLarge)
             }
         }
     }
@@ -804,8 +808,9 @@ private fun AskConversation(asks: List<AskTurn>) {
                         turn.answer.isEmpty() && !turn.done ->
                             me.ash.reader.brief.ui.BriefLoading(modifier = Modifier.size(28.dp))
                         else ->
-                            Text(
-                                turn.answer + if (turn.done) "" else " \u258D",
+                            AiMarkdown(
+                                turn.answer,
+                                streaming = !turn.done,
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                     }
@@ -905,7 +910,7 @@ private fun AiActionButtons(viewModel: SummaryViewModel) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(name, style = MaterialTheme.typography.labelLarge)
                 if (text.isEmpty() && !done) me.ash.reader.brief.ui.BriefLoading()
-                else Text(text.trim(), style = MaterialTheme.typography.bodyMedium)
+                else AiMarkdown(text.trim(), streaming = !done, color = MaterialTheme.colorScheme.onSecondaryContainer)
             }
         }
     }

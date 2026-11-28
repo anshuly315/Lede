@@ -13,9 +13,9 @@
         <item name="android:colorAccent">@color/system_accent</item>
         <item name="android:colorControlActivated">@color/system_accent</item>
         <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">
-            @drawable/ic_launcher_splash_screen
+            @drawable/lede_splash_blank
         </item>
-        <!-- Brief You: splash colour -->
-        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/splash_background</item>
+        <!-- Lede: the colour the opening animation starts on -->
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/lede_splash_background</item>
     </style>
 </resources>

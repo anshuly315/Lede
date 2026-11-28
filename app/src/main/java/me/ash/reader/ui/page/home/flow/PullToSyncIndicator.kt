@@ -4,6 +4,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -131,29 +133,86 @@ fun BoxScope.PullToSyncIndicator(
     // Brief You: Classic Material 3 gets the plain round indicator, Expressive keeps the turning shape.
 
 
-    // Lede: the RSS "signal" instead of the turning shape (roadmap item 10).
-    me.ash.reader.brief.brand.LedeWordmark( // Lede: the sync indicator is always the logo and its curves
-                height = 30.dp,
-                swish = false,
-                showTag = false,
-               
-        pull = { fraction.coerceIn(0f, 1f) },
-        syncing = isSyncing,
-        failed = me.ash.reader.brief.app.SyncStatus.failed,
-        modifier = modifier
-            .statusBarsPadding()
-            .padding(top = 72.dp)
-            .align(Alignment.TopCenter)
-            .offset {
-                IntOffset(
-                    x = 0,
-                    y = (fraction * PullToLoadDefaults.ContentOffsetMultiple).dp.roundToPx()
-                )
+    // Lede: on the article lists (Unread, All, Starred) the indicator follows the look: a turning
+    // Expressive shape, a plain Material circle on Classic, a frosted disc with glass, and a still,
+    // stepped ring on e-ink (no motion to smear the screen). The Feeds page keeps the Lede logo.
+    val failed = me.ash.reader.brief.app.SyncStatus.failed
+    val place = modifier
+        .statusBarsPadding()
+        .padding(top = 72.dp)
+        .align(Alignment.TopCenter)
+        .offset { IntOffset(x = 0, y = (fraction * PullToLoadDefaults.ContentOffsetMultiple).dp.roundToPx()) }
+        .graphicsLayer {
+            this.alpha = animateAlpha.value
+            this.scaleX = animateScale.value
+            this.scaleY = animateScale.value
+        }
+    val colours = MaterialTheme.colorScheme
+    val tint = if (failed) colours.error else colours.primary
+    val pull = { fraction.coerceIn(0f, 1f) }
+    when {
+        BriefStyle.paper -> Box(
+            place.size(40.dp)
+                .background(colours.surface, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+                .border(1.5.dp, colours.onSurface, androidx.compose.foundation.shape.RoundedCornerShape(4.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            // Eight ticks, filled with the pull and stepping round once a second while it syncs.
+            var step by remember { mutableStateOf(0) }
+            LaunchedEffect(showIndeterminateIndicator) {
+                while (showIndeterminateIndicator) { kotlinx.coroutines.delay(1000); step = (step + 1) % 8 }
             }
-            .graphicsLayer {
-                this.alpha = animateAlpha.value
-                this.scaleX = animateScale.value
-                this.scaleY = animateScale.value
-            },
-    )
+            androidx.compose.foundation.Canvas(Modifier.size(26.dp)) {
+                val filled = if (showIndeterminateIndicator) -1 else (pull() * 8).toInt()
+                for (i in 0 until 8) {
+                    val on = if (showIndeterminateIndicator) i == step || i == (step + 7) % 8 else i < filled
+                    val a = Math.toRadians(i * 45.0 - 90.0)
+                    val r1 = size.minDimension * 0.22f
+                    val r2 = size.minDimension * 0.48f
+                    val c = center
+                    drawLine(
+                        if (on) colours.onSurface else colours.onSurface.copy(alpha = 0.25f),
+                        androidx.compose.ui.geometry.Offset(c.x + r1 * Math.cos(a).toFloat(), c.y + r1 * Math.sin(a).toFloat()),
+                        androidx.compose.ui.geometry.Offset(c.x + r2 * Math.cos(a).toFloat(), c.y + r2 * Math.sin(a).toFloat()),
+                        strokeWidth = 3.dp.toPx(),
+                    )
+                }
+            }
+        }
+        BriefStyle.glass -> Surface(
+            modifier = place.size(44.dp),
+            shape = CircleShape,
+            color = colours.surface.copy(alpha = 0.55f),
+            border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.35f)),
+            shadowElevation = 6.dp,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (showIndeterminateIndicator) CircularProgressIndicator(Modifier.size(24.dp), color = tint, strokeWidth = 2.5.dp)
+                else CircularProgressIndicator(progress = pull, modifier = Modifier.size(24.dp), color = tint, strokeWidth = 2.5.dp, trackColor = tint.copy(alpha = 0.15f))
+            }
+        }
+        BriefStyle.design == DesignStyle.Expressive -> Surface(
+            modifier = place.size(48.dp),
+            shape = CircleShape,
+            color = colours.primaryContainer,
+            shadowElevation = 3.dp,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                val c = if (failed) colours.error else colours.onPrimaryContainer
+                if (showIndeterminateIndicator) LoadingIndicator(Modifier.size(38.dp), color = c)
+                else LoadingIndicator(progress = pull, modifier = Modifier.size(38.dp), color = c)
+            }
+        }
+        else -> Surface(
+            modifier = place.size(40.dp),
+            shape = CircleShape,
+            color = colours.surfaceContainerHigh,
+            shadowElevation = 3.dp,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (showIndeterminateIndicator) CircularProgressIndicator(Modifier.size(22.dp), color = tint, strokeWidth = 2.5.dp)
+                else CircularProgressIndicator(progress = pull, modifier = Modifier.size(22.dp), color = tint, strokeWidth = 2.5.dp, trackColor = tint.copy(alpha = 0.15f))
+            }
+        }
+    }
 }

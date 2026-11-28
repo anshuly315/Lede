@@ -40,6 +40,9 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
     val context = LocalContext.current
     BriefStyle.init(context)
     var openingDialog by remember { mutableStateOf(false) }
+    var motionDialog by remember { mutableStateOf(false) }
+    var barMotionDialog by remember { mutableStateOf(false) }
+    LedeMotion.init(context)
 
     @Suppress("DEPRECATION")
     RYScaffold(
@@ -68,9 +71,19 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.animation_section))
                     SettingGroup {
                         SettingItem(
+                            title = stringResource(R.string.motion_level),
+                            desc = stringResource(LedeMotion.level.title),
+                            onClick = { motionDialog = true },
+                        ) {}
+                        SettingItem(
                             title = stringResource(R.string.opening_animation),
                             desc = stringResource(BriefStyle.opening.title),
                             onClick = { openingDialog = true },
+                        ) {}
+                        SettingItem( // Lede: moved here from Colour & style
+                            title = stringResource(R.string.bar_motion),
+                            desc = stringResource(BriefStyle.barMotion.title),
+                            onClick = { barMotionDialog = true },
                         ) {}
                     }
                     Spacer(Modifier.height(24.dp))
@@ -134,4 +147,26 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
             ) { BriefStyle.setOpening(context, it) }
         },
     ) { openingDialog = false }
+
+    RadioDialog(
+        visible = motionDialog,
+        title = stringResource(R.string.motion_level),
+        options = MotionLevel.entries.map {
+            RadioDialogOption(
+                text = stringResource(it.title) + " · " + stringResource(it.desc),
+                selected = it == LedeMotion.level,
+            ) { LedeMotion.set(context, it) }
+        },
+    ) { motionDialog = false }
+
+    RadioDialog(
+        visible = barMotionDialog,
+        title = stringResource(R.string.bar_motion),
+        options = BarMotion.entries.map {
+            RadioDialogOption(
+                text = stringResource(it.title),
+                selected = it == BriefStyle.barMotion,
+            ) { BriefStyle.setBarMotion(context, it) }
+        },
+    ) { barMotionDialog = false }
 }

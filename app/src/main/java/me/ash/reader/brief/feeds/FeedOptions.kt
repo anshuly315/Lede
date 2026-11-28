@@ -106,9 +106,10 @@ fun SettingTiles(
 }
 
 /**
- * The groups as one sideways row of chips (the chosen one ticked and scrolled into view), and a
- * round + for a new group at the end.
+ * The groups as chips that wrap onto as many lines as they need, so every group is in view without
+ * scrolling (Lede: it was one sideways row), and a round + for a new group at the end.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun GroupChips(
     groups: List<Group>,
@@ -116,38 +117,30 @@ fun GroupChips(
     onGroupClick: (String) -> Unit,
     onAddNewGroup: (() -> Unit)? = null,
 ) {
-    val state = rememberLazyListState()
-    LaunchedEffect(Unit) {
-        val i = groups.indexOfFirst { it.id == selectedGroupId }
-        if (i > 0) state.scrollToItem(i)
-    }
-    LazyRow(
-        state = state,
-        // Fades out at an edge while there's more to swipe to that way, like the icon picker.
-        modifier = Modifier.fadingEdgesHorizontal(state),
+    androidx.compose.foundation.layout.FlowRow(
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        items(groups, key = { it.id }) {
+        groups.forEach {
             RYSelectionChip(content = it.name, selected = it.id == selectedGroupId) { onGroupClick(it.id) }
         }
         if (onAddNewGroup != null) {
-            item(key = "new") {
-                Box(
-                    modifier =
-                        Modifier.size(36.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                            .clickable { onAddNewGroup() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Outlined.Add,
-                        contentDescription = stringResource(R.string.create_new_group),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+            Box(
+                modifier =
+                    Modifier.size(36.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .clickable { onAddNewGroup() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Outlined.Add,
+                    contentDescription = stringResource(R.string.create_new_group),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
     }

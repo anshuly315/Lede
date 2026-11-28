@@ -16,9 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -46,11 +46,13 @@ import me.ash.reader.brief.brand.ledeSwishVector
 private fun seg(t: Float, from: Float, to: Float): Float = ((t - from) / (to - from)).coerceIn(0f, 1f)
 private fun ease(t: Float): Float = t * t * (3f - 2f * t)
 /** Ease out with a little overshoot, for the pop. */
+private fun easeInOut(t: Float): Float = if (t < 0.5f) 4f * t * t * t else 1f - (-2f * t + 2f).let { it * it * it } / 2f
+private const val TOTAL_MS = 2950f
 private fun pop(t: Float): Float { val c = 1.7f; val x = t - 1f; return 1f + (c + 1f) * x * x * x + c * x * x }
 
 /**
  * Lede: the opening animation, "Signal" (owner's pick, 28 Nov). A ripple spreads from the last "e",
- * the two orange curves draw out of it like a signal, "Lede" slides in sharp from a blur, the blue
+ * the two orange curves draw out of it like a signal, "Lede" slides and settles in, the blue
  * swish sweeps underneath and "News, understood." appears. Then the mark glides up and shrinks into
  * the small logo in the Feeds top bar while the background fades away (when that logo is on screen;
  * otherwise it fades and grows slightly). Navy background on dark themes, near-white on light ones.
@@ -63,7 +65,11 @@ fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
         onDispose { LogoAnchor.splashShowing = false }
     }
     LaunchedEffect(Unit) {
-        ms.animateTo(3100f, tween(durationMillis = 3100, easing = LinearEasing))
+        // Let the app's own first, heavy frames pass before the clock starts: started at once,
+        // the opening ripple and curves were spent on dropped frames and the start looked laggy.
+        withFrameNanos { }
+        withFrameNanos { }
+        ms.animateTo(TOTAL_MS, tween(durationMillis = TOTAL_MS.toInt(), easing = LinearEasing))
         LogoAnchor.splashShowing = false
         onFinished()
     }
@@ -73,13 +79,16 @@ fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     val letters = remember(ink) { ledeLettersVector(ink) }
     val swish = remember { ledeSwishVector() }
 
-    val ripple = seg(t, 350f, 1350f)
-    val inner = ease(seg(t, 450f, 900f))
-    val outer = ease(seg(t, 650f, 1150f))
-    val word = seg(t, 900f, 1450f)
-    val sweep = ease(seg(t, 1250f, 1800f))
-    val tag = ease(seg(t, 1550f, 2050f))
-    val fly = ease(seg(t, 2450f, 3050f))
+    val glow = ease(seg(t, 0f, 450f))
+    val ripple = seg(t, 120f, 1000f)
+    val ripple2 = seg(t, 380f, 1260f)
+    val inner = ease(seg(t, 220f, 620f))
+    val outer = ease(seg(t, 380f, 800f))
+    val word = seg(t, 620f, 1120f)
+    val sweep = ease(seg(t, 900f, 1400f))
+    val tag = ease(seg(t, 1150f, 1550f))
+    val fly = easeInOut(seg(t, 2050f, TOTAL_MS))
+    val fade = ease(seg(t, 2150f, 2750f))
     val anchor = LogoAnchor.bounds
 
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -102,9 +111,13 @@ fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
         val markAlpha = if (anchor == null) 1f - fly else 1f
 
         // The background, fading away as the mark lands.
-        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - fly }) {
-            if (dark) drawRect(Brush.radialGradient(listOf(Color(0xFF16316B), Color(0xFF0A1A3A), Color(0xFF071230)), center = Offset(size.width / 2f, size.height * 0.4f), radius = size.maxDimension * 0.75f))
-            else drawRect(Brush.radialGradient(listOf(Color.White, Color(0xFFF3F6FB), Color(0xFFE9EEF7)), center = Offset(size.width / 2f, size.height * 0.4f), radius = size.maxDimension * 0.75f))
+        // Starts as the system splash's flat colour (values/colors_splash.xml), so the hand-over from
+        // Android's own splash has no step; the glow rises in behind the mark.
+        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - fade }) {
+            val base = if (dark) Color(0xFF0A1A3A) else Color(0xFFF3F6FB)
+            drawRect(base)
+            val centre = if (dark) Color(0xFF16316B) else Color.White
+            drawRect(Brush.radialGradient(listOf(centre.copy(alpha = glow), base.copy(alpha = 0f)), center = Offset(size.width / 2f, size.height * 0.4f), radius = size.maxDimension * 0.6f))
         }
 
         val wDp = with(density) { w.toDp() }
@@ -120,22 +133,29 @@ fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
                 swish, null,
                 Modifier.fillMaxSize().drawWithContent { clipRect(right = size.width * sweep) { this@drawWithContent.drawContent() } },
             )
-            // The letters, sliding in sharp from a blur.
+            // The letters, sliding and settling in.
             val wordE = ease(word)
             Image(
                 letters, "Lede",
                 Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = wordE; translationX = (1f - wordE) * -14.dp.toPx() }
-                    .blur(((1f - wordE) * 6f).dp),
+                    .graphicsLayer {
+                        alpha = wordE
+                        translationX = (1f - wordE) * -14.dp.toPx()
+                        val sc = 0.94f + 0.06f * wordE
+                        scaleX = sc; scaleY = sc
+                    },
             )
             // The ripple and the two curves, drawn in the mark's own units.
             Canvas(Modifier.fillMaxSize()) {
                 val k = size.width / MARK_W
                 val o = Offset((475.57f - MARK_X) * k, (130f - MARK_Y) * k)
-                if (ripple in 0.001f..0.999f) {
-                    drawCircle(Color(0xFFF25200).copy(alpha = 0.7f * (1f - ripple)), radius = 6f * k + 90f * k * ripple, center = o, style = Stroke(3f * k))
+                for (r in floatArrayOf(ripple, ripple2)) if (r in 0.001f..0.999f) {
+                    drawCircle(Color(0xFFFF7A1A).copy(alpha = 0.85f * (1f - r)), radius = 8f * k + 150f * k * ease(r), center = o, style = Stroke((5f - 3f * r) * k))
                 }
+                // The point the signal starts from.
+                val dot = ease(seg(t, 60f, 300f)) * (1f - ease(seg(t, 700f, 1000f)))
+                if (dot > 0f) drawCircle(Color(0xFFF25200).copy(alpha = dot), radius = 9f * k, center = o)
                 val st = Stroke(16f * k, cap = StrokeCap.Round)
                 val orange = Brush.linearGradient(listOf(Color(0xFFFF931E), Color(0xFFF25200)), start = Offset((475.57f - MARK_X) * k, (58f - MARK_Y) * k), end = Offset((547.57f - MARK_X) * k, o.y))
                 if (inner > 0f) drawArc(orange, -90f, 90f * inner, false, topLeft = o - Offset(40f * k, 40f * k), size = Size(80f * k, 80f * k), style = st)
@@ -150,7 +170,7 @@ fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
             modifier = Modifier
                 .align(Alignment.Center)
                 .offset(y = with(density) { (restH * 0.75f).toDp() })
-                .graphicsLayer { alpha = tag * (1f - ease(seg(t, 2300f, 2600f))) },
+                .graphicsLayer { alpha = tag * (1f - ease(seg(t, 1900f, 2150f))) },
         )
     }
 }

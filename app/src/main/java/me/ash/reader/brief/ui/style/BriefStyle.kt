@@ -28,7 +28,7 @@ enum class DesignStyle(val title: Int, val desc: Int) {
     Expressive(R.string.design_expressive, R.string.design_expressive_desc),
 }
 
-/** Lede: how the bottom bar's pill moves: the current glide, or SolCube-style physics (a lift, then a slower settle). */
+/** Lede: how the bottom bar's pill moves: Glide, or Spring (a lift, then a slower settle). */
 enum class BarMotion(val title: Int) {
     Current(R.string.bar_motion_current),
     SolCube(R.string.bar_motion_solcube),
