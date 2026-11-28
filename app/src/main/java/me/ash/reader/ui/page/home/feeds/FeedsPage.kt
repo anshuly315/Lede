@@ -63,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import me.ash.reader.brief.ui.onFingerDown // Brief You
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -266,9 +267,19 @@ fun FeedsPage(
                     item {
                         if (me.ash.reader.brief.ui.style.BriefStyle.showLogo) {
                             // Lede: the Lede logo with its swish instead of the account name (Colour & style).
+                            // Lede: the logo holds still while you swipe between Starred, Unread and All. Each page has
+                            // its own copy at the top of its list; this cancels the page's sideways slide and crossfades
+                            // the copies, so only the list below appears to move.
+                            val logoPage = me.ash.reader.domain.model.general.Filter.values.indexOf(filterState.filter)
+                            val logoPager = feedsPager.pagerState
                             androidx.compose.foundation.layout.Box(
                                 Modifier
                                     .fillMaxWidth()
+                                    .graphicsLayer {
+                                        val d = (logoPage - logoPager.currentPage) - logoPager.currentPageOffsetFraction
+                                        translationX = -d * size.width
+                                        alpha = (1f - kotlin.math.abs(d)).coerceIn(0f, 1f)
+                                    }
                                     .clickable(
                                         indication = null,
                                         interactionSource = remember { MutableInteractionSource() },
