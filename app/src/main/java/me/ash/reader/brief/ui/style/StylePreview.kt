@@ -248,7 +248,7 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false) {
             }
         }
         Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             designs.forEachIndexed { i, d ->
                 val on = pager.currentPage == i
                 Row(
@@ -261,7 +261,10 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false) {
                 ) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline))
                     androidx.compose.material3.Text(
-                        if (d == null) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.eink_look) else androidx.compose.ui.res.stringResource(d.title),
+                        // Lede: short names, so three chips fit on one line
+                        when (d) { null -> "E-ink"; DesignStyle.Classic -> "Classic"; DesignStyle.Expressive -> "Expressive" },
+                        maxLines = 1,
+                        softWrap = false,
                         style = MaterialTheme.typography.labelLarge,
                         color = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
