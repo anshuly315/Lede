@@ -16,12 +16,12 @@
     <!-- On-device AI summary -->
     <string name="ai_summarize">Summarize</string>
     <string name="ai_summary">Summary</string>
-    <string name="ai_summary_on_device">Generated on this device with Gemma</string>
+    <string name="ai_summary_on_device">Generated on this device with Pocket AI</string>
     <string name="ai_summary_online">Written by %1$s, online</string>
     <string name="ai_summary_no_engine">No AI is set up yet</string>
     <string name="ai_why_it_matters">Why it matters</string>
-    <string name="ai_summary_needs_model">To summarize articles privately on your phone, download a Gemma model in .litertlm format (Gemma 4 E2B is recommended; it is a few gigabytes), then choose the file here. It is copied into the app once and never leaves your device.</string>
-    <string name="ai_summary_get_model">Get Gemma 4</string>
+    <string name="ai_summary_needs_model">To summarize articles privately on your phone, download Pocket AI (Google\'s Gemma 4 E2B model in .litertlm format, a few gigabytes), then choose the file here. It is copied into the app once and never leaves your device.</string>
+    <string name="ai_summary_get_model">Get Pocket AI</string>
     <string name="ai_summary_choose_file">Choose model file</string>
     <string name="ai_summary_importing">Importing model… this can take a minute.</string>
     <string name="ai_summary_thinking">Loading model and reading the article…</string>
@@ -68,7 +68,7 @@
 
     <!-- Settings → AI model -->
     <string name="ai_settings">AI model</string>
-    <string name="ai_settings_desc">On-device Gemma, summaries, gist instructions</string>
+    <string name="ai_settings_desc">Pocket AI on your phone, summaries, gist instructions</string>
     <string name="ai_model_name" translatable="false">Pocket AI</string>
     <string name="ai_model_ready">Ready on this device · %1$s</string>
     <string name="ai_model_download">Download</string>
@@ -78,7 +78,7 @@
     <string name="ai_prompt_edited">Edited</string>
     <string name="ai_model_tile_missing_label">Not on this phone yet: download it here, or import a file</string>
     <string name="ai_model_tile_importing_label">Copying the model into the app</string>
-    <string name="ai_settings_download_desc">Downloads Gemma 4 E2B (about 2.6 GB) from Hugging Face, after a quick check of your phone. Or import a .litertlm file you already have.</string>
+    <string name="ai_settings_download_desc">Downloads Pocket AI (Google\'s Gemma 4 E2B, about 2.6 GB) from Hugging Face, after a quick check of your phone. Or import a .litertlm file you already have.</string>
     <string name="ai_settings_remove">Remove model</string>
     <string name="ai_settings_instructions">AI instructions</string>
     <string name="ai_settings_article_prompt">Article summary instructions</string>
@@ -417,7 +417,7 @@
     <!-- AI model download -->
     <string name="ai_download_channel">AI model download</string>
     <string name="ai_download_title">Downloading the AI model</string>
-    <string name="ai_download_title_ask">Download Gemma 4 E2B?</string>
+    <string name="ai_download_title_ask">Download Pocket AI?</string>
     <string name="ai_download_desc">%1$s from Hugging Face. It downloads in the background and carries on if you leave the app.</string>
     <string name="ai_download_start">Download</string>
     <string name="ai_download_page">Open the model page</string>

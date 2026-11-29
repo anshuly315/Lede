@@ -2,6 +2,10 @@
 
 package me.ash.reader.brief.ai
 
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Close
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.OutlinedButton // Brief You
 import androidx.compose.foundation.BorderStroke
@@ -357,96 +361,51 @@ private fun ModelHero(
     onRemove: () -> Unit,
     onCancelDownload: () -> Unit,
 ) {
+    // Lede: one compact row: the Lede AI mark (its ring fills while the model downloads, then it
+    // pops into place), the name, what state it is in, and one action. Everything else is in ⋮.
     val context = LocalContext.current
     val failed = model is ModelState.ImportFailed
-    val container =
-        if (failed) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
-    val content =
-        if (failed) MaterialTheme.colorScheme.onErrorContainer
-        else MaterialTheme.colorScheme.onPrimaryContainer
-    val accent = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-    val onAccent = if (failed) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary
+    val scheme = MaterialTheme.colorScheme
+    var menu by remember { mutableStateOf(false) }
     Surface(
-        color = container,
-        contentColor = content,
+        color = if (failed) scheme.errorContainer else scheme.surfaceContainerHigh,
+        contentColor = if (failed) scheme.onErrorContainer else scheme.onSurface,
         shape = RoundedCornerShape(Corner.Banner),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 22.dp, vertical = 22.dp)) {
+        Column(modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(84.dp)) {
-                    if (model is ModelState.Importing) {
-                        val p = model.progress
-                        if (p != null) {
-                            CircularWavyProgressIndicator(
-                                progress = { p },
-                                modifier = Modifier.size(84.dp),
-                                color = accent,
-                                trackColor = accent.copy(alpha = 0.18f),
-                            )
-                        } else {
-                            CircularWavyProgressIndicator(
-                                modifier = Modifier.size(84.dp),
-                                color = accent,
-                                trackColor = accent.copy(alpha = 0.18f),
-                            )
-                        }
-                    }
-                    Box(
-                        modifier =
-                            Modifier.size(if (model is ModelState.Importing) 56.dp else 72.dp)
-                                .clip(
-                                    when (model) {
-                                        is ModelState.Ready -> MaterialShapes.Cookie9Sided
-                                        is ModelState.Importing -> MaterialShapes.Circle
-                                        else -> MaterialShapes.Cookie4Sided
-                                    }.toShape()
-                                )
-                                .background(accent),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (model is ModelState.Importing && model.progress != null) {
-                            Text(
-                                text = "${(model.progress * 100).toInt()}%",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = onAccent,
-                            )
-                        } else {
-                            Icon(
-                                imageVector =
-                                    when (model) {
-                                        is ModelState.Ready -> Icons.Outlined.AutoAwesome
-                                        is ModelState.Importing -> Icons.Outlined.Downloading
-                                        is ModelState.ImportFailed -> Icons.Outlined.ErrorOutline
-                                        ModelState.Missing -> Icons.Outlined.CloudOff
-                                    },
-                                contentDescription = null,
-                                tint = onAccent,
-                                modifier = Modifier.size(30.dp),
-                            )
-                        }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))
+                        .background(if (failed) scheme.error.copy(alpha = 0.12f) else scheme.surfaceContainerHighest),
+                ) {
+                    if (failed) {
+                        Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = scheme.error, modifier = Modifier.size(26.dp))
+                    } else {
+                        LedeAiDownloadMark(
+                            modifier = Modifier.size(30.dp),
+                            progress = when (model) {
+                                is ModelState.Importing -> model.progress
+                                else -> 0f // not downloaded: an empty ring
+                            },
+                            ready = model is ModelState.Ready,
+                            dots = scheme.onSurface,
+                            track = scheme.onSurface.copy(alpha = 0.16f),
+                        )
                     }
                 }
-                Spacer(Modifier.width(18.dp))
+                Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.ai_model_name),
-                        style =
-                            MaterialTheme.typography.headlineSmall.copy(
-                                fontFamily = GoogleSansWideFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                            ),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     )
-                    Spacer(Modifier.height(4.dp))
                     Text(
                         text =
                             when (model) {
                                 is ModelState.Ready ->
-                                    stringResource(
-                                        R.string.ai_model_ready,
-                                        Formatter.formatShortFileSize(context, model.sizeBytes),
-                                    )
+                                    stringResource(R.string.ai_model_ready, Formatter.formatShortFileSize(context, model.sizeBytes))
                                 is ModelState.Importing ->
                                     when {
                                         !model.downloading -> stringResource(R.string.ai_model_tile_importing_label)
@@ -462,68 +421,69 @@ private fun ModelHero(
                                 is ModelState.ImportFailed -> model.message
                                 ModelState.Missing -> stringResource(R.string.ai_model_tile_missing_label)
                             },
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (failed) scheme.onErrorContainer else scheme.onSurfaceVariant,
+                        maxLines = 2,
                     )
+                }
+                when (model) {
+                    ModelState.Missing, is ModelState.ImportFailed ->
+                        FilledTonalButton(onClick = onDownload, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp)) {
+                            Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.ai_model_download), maxLines = 1)
+                        }
+                    is ModelState.Importing ->
+                        if (model.downloading) {
+                            androidx.compose.material3.IconButton(onClick = onCancelDownload) {
+                                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.ai_download_cancel))
+                            }
+                        }
+                    is ModelState.Ready -> {}
+                }
+                if (model !is ModelState.Importing) Box {
+                    androidx.compose.material3.IconButton(onClick = { menu = true }) {
+                        Icon(Icons.Outlined.MoreVert, contentDescription = null)
+                    }
+                    androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(stringResource(if (model is ModelState.Ready) R.string.ai_model_replace else R.string.ai_model_import)) },
+                            leadingIcon = { Icon(Icons.Outlined.FileOpen, contentDescription = null) },
+                            onClick = { menu = false; onImport() },
+                        )
+                        if (model is ModelState.Ready) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(R.string.ai_settings_remove), color = scheme.error) },
+                                leadingIcon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = scheme.error) },
+                                onClick = { menu = false; onRemove() },
+                            )
+                        }
+                        androidx.compose.material3.HorizontalDivider()
+                        // Credit for the model (Apache 2.0); opens its page.
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = {
+                                Column {
+                                    Text("Runs Gemma 4 E2B by Google", style = MaterialTheme.typography.bodyMedium)
+                                    Text("Apache 2.0 licence", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                                }
+                            },
+                            leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                            onClick = {
+                                menu = false
+                                context.startActivity(Intent(Intent.ACTION_VIEW, GemmaSummarizer.MODEL_PAGE.toUri()))
+                            },
+                        )
+                    }
                 }
             }
-            when (model) {
-                ModelState.Missing,
-                is ModelState.ImportFailed -> {
-                    Spacer(Modifier.height(18.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(
-                            onClick = onDownload,
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = onAccent),
-                        ) {
-                            Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.ai_model_download))
-                        }
-                        FilledTonalButton(onClick = onImport, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Outlined.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.ai_model_import))
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = stringResource(R.string.ai_settings_download_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                is ModelState.Ready -> {
-                    Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FilledTonalButton(onClick = onImport, modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.ai_model_replace), maxLines = 1)
-                        }
-                        // Its own look: an outline in a soft red, a button and a warning without a
-                        // heavy block of colour (removing deletes the 2.6 GB file).
-                        val danger = MaterialTheme.colorScheme.error
-                        OutlinedButton(
-                            onClick = onRemove,
-                            modifier = Modifier.weight(1f),
-                            border = BorderStroke(1.5.dp, danger),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = danger),
-                        ) {
-                            Text(stringResource(R.string.ai_settings_remove), maxLines = 1)
-                        }
-                    }
-                }
-                is ModelState.Importing ->
-                    if (model.downloading) {
-                        Spacer(Modifier.height(14.dp))
-                        val danger = MaterialTheme.colorScheme.error
-                        OutlinedButton(
-                            onClick = onCancelDownload,
-                            modifier = Modifier.fillMaxWidth(),
-                            border = BorderStroke(1.5.dp, danger),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = danger),
-                        ) {
-                            Text(stringResource(R.string.ai_download_cancel), maxLines = 1)
-                        }
-                    }
+            if (model == ModelState.Missing) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.ai_settings_download_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(end = 8.dp),
+                )
             }
         }
     }

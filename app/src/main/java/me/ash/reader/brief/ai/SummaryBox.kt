@@ -236,26 +236,11 @@ private fun shareText(context: Context, title: String?, text: String) {
 @Composable
 private fun ThinkingRow(ink: androidx.compose.ui.graphics.Color, accent: androidx.compose.ui.graphics.Color) {
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "thinking")
-    val turn by t.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2000, easing = androidx.compose.animation.core.LinearEasing)), label = "turn")
     val sweep by t.animateFloat(-1f, 2f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1400, easing = androidx.compose.animation.core.LinearEasing)), label = "sweep")
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
-        // Four dots going round, growing and shrinking in turn (no sparkle).
-        androidx.compose.foundation.Canvas(Modifier.size(16.dp).graphicsLayer { rotationZ = turn }) {
-            val r = size.minDimension / 2f
-            for (i in 0 until 4) {
-                val a = Math.toRadians(i * 90.0)
-                val pulse = ((kotlin.math.sin(Math.toRadians((turn * 2 + i * 90).toDouble())) + 1) / 2).toFloat()
-                drawCircle(
-                    color = accent,
-                    radius = r * (0.16f + 0.12f * pulse),
-                    center = androidx.compose.ui.geometry.Offset(
-                        center.x + (r * 0.62f) * kotlin.math.cos(a).toFloat(),
-                        center.y + (r * 0.62f) * kotlin.math.sin(a).toFloat(),
-                    ),
-                )
-            }
-        }
-        Spacer(Modifier.width(6.dp))
+        // Lede AI's mark: one dot sweeps the empty part of the quarter-circle and back.
+        LedeAiMark(Modifier.size(18.dp), dots = ink, orbit = true)
+        Spacer(Modifier.width(8.dp))
         val width = 220f
         val brush = androidx.compose.ui.graphics.Brush.linearGradient(
             colors = listOf(ink, accent, ink),
