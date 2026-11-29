@@ -123,8 +123,9 @@ fun BottomBarPage(onBack: () -> Unit) {
                             onClick = { styleDialog = true },
                         ) {}
                     }
-                    Spacer(Modifier.height(8.dp))
-                    androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp)) {
+                    Spacer(Modifier.height(16.dp))
+                    // Lede: the bar's padding and label gap belong with its other measures, under Bottom bar.
+                    BottomBarSections {
                         // Lede: the compact bar sizes itself, so it has no side padding.
                         if (!BriefLook.compactBar) LookSlider(
                             icon = androidx.compose.material.icons.Icons.Outlined.SpaceBar,
@@ -147,8 +148,6 @@ fun BottomBarPage(onBack: () -> Unit) {
                             onChange = { BriefLook.setLabelGap(context, it) },
                         )
                     }
-                    Spacer(Modifier.height(8.dp))
-                    BottomBarSections()
                     // Lede: the article page's bar has its own height.
                     Spacer(Modifier.height(16.dp))
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Article page bar")

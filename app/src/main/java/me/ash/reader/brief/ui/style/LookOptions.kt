@@ -227,7 +227,8 @@ internal fun LookSlider(
     val shown = format?.invoke(current) ?: "${current.roundToInt()} $unit"
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().then(frame).padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+        // Lede: a small gap between rows, so cards don't touch
+        modifier = Modifier.padding(vertical = 3.dp).fillMaxWidth().then(frame).padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
     ) {
         if (paper) {
             Icon(icon, contentDescription = null, tint = colours.onSurface, modifier = Modifier.size(18.dp))
@@ -293,7 +294,7 @@ internal fun LookSlider(
 
 /** Brief You: the bottom bar's thickness, its distance from the sides, and its distance from the bottom. */
 @Composable
-fun BottomBarSections() {
+fun BottomBarSections(extra: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     BriefLook.init(context)
     val labels =
@@ -301,6 +302,7 @@ fun BottomBarSections() {
             me.ash.reader.infrastructure.preference.FlowFilterBarStylePreference.Icon.value
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.bottom_bar))
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        extra()
         LookSlider(
             icon = Icons.Outlined.Height,
             label = stringResource(R.string.bottom_bar_thickness),
