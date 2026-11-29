@@ -127,20 +127,27 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                     Spacer(Modifier.height(20.dp))
                 }
                 item {
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = if (lede == null) "Phone's engine" else "Phone's engine (for other languages)")
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = if (lede == null) "Phone's engine" else "Other languages")
                     SettingGroup {
-                        SettingItem(title = "Engine", desc = engineName, icon = Icons.Outlined.Memory, onClick = { dialog = "engine" }) {}
-                        SettingItem(title = "Language", desc = languageName(tts.language), icon = Icons.Outlined.Language, onClick = { dialog = "language" }) {}
                         SettingItem(
-                            title = "Voice",
-                            desc = if (tts.language == null) "Choose a language first" else voiceLabel(voices, tts.voiceName),
-                            icon = Icons.Outlined.Mic,
-                            enabled = tts.language != null,
-                            onClick = { dialog = "voice" },
+                            title = "Engine",
+                            desc = if (lede == null) engineName else "$engineName reads articles that aren't in English",
+                            icon = Icons.Outlined.Memory,
+                            onClick = { dialog = "engine" },
                         ) {}
+                        if (lede == null) {
+                            SettingItem(title = "Language", desc = languageName(tts.language), icon = Icons.Outlined.Language, onClick = { dialog = "language" }) {}
+                            SettingItem(
+                                title = "Voice",
+                                desc = if (tts.language == null) "Choose a language first" else voiceLabel(voices, tts.voiceName),
+                                icon = Icons.Outlined.Mic,
+                                enabled = tts.language != null,
+                                onClick = { dialog = "voice" },
+                            ) {}
+                        }
                         SettingItem(
-                            title = "Second language",
-                            desc = tts.secondLanguage?.let { "${languageName(it)}: articles in it use its own voice" } ?: "Off",
+                            title = if (lede == null) "Second language" else "Your other language",
+                            desc = tts.secondLanguage?.let { "${languageName(it)}: articles in it use its own voice" } ?: if (lede == null) "Off" else "Off: each article's language is worked out",
                             icon = Icons.Outlined.Translate,
                             onClick = { dialog = "second" },
                         ) {}

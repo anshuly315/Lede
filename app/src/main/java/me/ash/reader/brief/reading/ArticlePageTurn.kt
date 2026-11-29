@@ -62,8 +62,8 @@ fun ArticlePageTurn(
     var handover by remember { mutableStateOf<String?>(null) }
 
     // One more each way, so the page after the next is ready by the time the next one is reached.
-    LaunchedEffect(next?.index) { next?.let { viewModel.preloadBeyond(it.index, 1) } }
-    LaunchedEffect(previous?.index) { previous?.let { viewModel.preloadBeyond(it.index, -1) } }
+    LaunchedEffect(next?.index) { next?.let { viewModel.preloadBeyond(it.index, 1, count = 3) } } // Lede: 4 ready ahead
+    LaunchedEffect(previous?.index) { previous?.let { viewModel.preloadBeyond(it.index, -1, count = 2) } } // 3 behind
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = constraints.maxWidth.toFloat()
         val pages = listOfNotNull(previous?.articleId, next?.articleId, handover).distinct()
@@ -107,7 +107,7 @@ fun ArticlePageTurn(
                     g.instantChange = true
                     viewModel.useNeighbour(destination.articleId)
                     load(destination.articleId, destination.index)
-                    withTimeoutOrNull(2000) { snapshotFlow { g.currentArticle }.first { it != before } }
+                    withTimeoutOrNull(900) { snapshotFlow { g.currentArticle }.first { it != before } }
                     g.turning = false
                     launch { delay(350); if (handover == destination.articleId) handover = null } // the article page draws its text
                 }

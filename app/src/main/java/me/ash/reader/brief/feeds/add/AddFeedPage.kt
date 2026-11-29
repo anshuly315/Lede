@@ -32,6 +32,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -168,8 +169,28 @@ fun AddFeedPage(
         }
     }
 
+    // Lede: Follow adds the feed straight into the chosen group; a long press opens the options first.
+    var followingNow by remember { mutableStateOf(setOf<String>()) }
+    val toast: (String) -> Unit = { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
+    fun follow(text: String) {
+        if (text.isBlank() || text in followingNow) return
+        followingNow = followingNow + text
+        val name = groupName
+        scope.launch {
+            val link = runCatching { FeedSourceResolver.resolve(text) }.getOrElse {
+                followingNow = followingNow - text
+                toast(it.message ?: "Couldn't find a feed there")
+                return@launch
+            }
+            viewModel.quickFollow(link, groupId) { problem ->
+                followingNow = followingNow - text
+                toast(problem ?: "Following, in $name")
+            }
+        }
+    }
+
     val followed by viewModel.followedKeys.collectAsState()
-    androidx.compose.runtime.CompositionLocalProvider(LocalFollowed provides followed) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalFollowed provides followed, LocalFollowing provides followingNow) {
     Dialog(
         onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -279,7 +300,8 @@ fun AddFeedPage(
                         CategoryTiles(
                             open = openTile,
                             onToggle = { openTile = if (openTile == it) null else it },
-                            onAdd = { submit(it) },
+                            onAdd = { follow(it) },
+                            onOptions = { submit(it) },
                         )
                         Text(
                             stringResource(R.string.add_page_independent),
@@ -289,7 +311,7 @@ fun AddFeedPage(
                         )
                     } else {
                         Spacer(Modifier.height(8.dp))
-                        Results(query = query, onAdd = { submit(it) })
+                        Results(query = query, onAdd = { follow(it) }, onOptions = { submit(it) })
                     }
                     Spacer(Modifier.height(16.dp))
                 }
@@ -418,7 +440,7 @@ private val categoryIcons: Map<FeedCatalogue.Category, ImageVector> =
  * scheme, so the tiles follow Colour & style.
  */
 @Composable
-private fun CategoryTiles(open: String?, onToggle: (String) -> Unit, onAdd: (String) -> Unit) {
+private fun CategoryTiles(open: String?, onToggle: (String) -> Unit, onAdd: (String) -> Unit, onOptions: (String) -> Unit) {
     val context = LocalContext.current
     val cats = FeedCatalogue.Category.entries
     // Rows of 2, 2, 1 (wide), repeating.
@@ -461,7 +483,7 @@ private fun CategoryTiles(open: String?, onToggle: (String) -> Unit, onAdd: (Str
                 ) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)),
             ) {
                 shown?.let { cat ->
-                    OpenTile(cat, remember(cat) { FeedCatalogue.inCategory(context, cat) }, onClose = { onToggle(cat.id) }, onAdd = onAdd)
+                    OpenTile(cat, remember(cat) { FeedCatalogue.inCategory(context, cat) }, onClose = { onToggle(cat.id) }, onAdd = onAdd, onOptions = onOptions)
                 }
             }
         }
@@ -517,6 +539,7 @@ private fun OpenTile(
     entries: List<FeedCatalogue.Entry>,
     onClose: () -> Unit,
     onAdd: (String) -> Unit,
+    onOptions: (String) -> Unit,
 ) {
     val groups = remember(cat) { entries.map { it.group }.filter { it.isNotEmpty() }.distinct() }
     var group by rememberSaveable(cat) { mutableStateOf(groups.firstOrNull() ?: "") }
@@ -574,7 +597,7 @@ private fun OpenTile(
             ) { g ->
                 Column {
                     (if (groups.isEmpty()) entries else entries.filter { it.group == g }).forEach { e ->
-                        SiteRow(e, onContainer = true) { onAdd(e.url) }
+                        SiteRow(e, onContainer = true, onOptions = { onOptions(e.url) }) { onAdd(e.url) }
                     }
                 }
             }
@@ -584,13 +607,15 @@ private fun OpenTile(
 
 /** Lede: one site — a letter avatar, its name and one-line description, and a Follow pill. */
 @Composable
-private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onFollow: () -> Unit) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onOptions: () -> Unit = {}, onFollow: () -> Unit) {
     val isFollowed = FollowKey.isFollowed(e.url, LocalFollowed.current) // Lede: already followed → "Following"
+    val busy = e.url in LocalFollowing.current
     val fg = if (onContainer) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
     val sub = if (onContainer) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Small)).clickable(enabled = !isFollowed, onClick = onFollow).padding(vertical = 8.dp, horizontal = 2.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Small)).combinedClickable(enabled = !isFollowed && !busy, onLongClick = onOptions, onClick = onFollow).padding(vertical = 8.dp, horizontal = 2.dp),
     ) {
         Surface(
             shape = RoundedCornerShape(Corner.Inner + 4.dp),
@@ -625,11 +650,13 @@ private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onFoll
                     Text("Following", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
+        } else if (busy) {
+            androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.padding(end = 18.dp).size(22.dp), strokeWidth = 2.5.dp)
         } else
         Surface(
             shape = RoundedCornerShape(50),
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onFollow),
+            modifier = Modifier.clip(RoundedCornerShape(50)).combinedClickable(onLongClick = onOptions, onClick = onFollow),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)) {
                 Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
@@ -641,7 +668,7 @@ private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onFoll
 }
 
 @Composable
-private fun Results(query: String, onAdd: (String) -> Unit) {
+private fun Results(query: String, onAdd: (String) -> Unit, onOptions: (String) -> Unit) {
     val context = LocalContext.current
     val detected = remember(query) { FeedSourceResolver.detect(query) }
     val found = remember(query) { FeedCatalogue.find(context, query) }
@@ -667,11 +694,11 @@ private fun Results(query: String, onAdd: (String) -> Unit) {
                     FeedSourceResolver.Kind.Podcast -> Icons.Outlined.Podcasts
                     else -> Icons.Outlined.Newspaper
                 }
-            ResultRow(icon, heading, detected.title) { onAdd(query) }
+            ResultRow(icon, heading, detected.title, busy = query in LocalFollowing.current, onLong = { onOptions(query) }) { onAdd(query) }
         } else if (looksLikeAddress) {
-            ResultRow(Icons.Outlined.RssFeed, stringResource(R.string.add_page_hint_site), query.trim()) { onAdd(query) }
+            ResultRow(Icons.Outlined.RssFeed, stringResource(R.string.add_page_hint_site), query.trim(), busy = query in LocalFollowing.current, onLong = { onOptions(query) }) { onAdd(query) }
         }
-        found.forEach { e -> SiteRow(e) { onAdd(e.url) } }
+        found.forEach { e -> SiteRow(e, onOptions = { onOptions(e.url) }) { onAdd(e.url) } }
         if (found.isEmpty() && detected == null && !looksLikeAddress) {
             Text(
                 stringResource(R.string.add_page_no_results),
@@ -684,7 +711,7 @@ private fun Results(query: String, onAdd: (String) -> Unit) {
         if (detected == null && !looksLikeAddress && query.isNotBlank()) {
             val guess = query.trim().lowercase().filter { it.isLetterOrDigit() || it == '-' }
             if (guess.length >= 2) {
-                ResultRow(Icons.Outlined.RssFeed, "Try $guess.com", "Look for a feed on that website") { onAdd("$guess.com") }
+                ResultRow(Icons.Outlined.RssFeed, "Try $guess.com", "Look for a feed on that website", busy = "$guess.com" in LocalFollowing.current, onLong = { onOptions("$guess.com") }) { onAdd("$guess.com") }
             }
             ResultRow(Icons.Outlined.Search, "Search the web for \"${query.trim()}\"", "Find its feed address, then paste it above") {
                 runCatching {
@@ -701,10 +728,11 @@ private fun Results(query: String, onAdd: (String) -> Unit) {
 }
 
 @Composable
-private fun ResultRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun ResultRow(icon: ImageVector, title: String, subtitle: String, busy: Boolean = false, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Small)).clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Small)).combinedClickable(enabled = !busy, onLongClick = onLong, onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp),
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(16.dp))
@@ -720,7 +748,8 @@ private fun ResultRow(icon: ImageVector, title: String, subtitle: String, onClic
         }
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(40.dp)) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                if (busy) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                else Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
             }
         }
     }
@@ -803,3 +832,6 @@ private fun PlatformShortcuts(onPick: (prefix: String, hint: String) -> Unit) {
         }
     }
 }
+
+/** Lede: the addresses being followed right now (their Follow shows a spinner). */
+private val LocalFollowing = androidx.compose.runtime.compositionLocalOf { emptySet<String>() }

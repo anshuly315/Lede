@@ -187,6 +187,33 @@ constructor(
         }
     }
 
+    /**
+     * Lede: follows [link] straight into [groupId] with the usual settings, without the options
+     * dialog (that one opens on a long press). [onDone] gets null when it worked, or what went wrong.
+     */
+    fun quickFollow(link: String, groupId: String?, onDone: (String?) -> Unit) {
+        applicationScope.launch {
+            val result = runCatching {
+                val group = groupId ?: groupsFlow.value.firstOrNull()?.id ?: error("Make a group first")
+                val feedLink = link.trim().formatUrl()
+                if (rssService.get().isFeedExist(feedLink)) error(androidStringsHelper.getString(R.string.already_subscribed))
+                val found = rssHelper.searchFeed(feedLink)
+                if (rssService.get().isFeedExist(found.feedLink)) error(androidStringsHelper.getString(R.string.already_subscribed))
+                rssService.get().subscribe(
+                    searchedFeed = found.feed,
+                    feedLink = found.feedLink,
+                    groupId = group,
+                    isNotification = false,
+                    isFullContent = false,
+                    isBrowser = false,
+                )
+            }
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                onDone(result.exceptionOrNull()?.let { it.message ?: "Couldn't follow this" })
+            }
+        }
+    }
+
     fun cancelSearch() {
         _subscribeState.value.let {
             if (it is SubscribeState.Fetching && it.job.isActive) {

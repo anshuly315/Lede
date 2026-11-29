@@ -483,7 +483,7 @@ constructor(
                 item to content
             }
         neighbours[id] = job
-        while (neighbours.size > 6) neighbours.remove(neighbours.keys.first())
+        while (neighbours.size > 12) neighbours.remove(neighbours.keys.first())
         return job
     }
 
@@ -491,12 +491,13 @@ constructor(
      * Lede: loads one more article past [index] in the list ([step] +1 ahead, -1 back), so after a
      * page turn the new page beside is ready too and swipes can follow one another.
      */
-    fun preloadBeyond(index: Int, step: Int) {
+    fun preloadBeyond(index: Int, step: Int, count: Int = 1) {
         val items = articleListUseCase.itemSnapshotList
         var i = index + step
-        while (i in 0 until items.size) {
+        var left = count
+        while (i in 0 until items.size && left > 0) {
             val item = items[i]
-            if (item is ArticleFlowItem.Article) { neighbour(item.articleWithFeed.article.id); return }
+            if (item is ArticleFlowItem.Article) { neighbour(item.articleWithFeed.article.id); left-- }
             i += step
         }
     }

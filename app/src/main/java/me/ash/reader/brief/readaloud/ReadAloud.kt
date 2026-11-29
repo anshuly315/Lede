@@ -198,9 +198,9 @@ class TextToSpeechManager @Inject constructor(
     }
 
     /** Applies the chosen language and voice (or the language found in [sample]). */
-    private fun applyLanguage(sample: String) {
-        var fixed = language
-        var name = voiceName
+    private fun applyLanguage(sample: String, auto: Boolean = false) {
+        var fixed = if (auto) null else language
+        var name = if (auto) null else voiceName
         // Lede: an article in the second language is read in it, with its own voice.
         val second = secondLanguage
         val found = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && sample.isNotBlank() && (second != null || fixed == null)) context.detectLocaleFromText(sample).firstOrNull()?.locale else null
@@ -285,11 +285,22 @@ class TextToSpeechManager @Inject constructor(
         setSpeed(next)
     }
 
+    /** Lede: this reading uses the phone's engine (no Lede voice, or the article isn't English). */
+    private var phoneForThis = false
+
     private fun read(parts: List<String>, title: String?, key: String?) {
         stop()
         me.ash.reader.brief.player.BriefPlayer.pauseForReadAloud() // one thing plays at a time
         if (state != State.Idle) return
-        val piper = PiperVoices.active(context) // Lede: a downloaded Piper voice reads instead of the phone's engine
+        var piper = PiperVoices.active(context) // Lede: a downloaded Piper voice reads instead of the phone's engine
+        // Lede: Lede voices speak English only, so an article in another language is read by the
+        // phone's engine (with the language settings, including the second language).
+        if (piper != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val lang = parts.joinToString(" ").take(500).takeIf { it.isNotBlank() }
+                ?.let { context.detectLocaleFromText(it).firstOrNull()?.locale?.language }
+            if (lang != null && lang != "en") piper = null
+        }
+        phoneForThis = piper == null
         if (piper == null && !ttsReady) {
             // The engine connects the first time it is needed: the reading starts once it has.
             whenReady = { read(parts, title, key) }
@@ -303,7 +314,9 @@ class TextToSpeechManager @Inject constructor(
         if (piper == null) {
             tts.setSpeechRate(_speed.value)
             val sample = parts.joinToString(" ").take(500)
-            applyLanguage(sample) // Lede: your language and voice, or the article's language
+            // Lede: your language and voice, or the article's language (always worked out when a
+            // Lede voice reads English and this article isn't English).
+            applyLanguage(sample, auto = PiperVoices.active(context) != null)
         }
 
         // Each part, with very long ones cut into pieces the speech engine accepts. Empty parts
@@ -364,7 +377,7 @@ class TextToSpeechManager @Inject constructor(
         if (pieces.isEmpty()) return
         ttsOrNull?.stop()
         PiperEngine.stop() // Lede
-        val piper = PiperVoices.active(context) // Lede
+        val piper = if (phoneForThis) null else PiperVoices.active(context) // Lede
         val run = Any().also { currentRun = it }
         val runId = ++runCounter
         val first = pieceAt(offset)

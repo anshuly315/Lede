@@ -172,10 +172,10 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
                 val mx = end.x - down.position.x
                 val my = end.y - down.position.y
                 // Lede: one decision, at the system's touch slop like a pager (and like Discover's swipe):
-                // clearly sideways (more than 1.5 times as far across as up or down) turns pages;
+                // clearly sideways (more than 1.2 times as far across as up or down) turns pages;
                 // anything else is the article's scroll and this drag stops watching.
                 if (!sideways && kotlin.math.hypot(mx, my) > slop) {
-                    if (fingers == 1 && !LedeGestures.flickBlocked && kotlin.math.abs(mx) > 1.5f * kotlin.math.abs(my)) {
+                    if (fingers == 1 && !LedeGestures.flickBlocked && kotlin.math.abs(mx) > 1.2f * kotlin.math.abs(my)) {
                         sideways = true
                         LedeGestures.dragging = true
                     } else return@awaitEachGesture
@@ -195,9 +195,9 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
             val v = tracker.calculateVelocity().x
             val dx = end.x - down.position.x
             val next = dx < 0
-            // Like Discover's swipe: past 28% of the screen, or a real flick that way.
-            val fast = kotlin.math.abs(v) > 1500f && (v < 0) == next
-            val far = kotlin.math.abs(dx) > size.width * 0.28f
+            // Lede: an easy turn: past a fifth of the screen, or a real flick that way.
+            val fast = kotlin.math.abs(v) > 900f && (v < 0) == next
+            val far = kotlin.math.abs(dx) > size.width * 0.2f
             val turn = fingers == 1 && !LedeGestures.flickBlocked && (fast || far) && LedeGestures.canSwipe(next)
             LedeGestures.turning = true
             LedeGestures.pageRequest = LedeGestures.PageRequest.Release(v, if (turn) next else null)

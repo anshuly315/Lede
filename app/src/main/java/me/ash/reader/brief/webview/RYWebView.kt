@@ -286,7 +286,9 @@ fun RYWebView(
                         val edge = 32 * density
                         valid = g.swipeArticles && e.x > edge && e.x < v.width - edge
                         innerScroll[0] = false
-                        g.flickBlocked = !valid || webView.canScrollHorizontally(1) || webView.canScrollHorizontally(-1)
+                        // Lede: only a real sideways scroller under the finger (checked below) blocks the page turn;
+                        // the whole page's width is not asked, since a loading page is briefly wider than the screen.
+                        g.flickBlocked = !valid
                         if (valid) {
                             val js = "(function(x,y){var n=document.elementFromPoint(x,y);while(n&&n!==document.body){" +
                                 "var s=getComputedStyle(n);if(n.scrollWidth>n.clientWidth+2&&/(auto|scroll)/.test(s.overflowX))return true;n=n.parentElement;}return false;})" +

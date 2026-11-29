@@ -189,10 +189,15 @@ object PiperEngine {
     private var job: Job? = null
     private var track: AudioTrack? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /**
+     * Guards the native engine: it can't make two sentences at once, and must not be released
+     * while it is making one (both crash the app). A new reading waits for the old one to end.
+     */
+    private val native = Any()
 
     @Synchronized
     private fun load(context: Context, v: PiperVoices.Voice): com.k2fsa.sherpa.onnx.OfflineTts {
-        tts?.takeIf { loadedId == v.id }?.let { return it }
+        synchronized(native) { tts?.takeIf { loadedId == v.id }?.let { return it } }
         unload()
         val config = com.k2fsa.sherpa.onnx.OfflineTtsConfig(
             model = com.k2fsa.sherpa.onnx.OfflineTtsModelConfig(
@@ -206,15 +211,17 @@ object PiperEngine {
                 provider = "cpu",
             ),
         )
-        return com.k2fsa.sherpa.onnx.OfflineTts(null, config).also { tts = it; loadedId = v.id }
+        return synchronized(native) { com.k2fsa.sherpa.onnx.OfflineTts(null, config).also { tts = it; loadedId = v.id } }
     }
 
     @Synchronized
     fun unload() {
         stop()
-        runCatching { tts?.release() }
-        tts = null
-        loadedId = null
+        synchronized(native) {
+            runCatching { tts?.release() }
+            tts = null
+            loadedId = null
+        }
     }
 
     /** Sentences of [text] with where each starts in it. */
@@ -251,9 +258,11 @@ object PiperEngine {
         onPieceDone: (Int) -> Unit,
         onError: () -> Unit,
     ) {
+        val previous = job
         stop()
         val app = context.applicationContext
         job = scope.launch {
+            previous?.join() // its sentence and its sound are finished before this one starts
             val engine = runCatching { load(app, voice) }.getOrElse {
                 Timber.e(it, "Piper voice failed to load")
                 onError(); return@launch
@@ -279,7 +288,12 @@ object PiperEngine {
                     val ss = sentences(text)
                     ss.forEachIndexed { i, (off, s) ->
                         if (!isActive) return@launch
-                        val audio = runCatching { engine.generate(s.trim(), voice.speaker, speed) }.getOrNull()
+                        val audio = synchronized(native) {
+                            // Released (another voice picked) while waiting: stop here.
+                            if (tts !== engine || !isActive) null
+                            else runCatching { engine.generate(s.trim(), voice.speaker, speed) }.getOrNull()
+                        }
+                        if (audio == null && (tts !== engine || !isActive)) return@launch
                         clips.send(Clip(piece, off, audio?.samples ?: FloatArray(0), i == ss.lastIndex))
                     }
                     if (ss.isEmpty()) clips.send(Clip(piece, 0, FloatArray(0), true))
