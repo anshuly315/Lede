@@ -64,7 +64,7 @@ fun RYAsyncImage(
         contentDescription = contentDescription,
         contentScale = contentScale,
         // Lede: E-ink shows pictures in shades of grey, like a printed page.
-        colorFilter = if (me.ash.reader.brief.ui.style.BriefStyle.paper) EinkGrey else null,
+        colorFilter = if (me.ash.reader.brief.ui.style.BriefStyle.paper && me.ash.reader.brief.ui.style.BriefStyle.paperGreyPictures) EinkGrey else null,
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainer),
     )
 

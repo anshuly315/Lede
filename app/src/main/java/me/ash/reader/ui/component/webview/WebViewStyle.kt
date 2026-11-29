@@ -252,7 +252,7 @@ figcaption {
 }
 
 ${if (isDark) "img { filter: brightness(0.88) !important; }" else ""}
-${if (me.ash.reader.brief.ui.style.BriefStyle.paper) "img, video, iframe, svg { filter: grayscale(1)${if (isDark) " brightness(0.88)" else ""} !important; }" else ""}
+${if (me.ash.reader.brief.ui.style.BriefStyle.paper && me.ash.reader.brief.ui.style.BriefStyle.paperGreyPictures) "img, video, iframe, svg { filter: grayscale(1)${if (isDark) " brightness(0.88)" else ""} !important; }" else ""}
 
 /* Brief You: pictures tidied by FeedContent (Wikipedia, xkcd) are shown across the page */
 img.brief-full {
