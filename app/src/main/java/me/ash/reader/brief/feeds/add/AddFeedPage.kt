@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.key
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.sp
 
 import me.ash.reader.brief.ui.Corner
@@ -697,24 +698,41 @@ private fun TopicTile(key: String, followed: Set<String>, isOpen: Boolean, tall:
             .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick)
             .padding(start = 12.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
     ) {
-        Icon(topicIcon(key), contentDescription = null, tint = iconTint, modifier = Modifier.size(if (tall) 30.dp else 22.dp).align(Alignment.TopStart))
-        Column(modifier = Modifier.align(Alignment.BottomStart)) {
-            Text(
-                topicLabel(key),
-                style = if (tall) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
-                color = fg,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                lineHeight = if (tall) 20.sp else 17.sp,
+        if (tall) {
+            // Lede: a tall tile keeps its icon and name together at the top, with a large faint copy of
+            // the icon filling the lower corner (instead of a long gap between icon and name).
+            Icon(
+                topicIcon(key), contentDescription = null, tint = iconTint.copy(alpha = 0.14f),
+                modifier = Modifier.size(84.dp).align(Alignment.BottomEnd).offset(x = 16.dp, y = 14.dp),
             )
-            Text(
-                stringResource(R.string.add_page_sites_count, entries.size) + if (count > 0) " · $count" else "",
-                style = MaterialTheme.typography.labelSmall,
-                color = fg.copy(alpha = 0.7f),
-                maxLines = 1,
-            )
+            Column(modifier = Modifier.align(Alignment.TopStart)) {
+                Icon(topicIcon(key), contentDescription = null, tint = iconTint, modifier = Modifier.size(28.dp))
+                Spacer(Modifier.height(10.dp))
+                TileText(key, entries.size, count, fg, tall = true)
+            }
+        } else {
+            Icon(topicIcon(key), contentDescription = null, tint = iconTint, modifier = Modifier.size(22.dp).align(Alignment.TopStart))
+            Column(modifier = Modifier.align(Alignment.BottomStart)) { TileText(key, entries.size, count, fg, tall = false) }
         }
     }
+}
+
+@Composable
+private fun TileText(key: String, sites: Int, followedCount: Int, fg: androidx.compose.ui.graphics.Color, tall: Boolean) {
+    Text(
+        topicLabel(key),
+        style = if (tall) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+        color = fg,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        lineHeight = if (tall) 20.sp else 17.sp,
+    )
+    Text(
+        stringResource(R.string.add_page_sites_count, sites) + if (followedCount > 0) " · $followedCount" else "",
+        style = MaterialTheme.typography.labelSmall,
+        color = fg.copy(alpha = 0.7f),
+        maxLines = 1,
+    )
 }
 
 @Composable
