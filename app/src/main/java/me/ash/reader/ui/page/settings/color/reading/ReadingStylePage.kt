@@ -163,6 +163,15 @@ fun ReadingStylePage(
                         text = stringResource(R.string.general)
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    SettingItem( // Lede
+                        title = "Colours from the article's picture",
+                        desc = "Each article's page takes its colours from its main picture; off keeps your app colours",
+                        onClick = { me.ash.reader.brief.ui.style.BriefStyle.setPictureColors(context, !me.ash.reader.brief.ui.style.BriefStyle.pictureColors) },
+                    ) {
+                        RYSwitch(activated = me.ash.reader.brief.ui.style.BriefStyle.pictureColors) {
+                            me.ash.reader.brief.ui.style.BriefStyle.setPictureColors(context, !me.ash.reader.brief.ui.style.BriefStyle.pictureColors)
+                        }
+                    }
                     SettingItem(
                         title = stringResource(R.string.content_renderer),
                         desc = renderer.toDesc(context),

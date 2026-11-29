@@ -67,6 +67,9 @@ object BriefStyle {
         private set
     /** Lede: the e-ink look: paper-toned colours, no glass, flat surfaces. */
     var paper by mutableStateOf(false)
+
+    /** Lede: the reading page takes its colours from the article's main picture. */
+    var pictureColors by mutableStateOf(true)
         private set
     var barMotion by mutableStateOf(BarMotion.Current)
         private set
@@ -87,6 +90,7 @@ object BriefStyle {
         glass = prefs.getBoolean("glass", false)
         design = DesignStyle.entries.firstOrNull { it.name == prefs.getString("design", null) } ?: DesignStyle.Expressive
         paper = prefs.getBoolean("paper", false)
+        pictureColors = prefs.getBoolean("picture_colors", true)
         barMotion = BarMotion.entries.firstOrNull { it.name == prefs.getString("bar_motion", null) } ?: BarMotion.Current
         // Lede: a new key, so the opening animation plays on every launch again for everyone; the choice now lives in Hidden settings.
         opening = OpeningMode.entries.firstOrNull { it.name == prefs.getString("opening_mode", null) } ?: OpeningMode.EveryLaunch
@@ -111,6 +115,11 @@ object BriefStyle {
     fun setGlass(context: Context, value: Boolean) {
         init(context); glass = value
         prefs(context).edit { putBoolean("glass", value) }
+    }
+
+    fun setPictureColors(context: Context, value: Boolean) {
+        init(context); pictureColors = value
+        prefs(context).edit { putBoolean("picture_colors", value) }
     }
 
     fun setPaper(context: Context, value: Boolean) {

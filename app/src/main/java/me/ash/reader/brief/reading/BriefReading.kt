@@ -78,7 +78,7 @@ fun BriefReadingTheme(viewModel: ArticleListReaderViewModel, content: @Composabl
         remember(article?.id, article?.img, html) {
             FeedContent.listImage(article?.img, article?.link)?.takeIf { it.isNotBlank() }
                 ?: html?.let { FeedContent.prepared(it).hero }
-        }
+        }.takeIf { me.ash.reader.brief.ui.style.BriefStyle.pictureColors } // Lede: off keeps the app's colours
     // Known already (worked out when the row was pressed, or earlier): used from the first frame,
     // without fading to it. Only a colour that is still being worked out fades in when it arrives.
     val known = remember(pictureUrl) { pictureUrl?.let { FeedAccent.knownPictureColor(it) } }
