@@ -158,7 +158,7 @@ fun ReadingPage(
                 val ledeUri = androidx.compose.ui.platform.LocalUriHandler.current
                 val ledePull: (me.ash.reader.brief.ui.PullAction, Boolean, () -> Unit) -> (() -> Unit)? = { action, articleAvailable, loadArticle ->
                     when (action) {
-                        me.ash.reader.brief.ui.PullAction.Article -> if (articleAvailable) ({ me.ash.reader.brief.ui.LedeGestures.pullChange = true; loadArticle() }) else null
+                        me.ash.reader.brief.ui.PullAction.Article -> if (articleAvailable && !me.ash.reader.brief.ui.LedeGestures.swipeArticles) ({ me.ash.reader.brief.ui.LedeGestures.pullChange = true; loadArticle() }) else null // Lede: sideways swiping replaces it
                         me.ash.reader.brief.ui.PullAction.Summary -> { { if (!me.ash.reader.brief.ai.SummaryBox.toggle(context, readerState.articleId)) brief.showSummary = true } }
                         me.ash.reader.brief.ui.PullAction.FullText -> { { viewModel.renderFullContent() } }
                         me.ash.reader.brief.ui.PullAction.Browser -> readerState.link?.takeIf { it.isNotBlank() }?.let { url -> { runCatching { ledeUri.openUri(url) }; Unit } }
@@ -167,7 +167,7 @@ fun ReadingPage(
                 }
                 val ledeCan: (me.ash.reader.brief.ui.PullAction, Boolean) -> Boolean = { action, articleAvailable ->
                     when (action) {
-                        me.ash.reader.brief.ui.PullAction.Article -> articleAvailable
+                        me.ash.reader.brief.ui.PullAction.Article -> articleAvailable && !me.ash.reader.brief.ui.LedeGestures.swipeArticles
                         me.ash.reader.brief.ui.PullAction.Off -> false
                         me.ash.reader.brief.ui.PullAction.Browser -> !readerState.link.isNullOrBlank()
                         else -> true
@@ -208,23 +208,25 @@ fun ReadingPage(
                     AnimatedContent(
                         targetState = readerState,
                         transitionSpec = {
-                            // Lede: with "Swipe between articles" on, moving to the next or previous article
-                            // (a flick, the bar's button or the card at the end) turns the page sideways like
-                            // Smart RSS: the whole article slides out and the next one slides in beside it.
-                            // Pulling up or down keeps the vertical move. The article's content arriving a
-                            // moment later then only cross-fades, so the page doesn't jump up or down.
+                            // Lede: how the article changes: a sideways swipe has already turned the page (no
+                            // animation here); a pull up or down moves the pages up or down; the bar's button and
+                            // the card at the end fade. The text arriving a moment later then only cross-fades.
                             val g = me.ash.reader.brief.ui.LedeGestures
                             if (initialState.articleId != targetState.articleId) {
                                 val pulled = g.pullChange
                                 g.pullChange = false
                                 val turned = g.instantChange
                                 g.instantChange = false
-                                g.sidewaysArticle = if (g.swipeArticles && !pulled) targetState.articleId else null
+                                g.sidewaysArticle = if (!pulled) targetState.articleId else null
                                 // The end of a page turn: the new article is already where it belongs.
                                 if (turned) return@AnimatedContent androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
-                                // The bar's button and the card at the end: a quick cross-fade, like Smart RSS.
-                                if (g.sidewaysArticle != null) {
-                                    return@AnimatedContent fadeIn(tween(220, delayMillis = 60)) togetherWith fadeOut(tween(140))
+                                // The bar's button and the card at the end (either way of switching): the page
+                                // stays still and fades out, and the next article fades in rising a little from
+                                // below.
+                                if (!pulled) {
+                                    return@AnimatedContent (fadeIn(tween(240, delayMillis = 80)) +
+                                        androidx.compose.animation.slideInVertically(tween(320, delayMillis = 80, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { it / 14 }) togetherWith
+                                        fadeOut(tween(140))
                                 }
                             } else if (g.sidewaysArticle == targetState.articleId) {
                                 return@AnimatedContent fadeIn(tween(160)) togetherWith fadeOut(tween(90))

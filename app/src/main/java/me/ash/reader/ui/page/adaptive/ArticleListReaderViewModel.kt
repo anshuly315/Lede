@@ -487,6 +487,20 @@ constructor(
         return job
     }
 
+    /**
+     * Lede: loads one more article past [index] in the list ([step] +1 ahead, -1 back), so after a
+     * page turn the new page beside is ready too and swipes can follow one another.
+     */
+    fun preloadBeyond(index: Int, step: Int) {
+        val items = articleListUseCase.itemSnapshotList
+        var i = index + step
+        while (i in 0 until items.size) {
+            val item = items[i]
+            if (item is ArticleFlowItem.Article) { neighbour(item.articleWithFeed.article.id); return }
+            i += step
+        }
+    }
+
     /** Lede: the page turn's article opens with the text already drawn beside the page. */
     fun useNeighbour(id: String) {
         val job = neighbours[id] ?: return

@@ -61,6 +61,9 @@ fun ArticlePageTurn(
     // The page being handed over to the article page (shown on top until that has drawn it).
     var handover by remember { mutableStateOf<String?>(null) }
 
+    // One more each way, so the page after the next is ready by the time the next one is reached.
+    LaunchedEffect(next?.index) { next?.let { viewModel.preloadBeyond(it.index, 1) } }
+    LaunchedEffect(previous?.index) { previous?.let { viewModel.preloadBeyond(it.index, -1) } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = constraints.maxWidth.toFloat()
         val pages = listOfNotNull(previous?.articleId, next?.articleId, handover).distinct()
