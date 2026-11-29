@@ -458,14 +458,14 @@ fun LearnScreen(articleTitle: String?, html: String, onDismiss: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("English under each paragraph", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Switch(checked = showEnglish, onCheckedChange = { showEnglish = it; LearnPrefs.setShowEnglish(context, it) })
+                    me.ash.reader.ui.component.base.RYSwitch(activated = showEnglish, onClick = { showEnglish = !showEnglish; LearnPrefs.setShowEnglish(context, showEnglish) })
                 }
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("Slower voice", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Switch(checked = slow, onCheckedChange = { slow = it })
+                    me.ash.reader.ui.component.base.RYSwitch(activated = slow, onClick = { slow = !slow })
                 }
                 Spacer(Modifier.height(8.dp))
 

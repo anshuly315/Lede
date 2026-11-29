@@ -840,7 +840,7 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
                             Text("Open stories in the browser", style = MaterialTheme.typography.bodyLarge)
                             Text("Only on this page; other articles open as usual", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        androidx.compose.material3.Switch(checked = inBrowser, onCheckedChange = { inBrowser = it; ForYouStore.setOpenInBrowser(context, it) })
+                        me.ash.reader.ui.component.base.RYSwitch(activated = inBrowser, onClick = { inBrowser = !inBrowser; ForYouStore.setOpenInBrowser(context, inBrowser) })
                     }
                 }
             },

@@ -97,7 +97,7 @@ fun OnlineAiCard(online: OnlineAi) {
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                Switch(checked = config.enabled, onCheckedChange = online::setEnabled)
+                me.ash.reader.ui.component.base.RYSwitch(activated = config.enabled, onClick = { online.setEnabled(!config.enabled) })
             }
         }
         if (config.enabled) {

@@ -156,14 +156,14 @@ object SettingsIndex {
         Extra("Group similar stories", Route.FlowPageStyle, "Color and style › Lists page", "duplicates cluster"),
         Extra("Pinch to resize the list", Route.FlowPageStyle, "Color and style › Lists page", "zoom gesture size"),
         // Interaction
-        Extra("Haptic feedback", Route.HiddenSettings, "Hidden settings", "vibration vibrate"),
+        Extra("Haptic feedback", Route.HiddenSettings, "Advanced settings", "vibration vibrate"),
         Extra("Mark as read button", Route.Interaction, "Interaction", "fab"),
         Extra("Play YouTube in Lede", Route.Interaction, "Interaction › YouTube", "video player"),
         Extra("Videos as cards", Route.Interaction, "Interaction › YouTube", "video thumbnail"),
         Extra("Swipe between articles", Route.Interaction, "Interaction", "gesture next previous"),
         Extra("Pull on the article", Route.Interaction, "Interaction", "gesture next previous"),
         Extra("Pull down at the top", Route.Interaction, "Interaction", "gesture refresh close"),
-        Extra("Reopen the last article", Route.HiddenSettings, "Hidden settings", "resume continue"),
+        Extra("Reopen the last article", Route.HiddenSettings, "Advanced settings", "resume continue"),
         // AI
         Extra("Online AI", Route.AiModel, "AI", "api key gemini openai claude provider cloud base url"),
         Extra("Model", Route.AiModel, "AI › Online AI", "gemini gpt llm"),

@@ -78,6 +78,7 @@ private val EXACT_ICONS: Map<String, ImageVector> by lazy {
         "group similar stories" to Icons.Outlined.Workspaces,
         "haptic feedback" to Icons.Outlined.Vibration,
         "hidden settings" to Icons.Outlined.VisibilityOff,
+        "advanced settings" to Icons.Outlined.Tune,
         "hide discover" to Icons.Outlined.Explore,
         "hide front page" to Icons.Outlined.Newspaper,
         "hide empty groups" to Icons.Outlined.FolderOff,

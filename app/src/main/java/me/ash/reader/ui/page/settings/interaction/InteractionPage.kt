@@ -181,12 +181,12 @@ fun InteractionPage(
                     // Lede: the floating Mark as read button was dropped (the list's top bar has one)
                     SettingItem( // Lede: Briefing from the end of the Feeds list
                         title = "Open Front page from Feeds",
-                        desc = if (me.ash.reader.brief.ui.LedeGestures.hideBriefing) "Hidden (Hidden settings)" else me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds.let { it.label + " · " + it.desc },
+                        desc = if (me.ash.reader.brief.ui.LedeGestures.hideBriefing) "Hidden (Advanced settings)" else me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds.let { it.label + " · " + it.desc },
                         onClick = { ledeBriefingDialog = true },
                     ) {}
                     SettingItem( // Lede: For you from the Feeds page
                         title = "Open Discover",
-                        desc = if (me.ash.reader.brief.ui.LedeGestures.hideForYou) "Hidden (Hidden settings)" else me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds.let { it.label + " · " + it.desc },
+                        desc = if (me.ash.reader.brief.ui.LedeGestures.hideForYou) "Hidden (Advanced settings)" else me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds.let { it.label + " · " + it.desc },
                         onClick = { ledeForYouDialog = true },
                     ) {}
                     } // Brief You

@@ -13,6 +13,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -82,25 +85,42 @@ fun BriefSlider(
 ) {
     val state = androidx.compose.runtime.remember(steps, valueRange) { androidx.compose.material3.SliderState(value, steps, valueRange) }
     state.value = value
+    // Lede: drawn in the current look, so every slider in the app matches it.
     // Classic: a thin straight line with a small round handle, like Smart RSS. Expressive: a
-    // slim rounded track with a short pill handle (Material's own is much bulkier).
-    val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
-    val active = androidx.compose.material3.MaterialTheme.colorScheme.primary
-    val inactive =
-        if (classic) androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant
-        else androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer
-    val trackHeight = if (classic) 2.dp else 8.dp
-    val trackShape = if (classic) androidx.compose.ui.graphics.RectangleShape else CircleShape
+    // slim rounded track with a short pill handle (Material's own is much bulkier). Glass: a
+    // see-through track with a light rim and a white glass handle. E-ink: an ink line on a
+    // hairline, with a square ink handle.
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val glass = !paper && me.ash.reader.brief.ui.glass.glassActive()
+    val classic = !paper && !glass && me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val dark = scheme.surface.luminance() < 0.5f
+    val active = if (paper) scheme.onSurface else scheme.primary
+    val inactive = when {
+        paper -> scheme.onSurface.copy(alpha = 0.25f)
+        glass -> androidx.compose.ui.graphics.Color.White.copy(alpha = if (dark) 0.14f else 0.5f)
+        classic -> scheme.outlineVariant
+        else -> scheme.secondaryContainer
+    }
+    val trackHeight = when { paper -> 2.dp; classic -> 2.dp; glass -> 10.dp; else -> 8.dp }
+    val trackShape = if (classic || paper) androidx.compose.ui.graphics.RectangleShape else CircleShape
+    val rim = if (glass) androidx.compose.ui.graphics.Color.White.copy(alpha = if (dark) 0.35f else 0.8f) else null
     androidx.compose.material3.Slider(
         state = state,
         onValueChange = onValueChange,
         modifier = modifier,
         onValueChangeFinished = onValueChangeFinished,
         thumb = { _: androidx.compose.material3.SliderState ->
-            if (classic) {
-                androidx.compose.foundation.layout.Box(Modifier.size(14.dp).background(active, CircleShape))
-            } else {
-                androidx.compose.foundation.layout.Box(Modifier.width(5.dp).height(28.dp).background(active, CircleShape))
+            when {
+                paper -> androidx.compose.foundation.layout.Box(Modifier.size(14.dp).background(active))
+                glass -> androidx.compose.foundation.layout.Box(
+                    Modifier.size(22.dp)
+                        .shadow(3.dp, CircleShape)
+                        .background(androidx.compose.ui.graphics.Color.White, CircleShape)
+                        .border(1.dp, active.copy(alpha = 0.6f), CircleShape)
+                )
+                classic -> androidx.compose.foundation.layout.Box(Modifier.size(14.dp).background(active, CircleShape))
+                else -> androidx.compose.foundation.layout.Box(Modifier.width(5.dp).height(28.dp).background(active, CircleShape))
             }
         },
         track = { sliderState: androidx.compose.material3.SliderState ->
@@ -112,6 +132,7 @@ fun BriefSlider(
                     .height(trackHeight)
                     .clip(trackShape)
                     .background(inactive)
+                    .then(if (rim != null) Modifier.border(0.8.dp, rim, trackShape) else Modifier)
             ) {
                 androidx.compose.foundation.layout.Box(
                     Modifier

@@ -237,33 +237,10 @@ fun TipsAndSupportPage(
                                 }
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Text(text = "Lede", style = MaterialTheme.typography.headlineMedium)
-                                Text( // Lede: tap seven times for Hidden settings, like Android's build number
+                                Text(
                                     text = "Version $currentVersion",
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.clickable(
-                                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                                        indication = null,
-                                    ) {
-                                        val style = me.ash.reader.brief.ui.style.BriefStyle
-                                        versionToast?.cancel()
-                                        val message = if (style.hiddenUnlocked) {
-                                            context.getString(R.string.hidden_settings_already)
-                                        } else {
-                                            versionTaps++
-                                            val left = 7 - versionTaps
-                                            when {
-                                                left <= 0 -> {
-                                                    style.setHiddenUnlocked(context, true)
-                                                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                                                    context.getString(R.string.hidden_settings_unlocked)
-                                                }
-                                                left <= 4 -> context.getString(R.string.hidden_settings_taps_left, left)
-                                                else -> null
-                                            }
-                                        }
-                                        versionToast = message?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).also { t -> t.show() } }
-                                    },
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
@@ -347,13 +324,7 @@ fun TipsAndSupportPage(
                     ) {}
                     me.ash.reader.brief.perf.PerfLogButton() // Brief You: Nightly only
                     if (me.ash.reader.ui.ext.isGitHub) me.ash.reader.brief.update.UpdateCheckSetting() // Brief You: look for updates on start
-                    if (me.ash.reader.brief.ui.style.BriefStyle.hiddenUnlocked) { // Lede: shows once unlocked from the version line
-                        me.ash.reader.ui.page.settings.SettingItem(
-                            title = stringResource(R.string.hidden_settings),
-                            desc = stringResource(R.string.hidden_settings_desc),
-                            onClick = navigateToHidden,
-                        ) {}
-                    }
+                    // Lede: Advanced settings live on the Settings page now (always shown)
                     Spacer(modifier = Modifier.height(36.dp)) // Brief You: 48 with the line above
                 }
             }

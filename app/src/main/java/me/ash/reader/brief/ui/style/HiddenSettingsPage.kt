@@ -169,18 +169,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                     Spacer(Modifier.height(24.dp))
                 }
                 item { MediaAndLinksSettings() } // Lede: moved here from Gestures
-                item {
-                    SettingGroup {
-                        SettingItem(
-                            title = stringResource(R.string.hidden_settings_hide),
-                            desc = stringResource(R.string.hidden_settings_hide_desc),
-                            onClick = {
-                                BriefStyle.setHiddenUnlocked(context, false)
-                                onBack()
-                            },
-                        ) {}
-                    }
-                }
+                // Lede: Advanced settings are always in Settings now, so there is nothing to hide.
                 item {
                     Spacer(Modifier.height(24.dp))
                     Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))

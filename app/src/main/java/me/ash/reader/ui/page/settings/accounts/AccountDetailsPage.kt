@@ -257,6 +257,22 @@ fun AccountDetailsPage(
                         title = stringResource(R.string.export_as_opml),
                         onClick = { exportOPMLModeDialogVisible = true },
                     ) {}
+                    // Lede: import beside export (it was only in Add feeds)
+                    val ledeImportContext = LocalContext.current
+                    val ledeSubscribe: me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+                    val ledeImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                        uri?.let {
+                            ledeImportContext.contentResolver.openInputStream(it)?.let { input ->
+                                ledeSubscribe.importFromInputStream(input)
+                                android.widget.Toast.makeText(ledeImportContext, "Importing feeds…", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                    SettingItem(
+                        title = stringResource(R.string.import_from_opml),
+                        desc = "Add the feeds from an OPML file",
+                        onClick = { ledeImport.launch(arrayOf(me.ash.reader.ui.ext.MimeType.ANY)) },
+                    ) {}
                     selectedAccount?.id?.let { me.ash.reader.brief.backup.BackupSettingItems(it) } // Brief You
                     selectedAccount?.id?.let { me.ash.reader.brief.backup.AutoBackupSettingItems(it) } // Brief You
                     SettingItem(

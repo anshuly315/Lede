@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.ash.reader.R
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Language
@@ -87,7 +88,10 @@ fun FlatSettingsHome(
         ))
         HomeSection("Feeds", listOf(
             // Lede: the local account's settings, under a name that says what they are for
-            HomeEntry(Icons.Rounded.Sync, "Feeds & sync", "Refresh schedule, Wi-Fi only, keep old articles, export feeds", c(0xFF1E88E5, 0xFF64B5F6), onAccounts),
+            HomeEntry(Icons.Rounded.Sync, "Feeds & sync", "Refresh schedule, Wi-Fi only, keep old articles, import and export feeds", c(0xFF1E88E5, 0xFF64B5F6), onAccounts),
+        ))
+        HomeSection("More", listOf( // Lede: always shown (it used to unlock by tapping the version seven times)
+            HomeEntry(Icons.Rounded.Tune, stringResource(R.string.hidden_settings), stringResource(R.string.hidden_settings_desc), c(0xFF5E35B1, 0xFFB39DDB)) { go(Route.HiddenSettings) },
         ))
         HomeSection("Help", listOf(
             HomeEntry(Icons.Rounded.Build, stringResource(R.string.troubleshooting), stringResource(R.string.troubleshooting_desc), c(0xFF6D4C41, 0xFFBCAAA4), onTroubleshooting),
