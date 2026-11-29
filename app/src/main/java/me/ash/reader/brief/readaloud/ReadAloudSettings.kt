@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -101,7 +102,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                     SettingGroup {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                             androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                                androidx.compose.material3.SegmentedButton(
+                                SegmentedButton(
                                     selected = lede != null,
                                     onClick = {
                                         val have = PiperVoices.all.firstOrNull { PiperVoices.isDownloaded(context, it) }
@@ -109,7 +110,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                                     },
                                     shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(0, 2),
                                 ) { Text("Lede voice") }
-                                androidx.compose.material3.SegmentedButton(
+                                SegmentedButton(
                                     selected = lede == null,
                                     onClick = { PiperVoices.select(context, null) },
                                     shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(1, 2),
