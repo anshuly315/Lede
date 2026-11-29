@@ -186,13 +186,13 @@ fun ReadingPage(
                     else action.label
                 }
                 // Lede: a sideways flick on the article (see RYWebView) opens the next or previous one.
-                // Lede: with Swipe between articles on, the bar's next/previous and the card at the end turn
-                // the page too (the next article slides in beside the page, fully drawn), as in Smart RSS.
+                // Lede: the bar's next/previous and the card at the end cross-fade to the article (already
+                // loaded beside the page when swiping is on).
                 val turnOrLoad: (String, Int) -> Unit = { id, index ->
                     val g = me.ash.reader.brief.ui.LedeGestures
                     val towardsNext = when (id) { readerState.nextArticle?.articleId -> true; readerState.previousArticle?.articleId -> false; else -> null }
-                    if (g.swipeArticles && towardsNext != null && g.pageRequest == null) g.pageRequest = me.ash.reader.brief.ui.LedeGestures.PageRequest.Turn(towardsNext)
-                    else onLoadArticle(id, index)
+                    if (g.swipeArticles && towardsNext != null) viewModel.useNeighbour(id) // the side page's text: no wait
+                    onLoadArticle(id, index)
                 }
                 androidx.compose.runtime.SideEffect {
                     me.ash.reader.brief.ui.LedeGestures.currentArticle = readerState.articleId
@@ -222,17 +222,9 @@ fun ReadingPage(
                                 g.sidewaysArticle = if (g.swipeArticles && !pulled) targetState.articleId else null
                                 // The end of a page turn: the new article is already where it belongs.
                                 if (turned) return@AnimatedContent androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                                // The bar's button and the card at the end: a quick cross-fade, like Smart RSS.
                                 if (g.sidewaysArticle != null) {
-                                    // Which way: by the articles' places in the list (the "previous" link isn't
-                                    // always known, which made every change slide the same way).
-                                    val from = initialState.listIndex
-                                    val to = targetState.listIndex
-                                    val next = if (from != null && to != null && from != to) to > from
-                                        else initialState.previousArticle?.articleId != targetState.articleId
-                                    val sign = if (next) 1 else -1
-                                    val spec = tween<IntOffset>(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-                                    return@AnimatedContent androidx.compose.animation.slideInHorizontally(spec) { it * sign } togetherWith
-                                        androidx.compose.animation.slideOutHorizontally(spec) { -it * sign }
+                                    return@AnimatedContent fadeIn(tween(220, delayMillis = 60)) togetherWith fadeOut(tween(140))
                                 }
                             } else if (g.sidewaysArticle == targetState.articleId) {
                                 return@AnimatedContent fadeIn(tween(160)) togetherWith fadeOut(tween(90))

@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -75,7 +76,7 @@ fun ArticlePageTurn(
                     articleId = id,
                     contentPadding = contentPadding,
                     modifier = Modifier.graphicsLayer {
-                        translationX = if (side == 0) 0f else g.pageX + side * width
+                        translationX = g.pageX + side * width
                     },
                 )
             }
@@ -89,11 +90,14 @@ fun ArticlePageTurn(
                 }
                 val velocity = (request as? LedeGestures.PageRequest.Release)?.velocity ?: 0f
                 val destination = if (towardsNext == true) latestNext else if (towardsNext == false) latestPrevious else null
+                g.pageRequest = null
                 if (towardsNext == null || destination == null) {
                     animate(g.pageX, 0f, velocity, spring(dampingRatio = 0.9f, stiffness = 500f)) { x, _ -> g.pageX = x }
+                    g.turning = false
                 } else {
-                    animate(g.pageX, if (towardsNext) -width else width, velocity, spring(dampingRatio = 1f, stiffness = 380f)) { x, _ -> g.pageX = x }
-                    // The turned-to page stays where it is, on top, while the article page takes it.
+                    animate(g.pageX, if (towardsNext) -width else width, velocity, spring(dampingRatio = 1f, stiffness = 420f)) { x, _ -> g.pageX = x }
+                    // The turned-to page stays on top while the article page takes it (and moves with
+                    // a new drag meanwhile, so swipes can follow one another straight away).
                     handover = destination.articleId
                     g.pageX = 0f
                     val before = g.currentArticle
@@ -101,10 +105,9 @@ fun ArticlePageTurn(
                     viewModel.useNeighbour(destination.articleId)
                     load(destination.articleId, destination.index)
                     withTimeoutOrNull(2000) { snapshotFlow { g.currentArticle }.first { it != before } }
-                    delay(450) // the article page draws its text
-                    handover = null
+                    g.turning = false
+                    launch { delay(350); if (handover == destination.articleId) handover = null } // the article page draws its text
                 }
-                g.pageRequest = null
             }
         }
     }

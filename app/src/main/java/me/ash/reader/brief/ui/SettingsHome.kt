@@ -1,11 +1,5 @@
 package me.ash.reader.brief.ui
 
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.RecordVoiceOver
-import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,9 +14,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.TipsAndUpdates
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +37,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.ash.reader.R
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.FilterAlt
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.ui.graphics.luminance
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.nav3.key.Route
@@ -67,23 +75,23 @@ fun FlatSettingsHome(
     fun go(route: Route) { (backStack as? MutableList<Any>)?.add(route) }
     Column(Modifier.padding(top = 4.dp)) {
         HomeSection("Look & feel", listOf(
-            HomeEntry(Icons.Outlined.Palette, stringResource(R.string.color_and_style), "Design, colours, lists, bottom bar, reading page", c(0xFF8E24AA, 0xFFCE93D8), onColorAndStyle),
-            HomeEntry(Icons.Outlined.TouchApp, "Gestures", "Swipes, pulls, opening links, haptics", c(0xFF00897B, 0xFF4DB6AC), onInteraction),
-            HomeEntry(Icons.Outlined.Language, stringResource(R.string.languages), "App, AI and translation language", c(0xFF3949AB, 0xFF9FA8DA), onLanguages),
+            HomeEntry(Icons.Rounded.Palette, stringResource(R.string.color_and_style), "Design, colours, lists, bottom bar, reading page", c(0xFF8E24AA, 0xFFCE93D8), onColorAndStyle),
+            HomeEntry(Icons.Rounded.TouchApp, "Gestures", "Swipes, pulls, opening links, haptics", c(0xFF00897B, 0xFF4DB6AC), onInteraction),
+            HomeEntry(Icons.Rounded.Language, stringResource(R.string.languages), "App, AI and translation language", c(0xFF3949AB, 0xFF9FA8DA), onLanguages),
         ))
         HomeSection("Reading & AI", listOf(
             HomeEntry(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_settings), "On-device model, online providers, AI actions", c(0xFFF4511E, 0xFFFFAB91), onAi),
-            HomeEntry(Icons.Outlined.RecordVoiceOver, "Read aloud", "Engine, language, voice, speed, sleep timer", c(0xFFD81B60, 0xFFF48FB1)) { go(Route.ReadAloud) },
-            HomeEntry(Icons.Outlined.FilterAlt, stringResource(R.string.filters_settings), stringResource(R.string.filters_settings_desc), c(0xFFF9A825, 0xFFFFE082), onFilters),
-            HomeEntry(Icons.Outlined.Insights, stringResource(R.string.stats_title), stringResource(R.string.stats_settings_desc), c(0xFF43A047, 0xFFA5D6A7)) { go(Route.ReadingStats) },
+            HomeEntry(Icons.Rounded.RecordVoiceOver, "Read aloud", "Engine, language, voice, speed, sleep timer", c(0xFFD81B60, 0xFFF48FB1)) { go(Route.ReadAloud) },
+            HomeEntry(Icons.Rounded.FilterAlt, stringResource(R.string.filters_settings), stringResource(R.string.filters_settings_desc), c(0xFFF9A825, 0xFFFFE082), onFilters),
+            HomeEntry(Icons.Rounded.Insights, stringResource(R.string.stats_title), stringResource(R.string.stats_settings_desc), c(0xFF43A047, 0xFFA5D6A7)) { go(Route.ReadingStats) },
         ))
         HomeSection("Feeds", listOf(
             // Lede: the local account's settings, under a name that says what they are for
-            HomeEntry(Icons.Outlined.Sync, "Feeds & sync", "Refresh schedule, Wi-Fi only, keep old articles, export feeds", c(0xFF1E88E5, 0xFF64B5F6), onAccounts),
+            HomeEntry(Icons.Rounded.Sync, "Feeds & sync", "Refresh schedule, Wi-Fi only, keep old articles, export feeds", c(0xFF1E88E5, 0xFF64B5F6), onAccounts),
         ))
         HomeSection("Help", listOf(
-            HomeEntry(Icons.Outlined.Build, stringResource(R.string.troubleshooting), stringResource(R.string.troubleshooting_desc), c(0xFF6D4C41, 0xFFBCAAA4), onTroubleshooting),
-            HomeEntry(Icons.Outlined.Lightbulb, stringResource(R.string.tips_and_support), stringResource(R.string.tips_and_support_desc), c(0xFF546E7A, 0xFFB0BEC5), onTips),
+            HomeEntry(Icons.Rounded.Build, stringResource(R.string.troubleshooting), stringResource(R.string.troubleshooting_desc), c(0xFF6D4C41, 0xFFBCAAA4), onTroubleshooting),
+            HomeEntry(Icons.Rounded.Lightbulb, stringResource(R.string.tips_and_support), stringResource(R.string.tips_and_support_desc), c(0xFF546E7A, 0xFFB0BEC5), onTips),
         ))
     }
 }
@@ -158,7 +166,7 @@ private fun HomeRow(e: HomeEntry, badge: Boolean) {
             Text(e.title, style = MaterialTheme.typography.titleMedium)
             Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
     }
 }
 
