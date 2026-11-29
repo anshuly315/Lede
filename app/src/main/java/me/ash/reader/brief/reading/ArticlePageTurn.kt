@@ -99,14 +99,23 @@ private fun PeekPage(article: ArticleWithFeed, topPadding: Dp, modifier: Modifie
                 publishedDate = article.article.date,
                 author = article.article.author,
             )
-            article.article.shortDescription.takeIf { it.isNotBlank() }?.let {
+            // The start of its text, in the reading font, so the page looks like the article it
+            // turns into (the full article takes its place where it stands).
+            val body = remember(article.article.id) {
+                val html = article.article.rawDescription
+                androidx.core.text.HtmlCompat.fromHtml(html, androidx.core.text.HtmlCompat.FROM_HTML_MODE_COMPACT)
+                    .toString().replace('\uFFFC', ' ').trim().take(1800)
+            }
+            if (body.isNotBlank()) {
+                val context = androidx.compose.ui.platform.LocalContext.current
                 Text(
-                    it,
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 8,
-                    overflow = TextOverflow.Ellipsis,
+                    body,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontFamily = me.ash.reader.infrastructure.preference.LocalReadingFonts.current.asFontFamily(context),
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    overflow = TextOverflow.Clip,
                 )
             }
         }

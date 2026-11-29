@@ -207,17 +207,17 @@ fun BriefTopBar(
                                         }
                                     )
                                 }
-                                // Lede: open in the browser has its own button; the rest is in ⋮.
-                                if (!link.isNullOrBlank()) add(
-                                    TopBarAction(Icons.AutoMirrored.Outlined.OpenInNew, "Open in browser") {
-                                        runCatching { uriHandler.openUri(link) }
-                                    }
-                                )
                             }
                         )
                         Box {
                             TonalCircleButton(icon = Icons.Outlined.MoreVert, description = "More") { menu = true }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)) {
+                                // Lede: open in the browser, first in ⋮.
+                                if (!link.isNullOrBlank()) DropdownMenuItem(
+                                    text = { Text("Open in browser") },
+                                    leadingIcon = { androidx.compose.material3.Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) },
+                                    onClick = { menu = false; runCatching { uriHandler.openUri(link) } },
+                                )
                                 DropdownMenuItem(
                                     text = { Text("Share link") },
                                     leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Share, null) },

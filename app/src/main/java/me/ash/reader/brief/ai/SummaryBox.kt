@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ai
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.graphicsLayer
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -190,11 +192,7 @@ fun ArticleSummaryBox(
                 }
                 Column(Modifier.padding(end = 10.dp)) {
                     if (text.isBlank()) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
-                            Icon(Icons.Outlined.AutoAwesome, null, tint = colours.onSurfaceVariant, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Thinking\u2026", style = MaterialTheme.typography.bodyMedium, color = colours.onSurfaceVariant)
-                        }
+                        ThinkingRow(colours.onSurfaceVariant, colours.primary)
                     } else {
                         BoxText(text, streaming = !done)
                         if (done) {
@@ -227,4 +225,30 @@ private fun shareText(context: Context, title: String?, text: String) {
             null,
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     )
+}
+
+/**
+ * Lede (like Smart RSS): "Thinking…" while the AI writes: the sparkle turns and breathes in the
+ * accent colour, and a light runs along the word.
+ */
+@Composable
+private fun ThinkingRow(ink: androidx.compose.ui.graphics.Color, accent: androidx.compose.ui.graphics.Color) {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "thinking")
+    val turn by t.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2000, easing = androidx.compose.animation.core.LinearEasing)), label = "turn")
+    val breathe by t.animateFloat(0.8f, 1.15f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(650, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "breathe")
+    val sweep by t.animateFloat(-1f, 2f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1400, easing = androidx.compose.animation.core.LinearEasing)), label = "sweep")
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+        Icon(
+            Icons.Outlined.AutoAwesome, null, tint = accent,
+            modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = turn; scaleX = breathe; scaleY = breathe },
+        )
+        Spacer(Modifier.width(6.dp))
+        val width = 220f
+        val brush = androidx.compose.ui.graphics.Brush.linearGradient(
+            colors = listOf(ink, accent, ink),
+            start = androidx.compose.ui.geometry.Offset(width * sweep - 60f, 0f),
+            end = androidx.compose.ui.geometry.Offset(width * sweep + 60f, 0f),
+        )
+        Text("Thinking\u2026", style = MaterialTheme.typography.bodyMedium.copy(brush = brush))
+    }
 }

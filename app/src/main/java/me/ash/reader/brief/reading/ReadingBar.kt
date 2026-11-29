@@ -159,15 +159,13 @@ fun BottomBar(
                         onStarred(!isStarred)
                     }
                     // Lede: like the star, coloured only while it is on: filled blue while this article's
-                    // summary is showing, and moving (turning and breathing) while it is being written.
+                    // summary is showing.
                     val here = me.ash.reader.brief.ui.LedeGestures.currentArticle
                     val aiOn = here != null && me.ash.reader.brief.ai.SummaryBox.shownFor == here
-                    val aiWriting = here != null && me.ash.reader.brief.ai.SummaryBox.writingFor == here
                     Box {
                     PillButton(
                         icon = if (aiOn) Icons.Rounded.AutoAwesome else Icons.Outlined.AutoAwesome,
                         tint = if (aiOn) barAccent(0xFF1565C0, 0xFF64B5F6) else null,
-                        working = aiWriting,
                         description = stringResource(R.string.ai_summarize),
                         hint = "AI settings",
                         onLongClick = {
@@ -209,7 +207,9 @@ fun BottomBar(
                         contentAlignment = Alignment.Center,
                     ) {
                         CompositionLocalProvider(
-                            LocalContentColor provides content,
+                            // Lede: the bar's own icon colour, like the buttons beside it (the pill colour
+                            // was white on Classic's light bar, so the button vanished).
+                            LocalContentColor provides LocalContentColor.current,
                             // Lede: blue only while it reads (or is paused), like the gold star
                             me.ash.reader.brief.readaloud.LocalReadAloudActiveColor provides barAccent(0xFF1565C0, 0xFF64B5F6),
                             me.ash.reader.brief.readaloud.LocalReadAloudButtonSize provides LocalPillSize.current,

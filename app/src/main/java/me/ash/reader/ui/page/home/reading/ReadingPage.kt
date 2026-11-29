@@ -215,7 +215,12 @@ fun ReadingPage(
                                 // The end of a page turn: the new article is already where it belongs.
                                 if (turned) return@AnimatedContent androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
                                 if (g.sidewaysArticle != null) {
-                                    val next = initialState.previousArticle?.articleId != targetState.articleId
+                                    // Which way: by the articles' places in the list (the "previous" link isn't
+                                    // always known, which made every change slide the same way).
+                                    val from = initialState.listIndex
+                                    val to = targetState.listIndex
+                                    val next = if (from != null && to != null && from != to) to > from
+                                        else initialState.previousArticle?.articleId != targetState.articleId
                                     val sign = if (next) 1 else -1
                                     val spec = tween<IntOffset>(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)
                                     return@AnimatedContent androidx.compose.animation.slideInHorizontally(spec) { it * sign } togetherWith
