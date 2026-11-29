@@ -1,6 +1,9 @@
 package me.ash.reader.brief.readaloud
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,79 +37,83 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 /**
- * Lede: Settings → Read aloud → Lede voices. "Phone's speech engine" or one of the Piper voices;
- * a voice is downloaded the first time it is picked. [onTry] plays the English sample.
+ * Lede: Settings → Read aloud → Lede voice, as a sheet: each Piper voice with its accent and a short
+ * description; a voice is downloaded the first time it is picked. [onTry] plays the sample.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun PiperVoicesSection(onTry: () -> Unit) {
+fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     PiperVoices.init(context)
     var tick by remember { mutableIntStateOf(0) } // re-reads what is on disk after a download or delete
-    if (tick < 0) return // reading tick redraws the list after a download or delete
     val selected = PiperVoices.selected
     val toast: (String) -> Unit = { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
-
-    me.ash.reader.brief.ui.SettingGroup {
-        Row(
-            Modifier.fillMaxWidth().clickable { PiperVoices.select(context, null) }.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    val scheme = MaterialTheme.colorScheme
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
+        Column(
+            Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)
+                .verticalScroll(rememberScrollState()),
         ) {
-            RadioButton(selected = selected == null, onClick = { PiperVoices.select(context, null) })
-            Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Phone's speech engine", style = MaterialTheme.typography.titleMedium)
-                Text("Any language your phone can speak (the settings below)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        PiperVoices.all.forEach { v ->
-            val downloaded = PiperVoices.isDownloaded(context, v)
-            val progress = PiperVoices.progress[v.id]
-            val pick = {
-                if (downloaded) {
-                    PiperVoices.select(context, v.id)
-                } else if (progress == null) {
-                    toast("Downloading ${v.name} (about ${v.sizeMb} MB)…")
-                    PiperVoices.download(context, v) { ok ->
-                        tick++
-                        if (ok) { PiperVoices.select(context, v.id); toast("${v.name} is ready") } else toast("Couldn't download ${v.name}")
-                    }
-                }
-            }
-            Row(
-                Modifier.fillMaxWidth().clickable { pick() }.padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = selected == v.id, enabled = downloaded, onClick = { pick() })
-                Spacer(Modifier.width(8.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("${v.name} · ${v.accent}", style = MaterialTheme.typography.titleMedium)
-                    Text(v.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        (if (downloaded) "On this phone" else "${v.sizeMb} MB to download") + " · " + v.license,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline,
-                    )
-                }
-                when {
-                    progress != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
-                        IconButton(onClick = { PiperVoices.cancel(v); tick++ }) { Icon(Icons.Outlined.Close, contentDescription = "Stop download") }
-                    }
-                    downloaded -> Row {
-                        if (selected == v.id) IconButton(onClick = onTry) { Icon(Icons.Outlined.PlayArrow, contentDescription = "Try ${v.name}") }
-                        IconButton(onClick = { PiperVoices.delete(context, v); if (selected == v.id) PiperVoices.select(context, null); tick++ }) {
-                            Icon(Icons.Outlined.DeleteOutline, contentDescription = "Remove ${v.name}")
+            me.ash.reader.brief.ui.SheetTitle("Lede voice", "Natural voices that run on your phone, offline once downloaded. They speak English only.")
+            if (tick < 0) return@Column // reading tick redraws the list after a download or delete
+            Column(verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap)) {
+                PiperVoices.all.forEachIndexed { i, v ->
+                    val downloaded = PiperVoices.isDownloaded(context, v)
+                    val progress = PiperVoices.progress[v.id]
+                    val on = selected == v.id
+                    val pick = {
+                        if (downloaded) {
+                            PiperVoices.select(context, v.id)
+                        } else if (progress == null) {
+                            toast("Downloading ${v.name} (about ${v.sizeMb} MB)…")
+                            PiperVoices.download(context, v) { ok ->
+                                tick++
+                                if (ok) { PiperVoices.select(context, v.id); toast("${v.name} is ready") } else toast("Couldn't download ${v.name}")
+                            }
                         }
                     }
-                    else -> IconButton(onClick = { pick() }) { Icon(Icons.Outlined.Download, contentDescription = "Download ${v.name}") }
+                    Surface(
+                        shape = me.ash.reader.brief.ui.groupShape(i, PiperVoices.all.size),
+                        color = if (on) scheme.primaryContainer else scheme.surfaceContainerHigh,
+                        contentColor = if (on) scheme.onPrimaryContainer else scheme.onSurface,
+                        onClick = { pick() },
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(v.name, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "${v.accent} · ${v.desc.replaceFirstChar { it.lowercase() }}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (on) scheme.onPrimaryContainer.copy(alpha = 0.8f) else scheme.onSurfaceVariant,
+                                )
+                            }
+                            when {
+                                progress != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
+                                    IconButton(onClick = { PiperVoices.cancel(v); tick++ }) { Icon(Icons.Outlined.Close, contentDescription = "Stop download") }
+                                }
+                                downloaded -> Row {
+                                    if (on) IconButton(onClick = onTry) { Icon(Icons.Outlined.PlayArrow, contentDescription = "Try ${v.name}") }
+                                    IconButton(onClick = { PiperVoices.delete(context, v); if (on) PiperVoices.select(context, null); tick++ }) {
+                                        Icon(Icons.Outlined.DeleteOutline, contentDescription = "Remove ${v.name}")
+                                    }
+                                }
+                                else -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 10.dp)) {
+                                    Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("${v.sizeMb} MB", style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                        }
+                    }
                 }
             }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Voice credits: " + PiperVoices.all.joinToString("; ") { "${it.name}: ${it.license}" },
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.outline,
+            )
         }
     }
-    Text(
-        "Lede voices are natural Piper voices that run on your phone, offline once downloaded. They speak English only; for other languages, choose the phone's speech engine. Speed works for both; pitch is for the phone's engine.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-    )
 }

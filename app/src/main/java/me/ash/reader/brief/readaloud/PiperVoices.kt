@@ -54,7 +54,7 @@ object PiperVoices {
         Voice("en_GB-alan-medium", "Alan", "British", "A deep British voice", "Mimic 3 voices (see source)", 63),
         Voice("en_GB-jenny_dioco-medium", "Jenny", "British", "Bright and quick", "Jenny (Dioco) dataset licence", 63),
         Voice("en_GB-northern_english_male-medium", "Northern", "Northern English", "A northern English male voice", "CC BY-SA 4.0", 63),
-        Voice("en_US-libritts_r-medium", "Libri", "American", "Many readers in one; Lede uses one of them", "CC BY 4.0", 79, speaker = 0),
+        Voice("en_US-libritts_r-medium", "Libri", "American", "An audiobook reader, natural and steady", "CC BY 4.0", 79, speaker = 0),
     )
 
     /** Download progress per voice id, 0..1 (absent = not downloading). */

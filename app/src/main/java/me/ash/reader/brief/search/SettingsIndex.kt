@@ -173,8 +173,11 @@ object SettingsIndex {
         Extra("AI picks after each refresh", Route.AiActions, "AI actions", "featured recommendations star"),
         // Read aloud
         Extra("Voice", Route.ReadAloud, "Read aloud", "speech tts accent"),
-        Extra("Speech engine", Route.ReadAloud, "Read aloud", "tts google"),
-        Extra("Stop reading after", Route.ReadAloud, "Read aloud", "sleep timer"),
+        Extra("Engine", Route.ReadAloud, "Read aloud", "speech engine tts google"),
+        Extra("Lede voice", Route.ReadAloud, "Read aloud", "piper natural offline"),
+        Extra("Second language", Route.ReadAloud, "Read aloud", "speech tts bilingual"),
+        Extra("Sleep timer", Route.ReadAloud, "Read aloud", "stop reading after"),
+        Extra("Phone's speech settings", Route.ReadAloud, "Read aloud", "not working install voices tts"),
         // Synonyms for older pages
         Extra("Fonts", Route.ColorAndStyle, "Color and style", "typeface typography text"),
         Extra("Dark theme", Route.DarkTheme, "Color and style", "night black amoled mode"),

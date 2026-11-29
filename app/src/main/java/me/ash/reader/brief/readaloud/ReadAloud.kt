@@ -131,6 +131,9 @@ class TextToSpeechManager @Inject constructor(
     val language: String? get() = prefs.getString(KEY_LANGUAGE, null)?.takeIf { it.isNotBlank() }
     /** The chosen voice's name, or null for the language's default voice. */
     val voiceName: String? get() = prefs.getString(KEY_VOICE, null)?.takeIf { it.isNotBlank() }
+    /** Lede: a second language: articles found to be in it are read with [secondVoiceName]. */
+    val secondLanguage: String? get() = prefs.getString(KEY_SECOND_LANGUAGE, null)?.takeIf { it.isNotBlank() }
+    val secondVoiceName: String? get() = prefs.getString(KEY_SECOND_VOICE, null)?.takeIf { it.isNotBlank() }
     private val _sleepAt = MutableStateFlow<Long?>(null)
     /** When reading stops by itself (a sleep timer), or null. */
     val sleepAt = _sleepAt.asStateFlow()
@@ -170,6 +173,10 @@ class TextToSpeechManager @Inject constructor(
 
     fun setVoice(name: String?) { prefs.edit().putString(KEY_VOICE, name ?: "").apply() }
 
+    fun setSecondLanguage(tag: String?) { prefs.edit().putString(KEY_SECOND_LANGUAGE, tag ?: "").putString(KEY_SECOND_VOICE, "").apply() }
+
+    fun setSecondVoice(name: String?) { prefs.edit().putString(KEY_SECOND_VOICE, name ?: "").apply() }
+
     fun setPitch(value: Float) {
         val v = value.coerceIn(0.5f, 2f)
         _pitch.value = v
@@ -192,12 +199,18 @@ class TextToSpeechManager @Inject constructor(
 
     /** Applies the chosen language and voice (or the language found in [sample]). */
     private fun applyLanguage(sample: String) {
-        val fixed = language
-        if (fixed != null) tts.language = Locale.forLanguageTag(fixed)
-        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && sample.isNotBlank()) {
-            tts.language = context.detectLocaleFromText(sample).firstOrNull()?.locale
+        var fixed = language
+        var name = voiceName
+        // Lede: an article in the second language is read in it, with its own voice.
+        val second = secondLanguage
+        val found = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && sample.isNotBlank() && (second != null || fixed == null)) context.detectLocaleFromText(sample).firstOrNull()?.locale else null
+        if (second != null && found != null && found.language == Locale.forLanguageTag(second).language) {
+            fixed = second
+            name = secondVoiceName
         }
-        val name = voiceName ?: return
+        if (fixed != null) tts.language = Locale.forLanguageTag(fixed)
+        else if (found != null) tts.language = found
+        if (name == null) return
         tts.voices?.firstOrNull { it.name == name }?.let { v ->
             if (fixed != null || v.locale.language == tts.voice?.locale?.language) tts.voice = v
         }
@@ -521,6 +534,8 @@ class TextToSpeechManager @Inject constructor(
         private const val KEY_ENGINE = "engine"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_VOICE = "voice"
+        private const val KEY_SECOND_LANGUAGE = "second_language"
+        private const val KEY_SECOND_VOICE = "second_voice"
 
         /** The speeds to choose from: 0.8× to 2× in steps of 0.2. */
         val SPEEDS = listOf(0.8f, 1f, 1.2f, 1.4f, 1.6f, 1.8f, 2f)
