@@ -156,9 +156,15 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
             val edge = 32.dp.toPx()
             if (!LedeGestures.swipeArticles || LedeGestures.turning ||
                 down.position.x < edge || down.position.x > size.width - edge) return@awaitEachGesture
+            // Lede: the article this watches moves with the drag (its graphicsLayer follows pageX), so
+            // touch positions arrive in a frame that slides along with the finger. Adding the page's own
+            // offset back gives where the finger really is on the screen; without it the page moved at
+            // half the finger's speed and a long swipe measured as a short one (and didn't turn).
+            fun onScreen(p: androidx.compose.ui.geometry.Offset) = androidx.compose.ui.geometry.Offset(p.x + LedeGestures.pageX, p.y)
+            val start = onScreen(down.position)
             val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
-            tracker.addPosition(down.uptimeMillis, down.position)
-            var end = down.position
+            tracker.addPosition(down.uptimeMillis, start)
+            var end = start
             var fingers = 1
             var sideways = false
             // Lede: decide early, at about half the system's touch slop (~4dp), so the page moves
@@ -168,11 +174,11 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
                 val event = awaitPointerEvent(pass)
                 fingers = maxOf(fingers, event.changes.count { it.pressed })
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                end = change.position
-                tracker.addPosition(change.uptimeMillis, change.position)
+                end = onScreen(change.position)
+                tracker.addPosition(change.uptimeMillis, end)
                 if (!change.pressed) break
-                val mx = end.x - down.position.x
-                val my = end.y - down.position.y
+                val mx = end.x - start.x
+                val my = end.y - start.y
                 // Lede: one decision, early (half the touch slop):
                 // clearly sideways (more than 1.2 times as far across as up or down) turns pages;
                 // anything else is the article's scroll and this drag stops watching.
@@ -196,7 +202,7 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
             if (!sideways) return@awaitEachGesture
             LedeGestures.dragging = false
             val v = tracker.calculateVelocity().x
-            val dx = end.x - down.position.x
+            val dx = end.x - start.x
             val next = dx < 0
             // Lede: an easy turn: past about a seventh of the screen, or a light flick that way.
             val fast = kotlin.math.abs(v) > 500f && (v < 0) == next
