@@ -116,7 +116,7 @@ private fun HomeSection(title: String, entries: List<HomeEntry>) {
                 HomeRow(e, badge = false)
             }
         }
-        style.glass -> Column(
+        style.glass && expressive -> Column( // Lede: Classic stays a flat list even with glass on
             Modifier.padding(horizontal = 16.dp)
                 .clip(RoundedCornerShape(if (expressive) 24.dp else 14.dp))
                 .background(colours.surfaceContainerHigh.copy(alpha = 0.55f))

@@ -1,5 +1,10 @@
 package me.ash.reader.brief.ui.style
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material.icons.outlined.ImageSearch
 
 import androidx.compose.material.icons.outlined.RadioButtonChecked
@@ -186,7 +191,11 @@ fun ListLookSections() {
     }
 }
 
-/** One slider row in the joined-card design: icon, name, the value in a pill, then the slider. */
+/**
+ * Lede: one compact slider row: icon, name, the slider, then the value (tap it to type a number).
+ * Drawn in the current look: Classic as a plain row on the page, Expressive as a tonal card,
+ * glass as a frosted card with a light rim, e-ink with no fill and a hairline under it.
+ */
 @Composable
 internal fun LookSlider(
     icon: ImageVector,
@@ -199,36 +208,86 @@ internal fun LookSlider(
     format: ((Float) -> String)? = null, // Lede: for values like 1.2 or 0.5sp
 ) {
     var current by remember(value) { mutableStateOf(value) }
-    Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(Corner.Card), color = lookCardColor(), modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
-                }
-                Spacer(Modifier.width(12.dp))
-                Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
-                    Text(
-                        format?.invoke(current) ?: "${current.roundToInt()} $unit",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                    )
-                }
-            }
-            BriefSlider(
-                value = current.coerceIn(range.start, range.endInclusive),
-                onValueChange = {
-                    current = it
-                    onChange(it)
-                },
-                valueRange = range,
-                steps = steps,
-            )
+    var typing by remember { mutableStateOf(false) }
+    val colours = MaterialTheme.colorScheme
+    val paper = BriefStyle.paper
+    val glass = !paper && BriefStyle.glass
+    val classic = BriefStyle.design == DesignStyle.Classic
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(if (classic) 12.dp else Corner.Card)
+    val dark = colours.surface.luminance() < 0.5f
+    val frame = when {
+        paper -> Modifier.drawBehind {
+            drawLine(colours.onSurface.copy(alpha = 0.45f), androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), 1.dp.toPx())
         }
+        glass -> Modifier.clip(shape).background(colours.surfaceContainerHigh.copy(alpha = 0.55f))
+            .border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = if (dark) 0.10f else 0.45f), shape)
+        classic -> Modifier
+        else -> Modifier.clip(shape).background(lookCardColor())
+    }
+    val shown = format?.invoke(current) ?: "${current.roundToInt()} $unit"
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().then(frame).padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+    ) {
+        if (paper) {
+            Icon(icon, contentDescription = null, tint = colours.onSurface, modifier = Modifier.size(18.dp))
+        } else {
+            Box(
+                modifier = Modifier.size(28.dp).clip(CircleShape).background(colours.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = null, tint = colours.onSecondaryContainer, modifier = Modifier.size(18.dp))
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.width(104.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        BriefSlider(
+            value = current.coerceIn(range.start, range.endInclusive),
+            onValueChange = {
+                current = it
+                onChange(it)
+            },
+            valueRange = range,
+            steps = steps,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            shown,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (paper) colours.onSurface else colours.primary,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            modifier = Modifier
+                .widthIn(min = 52.dp)
+                .clip(CircleShape)
+                .clickable { typing = true }
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+        )
+    }
+    if (typing) {
+        val stepSize = (range.endInclusive - range.start) / (steps + 1).coerceAtLeast(1)
+        me.ash.reader.brief.ui.NumberSheet(
+            title = label,
+            value = current,
+            range = range,
+            step = stepSize,
+            default = value,
+            suffix = if (format == null) " $unit" else "",
+            decimals = if (format == null && stepSize >= 1f) 0 else 1,
+            onSave = {
+                current = it
+                onChange(it)
+            },
+            onDismiss = { typing = false },
+        )
     }
 }
 

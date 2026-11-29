@@ -189,6 +189,7 @@ fun ColorAndStylePage(
                         SettingItem(
                             title = stringResource(R.string.eink_look),
                             desc = stringResource(R.string.eink_look_desc),
+                            descMaxLines = 4, // Lede: the whole line shows
                             onClick = { style.setPaper(ctx, !style.paper) },
                         ) {
                             RYSwitch(activated = style.paper) { style.setPaper(ctx, !style.paper) }
