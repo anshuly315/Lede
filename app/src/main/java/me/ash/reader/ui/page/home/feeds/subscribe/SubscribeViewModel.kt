@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -191,7 +192,7 @@ constructor(
      * Lede: follows [link] straight into [groupId] with the usual settings, without the options
      * dialog (that one opens on a long press). [onDone] gets null when it worked, or what went wrong.
      */
-    fun quickFollow(link: String, groupId: String?, onDone: (String?) -> Unit) {
+    fun quickFollow(link: String, groupId: String?, onDone: (problem: String?, feedLink: String?) -> Unit) {
         applicationScope.launch {
             val result = runCatching {
                 val group = groupId ?: groupsFlow.value.firstOrNull()?.id ?: error("Make a group first")
@@ -207,9 +208,22 @@ constructor(
                     isFullContent = false,
                     isBrowser = false,
                 )
+                found.feedLink
             }
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                onDone(result.exceptionOrNull()?.let { it.message ?: "Couldn't follow this" })
+                onDone(result.exceptionOrNull()?.let { it.message ?: "Couldn't follow this" }, result.getOrNull())
+            }
+        }
+    }
+
+    /** Lede: Undo on the Add feeds page — removes the feeds just followed (by their feed address). */
+    fun unfollow(feedLinks: List<String>) {
+        if (feedLinks.isEmpty()) return
+        applicationScope.launch {
+            val service = rssService.get()
+            val links = feedLinks.toSet()
+            service.pullFeeds().first().flatMap { it.feeds }.filter { it.url in links }.forEach {
+                runCatching { service.deleteFeed(it) }
             }
         }
     }

@@ -588,15 +588,15 @@
 
     <!-- Add Feed page (Brief You) -->
     <string name="add_page_title">Add Feed</string>
-    <string name="add_page_search_hint">Name, topic or paste a URL</string>
+    <string name="add_page_search_hint">Name, link or r/sub</string>
     <string name="add_page_paste">Paste from the clipboard</string>
     <string name="add_page_sources_from">Sources from</string>
     <string name="add_page_language">Language</string>
     <string name="add_page_all_countries">All countries</string>
     <string name="add_page_all_languages">All languages</string>
-    <string name="add_page_browse">Browse</string>
+    <string name="add_page_browse">Browse by topic</string>
     <string name="add_page_group">Select Group</string>
-    <string name="add_page_add">Add Feed</string>
+    <string name="add_page_add">Add feed</string>
     <string name="add_page_no_results">Nothing in the list for this. Paste a link to add any site.</string>
     <string name="add_page_empty_category">No sources in this category yet. Paste a link to add one.</string>
     <string name="add_page_back_to_categories">All categories</string>
@@ -722,4 +722,16 @@
     <string name="eink_look">E-ink look</string>
     <string name="eink_look_desc">Paper colours, flat surfaces, hairline rules between stories and a newspaper-style first story; no glass</string>
     <!-- Lede: Discover -->
+    <string name="add_page_popular">Popular</string>
+    <string name="add_page_follow_all">Follow all</string>
+    <string name="add_page_followed_of">%1$d of %2$d followed</string>
+    <string name="add_page_goes_to">New feeds go to</string>
+    <string name="add_page_undo">Undo</string>
+    <string name="add_page_following_one">Following %1$s, in %2$s</string>
+    <string name="add_page_following_many">Following %1$d sites, in %2$s</string>
+    <string name="cat_pill_world">World</string>
+    <string name="cat_pill_medicine">Medicine</string>
+    <string name="cat_pill_focus">Mind</string>
+    <string name="cat_pill_arts">Arts</string>
+    <string name="cat_pill_languages">Languages</string>
 </resources>

@@ -72,6 +72,18 @@ object FeedCatalogue {
 
     fun count(context: Context, category: Category): Int = all(context).count { it.category == category }
 
+    /** Lede: a short list of well-known sites from across the topics, for the Popular pill. */
+    private val popularTitles = listOf(
+        "BBC News, World", "The Guardian, World", "Al Jazeera English", "The Economist", "The Verge",
+        "Ars Technica", "Hacker News", "Quanta Magazine", "STAT", "Aeon", "Atlas Obscura",
+        "Inside Climate News", "Positive News", "BBC Sport",
+    )
+
+    fun popular(context: Context): List<Entry> {
+        val byTitle = all(context).associateBy { it.title }
+        return popularTitles.mapNotNull { byTitle[it] }
+    }
+
     /** Every word typed must appear in the name, address, description or region. Empty query gives nothing. */
     fun find(context: Context, query: String): List<Entry> {
         val words = query.trim().lowercase().split(' ').filter { it.isNotEmpty() }

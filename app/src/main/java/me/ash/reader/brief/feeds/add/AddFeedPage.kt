@@ -26,6 +26,12 @@ import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.outlined.Whatshot
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.key
 
 import me.ash.reader.brief.ui.Corner
 import android.content.ClipboardManager
@@ -129,7 +135,8 @@ fun AddFeedPage(
     val query = linkState.text.toString()
     val fetching = state is SubscribeState.Fetching
 
-    // Lede: the category tile that is open (shows its sites in place), if any.
+
+    // Lede: the topic pill that is open (its card shows its sites), if any.
     var openTile by rememberSaveable { mutableStateOf<String?>(null) }
     var platformHint by remember { mutableStateOf<String?>(null) }
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
@@ -152,6 +159,7 @@ fun AddFeedPage(
         knownGroups = groups.map { it.id }.toSet()
     }
 
+    /** The options step (full content, notifications, group): opened by a long press. */
     fun submit(text: String) {
         if (fetching || resolving || text.isBlank()) return
         error = null
@@ -169,24 +177,64 @@ fun AddFeedPage(
         }
     }
 
-    // Lede: Follow adds the feed straight into the chosen group; a long press opens the options first.
+    // Lede: Follow adds the feed straight into the chosen group, then offers Undo.
     var followingNow by remember { mutableStateOf(setOf<String>()) }
+    var undo by remember { mutableStateOf<UndoBar?>(null) }
+    LaunchedEffect(undo?.id) {
+        if (undo != null) {
+            kotlinx.coroutines.delay(5_000)
+            undo = null
+        }
+    }
     val toast: (String) -> Unit = { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
-    fun follow(text: String) {
+    val followingOne = stringResource(R.string.add_page_following_one)
+    val followingMany = stringResource(R.string.add_page_following_many)
+
+    /** Follows [text]; with [onResult] the caller handles the outcome (the feed address, or null), else a single Undo bar shows. */
+    fun follow(text: String, title: String, onResult: ((String?) -> Unit)? = null) {
         if (text.isBlank() || text in followingNow) return
         followingNow = followingNow + text
         val name = groupName
         scope.launch {
             val link = runCatching { FeedSourceResolver.resolve(text) }.getOrElse {
                 followingNow = followingNow - text
-                toast(it.message ?: "Couldn't find a feed there")
+                if (onResult != null) onResult(null) else toast(it.message ?: "Couldn't find a feed there")
                 return@launch
             }
-            viewModel.quickFollow(link, groupId) { problem ->
+            viewModel.quickFollow(link, groupId) { problem, feedLink ->
                 followingNow = followingNow - text
-                toast(problem ?: "Following, in $name")
+                when {
+                    onResult != null -> onResult(feedLink)
+                    problem != null || feedLink == null -> toast(problem ?: "Couldn't follow this")
+                    else -> undo = UndoBar(followingOne.format(title, name), listOf(feedLink))
+                }
             }
         }
+    }
+
+    fun followAll(entries: List<FeedCatalogue.Entry>, followed: Set<String>) {
+        val todo = entries.filter { !FollowKey.isFollowed(it.url, followed) && it.url !in followingNow }
+        if (todo.isEmpty()) return
+        val name = groupName
+        var left = todo.size
+        val links = mutableListOf<String>()
+        todo.forEach { e ->
+            follow(e.url, e.title) { link ->
+                link?.let(links::add)
+                left--
+                if (left == 0) {
+                    if (links.isEmpty()) toast("Couldn't follow these")
+                    else undo = UndoBar(followingMany.format(links.size, name), links.toList())
+                }
+            }
+        }
+    }
+
+    fun addTyped() {
+        val text = query.trim()
+        if (text.isBlank() || fetching || resolving) return
+        focusManager.clearFocus()
+        follow(text, text)
     }
 
     val followed by viewModel.followedKeys.collectAsState()
@@ -197,9 +245,9 @@ fun AddFeedPage(
     ) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(modifier = Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
-                // Top bar
+                // Top bar, with Import OPML in the corner.
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp),
+                    modifier = Modifier.fillMaxWidth().height(60.dp).padding(start = 8.dp, end = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = close) {
@@ -208,57 +256,90 @@ fun AddFeedPage(
                     Text(
                         stringResource(R.string.add_page_title),
                         style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(start = 8.dp),
+                        modifier = Modifier.padding(start = 8.dp).weight(1f),
                     )
+                    if (state is SubscribeState.Idle && state.importFromOpmlEnabled) {
+                        androidx.compose.material3.TextButton(
+                            onClick = {
+                                openFile(arrayOf(me.ash.reader.ui.ext.MimeType.ANY))
+                                close()
+                            },
+                        ) {
+                            Icon(Icons.Outlined.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.import_from_opml))
+                        }
+                    }
                 }
 
                 Column(
                     modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
                 ) {
-                    // The one box: search the list, or paste a link / r/name / @channel.
-                    Surface(
-                        shape = RoundedCornerShape(Corner.Tile),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(start = 18.dp, end = 6.dp),
+                    // The box (search the list, or paste a link / r/name / @channel) and Add feed beside it.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.weight(1f).height(52.dp),
                         ) {
-                            Icon(Icons.Outlined.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.width(12.dp))
-                            Box(modifier = Modifier.weight(1f)) {
-                                BasicTextField(
-                                    state = linkState,
-                                    readOnly = fetching || resolving,
-                                    lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
-                                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                    onKeyboardAction = KeyboardActionHandler { submit(query) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                                if (query.isEmpty()) {
-                                    Text(
-                                        stringResource(R.string.add_page_search_hint),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(start = 16.dp, end = 4.dp),
+                            ) {
+                                Icon(Icons.Outlined.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(10.dp))
+                                Box(modifier = Modifier.weight(1f)) {
+                                    BasicTextField(
+                                        state = linkState,
+                                        readOnly = fetching || resolving,
+                                        lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
+                                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                        onKeyboardAction = KeyboardActionHandler { focusManager.clearFocus() },
+                                        modifier = Modifier.fillMaxWidth(),
                                     )
-                                }
-                            }
-                            IconButton(
-                                onClick = {
-                                    pasteFromClipboard(context)?.let { text ->
-                                        error = null
-                                        linkState.edit { replace(0, length, text) }
+                                    if (query.isEmpty()) {
+                                        Text(
+                                            stringResource(R.string.add_page_search_hint),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
                                     }
                                 }
-                            ) {
-                                Icon(Icons.Outlined.ContentPaste, contentDescription = stringResource(R.string.add_page_paste))
+                                if (query.isEmpty()) {
+                                    IconButton(
+                                        onClick = {
+                                            pasteFromClipboard(context)?.let { text ->
+                                                error = null
+                                                linkState.edit { replace(0, length, text) }
+                                            }
+                                        }
+                                    ) {
+                                        Icon(Icons.Outlined.ContentPaste, contentDescription = stringResource(R.string.add_page_paste), modifier = Modifier.size(20.dp))
+                                    }
+                                } else {
+                                    IconButton(
+                                        onClick = {
+                                            error = null
+                                            platformHint = null
+                                            linkState.edit { replace(0, length, "") }
+                                        }
+                                    ) {
+                                        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.close), modifier = Modifier.size(20.dp))
+                                    }
+                                }
                             }
                         }
+                        Spacer(Modifier.width(8.dp))
+                        AddFeedButton(
+                            enabled = query.isNotBlank() && !fetching && !resolving,
+                            busy = query.trim() in followingNow || fetching || resolving,
+                            onClick = { addTyped() },
+                            onLongClick = { submit(query) },
+                        )
                     }
                     if (fetching || resolving) {
                         LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
@@ -294,65 +375,74 @@ fun AddFeedPage(
                     if (query.isBlank()) {
                         Text(
                             stringResource(R.string.add_page_browse),
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.padding(top = 20.dp, bottom = 10.dp),
-                        )
-                        CategoryTiles(
-                            open = openTile,
-                            onToggle = { openTile = if (openTile == it) null else it },
-                            onAdd = { follow(it) },
-                            onOptions = { submit(it) },
-                        )
-                        Text(
-                            stringResource(R.string.add_page_independent),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 12.dp, start = 4.dp),
+                            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 4.dp),
+                        )
+                        TopicGrid(
+                            open = openTile,
+                            followed = followed,
+                            onToggle = { openTile = if (openTile == it) null else it },
+                            onAdd = { e -> follow(e.url, e.title) },
+                            onAddAll = { list -> followAll(list, followed) },
+                            onOptions = { submit(it) },
                         )
                     } else {
                         Spacer(Modifier.height(8.dp))
-                        Results(query = query, onAdd = { follow(it) }, onOptions = { submit(it) })
+                        Results(query = query, onAdd = { url, title -> follow(url, title) }, onOptions = { submit(it) })
                     }
                     Spacer(Modifier.height(16.dp))
                 }
 
-                // Group and buttons stay at the bottom, in reach of the thumb.
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    GroupPicker(
-                        groups = groups,
-                        selectedId = groupId,
-                        selectedName = groupName,
-                        onPick = { picked = it },
-                        onCreate = {
-                            knownGroups = groups.map { it.id }.toSet()
-                            waitingForNewGroup = true
-                            viewModel.showNewGroupDialog()
-                        },
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Button(
-                            onClick = { submit(query) },
-                            enabled = query.isNotBlank() && !fetching && !resolving,
-                            modifier = Modifier.weight(1f).height(52.dp),
+                // Lede: Undo for what was just followed.
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = undo != null,
+                    enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically(),
+                    exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.shrinkVertically(),
+                ) {
+                    var last by remember { mutableStateOf<UndoBar?>(null) }
+                    undo?.let { last = it }
+                    last?.let { bar ->
+                        Surface(
+                            shape = RoundedCornerShape(Corner.Small),
+                            color = MaterialTheme.colorScheme.inverseSurface,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                         ) {
-                            Text(stringResource(R.string.add_page_add))
-                        }
-                        if (state is SubscribeState.Idle && state.importFromOpmlEnabled) {
-                            OutlinedButton(
-                                onClick = {
-                                    openFile(arrayOf(me.ash.reader.ui.ext.MimeType.ANY))
-                                    close()
-                                },
-                                modifier = Modifier.height(52.dp),
-                            ) {
-                                Icon(Icons.Outlined.UploadFile, contentDescription = null, modifier = Modifier.size(20.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.import_from_opml))
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 4.dp)) {
+                                Text(
+                                    bar.message,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.inverseOnSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).padding(vertical = 12.dp),
+                                )
+                                androidx.compose.material3.TextButton(
+                                    onClick = {
+                                        viewModel.unfollow(bar.links)
+                                        undo = null
+                                    },
+                                ) {
+                                    Text(stringResource(R.string.add_page_undo), color = MaterialTheme.colorScheme.inversePrimary)
+                                }
                             }
                         }
                     }
                 }
+
+                // The group new feeds go to: one line at the bottom, in reach of the thumb.
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                GroupLine(
+                    groups = groups,
+                    selectedId = groupId,
+                    selectedName = groupName,
+                    onPick = { picked = it },
+                    onCreate = {
+                        knownGroups = groups.map { it.id }.toSet()
+                        waitingForNewGroup = true
+                        viewModel.showNewGroupDialog()
+                    },
+                )
             }
         }
     }
@@ -379,6 +469,38 @@ fun AddFeedPage(
     )
     } // Lede: LocalFollowed
 }
+
+/** Lede: what the Undo bar says and which feed addresses it removes. */
+private data class UndoBar(val message: String, val links: List<String>, val id: Long = System.nanoTime())
+
+/** Lede: the Add feed button beside the box; grey until something is typed. A long press opens the options. */
+@Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun AddFeedButton(enabled: Boolean, busy: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+    val bg by androidx.compose.animation.animateColorAsState(
+        if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surfaceContainerHighest,
+        androidx.compose.animation.core.tween(200), label = "addBg")
+    val fg by androidx.compose.animation.animateColorAsState(
+        if (enabled) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+        androidx.compose.animation.core.tween(200), label = "addFg")
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = bg,
+        modifier = Modifier.height(52.dp).clip(RoundedCornerShape(50))
+            .combinedClickable(enabled = enabled && !busy, onLongClick = onLongClick, onClick = onClick),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
+            if (busy && enabled) {
+                androidx.compose.material3.CircularProgressIndicator(color = fg, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(Icons.Outlined.Add, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.add_page_add), style = MaterialTheme.typography.labelLarge, color = fg)
+        }
+    }
+}
+
 
 private fun pasteFromClipboard(context: Context): String? {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return null
@@ -433,177 +555,206 @@ private val categoryIcons: Map<FeedCatalogue.Category, ImageVector> =
         FeedCatalogue.Category.Languages to Icons.Outlined.Translate,
     )
 
+
+private const val POPULAR = "popular"
+
+@Composable
+private fun topicLabel(key: String): String =
+    when (key) {
+        POPULAR -> stringResource(R.string.add_page_popular)
+        FeedCatalogue.Category.World.id -> stringResource(R.string.cat_pill_world)
+        FeedCatalogue.Category.Medicine.id -> stringResource(R.string.cat_pill_medicine)
+        FeedCatalogue.Category.Focus.id -> stringResource(R.string.cat_pill_focus)
+        FeedCatalogue.Category.Arts.id -> stringResource(R.string.cat_pill_arts)
+        FeedCatalogue.Category.Languages.id -> stringResource(R.string.cat_pill_languages)
+        else -> stringResource(FeedCatalogue.Category.of(key).title)
+    }
+
+private fun topicIcon(key: String): ImageVector =
+    if (key == POPULAR) Icons.Outlined.Whatshot else categoryIcons.getValue(FeedCatalogue.Category.of(key))
+
+private fun topicEntries(context: Context, key: String): List<FeedCatalogue.Entry> =
+    if (key == POPULAR) FeedCatalogue.popular(context) else FeedCatalogue.inCategory(context, FeedCatalogue.Category.of(key))
+
 /**
- * Lede: the categories as tinted tiles, two to a row, every third row one wide tile. Tapping a
- * tile opens it across the full width with its sites (and, for World news and Other languages,
- * a row of chips to pick the region or language). Colours come from the current Material You
- * scheme, so the tiles follow Colour & style.
+ * Lede: every topic as a small pill, three to a row, all on one screen. Tapping one opens its card
+ * across the full width at that row: the tapped topic sits in the card's header, and the other
+ * pills of that row move down below the card (the rest follow, still three to a row). Tapping the
+ * header pill closes it again. The same from any column.
  */
 @Composable
-private fun CategoryTiles(open: String?, onToggle: (String) -> Unit, onAdd: (String) -> Unit, onOptions: (String) -> Unit) {
-    val context = LocalContext.current
-    val cats = FeedCatalogue.Category.entries
-    // Rows of 2, 2, 1 (wide), repeating.
-    val rows = mutableListOf<List<FeedCatalogue.Category>>()
-    var i = 0
-    var step = 0
-    while (i < cats.size) {
-        val n = if (step % 3 == 2) 1 else 2
-        rows += cats.subList(i, minOf(i + n, cats.size))
-        i += n
-        step++
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        rows.forEach { row ->
-            val opened = row.firstOrNull { it.id == open }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                row.forEach { cat ->
-                    Tile(
-                        cat,
-                        strong = cats.indexOf(cat) % 3 == 0,
-                        isOpen = cat == opened,
-                        onClick = { onToggle(cat.id) },
-                        modifier = Modifier.weight(1f),
-                    )
+private fun TopicGrid(
+    open: String?,
+    followed: Set<String>,
+    onToggle: (String) -> Unit,
+    onAdd: (FeedCatalogue.Entry) -> Unit,
+    onAddAll: (List<FeedCatalogue.Entry>) -> Unit,
+    onOptions: (String) -> Unit,
+) {
+    val topics = remember { listOf(POPULAR) + FeedCatalogue.Category.entries.map { it.id } }
+    val index = topics.indexOf(open)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 420f)),
+    ) {
+        if (index < 0) {
+            PillRows(topics, followed, onToggle)
+        } else {
+            val start = index - index % 3
+            PillRows(topics.subList(0, start), followed, onToggle)
+            key(open) {
+                val visible = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
+                androidx.compose.animation.AnimatedVisibility(
+                    visibleState = visible,
+                    enter = androidx.compose.animation.expandVertically(
+                        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 380f),
+                        expandFrom = Alignment.Top,
+                    ) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, delayMillis = 40)),
+                ) {
+                    TopicCard(open!!, followed, onClose = { onToggle(open) }, onAdd = onAdd, onAddAll = onAddAll, onOptions = onOptions)
                 }
             }
-            // Lede: the open tile's sites unfold under its row (and fold back up), the row itself stays put.
-            // The last category shown is remembered so the list still has content while it folds away.
-            var shown by remember { mutableStateOf<FeedCatalogue.Category?>(null) }
-            if (opened != null) shown = opened
-            androidx.compose.animation.AnimatedVisibility(
-                visible = opened != null,
-                enter = androidx.compose.animation.expandVertically(
-                    animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 380f),
-                    expandFrom = Alignment.Top,
-                ) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 60)),
-                exit = androidx.compose.animation.shrinkVertically(
-                    animationSpec = androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 500f),
-                    shrinkTowards = Alignment.Top,
-                ) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)),
-            ) {
-                shown?.let { cat ->
-                    OpenTile(cat, remember(cat) { FeedCatalogue.inCategory(context, cat) }, onClose = { onToggle(cat.id) }, onAdd = onAdd, onOptions = onOptions)
-                }
-            }
+            PillRows(topics.subList(start, topics.size) - open!!, followed, onToggle)
         }
     }
 }
 
 @Composable
-private fun Tile(cat: FeedCatalogue.Category, strong: Boolean, isOpen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun PillRows(keys: List<String>, followed: Set<String>, onToggle: (String) -> Unit) {
+    keys.chunked(3).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            row.forEach { k -> TopicPill(k, followed, open = false, onClick = { onToggle(k) }, modifier = Modifier.weight(1f)) }
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
+private fun TopicPill(key: String, followed: Set<String>, open: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val count = remember(cat) { FeedCatalogue.count(context, cat) }
-    val lit = strong || isOpen
-    // Lede: colours ease between the plain and the open look instead of switching in one frame.
-    val bg by androidx.compose.animation.animateColorAsState(
-        when {
-            isOpen -> MaterialTheme.colorScheme.primary
-            strong -> MaterialTheme.colorScheme.primaryContainer
-            else -> MaterialTheme.colorScheme.surfaceContainerHigh
-        }, androidx.compose.animation.core.tween(220), label = "tileBg")
-    val fg by androidx.compose.animation.animateColorAsState(
-        when {
-            isOpen -> MaterialTheme.colorScheme.onPrimary
-            lit -> MaterialTheme.colorScheme.onPrimaryContainer
-            else -> MaterialTheme.colorScheme.onSurface
-        }, androidx.compose.animation.core.tween(220), label = "tileFg")
-    val sub = fg.copy(alpha = 0.75f)
-    // Lede: the tile presses in a little under the finger and springs back.
+    val count = remember(key, followed) { topicEntries(context, key).count { FollowKey.isFollowed(it.url, followed) } }
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by androidx.compose.animation.core.animateFloatAsState(
-        if (pressed) 0.95f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 600f), label = "tilePress")
+        if (pressed) 0.94f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 600f), label = "pillPress")
+    val fg = if (open) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Surface(
-        shape = RoundedCornerShape(Corner.Tile),
-        color = bg,
+        shape = RoundedCornerShape(50),
+        color = if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
+        border = if (open) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier
-            .height(92.dp)
+            .height(40.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(Corner.Tile))
+            .clip(RoundedCornerShape(50))
             .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick),
     ) {
-        Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.padding(14.dp)) {
-            Icon(categoryIcons.getValue(cat), contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
-            Column {
-                Text(stringResource(cat.title), style = MaterialTheme.typography.titleSmall, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(R.string.add_page_sites_count, count), style = MaterialTheme.typography.bodySmall, color = sub)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(horizontal = 10.dp),
+        ) {
+            Icon(topicIcon(key), contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(5.dp))
+            Text(
+                topicLabel(key),
+                style = MaterialTheme.typography.labelLarge,
+                color = fg,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (count > 0 && !open) {
+                Spacer(Modifier.width(4.dp))
+                Text(count.toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            }
+            if (open) {
+                Spacer(Modifier.width(2.dp))
+                Icon(Icons.Outlined.ExpandLess, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
             }
         }
     }
 }
 
+/** Lede: an open topic: its pill, how many you follow, Follow all, then its sites as a list that scrolls inside the card. */
 @Composable
-private fun OpenTile(
-    cat: FeedCatalogue.Category,
-    entries: List<FeedCatalogue.Entry>,
+private fun TopicCard(
+    key: String,
+    followed: Set<String>,
     onClose: () -> Unit,
-    onAdd: (String) -> Unit,
+    onAdd: (FeedCatalogue.Entry) -> Unit,
+    onAddAll: (List<FeedCatalogue.Entry>) -> Unit,
     onOptions: (String) -> Unit,
 ) {
-    val groups = remember(cat) { entries.map { it.group }.filter { it.isNotEmpty() }.distinct() }
-    var group by rememberSaveable(cat) { mutableStateOf(groups.firstOrNull() ?: "") }
+    val context = LocalContext.current
+    val entries = remember(key) { topicEntries(context, key) }
+    val isLanguages = key == FeedCatalogue.Category.Languages.id
+    val subGroups = remember(key) { if (key == POPULAR) emptyList() else entries.map { it.group }.filter { it.isNotEmpty() }.distinct() }
+    var sub by rememberSaveable(key) { mutableStateOf(subGroups.firstOrNull() ?: "") }
+    val shown = if (subGroups.size > 1) entries.filter { it.group == sub } else entries
+    val done = shown.count { FollowKey.isFollowed(it.url, followed) }
     Surface(
         shape = RoundedCornerShape(Corner.Tile),
-        color = MaterialTheme.colorScheme.primaryContainer,
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(categoryIcons.getValue(cat), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, end = 4.dp, top = 6.dp, bottom = 2.dp)) {
+                TopicPill(key, followed, open = true, onClick = onClose)
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    stringResource(cat.title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    if (done > 0) stringResource(R.string.add_page_followed_of, done, shown.size)
+                    else stringResource(R.string.add_page_sites_count, shown.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = onClose) {
-                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.close), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                if (done < shown.size) {
+                    androidx.compose.material3.TextButton(onClick = { onAddAll(shown) }) {
+                        Text(stringResource(R.string.add_page_follow_all))
+                    }
                 }
             }
-            if (groups.size > 1) {
+            if (subGroups.size > 1) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
-                    groups.forEach { g ->
-                        val label = if (cat == FeedCatalogue.Category.Languages) me.ash.reader.brief.ai.LedeLanguages.englishName(g) else g
-                        val on = g == group
+                    subGroups.forEach { g ->
+                        val label = if (isLanguages) me.ash.reader.brief.ai.LedeLanguages.englishName(g) else g
+                        val on = g == sub
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                            modifier = Modifier.clip(RoundedCornerShape(50)).clickable { group = g },
+                            modifier = Modifier.clip(RoundedCornerShape(50)).clickable { sub = g },
                         ) {
                             Text(
                                 label,
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                             )
                         }
                     }
                 }
             }
-            // Lede: switching region or language crossfades the list instead of swapping it in one frame.
-            androidx.compose.animation.AnimatedContent(
-                targetState = group,
-                transitionSpec = {
-                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, delayMillis = 60)) togetherWith
-                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) using
-                        androidx.compose.animation.SizeTransform(clip = false)
-                },
-                label = "siteGroup",
-            ) { g ->
-                Column {
-                    (if (groups.isEmpty()) entries else entries.filter { it.group == g }).forEach { e ->
-                        SiteRow(e, onContainer = true, onOptions = { onOptions(e.url) }) { onAdd(e.url) }
-                    }
+            // The sites scroll inside the card (no scroll bar); once the list ends, the page scrolls on.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 280.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 10.dp, end = 8.dp, bottom = 6.dp),
+            ) {
+                shown.forEach { e ->
+                    SiteRow(e, onContainer = true, onOptions = { onOptions(e.url) }) { onAdd(e) }
                 }
             }
         }
     }
 }
+
 
 /** Lede: one site — a letter avatar, its name and one-line description, and a Follow pill. */
 @Composable
@@ -615,12 +766,12 @@ private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onOpti
     val sub = if (onContainer) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Small)).combinedClickable(enabled = !isFollowed && !busy, onLongClick = onOptions, onClick = onFollow).padding(vertical = 8.dp, horizontal = 2.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Small)).combinedClickable(enabled = !isFollowed && !busy, onLongClick = onOptions, onClick = onFollow).padding(vertical = 6.dp, horizontal = 2.dp),
     ) {
         Surface(
             shape = RoundedCornerShape(Corner.Inner + 4.dp),
             color = if (onContainer) MaterialTheme.colorScheme.surface.copy(alpha = 0.55f) else MaterialTheme.colorScheme.secondaryContainer,
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(32.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
@@ -634,7 +785,7 @@ private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onOpti
         Column(modifier = Modifier.weight(1f)) {
             Text(e.title, style = MaterialTheme.typography.bodyLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (e.desc.isNotEmpty()) {
-                Text(e.desc, style = MaterialTheme.typography.bodySmall, color = sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(e.desc, style = MaterialTheme.typography.bodySmall, color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Spacer(Modifier.width(8.dp))
@@ -668,7 +819,7 @@ private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onOpti
 }
 
 @Composable
-private fun Results(query: String, onAdd: (String) -> Unit, onOptions: (String) -> Unit) {
+private fun Results(query: String, onAdd: (url: String, title: String) -> Unit, onOptions: (String) -> Unit) {
     val context = LocalContext.current
     val detected = remember(query) { FeedSourceResolver.detect(query) }
     val found = remember(query) { FeedCatalogue.find(context, query) }
@@ -694,11 +845,11 @@ private fun Results(query: String, onAdd: (String) -> Unit, onOptions: (String) 
                     FeedSourceResolver.Kind.Podcast -> Icons.Outlined.Podcasts
                     else -> Icons.Outlined.Newspaper
                 }
-            ResultRow(icon, heading, detected.title, busy = query in LocalFollowing.current, onLong = { onOptions(query) }) { onAdd(query) }
+            ResultRow(icon, heading, detected.title, busy = query in LocalFollowing.current, onLong = { onOptions(query) }) { onAdd(query, detected.title) }
         } else if (looksLikeAddress) {
-            ResultRow(Icons.Outlined.RssFeed, stringResource(R.string.add_page_hint_site), query.trim(), busy = query in LocalFollowing.current, onLong = { onOptions(query) }) { onAdd(query) }
+            ResultRow(Icons.Outlined.RssFeed, stringResource(R.string.add_page_hint_site), query.trim(), busy = query in LocalFollowing.current, onLong = { onOptions(query) }) { onAdd(query, query.trim()) }
         }
-        found.forEach { e -> SiteRow(e, onOptions = { onOptions(e.url) }) { onAdd(e.url) } }
+        found.forEach { e -> SiteRow(e, onOptions = { onOptions(e.url) }) { onAdd(e.url, e.title) } }
         if (found.isEmpty() && detected == null && !looksLikeAddress) {
             Text(
                 stringResource(R.string.add_page_no_results),
@@ -711,7 +862,7 @@ private fun Results(query: String, onAdd: (String) -> Unit, onOptions: (String) 
         if (detected == null && !looksLikeAddress && query.isNotBlank()) {
             val guess = query.trim().lowercase().filter { it.isLetterOrDigit() || it == '-' }
             if (guess.length >= 2) {
-                ResultRow(Icons.Outlined.RssFeed, "Try $guess.com", "Look for a feed on that website", busy = "$guess.com" in LocalFollowing.current, onLong = { onOptions("$guess.com") }) { onAdd("$guess.com") }
+                ResultRow(Icons.Outlined.RssFeed, "Try $guess.com", "Look for a feed on that website", busy = "$guess.com" in LocalFollowing.current, onLong = { onOptions("$guess.com") }) { onAdd("$guess.com", "$guess.com") }
             }
             ResultRow(Icons.Outlined.Search, "Search the web for \"${query.trim()}\"", "Find its feed address, then paste it above") {
                 runCatching {
@@ -755,8 +906,10 @@ private fun ResultRow(icon: ImageVector, title: String, subtitle: String, busy: 
     }
 }
 
+
+/** Lede: "New feeds go to [group ▾]" — one compact line at the bottom of the page. */
 @Composable
-private fun GroupPicker(
+private fun GroupLine(
     groups: List<Group>,
     selectedId: String?,
     selectedName: String,
@@ -764,46 +917,57 @@ private fun GroupPicker(
     onCreate: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    var anchorWidth by remember { mutableStateOf(0.dp) }
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    Box(modifier = Modifier.onSizeChanged { anchorWidth = with(density) { it.width.toDp() } }) {
-        Surface(
-            shape = RoundedCornerShape(Corner.Small),
-            color = MaterialTheme.colorScheme.background,
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
-            modifier = Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(Corner.Small)).clickable { open = true },
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
-                Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.add_page_group), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(selectedName, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Text(
+            stringResource(R.string.add_page_goes_to),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Box {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.height(38.dp).clip(RoundedCornerShape(50)).clickable { open = true },
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp, end = 8.dp)) {
+                    Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        selectedName.ifEmpty { stringResource(R.string.create_new_group) },
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 160.dp),
+                    )
+                    Icon(Icons.Outlined.ArrowDropDown, contentDescription = null, modifier = Modifier.size(20.dp))
                 }
-                Icon(Icons.Outlined.ArrowDropDown, contentDescription = null)
             }
-        }
-        BriefDropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.width(anchorWidth)) {
-            groups.forEach { g ->
+            BriefDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                groups.forEach { g ->
+                    DropdownMenuItem(
+                        text = { Text(g.name) },
+                        leadingIcon = { Icon(Icons.Outlined.Folder, contentDescription = null) },
+                        trailingIcon = { if (g.id == selectedId) Icon(Icons.Outlined.Check, contentDescription = null) },
+                        onClick = {
+                            open = false
+                            onPick(g.id)
+                        },
+                    )
+                }
+                HorizontalDivider()
                 DropdownMenuItem(
-                    text = { Text(g.name) },
-                    leadingIcon = { Icon(Icons.Outlined.Folder, contentDescription = null) },
-                    trailingIcon = { if (g.id == selectedId) Icon(Icons.Outlined.Check, contentDescription = null) },
+                    text = { Text(stringResource(R.string.create_new_group), color = MaterialTheme.colorScheme.primary) },
+                    leadingIcon = { Icon(Icons.Outlined.CreateNewFolder, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                     onClick = {
                         open = false
-                        onPick(g.id)
+                        onCreate()
                     },
                 )
             }
-            HorizontalDivider()
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.create_new_group), color = MaterialTheme.colorScheme.primary) },
-                leadingIcon = { Icon(Icons.Outlined.CreateNewFolder, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                onClick = {
-                    open = false
-                    onCreate()
-                },
-            )
         }
     }
 }
