@@ -10,6 +10,7 @@ import me.ash.reader.brief.ui.glass.tabPillNear
 // untouched; see .github/fork/copies.txt.
 
 import android.os.Build
+import kotlinx.coroutines.launch
 import android.view.SoundEffectConstants
 import androidx.compose.foundation.background
 import androidx.compose.ui.unit.sp
@@ -95,9 +96,26 @@ fun BriefFilterBar(
     // tab just picked counts as selected.
     val picked = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
     androidx.compose.runtime.LaunchedEffect(filter) { picked.value = null }
-    val pickNow: (Filter) -> Unit = { f ->
+    // Lede: switching the list is heavy (the new list loads and lays out on the main thread), which froze
+    // the pill for a few hundred ms right as it set off. The pill now slides first and the list switches
+    // once it has arrived (or at once when the pill doesn't slide).
+    val pickScope = androidx.compose.runtime.rememberCoroutineScope()
+    val pendingPick = androidx.compose.runtime.remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
+    val pendingFilter = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Filter?>(null) }
+    val pickNow: (Filter) -> Unit = pickNow@{ f ->
         picked.value = Filter.values.indexOf(f)
-        filterOnClick(f)
+        if (!sliding) filterOnClick(f) else {
+            val pending = pendingPick[0]?.takeIf { it.isActive }
+            // The press already set this tab off (its click on release asks again): don't wait twice.
+            if (pending != null && pendingFilter.value == f) return@pickNow
+            if (pending == null && f == filter) { filterOnClick(f); return@pickNow } // the current tab again: as before
+            pendingFilter.value = f
+            pending?.cancel()
+            pendingPick[0] = pickScope.launch {
+                kotlinx.coroutines.delay(240)
+                filterOnClick(f)
+            }
+        }
     }
     val selectedIndex = picked.value ?: Filter.values.indexOf(filter)
     // Lede: with sliding tabs a tab lights up when the pill reaches it, not the moment it is tapped.
