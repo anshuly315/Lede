@@ -76,7 +76,7 @@ fun Content(
                         author = author,
                         publishedDate = publishedDate,
                         readingMinutes = brief.minutes, // Brief You
-                        modifier = Modifier.roundClick { link?.let { uriHandler.openUri(it) } },
+                        // Lede: tapping the headline does nothing; the original opens only from Open in browser.
                     )
                 }
             }
