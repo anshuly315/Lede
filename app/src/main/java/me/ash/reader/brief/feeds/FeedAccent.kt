@@ -389,6 +389,8 @@ fun rememberFeedAccent(iconUrl: String?): Color? {
                     FeedAccent.sourceColor(context, it)
                 }
         }
+    // Lede: E-ink has no per-feed colours; everything stays ink.
+    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return null
     return remember(source, primary, dark) {
         source?.let { FeedAccent.themed(it, primary, dark) }
     }

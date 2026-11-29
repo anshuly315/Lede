@@ -331,12 +331,15 @@ fun GlassOrSurface(
             CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
         }
     } else {
+        val paper = BriefStyle.paper
         Surface(
             shape = shape,
             color = color,
             contentColor = contentColor,
-            tonalElevation = tonalElevation,
-            shadowElevation = shadowElevation,
+            // Lede: E-ink bars are flat paper with a hairline edge, no shadow or tint.
+            tonalElevation = if (paper) 0.dp else tonalElevation,
+            shadowElevation = if (paper) 0.dp else shadowElevation,
+            border = if (paper) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)) else null,
             content = content,
         )
     }

@@ -3041,7 +3041,7 @@ private fun SharePicture(article: ArticleWithFeed, summary: CardSummary?, modifi
                                     Modifier.padding(top = 9.dp)
                                         .size(7.dp)
                                         .clip(RoundedCornerShape(4.dp))
-                                        .background(Brush.linearGradient(listOf(Color(0xFF4285F4), Color(0xFFD96570))))
+                                        .background(Brush.linearGradient(if (me.ash.reader.brief.ui.style.BriefStyle.paper) listOf(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onSurface) else listOf(Color(0xFF4285F4), Color(0xFFD96570))))
                             )
                             Text(
                                 text = point,

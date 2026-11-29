@@ -185,6 +185,9 @@ fun rememberCardSummaries(): CardSummaries {
 }
 
 /** The colours of the AI glow: Google's blue, purple, pink and gold, as in Gemini. */
+/** Lede: E-ink has no colour glow, only ink. */
+private val InkGlowColors = intArrayOf(Color(0xFF1A1A1A).toArgb(), Color(0xFF8A8A8A).toArgb(), Color(0xFF1A1A1A).toArgb())
+
 private val GlowColors =
     intArrayOf(
         Color(0xFF4285F4).toArgb(),
@@ -235,7 +238,7 @@ fun Modifier.aiGlow(
         val cx = size.width / 2f
         val cy = size.height / 2f
         val shader =
-            SweepGradient(cx, cy, GlowColors, null).apply {
+            SweepGradient(cx, cy, if (me.ash.reader.brief.ui.style.BriefStyle.paper) InkGlowColors else GlowColors, null).apply {
                 setLocalMatrix(Matrix().apply { setRotate(angle.value, cx, cy) })
             }
         val r = corner.toPx() - width / 2f
@@ -303,7 +306,7 @@ fun CardSummaryContent(summary: CardSummary, onOpenAiSettings: () -> Unit) {
                                     .clip(RoundedCornerShape(4.dp))
                                     .background(
                                         Brush.linearGradient(
-                                            listOf(Color(0xFF4285F4), Color(0xFFD96570))
+                                            (if (me.ash.reader.brief.ui.style.BriefStyle.paper) listOf(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onSurface) else listOf(Color(0xFF4285F4), Color(0xFFD96570)))
                                         )
                                     )
                         )

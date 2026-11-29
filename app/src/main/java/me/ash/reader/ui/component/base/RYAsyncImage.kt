@@ -23,6 +23,9 @@ import me.ash.reader.ui.ext.extractDomain
 
 val SIZE_1000 = Size(1000, 1000)
 
+/** Lede: no colour, for the E-ink design. */
+val EinkGrey = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) })
+
 @Composable
 fun RYAsyncImage(
     modifier: Modifier = Modifier,
@@ -60,6 +63,8 @@ fun RYAsyncImage(
         painter = painter,
         contentDescription = contentDescription,
         contentScale = contentScale,
+        // Lede: E-ink shows pictures in shades of grey, like a printed page.
+        colorFilter = if (me.ash.reader.brief.ui.style.BriefStyle.paper) EinkGrey else null,
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainer),
     )
 
