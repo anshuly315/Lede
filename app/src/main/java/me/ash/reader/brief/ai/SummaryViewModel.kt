@@ -29,6 +29,9 @@ sealed interface SummaryRequest {
 
     /** Everything in the list the user is looking at (a group, a feed, or all articles). */
     data class Gist(val filterState: FilterState) : SummaryRequest
+
+    /** Lede: the gist of stories that aren't in the app's lists (Discover's), with Ask about them. */
+    data class Stories(val name: String, val items: List<GistItem>) : SummaryRequest
 }
 
 /** One question about the article and its answer (streamed in; [error] if it failed). */
@@ -158,6 +161,8 @@ constructor(
                     old.articleId == newRequest.articleId
                 old is SummaryRequest.Gist && newRequest is SummaryRequest.Gist ->
                     old.filterState == newRequest.filterState
+                old is SummaryRequest.Stories && newRequest is SummaryRequest.Stories ->
+                    old.items == newRequest.items
                 else -> false
             }
         if (!same) {
@@ -199,6 +204,7 @@ constructor(
                                 history,
                                 q,
                             )
+                        is SummaryRequest.Stories -> summarizer.askGist(req.name, req.items, history, q)
                     }
                     .catch { e -> updateLast { it.copy(done = true, error = e.message ?: "Error") } }
                     .collect { text -> updateLast { it.copy(answer = text) } }
@@ -245,6 +251,15 @@ constructor(
                                 }
                         collect(summarizer.summarize(req.title, html), null)?.let { summarizer.saveSummary(req.articleId, it) }
                     }
+            }
+            is SummaryRequest.Stories -> {
+                if (req.items.isEmpty()) {
+                    _state.value = SummaryUiState.Error("There are no stories here yet.")
+                    return
+                }
+                gistItems = emptyList() // nothing to mark as read
+                _state.value = SummaryUiState.Thinking(req.items.size)
+                job = viewModelScope.launch { collect(summarizer.gist(req.name, req.items), articleCount = null) }
             }
             is SummaryRequest.Gist -> {
                 _state.value = SummaryUiState.Thinking()
@@ -346,6 +361,7 @@ constructor(
                 when (val req = request) {
                     is SummaryRequest.Article -> req.articleId
                     is SummaryRequest.Gist -> "gist"
+                    is SummaryRequest.Stories -> "stories:" + req.name
                     null -> ""
                 }
 

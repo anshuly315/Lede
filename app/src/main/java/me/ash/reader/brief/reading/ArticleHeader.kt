@@ -127,6 +127,109 @@ fun BriefMetadataChips(
     )
 }
 
+/** Lede: the article's feed icon, for the source line under the headline. */
+val LocalArticleFeedIcon = androidx.compose.runtime.compositionLocalOf<String?> { null }
+
+/**
+ * Lede (like Smart RSS): the date and reading time above the headline, as pills in Material
+ * Expressive and as a plain line in Classic and on e-ink.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun LedeDateLine(dateString: String, readingMinutes: Int?, titleAlign: androidx.compose.ui.text.style.TextAlign) {
+    val readingLabel = readingMinutes?.let { androidx.compose.ui.res.stringResource(me.ash.reader.R.string.reading_time_short, it) }
+    val comments = me.ash.reader.brief.player.LocalArticleExtras.current?.comments?.let { me.ash.reader.brief.media.WebUrl.of(it) }
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+    val align = when (titleAlign) {
+        androidx.compose.ui.text.style.TextAlign.Center -> androidx.compose.ui.Alignment.CenterHorizontally
+        androidx.compose.ui.text.style.TextAlign.End, androidx.compose.ui.text.style.TextAlign.Right -> androidx.compose.ui.Alignment.End
+        else -> androidx.compose.ui.Alignment.Start
+    }
+    if (ledePills()) {
+        androidx.compose.foundation.layout.FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp, align),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        ) {
+            HeaderChip(text = dateString)
+            readingLabel?.let { HeaderChip(text = it) }
+            comments?.let { c ->
+                HeaderChip(text = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.article_comments),
+                    icon = androidx.compose.material.icons.Icons.Outlined.Forum, onClick = { runCatching { uriHandler.openUri(c) } })
+            }
+        }
+    } else {
+        val ink = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp, align),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.Text(
+                listOfNotNull(dateString, readingLabel).joinToString("  ·  "),
+                style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = ink,
+            )
+            comments?.let { c ->
+                androidx.compose.material3.Text("  ·  ", style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = ink)
+                androidx.compose.material3.Text(
+                    androidx.compose.ui.res.stringResource(me.ash.reader.R.string.article_comments),
+                    style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable { runCatching { uriHandler.openUri(c) } },
+                )
+            }
+        }
+    }
+    androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
+}
+
+/**
+ * Lede (like Smart RSS): the source under the headline, with its feed icon: a pill in Material
+ * Expressive, a plain line in Classic and on e-ink.
+ */
+@Composable
+fun LedeSourceLine(feedName: String, author: String?, titleAlign: androidx.compose.ui.text.style.TextAlign) {
+    val icon = LocalArticleFeedIcon.current
+    val by = author?.takeIf { it.isNotBlank() && it != feedName }
+    val align = when (titleAlign) {
+        androidx.compose.ui.text.style.TextAlign.Center -> androidx.compose.ui.Alignment.CenterHorizontally
+        androidx.compose.ui.text.style.TextAlign.End, androidx.compose.ui.text.style.TextAlign.Right -> androidx.compose.ui.Alignment.End
+        else -> androidx.compose.ui.Alignment.Start
+    }
+    val row: @Composable (androidx.compose.ui.graphics.Color) -> Unit = { ink ->
+        androidx.compose.foundation.layout.Row(
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        ) {
+            me.ash.reader.ui.component.FeedIcon(feedName = feedName, iconUrl = icon, size = 18.dp)
+            androidx.compose.material3.Text(
+                if (by != null) "$feedName  ·  $by" else feedName,
+                style = androidx.compose.material3.MaterialTheme.typography.labelLarge, color = ink,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
+    }
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalAlignment = align) {
+        if (ledePills()) {
+            androidx.compose.material3.Surface(
+                shape = RoundedCornerShape(50),
+                color = androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer,
+            ) {
+                androidx.compose.foundation.layout.Box(Modifier.padding(start = 6.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)) {
+                    row(androidx.compose.material3.MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+            }
+        } else {
+            row(androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Lede: pills in Material Expressive (not on e-ink); a plain line in Classic. */
+@Composable
+private fun ledePills(): Boolean =
+    me.ash.reader.brief.ui.style.BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic && !me.ash.reader.brief.ui.style.BriefStyle.paper
+
 /** A small rounded label in the header (feed, date, reading time, comments). */
 @Composable
 private fun HeaderChip(

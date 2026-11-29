@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
@@ -707,7 +708,7 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
 
     // Lede: full-bleed header (picture or scene) under the status bar, so no top bar.
     androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface) {
-        run {
+        Box(Modifier.fillMaxSize()) {
             LazyColumn {
                 item {
                     // The picture of the day when there is one; otherwise the same header Briefing has.
@@ -789,6 +790,29 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
                     }
                 }
                 item { Spacer(Modifier.height(48.dp)) }
+            }
+        
+            // Lede: the AI on Discover's stories: their gist, and questions about them.
+            var showGist by remember { mutableStateOf(false) }
+            if (shown.isNotEmpty()) {
+                androidx.compose.material3.ExtendedFloatingActionButton(
+                    onClick = { showGist = true },
+                    icon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) },
+                    text = { Text(stringResource(R.string.flow_fab_gist)) },
+                    modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp),
+                )
+            }
+            if (showGist) {
+                val discoverName = stringResource(R.string.for_you)
+                val stories = remember(shown) {
+                    shown.take(40).map { me.ash.reader.brief.ai.GistItem(articleId = it.link, feedName = it.source, title = it.title, description = it.topic) }
+                }
+                me.ash.reader.brief.ai.SummarySheet(
+                    requestKey = stories,
+                    request = me.ash.reader.brief.ai.SummaryRequest.Stories(discoverName, stories),
+                    heading = stringResource(R.string.ai_gist_of, discoverName),
+                    onDismissRequest = { showGist = false },
+                )
             }
         }
     }

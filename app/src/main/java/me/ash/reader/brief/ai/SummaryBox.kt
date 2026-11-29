@@ -74,6 +74,10 @@ object SummaryBox {
     /** The article whose box is open (the AI button opens it; closing it clears this). */
     var openFor by mutableStateOf<String?>(null)
 
+    /** Lede: the article whose box is on screen, and the one whose summary is being written. */
+    var shownFor by mutableStateOf<String?>(null)
+    var writingFor by mutableStateOf<String?>(null)
+
     fun init(context: Context) {
         if (ready) return
         val name = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("mode", null)
@@ -127,6 +131,15 @@ fun ArticleSummaryBox(
     val colours = MaterialTheme.colorScheme
     val accent = colours.primary
     var menu by remember { mutableStateOf(false) }
+    // Lede: tells the article bar's AI button whether the box is up and whether it is still writing.
+    androidx.compose.runtime.DisposableEffect(articleId, visible, done) {
+        if (visible) SummaryBox.shownFor = articleId else if (SummaryBox.shownFor == articleId) SummaryBox.shownFor = null
+        if (visible && !done) SummaryBox.writingFor = articleId else if (SummaryBox.writingFor == articleId) SummaryBox.writingFor = null
+        onDispose {
+            if (SummaryBox.shownFor == articleId) SummaryBox.shownFor = null
+            if (SummaryBox.writingFor == articleId) SummaryBox.writingFor = null
+        }
+    }
 
     AnimatedVisibility(
         visible = visible,

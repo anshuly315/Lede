@@ -47,8 +47,6 @@ object LedeGestures {
     /** Set by the article page: true = next article, false = previous. */
     var onSwipeArticle: ((Boolean) -> Unit)? = null
 
-    /** Lede: set by a sideways flick (true = next), so the article change slides sideways; read once. */
-    var lastSwipeNext: Boolean? = null
 
     /** Lede: the article change in progress came from a pull (it keeps the vertical move). */
     var pullChange: Boolean = false
@@ -60,11 +58,23 @@ object LedeGestures {
     var currentArticle: String? = null
     var canSwipe: (Boolean) -> Boolean = { false }
 
-    /** Lede: the sideways drag the article follows (in px), whose article, and whether it was let go. */
-    var dragX by androidx.compose.runtime.mutableFloatStateOf(0f)
-    var dragArticle by mutableStateOf<String?>(null)
+    /**
+     * Lede: the page turn. [pageX] is how far the article is moved sideways (px); the next or
+     * previous article is drawn right beside it ([ArticlePageTurn]). [pageRequest] asks the page
+     * turn to settle: let go after a drag (with its speed), or turn by a button.
+     */
+    var pageX by androidx.compose.runtime.mutableFloatStateOf(0f)
     var dragging by mutableStateOf(false)
-    var dragTurned by mutableStateOf(false)
+    var pageRequest by mutableStateOf<PageRequest?>(null)
+
+    /** Lede: the next article change is the end of a page turn: no animation of its own. */
+    var instantChange: Boolean = false
+
+    sealed interface PageRequest {
+        data class Release(val velocity: Float, val turn: Boolean?) : PageRequest
+        data class Turn(val next: Boolean) : PageRequest
+    }
+
 
     /** Lede: set by the article's web view when the touch starts on something that scrolls sideways. */
     @Volatile var flickBlocked: Boolean = false
@@ -122,11 +132,12 @@ object LedeGestures {
 }
 
 /**
- * Lede: the sideways flick between articles, watched over the whole article (headline, summary
+ * Lede: the sideways page turn between articles, watched over the whole article (headline, summary
  * and body, in either renderer). It only looks at the touch and never takes it, so scrolling,
- * selecting text and tapping links work as before. A flick goes 72 dp sideways, at least twice as
- * far as up or down, within 700 ms, starting away from the screen edges (the system's back
- * gesture), and not on a wide table or a carousel that scrolls sideways itself.
+ * selecting text and tapping links work as before. Once the finger moves clearly sideways the page
+ * follows it, with the next or previous article beside it; let go past a third of the screen, or
+ * with a quick flick, and the page turns. Not from the screen edges (the system's back gesture), nor
+ * on a wide table or a carousel that scrolls sideways itself.
  */
 fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
     this.then(androidx.compose.ui.Modifier.pointerInput(Unit) {
@@ -135,63 +146,47 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
             val down = awaitFirstDown(requireUnconsumed = false, pass = pass)
             LedeGestures.flickBlocked = false
             val edge = 32.dp.toPx()
-            if (!LedeGestures.swipeArticles || down.position.x < edge || down.position.x > size.width - edge) return@awaitEachGesture
+            if (!LedeGestures.swipeArticles || LedeGestures.pageRequest != null ||
+                down.position.x < edge || down.position.x > size.width - edge) return@awaitEachGesture
+            val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+            tracker.addPosition(down.uptimeMillis, down.position)
             var end = down.position
-            var endTime = down.uptimeMillis
             var fingers = 1
             var sideways = false
             val slop = 14.dp.toPx()
-            LedeGestures.dragTurned = false
             while (true) {
                 val event = awaitPointerEvent(pass)
                 fingers = maxOf(fingers, event.changes.count { it.pressed })
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                 end = change.position
-                endTime = change.uptimeMillis
+                tracker.addPosition(change.uptimeMillis, change.position)
                 if (!change.pressed) break
-                // Lede: once the finger clearly moves sideways, the article follows it (with a little
-                // resistance when there's no article on that side).
                 val mx = end.x - down.position.x
                 val my = end.y - down.position.y
                 if (!sideways && fingers == 1 && !LedeGestures.flickBlocked && kotlin.math.abs(mx) > slop && kotlin.math.abs(mx) > 2f * kotlin.math.abs(my)) {
                     sideways = true
-                    LedeGestures.dragArticle = LedeGestures.currentArticle
                     LedeGestures.dragging = true
                 }
                 if (sideways) {
-                    val open = LedeGestures.canSwipe(mx < 0)
-                    LedeGestures.dragX = if (open) mx else mx * 0.25f
+                    // A little resistance when there's no article on that side.
+                    val move = mx - (if (mx > 0) slop else -slop)
+                    LedeGestures.pageX = if (LedeGestures.canSwipe(move < 0)) move else move * 0.25f
                 }
             }
+            if (!sideways) return@awaitEachGesture
             LedeGestures.dragging = false
-            if (fingers > 1) return@awaitEachGesture
+            val v = tracker.calculateVelocity().x
             val dx = end.x - down.position.x
-            val dy = end.y - down.position.y
-            val dt = endTime - down.uptimeMillis
-            if (kotlin.math.abs(dx) > 72.dp.toPx() && kotlin.math.abs(dx) > 2f * kotlin.math.abs(dy) && dt < 700 && !LedeGestures.flickBlocked) {
-                val next = dx < 0
-                if (LedeGestures.canSwipe(next)) {
-                    LedeGestures.dragTurned = true
-                    LedeGestures.lastSwipeNext = next
-                    LedeGestures.onSwipeArticle?.invoke(next)
-                }
-            }
+            val next = dx < 0
+            val fast = kotlin.math.abs(v) > 700.dp.toPx() && (v < 0) == next
+            val far = kotlin.math.abs(dx) > size.width / 3f
+            val turn = fingers == 1 && !LedeGestures.flickBlocked && (fast || far) && LedeGestures.canSwipe(next)
+            LedeGestures.pageRequest = LedeGestures.PageRequest.Release(v, if (turn) next else null)
         }
     })
 
-/**
- * Lede: moves the article with a sideways drag (see [articleFlick]). Let go without turning the
- * page and it springs back; turn it and it stays where the finger left it while it slides away.
- */
-@androidx.compose.runtime.Composable
-fun articleDragFollow(articleId: String?): androidx.compose.ui.Modifier {
-    val g = LedeGestures
-    val mine = articleId != null && g.dragArticle == articleId
-    val back by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (mine && (g.dragging || g.dragTurned)) g.dragX else 0f,
-        animationSpec = if (mine && (g.dragging || g.dragTurned)) androidx.compose.animation.core.snap()
-            else androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow),
-        label = "articleDrag",
-    )
-    return androidx.compose.ui.Modifier.graphicsLayer { translationX = back }
-}
+/** Lede: moves the article on screen with the page turn ([LedeGestures.pageX]). */
+fun articleDragFollow(articleId: String?): androidx.compose.ui.Modifier =
+    androidx.compose.ui.Modifier.graphicsLayer {
+        translationX = if (articleId != null && articleId == LedeGestures.currentArticle) LedeGestures.pageX else 0f
+    }

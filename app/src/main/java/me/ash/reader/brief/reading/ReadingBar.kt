@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -128,7 +129,7 @@ fun BottomBar(
             me.ash.reader.brief.ui.glass.GlassOrSurface(
                 shape = if (classic) androidx.compose.foundation.shape.RoundedCornerShape(0.dp) else CircleShape, // Lede: glass needs a corner shape (a rectangle crashed it)
                 color = if (classic) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.primaryContainer,
-                contentColor = if (classic && !glass) MaterialTheme.colorScheme.onSurfaceVariant else content,
+                contentColor = if (classic && !glass) MaterialTheme.colorScheme.onSurface else content, // Lede: full-strength icons
                 tonalElevation = 3.dp,
                 shadowElevation = if (classic) 0.dp else 6.dp,
                 overText = true, // Lede: "Stay readable" over the article
@@ -156,12 +157,16 @@ fun BottomBar(
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         onStarred(!isStarred)
                     }
-                    val aiOn = me.ash.reader.brief.ai.SummaryBox.openFor != null
+                    // Lede: like the star, coloured only while it is on: filled blue while this article's
+                    // summary is showing, and moving (turning and breathing) while it is being written.
+                    val here = me.ash.reader.brief.ui.LedeGestures.currentArticle
+                    val aiOn = here != null && me.ash.reader.brief.ai.SummaryBox.shownFor == here
+                    val aiWriting = here != null && me.ash.reader.brief.ai.SummaryBox.writingFor == here
                     Box {
                     PillButton(
-                        // Lede: like the star, coloured only while it is on: filled blue while the summary is showing.
                         icon = if (aiOn) Icons.Rounded.AutoAwesome else Icons.Outlined.AutoAwesome,
                         tint = if (aiOn) barAccent(0xFF1565C0, 0xFF64B5F6) else null,
+                        working = aiWriting,
                         description = stringResource(R.string.ai_summarize),
                         hint = "AI settings",
                         onLongClick = {
@@ -259,6 +264,8 @@ private fun PillButton(
     enabled: Boolean = true,
     tint: androidx.compose.ui.graphics.Color? = null,
     hint: String? = null,
+    /** Lede: the icon turns and breathes while its job runs (the AI writing). */
+    working: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
@@ -285,11 +292,20 @@ private fun PillButton(
         Icon(
             icon,
             contentDescription = description,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(24.dp).then(if (working) workingMotion() else Modifier),
             tint = tint ?: if (enabled) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.38f),
         )
         label?.let { HintLabel(it) }
     }
+}
+
+/** Lede: a slow turn and a breath, for an icon whose job is running. */
+@Composable
+private fun workingMotion(): Modifier {
+    val spin = androidx.compose.animation.core.rememberInfiniteTransition(label = "working")
+    val turn by spin.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800, easing = androidx.compose.animation.core.LinearEasing)), label = "turn")
+    val breathe by spin.animateFloat(0.82f, 1.12f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(600, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "breathe")
+    return Modifier.graphicsLayer { rotationZ = turn; scaleX = breathe; scaleY = breathe }
 }
 
 /** A small dark label just above a button, for a moment (like a tooltip). */

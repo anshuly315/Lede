@@ -1,9 +1,7 @@
 package me.ash.reader.ui.page.home.reading
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +20,6 @@ import me.ash.reader.infrastructure.preference.LocalReadingTitleBold
 import me.ash.reader.infrastructure.preference.LocalReadingTitleUpperCase
 import me.ash.reader.ui.ext.formatAsString
 import me.ash.reader.ui.ext.requiresBidi
-import me.ash.reader.brief.reading.BriefMetadataChips // Brief You
 import me.ash.reader.brief.ui.applyTextDirection // Brief You
 import java.util.Date
 
@@ -46,7 +43,6 @@ fun Metadata(
 
     val titleUpperCaseString by remember { derivedStateOf { title.uppercase() } }
 
-    val labelColor = MaterialTheme.colorScheme.outline.copy(alpha = .7f)
 
     Column(
         modifier =
@@ -56,7 +52,7 @@ fun Metadata(
     ) {
         // Brief You: the feed, date and reading time as chips (instead of the date line here
         // and the feed line under the title).
-        BriefMetadataChips(feedName, dateString, readingMinutes, titleAlign)
+        me.ash.reader.brief.reading.LedeDateLine(dateString, readingMinutes, titleAlign) // Lede: date and time above, source below
         Text(
             modifier = Modifier.fillMaxWidth(),
             text = if (titleUpperCase.value) titleUpperCaseString else title,
@@ -70,18 +66,7 @@ fun Metadata(
                     .applyTextDirection(requiresBidi = title.requiresBidi()),
             textAlign = titleAlign,
         )
-        Spacer(modifier = Modifier.height(4.dp))
-        author?.let {
-            if (it.isNotEmpty()) {
-                Text(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = it,
-                    color = labelColor,
-                    style = MaterialTheme.typography.labelMedium.merge(fontFamily = fontFamily),
-                    textAlign = titleAlign,
-                )
-            }
-        }
+        me.ash.reader.brief.reading.LedeSourceLine(feedName, author, titleAlign) // Lede: the source under the headline
         // (Brief You: the feed name is in the chips above the title.)
     }
 }

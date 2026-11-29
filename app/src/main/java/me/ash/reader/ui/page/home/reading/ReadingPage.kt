@@ -209,16 +209,16 @@ fun ReadingPage(
                             if (initialState.articleId != targetState.articleId) {
                                 val pulled = g.pullChange
                                 g.pullChange = false
-                                val flick = g.lastSwipeNext
-                                g.lastSwipeNext = null
+                                val turned = g.instantChange
+                                g.instantChange = false
                                 g.sidewaysArticle = if (g.swipeArticles && !pulled) targetState.articleId else null
+                                // The end of a page turn: the new article is already where it belongs.
+                                if (turned) return@AnimatedContent androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
                                 if (g.sidewaysArticle != null) {
-                                    val next = flick ?: (initialState.previousArticle?.articleId != targetState.articleId)
+                                    val next = initialState.previousArticle?.articleId != targetState.articleId
                                     val sign = if (next) 1 else -1
                                     val spec = tween<IntOffset>(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-                                    // After a drag, the new article starts right beside where the old one was let go.
-                                    val held = if (g.dragTurned && g.dragArticle == initialState.articleId) g.dragX.toInt() else 0
-                                    return@AnimatedContent androidx.compose.animation.slideInHorizontally(spec) { it * sign + held } togetherWith
+                                    return@AnimatedContent androidx.compose.animation.slideInHorizontally(spec) { it * sign } togetherWith
                                         androidx.compose.animation.slideOutHorizontally(spec) { -it * sign }
                                 }
                             } else if (g.sidewaysArticle == targetState.articleId) {
@@ -329,6 +329,7 @@ fun ReadingPage(
                                 CompositionLocalProvider(
                                     me.ash.reader.brief.ai.LocalTranslation provides brief.translation, // Brief You
                                     me.ash.reader.brief.player.LocalArticleExtras provides brief.extras, // Brief You: its episode, video and comments link
+                                    me.ash.reader.brief.reading.LocalArticleFeedIcon provides readingUiState.articleWithFeed?.feed?.icon, // Lede: the source line's icon
                                     LocalTextStyle provides
                                         LocalTextStyle.current.run {
                                             merge(
@@ -392,6 +393,15 @@ fun ReadingPage(
                                 }
                             }
                     }
+                }
+                // Lede: the page turn: the next or previous article beside the one being dragged.
+                if (readerState.articleId != null) {
+                    me.ash.reader.brief.reading.ArticlePageTurn(
+                        next = readerState.nextArticle.takeIf { isNextArticleAvailable },
+                        previous = readerState.previousArticle.takeIf { isPreviousArticleAvailable },
+                        topPadding = paddings.calculateTopPadding(),
+                        onLoadArticle = onLoadArticle,
+                    )
                 }
                 // Bottom Bar
                 if (readerState.articleId != null) {
