@@ -1,5 +1,7 @@
 package me.ash.reader.brief.readaloud
 
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -11,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Language
@@ -81,7 +81,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
     RYScaffold(
         containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
         navigationIcon = {
-            FeedbackIconButton(imageVector = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back), tint = MaterialTheme.colorScheme.onSurface, onClick = onBack)
+            FeedbackIconButton(imageVector = Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back), tint = MaterialTheme.colorScheme.onSurface, onClick = onBack)
         },
         content = {
             androidx.compose.foundation.lazy.LazyColumn {
@@ -138,7 +138,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                     Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(sample, { sample = it }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), minLines = 2)
                         Button(onClick = { tts.readPlainText(sample, title = "Read aloud test") }, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.AutoMirrored.Outlined.VolumeUp, null)
+                            Icon(Icons.Outlined.Headphones, null)
                             Spacer(Modifier.padding(4.dp))
                             Text("Play")
                         }

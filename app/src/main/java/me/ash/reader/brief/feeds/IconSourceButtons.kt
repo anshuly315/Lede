@@ -2,6 +2,7 @@
 
 package me.ash.reader.brief.feeds
 
+import androidx.compose.material.icons.outlined.RssFeed
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -91,7 +91,7 @@ fun IconSourceButtons(
         // other, full width, so neither label is cut.
         if (total < feedNeeds + websiteNeeds + 12.dp) {
             androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Half(Icons.Rounded.RssFeed, feedPainter, null, feedName, feedLabel, feedPicture == true, null, first, onFeedPicture, Modifier.fillMaxWidth())
+                Half(Icons.Outlined.RssFeed, feedPainter, null, feedName, feedLabel, feedPicture == true, null, first, onFeedPicture, Modifier.fillMaxWidth())
                 Half(Icons.Outlined.Public, null, websiteIconUrl, feedName, websiteLabel, feedPicture == false, null, second, onWebsiteIcon, Modifier.fillMaxWidth())
             }
             return@BoxWithConstraints
@@ -112,7 +112,7 @@ fun IconSourceButtons(
         val firstWidth by animateDpAsState(widthOf(firstPressed, secondPressed, firstBase, feedNeeds, websiteNeeds), spatial, label = "first")
         val secondWidth by animateDpAsState(widthOf(secondPressed, firstPressed, secondBase, websiteNeeds, feedNeeds), spatial, label = "second")
         Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
-            Half(Icons.Rounded.RssFeed, feedPainter, null, feedName, feedLabel, feedPicture == true, true, first, onFeedPicture, Modifier.width(firstWidth))
+            Half(Icons.Outlined.RssFeed, feedPainter, null, feedName, feedLabel, feedPicture == true, true, first, onFeedPicture, Modifier.width(firstWidth))
             Half(Icons.Outlined.Public, null, websiteIconUrl, feedName, websiteLabel, feedPicture == false, false, second, onWebsiteIcon, Modifier.width(secondWidth))
         }
     }

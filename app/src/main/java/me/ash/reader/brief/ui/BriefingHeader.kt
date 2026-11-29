@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui
 
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -100,7 +100,7 @@ private fun ExpressiveScene(title: String, countLine: String?, glass: Boolean, o
         SkyScene(part, Modifier.matchParentSize())
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
             IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = ink)
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back", tint = ink)
             }
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp)) {
                 Text(
@@ -227,7 +227,7 @@ private fun ClassicMasthead(title: String, countLine: String?, glass: Boolean, o
         SkyScene(part, Modifier.matchParentSize())
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = 16.dp)) {
             IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = ink)
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back", tint = ink)
             }
             Column(Modifier.padding(horizontal = 24.dp)) {
                 Text(

@@ -1,5 +1,7 @@
 package me.ash.reader.ui.page.home.reading
 
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -14,8 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -82,8 +82,8 @@ fun BoxScope.PullToLoadIndicator(
     // fills with the theme colour and the icon pops; the line under it says what letting go does.
     if (visible && !state.isSettled) {
         val armed = status == PulledDown || status == PulledUp
-        val icon = (if (pullingDown) pulledDownIcon ?: Icons.Rounded.KeyboardArrowUp
-                    else pulledUpIcon ?: Icons.Rounded.KeyboardArrowDown)
+        val icon = (if (pullingDown) pulledDownIcon ?: Icons.Outlined.KeyboardArrowUp
+                    else pulledUpIcon ?: Icons.Outlined.KeyboardArrowDown)
         val label = if (pullingDown) pulledDownLabel else pulledUpLabel
         val progress = state.absProgress.coerceIn(0f, 1f)
         val fill by androidx.compose.animation.core.animateFloatAsState(

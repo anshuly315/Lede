@@ -1,7 +1,7 @@
 package me.ash.reader.ui.page.home.reading
 
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 
+import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.automirrored.outlined.Article
 
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -177,7 +177,7 @@ fun ReadingPage(
                     when (action) {
                         me.ash.reader.brief.ui.PullAction.Summary -> androidx.compose.material.icons.Icons.Outlined.AutoAwesome
                         me.ash.reader.brief.ui.PullAction.FullText -> androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Article
-                        me.ash.reader.brief.ui.PullAction.Browser -> androidx.compose.material.icons.Icons.AutoMirrored.Outlined.OpenInNew
+                        me.ash.reader.brief.ui.PullAction.Browser -> androidx.compose.material.icons.Icons.Outlined.OpenInBrowser
                         else -> null
                     }
                 }

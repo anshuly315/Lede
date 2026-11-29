@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ai
 
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -18,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.MoreVert
@@ -201,7 +201,7 @@ fun AiActionsPage(onBack: () -> Unit) {
         containerColor = MaterialTheme.colorScheme.surface,
         navigationIcon = {
             me.ash.reader.ui.component.base.FeedbackIconButton(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                 contentDescription = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.back),
                 tint = MaterialTheme.colorScheme.onSurface,
                 onClick = onBack,

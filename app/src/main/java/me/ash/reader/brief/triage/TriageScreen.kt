@@ -5,6 +5,19 @@
 
 package me.ash.reader.brief.triage
 
+import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.outlined.OpenInBrowser
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.RssFeed
+import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.foundation.lazy.itemsIndexed
 import me.ash.reader.brief.tour.rememberHasModel
 import me.ash.reader.brief.tour.hintText
@@ -12,9 +25,6 @@ import me.ash.reader.brief.tour.HintPlacement
 import me.ash.reader.brief.tour.BriefHints
 import me.ash.reader.brief.tour.BriefHint
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
 import me.ash.reader.brief.stats.ReadingStats
@@ -64,15 +74,8 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.automirrored.rounded.Undo
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Star
 import me.ash.reader.brief.ui.Button // Brief You
 import androidx.compose.material3.DropdownMenuItem
@@ -91,8 +94,6 @@ import androidx.compose.material3.Surface
 import me.ash.reader.brief.ui.TextButton // Brief You
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.zIndex
@@ -178,7 +179,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import me.ash.reader.brief.ui.TopBarButtonGroup
 import me.ash.reader.brief.ui.TopBarAction
-import androidx.compose.material.icons.outlined.Share
 import me.ash.reader.infrastructure.preference.LocalSharedContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.WavyProgressIndicatorDefaults
@@ -1025,7 +1025,7 @@ private fun TriageContent(
         ) {
             // The same tonal circle as the article list's back button.
             TonalCircleButton(
-                icon = Icons.Rounded.Close,
+                icon = Icons.Outlined.Close,
                 description = stringResource(R.string.close),
                 onClick = onClose,
             )
@@ -1071,7 +1071,7 @@ private fun TriageContent(
                                 ) {
                                     // A plain symbol: the feed's own icon is already on every card.
                                     Icon(
-                                        if (isFeeds) Icons.Rounded.RssFeed else Icons.Rounded.Folder,
+                                        if (isFeeds) Icons.Outlined.RssFeed else Icons.Outlined.Folder,
                                         contentDescription = null,
                                         modifier = Modifier.size(14.dp),
                                     )
@@ -1135,7 +1135,7 @@ private fun TriageContent(
                     others =
                         listOf(
                             TopBarAction(
-                                Icons.AutoMirrored.Rounded.Undo,
+                                Icons.AutoMirrored.Outlined.Undo,
                                 stringResource(R.string.triage_undo),
                                 enabled = history.isNotEmpty() || session.canGoBack,
                             ) {
@@ -1590,7 +1590,7 @@ private fun TriageStack(
                         trigger(TriageAction.Save)
                     }
                     ActionButton(
-                        icon = Icons.Rounded.SkipNext,
+                        icon = Icons.Outlined.SkipNext,
                         label = stringResource(R.string.triage_skip),
                         container = MaterialTheme.colorScheme.surfaceContainerHighest,
                         content = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1598,7 +1598,7 @@ private fun TriageStack(
                         trigger(TriageAction.Skip)
                     }
                     ActionButton(
-                        icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                        icon = Icons.Outlined.OpenInBrowser,
                         label = stringResource(R.string.triage_open),
                         container = MaterialTheme.colorScheme.secondaryContainer,
                         content = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1606,7 +1606,7 @@ private fun TriageStack(
                         trigger(TriageAction.Open)
                     }
                     ActionButton(
-                        icon = Icons.Rounded.Check,
+                        icon = Icons.Outlined.Check,
                         label = stringResource(R.string.triage_read),
                         container = MaterialTheme.colorScheme.primary,
                         content = MaterialTheme.colorScheme.onPrimary,
@@ -1761,7 +1761,7 @@ private fun TriageCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            Icons.Outlined.Share,
+                            Icons.Outlined.IosShare,
                             contentDescription = stringResource(R.string.share),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp),
@@ -1948,7 +1948,7 @@ private fun overlayStyle(action: TriageAction): Triple<Color, ImageVector, Strin
         TriageAction.Read ->
             Triple(
                 MaterialTheme.colorScheme.primaryContainer,
-                Icons.Rounded.Check,
+                Icons.Outlined.Check,
                 stringResource(R.string.triage_read),
             )
         TriageAction.Save ->
@@ -1960,13 +1960,13 @@ private fun overlayStyle(action: TriageAction): Triple<Color, ImageVector, Strin
         TriageAction.Skip ->
             Triple(
                 MaterialTheme.colorScheme.surfaceContainerHighest,
-                Icons.Rounded.SkipNext,
+                Icons.Outlined.SkipNext,
                 stringResource(R.string.triage_skip),
             )
         TriageAction.Open ->
             Triple(
                 MaterialTheme.colorScheme.secondaryContainer,
-                Icons.AutoMirrored.Rounded.OpenInNew,
+                Icons.Outlined.OpenInBrowser,
                 stringResource(R.string.triage_open),
             )
     }
@@ -2039,7 +2039,7 @@ private fun TriageDone(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    Icons.Rounded.Check,
+                    Icons.Outlined.Check,
                     contentDescription = null,
                     modifier = Modifier.size(48.dp),
                     tint =
@@ -2138,7 +2138,7 @@ private fun TriageDone(
                 )
                 SessionTile(
                     Modifier.weight(1f).fillMaxHeight(),
-                    Icons.Rounded.SkipNext,
+                    Icons.Outlined.SkipNext,
                     skipped,
                     stringResource(R.string.triage_tile_skipped),
                     MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -2146,7 +2146,7 @@ private fun TriageDone(
                 )
                 SessionTile(
                     Modifier.weight(1f).fillMaxHeight(),
-                    Icons.Rounded.Check,
+                    Icons.Outlined.Check,
                     read,
                     stringResource(R.string.triage_tile_read),
                     MaterialTheme.colorScheme.primaryContainer,
@@ -2305,7 +2305,7 @@ private fun NextCard(
                         FeedIcon(feedName = next.name, iconUrl = chosen, size = 52.dp)
                     } else {
                         Icon(
-                            symbol ?: Icons.Rounded.Folder,
+                            symbol ?: Icons.Outlined.Folder,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(26.dp),
@@ -2341,7 +2341,7 @@ private fun NextCard(
                         .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.ArrowUpward, contentDescription = null, modifier = Modifier.size(22.dp))
+                Icon(Icons.Outlined.ArrowUpward, contentDescription = null, modifier = Modifier.size(22.dp))
             }
         }
     }
@@ -2404,7 +2404,7 @@ private fun TriageTopButtons(
                 }
             }
             Icon(
-                if (running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                if (running) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
                 contentDescription =
                     stringResource(
                         when {
@@ -2680,13 +2680,13 @@ private fun TriagePlacesSheet(
                                     if (lit) MaterialTheme.colorScheme.onPrimary
                                     else MaterialTheme.colorScheme.onSecondaryContainer
                                 when {
-                                    doneHere -> Icon(Icons.Rounded.Check, null, tint = tint, modifier = Modifier.size(20.dp))
+                                    doneHere -> Icon(Icons.Outlined.Check, null, tint = tint, modifier = Modifier.size(20.dp))
                                     isFeeds -> FeedIcon(feedName = place.name, iconUrl = place.icon, size = 24.dp)
                                     chosen != null && symbol == null ->
                                         FeedIcon(feedName = place.name, iconUrl = chosen, size = 22.dp)
                                     else ->
                                         Icon(
-                                            symbol ?: Icons.Rounded.Folder,
+                                            symbol ?: Icons.Outlined.Folder,
                                             contentDescription = null,
                                             tint = tint,
                                             modifier = Modifier.size(20.dp),
@@ -2755,7 +2755,7 @@ private fun TriagePlacesSheet(
                                 ) {
                                     Icon(
                                         imageVector =
-                                            if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                            if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                     )
@@ -2791,7 +2791,7 @@ private fun TriagePlacesSheet(
                                         // Lined up with the group's row: the icon under its tile,
                                         // the name under its name.
                                         Box(Modifier.size(width = 36.dp, height = 24.dp), contentAlignment = Alignment.Center) {
-                                            if (feedDone) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) // Brief You
+                                            if (feedDone) Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) // Brief You
                                             else FeedIcon(feedName = feed.name, iconUrl = feed.icon)
                                         }
                                         Text(

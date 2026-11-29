@@ -1,6 +1,9 @@
 package me.ash.reader.ui.page.home.flow
 
 // Brief You
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.graphics.Color
 import me.ash.reader.brief.feeds.rememberFeedAccent
@@ -31,11 +34,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.FiberManualRecord
 import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.FiberManualRecord
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -754,7 +754,7 @@ fun ArticleItemMenuContent(
             },
             leadingIcon = {
                 Icon(
-                    imageVector = Icons.Rounded.ArrowUpward,
+                    imageVector = Icons.Outlined.ArrowUpward,
                     contentDescription = null,
                     modifier = Modifier.size(iconSize),
                 )
@@ -770,7 +770,7 @@ fun ArticleItemMenuContent(
             },
             leadingIcon = {
                 Icon(
-                    imageVector = Icons.Rounded.ArrowDownward,
+                    imageVector = Icons.Outlined.ArrowDownward,
                     contentDescription = null,
                     modifier = Modifier.size(iconSize),
                 )
@@ -787,7 +787,7 @@ fun ArticleItemMenuContent(
             },
             leadingIcon = {
                 Icon(
-                    imageVector = Icons.Rounded.Share,
+                    imageVector = Icons.Outlined.IosShare,
                     contentDescription = null,
                     modifier = Modifier.size(iconSize),
                 )

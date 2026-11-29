@@ -1,5 +1,6 @@
 package me.ash.reader.ui.widget
 
+import androidx.compose.material.icons.outlined.Done
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
@@ -21,7 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Done
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FabPosition
@@ -115,7 +115,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                 onClick = { updateWidget(config, glanceId, appWidgetId, isCard) },
                             ) {
                                 Icon(
-                                    Icons.Rounded.Done,
+                                    Icons.Outlined.Done,
                                     stringResource(R.string.done),
                                     modifier = Modifier.size(32.dp),
                                 )

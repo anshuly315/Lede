@@ -1,5 +1,6 @@
 package me.ash.reader.brief.intel
 
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -13,8 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -92,7 +91,7 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                             trailingIcon = {
                                 androidx.compose.material3.IconButton(onClick = send) {
                                     androidx.compose.material3.Icon(
-                                        androidx.compose.material.icons.Icons.AutoMirrored.Rounded.Send,
+                                        androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Send,
                                         contentDescription = "Ask",
                                         tint = MaterialTheme.colorScheme.primary,
                                     )
@@ -233,7 +232,7 @@ private fun StoryAskSheet(
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
                 trailingIcon = {
                     androidx.compose.material3.IconButton(onClick = send) {
-                        androidx.compose.material3.Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Ask", tint = MaterialTheme.colorScheme.primary)
+                        androidx.compose.material3.Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "Ask", tint = MaterialTheme.colorScheme.primary)
                     }
                 },
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),

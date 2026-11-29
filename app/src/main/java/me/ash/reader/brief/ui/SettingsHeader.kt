@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ui
 
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Close
 import android.app.Activity
 import android.content.ContextWrapper
 import androidx.compose.foundation.Canvas
@@ -11,9 +13,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -161,7 +161,7 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
         }
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
             IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back", tint = Color.White)
             }
             Text(
                 title,
@@ -233,7 +233,7 @@ private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: H
         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) IconButton(onClick = { onQueryChange("") }) {
-                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close))
+                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.close))
             }
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

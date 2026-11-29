@@ -1,7 +1,7 @@
 package me.ash.reader.brief.foryou
 
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.transformable
@@ -36,8 +36,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.MoreVert
@@ -457,7 +455,7 @@ private fun PictureHeader(picture: ForYouFetcher.Picture, top: ForYouItem?, onBa
             )
         )
         IconButton(onClick = onBack, modifier = Modifier.statusBarsPadding().padding(start = 4.dp, top = 4.dp)) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back), tint = Color.White)
+            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back), tint = Color.White)
         }
         if (fullScreen) PictureFullScreen(picture, credit) { fullScreen = false }
         if (revealed) {
@@ -524,7 +522,7 @@ private fun PictureFullScreen(picture: ForYouFetcher.Picture, credit: String, on
                 contentDescription = picture.title,
             )
             IconButton(onClick = onClose, modifier = Modifier.statusBarsPadding().padding(8.dp)) {
-                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close), tint = Color.White)
+                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.close), tint = Color.White)
             }
             Column(
                 Modifier.align(Alignment.BottomStart).fillMaxWidth()

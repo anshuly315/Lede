@@ -1,5 +1,9 @@
 package me.ash.reader.ui.component.base
 
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -9,10 +13,6 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -330,7 +330,7 @@ private fun PasteButton(
         modifier = modifier,
     ) {
         Icon(
-            imageVector = Icons.Rounded.ContentPaste,
+            imageVector = Icons.Outlined.ContentPaste,
             contentDescription = stringResource(R.string.paste),
             tint = tint,
         )
@@ -345,7 +345,7 @@ fun ClearButton(
 ) {
     IconButton(onClick = { state.clearText() }, modifier = modifier) {
         Icon(
-            imageVector = Icons.Rounded.Close,
+            imageVector = Icons.Outlined.Close,
             contentDescription = stringResource(R.string.clear),
             tint = tint,
         )
@@ -362,7 +362,7 @@ fun PasswordVisibilityButton(
     IconButton(onClick = { onValueChange(!showPassword) }, modifier = modifier) {
         Icon(
             imageVector =
-                if (showPassword) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                if (showPassword) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
             contentDescription = if (showPassword) "Show password" else "Hide password",
             tint = tint,
         )

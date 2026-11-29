@@ -1,5 +1,9 @@
 package me.ash.reader.ui.page.home.reading
 
+import androidx.compose.material.icons.automirrored.outlined.MenuOpen
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -19,12 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.MenuOpen
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.MenuOpen
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -103,9 +102,9 @@ fun TopBar(
                     navigationIcon = {
                         val imageVector =
                             when (navigationAction) {
-                                NavigationAction.Close -> Icons.Rounded.Close
-                                NavigationAction.HideList -> Icons.AutoMirrored.Rounded.MenuOpen
-                                NavigationAction.ExpandList -> Icons.Rounded.Menu
+                                NavigationAction.Close -> Icons.Outlined.Close
+                                NavigationAction.HideList -> Icons.AutoMirrored.Outlined.MenuOpen
+                                NavigationAction.ExpandList -> Icons.Outlined.Menu
                             }
                         val contentDescription =
                             when (navigationAction) {
@@ -132,7 +131,7 @@ fun TopBar(
                         }
                         FeedbackIconButton(
                             modifier = Modifier.size(20.dp),
-                            imageVector = Icons.Outlined.Share,
+                            imageVector = Icons.Outlined.IosShare,
                             contentDescription = stringResource(R.string.share),
                             tint = MaterialTheme.colorScheme.onSurface,
                         ) {

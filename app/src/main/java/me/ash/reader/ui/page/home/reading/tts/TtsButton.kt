@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.home.reading.tts
 
+import androidx.compose.material.icons.outlined.Stop
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Headphones
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -75,7 +75,7 @@ fun TtsButton(
                         modifier = Modifier
                     )
                     Icon(
-                        Icons.Rounded.Stop,
+                        Icons.Outlined.Stop,
                         null,
                         modifier = Modifier.size(14.dp),
                         tint = MaterialTheme.colorScheme.tertiary

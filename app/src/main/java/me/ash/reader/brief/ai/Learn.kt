@@ -1,5 +1,8 @@
 package me.ash.reader.brief.ai
 
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Headphones
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
@@ -28,15 +31,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.BookmarkAdded
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.School
-import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -414,7 +413,7 @@ fun LearnScreen(articleTitle: String?, html: String, onDismiss: () -> Unit) {
                     Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = { session.stop(); onDismiss() }) { Icon(Icons.Rounded.Close, "Close") }
+                    IconButton(onClick = { session.stop(); onDismiss() }) { Icon(Icons.Outlined.Close, "Close") }
                     Text(
                         if (showSaved) "Saved words" else "Learn " + LedeLanguages.englishName(language),
                         style = MaterialTheme.typography.titleLarge,
@@ -504,7 +503,7 @@ fun LearnScreen(articleTitle: String?, html: String, onDismiss: () -> Unit) {
                                 all.filter { it.isNotBlank() }.forEachIndexed { i, t -> speaker.speak(t, language, queue = i > 0) }
                             }
                         }) {
-                            Icon(Icons.AutoMirrored.Outlined.VolumeUp, null, Modifier.size(18.dp))
+                            Icon(Icons.Outlined.Headphones, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("Listen")
                         }
@@ -610,7 +609,7 @@ private fun ParagraphCard(
         }
         if (p.learnt.isNotBlank()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                IconButton(onClick = onSpeak) { Icon(Icons.AutoMirrored.Outlined.VolumeUp, "Listen to this paragraph") }
+                IconButton(onClick = onSpeak) { Icon(Icons.Outlined.Headphones, "Listen to this paragraph") }
             }
         }
     }
@@ -645,7 +644,7 @@ private fun WordSheet(
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(word, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                IconButton(onClick = { speaker.speak(word, language) }) { Icon(Icons.AutoMirrored.Outlined.VolumeUp, "Say the word") }
+                IconButton(onClick = { speaker.speak(word, language) }) { Icon(Icons.Outlined.Headphones, "Say the word") }
                 IconButton(onClick = {
                     if (saved) {
                         LearnPrefs.remove(context, SavedWord(word, "", language, "", "", 0))
@@ -670,7 +669,7 @@ private fun WordSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(sentenceWith(sentence, word), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 IconButton(onClick = { speaker.speak(sentenceWith(sentence, word), language) }) {
-                    Icon(Icons.AutoMirrored.Outlined.VolumeUp, "Listen to the sentence")
+                    Icon(Icons.Outlined.Headphones, "Listen to the sentence")
                 }
             }
         }
@@ -747,7 +746,7 @@ fun SavedWordsPage(onBack: () -> Unit) {
     me.ash.reader.ui.component.base.RYScaffold(
         navigationIcon = {
             me.ash.reader.ui.component.base.FeedbackIconButton(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                 contentDescription = "Back",
                 tint = MaterialTheme.colorScheme.onSurface,
                 onClick = onBack,

@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.settings.tips
 
+import androidx.compose.material.icons.outlined.Update
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -15,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,7 +60,7 @@ fun UpdateDialog(
         onDismissRequest = { updateViewModel.hideDialog() },
         icon = {
             Icon(
-                imageVector = Icons.Rounded.Update,
+                imageVector = Icons.Outlined.Update,
                 contentDescription = stringResource(R.string.change_log),
             )
         },

@@ -2,6 +2,8 @@
 
 package me.ash.reader.brief.share
 
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.PriorityHigh
 import me.ash.reader.brief.ui.groupShape
 import me.ash.reader.brief.ui.Group
 import android.content.Context
@@ -30,8 +32,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Newspaper
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -430,11 +430,11 @@ private fun PressSheet(run: PressRun, onCancel: () -> Unit, onRetry: () -> Unit)
                     when {
                         failed ->
                             Box(Modifier.size(26.dp).clip(CircleShape).background(scheme.error), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.PriorityHigh, null, tint = scheme.onError, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Outlined.PriorityHigh, null, tint = scheme.onError, modifier = Modifier.size(16.dp))
                             }
                         done ->
                             Box(Modifier.size(26.dp).clip(CircleShape).background(scheme.primary), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.Check, null, tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Outlined.Check, null, tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
                             }
                         now -> CircularWavyProgressIndicator(modifier = Modifier.size(26.dp))
                         else -> Box(Modifier.size(26.dp).clip(CircleShape).background(scheme.outlineVariant))

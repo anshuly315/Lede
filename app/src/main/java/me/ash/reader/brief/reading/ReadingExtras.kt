@@ -6,12 +6,18 @@
 
 package me.ash.reader.brief.reading
 
+import androidx.compose.material.icons.automirrored.outlined.FormatAlignLeft
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.CropFree
+import androidx.compose.material.icons.outlined.FormatAlignJustify
+import androidx.compose.material.icons.outlined.FormatLineSpacing
+import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.toShape
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Icon
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -51,12 +57,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.FormatAlignJustify
-import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
-import androidx.compose.material.icons.rounded.FormatLineSpacing
-import androidx.compose.material.icons.rounded.FormatSize
-import androidx.compose.material.icons.rounded.CropFree
 import androidx.compose.material3.ButtonDefaults
 import me.ash.reader.brief.ui.FilledTonalButton // Brief You
 import androidx.compose.ui.unit.sp
@@ -182,7 +182,7 @@ private fun AllCaughtUp() {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    Icons.Rounded.Check,
+                    Icons.Outlined.Check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onTertiaryContainer,
                     modifier = Modifier.size(24.dp),
@@ -274,7 +274,7 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
 
             Column(verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap)) {
                 SettingSlider(
-                    icon = Icons.Rounded.FormatSize,
+                    icon = Icons.Outlined.FormatSize,
                     label = stringResource(R.string.text_settings_size),
                     value = fontSize.toFloat(),
                     valueLabel = "$fontSize",
@@ -285,7 +285,7 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
                     ReadingTextFontSizePreference.put(context, scope, it.roundToInt())
                 }
                 SettingSlider(
-                    icon = Icons.Rounded.FormatLineSpacing,
+                    icon = Icons.Outlined.FormatLineSpacing,
                     label = stringResource(R.string.text_settings_line_height),
                     value = lineHeight,
                     valueLabel = "%.1f×".format(lineHeight),
@@ -296,7 +296,7 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
                     ReadingTextLineHeightPreference.put(context, scope, (it * 10).roundToInt() / 10f)
                 }
                 SettingSlider(
-                    icon = Icons.Rounded.CropFree,
+                    icon = Icons.Outlined.CropFree,
                     label = stringResource(R.string.text_settings_padding),
                     value = padding.toFloat(),
                     valueLabel = "$padding dp",
@@ -340,7 +340,7 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
                                     )
                                     if (on) {
                                         Icon(
-                                            Icons.Rounded.Check,
+                                            Icons.Outlined.Check,
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp),
                                         )
@@ -364,7 +364,7 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
                 onPick = { aligns[it].put(context, scope) },
             ) { i, on ->
                 Icon(
-                    if (i == 0) Icons.AutoMirrored.Rounded.FormatAlignLeft else Icons.Rounded.FormatAlignJustify,
+                    if (i == 0) Icons.AutoMirrored.Outlined.FormatAlignLeft else Icons.Outlined.FormatAlignJustify,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
@@ -380,7 +380,7 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
             ) {
                 Text(stringResource(R.string.text_settings_all), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.width(4.dp))
-                Icon(Icons.Rounded.ChevronRight, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(Icons.Outlined.ChevronRight, contentDescription = null, modifier = Modifier.size(20.dp))
             }
         }
     }

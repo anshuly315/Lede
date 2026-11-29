@@ -1,5 +1,6 @@
 package me.ash.reader.brief.list
 
+import androidx.compose.material.icons.outlined.Style
 import me.ash.reader.brief.tour.hintText
 import me.ash.reader.brief.tour.BriefHints
 import me.ash.reader.brief.tour.BriefHint
@@ -20,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -101,7 +101,7 @@ fun FlowActionsFab(
                     onGist()
                 }
                 VerticalDivider(modifier = Modifier.height(24.dp), color = content.copy(alpha = 0.25f))
-                FabSegment(icon = Icons.Rounded.Style, label = stringResource(R.string.triage)) {
+                FabSegment(icon = Icons.Outlined.Style, label = stringResource(R.string.triage)) {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     onTriage()
                 }

@@ -2,6 +2,7 @@
 
 package me.ash.reader.brief.ai
 
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.OutlinedButton // Brief You
 import androidx.compose.foundation.BorderStroke
@@ -54,7 +55,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -132,7 +132,7 @@ fun AiSettingsPage(
             MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
         navigationIcon = {
             FeedbackIconButton(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                 contentDescription = stringResource(R.string.back),
                 tint = MaterialTheme.colorScheme.onSurface,
                 onClick = onBack,

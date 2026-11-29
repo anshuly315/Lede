@@ -1,5 +1,6 @@
 package me.ash.reader.brief.filters
 
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,7 +41,7 @@ fun WatchedChip(title: String, unread: Boolean, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            Icons.Rounded.Visibility,
+            Icons.Outlined.Visibility,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onTertiaryContainer,
             modifier = Modifier.size(12.dp),
@@ -70,7 +70,7 @@ fun WatchedCount(count: Int, modifier: Modifier = Modifier) {
         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
     ) {
-        Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(10.dp))
+        Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.size(10.dp))
         Text(
             text = count.toString(),
             style = MaterialTheme.typography.labelSmall,

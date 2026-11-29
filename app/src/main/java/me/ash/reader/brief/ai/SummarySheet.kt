@@ -1,5 +1,9 @@
 package me.ash.reader.brief.ai
 
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
@@ -30,7 +34,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -39,8 +42,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.clickable
 import me.ash.reader.brief.readaloud.openTtsSettings // Brief You
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.Role
@@ -75,11 +76,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.LocalContentColor
 import me.ash.reader.brief.ui.Button // Brief You
 import androidx.compose.material3.ButtonDefaults
@@ -435,7 +434,7 @@ fun SummarySheet(
                         trailingIcon = {
                             IconButton(onClick = send, enabled = question.isNotBlank() && !asking) {
                                 Icon(
-                                    Icons.AutoMirrored.Rounded.Send,
+                                    Icons.AutoMirrored.Outlined.Send,
                                     contentDescription = stringResource(R.string.ai_ask_send),
                                 )
                             }
@@ -554,14 +553,14 @@ fun SummarySheet(
                                     modifier = Modifier.size(28.dp),
                                 )
                                 Icon(
-                                    if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                                    if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
                                 )
                             }
                         } else {
                             Icon(
-                                Icons.AutoMirrored.Outlined.VolumeUp,
+                                Icons.Outlined.Headphones,
                                 contentDescription = null,
                                 modifier = Modifier.size(ButtonDefaults.IconSize),
                             )

@@ -2,6 +2,7 @@
 
 package me.ash.reader.ui.page.settings.accounts.addition
 
+import androidx.compose.material.icons.outlined.RssFeed
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +14,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material3.LoadingIndicator // Brief You
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -90,7 +90,7 @@ fun AddLocalAccountDialog(
             } else {
                 Icon(
                     modifier = Modifier.size(24.dp),
-                    imageVector = Icons.Rounded.RssFeed,
+                    imageVector = Icons.Outlined.RssFeed,
                     contentDescription = stringResource(R.string.local),
                 )
             }

@@ -1,6 +1,9 @@
 package me.ash.reader.ui.page.home.flow
 
 // Brief You
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.DoneAll
+import androidx.compose.material.icons.outlined.Search
 import me.ash.reader.brief.list.BriefFlowFab
 import me.ash.reader.brief.list.BriefFlowOverlays
 import me.ash.reader.brief.list.briefPullToLoadInsets
@@ -48,9 +51,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.ui.Alignment
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.DoneAll
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.LargeTopAppBar
@@ -444,7 +444,7 @@ fun FlowPage(
                         // pill. An action that is on (marking as read, searching) is filled.
                         navigationIcon = {
                             TonalCircleButton(
-                                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                                icon = Icons.AutoMirrored.Outlined.ArrowBack,
                                 description = stringResource(R.string.back),
                             ) {
                                 onSearch = false
@@ -457,7 +457,7 @@ fun FlowPage(
                                     if (!filterUiState.filter.isStarred()) {
                                         add(
                                             TopBarAction(
-                                                icon = Icons.Rounded.DoneAll,
+                                                icon = Icons.Outlined.DoneAll,
                                                 description = stringResource(R.string.mark_all_as_read),
                                                 selected = markAsRead,
                                             ) {
@@ -480,7 +480,7 @@ fun FlowPage(
                                     }
                                     add(
                                         TopBarAction(
-                                            icon = Icons.Rounded.Search,
+                                            icon = Icons.Outlined.Search,
                                             description = stringResource(R.string.search),
                                             selected = onSearch,
                                         ) {
@@ -858,7 +858,7 @@ fun FlowPage(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Rounded.DoneAll, contentDescription = "Mark everything here as read")
+                        Icon(Icons.Outlined.DoneAll, contentDescription = "Mark everything here as read")
                     }
                 }
             }

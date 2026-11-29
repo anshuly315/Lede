@@ -1,5 +1,6 @@
 package me.ash.reader.brief.search
 
+import androidx.compose.material.icons.outlined.Close
 import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -19,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -165,7 +165,7 @@ fun SettingsSearchBar(query: String, onQueryChange: (String) -> Unit, modifier: 
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close))
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.close))
                 }
             }
         },

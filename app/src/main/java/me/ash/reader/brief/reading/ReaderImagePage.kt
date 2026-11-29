@@ -1,10 +1,10 @@
 package me.ash.reader.brief.reading
 
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.IosShare
 import kotlin.coroutines.cancellation.CancellationException
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Download
 import me.ash.reader.ui.component.menu.AnimatedDropdownMenu
 import android.Manifest
 import android.content.pm.PackageManager
@@ -311,7 +311,7 @@ fun ReaderImageViewer(
                             text = { Text(text = stringResource(id = R.string.save)) },
                             leadingIcon = {
                                 Icon(
-                                    Icons.Rounded.Download,
+                                    Icons.Outlined.Download,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
                                 )
@@ -336,7 +336,7 @@ fun ReaderImageViewer(
                             text = { Text(text = stringResource(id = R.string.share)) },
                             leadingIcon = {
                                 Icon(
-                                    Icons.Rounded.Share,
+                                    Icons.Outlined.IosShare,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
                                 )

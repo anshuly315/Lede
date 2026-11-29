@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.home.feeds.accounts
 
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.People
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -81,7 +81,7 @@ fun AccountsTab(
                             .padding(8.dp)
                 ) {
                     IconContainer(selected = false) {
-                        Icon(Icons.Rounded.Add, null, modifier = Modifier.size(24.dp))
+                        Icon(Icons.Outlined.Add, null, modifier = Modifier.size(24.dp))
                     }
                     AccountLabel(stringResource(R.string.add))
                 }

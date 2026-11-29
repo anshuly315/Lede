@@ -2,6 +2,10 @@
 
 package me.ash.reader.brief.stats
 
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.IosShare
 import me.ash.reader.brief.ui.rememberPressFeel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -11,7 +15,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,9 +40,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -235,10 +235,10 @@ fun RecapCard(
                 Row(verticalAlignment = Alignment.Top) {
                     Column(Modifier.weight(1f).padding(top = 4.dp)) { RecapHeader(recap, scheme.onPrimaryContainer) }
                     if (onHide != null) {
-                        RoundIcon(Icons.Rounded.Close, stringResource(R.string.recap_hide), onHide)
+                        RoundIcon(Icons.Outlined.Close, stringResource(R.string.recap_hide), onHide)
                         Spacer(Modifier.width(6.dp))
                     }
-                    RoundIcon(Icons.Rounded.Share, stringResource(R.string.recap_share)) { capturing = true }
+                    RoundIcon(Icons.Outlined.IosShare, stringResource(R.string.recap_share)) { capturing = true }
                 }
                 Column(Modifier.padding(end = 8.dp)) {
                     Spacer(Modifier.height(12.dp))
@@ -266,7 +266,7 @@ fun RecapCard(
                         }
                     }
                     Icon(
-                        Icons.Rounded.ExpandMore,
+                        Icons.Outlined.ExpandMore,
                         contentDescription = null,
                         modifier =
                             Modifier.align(Alignment.CenterHorizontally)
@@ -770,7 +770,7 @@ private fun PastRow(title: String, articles: Int, shape: androidx.compose.ui.gra
                 color = scheme.onSurfaceVariant,
             )
             Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                 contentDescription = null,
                 tint = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp),
@@ -854,7 +854,7 @@ fun HomeRecapTeaser(modifier: Modifier = Modifier) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            Icons.Rounded.Close,
+                            Icons.Outlined.Close,
                             contentDescription = stringResource(R.string.recap_hide),
                             tint = scheme.onPrimaryContainer.copy(alpha = 0.8f),
                             modifier = Modifier.size(12.dp),

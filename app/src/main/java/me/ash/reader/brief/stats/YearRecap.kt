@@ -2,6 +2,9 @@
 
 package me.ash.reader.brief.stats
 
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.IosShare
 import me.ash.reader.brief.ui.rememberPressFeel
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -23,9 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -209,10 +209,10 @@ fun YearRecapCard(
                         YearHeader(recap, scheme.onPrimaryContainer)
                     }
                     if (onHide != null) {
-                        RoundIcon(Icons.Rounded.Close, stringResource(R.string.recap_hide), onHide)
+                        RoundIcon(Icons.Outlined.Close, stringResource(R.string.recap_hide), onHide)
                         Spacer(Modifier.width(6.dp))
                     }
-                    RoundIcon(Icons.Rounded.Share, stringResource(R.string.recap_share)) { capturing = true }
+                    RoundIcon(Icons.Outlined.IosShare, stringResource(R.string.recap_share)) { capturing = true }
                 }
                 Column(Modifier.padding(end = 8.dp)) {
                     Spacer(Modifier.height(12.dp))
@@ -237,7 +237,7 @@ fun YearRecapCard(
                         }
                     }
                     Icon(
-                        Icons.Rounded.ExpandMore,
+                        Icons.Outlined.ExpandMore,
                         contentDescription = null,
                         modifier =
                             Modifier.align(Alignment.CenterHorizontally)

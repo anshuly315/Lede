@@ -1,5 +1,10 @@
 package me.ash.reader.ui.page.settings.tips
 
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Balance
+import androidx.compose.material.icons.outlined.TipsAndUpdates
+import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.outlined.VolunteerActivism
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.clickable
 import android.view.SoundEffectConstants
@@ -25,11 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Balance
-import androidx.compose.material.icons.rounded.TipsAndUpdates
-import androidx.compose.material.icons.rounded.TouchApp // Brief You
-import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -154,7 +154,7 @@ fun TipsAndSupportPage(
         containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
         navigationIcon = {
             FeedbackIconButton(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                 contentDescription = stringResource(R.string.back),
                 tint = MaterialTheme.colorScheme.onSurface,
                 onClick = onBack
@@ -163,7 +163,7 @@ fun TipsAndSupportPage(
         actions = {
             FeedbackIconButton(
                 modifier = Modifier.size(20.dp),
-                imageVector = Icons.Rounded.Balance,
+                imageVector = Icons.Outlined.Balance,
                 contentDescription = stringResource(R.string.open_source_licenses),
                 tint = MaterialTheme.colorScheme.onSurface,
                 onClick = navigateToLicenseList
@@ -387,7 +387,7 @@ sealed class RoundIconButtonType(
         override val backgroundColor: Color,
         override val onClick: () -> Unit = {},
     ) : RoundIconButtonType(
-        iconVector = Icons.Rounded.VolunteerActivism,
+        iconVector = Icons.Outlined.VolunteerActivism,
         descResource = desc,
         backgroundColor = backgroundColor,
         onClick = onClick,
@@ -425,7 +425,7 @@ sealed class RoundIconButtonType(
         override val backgroundColor: Color,
         override val onClick: () -> Unit = {},
     ) : RoundIconButtonType(
-        iconVector = Icons.Rounded.TipsAndUpdates,
+        iconVector = Icons.Outlined.TipsAndUpdates,
         descResource = desc,
         backgroundColor = backgroundColor,
         onClick = onClick,
@@ -438,7 +438,7 @@ sealed class RoundIconButtonType(
         override val backgroundColor: Color,
         override val onClick: () -> Unit = {},
     ) : RoundIconButtonType(
-        iconVector = Icons.Rounded.TouchApp,
+        iconVector = Icons.Outlined.TouchApp,
         descResource = desc,
         backgroundColor = backgroundColor,
         onClick = onClick,

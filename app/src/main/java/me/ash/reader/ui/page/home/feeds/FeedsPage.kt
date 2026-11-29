@@ -1,6 +1,9 @@
 package me.ash.reader.ui.page.home.feeds
 
 // Brief You
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.UnfoldLess
+import androidx.compose.material.icons.outlined.UnfoldMore
 import me.ash.reader.brief.ui.CollapsedTitle // Brief You
 import android.os.Build
 import androidx.compose.material.icons.automirrored.outlined.Sort
@@ -39,9 +42,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.UnfoldLess
-import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material.rememberModalBottomSheetState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -275,7 +275,7 @@ fun FeedsPage(
                             add(TopBarAction(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort_title)) { sortSheetVisible = true })
                             add(TopBarAction(Icons.Outlined.FilterAlt, stringResource(R.string.filters_settings)) { navigateToFilters() })
                             if (subscribeViewModel.rssService.get().addSubscription) {
-                                add(TopBarAction(Icons.Rounded.Add, stringResource(R.string.subscribe)) { subscribeViewModel.showDrawer() })
+                                add(TopBarAction(Icons.Outlined.Add, stringResource(R.string.subscribe)) { subscribeViewModel.showDrawer() })
                             }
                         }
                     )
@@ -341,8 +341,8 @@ fun FeedsPage(
                             ) {
                                 Icon(
                                     imageVector =
-                                        if (hasGroupVisible) Icons.Rounded.UnfoldLess
-                                        else Icons.Rounded.UnfoldMore,
+                                        if (hasGroupVisible) Icons.Outlined.UnfoldLess
+                                        else Icons.Outlined.UnfoldMore,
                                     contentDescription = stringResource(R.string.unfold_less),
                                     tint = MaterialTheme.colorScheme.primary,
                                 )

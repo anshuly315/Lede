@@ -2,6 +2,9 @@
 
 package me.ash.reader.brief.reading
 
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.outlined.StarOutline
 import me.ash.reader.brief.tour.rememberHasModel
 import me.ash.reader.brief.tour.hintText
 import me.ash.reader.brief.tour.BriefHints
@@ -13,7 +16,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import com.kyant.backdrop.backdrops.layerBackdrop
 import me.ash.reader.brief.ui.glass.glass
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,9 +39,7 @@ import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ExpandCircleDown
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -143,7 +143,7 @@ fun BottomBar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PillButton(
-                        icon = if (isStarred) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                        icon = if (isStarred) Icons.Rounded.Star else Icons.Outlined.StarOutline,
                         tint = if (isStarred) StarGold else null, // Lede: a gold star
                         hint = if (isUnread) "Marked as read" else "Marked as unread",
                         description =
@@ -375,10 +375,10 @@ fun ArticleBarPreview(modifier: Modifier = Modifier) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     listOf(
-                        Icons.Rounded.StarOutline,
+                        Icons.Outlined.StarOutline,
                         Icons.Outlined.AutoAwesome,
-                        Icons.Rounded.ExpandMore,
-                        Icons.AutoMirrored.Outlined.VolumeUp,
+                        Icons.Outlined.ExpandMore,
+                        Icons.Outlined.Headphones,
                         Icons.AutoMirrored.Outlined.Article,
                     ).forEach { icon ->
                         Box(Modifier.size(LocalPillSize.current), contentAlignment = Alignment.Center) {

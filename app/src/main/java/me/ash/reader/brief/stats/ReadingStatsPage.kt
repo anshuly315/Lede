@@ -2,6 +2,7 @@
 
 package me.ash.reader.brief.stats
 
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.rememberPressFeel
 import androidx.compose.animation.animateColorAsState
@@ -29,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.LocalFireDepartment
@@ -187,7 +187,7 @@ fun ReadingStatsPage(onBack: () -> Unit) {
             MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
         navigationIcon = {
             FeedbackIconButton(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                 contentDescription = stringResource(R.string.back),
                 tint = MaterialTheme.colorScheme.onSurface,
                 onClick = onBack,

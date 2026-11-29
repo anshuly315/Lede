@@ -1,5 +1,8 @@
 package me.ash.reader.brief.ui
 
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -25,9 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -196,7 +196,7 @@ fun ChoiceRow(
             }
             if (selected) {
                 Spacer(Modifier.width(12.dp))
-                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -286,7 +286,7 @@ fun ValueStepper(
     editor: (@Composable () -> Unit)? = null,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        StepButton(Icons.Rounded.Remove, downDescription, canDown, onDown)
+        StepButton(Icons.Outlined.Remove, downDescription, canDown, onDown)
         val pill = Modifier.weight(1f).height(72.dp)
         val pillContent: @Composable () -> Unit = {
             Box(contentAlignment = Alignment.Center) {
@@ -322,7 +322,7 @@ fun ValueStepper(
                 content = pillContent,
             )
         }
-        StepButton(Icons.Rounded.Add, upDescription, canUp, onUp)
+        StepButton(Icons.Outlined.Add, upDescription, canUp, onUp)
     }
 }
 

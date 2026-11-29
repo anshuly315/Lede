@@ -1,5 +1,30 @@
 package me.ash.reader.brief.feeds.add
 
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.BusinessCenter
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.MedicalServices
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Podcasts
+import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.RssFeed
+import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SportsSoccer
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.outlined.UploadFile
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.foundation.horizontalScroll
 
 import me.ash.reader.brief.ui.Corner
@@ -29,36 +54,9 @@ import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Newspaper
-import androidx.compose.material.icons.rounded.AccountBalance
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material.icons.rounded.AutoStories
-import androidx.compose.material.icons.rounded.Eco
-import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Science
-import androidx.compose.material.icons.rounded.Podcasts
-import androidx.compose.material.icons.rounded.MedicalServices
-import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material.icons.rounded.BusinessCenter
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material.icons.rounded.Devices
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Forum
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.PlayCircle
-import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.RssFeed
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SportsSoccer
-import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.AssistChip
 import me.ash.reader.brief.ui.Button // Brief You
 import me.ash.reader.brief.ui.BriefDropdownMenu // Brief You
@@ -184,7 +182,7 @@ fun AddFeedPage(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = close) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cancel))
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.cancel))
                     }
                     Text(
                         stringResource(R.string.add_page_title),
@@ -206,7 +204,7 @@ fun AddFeedPage(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(start = 18.dp, end = 6.dp),
                         ) {
-                            Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(Icons.Outlined.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(12.dp))
                             Box(modifier = Modifier.weight(1f)) {
                                 BasicTextField(
@@ -237,7 +235,7 @@ fun AddFeedPage(
                                     }
                                 }
                             ) {
-                                Icon(Icons.Rounded.ContentPaste, contentDescription = stringResource(R.string.add_page_paste))
+                                Icon(Icons.Outlined.ContentPaste, contentDescription = stringResource(R.string.add_page_paste))
                             }
                         }
                     }
@@ -326,7 +324,7 @@ fun AddFeedPage(
                                 },
                                 modifier = Modifier.height(52.dp),
                             ) {
-                                Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Outlined.UploadFile, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.import_from_opml))
                             }
@@ -378,13 +376,13 @@ private fun PickerChip(
     var open by remember { mutableStateOf(false) }
     Box {
         AssistChip(onClick = { open = true }, label = { Text(value, maxLines = 1) }, trailingIcon = {
-            Icon(Icons.Rounded.ArrowDropDown, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(Icons.Outlined.ArrowDropDown, contentDescription = null, modifier = Modifier.size(18.dp))
         })
         BriefDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(label(option)) },
-                    trailingIcon = { if (option == selected) Icon(Icons.Rounded.Check, contentDescription = null) },
+                    trailingIcon = { if (option == selected) Icon(Icons.Outlined.Check, contentDescription = null) },
                     onClick = {
                         open = false
                         onPick(option)
@@ -397,20 +395,20 @@ private fun PickerChip(
 
 private val categoryIcons: Map<FeedCatalogue.Category, ImageVector> =
     mapOf(
-        FeedCatalogue.Category.World to Icons.Rounded.Public,
-        FeedCatalogue.Category.Money to Icons.Rounded.BusinessCenter,
-        FeedCatalogue.Category.Tech to Icons.Rounded.Devices,
-        FeedCatalogue.Category.Science to Icons.Rounded.Science,
+        FeedCatalogue.Category.World to Icons.Outlined.Public,
+        FeedCatalogue.Category.Money to Icons.Outlined.BusinessCenter,
+        FeedCatalogue.Category.Tech to Icons.Outlined.Devices,
+        FeedCatalogue.Category.Science to Icons.Outlined.Science,
         FeedCatalogue.Category.Health to Icons.Rounded.Favorite,
-        FeedCatalogue.Category.Medicine to Icons.Rounded.MedicalServices,
-        FeedCatalogue.Category.Focus to Icons.Rounded.Psychology,
-        FeedCatalogue.Category.Planet to Icons.Rounded.Eco,
-        FeedCatalogue.Category.LongReads to Icons.Rounded.AutoStories,
-        FeedCatalogue.Category.Arts to Icons.Rounded.Palette,
-        FeedCatalogue.Category.Uplifting to Icons.Rounded.WbSunny,
-        FeedCatalogue.Category.Sport to Icons.Rounded.SportsSoccer,
+        FeedCatalogue.Category.Medicine to Icons.Outlined.MedicalServices,
+        FeedCatalogue.Category.Focus to Icons.Outlined.Psychology,
+        FeedCatalogue.Category.Planet to Icons.Outlined.Eco,
+        FeedCatalogue.Category.LongReads to Icons.Outlined.AutoStories,
+        FeedCatalogue.Category.Arts to Icons.Outlined.Palette,
+        FeedCatalogue.Category.Uplifting to Icons.Outlined.WbSunny,
+        FeedCatalogue.Category.Sport to Icons.Outlined.SportsSoccer,
         FeedCatalogue.Category.Local to Icons.Outlined.Newspaper,
-        FeedCatalogue.Category.Languages to Icons.Rounded.Translate,
+        FeedCatalogue.Category.Languages to Icons.Outlined.Translate,
     )
 
 /**
@@ -538,7 +536,7 @@ private fun OpenTile(
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = onClose) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.close), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
             }
             if (groups.size > 1) {
@@ -622,7 +620,7 @@ private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onFoll
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)) {
-                    Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("Following", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                 }
@@ -634,7 +632,7 @@ private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onFoll
             modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onFollow),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)) {
-                Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(stringResource(R.string.add_page_follow), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
             }
@@ -664,14 +662,14 @@ private fun Results(query: String, onAdd: (String) -> Unit) {
                 }
             val icon =
                 when (detected.kind) {
-                    FeedSourceResolver.Kind.Reddit, FeedSourceResolver.Kind.Mastodon, FeedSourceResolver.Kind.Bluesky -> Icons.Rounded.Forum
-                    FeedSourceResolver.Kind.YouTube, FeedSourceResolver.Kind.YouTubePlaylist -> Icons.Rounded.PlayCircle
-                    FeedSourceResolver.Kind.Podcast -> Icons.Rounded.Podcasts
+                    FeedSourceResolver.Kind.Reddit, FeedSourceResolver.Kind.Mastodon, FeedSourceResolver.Kind.Bluesky -> Icons.Outlined.Forum
+                    FeedSourceResolver.Kind.YouTube, FeedSourceResolver.Kind.YouTubePlaylist -> Icons.Outlined.PlayCircle
+                    FeedSourceResolver.Kind.Podcast -> Icons.Outlined.Podcasts
                     else -> Icons.Outlined.Newspaper
                 }
             ResultRow(icon, heading, detected.title) { onAdd(query) }
         } else if (looksLikeAddress) {
-            ResultRow(Icons.Rounded.RssFeed, stringResource(R.string.add_page_hint_site), query.trim()) { onAdd(query) }
+            ResultRow(Icons.Outlined.RssFeed, stringResource(R.string.add_page_hint_site), query.trim()) { onAdd(query) }
         }
         found.forEach { e -> SiteRow(e) { onAdd(e.url) } }
         if (found.isEmpty() && detected == null && !looksLikeAddress) {
@@ -686,9 +684,9 @@ private fun Results(query: String, onAdd: (String) -> Unit) {
         if (detected == null && !looksLikeAddress && query.isNotBlank()) {
             val guess = query.trim().lowercase().filter { it.isLetterOrDigit() || it == '-' }
             if (guess.length >= 2) {
-                ResultRow(Icons.Rounded.RssFeed, "Try $guess.com", "Look for a feed on that website") { onAdd("$guess.com") }
+                ResultRow(Icons.Outlined.RssFeed, "Try $guess.com", "Look for a feed on that website") { onAdd("$guess.com") }
             }
-            ResultRow(Icons.Rounded.Search, "Search the web for \"${query.trim()}\"", "Find its feed address, then paste it above") {
+            ResultRow(Icons.Outlined.Search, "Search the web for \"${query.trim()}\"", "Find its feed address, then paste it above") {
                 runCatching {
                     context.startActivity(
                         android.content.Intent(
@@ -722,7 +720,7 @@ private fun ResultRow(icon: ImageVector, title: String, subtitle: String, onClic
         }
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(40.dp)) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
             }
         }
     }
@@ -747,21 +745,21 @@ private fun GroupPicker(
             modifier = Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(Corner.Small)).clickable { open = true },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
-                Icon(Icons.Rounded.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.add_page_group), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(selectedName, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Icon(Icons.Rounded.ArrowDropDown, contentDescription = null)
+                Icon(Icons.Outlined.ArrowDropDown, contentDescription = null)
             }
         }
         BriefDropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.width(anchorWidth)) {
             groups.forEach { g ->
                 DropdownMenuItem(
                     text = { Text(g.name) },
-                    leadingIcon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
-                    trailingIcon = { if (g.id == selectedId) Icon(Icons.Rounded.Check, contentDescription = null) },
+                    leadingIcon = { Icon(Icons.Outlined.Folder, contentDescription = null) },
+                    trailingIcon = { if (g.id == selectedId) Icon(Icons.Outlined.Check, contentDescription = null) },
                     onClick = {
                         open = false
                         onPick(g.id)

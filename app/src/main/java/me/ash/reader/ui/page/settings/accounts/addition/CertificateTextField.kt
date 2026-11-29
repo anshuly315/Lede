@@ -1,10 +1,10 @@
 package me.ash.reader.ui.page.settings.accounts.addition
 
+import androidx.compose.material.icons.outlined.Key
 import android.app.Activity
 import android.security.KeyChain
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Key
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,7 +52,7 @@ fun CertificateSelector(
                 )
             }) {
                 Icon(
-                    imageVector = Icons.Default.Key,
+                    imageVector = Icons.Outlined.Key,
                     contentDescription = null,
                 )
             }

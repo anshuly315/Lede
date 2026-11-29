@@ -2,6 +2,11 @@
 
 package me.ash.reader.brief.feeds
 
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.Title
 import androidx.compose.material3.ripple
 import me.ash.reader.brief.ui.rememberPressFeel
 import androidx.compose.animation.AnimatedVisibility
@@ -14,11 +19,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Title
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -83,9 +83,9 @@ class FeedSortViewModel @Inject constructor(private val feedOrdering: FeedOrderi
 
 /** The three ways to sort in the sheet; Name and Unread each have two directions. */
 private enum class SortKind(val icon: ImageVector, val label: Int) {
-    Default(Icons.Rounded.History, R.string.sort_default),
-    Name(Icons.Rounded.Title, R.string.sort_name),
-    Count(Icons.Rounded.BarChart, R.string.sort_count);
+    Default(Icons.Outlined.History, R.string.sort_default),
+    Name(Icons.Outlined.Title, R.string.sort_name),
+    Count(Icons.Outlined.BarChart, R.string.sort_count);
 
     companion object {
         fun of(mode: SortMode): SortKind =
@@ -187,13 +187,13 @@ private fun SortSection(title: String, selected: SortMode, onSelect: (SortMode) 
         val options =
             if (kind == SortKind.Count) {
                 listOf(
-                    Triple(SortMode.MostUnread, Icons.Rounded.KeyboardArrowDown, R.string.sort_most_first),
-                    Triple(SortMode.FewestUnread, Icons.Rounded.KeyboardArrowUp, R.string.sort_fewest_first),
+                    Triple(SortMode.MostUnread, Icons.Outlined.KeyboardArrowDown, R.string.sort_most_first),
+                    Triple(SortMode.FewestUnread, Icons.Outlined.KeyboardArrowUp, R.string.sort_fewest_first),
                 )
             } else {
                 listOf(
-                    Triple(SortMode.NameAsc, Icons.Rounded.KeyboardArrowUp, R.string.sort_name_asc),
-                    Triple(SortMode.NameDesc, Icons.Rounded.KeyboardArrowDown, R.string.sort_name_desc),
+                    Triple(SortMode.NameAsc, Icons.Outlined.KeyboardArrowUp, R.string.sort_name_asc),
+                    Triple(SortMode.NameDesc, Icons.Outlined.KeyboardArrowDown, R.string.sort_name_desc),
                 )
             }
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {

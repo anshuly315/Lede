@@ -1,5 +1,10 @@
 package me.ash.reader.brief.player
 
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Forward30
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Replay30
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColor
@@ -46,11 +51,6 @@ import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Forward30
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Replay30
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -505,7 +505,7 @@ internal fun PlayButton(
                 label = "play icon",
             ) { isPlaying ->
                 Icon(
-                    if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
                     null,
                     tint = content,
                     modifier = Modifier.size(size * 0.42f).graphicsLayer { scaleX = press.scale; scaleY = press.scale },
@@ -536,7 +536,7 @@ private fun SkipButton(forward: Boolean, enabled: Boolean) {
         modifier = with(press) { Modifier.size(52.dp).squeeze() },
     ) {
         Icon(
-            if (forward) Icons.Rounded.Forward30 else Icons.Rounded.Replay30,
+            if (forward) Icons.Outlined.Forward30 else Icons.Outlined.Replay30,
             stringResource(if (forward) R.string.player_forward_30 else R.string.player_back_30),
             modifier = Modifier.size(28.dp).graphicsLayer { rotationZ = swing.value },
         )
@@ -909,7 +909,7 @@ fun NowPlayingPill(modifier: Modifier = Modifier) {
                 onClick = { if (c.episode) BriefPlayer.stop() else tts?.stop() },
                 modifier = Modifier.size(40.dp),
             ) {
-                Icon(Icons.Rounded.Close, stringResource(R.string.player_stop), modifier = Modifier.size(20.dp))
+                Icon(Icons.Outlined.Close, stringResource(R.string.player_stop), modifier = Modifier.size(20.dp))
             }
         }
     }

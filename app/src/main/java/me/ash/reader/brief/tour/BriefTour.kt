@@ -2,9 +2,11 @@
 
 package me.ash.reader.brief.tour
 
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.RssFeed
 import androidx.compose.material.icons.outlined.Palette
 
-import androidx.compose.material.icons.rounded.RssFeed
 
 import me.ash.reader.brief.ui.groupShape
 import me.ash.reader.brief.ui.Group
@@ -59,13 +61,8 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material.icons.rounded.Balance
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Style
 import me.ash.reader.brief.ui.Button // Brief You
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import me.ash.reader.brief.ui.FilledTonalButton // Brief You
@@ -222,7 +219,7 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
         pages.map { page ->
             when (page) {
                 RESTORE -> TourArt(MaterialShapes.Sunny, scheme.secondaryContainer, scheme.onSecondaryContainer, Icons.Outlined.SettingsBackupRestore)
-                TRIAGE -> TourArt(MaterialShapes.Cookie4Sided, scheme.primary, scheme.onPrimary, Icons.Rounded.RssFeed) // Lede: your feeds
+                TRIAGE -> TourArt(MaterialShapes.Cookie4Sided, scheme.primary, scheme.onPrimary, Icons.Outlined.RssFeed) // Lede: your feeds
                 AI -> TourArt(MaterialShapes.Cookie9Sided, scheme.tertiaryContainer, scheme.onTertiaryContainer, Icons.Outlined.AutoAwesome)
                 CALM -> TourArt(MaterialShapes.Clover4Leaf, scheme.secondaryContainer, scheme.onSecondaryContainer, Icons.Outlined.Palette) // Lede: make it yours
                 else -> TourArt(MaterialShapes.SoftBurst, scheme.primaryContainer, scheme.onPrimaryContainer, Icons.Outlined.TouchApp)
@@ -544,7 +541,7 @@ private fun PhoneLine(phone: PhoneCheck, setUpAi: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            Icons.Rounded.Check,
+            Icons.Outlined.Check,
             contentDescription = null,
             tint = if (poor) scheme.onErrorContainer else scheme.primary,
             modifier = Modifier.size(20.dp),
@@ -572,7 +569,7 @@ private fun ResultLine(text: String, problem: Boolean, busy: Boolean = false) {
             me.ash.reader.brief.ui.BriefLoading(modifier = Modifier.size(24.dp))
         } else {
             Icon(
-                if (problem) Icons.Rounded.ErrorOutline else Icons.Rounded.Check,
+                if (problem) Icons.Outlined.ErrorOutline else Icons.Outlined.Check,
                 contentDescription = null,
                 tint = if (problem) scheme.onErrorContainer else scheme.primary,
                 modifier = Modifier.size(20.dp),

@@ -1,12 +1,11 @@
 package me.ash.reader.domain.model.general
 
+import androidx.compose.material.icons.automirrored.outlined.Subject
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Subject
 import androidx.compose.material.icons.outlined.FiberManualRecord
 import androidx.compose.material.icons.rounded.FiberManualRecord
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarOutline
-import androidx.compose.material.icons.rounded.Subject
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -56,7 +55,7 @@ class Filter private constructor(
 
         val Starred = Filter(
             index = 0,
-            iconOutline = Icons.Rounded.StarOutline,
+            iconOutline = Icons.Outlined.StarOutline,
             iconFilled = Icons.Rounded.Star,
         )
         val Unread = Filter(
@@ -66,8 +65,8 @@ class Filter private constructor(
         )
         val All = Filter(
             index = 2,
-            iconOutline = Icons.AutoMirrored.Rounded.Subject,
-            iconFilled = Icons.AutoMirrored.Rounded.Subject,
+            iconOutline = Icons.AutoMirrored.Outlined.Subject,
+            iconFilled = Icons.AutoMirrored.Outlined.Subject,
         )
         val values = listOf(Starred, Unread, All)
     }

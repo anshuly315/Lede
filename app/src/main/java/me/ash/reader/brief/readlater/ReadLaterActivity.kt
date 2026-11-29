@@ -2,6 +2,8 @@
 
 package me.ash.reader.brief.readlater
 
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ErrorOutline
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -30,8 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ErrorOutline
 import me.ash.reader.brief.ui.Button // Brief You
 import me.ash.reader.brief.ui.FilledTonalButton // Brief You
 import androidx.compose.material3.Icon
@@ -257,7 +257,7 @@ class ReadLaterActivity : ComponentActivity() {
                         .background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
             }
             Column {
                 Text(
@@ -339,7 +339,7 @@ class ReadLaterActivity : ComponentActivity() {
             modifier = Modifier.padding(top = 4.dp),
         ) {
             Icon(
-                Icons.Rounded.ErrorOutline,
+                Icons.Outlined.ErrorOutline,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(28.dp),

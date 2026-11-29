@@ -1,5 +1,7 @@
 package me.ash.reader.ui.page.home.flow
 
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -7,8 +9,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -45,7 +45,7 @@ fun ScrollToLastReadFab(visible: Boolean, modifier: Modifier = Modifier, onClick
             containerColor = MaterialTheme.colorScheme.primaryFixedDim,
             contentColor = MaterialTheme.colorScheme.onPrimaryFixedVariant
         ) {
-            Icon(Icons.Rounded.ArrowDownward, null)
+            Icon(Icons.Outlined.ArrowDownward, null)
         }
     }
 }
@@ -75,7 +75,7 @@ fun ScrollToTopFab(visible: Boolean, modifier: Modifier = Modifier, onClick: () 
             containerColor = MaterialTheme.colorScheme.primaryFixedDim,
             contentColor = MaterialTheme.colorScheme.onPrimaryFixedVariant
         ) {
-            Icon(Icons.Rounded.ArrowUpward, null)
+            Icon(Icons.Outlined.ArrowUpward, null)
         }
     }
 }

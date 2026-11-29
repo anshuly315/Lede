@@ -1,5 +1,8 @@
 package me.ash.reader.brief.list
 
+import androidx.compose.material.icons.automirrored.outlined.Subject
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
@@ -13,9 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Subject
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
@@ -63,9 +63,9 @@ fun EmptyListState(pagingItems: LazyPagingItems<ArticleFlowItem>?, filter: Filte
     }
     val (icon, title, text) =
         when {
-            filter.isStarred() -> Triple(Icons.Rounded.StarOutline, R.string.empty_starred_title, R.string.empty_starred_text)
-            filter.isUnread() -> Triple(Icons.Rounded.Check, R.string.empty_unread_title, R.string.empty_unread_text)
-            else -> Triple(Icons.AutoMirrored.Rounded.Subject, R.string.empty_all_title, R.string.empty_all_text)
+            filter.isStarred() -> Triple(Icons.Outlined.StarOutline, R.string.empty_starred_title, R.string.empty_starred_text)
+            filter.isUnread() -> Triple(Icons.Outlined.Check, R.string.empty_unread_title, R.string.empty_unread_text)
+            else -> Triple(Icons.AutoMirrored.Outlined.Subject, R.string.empty_all_title, R.string.empty_all_text)
         }
     AnimatedVisibility(
         visible = show,

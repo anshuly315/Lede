@@ -1,5 +1,9 @@
 package me.ash.reader.brief.player
 
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Fullscreen
+import androidx.compose.material.icons.outlined.FullscreenExit
+import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import android.app.Activity
@@ -37,10 +41,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Fullscreen
-import androidx.compose.material.icons.rounded.FullscreenExit
-import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -170,11 +170,11 @@ internal fun VideoFrame(
         me.ash.reader.brief.ui.TopBarButtonGroup(
             actions =
                 listOf(
-                    me.ash.reader.brief.ui.TopBarAction(Icons.Rounded.PictureInPictureAlt, pipLabel) {
+                    me.ash.reader.brief.ui.TopBarAction(Icons.Outlined.PictureInPictureAlt, pipLabel) {
                         if (!current) onPlay()
                         context.findActivity()?.let { enterPip(it) }
                     },
-                    me.ash.reader.brief.ui.TopBarAction(Icons.Rounded.Fullscreen, fullscreenLabel) {
+                    me.ash.reader.brief.ui.TopBarAction(Icons.Outlined.Fullscreen, fullscreenLabel) {
                         if (!current) onPlay()
                         VideoWindow.fullscreen = true
                     },
@@ -238,9 +238,9 @@ private fun VideoToolbar(
             me.ash.reader.brief.ui.TopBarButtonGroup(
                 actions =
                     listOf(
-                        me.ash.reader.brief.ui.TopBarAction(Icons.Rounded.PictureInPictureAlt, stringResource(R.string.player_pip), onClick = onPip),
+                        me.ash.reader.brief.ui.TopBarAction(Icons.Outlined.PictureInPictureAlt, stringResource(R.string.player_pip), onClick = onPip),
                         me.ash.reader.brief.ui.TopBarAction(
-                            if (fullscreenIcon) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
+                            if (fullscreenIcon) Icons.Outlined.FullscreenExit else Icons.Outlined.Fullscreen,
                             stringResource(if (fullscreenIcon) R.string.player_leave_fullscreen else R.string.player_fullscreen),
                             onClick = onFullscreen,
                         ),
@@ -427,7 +427,7 @@ private fun FullscreenVideo(onClose: () -> Unit) {
                     ) {
                         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(44.dp)) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.player_leave_fullscreen), modifier = Modifier.size(20.dp))
+                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.player_leave_fullscreen), modifier = Modifier.size(20.dp))
                             }
                         }
                         Column {

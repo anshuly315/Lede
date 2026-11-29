@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.home.feeds
 
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -8,7 +9,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.Badge // Brief You
 import androidx.compose.material3.Icon
@@ -87,7 +87,7 @@ fun GroupItem(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                     contentDescription = stringResource(if (isExpanded()) R.string.expand_less else R.string.expand_more),
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = turn },

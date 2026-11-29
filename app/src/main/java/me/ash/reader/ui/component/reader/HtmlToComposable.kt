@@ -20,6 +20,7 @@
 
 package me.ash.reader.ui.component.reader
 
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -31,7 +32,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -670,7 +670,7 @@ private fun TextComposer.appendTextChildren(
                                                     contentAlignment = Alignment.Center,
                                                 ) {
                                                     Icon(
-                                                        imageVector = Icons.Rounded.PlayArrow,
+                                                        imageVector = Icons.Outlined.PlayArrow,
                                                         contentDescription = null,
                                                         modifier =
                                                             Modifier.defaultMinSize(

@@ -1,5 +1,7 @@
 package me.ash.reader.ui.page.home.reading
 
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.StarOutline
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
@@ -19,10 +21,7 @@ import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.outlined.FiberManualRecord
-import androidx.compose.material.icons.outlined.Headphones
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -119,7 +118,7 @@ fun BottomBar(
                             imageVector = if (isStarred) {
                                 Icons.Rounded.Star
                             } else {
-                                Icons.Rounded.StarOutline
+                                Icons.Outlined.StarOutline
                             },
                             contentDescription = stringResource(if (isStarred) R.string.mark_as_unstar else R.string.mark_as_starred),
                             tint = if (isStarred) {
@@ -134,7 +133,7 @@ fun BottomBar(
                         CanBeDisabledIconButton(
                             disabled = !isNextArticleAvailable,
                             modifier = Modifier.size(40.dp),
-                            imageVector = Icons.Rounded.ExpandMore,
+                            imageVector = Icons.Outlined.ExpandMore,
                             contentDescription = "Next Article",
                             tint = MaterialTheme.colorScheme.outline,
                         ) {

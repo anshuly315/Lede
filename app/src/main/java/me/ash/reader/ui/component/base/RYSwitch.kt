@@ -8,9 +8,9 @@
 
 package me.ash.reader.ui.component.base
 
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -41,7 +41,7 @@ fun SwitchThumbIcon(checked: Boolean, modifier: Modifier = Modifier) {
     val sizeModifier = modifier.size(SwitchDefaults.IconSize)
     if (checked) {
         Icon(
-            imageVector = Icons.Rounded.Check,
+            imageVector = Icons.Outlined.Check,
             contentDescription = null,
             modifier = sizeModifier
         )

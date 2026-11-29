@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ai
 
+import androidx.compose.material.icons.outlined.OpenInBrowser
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
 
@@ -19,11 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.ArrowDropDown
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -264,7 +262,7 @@ fun OnlineAiCard(online: OnlineAi) {
                     onClick = { uriHandler.openUri(config.provider.keyPage) },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
-                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Get $label API Key")
                 }

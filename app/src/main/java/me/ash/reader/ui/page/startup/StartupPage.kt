@@ -1,5 +1,7 @@
 package me.ash.reader.ui.page.startup
 
+import androidx.compose.material.icons.outlined.Balance
+import androidx.compose.material.icons.outlined.CheckCircleOutline
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -9,8 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Balance
-import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -96,7 +96,7 @@ fun StartupPage(
                     onNavigateToFeeds()
                     scope.launch { context.dataStore.put(DataStoreKey.isFirstLaunch, false) }
                 },
-                icon = { Icon(Icons.Rounded.CheckCircleOutline, stringResource(R.string.agree)) },
+                icon = { Icon(Icons.Outlined.CheckCircleOutline, stringResource(R.string.agree)) },
                 text = { Text(text = stringResource(R.string.agree)) },
             )
         },
@@ -107,7 +107,7 @@ fun StartupPage(
         onDismissRequest = { tosVisible = false },
         icon = {
             Icon(
-                imageVector = Icons.Rounded.Balance,
+                imageVector = Icons.Outlined.Balance,
                 contentDescription = stringResource(R.string.change_log),
             )
         },

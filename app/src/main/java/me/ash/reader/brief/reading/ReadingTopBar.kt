@@ -4,6 +4,9 @@ package me.ash.reader.brief.reading
 // rewrote: tonal buttons, the article title and time left once scrolled, and a wavy progress bar.
 // Read You's original stays untouched; see .github/fork/copies.txt.
 
+import androidx.compose.material.icons.automirrored.outlined.MenuOpen
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.foundation.layout.padding
@@ -35,12 +38,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.MenuOpen
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Translate
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.TextFields
@@ -50,9 +49,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.setValue
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.MenuOpen
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBar
@@ -169,9 +165,9 @@ fun BriefTopBar(
                     navigationIcon = {
                         val imageVector =
                             when (navigationAction) {
-                                NavigationAction.Close -> Icons.Rounded.Close
-                                NavigationAction.HideList -> Icons.AutoMirrored.Rounded.MenuOpen
-                                NavigationAction.ExpandList -> Icons.Rounded.Menu
+                                NavigationAction.Close -> Icons.Outlined.Close
+                                NavigationAction.HideList -> Icons.AutoMirrored.Outlined.MenuOpen
+                                NavigationAction.ExpandList -> Icons.Outlined.Menu
                             }
                         val contentDescription =
                             when (navigationAction) {

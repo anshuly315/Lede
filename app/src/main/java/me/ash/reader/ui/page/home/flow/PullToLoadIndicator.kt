@@ -1,5 +1,7 @@
 package me.ash.reader.ui.page.home.flow
 
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -17,8 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -138,7 +138,7 @@ private fun MarkAsReadIndicator(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Rounded.DoneAll,
+                imageVector = Icons.Outlined.DoneAll,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onTertiaryFixed,
                 modifier = Modifier.size(20.dp)
@@ -170,7 +170,7 @@ private fun NextFeedIndicator(feedName: String, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Rounded.ArrowDownward,
+                imageVector = Icons.Outlined.ArrowDownward,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSecondaryFixed,
                 modifier = Modifier.size(20.dp)

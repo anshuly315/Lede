@@ -1,5 +1,8 @@
 package me.ash.reader.ui.page.settings.color.reading
 
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Segment
+import androidx.compose.material.icons.outlined.Title
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -19,11 +22,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Segment
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.rounded.Title
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -105,7 +105,7 @@ fun ReadingStylePage(
         containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
         navigationIcon = {
             FeedbackIconButton(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                 contentDescription = stringResource(R.string.back),
                 tint = MaterialTheme.colorScheme.onSurface,
                 onClick = onBack
@@ -250,13 +250,13 @@ fun ReadingStylePage(
                     SettingItem(
                         title = stringResource(R.string.title),
                         desc = stringResource(R.string.title_desc),
-                        icon = Icons.Rounded.Title,
+                        icon = Icons.Outlined.Title,
                         onClick = navigateToReadingPageTitle,
                     ) {}
                     SettingItem(
                         title = stringResource(R.string.text),
                         desc = stringResource(R.string.text_desc),
-                        icon = Icons.AutoMirrored.Rounded.Segment,
+                        icon = Icons.AutoMirrored.Outlined.Segment,
                         onClick = navigateToReadingPageText,
                     ) {}
                     SettingItem(

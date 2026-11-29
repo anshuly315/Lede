@@ -1,5 +1,7 @@
 package me.ash.reader.brief.readaloud
 
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Headphones
 import kotlin.math.roundToInt
 import androidx.compose.runtime.mutableFloatStateOf
@@ -18,8 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
 import android.content.Context
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Pause
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -123,7 +122,7 @@ fun TtsButton(
                         modifier = Modifier.size(btn - 6.dp),
                     )
                     Icon(
-                        if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        if (playing) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
                         stringResource(
                             if (playing) R.string.read_aloud_pause else R.string.read_aloud_play
                         ),

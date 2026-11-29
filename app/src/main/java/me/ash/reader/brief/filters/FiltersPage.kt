@@ -2,6 +2,11 @@
 
 package me.ash.reader.brief.filters
 
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ExpandMore
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.rememberPressFeel
 import androidx.compose.runtime.rememberCoroutineScope
@@ -30,7 +35,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -59,13 +63,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
@@ -188,7 +187,7 @@ fun FiltersPage(onBack: () -> Unit, viewModel: FiltersViewModel = hiltViewModel(
             MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
         navigationIcon = {
             FeedbackIconButton(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                 contentDescription = stringResource(R.string.back),
                 tint = MaterialTheme.colorScheme.onSurface,
                 onClick = onBack,
@@ -279,7 +278,7 @@ fun FiltersPage(onBack: () -> Unit, viewModel: FiltersViewModel = hiltViewModel(
                                         shape = CircleShape,
                                         trailingIcon = {
                                             Icon(
-                                                Icons.Rounded.Close,
+                                                Icons.Outlined.Close,
                                                 contentDescription = stringResource(R.string.filters_remove, word),
                                                 modifier = Modifier.size(InputChipDefaults.IconSize),
                                             )
@@ -299,7 +298,7 @@ fun FiltersPage(onBack: () -> Unit, viewModel: FiltersViewModel = hiltViewModel(
                                     border = null,
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Rounded.Add,
+                                            Icons.Outlined.Add,
                                             contentDescription = null,
                                             modifier = Modifier.size(AssistChipDefaults.IconSize),
                                         )
@@ -493,7 +492,7 @@ fun FiltersPage(onBack: () -> Unit, viewModel: FiltersViewModel = hiltViewModel(
                                     shape = CircleShape,
                                     trailingIcon = {
                                         Icon(
-                                            Icons.Rounded.Close,
+                                            Icons.Outlined.Close,
                                             contentDescription =
                                                 stringResource(R.string.filters_remove, word),
                                             modifier = Modifier.size(InputChipDefaults.IconSize),
@@ -514,7 +513,7 @@ fun FiltersPage(onBack: () -> Unit, viewModel: FiltersViewModel = hiltViewModel(
                                 border = null,
                                 leadingIcon = {
                                     Icon(
-                                        Icons.Rounded.Add,
+                                        Icons.Outlined.Add,
                                         contentDescription = null,
                                         modifier = Modifier.size(AssistChipDefaults.IconSize),
                                     )
@@ -1056,7 +1055,7 @@ private fun FilterLogCard(
             }
             IconButton(onClick = onUndo) {
                 Icon(
-                    Icons.AutoMirrored.Rounded.Undo,
+                    Icons.AutoMirrored.Outlined.Undo,
                     contentDescription = stringResource(R.string.filters_log_undo),
                     tint = MaterialTheme.colorScheme.primary,
                 )
@@ -1208,7 +1207,7 @@ private fun DuplicateGroupCard(
                             ),
                     ) {
                         Icon(
-                            Icons.AutoMirrored.Rounded.Undo,
+                            Icons.AutoMirrored.Outlined.Undo,
                             contentDescription = stringResource(R.string.filters_log_undo),
                         )
                     }
@@ -1248,7 +1247,7 @@ private fun ReasonGroupRow(title: String, count: Int, open: Boolean, modifier: M
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
             Icon(
-                Icons.Rounded.ExpandMore,
+                Icons.Outlined.ExpandMore,
                 contentDescription = null,
                 modifier = Modifier.graphicsLayer { rotationZ = turn },
             )
@@ -1306,7 +1305,7 @@ private fun FilterRow(
                         .background(if (open) scheme.onSecondaryContainer.copy(alpha = 0.16f) else Color.Transparent),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.ExpandMore, contentDescription = null, modifier = Modifier.graphicsLayer { rotationZ = turn })
+                Icon(Icons.Outlined.ExpandMore, contentDescription = null, modifier = Modifier.graphicsLayer { rotationZ = turn })
             }
         }
     }
