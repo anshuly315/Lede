@@ -201,8 +201,21 @@ fun SlidingTabPill(
     // Lede: kept inside the bar with a small margin, so neither its swell nor the bar's rounded
     // edge cuts it off (it reached past the bar's top and bottom).
     val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 5.dp.toPx() }
-    val top = if (state.boxHeight > 0f) target.top.coerceAtLeast(margin) else target.top
-    val bottom = if (state.boxHeight > 0f) target.bottom.coerceAtMost(state.boxHeight - margin) else target.bottom
+    val topTarget = if (state.boxHeight > 0f) target.top.coerceAtLeast(margin) else target.top
+    val bottomTarget = if (state.boxHeight > 0f) target.bottom.coerceAtMost(state.boxHeight - margin) else target.bottom
+    // Lede: with labels, a tab grows taller as its name opens; the pill used to jump to the icon-only
+    // height and then stretch, which looked broken. Its top and bottom now glide like its sides.
+    val topA = remember { Animatable(Float.NaN) }
+    val bottomA = remember { Animatable(Float.NaN) }
+    LaunchedEffect(topTarget, bottomTarget) {
+        if (topA.value.isNaN()) { topA.snapTo(topTarget); bottomA.snapTo(bottomTarget); return@LaunchedEffect }
+        kotlinx.coroutines.coroutineScope {
+            launch { topA.animateTo(topTarget, spring(dampingRatio = 1f, stiffness = 900f)) }
+            launch { bottomA.animateTo(bottomTarget, spring(dampingRatio = 1f, stiffness = 900f)) }
+        }
+    }
+    val top = if (topA.value.isNaN()) topTarget else minOf(topA.value, topTarget)
+    val bottom = if (bottomA.value.isNaN()) bottomTarget else maxOf(bottomA.value, bottomTarget)
     val heightPx = (bottom - top).roundToInt().coerceAtLeast(1)
     Box(
         Modifier
