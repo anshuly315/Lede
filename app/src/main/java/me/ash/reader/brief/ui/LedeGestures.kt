@@ -8,6 +8,7 @@ import androidx.core.content.edit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 
 /** Lede: what pulling down (or up) on an article does. */
 enum class PullAction(val label: String) {
@@ -114,7 +115,7 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
     this.then(androidx.compose.ui.Modifier.pointerInput(Unit) {
         val pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial
         awaitEachGesture {
-            val down = androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false, pass = pass)
+            val down = awaitFirstDown(requireUnconsumed = false, pass = pass)
             LedeGestures.flickBlocked = false
             val edge = 32.dp.toPx()
             if (!LedeGestures.swipeArticles || down.position.x < edge || down.position.x > size.width - edge) return@awaitEachGesture
