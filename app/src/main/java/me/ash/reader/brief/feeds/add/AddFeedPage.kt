@@ -578,23 +578,21 @@ private fun topicEntries(context: Context, key: String): List<FeedCatalogue.Entr
 private data class TopicBlock(val tall: String, val tallLeft: Boolean, val top: List<String>, val bottom: List<String>)
 
 private val topicBlocks: List<TopicBlock> = run {
-    val C = FeedCatalogue.Category
     listOf(
-        TopicBlock(C.World.id, tallLeft = false, top = listOf(POPULAR), bottom = listOf(C.Money.id, C.Tech.id)),
-        TopicBlock(C.Science.id, tallLeft = true, top = listOf(C.Health.id), bottom = listOf(C.Medicine.id, C.Focus.id)),
-        TopicBlock(C.LongReads.id, tallLeft = false, top = listOf(C.Planet.id), bottom = listOf(C.Arts.id, C.Uplifting.id)),
-        TopicBlock(C.Sport.id, tallLeft = true, top = listOf(C.Local.id), bottom = listOf(C.Languages.id)),
+        TopicBlock(FeedCatalogue.Category.World.id, tallLeft = false, top = listOf(POPULAR), bottom = listOf(FeedCatalogue.Category.Money.id, FeedCatalogue.Category.Tech.id)),
+        TopicBlock(FeedCatalogue.Category.Science.id, tallLeft = true, top = listOf(FeedCatalogue.Category.Health.id), bottom = listOf(FeedCatalogue.Category.Medicine.id, FeedCatalogue.Category.Focus.id)),
+        TopicBlock(FeedCatalogue.Category.LongReads.id, tallLeft = false, top = listOf(FeedCatalogue.Category.Planet.id), bottom = listOf(FeedCatalogue.Category.Arts.id, FeedCatalogue.Category.Uplifting.id)),
+        TopicBlock(FeedCatalogue.Category.Sport.id, tallLeft = true, top = listOf(FeedCatalogue.Category.Local.id), bottom = listOf(FeedCatalogue.Category.Languages.id)),
     )
 }
 
 /** Lede: which of the three soft tones each topic wears, scattered so neighbours and columns differ. */
 private val topicToneOf: Map<String, Int> = run {
-    val C = FeedCatalogue.Category
     mapOf(
-        POPULAR to 0, C.World.id to 2, C.Money.id to 1, C.Tech.id to 2,
-        C.Science.id to 0, C.Health.id to 1, C.Medicine.id to 2, C.Focus.id to 0,
-        C.Planet.id to 2, C.LongReads.id to 1, C.Arts.id to 0, C.Uplifting.id to 2,
-        C.Sport.id to 1, C.Local.id to 0, C.Languages.id to 2,
+        POPULAR to 0, FeedCatalogue.Category.World.id to 2, FeedCatalogue.Category.Money.id to 1, FeedCatalogue.Category.Tech.id to 2,
+        FeedCatalogue.Category.Science.id to 0, FeedCatalogue.Category.Health.id to 1, FeedCatalogue.Category.Medicine.id to 2, FeedCatalogue.Category.Focus.id to 0,
+        FeedCatalogue.Category.Planet.id to 2, FeedCatalogue.Category.LongReads.id to 1, FeedCatalogue.Category.Arts.id to 0, FeedCatalogue.Category.Uplifting.id to 2,
+        FeedCatalogue.Category.Sport.id to 1, FeedCatalogue.Category.Local.id to 0, FeedCatalogue.Category.Languages.id to 2,
     )
 }
 
@@ -714,6 +712,35 @@ private fun TopicTile(key: String, followed: Set<String>, isOpen: Boolean, tall:
             Icon(topicIcon(key), contentDescription = null, tint = iconTint, modifier = Modifier.size(22.dp).align(Alignment.TopStart))
             Column(modifier = Modifier.align(Alignment.BottomStart)) { TileText(key, entries.size, count, fg, tall = false) }
         }
+    }
+}
+
+/**
+ * Lede: sites you don't follow yet from the topics you already follow (a few from each, in turn),
+ * or from Popular while you follow none. Fills the space under the tiles.
+ */
+@Composable
+private fun Suggested(followed: Set<String>, onAdd: (FeedCatalogue.Entry) -> Unit, onOptions: (String) -> Unit) {
+    val context = LocalContext.current
+    val picks = remember(followed) {
+        val all = FeedCatalogue.all(context)
+        val liked = all.filter { FollowKey.isFollowed(it.url, followed) }.map { it.category }.distinct()
+            .filter { it != FeedCatalogue.Category.Languages && it != FeedCatalogue.Category.Local }
+        val pools = if (liked.isEmpty()) listOf(FeedCatalogue.popular(context))
+            else liked.map { c -> all.filter { it.category == c } }
+        val open = pools.map { pool -> pool.filter { !FollowKey.isFollowed(it.url, followed) }.toMutableList() }
+        val out = mutableListOf<FeedCatalogue.Entry>()
+        while (out.size < 6 && open.any { it.isNotEmpty() }) open.forEach { if (it.isNotEmpty() && out.size < 6) out += it.removeAt(0) }
+        out
+    }
+    if (picks.isEmpty()) return
+    Text(
+        stringResource(R.string.add_page_suggested),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.padding(top = 20.dp, bottom = 4.dp, start = 4.dp),
+    )
+    Column {
+        picks.forEach { e -> SiteRow(e, onOptions = { onOptions(e.url) }) { onAdd(e) } }
     }
 }
 
