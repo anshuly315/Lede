@@ -29,15 +29,10 @@ import me.ash.reader.infrastructure.preference.LocalHideEmptyGroups
 import me.ash.reader.infrastructure.preference.LocalInitialFilter
 import me.ash.reader.infrastructure.preference.LocalInitialPage
 import me.ash.reader.infrastructure.preference.LocalMarkAsReadOnScroll
-import me.ash.reader.infrastructure.preference.LocalOpenLink
-import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
 import me.ash.reader.infrastructure.preference.LocalPullToSwitchArticle
 import me.ash.reader.infrastructure.preference.LocalSettings
-import me.ash.reader.infrastructure.preference.LocalSharedContent
 import me.ash.reader.infrastructure.preference.LocalSortUnreadArticles
-import me.ash.reader.infrastructure.preference.OpenLinkPreference
 import me.ash.reader.infrastructure.preference.PullToLoadNextFeedPreference
-import me.ash.reader.infrastructure.preference.SharedContentPreference
 import me.ash.reader.infrastructure.preference.SortUnreadArticlesPreference
 import me.ash.reader.infrastructure.preference.SwipeEndActionPreference
 import me.ash.reader.infrastructure.preference.SwipeStartActionPreference
@@ -48,7 +43,6 @@ import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.component.base.RadioDialog
 import me.ash.reader.ui.component.base.RadioDialogOption
 import me.ash.reader.ui.component.base.Subtitle
-import me.ash.reader.ui.ext.getBrowserAppList
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
 
@@ -59,7 +53,6 @@ fun InteractionPage(
     val context = LocalContext.current
     me.ash.reader.brief.ui.LedeGestures.init(context) // Lede
     var ledePullDialog by remember { mutableStateOf<String?>(null) } // Lede
-    var ledeFabDialog by remember { mutableStateOf(false) } // Lede
     var ledeBriefingDialog by remember { mutableStateOf(false) } // Lede
     var ledeForYouDialog by remember { mutableStateOf(false) }
     val initialPage = LocalInitialPage.current
@@ -70,23 +63,14 @@ fun InteractionPage(
     val hideEmptyGroups = LocalHideEmptyGroups.current
     val sortUnreadArticles = LocalSortUnreadArticles.current
     val pullToSwitchArticle = LocalPullToSwitchArticle.current
-    val openLink = LocalOpenLink.current
-    val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
-    val sharedContent = LocalSharedContent.current
     val settings = LocalSettings.current
     val pullToSwitchFeed = settings.pullToSwitchFeed
 
     val scope = rememberCoroutineScope()
-    val isOpenLinkSpecificBrowserItemEnabled = remember(openLink) {
-        openLink == OpenLinkPreference.SpecificBrowser
-    }
     var initialPageDialogVisible by remember { mutableStateOf(false) }
     var initialFilterDialogVisible by remember { mutableStateOf(false) }
     var swipeStartDialogVisible by remember { mutableStateOf(false) }
     var swipeEndDialogVisible by remember { mutableStateOf(false) }
-    var openLinkDialogVisible by remember { mutableStateOf(false) }
-    var openLinkSpecificBrowserDialogVisible by remember { mutableStateOf(false) }
-    var sharedContentDialogVisible by remember { mutableStateOf(false) }
     var showSortUnreadArticlesDialog by remember { mutableStateOf(false) }
     var showPullToLoadDialog by remember { mutableStateOf(false) }
 
@@ -194,13 +178,7 @@ fun InteractionPage(
                             showPullToLoadDialog = true
                         },
                     )
-                    // Lede: an optional floating "Mark as read" button on the list
-                    SettingItem(
-                        title = "Mark as read button",
-                        desc = if (me.ash.reader.brief.ui.LedeGestures.markReadFab == me.ash.reader.brief.ui.MarkReadFab.Off) "Off"
-                            else me.ash.reader.brief.ui.LedeGestures.markReadFab.label + " · marks everything in the list as read",
-                        onClick = { ledeFabDialog = true },
-                    ) {}
+                    // Lede: the floating Mark as read button was dropped (the list's top bar has one)
                     SettingItem( // Lede: Briefing from the end of the Feeds list
                         title = "Open Front page from Feeds",
                         desc = if (me.ash.reader.brief.ui.LedeGestures.hideBriefing) "Hidden (Hidden settings)" else me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds.let { it.label + " · " + it.desc },
@@ -222,7 +200,7 @@ fun InteractionPage(
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
                     SettingItem(
                         title = "Pull on the article", // Lede: the switch for both pulls below
-                        desc = "Pull past the top or the bottom of an article to do something",
+                        desc = "Pull past the top or end of an article",
                         onClick = { pullToSwitchArticle.toggle(context, scope) }) {
                         RYSwitch(activated = pullToSwitchArticle.value) {
                             pullToSwitchArticle.toggle(context, scope)
@@ -246,8 +224,8 @@ fun InteractionPage(
                         // Lede: one way to change article at a time: sideways (pages turn sideways) or by
                         // pulling up and down (pages move up and down).
                         desc = if (me.ash.reader.brief.ui.LedeGestures.swipeArticles)
-                            "On: swipe sideways to change article, like turning pages. Pulling up or down doesn't change the article then"
-                        else "Off: pull up at the end or down at the top to change article (set above). Turn on to swipe sideways instead",
+                            "Swipe sideways to change article"
+                        else "Off: pull up or down changes article",
                         onClick = { me.ash.reader.brief.ui.LedeGestures.setSwipeArticles(context, !me.ash.reader.brief.ui.LedeGestures.swipeArticles) },
                     ) {
                         RYSwitch(activated = me.ash.reader.brief.ui.LedeGestures.swipeArticles) { me.ash.reader.brief.ui.LedeGestures.setSwipeArticles(context, !me.ash.reader.brief.ui.LedeGestures.swipeArticles) }
@@ -255,70 +233,7 @@ fun InteractionPage(
                     // Lede: "Reopen the last article" is in Hidden settings now
                     } // Brief You
                     Spacer(modifier = Modifier.height(24.dp))
-                    // Lede: haptic feedback moved to Hidden settings
-                    // Lede: YouTube feeds
-                    var ytPlayer by remember { mutableStateOf(me.ash.reader.brief.webview.LedeYouTube.player(context)) }
-                    var ytCards by remember { mutableStateOf(me.ash.reader.brief.webview.LedeYouTube.cards(context)) }
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "YouTube")
-                    me.ash.reader.brief.ui.SettingGroup {
-                        SettingItem(
-                            title = "Play YouTube in Lede",
-                            desc = "Videos play inside the article with YouTube's own player. Off: they open in the YouTube app",
-                            onClick = { ytPlayer = !ytPlayer; me.ash.reader.brief.webview.LedeYouTube.setPlayer(context, ytPlayer) },
-                        ) {
-                            RYSwitch(activated = ytPlayer) { ytPlayer = !ytPlayer; me.ash.reader.brief.webview.LedeYouTube.setPlayer(context, ytPlayer) }
-                        }
-                        SettingItem(
-                            title = "Videos as cards",
-                            desc = "YouTube videos show as big pictures in the article list",
-                            onClick = { ytCards = !ytCards; me.ash.reader.brief.webview.LedeYouTube.setCards(context, ytCards) },
-                        ) {
-                            RYSwitch(activated = ytCards) { ytCards = !ytCards; me.ash.reader.brief.webview.LedeYouTube.setCards(context, ytCards) }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
-                    me.ash.reader.brief.player.PlayerSettings() // Brief You: Audio and video (podcasts, read aloud)
-
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.external_links),
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.initial_open_app),
-                        desc = openLink.toDesc(context),
-                        onClick = {
-                            openLinkDialogVisible = true
-                        },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.open_link_specific_browser),
-                        desc = openLinkSpecificBrowser.toDesc(context),
-                        enabled = isOpenLinkSpecificBrowserItemEnabled,
-                        onClick = {
-
-                            if (isOpenLinkSpecificBrowserItemEnabled) {
-                                openLinkSpecificBrowserDialogVisible = true
-                            }
-                        },
-                    ) {}
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.share),
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.shared_content),
-                        desc = sharedContent.toDesc(context),
-                        onClick = {
-                            sharedContentDialogVisible = true
-                        },
-                    ) {}
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(24.dp))
+                    // Lede: YouTube, audio and video, external links and sharing are in Hidden settings now
                     me.ash.reader.brief.triage.TriageSettings() // Brief You: Triage's auto-advance
                 }
                 item {
@@ -344,15 +259,6 @@ fun InteractionPage(
             }
         },
     ) { ledePullDialog = null }
-    RadioDialog(
-        visible = ledeFabDialog,
-        title = "Mark as read button",
-        options = me.ash.reader.brief.ui.MarkReadFab.entries.map { f ->
-            RadioDialogOption(text = f.label, selected = f == me.ash.reader.brief.ui.LedeGestures.markReadFab) {
-                me.ash.reader.brief.ui.LedeGestures.setMarkReadFab(context, f)
-            }
-        },
-    ) { ledeFabDialog = false }
     RadioDialog(
         visible = ledeBriefingDialog,
         title = "Open Front page from Feeds",
@@ -433,56 +339,6 @@ fun InteractionPage(
     }
 
 
-    RadioDialog(
-        visible = openLinkDialogVisible,
-        title = stringResource(R.string.initial_open_app),
-        options = OpenLinkPreference.values.map {
-            RadioDialogOption(
-                text = it.toDesc(context),
-                selected = it == openLink,
-            ) {
-                it.put(context, scope)
-            }
-        },
-    ) {
-        openLinkDialogVisible = false
-    }
-
-    val browserList = remember(context) {
-        context.getBrowserAppList()
-    }
-
-    RadioDialog(
-        visible = openLinkSpecificBrowserDialogVisible,
-        title = stringResource(R.string.open_link_specific_browser),
-        options = browserList.map {
-            RadioDialogOption(
-                text = it.loadLabel(context.packageManager).toString(),
-                selected = it.activityInfo.packageName == openLinkSpecificBrowser.packageName,
-            ) {
-                openLinkSpecificBrowser.copy(packageName = it.activityInfo.packageName)
-                    .put(context, scope)
-            }
-        },
-        onDismissRequest = {
-            openLinkSpecificBrowserDialogVisible = false
-        }
-    )
-
-    RadioDialog(
-        visible = sharedContentDialogVisible,
-        title = stringResource(R.string.shared_content),
-        options = SharedContentPreference.values.map {
-            RadioDialogOption(
-                text = it.toDesc(context),
-                selected = it == sharedContent,
-            ) {
-                it.put(context, scope)
-            }
-        },
-    ) {
-        sharedContentDialogVisible = false
-    }
 
     RadioDialog(
         visible = showSortUnreadArticlesDialog,

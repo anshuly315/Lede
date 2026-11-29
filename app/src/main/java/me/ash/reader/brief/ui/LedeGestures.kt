@@ -44,6 +44,9 @@ object LedeGestures {
     /** Swipe left or right on an article for the next or previous one. Off by default. */
     var swipeArticles by mutableStateOf(false)
         private set
+    /** Lede: the next article's card at the end of each article. On by default. */
+    var showUpNext by mutableStateOf(true)
+        private set
     /** Set by the article page: true = next article, false = previous. */
     var onSwipeArticle: ((Boolean) -> Unit)? = null
 
@@ -106,6 +109,7 @@ object LedeGestures {
         haptics = p.getBoolean("haptics", true)
         restoreLast = p.getBoolean("restoreLast", false)
         swipeArticles = p.getBoolean("swipeArticles", false)
+        showUpNext = p.getBoolean("showUpNext", true)
         pullDown = runCatching { PullAction.valueOf(p.getString("pullDown", null)!!) }.getOrDefault(PullAction.Article)
         pullUp = runCatching { PullAction.valueOf(p.getString("pullUp", null)!!) }.getOrDefault(PullAction.Article)
         markReadFab = runCatching { MarkReadFab.valueOf(p.getString("markReadFab", null)!!) }.getOrDefault(MarkReadFab.Off)
@@ -124,6 +128,7 @@ object LedeGestures {
     fun setHideBriefing(context: Context, on: Boolean) { hideBriefing = on; prefs(context).edit { putBoolean("hideBriefing", on) } }
     fun setHideForYou(context: Context, on: Boolean) { hideForYou = on; prefs(context).edit { putBoolean("hideForYou", on) } }
     fun setMarkReadFab(context: Context, f: MarkReadFab) { markReadFab = f; prefs(context).edit { putString("markReadFab", f.name) } }
+    fun setShowUpNext(context: Context, on: Boolean) { showUpNext = on; prefs(context).edit { putBoolean("showUpNext", on) } }
     fun setSwipeArticles(context: Context, on: Boolean) { swipeArticles = on; prefs(context).edit { putBoolean("swipeArticles", on) } }
     fun setRestoreLast(context: Context, on: Boolean) { restoreLast = on; prefs(context).edit { putBoolean("restoreLast", on) } }
 
@@ -156,7 +161,7 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
             var end = down.position
             var fingers = 1
             var sideways = false
-            val slop = 6.dp.toPx()
+            val slop = viewConfiguration.touchSlop
             while (true) {
                 val event = awaitPointerEvent(pass)
                 fingers = maxOf(fingers, event.changes.count { it.pressed })
@@ -166,12 +171,11 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
                 if (!change.pressed) break
                 val mx = end.x - down.position.x
                 val my = end.y - down.position.y
-                // Lede: one decision, made early (before the article's own scroll, which waits for 8 dp),
-                // like a pager: the first 6 dp of movement say which way the finger is going. Sideways
-                // (closer to flat than to upright) turns pages; otherwise it's the article's scroll and
-                // this drag stops watching.
+                // Lede: one decision, at the system's touch slop like a pager (and like Discover's swipe):
+                // clearly sideways (more than 1.5 times as far across as up or down) turns pages;
+                // anything else is the article's scroll and this drag stops watching.
                 if (!sideways && kotlin.math.hypot(mx, my) > slop) {
-                    if (fingers == 1 && !LedeGestures.flickBlocked && kotlin.math.abs(mx) > kotlin.math.abs(my)) {
+                    if (fingers == 1 && !LedeGestures.flickBlocked && kotlin.math.abs(mx) > 1.5f * kotlin.math.abs(my)) {
                         sideways = true
                         LedeGestures.dragging = true
                     } else return@awaitEachGesture
@@ -191,8 +195,9 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
             val v = tracker.calculateVelocity().x
             val dx = end.x - down.position.x
             val next = dx < 0
-            val fast = kotlin.math.abs(v) > 700.dp.toPx() && (v < 0) == next
-            val far = kotlin.math.abs(dx) > size.width / 3f
+            // Like Discover's swipe: past 28% of the screen, or a real flick that way.
+            val fast = kotlin.math.abs(v) > 1500f && (v < 0) == next
+            val far = kotlin.math.abs(dx) > size.width * 0.28f
             val turn = fingers == 1 && !LedeGestures.flickBlocked && (fast || far) && LedeGestures.canSwipe(next)
             LedeGestures.turning = true
             LedeGestures.pageRequest = LedeGestures.PageRequest.Release(v, if (turn) next else null)

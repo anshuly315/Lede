@@ -46,11 +46,7 @@ fun PlayerSettings() {
             desc = label(share),
             onClick = { dialog = true },
         ) {}
-        SettingItem(
-            title = stringResource(R.string.player_read_aloud_voice),
-            desc = stringResource(R.string.player_read_aloud_voice_desc),
-            onClick = { context.openTtsSettings() },
-        ) {}
+        // Lede: the read-aloud voice is in Settings → Read aloud
     }
     Spacer(modifier = Modifier.height(24.dp))
 

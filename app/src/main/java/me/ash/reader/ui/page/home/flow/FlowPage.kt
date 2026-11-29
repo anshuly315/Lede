@@ -834,7 +834,7 @@ fun FlowPage(
         }
 
         // Lede: the optional floating "Mark as read" button (Gestures → Article list).
-        val ledeFab = me.ash.reader.brief.ui.LedeGestures.markReadFab
+        val ledeFab = me.ash.reader.brief.ui.MarkReadFab.Off // Lede: dropped (the top bar has Mark as read)
         if (ledeFab != me.ash.reader.brief.ui.MarkReadFab.Off && !brief.fabHiddenByFinger) {
             // Lede: glass like the AI gist button when Glass → Floating buttons is on.
             Box(

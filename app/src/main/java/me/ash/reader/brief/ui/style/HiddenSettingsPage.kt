@@ -124,6 +124,11 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                             onClick = { g.setRestoreLast(context, !g.restoreLast) },
                         ) { RYSwitch(activated = g.restoreLast) { g.setRestoreLast(context, !g.restoreLast) } }
                         SettingItem(
+                            title = "Up next card",
+                            desc = "The next article's card at the end of each article",
+                            onClick = { g.setShowUpNext(context, !g.showUpNext) },
+                        ) { RYSwitch(activated = g.showUpNext) { g.setShowUpNext(context, !g.showUpNext) } }
+                        SettingItem(
                             title = "Haptic feedback",
                             desc = "A light vibration on taps, swipes and long presses",
                             onClick = { g.setHaptics(context, !g.haptics) },
@@ -163,6 +168,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(24.dp))
                 }
+                item { MediaAndLinksSettings() } // Lede: moved here from Gestures
                 item {
                     SettingGroup {
                         SettingItem(

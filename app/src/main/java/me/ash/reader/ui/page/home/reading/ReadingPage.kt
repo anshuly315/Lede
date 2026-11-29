@@ -379,7 +379,7 @@ fun ReadingPage(
                                                 currentImageData = ImageData(imgUrl, altText)
                                                 showFullScreenImageViewer = true
                                             },
-                                            afterArticle = { BriefNextArticle(nextArticle, viewModel, turnOrLoad) }, // Brief You; Lede: turns the page
+                                            afterArticle = { if (me.ash.reader.brief.ui.LedeGestures.showUpNext) BriefNextArticle(nextArticle, viewModel, turnOrLoad) }, // Brief You; Lede: can be hidden
                                             afterHeadline = { // Brief You
                                                 me.ash.reader.brief.ai.TranslationBanner(translate) // Brief You
                                                 me.ash.reader.brief.ai.ArticleSummaryBox(readerState.articleId, readerState.title, readerState.content.text, onOpenSheet = { brief.showSummary = true }) // Lede: the summary under the headline

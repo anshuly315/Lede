@@ -138,7 +138,7 @@ val LocalArticleFeedIcon = androidx.compose.runtime.compositionLocalOf<String?> 
 @Composable
 fun LedeDateLine(dateString: String, readingMinutes: Int?, titleAlign: androidx.compose.ui.text.style.TextAlign) {
     val readingLabel = readingMinutes?.let { androidx.compose.ui.res.stringResource(me.ash.reader.R.string.reading_time_short, it) }
-    val comments = me.ash.reader.brief.player.LocalArticleExtras.current?.comments?.let { me.ash.reader.brief.media.WebUrl.of(it) }
+    val comments: String? = null // Lede: the comments link is left out of the header
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     val align = when (titleAlign) {
         androidx.compose.ui.text.style.TextAlign.Center -> androidx.compose.ui.Alignment.CenterHorizontally

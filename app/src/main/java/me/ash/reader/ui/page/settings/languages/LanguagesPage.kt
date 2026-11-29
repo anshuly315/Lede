@@ -1,5 +1,8 @@
 package me.ash.reader.ui.page.settings.languages
 
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -45,6 +48,7 @@ fun LanguagesPage(
     }
 
     val scope = rememberCoroutineScope()
+    var pickLanguage by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
 
     RYScaffold(
         containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
@@ -57,38 +61,39 @@ fun LanguagesPage(
             )
         },
         content = {
+            me.ash.reader.ui.component.base.RadioDialog(
+                visible = pickLanguage,
+                title = "App language",
+                options = LanguagesPreference.values.map {
+                    me.ash.reader.ui.component.base.RadioDialogOption(text = it.toDesc(), selected = it == languages) { it.put(context, scope) }
+                },
+            ) { pickLanguage = false }
             LazyColumn {
                 item(key = languages.value) {
                     DisplayText(text = stringResource(R.string.languages), desc = "")
                     // Lede: learning (the Read You translation banner is gone; Lede has no translation site).
                     val backStack = me.ash.reader.brief.ui.LocalBackStack.current
+                    // Lede: one short page: the app's language as one row (the list opens in a dialog),
+                    // then learning.
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "App language")
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = "Language",
+                            desc = languages.toDesc(),
+                            icon = Icons.Outlined.Language,
+                            onClick = { pickLanguage = true },
+                        ) {}
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Learning")
                     me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(
                             title = "Saved words",
-                            desc = "Words you kept while learning a language (article ⋮ → Learn a language)",
+                            desc = "Words kept while learning a language",
                             icon = Icons.Outlined.Bookmarks,
                             onClick = { (backStack as? MutableList<Any>)?.add(me.ash.reader.ui.page.nav3.key.Route.SavedWords) },
                         ) {}
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "App language")
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-                item {
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the choices as one joined card
-                    LanguagesPreference.values.map {
-                        SettingItem(
-                            title = it.toDesc(),
-                            onClick = {
-                                it.put(context, scope)
-                            },
-                        ) {
-                            RadioButton(selected = it == languages, onClick = {
-                                it.put(context, scope)
-                            })
-                        }
-                    }
-                    } // Brief You
                 }
                 item {
                     Spacer(modifier = Modifier.height(24.dp))
