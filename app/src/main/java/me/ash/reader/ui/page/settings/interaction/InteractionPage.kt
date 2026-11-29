@@ -243,7 +243,7 @@ fun InteractionPage(
                     // Lede: swipe sideways between articles
                     SettingItem(
                         title = "Swipe between articles",
-                        desc = "Flick left for the next article, right for the previous one (not on wide tables or carousels)",
+                        desc = "Flick left for the next article, right for the previous one. A flick on something that scrolls sideways itself (a wide table, a photo strip) scrolls that instead",
                         onClick = { me.ash.reader.brief.ui.LedeGestures.setSwipeArticles(context, !me.ash.reader.brief.ui.LedeGestures.swipeArticles) },
                     ) {
                         RYSwitch(activated = me.ash.reader.brief.ui.LedeGestures.swipeArticles) { me.ash.reader.brief.ui.LedeGestures.setSwipeArticles(context, !me.ash.reader.brief.ui.LedeGestures.swipeArticles) }

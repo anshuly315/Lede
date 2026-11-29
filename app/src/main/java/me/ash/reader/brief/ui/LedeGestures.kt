@@ -5,6 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
 
 /** Lede: what pulling down (or up) on an article does. */
 enum class PullAction(val label: String) {
@@ -44,6 +47,9 @@ object LedeGestures {
 
     /** Lede: set by a sideways flick (true = next), so the article change slides sideways; read once. */
     var lastSwipeNext: Boolean? = null
+
+    /** Lede: set by the article's web view when the touch starts on something that scrolls sideways. */
+    @Volatile var flickBlocked: Boolean = false
     var pullDown by mutableStateOf(PullAction.Article)
         private set
     var pullUp by mutableStateOf(PullAction.Article)
@@ -96,3 +102,41 @@ object LedeGestures {
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("lede_gestures", Context.MODE_PRIVATE)
 }
+
+/**
+ * Lede: the sideways flick between articles, watched over the whole article (headline, summary
+ * and body, in either renderer). It only looks at the touch and never takes it, so scrolling,
+ * selecting text and tapping links work as before. A flick goes 72 dp sideways, at least twice as
+ * far as up or down, within 700 ms, starting away from the screen edges (the system's back
+ * gesture), and not on a wide table or a carousel that scrolls sideways itself.
+ */
+fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
+    this.then(androidx.compose.ui.Modifier.pointerInput(Unit) {
+        val pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial
+        awaitEachGesture {
+            val down = androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false, pass = pass)
+            LedeGestures.flickBlocked = false
+            val edge = 32.dp.toPx()
+            if (!LedeGestures.swipeArticles || down.position.x < edge || down.position.x > size.width - edge) return@awaitEachGesture
+            var end = down.position
+            var endTime = down.uptimeMillis
+            var fingers = 1
+            while (true) {
+                val event = awaitPointerEvent(pass)
+                fingers = maxOf(fingers, event.changes.count { it.pressed })
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                end = change.position
+                endTime = change.uptimeMillis
+                if (!change.pressed) break
+            }
+            if (fingers > 1) return@awaitEachGesture
+            val dx = end.x - down.position.x
+            val dy = end.y - down.position.y
+            val dt = endTime - down.uptimeMillis
+            if (kotlin.math.abs(dx) > 72.dp.toPx() && kotlin.math.abs(dx) > 2f * kotlin.math.abs(dy) && dt < 700 && !LedeGestures.flickBlocked) {
+                val next = dx < 0
+                LedeGestures.lastSwipeNext = next
+                LedeGestures.onSwipeArticle?.invoke(next)
+            }
+        }
+    })
