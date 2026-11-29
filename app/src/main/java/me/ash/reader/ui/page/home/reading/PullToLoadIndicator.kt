@@ -96,12 +96,28 @@ fun BoxScope.PullToLoadIndicator(
         val track = colours.outlineVariant.copy(alpha = 0.6f)
         val disc = androidx.compose.ui.graphics.lerp(colours.surfaceContainerHighest, colours.primary, fill)
         val tint = androidx.compose.ui.graphics.lerp(colours.onSurfaceVariant, colours.onPrimary, fill)
-        androidx.compose.foundation.layout.Box(
+        Column(
             modifier = modifier
                 .align(if (pullingDown) Alignment.TopCenter else Alignment.BottomCenter)
                 .padding(vertical = 72.dp)
+                .graphicsLayer { alpha = (progress * 3f).coerceIn(0f, 1f) },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+        // Lede: a tiny label saying what letting go does (above the disc when pulling up).
+        @Composable
+        fun tinyLabel() {
+            if (label != null) androidx.compose.material3.Text(
+                label,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (armed) colours.primary else colours.onSurfaceVariant,
+                maxLines = 1,
+                modifier = Modifier.padding(vertical = 3.dp),
+            )
+        }
+        if (!pullingDown) tinyLabel()
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier
                 .graphicsLayer {
-                    alpha = (progress * 3f).coerceIn(0f, 1f)
                     val grow = 0.8f + 0.2f * progress + 0.12f * fill * (1f - fill) * 4f
                     scaleX = grow
                     scaleY = grow
@@ -122,6 +138,8 @@ fun BoxScope.PullToLoadIndicator(
             contentAlignment = Alignment.Center,
         ) {
             Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(16.dp))
+        }
+        if (pullingDown) tinyLabel()
         }
     }
 }

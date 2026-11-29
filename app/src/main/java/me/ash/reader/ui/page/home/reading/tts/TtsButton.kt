@@ -128,13 +128,11 @@ fun TtsProgressIndicator(progress: (() -> Float), modifier: Modifier = Modifier)
         targetValue = progress(),
         animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec
     )
-    CircularProgressIndicator(
+    me.ash.reader.brief.ui.BriefCircularProgress( // Lede: in the current look
         progress = { animatedProgress },
         modifier = modifier.size(24.dp),
-        gapSize = 0.dp,
-        strokeCap = StrokeCap.Butt,
         trackColor = MaterialTheme.colorScheme.outlineVariant,
-        strokeWidth = 3.dp
+        strokeWidth = 3.dp,
     )
 }
 

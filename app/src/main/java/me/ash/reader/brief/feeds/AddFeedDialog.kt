@@ -206,7 +206,7 @@ private fun AddFeedDialogContent(
                                 enter = expandVertically() + fadeIn(),
                                 exit = shrinkVertically() + fadeOut(),
                             ) {
-                                LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
+                                me.ash.reader.brief.ui.BriefLinearProgress(modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
                             }
                         }
                     }

@@ -436,7 +436,7 @@ private fun PressSheet(run: PressRun, onCancel: () -> Unit, onRetry: () -> Unit)
                             Box(Modifier.size(26.dp).clip(CircleShape).background(scheme.primary), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Outlined.Check, null, tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
                             }
-                        now -> CircularWavyProgressIndicator(modifier = Modifier.size(26.dp))
+                        now -> me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.size(26.dp)) // Lede: in the current look
                         else -> Box(Modifier.size(26.dp).clip(CircleShape).background(scheme.outlineVariant))
                     }
                 }

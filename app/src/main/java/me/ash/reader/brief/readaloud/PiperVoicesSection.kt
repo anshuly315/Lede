@@ -89,7 +89,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                             }
                             when {
                                 progress != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                                    CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
+                                    me.ash.reader.brief.ui.BriefCircularProgress(progress = { progress }, modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
                                     IconButton(onClick = { PiperVoices.cancel(v); tick++ }) { Icon(Icons.Outlined.Close, contentDescription = "Stop download") }
                                 }
                                 downloaded -> Row {

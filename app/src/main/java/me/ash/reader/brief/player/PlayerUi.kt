@@ -670,7 +670,9 @@ internal fun SeekBar(
                 },
         contentAlignment = Alignment.Center,
     ) {
-        if (playing && moving && drag == null) {
+        if (!me.ash.reader.brief.ui.expressiveProgress()) {
+            me.ash.reader.brief.ui.BriefLinearProgress(progress = { shown }, modifier = Modifier.fillMaxWidth()) // Lede: in the current look
+        } else if (playing && moving && drag == null) {
             LinearWavyProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth())
         } else {
             LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth())
@@ -865,7 +867,7 @@ fun NowPlayingPill(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(modifier = Modifier.size(52.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
+                me.ash.reader.brief.ui.BriefCircularProgress( // Lede: in the current look
                     progress = { ring },
                     modifier = Modifier.size(52.dp),
                     color = scheme.primary,

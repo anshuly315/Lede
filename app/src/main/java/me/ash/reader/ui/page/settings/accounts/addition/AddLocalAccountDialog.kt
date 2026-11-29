@@ -83,7 +83,7 @@ fun AddLocalAccountDialog(
         },
         icon = {
             if (accountUiState.isLoading) {
-                LoadingIndicator( // Brief You
+                me.ash.reader.brief.ui.BriefLoading( // Lede: in the current look
                     modifier = Modifier.size(24.dp),
                     color = MaterialTheme.colorScheme.onSurface,
                 )

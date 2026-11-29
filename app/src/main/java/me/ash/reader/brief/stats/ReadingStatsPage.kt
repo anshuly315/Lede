@@ -474,11 +474,12 @@ private fun HeroCard(minutes: Long, daysRead: Int) {
                 )
             }
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(104.dp)) {
-                CircularWavyProgressIndicator(
+                me.ash.reader.brief.ui.BriefCircularProgress( // Lede: in the current look
                     progress = { ring.value },
                     modifier = Modifier.size(104.dp),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                    strokeWidth = 6.dp,
                 )
                 Box(
                     modifier =

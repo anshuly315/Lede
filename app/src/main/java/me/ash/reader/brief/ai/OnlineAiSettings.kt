@@ -250,7 +250,7 @@ fun OnlineAiCard(online: OnlineAi) {
                 shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
                 trailingIcon = {
                     if (loadingModels) {
-                        androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                        me.ash.reader.brief.ui.BriefCircularProgress(Modifier.size(22.dp), strokeWidth = 2.dp)
                     } else {
                         IconButton(enabled = models?.isNotEmpty() == true, onClick = { choosingModel = true }) {
                             Icon(Icons.Outlined.ArrowDropDown, contentDescription = "Choose from $label's models")

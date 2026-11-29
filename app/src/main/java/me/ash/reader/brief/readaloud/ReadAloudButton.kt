@@ -166,13 +166,11 @@ fun TtsProgressIndicator(progress: (() -> Float), modifier: Modifier = Modifier)
         targetValue = progress(),
         animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec
     )
-    CircularProgressIndicator(
+    me.ash.reader.brief.ui.BriefCircularProgress( // Lede: in the current look
         progress = { animatedProgress },
         modifier = modifier.size(24.dp),
-        gapSize = 0.dp,
-        strokeCap = StrokeCap.Butt,
         trackColor = MaterialTheme.colorScheme.outlineVariant,
-        strokeWidth = 3.dp
+        strokeWidth = 3.dp,
     )
 }
 
@@ -224,7 +222,7 @@ fun ReadAloudRing(progress: Float, playing: Boolean, modifier: Modifier = Modifi
     val density = androidx.compose.ui.platform.LocalDensity.current
     val strokeDp = 3.5.dp
     val stroke = with(density) { androidx.compose.ui.graphics.drawscope.Stroke(width = strokeDp.toPx(), cap = StrokeCap.Round) }
-    if (playing) {
+    if (playing && me.ash.reader.brief.ui.expressiveProgress()) { // Lede: wavy only in Expressive
         CircularWavyProgressIndicator(
             progress = { animated },
             modifier = modifier,

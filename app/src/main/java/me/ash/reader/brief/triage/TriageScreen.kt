@@ -2196,7 +2196,12 @@ private fun ProgressRing(fraction: Float) {
     LaunchedEffect(fraction) { shown.animateTo(fraction, tween(900, easing = FastOutSlowInEasing)) }
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(128.dp)) {
         // A softer wave than the default: a bit lower and longer, between calm and lively.
-        CircularWavyProgressIndicator(
+        if (!me.ash.reader.brief.ui.expressiveProgress()) me.ash.reader.brief.ui.BriefCircularProgress( // Lede: in the current look
+            progress = { shown.value },
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.primary,
+            strokeWidth = 6.dp,
+        ) else CircularWavyProgressIndicator(
             progress = { shown.value },
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.primary,
@@ -2890,7 +2895,8 @@ private fun TriageBar(
         ((hereBefore + groupProgress().coerceIn(0f, 1f) * (hereSize - hereBefore)) / hereSize).coerceIn(0f, 1f)
     }
     if (morph.value == 0f || runPlaces.size < 2) {
-        LinearWavyProgressIndicator(
+        if (!me.ash.reader.brief.ui.expressiveProgress()) me.ash.reader.brief.ui.BriefLinearProgress(progress = barProgress, modifier = modifier.padding(vertical = 12.dp)) // Lede: in the current look
+        else LinearWavyProgressIndicator(
             progress = barProgress,
             modifier = modifier.padding(vertical = 12.dp),
             // Flat while calm: the indicator eases its wave in and out by itself.

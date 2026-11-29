@@ -346,7 +346,7 @@ fun AddFeedPage(
                         )
                     }
                     if (fetching || resolving) {
-                        LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
+                        me.ash.reader.brief.ui.BriefLinearProgress(modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
                     }
                     val message = error ?: (state as? SubscribeState.Idle)?.errorMessage
                     if (!message.isNullOrBlank()) {
@@ -498,7 +498,7 @@ private fun AddFeedButton(enabled: Boolean, busy: Boolean, onClick: () -> Unit, 
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
             if (busy && enabled) {
-                androidx.compose.material3.CircularProgressIndicator(color = fg, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                me.ash.reader.brief.ui.BriefCircularProgress(color = fg, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             } else {
                 Icon(Icons.Outlined.Add, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
             }
@@ -941,7 +941,7 @@ private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onOpti
                 }
             }
         } else if (busy) {
-            androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.padding(end = 18.dp).size(22.dp), strokeWidth = 2.5.dp)
+            me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.padding(end = 18.dp).size(22.dp), strokeWidth = 2.5.dp)
         } else
         Surface(
             shape = RoundedCornerShape(50),
@@ -1038,7 +1038,7 @@ private fun ResultRow(icon: ImageVector, title: String, subtitle: String, busy: 
         }
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(40.dp)) {
             Box(contentAlignment = Alignment.Center) {
-                if (busy) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                if (busy) me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
                 else Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
             }
         }
