@@ -32,6 +32,8 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.key
+import androidx.compose.foundation.background
+import androidx.compose.ui.unit.sp
 
 import me.ash.reader.brief.ui.Corner
 import android.content.ClipboardManager
@@ -563,15 +565,7 @@ private const val POPULAR = "popular"
 
 @Composable
 private fun topicLabel(key: String): String =
-    when (key) {
-        POPULAR -> stringResource(R.string.add_page_popular)
-        FeedCatalogue.Category.World.id -> stringResource(R.string.cat_pill_world)
-        FeedCatalogue.Category.Medicine.id -> stringResource(R.string.cat_pill_medicine)
-        FeedCatalogue.Category.Focus.id -> stringResource(R.string.cat_pill_focus)
-        FeedCatalogue.Category.Arts.id -> stringResource(R.string.cat_pill_arts)
-        FeedCatalogue.Category.Languages.id -> stringResource(R.string.cat_pill_languages)
-        else -> stringResource(FeedCatalogue.Category.of(key).title)
-    }
+    if (key == POPULAR) stringResource(R.string.add_page_popular) else stringResource(FeedCatalogue.Category.of(key).title)
 
 private fun topicIcon(key: String): ImageVector =
     if (key == POPULAR) Icons.Outlined.Whatshot else categoryIcons.getValue(FeedCatalogue.Category.of(key))
@@ -579,11 +573,51 @@ private fun topicIcon(key: String): ImageVector =
 private fun topicEntries(context: Context, key: String): List<FeedCatalogue.Entry> =
     if (key == POPULAR) FeedCatalogue.popular(context) else FeedCatalogue.inCategory(context, FeedCatalogue.Category.of(key))
 
+/** Lede: one block of the topic layout: a tall tile on one side, and two rows of one wide or two small tiles beside it. */
+private data class TopicBlock(val tall: String, val tallLeft: Boolean, val top: List<String>, val bottom: List<String>)
+
+private val topicBlocks: List<TopicBlock> = run {
+    val C = FeedCatalogue.Category
+    listOf(
+        TopicBlock(C.World.id, tallLeft = false, top = listOf(POPULAR), bottom = listOf(C.Money.id, C.Tech.id)),
+        TopicBlock(C.Science.id, tallLeft = true, top = listOf(C.Health.id), bottom = listOf(C.Medicine.id, C.Focus.id)),
+        TopicBlock(C.LongReads.id, tallLeft = false, top = listOf(C.Planet.id), bottom = listOf(C.Arts.id, C.Uplifting.id)),
+        TopicBlock(C.Sport.id, tallLeft = true, top = listOf(C.Local.id), bottom = listOf(C.Languages.id)),
+    )
+}
+
+/** Lede: which of the three soft tones each topic wears, scattered so neighbours and columns differ. */
+private val topicToneOf: Map<String, Int> = run {
+    val C = FeedCatalogue.Category
+    mapOf(
+        POPULAR to 0, C.World.id to 2, C.Money.id to 1, C.Tech.id to 2,
+        C.Science.id to 0, C.Health.id to 1, C.Medicine.id to 2, C.Focus.id to 0,
+        C.Planet.id to 2, C.LongReads.id to 1, C.Arts.id to 0, C.Uplifting.id to 2,
+        C.Sport.id to 1, C.Local.id to 0, C.Languages.id to 2,
+    )
+}
+
+private class TopicTone(val top: androidx.compose.ui.graphics.Color, val bottom: androidx.compose.ui.graphics.Color, val icon: androidx.compose.ui.graphics.Color)
+
+/** Lede: soft versions of the theme's main colour, a neutral, and its third colour, each with a faint diagonal shade. */
+@Composable
+private fun topicTone(key: String): TopicTone {
+    val s = MaterialTheme.colorScheme
+    val base = s.surfaceContainer
+    return when (topicToneOf[key] ?: 1) {
+        0 -> TopicTone(androidx.compose.ui.graphics.lerp(base, s.primaryContainer, 0.55f), androidx.compose.ui.graphics.lerp(base, s.primaryContainer, 0.38f), s.primary)
+        2 -> TopicTone(androidx.compose.ui.graphics.lerp(base, s.tertiaryContainer, 0.5f), androidx.compose.ui.graphics.lerp(base, s.tertiaryContainer, 0.34f), s.tertiary)
+        else -> TopicTone(s.surfaceContainerHigh, androidx.compose.ui.graphics.lerp(s.surfaceContainerHigh, base, 0.5f), s.onSurfaceVariant)
+    }
+}
+
+private val TileGap = 8.dp
+private val TileRow = 96.dp
+
 /**
- * Lede: every topic as a small pill, three to a row, all on one screen. Tapping one opens its card
- * across the full width at that row: the tapped topic sits in the card's header, and the other
- * pills of that row move down below the card (the rest follow, still three to a row). Tapping the
- * header pill closes it again. The same from any column.
+ * Lede: the topics as blocks of wide and tall tiles (each block two rows high, its tall tile on
+ * alternate sides), in three soft tones scattered so no column is one colour. Tapping a tile turns
+ * it solid and opens its sites in a card just below that tile's block; the blocks below move down.
  */
 @Composable
 private fun TopicGrid(
@@ -594,115 +628,91 @@ private fun TopicGrid(
     onAddAll: (List<FeedCatalogue.Entry>) -> Unit,
     onOptions: (String) -> Unit,
 ) {
-    val topics = remember { listOf(POPULAR) + FeedCatalogue.Category.entries.map { it.id } }
-    val index = topics.indexOf(open)
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(TileGap),
         modifier = Modifier.fillMaxWidth().animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 420f)),
     ) {
-        if (index < 0) {
-            PillRows(topics, followed, onToggle)
-        } else {
-            val start = index - index % 3
-            PillRows(topics.subList(0, start), followed, onToggle, dim = true)
-            key(open) {
-                val visible = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
-                androidx.compose.animation.AnimatedVisibility(
-                    visibleState = visible,
-                    enter = androidx.compose.animation.expandVertically(
-                        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 380f),
-                        expandFrom = Alignment.Top,
-                    ) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, delayMillis = 40)),
-                ) {
-                    TopicCard(open!!, followed, onClose = { onToggle(open) }, onAdd = onAdd, onAddAll = onAddAll, onOptions = onOptions)
+        topicBlocks.forEach { block ->
+            TopicBlockRow(block, open, followed, onToggle)
+            val here = open != null && (open == block.tall || open in block.top || open in block.bottom)
+            if (here) {
+                key(open) {
+                    val visible = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
+                    androidx.compose.animation.AnimatedVisibility(
+                        visibleState = visible,
+                        enter = androidx.compose.animation.expandVertically(
+                            animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 380f),
+                            expandFrom = Alignment.Top,
+                        ) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, delayMillis = 40)),
+                    ) {
+                        TopicCard(open!!, followed, onClose = { onToggle(open) }, onAdd = onAdd, onAddAll = onAddAll, onOptions = onOptions)
+                    }
                 }
             }
-            PillRows(topics.subList(start, topics.size) - open!!, followed, onToggle, dim = true)
         }
     }
 }
 
-/**
- * Lede: sites you don't follow yet from the topics you already follow (a few from each, in turn),
- * or from Popular while you follow none. Fills the space under the tiles.
- */
 @Composable
-private fun Suggested(followed: Set<String>, onAdd: (FeedCatalogue.Entry) -> Unit, onOptions: (String) -> Unit) {
-    val context = LocalContext.current
-    val picks = remember(followed) {
-        val all = FeedCatalogue.all(context)
-        val liked = all.filter { FollowKey.isFollowed(it.url, followed) }.map { it.category }.distinct()
-            .filter { it != FeedCatalogue.Category.Languages && it != FeedCatalogue.Category.Local }
-        val pools = if (liked.isEmpty()) listOf(FeedCatalogue.popular(context))
-            else liked.map { c -> all.filter { it.category == c } }
-        val open = pools.map { pool -> pool.filter { !FollowKey.isFollowed(it.url, followed) }.toMutableList() }
-        val out = mutableListOf<FeedCatalogue.Entry>()
-        while (out.size < 6 && open.any { it.isNotEmpty() }) open.forEach { if (it.isNotEmpty() && out.size < 6) out += it.removeAt(0) }
-        out
-    }
-    if (picks.isEmpty()) return
-    Text(
-        stringResource(R.string.add_page_suggested),
-        style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(top = 20.dp, bottom = 4.dp, start = 4.dp),
-    )
-    Column {
-        picks.forEach { e -> SiteRow(e, onOptions = { onOptions(e.url) }) { onAdd(e) } }
-    }
-}
-
-@Composable
-private fun PillRows(keys: List<String>, followed: Set<String>, onToggle: (String) -> Unit, dim: Boolean = false) {
-    val all = remember { listOf(POPULAR) + FeedCatalogue.Category.entries.map { it.id } }
-    val alpha by androidx.compose.animation.core.animateFloatAsState(if (dim) 0.55f else 1f, label = "tilesDim")
-    keys.chunked(3).forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().graphicsLayer { this.alpha = alpha }) {
-            row.forEach { k -> TopicTile(k, all.indexOf(k), followed, onClick = { onToggle(k) }, modifier = Modifier.weight(1f)) }
-            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+private fun TopicBlockRow(block: TopicBlock, open: String?, followed: Set<String>, onToggle: (String) -> Unit) {
+    val height = TileRow * 2 + TileGap
+    @Composable
+    fun tile(k: String, modifier: Modifier, tall: Boolean = false) =
+        TopicTile(k, followed, isOpen = k == open, tall = tall, onClick = { onToggle(k) }, modifier = modifier)
+    Row(horizontalArrangement = Arrangement.spacedBy(TileGap), modifier = Modifier.fillMaxWidth().height(height)) {
+        if (block.tallLeft) tile(block.tall, Modifier.weight(1f).fillMaxSize(), tall = true)
+        Column(verticalArrangement = Arrangement.spacedBy(TileGap), modifier = Modifier.weight(2f).fillMaxSize()) {
+            listOf(block.top, block.bottom).forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(TileGap), modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    line.forEach { k -> tile(k, Modifier.weight(1f).fillMaxSize()) }
+                }
+            }
         }
+        if (!block.tallLeft) tile(block.tall, Modifier.weight(1f).fillMaxSize(), tall = true)
     }
 }
 
-/** Lede: a topic's three tones of the current colour (primary, secondary, tertiary containers), in turn. */
+/** Lede: a topic tile: icon, name (up to two lines), and how many sites (and how many you follow). */
 @Composable
-private fun topicTone(index: Int): Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color> =
-    when (index % 3) {
-        0 -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        1 -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        else -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-    }
-
-/** Lede: a topic tile: icon, name, and how many sites (and how many of them you follow). */
-@Composable
-private fun TopicTile(key: String, index: Int, followed: Set<String>, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun TopicTile(key: String, followed: Set<String>, isOpen: Boolean, tall: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val entries = remember(key) { topicEntries(context, key) }
     val count = remember(key, followed) { entries.count { FollowKey.isFollowed(it.url, followed) } }
-    val (bg, fg) = topicTone(index)
+    val tone = topicTone(key)
+    val s = MaterialTheme.colorScheme
+    val top by androidx.compose.animation.animateColorAsState(if (isOpen) s.primary else tone.top, androidx.compose.animation.core.tween(220), label = "tileTop")
+    val bottom by androidx.compose.animation.animateColorAsState(if (isOpen) s.primary else tone.bottom, androidx.compose.animation.core.tween(220), label = "tileBottom")
+    val fg by androidx.compose.animation.animateColorAsState(if (isOpen) s.onPrimary else s.onSurface, androidx.compose.animation.core.tween(220), label = "tileFg")
+    val iconTint by androidx.compose.animation.animateColorAsState(if (isOpen) s.onPrimary else tone.icon, androidx.compose.animation.core.tween(220), label = "tileIcon")
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by androidx.compose.animation.core.animateFloatAsState(
-        if (pressed) 0.94f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 600f), label = "tilePress")
-    Surface(
-        shape = RoundedCornerShape(Corner.Tile),
-        color = bg,
+        if (pressed) 0.95f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 700f), label = "tilePress")
+    val shape = RoundedCornerShape(Corner.Tile)
+    Box(
         modifier = modifier
-            .height(84.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(Corner.Tile))
-            .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick),
+            .clip(shape)
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(top, bottom)))
+            .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick)
+            .padding(start = 12.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
     ) {
-        Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 11.dp, bottom = 10.dp)) {
-            Icon(topicIcon(key), contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
-            Column {
-                Text(topicLabel(key), style = MaterialTheme.typography.titleSmall, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    stringResource(R.string.add_page_sites_count, entries.size) + if (count > 0) " · $count" else "",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = fg.copy(alpha = 0.75f),
-                    maxLines = 1,
-                )
-            }
+        Icon(topicIcon(key), contentDescription = null, tint = iconTint, modifier = Modifier.size(if (tall) 30.dp else 22.dp).align(Alignment.TopStart))
+        Column(modifier = Modifier.align(Alignment.BottomStart)) {
+            Text(
+                topicLabel(key),
+                style = if (tall) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+                color = fg,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = if (tall) 20.sp else 17.sp,
+            )
+            Text(
+                stringResource(R.string.add_page_sites_count, entries.size) + if (count > 0) " · $count" else "",
+                style = MaterialTheme.typography.labelSmall,
+                color = fg.copy(alpha = 0.7f),
+                maxLines = 1,
+            )
         }
     }
 }
@@ -772,7 +782,7 @@ private fun TopicCard(
     val done = shown.count { FollowKey.isFollowed(it.url, followed) }
     Surface(
         shape = RoundedCornerShape(Corner.Tile),
-        color = topicTone(remember { listOf(POPULAR) + FeedCatalogue.Category.entries.map { it.id } }.indexOf(key)).first,
+        color = topicTone(key).bottom,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column {
