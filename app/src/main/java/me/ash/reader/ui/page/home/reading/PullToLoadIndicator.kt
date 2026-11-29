@@ -77,10 +77,10 @@ fun BoxScope.PullToLoadIndicator(
         }
     }
 
-    // Lede (roadmap item 18, from Smart RSS): the action's icon shows from the first pixel of the
-    // pull, a ring fills around it as the pull nears the trigger point, and at the trigger the disc
-    // fills with the theme colour and the icon pops; the line under it says what letting go does.
-    if (visible && !state.isSettled) {
+    // Lede: a small disc near the edge with the action's icon, like Smart RSS. A ring fills as the
+    // pull nears the trigger; at the trigger the disc fills with the theme colour. It vanishes the
+    // moment the finger lets go (it no longer rides back with the page).
+    if (visible && !state.isSettled && !state.released) {
         val armed = status == PulledDown || status == PulledUp
         val icon = (if (pullingDown) pulledDownIcon ?: Icons.Outlined.KeyboardArrowUp
                     else pulledUpIcon ?: Icons.Outlined.KeyboardArrowDown)
@@ -88,72 +88,40 @@ fun BoxScope.PullToLoadIndicator(
         val progress = state.absProgress.coerceIn(0f, 1f)
         val fill by androidx.compose.animation.core.animateFloatAsState(
             if (armed) 1f else 0f,
-            androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 600f),
+            androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 800f),
             label = "pullFill",
         )
         val colours = MaterialTheme.colorScheme
         val ring = colours.primary
-        val track = colours.outlineVariant
+        val track = colours.outlineVariant.copy(alpha = 0.6f)
         val disc = androidx.compose.ui.graphics.lerp(colours.surfaceContainerHighest, colours.primary, fill)
         val tint = androidx.compose.ui.graphics.lerp(colours.onSurfaceVariant, colours.onPrimary, fill)
-        Column(
+        androidx.compose.foundation.layout.Box(
             modifier = modifier
                 .align(if (pullingDown) Alignment.TopCenter else Alignment.BottomCenter)
-                .padding(vertical = 80.dp)
-                .offset {
-                    IntOffset(
-                        x = 0,
-                        y = (fraction * PullToLoadDefaults.ContentOffsetMultiple * .5f).dp.roundToPx()
-                    )
+                .padding(vertical = 72.dp)
+                .graphicsLayer {
+                    alpha = (progress * 3f).coerceIn(0f, 1f)
+                    val grow = 0.8f + 0.2f * progress + 0.12f * fill * (1f - fill) * 4f
+                    scaleX = grow
+                    scaleY = grow
                 }
-                .graphicsLayer { alpha = (progress * 2.5f).coerceIn(0f, 1f) },
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .size(32.dp)
+                .drawBehind {
+                    val stroke = 2.dp.toPx()
+                    val inset = stroke / 2
+                    val arcSize = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke)
+                    val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
+                    drawArc(track, 0f, 360f, false, topLeft, arcSize, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                    drawArc(
+                        ring, -90f, 360f * progress, false, topLeft, arcSize,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                    )
+                    drawCircle(disc, radius = size.minDimension / 2 - stroke - 1.5.dp.toPx())
+                },
+            contentAlignment = Alignment.Center,
         ) {
-            @Composable
-            fun labelText() {
-                if (label != null) {
-                    androidx.compose.material3.Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (armed) colours.primary else colours.onSurfaceVariant,
-                        modifier = Modifier
-                            .padding(vertical = 6.dp)
-                            .graphicsLayer { alpha = progress },
-                    )
-                }
-            }
-            if (!pullingDown) labelText()
-            androidx.compose.foundation.layout.Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .drawBehind {
-                        val stroke = 3.dp.toPx()
-                        val inset = stroke / 2
-                        val arcSize = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke)
-                        val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
-                        drawArc(track, 0f, 360f, false, topLeft, arcSize, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
-                        drawArc(
-                            ring, -90f, 360f * progress, false, topLeft, arcSize,
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
-                        )
-                        drawCircle(disc, radius = size.minDimension / 2 - stroke - 2.dp.toPx())
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = tint,
-                    modifier = Modifier
-                        .size(24.dp)
-                        .graphicsLayer {
-                            val grow = 0.7f + 0.3f * progress + 0.15f * fill * (1f - fill) * 4f
-                            scaleX = grow
-                            scaleY = grow
-                        },
-                )
-            }
-            if (pullingDown) labelText()
+            Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(16.dp))
         }
     }
 }

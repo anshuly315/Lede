@@ -215,9 +215,12 @@ class PullToLoadState internal constructor(
     private var offsetPulled by mutableFloatStateOf(0f)
     private var _threshold by mutableFloatStateOf(threshold)
     var isSettled by mutableStateOf(false)
+    /** Lede: the finger has let go (the indicator vanishes at once, like Smart RSS). */
+    var released by mutableStateOf(false)
 
     internal fun onPull(pullDelta: Float): Float {
         isSettled = false
+        released = false
         val consumed = if (offsetPulled.signOpposites(offsetPulled + pullDelta)) {
             -offsetPulled
         } else {
@@ -237,6 +240,7 @@ class PullToLoadState internal constructor(
     }
 
     internal fun onRelease(): Float {
+        released = true
 
         when (status) {
             Status.PulledDown -> {
