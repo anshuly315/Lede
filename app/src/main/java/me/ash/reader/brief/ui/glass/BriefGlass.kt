@@ -35,7 +35,7 @@ object BriefGlass {
     var refraction by mutableIntStateOf(-1); private set     // -1 auto, 0 off, 1 on
 
     /** Glass on the article page too. */
-    var readingGlass by mutableStateOf(false); private set
+    var readingGlass by mutableStateOf(true); private set
     /** Glass on the bottom bar of the feeds and article lists. */
     var barGlass by mutableStateOf(true); private set
     /** Glass on the floating buttons (Mark as read, AI gist / Triage). */
@@ -63,7 +63,7 @@ object BriefGlass {
         grain = p.getFloat("grain", -1f); shine = p.getFloat("shine", -1f)
         // The old Outline switch becomes the Rim slider: off → 0, on → full.
         rim = if (p.contains("rim")) p.getFloat("rim", -1f) else when (p.getInt("outline", -1)) { 0 -> 0f; 1 -> 85f; else -> -1f }
-        readingGlass = p.getBoolean("readingGlass", false)
+        readingGlass = p.getBoolean("readingGlass", true) // Lede: glass on the reading page too, by default
         barGlass = p.getBoolean("barGlass", true)
         fabGlass = p.getBoolean("fabGlass", true)
         slidingTabs = p.getBoolean("slidingTabs", true)
@@ -121,7 +121,7 @@ object BriefGlass {
     fun reset(c: Context) {
         init(c)
         blur = -1f; frost = -1f; tint = -1f; saturation = -1f; grain = -1f; shine = -1f; rim = -1f; refraction = -1
-        readingGlass = false; barGlass = true; fabGlass = true; slidingTabs = true; readable = true
+        readingGlass = true; barGlass = true; fabGlass = true; slidingTabs = true; readable = true
         prefs(c).edit { clear() }
     }
 }

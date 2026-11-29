@@ -65,7 +65,9 @@ fun GroupItem(
                     onLongClick()
                 }
             )
-            .background(if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh) // Brief You: the group's row in the joined list (plain in Classic)
+            .background(if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic || me.ash.reader.brief.ui.style.BriefStyle.paper) androidx.compose.ui.graphics.Color.Transparent
+                else if (me.ash.reader.brief.ui.style.BriefStyle.glass) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f) // Lede: frosted with glass
+                else MaterialTheme.colorScheme.surfaceContainerHigh) // Brief You: the group's row in the joined list (plain in Classic and E-ink)
             .drawBehind { if (groupPressed) drawRect(androidx.compose.ui.graphics.Color.Gray.copy(alpha = 0.14f)) } // Brief You
             .padding(vertical = 12.dp) // Brief You: was 22 above and below
     ) {
@@ -127,7 +129,9 @@ inline fun GroupWithFeedsContainer(
             .padding(horizontal = 16.dp)
             .clip(shape) // Brief You
             // Brief You: Classic Material 3 shows the feeds as plain rows, no card behind them.
-            .background(if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow),
+            .background(if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic || me.ash.reader.brief.ui.style.BriefStyle.paper) androidx.compose.ui.graphics.Color.Transparent
+                else if (me.ash.reader.brief.ui.style.BriefStyle.glass) MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
+                else MaterialTheme.colorScheme.surfaceContainerLow),
         content = { content() }
     )
 }
