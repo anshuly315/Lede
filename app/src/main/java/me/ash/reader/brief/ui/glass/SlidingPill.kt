@@ -161,14 +161,14 @@ fun SlidingTabPill(
     // easing into its tab (an approximation of SolCube's motion, not its code).
     val solCube = me.ash.reader.brief.ui.style.BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.SolCube
     // Lede: Spring is quicker than it was (stiffness 260 took about half a second to arrive, so it read as lag).
-    val glide = if (solCube) spring<Float>(dampingRatio = 0.78f, stiffness = 700f) else spring<Float>(dampingRatio = 1f, stiffness = 1400f) // Lede
+    val glide = if (solCube) spring<Float>(dampingRatio = 0.9f, stiffness = 1200f) else spring<Float>(dampingRatio = 1f, stiffness = 1400f) // Lede
     LaunchedEffect(targetLeft, target.width, drag != null) {
         if (solCube && drag != null && !x.value.isNaN()) {
             // Lede: SolCube-style: the pill trails the finger on a quick, critically damped spring
             // (exponential smoothing) instead of being glued to it.
             kotlinx.coroutines.coroutineScope {
-                launch { x.animateTo(targetLeft, spring(dampingRatio = 1f, stiffness = 900f)) }
-                launch { w.animateTo(target.width, spring(dampingRatio = 1f, stiffness = 900f)) }
+                launch { x.animateTo(targetLeft, spring(dampingRatio = 1f, stiffness = 1600f)) }
+                launch { w.animateTo(target.width, spring(dampingRatio = 1f, stiffness = 1600f)) }
             }
         } else if (x.value.isNaN() || drag != null || arrivedAt == selected) {
             x.snapTo(targetLeft); w.snapTo(target.width)

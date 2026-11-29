@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.conflate
 import me.ash.reader.R
 import me.ash.reader.infrastructure.android.TextToSpeechManager
 import me.ash.reader.infrastructure.preference.LocalPullToSwitchArticle
@@ -325,6 +326,24 @@ fun ReadingPage(
                                         .collectAsStateValue(initial = false)
 
                                 BriefTrackReadingProgress(brief, scrollState, listState) // Brief You
+                                // Lede: the glass bar frosts a still copy of the page. The web view takes its own copies;
+                                // with the native renderer nothing did, so the bar showed a stale or empty picture.
+                                val glassView = androidx.compose.ui.platform.LocalView.current
+                                val nativeGlass = me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.BriefGlass.readingGlass &&
+                                    me.ash.reader.infrastructure.preference.LocalReadingRenderer.current != me.ash.reader.infrastructure.preference.ReadingRendererPreference.WebView
+                                LaunchedEffect(readerState.articleId, nativeGlass) {
+                                    if (!nativeGlass) return@LaunchedEffect
+                                    launch {
+                                        kotlinx.coroutines.delay(250); me.ash.reader.brief.ui.glass.GlassStill.capture(glassView)
+                                        kotlinx.coroutines.delay(700); me.ash.reader.brief.ui.glass.GlassStill.capture(glassView)
+                                    }
+                                    androidx.compose.runtime.snapshotFlow {
+                                        Triple(scrollState.value, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+                                    }.conflate().collect {
+                                        me.ash.reader.brief.ui.glass.GlassStill.capture(glassView)
+                                        kotlinx.coroutines.delay(90)
+                                    }
+                                }
                                 // Lede: tapping AI opens the summary box under the headline; bring it into view.
                                 LaunchedEffect(me.ash.reader.brief.ai.SummaryBox.openFor) {
                                     if (me.ash.reader.brief.ai.SummaryBox.openFor != null && me.ash.reader.brief.ai.SummaryBox.openFor == readerState.articleId) {

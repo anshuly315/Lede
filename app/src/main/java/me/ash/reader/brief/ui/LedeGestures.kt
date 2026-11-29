@@ -175,7 +175,7 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
                 // clearly sideways (more than 1.2 times as far across as up or down) turns pages;
                 // anything else is the article's scroll and this drag stops watching.
                 if (!sideways && kotlin.math.hypot(mx, my) > slop) {
-                    if (fingers == 1 && !LedeGestures.flickBlocked && kotlin.math.abs(mx) > 1.2f * kotlin.math.abs(my)) {
+                    if (fingers == 1 && !LedeGestures.flickBlocked && kotlin.math.abs(mx) > kotlin.math.abs(my)) {
                         sideways = true
                         LedeGestures.dragging = true
                     } else return@awaitEachGesture

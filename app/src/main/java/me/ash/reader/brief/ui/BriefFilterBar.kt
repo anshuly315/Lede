@@ -418,8 +418,8 @@ private fun BarIndicator(
             wiggle.animateTo(
                 0f,
                 androidx.compose.animation.core.spring(
-                    dampingRatio = 0.28f,
-                    stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
+                    dampingRatio = 0.6f, // Lede: settles quickly instead of wobbling
+                    stiffness = androidx.compose.animation.core.Spring.StiffnessMedium,
                 ),
             )
         }
@@ -437,7 +437,7 @@ private fun BarIndicator(
         modifier = modifier
             .graphicsLayer {
                 val w = wiggle.value
-                rotationZ = 5f * w
+                rotationZ = 2f * w
                 scaleX = (1f + 0.10f * w) * swell
                 scaleY = (1f + 0.10f * w) * swell
             }

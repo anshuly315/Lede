@@ -103,12 +103,12 @@ fun ArticlePageTurn(
                     // a new drag meanwhile, so swipes can follow one another straight away).
                     handover = destination.articleId
                     g.pageX = 0f
+                    g.turning = false // Lede: the next swipe can start now, not after the article has loaded
                     val before = g.currentArticle
                     g.instantChange = true
                     viewModel.useNeighbour(destination.articleId)
                     load(destination.articleId, destination.index)
                     withTimeoutOrNull(500) { snapshotFlow { g.currentArticle }.first { it != before } }
-                    g.turning = false
                     launch { delay(350); if (handover == destination.articleId) handover = null } // the article page draws its text
                 }
             }
