@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ai
 
+import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.graphics.graphicsLayer
 import android.content.ClipData
@@ -169,10 +171,10 @@ fun ArticleSummaryBox(
                     Spacer(Modifier.weight(1f))
                     if (done && text.isNotBlank()) {
                         IconButton(onClick = { viewModel.readAloud(text.replace("**", "").replace("*", ""), title, accent.toArgb()) }) {
-                            Icon(if (reading) Icons.Rounded.Pause else Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = if (reading) "Pause" else "Listen")
+                            Icon(if (reading) Icons.Rounded.Pause else Icons.Outlined.Headphones, contentDescription = if (reading) "Pause" else "Listen")
                         }
                         IconButton(onClick = { shareText(context, title, text.replace("**", "")) }) {
-                            Icon(Icons.Outlined.Share, contentDescription = "Share")
+                            Icon(Icons.Outlined.IosShare, contentDescription = "Share")
                         }
                     } else {
                         Box {
@@ -228,20 +230,31 @@ private fun shareText(context: Context, title: String?, text: String) {
 }
 
 /**
- * Lede (like Smart RSS): "Thinking…" while the AI writes: the sparkle turns and breathes in the
- * accent colour, and a light runs along the word.
+ * Lede (like Smart RSS): "Thinking…" while the AI writes: in the
+ * accent colour, four dots going round, and a light runs along the word.
  */
 @Composable
 private fun ThinkingRow(ink: androidx.compose.ui.graphics.Color, accent: androidx.compose.ui.graphics.Color) {
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "thinking")
     val turn by t.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2000, easing = androidx.compose.animation.core.LinearEasing)), label = "turn")
-    val breathe by t.animateFloat(0.8f, 1.15f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(650, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "breathe")
     val sweep by t.animateFloat(-1f, 2f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1400, easing = androidx.compose.animation.core.LinearEasing)), label = "sweep")
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
-        Icon(
-            Icons.Outlined.AutoAwesome, null, tint = accent,
-            modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = turn; scaleX = breathe; scaleY = breathe },
-        )
+        // Four dots going round, growing and shrinking in turn (no sparkle).
+        androidx.compose.foundation.Canvas(Modifier.size(16.dp).graphicsLayer { rotationZ = turn }) {
+            val r = size.minDimension / 2f
+            for (i in 0 until 4) {
+                val a = Math.toRadians(i * 90.0)
+                val pulse = ((kotlin.math.sin(Math.toRadians((turn * 2 + i * 90).toDouble())) + 1) / 2).toFloat()
+                drawCircle(
+                    color = accent,
+                    radius = r * (0.16f + 0.12f * pulse),
+                    center = androidx.compose.ui.geometry.Offset(
+                        center.x + (r * 0.62f) * kotlin.math.cos(a).toFloat(),
+                        center.y + (r * 0.62f) * kotlin.math.sin(a).toFloat(),
+                    ),
+                )
+            }
+        }
         Spacer(Modifier.width(6.dp))
         val width = 220f
         val brush = androidx.compose.ui.graphics.Brush.linearGradient(

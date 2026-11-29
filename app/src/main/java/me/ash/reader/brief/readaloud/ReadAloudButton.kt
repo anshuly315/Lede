@@ -1,5 +1,6 @@
 package me.ash.reader.brief.readaloud
 
+import androidx.compose.material.icons.outlined.Headphones
 import kotlin.math.roundToInt
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -146,7 +147,7 @@ fun TtsButton(
                 ) {
                     // Same color as the other icons around it (the reading bar's content color).
                     Icon(
-                        Icons.AutoMirrored.Outlined.VolumeUp,
+                        Icons.Outlined.Headphones, // Lede: like Smart RSS
                         stringResource(R.string.read_aloud),
                         modifier = Modifier.size(24.dp),
                         tint = LocalContentColor.current

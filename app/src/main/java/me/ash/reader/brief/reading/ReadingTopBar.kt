@@ -4,6 +4,8 @@ package me.ash.reader.brief.reading
 // rewrote: tonal buttons, the article title and time left once scrolled, and a wavy progress bar.
 // Read You's original stays untouched; see .github/fork/copies.txt.
 
+import androidx.compose.material.icons.outlined.OpenInBrowser
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -215,12 +217,12 @@ fun BriefTopBar(
                                 // Lede: open in the browser, first in ⋮.
                                 if (!link.isNullOrBlank()) DropdownMenuItem(
                                     text = { Text("Open in browser") },
-                                    leadingIcon = { androidx.compose.material3.Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) },
+                                    leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.OpenInBrowser, null) },
                                     onClick = { menu = false; runCatching { uriHandler.openUri(link) } },
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Share link") },
-                                    leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Share, null) },
+                                    leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.IosShare, null) },
                                     onClick = { menu = false; sharedContent.share(context, title, link) },
                                 )
                                 if (onShareNewspaper != null) DropdownMenuItem(

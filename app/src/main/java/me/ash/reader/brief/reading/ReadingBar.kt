@@ -36,6 +36,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.ExpandCircleDown
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
@@ -184,7 +185,7 @@ fun BottomBar(
                     )
                     }
                     PillButton(
-                        icon = Icons.Rounded.ExpandMore,
+                        icon = Icons.Outlined.ExpandCircleDown, // Lede: like Smart RSS
                         description = stringResource(R.string.next_article),
                         enabled = isNextArticleAvailable,
                         hint = "Previous article",
