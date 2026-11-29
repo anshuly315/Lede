@@ -283,6 +283,9 @@ fun animateColorScheme(target: ColorScheme, durationMillis: Int = 400): ColorSch
 
 
 
+/** Lede: the E-ink scheme, for previews. */
+fun einkColorScheme(dark: Boolean): ColorScheme = if (dark) EinkInkScheme else EinkPaperScheme
+
 /** Lede: the e-ink look, paper-toned. Only the orange of the logo is a colour; the rest is grey and ink. */
 private val EinkPaperScheme: ColorScheme = androidx.compose.material3.lightColorScheme(
     // Lede: ink for everything that was a colour (buttons, switches, sliders, the tab pill), grey paper for containers.

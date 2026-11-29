@@ -5,6 +5,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -180,16 +181,26 @@ private fun Chip(color: Color, classic: Boolean = false) =
 fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false) {
     val context = androidx.compose.ui.platform.LocalContext.current
     BriefStyle.init(context)
-    val designs = DesignStyle.entries
-    val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = designs.indexOf(BriefStyle.design)) { designs.size }
+    // Lede: three pages: Classic, Expressive and E-ink (null). E-ink keeps Classic's flat shapes underneath.
+    val designs = listOf<DesignStyle?>(DesignStyle.Classic, DesignStyle.Expressive, null)
+    fun currentIndex() = if (BriefStyle.paper) 2 else designs.indexOf(BriefStyle.design)
+    val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = currentIndex()) { designs.size }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     androidx.compose.runtime.LaunchedEffect(pager) {
         androidx.compose.runtime.snapshotFlow { pager.settledPage }.collect { page ->
-            if (designs[page] != BriefStyle.design) BriefStyle.setDesign(context, designs[page])
+            if (page == currentIndex()) return@collect
+            val d = designs[page]
+            if (d == null) {
+                if (BriefStyle.design != DesignStyle.Classic) BriefStyle.setDesign(context, DesignStyle.Classic)
+                BriefStyle.setPaper(context, true)
+            } else {
+                BriefStyle.setPaper(context, false)
+                if (BriefStyle.design != d) BriefStyle.setDesign(context, d)
+            }
         }
     }
-    androidx.compose.runtime.LaunchedEffect(BriefStyle.design) {
-        val i = designs.indexOf(BriefStyle.design)
+    androidx.compose.runtime.LaunchedEffect(BriefStyle.design, BriefStyle.paper) {
+        val i = currentIndex()
         if (pager.currentPage != i && !pager.isScrollInProgress) pager.animateScrollToPage(i)
     }
     // Lede: once you scroll, the preview folds into a slim strip (the bar and your colours), giving
@@ -204,7 +215,7 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false) {
         ) {
             listOf(c.primary, c.secondary, c.tertiary, c.primaryContainer).forEach { Box(Modifier.size(18.dp).clip(CircleShape).background(it)) }
             Spacer(Modifier.weight(1f))
-            androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(BriefStyle.design.title), style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant)
+            androidx.compose.material3.Text(if (BriefStyle.paper) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.eink_look) else androidx.compose.ui.res.stringResource(BriefStyle.design.title), style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant)
             Box(
                 Modifier.width(56.dp).height(22.dp)
                     .clip(if (BriefStyle.design == DesignStyle.Classic) RoundedCornerShape(4.dp) else CircleShape)
@@ -220,8 +231,20 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false) {
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp),
             modifier = Modifier.fillMaxWidth().height(210.dp),
         ) { page ->
-            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-                StylePreview(Modifier.padding(16.dp), designs[page])
+            val d = designs[page]
+            if (d == null) {
+                // Lede: E-ink drawn in its own paper colours, with Classic's flat shapes.
+                val dark = MaterialTheme.colorScheme.surface.red + MaterialTheme.colorScheme.surface.green + MaterialTheme.colorScheme.surface.blue < 1.5f
+                MaterialTheme(colorScheme = me.ash.reader.brief.ui.einkColorScheme(dark)) {
+                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface)
+                        .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), RoundedCornerShape(24.dp))) {
+                        StylePreview(Modifier.padding(16.dp), DesignStyle.Classic)
+                    }
+                }
+            } else {
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    StylePreview(Modifier.padding(16.dp), d)
+                }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -238,7 +261,7 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false) {
                 ) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline))
                     androidx.compose.material3.Text(
-                        androidx.compose.ui.res.stringResource(d.title),
+                        if (d == null) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.eink_look) else androidx.compose.ui.res.stringResource(d.title),
                         style = MaterialTheme.typography.labelLarge,
                         color = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -246,7 +269,7 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false) {
             }
         }
         androidx.compose.material3.Text(
-            androidx.compose.ui.res.stringResource(BriefStyle.design.desc),
+            if (BriefStyle.paper) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.eink_look_desc) else androidx.compose.ui.res.stringResource(BriefStyle.design.desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 32.dp, vertical = 6.dp),
