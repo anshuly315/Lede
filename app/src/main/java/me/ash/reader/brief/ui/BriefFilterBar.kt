@@ -61,10 +61,14 @@ import me.ash.reader.infrastructure.preference.LocalThemeIndex
 import me.ash.reader.ui.ext.surfaceColorAtElevation
 import me.ash.reader.ui.theme.palette.onDark
 
+/** Lede: the compact bar's height: 56 dp, or the Thickness set on the Bottom bar page. */
+fun compactBarHeight(): Float =
+    me.ash.reader.brief.ui.style.BriefLook.barHeight.let { if (it >= 0f) it.coerceIn(48f, 80f) else 56f }
+
 /** A tall bar, like a music player's. Taller than the stock navigation bar. */
 fun filterBarContainerHeight(filterBarStyle: Int): Dp =
     // Brief You: the height can be set (Color & Style > Bottom bar); automatic is 88/76 dp, or 72 in Classic.
-    if (me.ash.reader.brief.ui.style.BriefLook.compactBar) 56.dp else me.ash.reader.brief.ui.style.BriefLook.barHeightDp(filterBarStyle != FlowFilterBarStylePreference.Icon.value).dp
+    if (me.ash.reader.brief.ui.style.BriefLook.compactBar) compactBarHeight().dp else me.ash.reader.brief.ui.style.BriefLook.barHeightDp(filterBarStyle != FlowFilterBarStylePreference.Icon.value).dp
 
 /**
  * The gap under everything that floats at the bottom of the screen: the reading page's pill (above
@@ -112,7 +116,7 @@ fun BriefFilterBar(
             pendingFilter.value = f
             pending?.cancel()
             pendingPick[0] = pickScope.launch {
-                kotlinx.coroutines.delay(240)
+                kotlinx.coroutines.delay(200)
                 filterOnClick(f)
             }
         }

@@ -144,95 +144,89 @@ fun SlidingTabPill(
     shape: Shape,
     color: Color,
 ) {
-    val target = state.local(selected) ?: return
+    if (state.local(selected) == null) return
     val drag = state.dragCenter
-    val targetLeft = if (drag != null) drag - target.width / 2f else target.left
-    // Lede: both edges move on ONE spring with no bounce, so the pill arrives at its full size in one glide
-    // (two springs let the width land before the position and left a blob between tabs). Once it has arrived,
-    // it follows its tab exactly: a compact tab keeps resizing while its label opens.
-    val x = remember { Animatable(Float.NaN) }
-    val w = remember { Animatable(Float.NaN) }
-    var arrivedAt by remember { mutableStateOf(-1) }
-    // Lede: the old tab highlight's wiggle, on the pill: a small turn and swell when it lands, settling like a spring.
-    val wiggle = remember { Animatable(0f) }
-    val wiggleScope = androidx.compose.runtime.rememberCoroutineScope() // so a tab still resizing cannot cut it off
-    // Lede: the bar-motion setting. Current glides in ~0.2 s with no bounce; SolCube-style settles slower with a
-    // slight give at the end, and its wiggle is left out, so the pill reads as following the finger and then
-    // easing into its tab (an approximation of SolCube's motion, not its code).
-    val solCube = me.ash.reader.brief.ui.style.BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.SolCube
-    // Lede: Spring is quicker than it was (stiffness 260 took about half a second to arrive, so it read as lag).
-    val glide = if (solCube) spring<Float>(dampingRatio = 0.9f, stiffness = 1200f) else spring<Float>(dampingRatio = 1f, stiffness = 1400f) // Lede
-    LaunchedEffect(targetLeft, target.width, drag != null) {
-        if (solCube && drag != null && !x.value.isNaN()) {
-            // Lede: SolCube-style: the pill trails the finger on a quick, critically damped spring
-            // (exponential smoothing) instead of being glued to it.
-            kotlinx.coroutines.coroutineScope {
-                launch { x.animateTo(targetLeft, spring(dampingRatio = 1f, stiffness = 1600f)) }
-                launch { w.animateTo(target.width, spring(dampingRatio = 1f, stiffness = 1600f)) }
-            }
-        } else if (x.value.isNaN() || drag != null || arrivedAt == selected) {
-            x.snapTo(targetLeft); w.snapTo(target.width)
-            if (drag == null) arrivedAt = selected
-        } else {
-            // Lede: the target moves while the picked tab's label opens; animateTo keeps the current
-            // velocity when it is restarted, so the pill bends its path instead of stopping and starting.
-            kotlinx.coroutines.coroutineScope {
-                launch { x.animateTo(targetLeft, glide, initialVelocity = x.velocity) }
-                launch { w.animateTo(target.width, glide, initialVelocity = w.velocity) }
-            }
-            arrivedAt = selected
-            // Lede: no landing wiggle any more (it tilted the pill and read as a stutter).
-        }
-    }
-    if (x.value.isNaN() || w.value.isNaN()) return
-    val overNow = state.nearest(x.value + w.value / 2f) ?: selected
-    androidx.compose.runtime.SideEffect { state.over = overNow }
-    // Lede (SolCube-style): lift while held or dragged, and tell the tabs where the pill is while it travels.
-    val lifted = solCube && (state.pressed || drag != null)
-    val lift by androidx.compose.animation.core.animateFloatAsState(
-        if (lifted) 1f else 0f, spring(dampingRatio = 0.62f, stiffness = 520f), label = "pillLift")
-    val travelling = solCube && (drag != null || abs(x.velocity) > 40f || abs(x.value - targetLeft) > 1f)
-    val centerNow = x.value + w.value / 2f
-    androidx.compose.runtime.SideEffect { state.travelCenter = if (travelling) centerNow else null }
-    val speed = abs(x.velocity)
-    val moving = (speed / 1500f).coerceIn(0f, 1f) // 0 at rest, 1 when flying across
     val dragging = drag != null
-    val widthPx = w.value.roundToInt().coerceAtLeast(1)
-    // Lede: kept inside the bar with a small margin, so neither its swell nor the bar's rounded
-    // edge cuts it off (it reached past the bar's top and bottom).
-    val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 5.dp.toPx() }
-    val topTarget = if (state.boxHeight > 0f) target.top.coerceAtLeast(margin) else target.top
-    val bottomTarget = if (state.boxHeight > 0f) target.bottom.coerceAtMost(state.boxHeight - margin) else target.bottom
-    // Lede: with labels, a tab grows taller as its name opens; the pill used to jump to the icon-only
-    // height and then stretch, which looked broken. Its top and bottom now glide like its sides.
-    val topA = remember { Animatable(Float.NaN) }
-    val bottomA = remember { Animatable(Float.NaN) }
-    LaunchedEffect(topTarget, bottomTarget) {
-        if (topA.value.isNaN()) { topA.snapTo(topTarget); bottomA.snapTo(bottomTarget); return@LaunchedEffect }
-        kotlinx.coroutines.coroutineScope {
-            launch { topA.animateTo(topTarget, spring(dampingRatio = 1f, stiffness = 900f)) }
-            launch { bottomA.animateTo(bottomTarget, spring(dampingRatio = 1f, stiffness = 900f)) }
+    // Lede: SolCube's motion (HerrKaizer/SolCube, BottomNavPill): the pill's place is a position in tab
+    // units that eases toward the picked tab every frame (exponential smoothing, no spring and no restart
+    // when the target moves), and its edges are read from the two tabs it sits between, so its width and
+    // height follow the tabs as their labels open. While a finger drags, it sits under the finger.
+    val solCube = me.ash.reader.brief.ui.style.BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.SolCube
+    val keys = state.bounds.keys.sorted()
+    val pos = remember { androidx.compose.runtime.mutableFloatStateOf(selected.toFloat()) }
+    val lift = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val speedState = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    fun dragPos(c: Float): Float {
+        // the fractional tab position under the finger: between the centres of the two nearest tabs
+        val centres = keys.mapNotNull { i -> state.local(i)?.center?.x?.let { i to it } }
+        if (centres.isEmpty()) return selected.toFloat()
+        if (c <= centres.first().second) return centres.first().first.toFloat()
+        if (c >= centres.last().second) return centres.last().first.toFloat()
+        for (k in 0 until centres.size - 1) {
+            val (i0, x0) = centres[k]; val (i1, x1) = centres[k + 1]
+            if (c in x0..x1) return i0 + (i1 - i0) * ((c - x0) / (x1 - x0).coerceAtLeast(1f))
+        }
+        return selected.toFloat()
+    }
+    val pressed = state.pressed
+    LaunchedEffect(selected, drag, pressed, solCube) {
+        var last = 0L
+        while (true) {
+            val more = androidx.compose.runtime.withFrameNanos { now ->
+                val dt = if (last == 0L) 0.016f else ((now - last) / 1e9f).coerceIn(0.001f, 0.05f)
+                last = now
+                var going = false
+                val before = pos.floatValue
+                if (drag != null) {
+                    pos.floatValue = dragPos(drag)
+                } else {
+                    val t = selected.toFloat()
+                    val d = t - pos.floatValue
+                    if (abs(d) < 0.003f) pos.floatValue = t
+                    else { pos.floatValue += d * (1f - kotlin.math.exp(-dt * (if (solCube) 18f else 22f))); going = true }
+                }
+                speedState.floatValue = abs(pos.floatValue - before) / dt // tabs per second
+                val lt = if (solCube && (pressed || drag != null)) 1f else 0f
+                val dl = lt - lift.floatValue
+                if (abs(dl) < 0.004f) lift.floatValue = lt
+                else { lift.floatValue += dl * (1f - kotlin.math.exp(-dt * (if (lt > lift.floatValue) 22f else 16f))); going = true }
+                going || drag != null
+            }
+            if (!more) { speedState.floatValue = 0f; break }
         }
     }
-    val top = if (topA.value.isNaN()) topTarget else minOf(topA.value, topTarget)
-    val bottom = if (bottomA.value.isNaN()) bottomTarget else maxOf(bottomA.value, bottomTarget)
+    val p = pos.floatValue
+    val i0 = kotlin.math.floor(p).toInt()
+    val i1 = i0 + 1
+    val frac = (p - i0).coerceIn(0f, 1f)
+    val r0 = state.local(i0) ?: state.local(selected) ?: return
+    val r1 = state.local(i1) ?: r0
+    fun lerp(a: Float, b: Float) = a + (b - a) * frac
+    val overNow = kotlin.math.round(p).toInt()
+    androidx.compose.runtime.SideEffect { state.over = overNow }
+    val travelling = solCube && (dragging || abs(p - selected) > 0.01f)
+    val leftNow = lerp(r0.left, r1.left)
+    val rightNow = lerp(r0.right, r1.right)
+    val centerNow = (leftNow + rightNow) / 2f
+    androidx.compose.runtime.SideEffect { state.travelCenter = if (travelling) centerNow else null }
+    val moving = (speedState.floatValue / 4f).coerceIn(0f, 1f) // 0 at rest, 1 when flying across
+    val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 5.dp.toPx() }
+    val liftX = with(androidx.compose.ui.platform.LocalDensity.current) { 3.5.dp.toPx() } * lift.floatValue
+    val liftY = with(androidx.compose.ui.platform.LocalDensity.current) { 4.dp.toPx() } * lift.floatValue
+    var top = lerp(r0.top, r1.top)
+    var bottom = lerp(r0.bottom, r1.bottom)
+    if (state.boxHeight > 0f) { top = top.coerceAtLeast(margin); bottom = bottom.coerceAtMost(state.boxHeight - margin) }
+    top = (top - liftY).coerceAtLeast(0f)
+    bottom = if (state.boxHeight > 0f) (bottom + liftY).coerceAtMost(state.boxHeight) else bottom + liftY
+    val left = leftNow - liftX
+    val widthPx = (rightNow + liftX - left).roundToInt().coerceAtLeast(1)
     val heightPx = (bottom - top).roundToInt().coerceAtLeast(1)
     Box(
         Modifier
-            .offset { IntOffset(x.value.roundToInt(), top.roundToInt()) }
+            .offset { IntOffset(left.roundToInt(), top.roundToInt()) }
             .layout { m, _ ->
-                val p = m.measure(Constraints.fixed(widthPx, heightPx))
-                layout(widthPx, heightPx) { p.place(0, 0) }
-            }
-            .graphicsLayer {
-                // Stretch along the way it moves, squash a little across (SimpMusic's damped drag); a held pill swells.
-                val swell = if (dragging && !solCube) 1.08f else 1f
-                // Lede: kept small (it was up to 35%) so the pill glides instead of wobbling. SolCube-style: the
-                // bar itself expands (BriefFilterBar), and the pill only widens a little inside it, so it is never cut off.
-                scaleX = swell * (1f + 0.06f * lift) * (1f + (speed / 6000f).coerceIn(0f, 0.10f)) * (1f + 0.08f * wiggle.value)
-                scaleY = (1f - (speed / 12000f).coerceIn(0f, 0.05f)) * (1f + 0.03f * wiggle.value) // Lede: no vertical swell, it has no room
-                // A wide pill (one wrapping icon and name) turns less, so its ends do not swing far.
-                rotationZ = wiggle.value * (if (size.width > 90.dp.toPx()) 2.5f else 5f)
+                val pl = m.measure(Constraints.fixed(widthPx, heightPx))
+                layout(widthPx, heightPx) { pl.place(0, 0) }
             }
             .then(
                 if (backdrop != null) {

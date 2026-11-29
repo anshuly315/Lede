@@ -306,14 +306,15 @@ fun BottomBarSections(extra: @Composable () -> Unit = {}) {
         LookSlider(
             icon = Icons.Outlined.Height,
             label = stringResource(R.string.bottom_bar_thickness),
-            value = BriefLook.barHeightDp(labels),
-            range = (if (labels) BriefLook.MIN_LABEL_BAR else 48f)..100f,
+            value = if (BriefLook.compactBar) me.ash.reader.brief.ui.compactBarHeight() else BriefLook.barHeightDp(labels),
+            range = if (BriefLook.compactBar) 48f..80f else (if (labels) BriefLook.MIN_LABEL_BAR else 48f)..100f,
             steps = 25,
             onChange = { BriefLook.setBarHeight(context, it) },
         )
         Spacer(Modifier.size(2.dp))
         // Classic's bar always runs edge to edge, so it has no side distance to set.
-        if (BriefStyle.design != DesignStyle.Classic) {
+        // Lede: the compact bar is only as wide as its tabs, so it has no side distance either.
+        if (BriefStyle.design != DesignStyle.Classic && !BriefLook.compactBar) {
             LookSlider(
                 icon = Icons.Outlined.SwapHoriz,
                 label = stringResource(R.string.bottom_bar_sides),

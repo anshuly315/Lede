@@ -88,7 +88,7 @@ fun CompactMorphTabs(
     val pillLeft = left[a] + (left[b] - left[a]) * f
     val pillWidth = width(a).value + (width(b).value - width(a).value) * f
     Box(
-        Modifier.height(48.dp).drawBehind {
+        Modifier.height((compactBarHeight() - 8f).dp).drawBehind { // Lede: follows the Thickness slider
             drawRoundRect(
                 pillColor,
                 topLeft = Offset(pillLeft.dp.toPx(), 0f),
