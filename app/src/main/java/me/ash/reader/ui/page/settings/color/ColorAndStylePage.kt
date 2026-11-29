@@ -147,11 +147,12 @@ fun ColorAndStylePage(
                 item { // Lede: style sliders and the one theme mode card
                     me.ash.reader.brief.ui.style.ThemeModeCard()
                 }
-                item { // Lede: named colours, with the custom colour dialog
+                // Lede: E-ink has no colours, so its colour choices are hidden (not just greyed out).
+                if (!me.ash.reader.brief.ui.style.BriefStyle.paper) item { // Lede: named colours, with the custom colour dialog
                     me.ash.reader.brief.ui.style.NamedColourGrid(onCustom = { customColorDialog = true })
                 }
                 item { // Lede: wallpaper colours only (the fixed colours are the grid above)
-                    if (wallpaperTonalPalettes.size > 5) {
+                    if (!me.ash.reader.brief.ui.style.BriefStyle.paper && wallpaperTonalPalettes.size > 5) {
                         Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.wallpaper_colors))
                         Palettes(
                             context = context,
@@ -163,7 +164,7 @@ fun ColorAndStylePage(
                         Spacer(modifier = Modifier.height(24.dp))
                     }
                 }
-                item { // Lede: colour scheme style (a popup, like Basic fonts) and contrast
+                if (!me.ash.reader.brief.ui.style.BriefStyle.paper) item { // Lede: colour scheme style (a popup, like Basic fonts) and contrast
                     me.ash.reader.brief.ui.style.SchemeStyleItem()
                     Spacer(modifier = Modifier.height(8.dp))
                     me.ash.reader.brief.ui.style.ContrastSlider()
@@ -178,7 +179,7 @@ fun ColorAndStylePage(
                     // Lede: glass is a layer on Classic and Expressive; E-ink (a design of its own, picked above) has none.
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Surfaces")
                     me.ash.reader.brief.ui.SettingGroup {
-                        SettingItem(
+                        if (!style.paper) SettingItem(
                             title = stringResource(R.string.glass_effect_title),
                             enabled = !style.paper,
                             // Lede: looks and fine-tuning are in Hidden settings; here, only on or off.

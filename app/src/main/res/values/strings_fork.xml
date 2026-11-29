@@ -253,6 +253,9 @@
     <string name="sort_name_desc">Z–A</string>
     <string name="sort_name">Name</string>
     <string name="sort_count">Unread</string>
+    <string name="sort_custom">Custom</string>
+    <string name="sort_arrange">Arrange</string>
+    <string name="sort_arrange_hint">Hold ⋮⋮ and drag to change the order.</string>
     <string name="sort_most_first">Most first</string>
     <string name="sort_fewest_first">Fewest first</string>
     <!-- First-start terms for Brief You (Read You's own text names Read You and its repo). -->

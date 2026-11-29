@@ -399,11 +399,49 @@ private const val NEIGHBOURS_AFTER_MS = 600L
 fun BriefFeedSortSheet(visible: Boolean, onDismiss: () -> Unit) {
     val sortViewModel: FeedSortViewModel = hiltViewModel()
     val settings = sortViewModel.settings.collectAsStateValue()
+    // Lede: arranging a custom order: null, the groups ("" ), or one group's feeds (its id).
+    var arranging by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val groups = sortViewModel.groups.collectAsStateValue()
     FeedSortSheet(
-        visible = visible,
+        visible = visible && arranging == null,
         settings = settings,
         onDismiss = onDismiss,
         onGroupMode = sortViewModel::setGroupMode,
         onFeedMode = sortViewModel::setFeedMode,
+        onArrangeGroups = { arranging = "" },
+        onArrangeFeeds = { arranging = groups.firstOrNull()?.group?.id },
     )
+    val a = arranging ?: return
+    if (a.isEmpty()) {
+        ArrangeSheet(
+            title = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.sort_groups),
+            names = groups.map { it.group.name },
+            onMove = sortViewModel::moveGroup,
+            onDismiss = { arranging = null },
+        )
+    } else {
+        val group = groups.firstOrNull { it.group.id == a } ?: groups.firstOrNull()
+        ArrangeSheet(
+            title = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.sort_feeds),
+            names = group?.feeds?.map { it.name }.orEmpty(),
+            onMove = { from, to -> group?.let { sortViewModel.moveFeed(it.group.id, from, to) } },
+            onDismiss = { arranging = null },
+            header = {
+                // Which group's feeds: one chip per group.
+                androidx.compose.foundation.lazy.LazyRow(
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    modifier = androidx.compose.ui.Modifier.padding(bottom = 8.dp),
+                ) {
+                    items(groups.size) { i ->
+                        val g = groups[i]
+                        androidx.compose.material3.FilterChip(
+                            selected = g.group.id == group?.group?.id,
+                            onClick = { arranging = g.group.id },
+                            label = { androidx.compose.material3.Text(g.group.name, maxLines = 1) },
+                        )
+                    }
+                }
+            },
+        )
+    }
 }

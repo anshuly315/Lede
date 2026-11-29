@@ -3,6 +3,7 @@
 package me.ash.reader.brief.feeds
 
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
@@ -27,6 +28,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,7 +74,30 @@ import me.ash.reader.brief.feeds.SortMode
 
 /** How groups and feeds are sorted, for the sort sheet on the Feeds page. */
 @HiltViewModel
-class FeedSortViewModel @Inject constructor(private val feedOrdering: FeedOrdering) : ViewModel() {
+class FeedSortViewModel @Inject constructor(
+    private val feedOrdering: FeedOrdering,
+    groupsUseCase: me.ash.reader.domain.data.GroupWithFeedsListUseCase, // Lede: for arranging a custom order
+) : ViewModel() {
+
+    /** Lede: the groups and feeds as the Feeds page shows them. */
+    val groups: StateFlow<List<me.ash.reader.domain.model.group.GroupWithFeed>> = groupsUseCase.groupWithFeedListFlow
+
+    /** Lede: [ids] first, then anything saved before that isn't on screen now, so nothing loses its place. */
+    private fun merge(ids: List<String>, before: List<String>) = ids + before.filter { it !in ids }
+
+    fun moveGroup(from: Int, to: Int) {
+        val ids = groups.value.map { it.group.id }.toMutableList()
+        if (from !in ids.indices || to !in ids.indices) return
+        ids.add(to, ids.removeAt(from))
+        feedOrdering.setGroupOrder(merge(ids, feedOrdering.settings().groupOrder))
+    }
+
+    fun moveFeed(groupId: String, from: Int, to: Int) {
+        val ids = groups.value.firstOrNull { it.group.id == groupId }?.feeds?.map { it.id }?.toMutableList() ?: return
+        if (from !in ids.indices || to !in ids.indices) return
+        ids.add(to, ids.removeAt(from))
+        feedOrdering.setFeedOrder(groupId, merge(ids, feedOrdering.settings().feedOrder[groupId].orEmpty()))
+    }
 
     val settings: StateFlow<OrderSettings> =
         feedOrdering.version
@@ -85,7 +113,8 @@ class FeedSortViewModel @Inject constructor(private val feedOrdering: FeedOrderi
 private enum class SortKind(val icon: ImageVector, val label: Int) {
     Default(Icons.Outlined.History, R.string.sort_default),
     Name(Icons.Outlined.Title, R.string.sort_name),
-    Count(Icons.Outlined.BarChart, R.string.sort_count);
+    Count(Icons.Outlined.BarChart, R.string.sort_count),
+    Custom(Icons.Outlined.DragIndicator, R.string.sort_custom); // Lede
 
     companion object {
         fun of(mode: SortMode): SortKind =
@@ -94,6 +123,7 @@ private enum class SortKind(val icon: ImageVector, val label: Int) {
                 SortMode.NameDesc -> Name
                 SortMode.MostUnread,
                 SortMode.FewestUnread -> Count
+                SortMode.Custom -> Custom
                 else -> Default
             }
     }
@@ -114,6 +144,8 @@ fun FeedSortSheet(
     onDismiss: () -> Unit,
     onGroupMode: (SortMode) -> Unit,
     onFeedMode: (SortMode) -> Unit,
+    onArrangeGroups: (() -> Unit)? = null,
+    onArrangeFeeds: (() -> Unit)? = null,
 ) {
     if (!visible) return
     ModalBottomSheet(
@@ -135,9 +167,9 @@ fun FeedSortSheet(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(Modifier.height(14.dp))
 
-            SortSection(stringResource(R.string.sort_groups), settings.groupMode, onGroupMode)
+            SortSection(stringResource(R.string.sort_groups), settings.groupMode, onGroupMode, onArrangeGroups)
             Spacer(Modifier.height(18.dp))
-            SortSection(stringResource(R.string.sort_feeds), settings.feedMode, onFeedMode)
+            SortSection(stringResource(R.string.sort_feeds), settings.feedMode, onFeedMode, onArrangeFeeds)
 
             Spacer(Modifier.height(24.dp))
         }
@@ -146,7 +178,7 @@ fun FeedSortSheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SortSection(title: String, selected: SortMode, onSelect: (SortMode) -> Unit) {
+private fun SortSection(title: String, selected: SortMode, onSelect: (SortMode) -> Unit, onArrange: (() -> Unit)? = null) {
     val haptic = LocalHapticFeedback.current
     val kind = SortKind.of(selected)
     Text(
@@ -171,6 +203,7 @@ private fun SortSection(title: String, selected: SortMode, onSelect: (SortMode) 
                                 SortKind.Default -> SortMode.Default
                                 SortKind.Name -> SortMode.NameAsc
                                 SortKind.Count -> SortMode.MostUnread
+                                SortKind.Custom -> SortMode.Custom
                             }
                         )
                     }
@@ -179,8 +212,23 @@ private fun SortSection(title: String, selected: SortMode, onSelect: (SortMode) 
         }
     }
     // The direction, for Name and Unread: a connected two-part button that slides in under them.
+    // Lede: Custom opens the arranging list.
     AnimatedVisibility(
-        visible = kind != SortKind.Default,
+        visible = kind == SortKind.Custom,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut(),
+    ) {
+        androidx.compose.material3.FilledTonalButton(
+            onClick = { onArrange?.invoke() },
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        ) {
+            Icon(Icons.Outlined.DragIndicator, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.size(8.dp))
+            Text(stringResource(R.string.sort_arrange))
+        }
+    }
+    AnimatedVisibility(
+        visible = kind == SortKind.Name || kind == SortKind.Count,
         enter = expandVertically() + fadeIn(),
         exit = shrinkVertically() + fadeOut(),
     ) {
@@ -278,3 +326,90 @@ private fun SortTile(kind: SortKind, selected: Boolean, onClick: () -> Unit) {
         )
     }
 }
+
+
+/**
+ * Lede: the custom order: hold ⋮⋮ and drag a row up or down (like Your AI actions). [groupId] null
+ * arranges the groups; otherwise that group's feeds. Each move is saved at once.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ArrangeSheet(
+    title: String,
+    names: List<String>,
+    onMove: (Int, Int) -> Unit,
+    onDismiss: () -> Unit,
+    header: (@Composable () -> Unit)? = null,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
+        Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().verticalScroll(rememberScrollState())) {
+            Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                stringResource(R.string.sort_arrange_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+            )
+            header?.invoke()
+            DragList(names, onMove)
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun DragList(names: List<String>, onMove: (Int, Int) -> Unit) {
+    var dragging by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(-1) }
+    var dragY by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val haptic = LocalHapticFeedback.current
+    val rowHeight = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
+    // Lede: the rows as arranged locally, so the list moves under the finger before the save comes back.
+    var order by androidx.compose.runtime.remember(names) { androidx.compose.runtime.mutableStateOf(names) }
+    val latestOrder by androidx.compose.runtime.rememberUpdatedState(order)
+    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        order.forEachIndexed { index, name ->
+            val lifted = dragging == index
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+                    .androidxZ(if (lifted) 1f else 0f)
+                    .offset { androidx.compose.ui.unit.IntOffset(0, if (lifted) dragY.toInt() else 0) }
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent),
+            ) {
+                Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, modifier = Modifier.weight(1f).padding(start = 12.dp))
+                Icon(
+                    Icons.Outlined.DragIndicator,
+                    contentDescription = stringResource(R.string.sort_arrange),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(12.dp).size(24.dp).pointerInput(Unit) { // the row slot stays put; the drag follows [dragging]
+                        detectDragGestures(
+                            onDragStart = { dragging = index; dragY = 0f; haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
+                            onDragEnd = { dragging = -1; dragY = 0f },
+                            onDragCancel = { dragging = -1; dragY = 0f },
+                        ) { change, amount ->
+                            change.consume()
+                            dragY += amount.y
+                            val i = dragging
+                            if (i < 0) return@detectDragGestures
+                            val to = when {
+                                dragY > rowHeight * 0.6f && i < latestOrder.lastIndex -> i + 1
+                                dragY < -rowHeight * 0.6f && i > 0 -> i - 1
+                                else -> i
+                            }
+                            if (to != i) {
+                                order = latestOrder.toMutableList().also { it.add(to, it.removeAt(i)) }
+                                onMove(i, to)
+                                dragging = to
+                                dragY -= if (to > i) rowHeight else -rowHeight
+                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            }
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+private fun Modifier.androidxZ(z: Float): Modifier = this.then(Modifier.zIndex(z))

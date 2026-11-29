@@ -32,6 +32,8 @@ enum class SortMode {
     MostUnread,
     /** The fewest unread (or starred, or total) first. */
     FewestUnread,
+    /** Lede: the user's own order, arranged by dragging in the sort sheet. */
+    Custom,
     /** From older versions, which had a manual order. Shown and handled as [Default]. */
     Manual;
 
@@ -47,6 +49,9 @@ enum class SortMode {
 data class OrderSettings(
     val groupMode: SortMode = SortMode.Default,
     val feedMode: SortMode = SortMode.Default,
+    /** Lede: the custom order of groups (ids), and of the feeds inside each group. */
+    val groupOrder: List<String> = emptyList(),
+    val feedOrder: Map<String, List<String>> = emptyMap(),
 ) {
     val isDefault: Boolean
         get() = groupMode.normalized == SortMode.Default && feedMode.normalized == SortMode.Default
@@ -60,6 +65,8 @@ data class OrderSettings(
 data class OrderBackup(
     val groupMode: SortMode = SortMode.Default,
     val feedMode: SortMode = SortMode.Default,
+    val groupOrder: List<String> = emptyList(),
+    val feedOrder: Map<String, List<String>> = emptyMap(),
 )
 
 /**
@@ -134,6 +141,8 @@ constructor(
                                 mode = settings.feedMode,
                                 name = { it.name },
                                 count = { it.important },
+                                id = { it.id },
+                                custom = settings.feedOrder[item.group.id].orEmpty(),
                             )
                             .toMutableList()
                 )
@@ -143,14 +152,25 @@ constructor(
             mode = settings.groupMode,
             name = { it.group.name },
             count = { group -> group.feeds.sumOf { it.important } },
+            id = { it.group.id },
+            custom = settings.groupOrder,
         )
     }
+
+    /** Lede: saves the custom order of groups (and switches groups to it). */
+    fun setGroupOrder(ids: List<String>) = update { it.copy(groupMode = SortMode.Custom, groupOrder = ids) }
+
+    /** Lede: saves the custom order of one group's feeds (and switches feeds to it). */
+    fun setFeedOrder(groupId: String, ids: List<String>) =
+        update { it.copy(feedMode = SortMode.Custom, feedOrder = it.feedOrder + (groupId to ids)) }
 
     private fun <T> order(
         items: List<T>,
         mode: SortMode,
         name: (T) -> String,
         count: (T) -> Int,
+        id: (T) -> String,
+        custom: List<String>,
     ): List<T> =
         // The sorts are stable, so ties keep the order they were added in.
         when (mode.normalized) {
@@ -160,6 +180,11 @@ constructor(
                 items.sortedWith(Comparator { a, b -> name(b).compareTo(name(a), true) })
             SortMode.MostUnread -> items.sortedByDescending(count)
             SortMode.FewestUnread -> items.sortedBy(count)
+            // Lede: the custom order; anything not arranged yet (a new feed) keeps its place after them.
+            SortMode.Custom -> {
+                val at = custom.withIndex().associate { (i, v) -> v to i }
+                items.sortedBy { at[id(it)] ?: Int.MAX_VALUE }
+            }
             else -> items
         }
 
@@ -170,13 +195,18 @@ constructor(
         return OrderBackup(
             groupMode = settings.groupMode.normalized,
             feedMode = settings.feedMode.normalized,
+            groupOrder = settings.groupOrder,
+            feedOrder = settings.feedOrder,
         )
     }
 
     /** Applies the sort from a backup. */
     fun import(backup: OrderBackup, accountId: Int = accountService.getCurrentAccountId()) {
         update(accountId) {
-            it.copy(groupMode = backup.groupMode.normalized, feedMode = backup.feedMode.normalized)
+            it.copy(
+                groupMode = backup.groupMode.normalized, feedMode = backup.feedMode.normalized,
+                groupOrder = backup.groupOrder, feedOrder = backup.feedOrder,
+            )
         }
     }
 }

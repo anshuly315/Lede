@@ -3,6 +3,7 @@ package me.ash.reader.brief.ui
 import android.app.Activity
 import android.content.ContextWrapper
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -82,10 +83,12 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
         val window = (c as? Activity)?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
         val before = controller?.isAppearanceLightStatusBars
-        controller?.isAppearanceLightStatusBars = false
+        // Lede: E-ink is paper all the way up, so its icons follow the paper (dark ink on white).
+        controller?.isAppearanceLightStatusBars = look == HeaderLook.Eink && scheme.surface.luminance() > 0.5f
         onDispose { if (before != null) controller.isAppearanceLightStatusBars = before }
     }
     val page = scheme.surface
+    val ink = scheme.onSurface
     Box(Modifier.fillMaxWidth()) {
         Canvas(Modifier.matchParentSize()) {
             val w = size.width
@@ -115,10 +118,16 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
             val whole = Path().apply { addRect(androidx.compose.ui.geometry.Rect(0f, 0f, w, size.height)) }
             // The banner (Glass: it carries on under the search bar too).
             clipPath(if (look == HeaderLook.Glass) whole else above) {
-                drawRect(Brush.linearGradient(listOf(c0, c1), start = Offset(0f, 0f), end = Offset(w, size.height)))
-                val gc = Offset(w * 0.85f, h * 0.62f)
-                drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.55f), Color.Transparent), center = gc, radius = w * 0.6f), radius = w * 0.6f, center = gc)
-                if (look != HeaderLook.Eink) glassPanes(w, h) else halftone(w, h, y0, y1)
+                if (look == HeaderLook.Eink) {
+                    // Lede: E-ink is the paper itself, with an ink halftone along the edge.
+                    drawRect(page)
+                    halftone(w, h, y0, y1, ink.copy(alpha = 0.55f))
+                } else {
+                    drawRect(Brush.linearGradient(listOf(c0, c1), start = Offset(0f, 0f), end = Offset(w, size.height)))
+                    val gc = Offset(w * 0.85f, h * 0.62f)
+                    drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.55f), Color.Transparent), center = gc, radius = w * 0.6f), radius = w * 0.6f, center = gc)
+                    glassPanes(w, h)
+                }
                 if (look == HeaderLook.Dark) {
                     // Two thin orange lines across the top, as in the dark placeholder.
                     val t1 = Path().apply { moveTo(-w * 0.05f, h * 0.20f); cubicTo(w * 0.25f, h * 0.10f, w * 0.50f, h * 0.38f, w * 1.05f, h * 0.45f) }
@@ -156,12 +165,12 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                     drawPath(edge, line, alpha = 0.35f, style = Stroke(10.dp.toPx(), cap = StrokeCap.Round))
                     drawPath(edge, line, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
                 }
-                HeaderLook.Eink -> drawPath(edge, Color(0xFF222222), style = Stroke(1.dp.toPx()))
+                HeaderLook.Eink -> drawPath(edge, ink, style = Stroke(1.5.dp.toPx()))
             }
         }
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
             IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = if (look == HeaderLook.Eink) ink else Color.White)
             }
             Text(
                 title,
@@ -169,9 +178,9 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                     fontFamily = FontFamily.Serif,
                     fontWeight = FontWeight.Bold,
                     fontSize = if (classic) 40.sp else 50.sp,
-                    shadow = Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 3f), 10f),
+                    shadow = if (look == HeaderLook.Eink) null else Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 3f), 10f),
                 ),
-                color = if (look == HeaderLook.Eink) Color(0xFFF4EFE6) else Color.White,
+                color = if (look == HeaderLook.Eink) ink else Color.White,
                 modifier = Modifier.padding(start = 24.dp, top = if (classic) 36.dp else 44.dp, bottom = if (classic) 52.dp else 64.dp),
             )
             HeaderSearch(query, onQueryChange, look, classic)
@@ -197,7 +206,7 @@ private fun DrawScope.glassPanes(w: Float, h: Float) {
 }
 
 /** E-ink: an orange halftone that thickens towards the edge. */
-private fun DrawScope.halftone(w: Float, h: Float, y0: Float, y1: Float) {
+private fun DrawScope.halftone(w: Float, h: Float, y0: Float, y1: Float, dot: Color = Color(0xFFE0703A)) {
     val step = 8.dp.toPx()
     var y = h * 0.45f
     while (y < h) {
@@ -205,7 +214,7 @@ private fun DrawScope.halftone(w: Float, h: Float, y0: Float, y1: Float) {
         while (x < w) {
             val edgeY = y0 + (y1 - y0) * (x / w)
             val near = 1f - ((edgeY - y) / (h * 0.32f)).coerceIn(0f, 1f)
-            if (near > 0.05f && y < edgeY) drawCircle(Color(0xFFE0703A), radius = step * 0.45f * near, center = Offset(x, y))
+            if (near > 0.05f && y < edgeY) drawCircle(dot, radius = step * 0.45f * near, center = Offset(x, y))
             x += step
         }
         y += step
@@ -220,13 +229,15 @@ private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: H
     val container = when (look) {
         HeaderLook.Glass -> Color.White.copy(alpha = 0.28f)
         HeaderLook.Amoled -> Color(0xFF1C1C1E)
-        HeaderLook.Eink -> Color(0xFFE6E0D4)
+        HeaderLook.Eink -> Color.Transparent // Lede: an outlined box on the paper
         else -> scheme.surfaceContainerHigh
     }
+    val eink = look == HeaderLook.Eink
     TextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp)
+            .then(if (eink) Modifier.border(1.dp, scheme.onSurface, RoundedCornerShape(if (classic) 12.dp else 50.dp)) else Modifier),
         singleLine = true,
         shape = RoundedCornerShape(if (classic) 12.dp else 50.dp),
         placeholder = { Text(stringResource(R.string.settings_search_hint)) },

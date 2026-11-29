@@ -106,6 +106,10 @@ object ForYouStore {
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
+    /** Lede: open Discover's stories straight in the browser instead of the reader. */
+    fun openInBrowser(context: Context): Boolean = prefs(context).getBoolean("openInBrowser", false)
+    fun setOpenInBrowser(context: Context, on: Boolean) = prefs(context).edit().putBoolean("openInBrowser", on).apply()
+
     fun topics(context: Context): List<String> =
         prefs(context).getString("topics", null)?.split('\n')?.filter { it.isNotBlank() } ?: DEFAULT_TOPICS
 
@@ -357,13 +361,13 @@ class ForYouViewModel @javax.inject.Inject constructor(
         return runCatching { readLater.save(real, item.title, star = false) }.getOrNull()?.takeIf { it.fetched }
     }
 
-    /** Lede: Save for later stars the story under the ✦ For you source. Returns a short message for a toast. */
+    /** Lede: Save for later puts the story in the Saved group (not Starred). Returns a short message for a toast. */
     suspend fun saveForLater(item: ForYouItem): String {
         if (!readLater.canSave()) return "Saving needs a local account"
         val real = ForYouFetcher.resolve(item.link) ?: return "Couldn't open that story to save it"
-        val saved = runCatching { readLater.save(real, item.title, star = true, forYou = true) }.getOrNull()
+        val saved = runCatching { readLater.save(real, item.title, star = false, forYou = true) }.getOrNull()
             ?: return "Couldn't save it"
-        return if (saved.alreadySaved) "Already saved \u2726" else "Saved to Starred \u2726"
+        return if (saved.alreadySaved) "Already saved \u2726" else "Saved \u2726 (in Saved on the Feeds page)"
     }
 
     /** Lede: follows the story's website (finds its feed from the address). Returns a short message for a toast. */
@@ -555,8 +559,12 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
     val images = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() } // story link -> picture ("" = none)
     val toast: (String) -> Unit = { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
 
+    var inBrowser by remember { mutableStateOf(ForYouStore.openInBrowser(context)) }
     val openStory: (ForYouItem) -> Unit = { item ->
-        if (opening == null) {
+        if (inBrowser) {
+            // Lede: straight to the web page in the browser; nothing is saved.
+            runCatching { uriHandlerOpen(context, item.link) }
+        } else if (opening == null) {
             opening = item.link
             scope.launch {
                 val saved = viewModel.bringIn(item)
@@ -819,7 +827,23 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
         AlertDialog(
             onDismissRequest = { infoVisible = false },
             title = { Text("How this page is made") },
-            text = { Text(stringResource(R.string.for_you_source_note) + "\n\nThe picture at the top is Wikimedia Commons' picture of the day. Not interested and Hide source are remembered on this phone only.") },
+            text = {
+                Column {
+                    Text(stringResource(R.string.for_you_source_note) + "\n\nThe picture at the top is Wikimedia Commons' picture of the day. Not interested and Hide source are remembered on this phone only.")
+                    // Lede: Discover's own way of opening stories, apart from the other articles.
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+                            .clickable { inBrowser = !inBrowser; ForYouStore.setOpenInBrowser(context, inBrowser) },
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Open stories in the browser", style = MaterialTheme.typography.bodyLarge)
+                            Text("Only on this page; other articles open as usual", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        androidx.compose.material3.Switch(checked = inBrowser, onCheckedChange = { inBrowser = it; ForYouStore.setOpenInBrowser(context, it) })
+                    }
+                }
+            },
             confirmButton = { TextButton(onClick = { infoVisible = false }) { Text("OK") } },
         )
     }
@@ -851,4 +875,10 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
             dismissButton = { TextButton(onClick = { addVisible = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+
+
+/** Lede: opens [link] in the browser. */
+private fun uriHandlerOpen(context: Context, link: String) {
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }

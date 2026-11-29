@@ -80,7 +80,9 @@ fun BriefingHeader(
 ) {
     val classic = BriefStyle.design == DesignStyle.Classic
     val glass = me.ash.reader.brief.ui.glass.glassActive()
-    if (classic) ClassicMasthead(title, countLine, glass, onBack, chips)
+    // Lede: E-ink gets the masthead printed straight on the paper (no sky, no colour).
+    if (BriefStyle.paper) ClassicMasthead(title, countLine, false, onBack, chips, paper = true)
+    else if (classic) ClassicMasthead(title, countLine, glass, onBack, chips)
     else ExpressiveScene(title, countLine, glass, onBack, chips)
 }
 
@@ -213,18 +215,20 @@ private fun SkyScene(part: DayPart, modifier: Modifier) {
 }
 
 @Composable
-private fun ClassicMasthead(title: String, countLine: String?, glass: Boolean, onBack: () -> Unit, chips: (@Composable () -> Unit)?) {
+private fun ClassicMasthead(title: String, countLine: String?, glass: Boolean, onBack: () -> Unit, chips: (@Composable () -> Unit)?, paper: Boolean = false) {
     // Lede: Classic (mockup A): the newspaper masthead printed over the same time-of-day picture as
     // Expressive's header, with the greeting above it.
     val context = LocalContext.current
     LedeProfile.init(context)
     val part = remember { dayPart() }
     val sky = skyInks(part)
-    val ink = sky.ink
+    val paperInk = MaterialTheme.colorScheme.onSurface
+    val ink = if (paper) paperInk else sky.ink
+    val subInk = if (paper) paperInk.copy(alpha = 0.72f) else sky.subInk
     var asking by remember { mutableStateOf(false) }
     val date = remember { SimpleDateFormat("EEEE d MMM yyyy", Locale.getDefault()).format(Date()).uppercase(Locale.getDefault()) }
     Box(Modifier.fillMaxWidth()) {
-        SkyScene(part, Modifier.matchParentSize())
+        if (!paper) SkyScene(part, Modifier.matchParentSize())
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = 16.dp)) {
             IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back", tint = ink)
@@ -233,12 +237,12 @@ private fun ClassicMasthead(title: String, countLine: String?, glass: Boolean, o
                 Text(
                     part.greeting + (LedeProfile.name?.let { ", $it" } ?: ""),
                     style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Serif, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic),
-                    color = sky.subInk,
+                    color = subInk,
                     modifier = Modifier.padding(top = 24.dp, bottom = 10.dp).clickable { asking = true },
                 )
                 DoubleRule(ink)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
-                    QuarterMark(Modifier.size(22.dp))
+                    QuarterMark(Modifier.size(22.dp), if (paper) ink else LedeOrange)
                     Spacer(Modifier.width(10.dp))
                     Text(
                         if (title == "Front page") "The Front Page" else title,
@@ -286,15 +290,15 @@ private fun DoubleRule(ink: Color) {
  * at a quarter past (the day's news, read).
  */
 @Composable
-private fun QuarterMark(modifier: Modifier) {
+private fun QuarterMark(modifier: Modifier, colour: Color = LedeOrange) {
     Canvas(modifier) {
         val s = size.minDimension
         val stroke = s * 0.12f
         val r = (s - stroke) / 2f
         val c = Offset(size.width / 2f, size.height / 2f)
-        drawCircle(LedeOrange, radius = r, center = c, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+        drawCircle(colour, radius = r, center = c, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
         drawArc(
-            LedeOrange, startAngle = -90f, sweepAngle = 90f, useCenter = true,
+            colour, startAngle = -90f, sweepAngle = 90f, useCenter = true,
             topLeft = c - Offset(r, r), size = androidx.compose.ui.geometry.Size(r * 2, r * 2),
         )
     }

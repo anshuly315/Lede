@@ -161,7 +161,9 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
             var end = down.position
             var fingers = 1
             var sideways = false
-            val slop = viewConfiguration.touchSlop
+            // Lede: decide early, at about half the system's touch slop (~4dp), so the page moves
+            // under even a short swipe, as in Smart RSS.
+            val slop = viewConfiguration.touchSlop * 0.5f
             while (true) {
                 val event = awaitPointerEvent(pass)
                 fingers = maxOf(fingers, event.changes.count { it.pressed })
@@ -171,11 +173,11 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
                 if (!change.pressed) break
                 val mx = end.x - down.position.x
                 val my = end.y - down.position.y
-                // Lede: one decision, at the system's touch slop like a pager (and like Discover's swipe):
+                // Lede: one decision, early (half the touch slop):
                 // clearly sideways (more than 1.2 times as far across as up or down) turns pages;
                 // anything else is the article's scroll and this drag stops watching.
                 if (!sideways && kotlin.math.hypot(mx, my) > slop) {
-                    if (fingers == 1 && !LedeGestures.flickBlocked && kotlin.math.abs(mx) > kotlin.math.abs(my)) {
+                    if (fingers == 1 && !LedeGestures.flickBlocked && kotlin.math.abs(mx) > kotlin.math.abs(my) * 1.2f) {
                         sideways = true
                         LedeGestures.dragging = true
                     } else return@awaitEachGesture
@@ -185,8 +187,9 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
                     // article from also scrolling up or down (and the pull-to-load from reacting),
                     // the way a pager owns a sideways drag in Smart RSS.
                     event.changes.forEach { it.consume() }
-                    // A little resistance when there's no article on that side.
-                    val move = mx - (if (mx > 0) slop else -slop)
+                    // A little resistance when there's no article on that side. The page sits under
+                    // the finger from the first move (nothing held back for the slop).
+                    val move = mx
                     LedeGestures.pageX = if (LedeGestures.canSwipe(move < 0)) move else move * 0.25f
                 }
             }
@@ -195,9 +198,9 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
             val v = tracker.calculateVelocity().x
             val dx = end.x - down.position.x
             val next = dx < 0
-            // Lede: an easy turn: past a fifth of the screen, or a real flick that way.
-            val fast = kotlin.math.abs(v) > 900f && (v < 0) == next
-            val far = kotlin.math.abs(dx) > size.width * 0.2f
+            // Lede: an easy turn: past about a seventh of the screen, or a light flick that way.
+            val fast = kotlin.math.abs(v) > 500f && (v < 0) == next
+            val far = kotlin.math.abs(dx) > size.width * 0.15f
             val turn = fingers == 1 && !LedeGestures.flickBlocked && (fast || far) && LedeGestures.canSwipe(next)
             LedeGestures.turning = true
             LedeGestures.pageRequest = LedeGestures.PageRequest.Release(v, if (turn) next else null)

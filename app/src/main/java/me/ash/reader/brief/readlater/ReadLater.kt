@@ -40,6 +40,7 @@ constructor(
     private val accountService: AccountService,
     private val feedDao: FeedDao,
     private val articleDao: ArticleDao,
+    private val groupDao: me.ash.reader.domain.repository.GroupDao, // Lede: the "Saved" group
     private val okHttpClient: OkHttpClient,
     @param:IODispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
@@ -181,13 +182,28 @@ constructor(
     /** The "Saved Articles" feed of [accountId], for restoring a backup's saved pages. */
     suspend fun savedFeedFor(accountId: Int, forYou: Boolean = false): Feed = withContext(ioDispatcher) { savedFeed(accountId, forYou) }
 
+    /**
+     * Lede: the "Saved" group on the Feeds page: one already called Saved (made by you), or a new one.
+     */
+    private suspend fun savedGroupId(accountId: Int): String {
+        groupDao.queryAll(accountId).firstOrNull { it.name.equals(SAVED_GROUP_NAME, ignoreCase = true) }?.let { return it.id }
+        val group = me.ash.reader.domain.model.group.Group(
+            id = accountId.spacerDollar(SAVED_GROUP), name = SAVED_GROUP_NAME, accountId = accountId)
+        groupDao.insert(group)
+        return group.id
+    }
+
     /** The "Saved Articles" feed of [accountId], made the first time something is saved. */
     private suspend fun savedFeed(accountId: Int, forYou: Boolean = false): Feed {
         if (forYou) { // Lede: stories saved from For you live in a feed of their own, so Starred can tag them
             val forYouId = accountId.spacerDollar(FOR_YOU_FEED)
+            // Lede (30 Nov): stories saved from Discover live in the "Saved" group on the Feeds page.
+            val savedGroup = savedGroupId(accountId)
             feedDao.queryById(forYouId)?.let {
                 // Lede: renamed from "For you" to "Discover" (28 Nov); older installs get the new name.
-                if (it.name != FOR_YOU_NAME) { val renamed = it.copy(name = FOR_YOU_NAME); feedDao.update(renamed); return renamed }
+                if (it.name != FOR_YOU_NAME || it.groupId != savedGroup) {
+                    val moved = it.copy(name = FOR_YOU_NAME, groupId = savedGroup); feedDao.update(moved); return moved
+                }
                 return it
             }
             return Feed(
@@ -195,7 +211,7 @@ constructor(
                 name = FOR_YOU_NAME,
                 icon = SAVED_FEED_ICON,
                 url = FOR_YOU_URL,
-                groupId = accountId.getDefaultGroupId(),
+                groupId = savedGroup,
                 accountId = accountId,
             ).also { feedDao.insert(it) }
         }
@@ -207,7 +223,7 @@ constructor(
                 name = SAVED_FEED_NAME,
                 icon = SAVED_FEED_ICON,
                 url = SAVED_FEED_URL,
-                groupId = accountId.getDefaultGroupId(),
+                groupId = savedGroupId(accountId), // Lede: new installs keep it in the "Saved" group
                 accountId = accountId,
             )
         feedDao.insert(feed)
@@ -257,6 +273,8 @@ constructor(
         /** Not a real address: the saved feed is never fetched (see [isSavedFeed]). */
         const val SAVED_FEED_URL = "briefyou://saved-for-later"
 
+        private const val SAVED_GROUP = "lede_saved_group"
+        private const val SAVED_GROUP_NAME = "Saved"
         private const val FOR_YOU_FEED = "lede_for_you_saved"
         /** The name of the feed that holds stories saved from For you; the star mark is what Starred shows. */
         const val FOR_YOU_NAME = "\u2726 Discover"

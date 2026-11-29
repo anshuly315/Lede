@@ -102,13 +102,13 @@ fun ThemeModeCard() {
     val amoled = LocalAmoledDarkTheme.current
     val system = darkTheme == DarkThemePreference.UseDeviceTheme
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Theme mode")
+    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = if (BriefStyle.paper) "Paper" else "Theme mode")
     Surface(
         modifier = Modifier.padding(horizontal = 16.dp),
         shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
         color = lookCardColor(),
     ) {
-        Column(Modifier.padding(bottom = if (system) 0.dp else 14.dp)) {
+        Column(Modifier.padding(bottom = if (system && !BriefStyle.paper) 0.dp else 14.dp)) {
             SettingItem(
                 title = "Use system theme",
                 desc = if (system) "Follows your phone's light or dark setting" else "Off: choose below",
@@ -117,7 +117,10 @@ fun ThemeModeCard() {
             ) {
                 RYSwitch(activated = system) { toggleSystem(context, scope, system, systemDark) }
             }
-            if (!system) {
+            if (BriefStyle.paper) {
+                // Lede: E-ink's four papers. With the system theme on, one for the day and one for the night.
+                PaperChoices(system, darkTheme == DarkThemePreference.ON, amoled.value)
+            } else if (!system) {
                 val selected = if (darkTheme == DarkThemePreference.OFF) 0 else if (amoled.value) 2 else 1
                 Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Light" to Icons.Outlined.LightMode, "Dark" to Icons.Outlined.DarkMode, "Amoled" to Icons.Outlined.DarkMode).forEachIndexed { i, (label, icon) ->
@@ -140,6 +143,50 @@ fun ThemeModeCard() {
         }
     }
     Spacer(Modifier.height(24.dp))
+}
+
+/** Lede: E-ink's papers: White or Sepia by day, Dark or Black at night. */
+@Composable
+private fun PaperChoices(system: Boolean, darkOn: Boolean, black: Boolean) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val white = BriefStyle.paperWhite
+    @Composable
+    fun ChipRow(label: String?, options: List<Pair<String, Boolean>>, onPick: (Int) -> Unit) {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            if (label != null) Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 2.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.forEachIndexed { i, (name, selected) ->
+                    androidx.compose.material3.FilterChip(
+                        selected = selected,
+                        onClick = { onPick(i) },
+                        label = { Text(name, maxLines = 1) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+    val amoledOn = me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.ON
+    val amoledOff = me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.OFF
+    if (system) {
+        ChipRow("By day", listOf("White" to white, "Sepia" to !white)) { BriefStyle.setPaperWhite(context, it == 0) }
+        Spacer(Modifier.height(4.dp))
+        ChipRow("At night", listOf("Dark" to !black, "Black" to black)) { (if (it == 1) amoledOn else amoledOff).put(context, scope) }
+    } else {
+        ChipRow(null, listOf(
+            "White" to (!darkOn && white), "Sepia" to (!darkOn && !white),
+            "Dark" to (darkOn && !black), "Black" to (darkOn && black),
+        )) { i ->
+            if (i < 2) {
+                DarkThemePreference.OFF.put(context, scope)
+                BriefStyle.setPaperWhite(context, i == 0)
+            } else {
+                DarkThemePreference.ON.put(context, scope)
+                (if (i == 3) amoledOn else amoledOff).put(context, scope)
+            }
+        }
+    }
 }
 
 /**

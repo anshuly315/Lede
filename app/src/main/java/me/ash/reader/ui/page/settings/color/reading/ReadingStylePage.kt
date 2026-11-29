@@ -163,7 +163,7 @@ fun ReadingStylePage(
                         text = stringResource(R.string.general)
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem( // Lede
+                    if (!me.ash.reader.brief.ui.style.BriefStyle.paper) SettingItem( // Lede (hidden in E-ink: no colours there)
                         title = "Colours from the article's picture",
                         desc = "Each article's page takes its colours from its main picture; off keeps your app colours",
                         onClick = { me.ash.reader.brief.ui.style.BriefStyle.setPictureColors(context, !me.ash.reader.brief.ui.style.BriefStyle.pictureColors) },
@@ -236,13 +236,7 @@ fun ReadingStylePage(
                     me.ash.reader.brief.reading.NewsletterSettingItem() // Brief You
                     // Brief You: "Rearrange buttons" is hidden until it works
 
-                    SettingItem(
-                        title = stringResource(id = R.string.pull_to_switch_article),
-                        onClick = { pullToSwitchArticle.toggle(context, scope) }) {
-                        RYSwitch(activated = pullToSwitchArticle.value, onClick = {
-                            pullToSwitchArticle.toggle(context, scope)
-                        })
-                    }
+                    // Lede: "Pull to switch article" lives in Gestures only ("Pull on the article")
                     } // Brief You
                     // Brief You: the toolbars' tonal elevation is no longer shown (it has no visible effect in Classic)
 

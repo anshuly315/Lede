@@ -98,7 +98,7 @@ fun materialYouColorScheme(
 ): ColorScheme {
     val context = LocalContext.current
     // Lede: the e-ink look replaces the whole scheme, whatever the colour source.
-    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return if (isDark) EinkInkScheme else EinkPaperScheme
+    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return einkScheme(isDark, isAmoled)
     return when (source) {
         ThemeColorSource.System ->
             // Brief You: with a non-default scheme style or contrast, build the scheme from the
@@ -285,6 +285,47 @@ fun animateColorScheme(target: ColorScheme, durationMillis: Int = 400): ColorSch
 
 /** Lede: the E-ink scheme, for previews. */
 fun einkColorScheme(dark: Boolean): ColorScheme = if (dark) EinkInkScheme else EinkPaperScheme
+
+/** Lede: E-ink's four papers: sepia or white by day, dark grey or black at night. */
+fun einkScheme(dark: Boolean, black: Boolean): ColorScheme = when {
+    dark && black -> EinkBlackScheme
+    dark -> EinkInkScheme
+    me.ash.reader.brief.ui.style.BriefStyle.paperWhite -> EinkWhiteScheme
+    else -> EinkPaperScheme
+}
+
+/** Lede: E-ink on white paper. */
+private val EinkWhiteScheme: ColorScheme by lazy {
+    EinkPaperScheme.copy(
+        onPrimary = Color.White,
+        primaryContainer = Color(0xFFE6E6E6), secondaryContainer = Color(0xFFF0F0F0), tertiaryContainer = Color(0xFFF0F0F0),
+        onTertiary = Color.White,
+        background = Color.White, surface = Color.White,
+        surfaceVariant = Color(0xFFF0F0F0), surfaceDim = Color(0xFFE6E6E6), surfaceBright = Color.White,
+        surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White, surfaceContainer = Color.White,
+        surfaceContainerHigh = Color(0xFFF0F0F0), surfaceContainerHighest = Color(0xFFE6E6E6),
+        outlineVariant = Color(0xFFBDBDBD), inverseOnSurface = Color.White, surfaceTint = Color.White,
+        primaryFixed = Color(0xFFE6E6E6), primaryFixedDim = Color(0xFFD9D9D9),
+        secondaryFixed = Color(0xFFE6E6E6), secondaryFixedDim = Color(0xFFD9D9D9),
+        tertiaryFixed = Color(0xFFE6E6E6), tertiaryFixedDim = Color(0xFFD9D9D9),
+    )
+}
+
+/** Lede: E-ink on black (AMOLED). */
+private val EinkBlackScheme: ColorScheme by lazy {
+    EinkInkScheme.copy(
+        onPrimary = Color.Black, onTertiary = Color.Black,
+        primaryContainer = Color(0xFF1E1E1E), secondaryContainer = Color(0xFF1E1E1E), tertiaryContainer = Color(0xFF1E1E1E),
+        background = Color.Black, surface = Color.Black,
+        surfaceVariant = Color(0xFF141414), surfaceDim = Color.Black, surfaceBright = Color(0xFF1E1E1E),
+        surfaceContainerLowest = Color.Black, surfaceContainerLow = Color.Black, surfaceContainer = Color.Black,
+        surfaceContainerHigh = Color(0xFF121212), surfaceContainerHighest = Color(0xFF1A1A1A),
+        outlineVariant = Color(0xFF3A3A3A), inverseOnSurface = Color.Black, surfaceTint = Color.Black,
+        primaryFixed = Color(0xFF1E1E1E), primaryFixedDim = Color(0xFF141414),
+        secondaryFixed = Color(0xFF1E1E1E), secondaryFixedDim = Color(0xFF141414),
+        tertiaryFixed = Color(0xFF1E1E1E), tertiaryFixedDim = Color(0xFF141414),
+    )
+}
 
 /**
  * Lede: the "fixed" roles (banners, some chips) were left at Material's default purple in E-ink;

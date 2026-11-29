@@ -786,7 +786,7 @@ fun FlowPage(
                     }
                 }
             },
-            floatingActionButton = { BriefFlowFab(brief, viewModel, filterUiState, onSearch) }, // Brief You
+            floatingActionButton = { BriefFlowFab(brief, viewModel, filterUiState, onSearch, empty = pagingItems?.let { it.itemCount == 0 && it.loadState.refresh is androidx.paging.LoadState.NotLoading } == true) }, // Brief You (Lede: none on an empty list)
             floatingActionButtonPosition = FabPosition.Center,
             bottomBar = {
                 // Brief You: one bar for the whole app (it stays in place between screens); hidden

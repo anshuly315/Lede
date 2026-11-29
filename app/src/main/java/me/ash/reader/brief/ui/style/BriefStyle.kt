@@ -68,6 +68,10 @@ object BriefStyle {
     /** Lede: the e-ink look: paper-toned colours, no glass, flat surfaces. */
     var paper by mutableStateOf(false)
 
+    /** Lede: in E-ink with the light theme, white paper instead of sepia. */
+    var paperWhite by mutableStateOf(false)
+        private set
+
     /** Lede: in E-ink, pictures in shades of grey. */
     var paperGreyPictures by mutableStateOf(true)
 
@@ -95,6 +99,7 @@ object BriefStyle {
         paper = prefs.getBoolean("paper", false)
         pictureColors = prefs.getBoolean("picture_colors", true)
         paperGreyPictures = prefs.getBoolean("paper_grey_pictures", true)
+        paperWhite = prefs.getBoolean("paper_white", false)
         barMotion = BarMotion.entries.firstOrNull { it.name == prefs.getString("bar_motion", null) } ?: BarMotion.Current
         // Lede: a new key, so the opening animation plays on every launch again for everyone; the choice now lives in Hidden settings.
         opening = OpeningMode.entries.firstOrNull { it.name == prefs.getString("opening_mode", null) } ?: OpeningMode.EveryLaunch
@@ -119,6 +124,11 @@ object BriefStyle {
     fun setGlass(context: Context, value: Boolean) {
         init(context); glass = value
         prefs(context).edit { putBoolean("glass", value) }
+    }
+
+    fun setPaperWhite(context: Context, value: Boolean) {
+        init(context); paperWhite = value
+        prefs(context).edit { putBoolean("paper_white", value) }
     }
 
     fun setPaperGreyPictures(context: Context, value: Boolean) {
