@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -48,6 +49,22 @@ object LedeGestures {
 
     /** Lede: set by a sideways flick (true = next), so the article change slides sideways; read once. */
     var lastSwipeNext: Boolean? = null
+
+    /** Lede: the article change in progress came from a pull (it keeps the vertical move). */
+    var pullChange: Boolean = false
+
+    /** Lede: the article that was turned to sideways, so its content arriving only cross-fades. */
+    var sidewaysArticle: String? = null
+
+    /** Lede: the article on screen and whether there is one next (true) or before it (false). */
+    var currentArticle: String? = null
+    var canSwipe: (Boolean) -> Boolean = { false }
+
+    /** Lede: the sideways drag the article follows (in px), whose article, and whether it was let go. */
+    var dragX by androidx.compose.runtime.mutableFloatStateOf(0f)
+    var dragArticle by mutableStateOf<String?>(null)
+    var dragging by mutableStateOf(false)
+    var dragTurned by mutableStateOf(false)
 
     /** Lede: set by the article's web view when the touch starts on something that scrolls sideways. */
     @Volatile var flickBlocked: Boolean = false
@@ -122,6 +139,9 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
             var end = down.position
             var endTime = down.uptimeMillis
             var fingers = 1
+            var sideways = false
+            val slop = 14.dp.toPx()
+            LedeGestures.dragTurned = false
             while (true) {
                 val event = awaitPointerEvent(pass)
                 fingers = maxOf(fingers, event.changes.count { it.pressed })
@@ -129,15 +149,49 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
                 end = change.position
                 endTime = change.uptimeMillis
                 if (!change.pressed) break
+                // Lede: once the finger clearly moves sideways, the article follows it (with a little
+                // resistance when there's no article on that side).
+                val mx = end.x - down.position.x
+                val my = end.y - down.position.y
+                if (!sideways && fingers == 1 && !LedeGestures.flickBlocked && kotlin.math.abs(mx) > slop && kotlin.math.abs(mx) > 2f * kotlin.math.abs(my)) {
+                    sideways = true
+                    LedeGestures.dragArticle = LedeGestures.currentArticle
+                    LedeGestures.dragging = true
+                }
+                if (sideways) {
+                    val open = LedeGestures.canSwipe(mx < 0)
+                    LedeGestures.dragX = if (open) mx else mx * 0.25f
+                }
             }
+            LedeGestures.dragging = false
             if (fingers > 1) return@awaitEachGesture
             val dx = end.x - down.position.x
             val dy = end.y - down.position.y
             val dt = endTime - down.uptimeMillis
             if (kotlin.math.abs(dx) > 72.dp.toPx() && kotlin.math.abs(dx) > 2f * kotlin.math.abs(dy) && dt < 700 && !LedeGestures.flickBlocked) {
                 val next = dx < 0
-                LedeGestures.lastSwipeNext = next
-                LedeGestures.onSwipeArticle?.invoke(next)
+                if (LedeGestures.canSwipe(next)) {
+                    LedeGestures.dragTurned = true
+                    LedeGestures.lastSwipeNext = next
+                    LedeGestures.onSwipeArticle?.invoke(next)
+                }
             }
         }
     })
+
+/**
+ * Lede: moves the article with a sideways drag (see [articleFlick]). Let go without turning the
+ * page and it springs back; turn it and it stays where the finger left it while it slides away.
+ */
+@androidx.compose.runtime.Composable
+fun articleDragFollow(articleId: String?): androidx.compose.ui.Modifier {
+    val g = LedeGestures
+    val mine = articleId != null && g.dragArticle == articleId
+    val back by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (mine && (g.dragging || g.dragTurned)) g.dragX else 0f,
+        animationSpec = if (mine && (g.dragging || g.dragTurned)) androidx.compose.animation.core.snap()
+            else androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow),
+        label = "articleDrag",
+    )
+    return androidx.compose.ui.Modifier.graphicsLayer { translationX = back }
+}

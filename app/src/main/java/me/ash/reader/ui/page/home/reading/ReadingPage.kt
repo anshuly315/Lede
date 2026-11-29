@@ -158,7 +158,7 @@ fun ReadingPage(
                 val ledeUri = androidx.compose.ui.platform.LocalUriHandler.current
                 val ledePull: (me.ash.reader.brief.ui.PullAction, Boolean, () -> Unit) -> (() -> Unit)? = { action, articleAvailable, loadArticle ->
                     when (action) {
-                        me.ash.reader.brief.ui.PullAction.Article -> if (articleAvailable) loadArticle else null
+                        me.ash.reader.brief.ui.PullAction.Article -> if (articleAvailable) ({ me.ash.reader.brief.ui.LedeGestures.pullChange = true; loadArticle() }) else null
                         me.ash.reader.brief.ui.PullAction.Summary -> { { if (!me.ash.reader.brief.ai.SummaryBox.toggle(context, readerState.articleId)) brief.showSummary = true } }
                         me.ash.reader.brief.ui.PullAction.FullText -> { { viewModel.renderFullContent() } }
                         me.ash.reader.brief.ui.PullAction.Browser -> readerState.link?.takeIf { it.isNotBlank() }?.let { url -> { runCatching { ledeUri.openUri(url) }; Unit } }
@@ -187,6 +187,8 @@ fun ReadingPage(
                 }
                 // Lede: a sideways flick on the article (see RYWebView) opens the next or previous one.
                 androidx.compose.runtime.SideEffect {
+                    me.ash.reader.brief.ui.LedeGestures.currentArticle = readerState.articleId
+                    me.ash.reader.brief.ui.LedeGestures.canSwipe = { next -> if (next) isNextArticleAvailable else isPreviousArticleAvailable }
                     me.ash.reader.brief.ui.LedeGestures.onSwipeArticle = { next ->
                         if (next && isNextArticleAvailable) readerState.nextArticle?.let { onLoadArticle(it.articleId, it.index) }
                         else if (!next && isPreviousArticleAvailable) readerState.previousArticle?.let { onLoadArticle(it.articleId, it.index) }
@@ -198,15 +200,29 @@ fun ReadingPage(
                     AnimatedContent(
                         targetState = readerState,
                         transitionSpec = {
-                            // Lede: after a sideways flick, the articles slide sideways with the finger.
-                            val flick = me.ash.reader.brief.ui.LedeGestures.lastSwipeNext
-                            if (flick != null && initialState.articleId != targetState.articleId) {
-                                me.ash.reader.brief.ui.LedeGestures.lastSwipeNext = null
-                                val sign = if (flick) 1 else -1
-                                return@AnimatedContent (androidx.compose.animation.slideInHorizontally(spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)) { (it * 0.35f * sign).toInt() } +
-                                    fadeIn(tween(220, delayMillis = 60))) togetherWith
-                                    (androidx.compose.animation.slideOutHorizontally(spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow)) { (it * -0.35f * sign).toInt() } +
-                                        fadeOut(tween(120)))
+                            // Lede: with "Swipe between articles" on, moving to the next or previous article
+                            // (a flick, the bar's button or the card at the end) turns the page sideways like
+                            // Smart RSS: the whole article slides out and the next one slides in beside it.
+                            // Pulling up or down keeps the vertical move. The article's content arriving a
+                            // moment later then only cross-fades, so the page doesn't jump up or down.
+                            val g = me.ash.reader.brief.ui.LedeGestures
+                            if (initialState.articleId != targetState.articleId) {
+                                val pulled = g.pullChange
+                                g.pullChange = false
+                                val flick = g.lastSwipeNext
+                                g.lastSwipeNext = null
+                                g.sidewaysArticle = if (g.swipeArticles && !pulled) targetState.articleId else null
+                                if (g.sidewaysArticle != null) {
+                                    val next = flick ?: (initialState.previousArticle?.articleId != targetState.articleId)
+                                    val sign = if (next) 1 else -1
+                                    val spec = tween<IntOffset>(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                                    // After a drag, the new article starts right beside where the old one was let go.
+                                    val held = if (g.dragTurned && g.dragArticle == initialState.articleId) g.dragX.toInt() else 0
+                                    return@AnimatedContent androidx.compose.animation.slideInHorizontally(spec) { it * sign + held } togetherWith
+                                        androidx.compose.animation.slideOutHorizontally(spec) { -it * sign }
+                                }
+                            } else if (g.sidewaysArticle == targetState.articleId) {
+                                return@AnimatedContent fadeIn(tween(160)) togetherWith fadeOut(tween(90))
                             }
                             val direction =
                                 when {
@@ -326,7 +342,9 @@ fun ReadingPage(
                                         }
                                 ) {
                                     Box(
-                                        modifier = Modifier.fillMaxSize().then(me.ash.reader.brief.ui.glass.rememberGlassSource(reading = true)), // Brief You: what the glass bar refracts
+                                        modifier = Modifier.fillMaxSize()
+                                            .then(me.ash.reader.brief.ui.articleDragFollow(articleId)) // Lede: follows a sideways drag
+                                            .then(me.ash.reader.brief.ui.glass.rememberGlassSource(reading = true)), // Brief You: what the glass bar refracts
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Content(
