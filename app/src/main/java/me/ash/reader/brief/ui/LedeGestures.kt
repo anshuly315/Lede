@@ -156,7 +156,7 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
             var end = down.position
             var fingers = 1
             var sideways = false
-            val slop = 10.dp.toPx()
+            val slop = 6.dp.toPx()
             while (true) {
                 val event = awaitPointerEvent(pass)
                 fingers = maxOf(fingers, event.changes.count { it.pressed })
@@ -166,9 +166,15 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
                 if (!change.pressed) break
                 val mx = end.x - down.position.x
                 val my = end.y - down.position.y
-                if (!sideways && fingers == 1 && !LedeGestures.flickBlocked && kotlin.math.abs(mx) > slop && kotlin.math.abs(mx) > 2f * kotlin.math.abs(my)) {
-                    sideways = true
-                    LedeGestures.dragging = true
+                // Lede: one decision, made early (before the article's own scroll, which waits for 8 dp),
+                // like a pager: the first 6 dp of movement say which way the finger is going. Sideways
+                // (closer to flat than to upright) turns pages; otherwise it's the article's scroll and
+                // this drag stops watching.
+                if (!sideways && kotlin.math.hypot(mx, my) > slop) {
+                    if (fingers == 1 && !LedeGestures.flickBlocked && kotlin.math.abs(mx) > kotlin.math.abs(my)) {
+                        sideways = true
+                        LedeGestures.dragging = true
+                    } else return@awaitEachGesture
                 }
                 if (sideways) {
                     // Lede: from here the drag is the page turn's alone: taking the touch stops the
