@@ -119,7 +119,8 @@ private fun NextArticleContent(next: ArticleWithFeed?, onNext: () -> Unit) {
 private fun NextArticle(next: ArticleWithFeed, onNext: () -> Unit) {
     Surface(
         onClick = onNext,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = me.ash.reader.brief.ui.lookCardFill().first, // Lede: follows E-ink and glass
+        border = me.ash.reader.brief.ui.lookCardFill().second,
         shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
         modifier = Modifier.fillMaxWidth().heightIn(min = EndCardHeight),
     ) {

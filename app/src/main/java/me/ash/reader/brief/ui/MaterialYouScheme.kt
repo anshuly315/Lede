@@ -286,6 +286,21 @@ fun animateColorScheme(target: ColorScheme, durationMillis: Int = 400): ColorSch
 /** Lede: the E-ink scheme, for previews. */
 fun einkColorScheme(dark: Boolean): ColorScheme = if (dark) EinkInkScheme else EinkPaperScheme
 
+/**
+ * Lede: the "fixed" roles (banners, some chips) were left at Material's default purple in E-ink;
+ * they take the same paper greys and ink as the rest.
+ */
+private fun ColorScheme.einkFixed(dark: Boolean): ColorScheme {
+    val paper = if (dark) Color(0xFF2B2B2B) else Color(0xFFE4DED1)
+    val paperDim = if (dark) Color(0xFF232323) else Color(0xFFD8D1C2)
+    val ink = if (dark) Color(0xFFEDE8DD) else Color(0xFF1A1A1A)
+    return copy(
+        primaryFixed = paper, primaryFixedDim = paperDim, onPrimaryFixed = ink, onPrimaryFixedVariant = ink,
+        secondaryFixed = paper, secondaryFixedDim = paperDim, onSecondaryFixed = ink, onSecondaryFixedVariant = ink,
+        tertiaryFixed = paper, tertiaryFixedDim = paperDim, onTertiaryFixed = ink, onTertiaryFixedVariant = ink,
+    )
+}
+
 /** Lede: the e-ink look, paper-toned. Only the orange of the logo is a colour; the rest is grey and ink. */
 private val EinkPaperScheme: ColorScheme = androidx.compose.material3.lightColorScheme(
     // Lede: ink for everything that was a colour (buttons, switches, sliders, the tab pill), grey paper for containers.
@@ -293,7 +308,7 @@ private val EinkPaperScheme: ColorScheme = androidx.compose.material3.lightColor
     primaryContainer = Color(0xFFE4DED1), onPrimaryContainer = Color(0xFF1A1A1A),
     secondary = Color(0xFF4A4A4A), onSecondary = Color(0xFFFFFFFF),
     secondaryContainer = Color(0xFFECE7DC), onSecondaryContainer = Color(0xFF1A1A1A),
-    tertiary = Color(0xFFB5532A), onTertiary = Color(0xFFFFFFFF),
+    tertiary = Color(0xFF1A1A1A), onTertiary = Color(0xFFF4EFE6), // Lede: ink (it coloured feed names orange)
     tertiaryContainer = Color(0xFFECE7DC), onTertiaryContainer = Color(0xFF1A1A1A),
     background = Color(0xFFF4EFE6), onBackground = Color(0xFF1A1A1A),
     surface = Color(0xFFF4EFE6), onSurface = Color(0xFF1A1A1A),
@@ -306,7 +321,7 @@ private val EinkPaperScheme: ColorScheme = androidx.compose.material3.lightColor
     inverseSurface = Color(0xFF1A1A1A), inverseOnSurface = Color(0xFFF4EFE6), inversePrimary = Color(0xFFEDE8DD),
     surfaceTint = Color(0xFFF4EFE6), // no tinted elevation
     error = Color(0xFFB3261E), onError = Color(0xFFFFFFFF),
-)
+).einkFixed(dark = false)
 
 /** Lede: the e-ink look in the dark: ink with paper-coloured text. */
 private val EinkInkScheme: ColorScheme = androidx.compose.material3.darkColorScheme(
@@ -314,7 +329,7 @@ private val EinkInkScheme: ColorScheme = androidx.compose.material3.darkColorSch
     primaryContainer = Color(0xFF2B2B2B), onPrimaryContainer = Color(0xFFEDE8DD),
     secondary = Color(0xFFB8B2A6), onSecondary = Color(0xFF1A1A1A),
     secondaryContainer = Color(0xFF2B2B2B), onSecondaryContainer = Color(0xFFEDE8DD),
-    tertiary = Color(0xFFF0A070), onTertiary = Color(0xFF3D1C08),
+    tertiary = Color(0xFFEDE8DD), onTertiary = Color(0xFF161616),
     tertiaryContainer = Color(0xFF2B2B2B), onTertiaryContainer = Color(0xFFEDE8DD),
     background = Color(0xFF161616), onBackground = Color(0xFFEDE8DD),
     surface = Color(0xFF161616), onSurface = Color(0xFFEDE8DD),
@@ -327,4 +342,4 @@ private val EinkInkScheme: ColorScheme = androidx.compose.material3.darkColorSch
     inverseSurface = Color(0xFFEDE8DD), inverseOnSurface = Color(0xFF161616), inversePrimary = Color(0xFF1A1A1A),
     surfaceTint = Color(0xFF161616),
     error = Color(0xFFF2B8B5), onError = Color(0xFF601410),
-)
+).einkFixed(dark = true)

@@ -697,6 +697,8 @@ private fun TopicTile(key: String, followed: Set<String>, isOpen: Boolean, tall:
             .clip(shape)
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(top, bottom)))
             .then(if (me.ash.reader.brief.ui.style.BriefStyle.paper && !isOpen) Modifier.border(1.dp, s.onSurface.copy(alpha = 0.55f), shape) else Modifier)
+            .then(if (me.ash.reader.brief.ui.style.BriefStyle.glass && !me.ash.reader.brief.ui.style.BriefStyle.paper && !isOpen)
+                Modifier.border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = if (s.surface.let { it.red + it.green + it.blue } < 1.5f) 0.12f else 0.5f), shape) else Modifier)
             .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick)
             .padding(start = 12.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
     ) {

@@ -85,7 +85,8 @@ fun Banner(
             .padding(horizontal = 16.dp)
             .squeeze() // Brief You
             .fillMaxWidth() }, // Brief You
-        color = backgroundColor,
+        color = me.ash.reader.brief.ui.lookCardFill(backgroundColor).first, // Lede: frosted with glass, paper with a hairline in E-ink
+        border = me.ash.reader.brief.ui.lookCardFill(backgroundColor).second,
         shape = RoundedCornerShape(press.corner), // Brief You: was 32 dp, now tightens when pressed
         contentColor = contentColor,
         interactionSource = press.interaction, // Brief You

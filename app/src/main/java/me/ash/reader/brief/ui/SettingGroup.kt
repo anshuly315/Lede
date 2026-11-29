@@ -32,6 +32,9 @@ val LocalInSettingGroup = compositionLocalOf { false }
 @Composable
 fun SettingGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val color = MaterialTheme.colorScheme.surfaceContainerHigh // the colour of the app's other cards (Filters, AI)
+    val glass = me.ash.reader.brief.ui.style.BriefStyle.glass && !me.ash.reader.brief.ui.style.BriefStyle.paper
+    val rim = androidx.compose.ui.graphics.Color.White.copy(
+        alpha = if (MaterialTheme.colorScheme.surface.let { it.red + it.green + it.blue } < 1.5f) 0.10f else 0.45f)
     // Each row's top and height, from the last layout, for drawing its card.
     var rows by remember { mutableStateOf(emptyList<Pair<Int, Int>>()) }
     Layout(
@@ -47,7 +50,11 @@ fun SettingGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit)
                     rows.forEachIndexed { index, (top, height) ->
                         val outline =
                             groupShape(index, count).createOutline(Size(size.width, height.toFloat()), layoutDirection, this)
-                        translate(top = top.toFloat()) { drawOutline(outline, color) }
+                        translate(top = top.toFloat()) {
+                            drawOutline(outline, if (glass) color.copy(alpha = 0.55f) else color)
+                            // Lede: with glass, each card is frosted with a light rim
+                            if (glass) drawOutline(outline, rim, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                        }
                     }
                 },
     ) { measurables, constraints ->
