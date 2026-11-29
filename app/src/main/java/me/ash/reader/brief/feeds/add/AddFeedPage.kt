@@ -387,6 +387,9 @@ fun AddFeedPage(
                             onAddAll = { list -> followAll(list, followed) },
                             onOptions = { submit(it) },
                         )
+                        if (openTile == null) {
+                            Suggested(followed = followed, onAdd = { e -> follow(e.url, e.title) }, onOptions = { submit(it) })
+                        }
                     } else {
                         Spacer(Modifier.height(8.dp))
                         Results(query = query, onAdd = { url, title -> follow(url, title) }, onOptions = { submit(it) })
@@ -496,7 +499,7 @@ private fun AddFeedButton(enabled: Boolean, busy: Boolean, onClick: () -> Unit, 
                 Icon(Icons.Outlined.Add, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.add_page_add), style = MaterialTheme.typography.labelLarge, color = fg)
+            Text(stringResource(R.string.add_page_add_short), style = MaterialTheme.typography.labelLarge, color = fg)
         }
     }
 }
@@ -601,7 +604,7 @@ private fun TopicGrid(
             PillRows(topics, followed, onToggle)
         } else {
             val start = index - index % 3
-            PillRows(topics.subList(0, start), followed, onToggle)
+            PillRows(topics.subList(0, start), followed, onToggle, dim = true)
             key(open) {
                 val visible = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
                 androidx.compose.animation.AnimatedVisibility(
@@ -614,17 +617,92 @@ private fun TopicGrid(
                     TopicCard(open!!, followed, onClose = { onToggle(open) }, onAdd = onAdd, onAddAll = onAddAll, onOptions = onOptions)
                 }
             }
-            PillRows(topics.subList(start, topics.size) - open!!, followed, onToggle)
+            PillRows(topics.subList(start, topics.size) - open!!, followed, onToggle, dim = true)
         }
     }
 }
 
+/**
+ * Lede: sites you don't follow yet from the topics you already follow (a few from each, in turn),
+ * or from Popular while you follow none. Fills the space under the tiles.
+ */
 @Composable
-private fun PillRows(keys: List<String>, followed: Set<String>, onToggle: (String) -> Unit) {
+private fun Suggested(followed: Set<String>, onAdd: (FeedCatalogue.Entry) -> Unit, onOptions: (String) -> Unit) {
+    val context = LocalContext.current
+    val picks = remember(followed) {
+        val all = FeedCatalogue.all(context)
+        val liked = all.filter { FollowKey.isFollowed(it.url, followed) }.map { it.category }.distinct()
+            .filter { it != FeedCatalogue.Category.Languages && it != FeedCatalogue.Category.Local }
+        val pools = if (liked.isEmpty()) listOf(FeedCatalogue.popular(context))
+            else liked.map { c -> all.filter { it.category == c } }
+        val open = pools.map { pool -> pool.filter { !FollowKey.isFollowed(it.url, followed) }.toMutableList() }
+        val out = mutableListOf<FeedCatalogue.Entry>()
+        while (out.size < 6 && open.any { it.isNotEmpty() }) open.forEach { if (it.isNotEmpty() && out.size < 6) out += it.removeAt(0) }
+        out
+    }
+    if (picks.isEmpty()) return
+    Text(
+        stringResource(R.string.add_page_suggested),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.padding(top = 20.dp, bottom = 4.dp, start = 4.dp),
+    )
+    Column {
+        picks.forEach { e -> SiteRow(e, onOptions = { onOptions(e.url) }) { onAdd(e) } }
+    }
+}
+
+@Composable
+private fun PillRows(keys: List<String>, followed: Set<String>, onToggle: (String) -> Unit, dim: Boolean = false) {
+    val all = remember { listOf(POPULAR) + FeedCatalogue.Category.entries.map { it.id } }
+    val alpha by androidx.compose.animation.core.animateFloatAsState(if (dim) 0.55f else 1f, label = "tilesDim")
     keys.chunked(3).forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            row.forEach { k -> TopicPill(k, followed, open = false, onClick = { onToggle(k) }, modifier = Modifier.weight(1f)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().graphicsLayer { this.alpha = alpha }) {
+            row.forEach { k -> TopicTile(k, all.indexOf(k), followed, onClick = { onToggle(k) }, modifier = Modifier.weight(1f)) }
             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+/** Lede: a topic's three tones of the current colour (primary, secondary, tertiary containers), in turn. */
+@Composable
+private fun topicTone(index: Int): Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color> =
+    when (index % 3) {
+        0 -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        1 -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+        else -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+    }
+
+/** Lede: a topic tile: icon, name, and how many sites (and how many of them you follow). */
+@Composable
+private fun TopicTile(key: String, index: Int, followed: Set<String>, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val entries = remember(key) { topicEntries(context, key) }
+    val count = remember(key, followed) { entries.count { FollowKey.isFollowed(it.url, followed) } }
+    val (bg, fg) = topicTone(index)
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        if (pressed) 0.94f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 600f), label = "tilePress")
+    Surface(
+        shape = RoundedCornerShape(Corner.Tile),
+        color = bg,
+        modifier = modifier
+            .height(84.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(RoundedCornerShape(Corner.Tile))
+            .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick),
+    ) {
+        Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 11.dp, bottom = 10.dp)) {
+            Icon(topicIcon(key), contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
+            Column {
+                Text(topicLabel(key), style = MaterialTheme.typography.titleSmall, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(R.string.add_page_sites_count, entries.size) + if (count > 0) " · $count" else "",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = fg.copy(alpha = 0.75f),
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -694,8 +772,7 @@ private fun TopicCard(
     val done = shown.count { FollowKey.isFollowed(it.url, followed) }
     Surface(
         shape = RoundedCornerShape(Corner.Tile),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+        color = topicTone(remember { listOf(POPULAR) + FeedCatalogue.Category.entries.map { it.id } }.indexOf(key)).first,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column {

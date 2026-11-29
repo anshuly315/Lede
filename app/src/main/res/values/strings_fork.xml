@@ -723,6 +723,8 @@
     <string name="eink_look_desc">Paper colours, flat surfaces, hairline rules between stories and a newspaper-style first story; no glass</string>
     <!-- Lede: Discover -->
     <string name="add_page_popular">Popular</string>
+    <string name="add_page_suggested">Suggested for you</string>
+    <string name="add_page_add_short">Add</string>
     <string name="add_page_follow_all">Follow all</string>
     <string name="add_page_followed_of">%1$d of %2$d followed</string>
     <string name="add_page_goes_to">New feeds go to</string>

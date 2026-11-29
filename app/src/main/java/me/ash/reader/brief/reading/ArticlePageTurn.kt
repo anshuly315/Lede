@@ -95,10 +95,10 @@ fun ArticlePageTurn(
                 val destination = if (towardsNext == true) latestNext else if (towardsNext == false) latestPrevious else null
                 g.pageRequest = null
                 if (towardsNext == null || destination == null) {
-                    animate(g.pageX, 0f, velocity, spring(dampingRatio = 0.9f, stiffness = 500f)) { x, _ -> g.pageX = x }
+                    animate(g.pageX, 0f, velocity, spring(dampingRatio = 0.9f, stiffness = 800f)) { x, _ -> g.pageX = x }
                     g.turning = false
                 } else {
-                    animate(g.pageX, if (towardsNext) -width else width, velocity, spring(dampingRatio = 1f, stiffness = 420f)) { x, _ -> g.pageX = x }
+                    animate(g.pageX, if (towardsNext) -width else width, velocity, spring(dampingRatio = 1f, stiffness = 900f)) { x, _ -> g.pageX = x } // Lede: quicker turn
                     // The turned-to page stays on top while the article page takes it (and moves with
                     // a new drag meanwhile, so swipes can follow one another straight away).
                     handover = destination.articleId
@@ -107,7 +107,7 @@ fun ArticlePageTurn(
                     g.instantChange = true
                     viewModel.useNeighbour(destination.articleId)
                     load(destination.articleId, destination.index)
-                    withTimeoutOrNull(900) { snapshotFlow { g.currentArticle }.first { it != before } }
+                    withTimeoutOrNull(500) { snapshotFlow { g.currentArticle }.first { it != before } }
                     g.turning = false
                     launch { delay(350); if (handover == destination.articleId) handover = null } // the article page draws its text
                 }
