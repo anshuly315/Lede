@@ -247,7 +247,8 @@ fun RYWebView(
         }
         // Lede: the reading page's glass bar frosts a still picture of the article; take one when the page
         // has stopped moving, and once shortly after the text is drawn.
-        val stillGlass = me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.BriefGlass.readingGlass
+        val stillGlass = !me.ash.reader.brief.reading.LocalPageTurnNeighbour.current && // Lede: not for the pages beside it
+            me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.BriefGlass.readingGlass
         LaunchedEffect(webView, stillGlass) {
             if (!stillGlass) return@LaunchedEffect
             // Copies are cheap (pixels already on screen), so keep the bar close to live while

@@ -186,6 +186,14 @@ fun ReadingPage(
                     else action.label
                 }
                 // Lede: a sideways flick on the article (see RYWebView) opens the next or previous one.
+                // Lede: with Swipe between articles on, the bar's next/previous and the card at the end turn
+                // the page too (the next article slides in beside the page, fully drawn), as in Smart RSS.
+                val turnOrLoad: (String, Int) -> Unit = { id, index ->
+                    val g = me.ash.reader.brief.ui.LedeGestures
+                    val towardsNext = when (id) { readerState.nextArticle?.articleId -> true; readerState.previousArticle?.articleId -> false; else -> null }
+                    if (g.swipeArticles && towardsNext != null && g.pageRequest == null) g.pageRequest = me.ash.reader.brief.ui.LedeGestures.PageRequest.Turn(towardsNext)
+                    else onLoadArticle(id, index)
+                }
                 androidx.compose.runtime.SideEffect {
                     me.ash.reader.brief.ui.LedeGestures.currentArticle = readerState.articleId
                     me.ash.reader.brief.ui.LedeGestures.canSwipe = { next -> if (next) isNextArticleAvailable else isPreviousArticleAvailable }
@@ -377,7 +385,7 @@ fun ReadingPage(
                                                 currentImageData = ImageData(imgUrl, altText)
                                                 showFullScreenImageViewer = true
                                             },
-                                            afterArticle = { BriefNextArticle(nextArticle, viewModel, onLoadArticle) }, // Brief You
+                                            afterArticle = { BriefNextArticle(nextArticle, viewModel, turnOrLoad) }, // Brief You; Lede: turns the page
                                             afterHeadline = { // Brief You
                                                 me.ash.reader.brief.ai.TranslationBanner(translate) // Brief You
                                                 me.ash.reader.brief.ai.ArticleSummaryBox(readerState.articleId, readerState.title, readerState.content.text, onOpenSheet = { brief.showSummary = true }) // Lede: the summary under the headline
@@ -402,16 +410,17 @@ fun ReadingPage(
                 // Lede: the page turn: the next or previous article beside the one being dragged.
                 if (readerState.articleId != null) {
                     me.ash.reader.brief.reading.ArticlePageTurn(
+                        viewModel = viewModel,
                         next = readerState.nextArticle.takeIf { isNextArticleAvailable },
                         previous = readerState.previousArticle.takeIf { isPreviousArticleAvailable },
-                        topPadding = paddings.calculateTopPadding(),
+                        contentPadding = paddings,
                         onLoadArticle = onLoadArticle,
                     )
                 }
                 // Bottom Bar
                 if (readerState.articleId != null) {
                     // Brief You: Brief You's reading bar (star, AI, next, read aloud, full content).
-                    BriefReadingBar(brief, viewModel, readingUiState, readerState, isShowToolBar, onLoadArticle, onNavigateToAiSettings)
+                    BriefReadingBar(brief, viewModel, readingUiState, readerState, isShowToolBar, turnOrLoad, onNavigateToAiSettings)
                 }
             }
         },

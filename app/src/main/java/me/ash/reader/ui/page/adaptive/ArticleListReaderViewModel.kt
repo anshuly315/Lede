@@ -460,6 +460,40 @@ constructor(
                 }
     }
 
+    /**
+     * Lede: the articles either side of the open one, fully loaded (the full text fetched when the
+     * feed uses it) for the page turn, which draws them beside the page. The one turned to is
+     * handed to [initData] as the prepared article, so it opens with the very same text.
+     */
+    private val neighbours = LinkedHashMap<String, Deferred<Pair<ArticleWithFeed, ReaderState.ContentState?>>>()
+
+    fun neighbour(id: String): Deferred<Pair<ArticleWithFeed, ReaderState.ContentState?>>? {
+        neighbours[id]?.takeIf { !it.isCancelled }?.let { return it }
+        val job =
+            viewModelScope.async {
+                val item = rssService.get().findArticleById(id) ?: throw IllegalStateException("article $id not found")
+                val content =
+                    if (item.feed.isFullContent) {
+                        readerCacheHelper.readOrFetchFullContent(item.article).getOrNull()?.let {
+                            ReaderState.FullContent(FeedContent.forReaderInBackground(it, item.article.link, item.article.title))
+                        }
+                    } else {
+                        ReaderState.Description(FeedContent.forReaderInBackground(item.article.rawDescription, item.article.link, item.article.title))
+                    }
+                item to content
+            }
+        neighbours[id] = job
+        while (neighbours.size > 6) neighbours.remove(neighbours.keys.first())
+        return job
+    }
+
+    /** Lede: the page turn's article opens with the text already drawn beside the page. */
+    fun useNeighbour(id: String) {
+        val job = neighbours[id] ?: return
+        preparedArticle?.takeIf { it.first != id }?.second?.cancel()
+        preparedArticle = id to job
+    }
+
     fun clearReadingData() {
         _readingUiState.update { ReadingUiState() }
         _readerState.update { ReaderState() }

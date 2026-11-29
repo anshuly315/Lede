@@ -3,65 +3,83 @@ package me.ash.reader.brief.reading
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
-import me.ash.reader.brief.list.BriefListViewModel
 import me.ash.reader.brief.ui.LedeGestures
 import me.ash.reader.domain.model.article.ArticleWithFeed
+import me.ash.reader.infrastructure.preference.LocalReadingTextLineHeight
+import me.ash.reader.ui.page.adaptive.ArticleListReaderViewModel
 import me.ash.reader.ui.page.adaptive.ReaderState
-import me.ash.reader.ui.page.home.reading.Metadata
+import me.ash.reader.ui.page.home.reading.Content
 
 /**
- * Lede: turning between articles like pages (Smart RSS). While the article is dragged sideways the
- * next (or previous) one is drawn right beside it, so both move together. Let go and the page turn
- * finishes with the finger's speed (or springs back), and only then does the new article take its
- * place, already where it belongs, so nothing jumps.
+ * Lede: turning between articles like pages (Smart RSS). The articles either side of the open one
+ * are loaded in full and drawn just off the screen, so the moment the page is dragged the next
+ * (or previous) one is right beside it, complete, and both move together. Let go and the turn
+ * finishes with the finger's speed (or springs back). The turned-to page stays on top, exactly as
+ * it is, until the article page underneath has drawn it, then steps aside, so nothing jumps.
  */
 @Composable
 fun ArticlePageTurn(
+    viewModel: ArticleListReaderViewModel,
     next: ReaderState.PrefetchResult?,
     previous: ReaderState.PrefetchResult?,
-    topPadding: Dp,
+    contentPadding: PaddingValues,
     onLoadArticle: (String, Int) -> Unit,
-    briefViewModel: BriefListViewModel = hiltViewModel(),
 ) {
     val g = LedeGestures
-    val nextPreview by produceState<ArticleWithFeed?>(null, next?.articleId) {
-        value = next?.articleId?.let { briefViewModel.previewArticle(it) }
-    }
-    val previousPreview by produceState<ArticleWithFeed?>(null, previous?.articleId) {
-        value = previous?.articleId?.let { briefViewModel.previewArticle(it) }
-    }
+    if (!g.swipeArticles) return
     val latestNext by rememberUpdatedState(next)
     val latestPrevious by rememberUpdatedState(previous)
     val load by rememberUpdatedState(onLoadArticle)
+    // The page being handed over to the article page (shown on top until that has drawn it).
+    var handover by remember { mutableStateOf<String?>(null) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = constraints.maxWidth.toFloat()
-        val side by remember { derivedStateOf { if (g.pageX < -0.5f) 1 else if (g.pageX > 0.5f) -1 else 0 } }
-        if (side == 1) nextPreview?.let { PeekPage(it, topPadding, Modifier.graphicsLayer { translationX = g.pageX + width }) }
-        if (side == -1) previousPreview?.let { PeekPage(it, topPadding, Modifier.graphicsLayer { translationX = g.pageX - width }) }
+        val pages = listOfNotNull(previous?.articleId, next?.articleId, handover).distinct()
+        for (id in pages) {
+            key(id) {
+                val side = when (id) {
+                    handover -> 0
+                    next?.articleId -> 1
+                    else -> -1
+                }
+                FullPage(
+                    viewModel = viewModel,
+                    articleId = id,
+                    contentPadding = contentPadding,
+                    modifier = Modifier.graphicsLayer {
+                        translationX = if (side == 0) 0f else g.pageX + side * width
+                    },
+                )
+            }
+        }
 
         LaunchedEffect(width) {
             snapshotFlow { g.pageRequest }.filterNotNull().collect { request ->
@@ -74,12 +92,17 @@ fun ArticlePageTurn(
                 if (towardsNext == null || destination == null) {
                     animate(g.pageX, 0f, velocity, spring(dampingRatio = 0.9f, stiffness = 500f)) { x, _ -> g.pageX = x }
                 } else {
-                    animate(g.pageX, if (towardsNext) -width else width, velocity, spring(dampingRatio = 1f, stiffness = 420f)) { x, _ -> g.pageX = x }
+                    animate(g.pageX, if (towardsNext) -width else width, velocity, spring(dampingRatio = 1f, stiffness = 380f)) { x, _ -> g.pageX = x }
+                    // The turned-to page stays where it is, on top, while the article page takes it.
+                    handover = destination.articleId
+                    g.pageX = 0f
                     val before = g.currentArticle
                     g.instantChange = true
+                    viewModel.useNeighbour(destination.articleId)
                     load(destination.articleId, destination.index)
-                    withTimeoutOrNull(1500) { snapshotFlow { g.currentArticle }.first { it != before } }
-                    g.pageX = 0f
+                    withTimeoutOrNull(2000) { snapshotFlow { g.currentArticle }.first { it != before } }
+                    delay(450) // the article page draws its text
+                    handover = null
                 }
                 g.pageRequest = null
             }
@@ -87,38 +110,46 @@ fun ArticlePageTurn(
     }
 }
 
-/** The next or previous article's top, as it will look when it opens. */
+/** Lede: true inside the pages drawn beside the article (they don't feed the glass bar). */
+val LocalPageTurnNeighbour = androidx.compose.runtime.compositionLocalOf { false }
+
+/** An article drawn in full, as its page will show it (its own scroll, starting at the top). */
 @Composable
-private fun PeekPage(article: ArticleWithFeed, topPadding: Dp, modifier: Modifier) {
+private fun FullPage(
+    viewModel: ArticleListReaderViewModel,
+    articleId: String,
+    contentPadding: PaddingValues,
+    modifier: Modifier,
+) {
+    val loaded by produceState<Pair<ArticleWithFeed, ReaderState.ContentState?>?>(null, articleId) {
+        value = runCatching { viewModel.neighbour(articleId)?.await() }.getOrNull()
+    }
+    val scrollState = rememberScrollState()
+    val listState = remember(articleId) { LazyListState() }
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        androidx.compose.runtime.CompositionLocalProvider(LocalArticleFeedIcon provides article.feed.icon) {
-        Column(Modifier.padding(top = topPadding).briefHeadlinePadding()) {
-            Metadata(
-                feedName = article.feed.name,
-                title = article.article.title,
-                publishedDate = article.article.date,
-                author = article.article.author,
-            )
-            // The start of its text, in the reading font, so the page looks like the article it
-            // turns into (the full article takes its place where it stands).
-            val body = remember(article.article.id) {
-                val html = article.article.rawDescription
-                androidx.core.text.HtmlCompat.fromHtml(html, androidx.core.text.HtmlCompat.FROM_HTML_MODE_COMPACT)
-                    .toString().replace('\uFFFC', ' ').trim().take(1800)
-            }
-            if (body.isNotBlank()) {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                Text(
-                    body,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = me.ash.reader.infrastructure.preference.LocalReadingFonts.current.asFontFamily(context),
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    overflow = TextOverflow.Clip,
+        val item = loaded?.first ?: return@Surface
+        val text = loaded?.second?.text ?: item.article.rawDescription
+        CompositionLocalProvider(
+            LocalPageTurnNeighbour provides true,
+            LocalArticleFeedIcon provides item.feed.icon,
+            LocalTextStyle provides LocalTextStyle.current.run {
+                merge(
+                    lineHeight = if (lineHeight.isSpecified) (lineHeight.value * LocalReadingTextLineHeight.current).sp else TextUnit.Unspecified
                 )
-            }
+            },
+        ) {
+            Content(
+                content = text,
+                feedName = item.feed.name,
+                title = item.article.title,
+                author = item.article.author,
+                link = item.article.link,
+                publishedDate = item.article.date,
+                scrollState = scrollState,
+                listState = listState,
+                isLoading = false,
+                contentPadding = contentPadding,
+            )
         }
     }
-}
 }
