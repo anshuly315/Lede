@@ -90,12 +90,11 @@ fun FlatSettingsHome(
             // Lede: the local account's settings, under a name that says what they are for
             HomeEntry(Icons.Rounded.Sync, "Feeds & sync", "Refresh schedule, Wi-Fi only, keep old articles, import and export feeds", c(0xFF1E88E5, 0xFF64B5F6), onAccounts),
         ))
-        HomeSection("More", listOf( // Lede: always shown (it used to unlock by tapping the version seven times)
-            HomeEntry(Icons.Rounded.Tune, stringResource(R.string.hidden_settings), stringResource(R.string.hidden_settings_desc), c(0xFF5E35B1, 0xFFB39DDB)) { go(Route.HiddenSettings) },
-        ))
         HomeSection("Help", listOf(
             HomeEntry(Icons.Rounded.Build, stringResource(R.string.troubleshooting), stringResource(R.string.troubleshooting_desc), c(0xFF6D4C41, 0xFFBCAAA4), onTroubleshooting),
             HomeEntry(Icons.Rounded.Lightbulb, stringResource(R.string.tips_and_support), stringResource(R.string.tips_and_support_desc), c(0xFF546E7A, 0xFFB0BEC5), onTips),
+            // Lede: always shown, last in Help (it used to unlock by tapping the version seven times)
+            HomeEntry(Icons.Rounded.Tune, stringResource(R.string.hidden_settings), stringResource(R.string.hidden_settings_desc), c(0xFF5E35B1, 0xFFB39DDB)) { go(Route.HiddenSettings) },
         ))
     }
 }
