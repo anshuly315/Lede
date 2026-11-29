@@ -42,7 +42,7 @@ fun SettingGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit)
                 .clip(RoundedCornerShape(Group.Outer))
                 .drawBehind {
                     // Brief You: Classic Material 3 draws settings as plain rows, no card (like Smart RSS).
-                    if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) return@drawBehind
+                    if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic || me.ash.reader.brief.ui.style.BriefStyle.paper) return@drawBehind // Lede: E-ink too
                     val count = rows.size
                     rows.forEachIndexed { index, (top, height) ->
                         val outline =
@@ -66,5 +66,22 @@ fun SettingGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit)
             }
             if (bounds != rows) rows = bounds
         }
+    }
+}
+
+/**
+ * Lede: the fill and edge for a card in the current look, so every page follows the design:
+ * E-ink has no fill and a black hairline edge, glass a see-through fill with a light rim, and
+ * Classic and Expressive the given tonal fill.
+ */
+@Composable
+fun lookCardFill(tonal: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHigh): Pair<androidx.compose.ui.graphics.Color, androidx.compose.foundation.BorderStroke?> {
+    val s = me.ash.reader.brief.ui.style.BriefStyle
+    val c = MaterialTheme.colorScheme
+    return when {
+        s.paper -> androidx.compose.ui.graphics.Color.Transparent to androidx.compose.foundation.BorderStroke(1.dp, c.onSurface.copy(alpha = 0.55f))
+        s.glass -> tonal.copy(alpha = 0.55f) to androidx.compose.foundation.BorderStroke(
+            1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = if (c.surface.red + c.surface.green + c.surface.blue < 1.5f) 0.10f else 0.45f))
+        else -> tonal to null
     }
 }

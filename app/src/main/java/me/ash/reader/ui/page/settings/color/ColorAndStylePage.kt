@@ -175,24 +175,21 @@ fun ColorAndStylePage(
                     g.init(ctx)
                     val glassOn = me.ash.reader.brief.ui.style.BriefStyle.glass
                     val style = me.ash.reader.brief.ui.style.BriefStyle
-                    // Lede: glass and e-ink in one group: two ways the surfaces look.
+                    // Lede: glass is a layer on Classic and Expressive; E-ink (a design of its own, picked above) has none.
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Surfaces")
                     me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(
                             title = stringResource(R.string.glass_effect_title),
+                            enabled = !style.paper,
                             // Lede: looks and fine-tuning are in Hidden settings; here, only on or off.
-                            desc = if (glassOn) "On · " + (g.currentLook()?.label ?: "Custom") else "Off · frosted, see-through bars",
-                            onClick = { me.ash.reader.brief.ui.style.BriefStyle.setGlass(ctx, !glassOn) },
+                            desc = when {
+                                style.paper -> "Not available with the E-ink design"
+                                glassOn -> "On · " + (g.currentLook()?.label ?: "Custom")
+                                else -> "Off · frosted, see-through bars"
+                            },
+                            onClick = { if (!style.paper) me.ash.reader.brief.ui.style.BriefStyle.setGlass(ctx, !glassOn) },
                         ) {
-                            RYSwitch(activated = glassOn) { me.ash.reader.brief.ui.style.BriefStyle.setGlass(ctx, !glassOn) }
-                        }
-                        SettingItem(
-                            title = stringResource(R.string.eink_look),
-                            desc = stringResource(R.string.eink_look_desc),
-                            descMaxLines = 4, // Lede: the whole line shows
-                            onClick = { style.setPaper(ctx, !style.paper) },
-                        ) {
-                            RYSwitch(activated = style.paper) { style.setPaper(ctx, !style.paper) }
+                            RYSwitch(activated = glassOn && !style.paper, enable = !style.paper) { me.ash.reader.brief.ui.style.BriefStyle.setGlass(ctx, !glassOn) }
                         }
                     }
                     // Lede: with glass on, its four looks as a pager (like the design style picker).

@@ -368,7 +368,8 @@ private fun ModelHero(
     val scheme = MaterialTheme.colorScheme
     var menu by remember { mutableStateOf(false) }
     Surface(
-        color = if (failed) scheme.errorContainer else scheme.surfaceContainerHigh,
+        color = if (failed) scheme.errorContainer else me.ash.reader.brief.ui.lookCardFill().first, // Lede: follows the design
+        border = if (failed) null else me.ash.reader.brief.ui.lookCardFill().second,
         contentColor = if (failed) scheme.onErrorContainer else scheme.onSurface,
         shape = RoundedCornerShape(Corner.Banner),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),

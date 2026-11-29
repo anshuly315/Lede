@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.key
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.sp
 
@@ -603,6 +604,8 @@ private class TopicTone(val top: androidx.compose.ui.graphics.Color, val bottom:
 private fun topicTone(key: String): TopicTone {
     val s = MaterialTheme.colorScheme
     val base = s.surfaceContainer
+    // Lede: E-ink: no tints, just paper with ink icons (the tiles get a hairline edge in TopicTile).
+    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return TopicTone(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Transparent, s.onSurface)
     return when (topicToneOf[key] ?: 1) {
         0 -> TopicTone(androidx.compose.ui.graphics.lerp(base, s.primaryContainer, 0.55f), androidx.compose.ui.graphics.lerp(base, s.primaryContainer, 0.38f), s.primary)
         2 -> TopicTone(androidx.compose.ui.graphics.lerp(base, s.tertiaryContainer, 0.5f), androidx.compose.ui.graphics.lerp(base, s.tertiaryContainer, 0.34f), s.tertiary)
@@ -693,6 +696,7 @@ private fun TopicTile(key: String, followed: Set<String>, isOpen: Boolean, tall:
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(top, bottom)))
+            .then(if (me.ash.reader.brief.ui.style.BriefStyle.paper && !isOpen) Modifier.border(1.dp, s.onSurface.copy(alpha = 0.55f), shape) else Modifier)
             .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick)
             .padding(start = 12.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
     ) {
@@ -828,6 +832,7 @@ private fun TopicCard(
     Surface(
         shape = RoundedCornerShape(Corner.Tile),
         color = topicTone(key).bottom,
+        border = if (me.ash.reader.brief.ui.style.BriefStyle.paper) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)) else null,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column {
