@@ -78,7 +78,17 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
     var dialog by remember { mutableStateOf<String?>(null) }
     PiperVoices.init(context)
     val lede = PiperVoices.selected?.let { id -> PiperVoices.all.firstOrNull { it.id == id } }
-    val sample = "Hello, this is how articles will sound when Lede reads them to you."
+    // Lede: the test sentence in the voice's own language.
+    val sample = when (lede?.lang) {
+        "es" -> "Hola, así sonarán los artículos cuando Lede te los lea."
+        "fr" -> "Bonjour, voici comment Lede vous lira les articles."
+        "hi" -> "नमस्ते, जब लीड आपको लेख पढ़कर सुनाएगा, तो वे ऐसे सुनाई देंगे।"
+        "it" -> "Ciao, ecco come suoneranno gli articoli quando Lede te li leggerà."
+        "pt" -> "Olá, é assim que os artigos vão soar quando o Lede os ler para você."
+        else -> "Hello, this is how articles will sound when Lede reads them to you."
+    }
+    Pronunciation.init(context)
+    VoiceEq.init(context)
 
     val engines = remember(ready, refresh) { if (ready) tts.engines() else emptyList() }
     val languages = remember(ready, refresh) { if (ready) tts.languages() else emptyList() }
@@ -87,7 +97,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
     val engineName = engines.firstOrNull { it.first == tts.engine }?.second ?: "Phone default"
     fun languageName(tag: String?) = tag?.let { Locale.forLanguageTag(it).displayName } ?: "From each article"
     fun voiceLabel(list: List<android.speech.tts.Voice>, name: String?) =
-        list.indexOfFirst { it.name == name }.takeIf { it >= 0 }?.let { "Voice ${voiceLetter(it)} · " + if (list[it].isNetworkConnectionRequired) "online" else "offline" } ?: "Default"
+        list.indexOfFirst { it.name == name }.takeIf { it >= 0 }?.let { "${voiceName(it)} · " + if (list[it].isNetworkConnectionRequired) "online" else "offline" } ?: "Default"
 
     RYScaffold(
         containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
@@ -119,7 +129,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                         }
                         SettingItem(
                             title = "Lede voice",
-                            desc = lede?.let { "${it.name} · ${it.accent} · natural, offline, English only" } ?: "Natural voices that work offline (English only)",
+                            desc = lede?.let { "${it.name} · ${it.line}" } ?: "Natural voices that work offline: studio voices in six languages, quick narrators, Lede voices",
                             icon = Icons.Outlined.RecordVoiceOver,
                             onClick = { dialog = "lede" },
                         ) {}
@@ -196,6 +206,24 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                     }
                     Spacer(Modifier.height(20.dp))
                 }
+                item { // Lede: pronunciation rules and the equalizer, for every voice
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Fine-tuning")
+                    SettingGroup {
+                        SettingItem(
+                            title = "Pronunciation",
+                            desc = when (val n = Pronunciation.rules.size) { 0 -> "Teach the voices how to say names and words"; 1 -> "1 word"; else -> "$n words" },
+                            icon = Icons.Outlined.RecordVoiceOver,
+                            onClick = { dialog = "pronunciation" },
+                        ) {}
+                        SettingItem(
+                            title = "Equalizer",
+                            desc = if (VoiceEq.enabled) VoiceEq.preset.label else "Off",
+                            icon = Icons.Outlined.GraphicEq,
+                            onClick = { dialog = "eq" },
+                        ) {}
+                    }
+                    Spacer(Modifier.height(20.dp))
+                }
                 item {
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Not working?")
                     SettingGroup {
@@ -220,6 +248,8 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
         },
     )
 
+    if (dialog == "pronunciation") PronunciationSheet(onTry = { tts.readPlainText(it, title = "Pronunciation") }) { dialog = null }
+    if (dialog == "eq") VoiceEqSheet(onTry = { tts.readPlainText(sample, title = "Read aloud test") }) { dialog = null }
     if (dialog == "lede") LedeVoicesSheet(onTry = { tts.readPlainText(sample, title = "Read aloud test") }) { dialog = null }
     RadioDialog(
         visible = dialog == "engine",
@@ -269,14 +299,17 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
     RadioDialog(
         visible = dialog == "voice" || dialog == "second_voice",
         title = languageName(if (dialog == "second_voice") tts.secondLanguage else tts.language) + " voices",
-        description = "Voices from $engineName. Tap one, then Test to hear it.",
+        description = "Voices from $engineName. Tap one to hear it.",
         options = run {
             val second = dialog == "second_voice"
             val list = if (second) secondVoices else voices
             val current = if (second) tts.secondVoiceName else tts.voiceName
-            val set: (String?) -> Unit = { if (second) tts.setSecondVoice(it) else tts.setVoice(it); refresh++ }
+            val set: (String?) -> Unit = {
+                if (second) tts.setSecondVoice(it) else tts.setVoice(it); refresh++
+                if (lede == null && !second) tts.readPlainText(sample, title = "Read aloud test") // Lede: hear it straight away
+            }
             listOf(RadioDialogOption(text = "Default", selected = current == null, desc = "The engine's usual voice for the language") { set(null) }) +
-                list.mapIndexed { i, v -> RadioDialogOption(text = "Voice ${voiceLetter(i)}", selected = current == v.name, desc = voiceDesc(v)) { set(v.name) } }
+                list.mapIndexed { i, v -> RadioDialogOption(text = voiceName(i), selected = current == v.name, desc = voiceDesc(v)) { set(v.name) } }
         },
     ) { dialog = null }
     RadioDialog(
@@ -288,8 +321,16 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
     ) { dialog = null }
 }
 
-/** A, B, … Z, then AA, AB … for voices the engine only names by code. */
-private fun voiceLetter(i: Int): String = if (i < 26) ('A' + i).toString() else ('A' + i / 26 - 1).toString() + ('A' + i % 26)
+/**
+ * Lede: a person's name for each of the engine's voices (which have only codes): one per letter,
+ * then the letter list again with a number.
+ */
+private val voiceNames = listOf(
+    "Ava", "Ben", "Cleo", "Dev", "Esme", "Finn", "Gwen", "Hugo", "Isla", "Jai", "Kira", "Luca", "Maya",
+    "Nico", "Opal", "Pierre", "Quinn", "Rosa", "Sami", "Tara", "Uma", "Vik", "Wren", "Xavi", "Yara", "Zane",
+)
+private fun voiceName(i: Int): String = voiceNames[i % voiceNames.size] + if (i >= voiceNames.size) " ${i / voiceNames.size + 1}" else ""
+
 
 /** What can be told about an engine voice in plain words: offline or not, and its quality. */
 private fun voiceDesc(v: android.speech.tts.Voice): String {

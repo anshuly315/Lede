@@ -33,6 +33,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding // Brief You (Lede)
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.ExperimentalMaterialApi
@@ -160,7 +161,7 @@ fun ReadingPage(
                 val ledePull: (me.ash.reader.brief.ui.PullAction, Boolean, () -> Unit) -> (() -> Unit)? = { action, articleAvailable, loadArticle ->
                     when (action) {
                         me.ash.reader.brief.ui.PullAction.Article -> if (articleAvailable && !me.ash.reader.brief.ui.LedeGestures.swipeArticles) ({ me.ash.reader.brief.ui.LedeGestures.pullChange = true; loadArticle() }) else null // Lede: sideways swiping replaces it
-                        me.ash.reader.brief.ui.PullAction.Summary -> { { if (!me.ash.reader.brief.ai.SummaryBox.toggle(context, readerState.articleId)) brief.showSummary = true } }
+                        me.ash.reader.brief.ui.PullAction.Summary -> { { if (!me.ash.reader.brief.ai.SummaryBox.open(context, readerState.articleId)) brief.showSummary = true } } // Lede: a pull only opens it
                         me.ash.reader.brief.ui.PullAction.FullText -> { { viewModel.renderFullContent() } }
                         me.ash.reader.brief.ui.PullAction.Browser -> readerState.link?.takeIf { it.isNotBlank() }?.let { url -> { runCatching { ledeUri.openUri(url) }; Unit } }
                         me.ash.reader.brief.ui.PullAction.Off -> null
@@ -383,6 +384,7 @@ fun ReadingPage(
                                                             isReaderScrollingDown = f < 0f
                                                     },
                                                     enabled = isPullToSwitchArticleEnabled,
+                                                    contentOffsetY = { 0 }, // Brief You (Lede): the article stays still, like Smart RSS
                                                 ),
                                             contentPadding = paddings,
                                             content = (if (brief.translation.showing) brief.translation.htmlFor(me.ash.reader.infrastructure.preference.LocalReadingRenderer.current == me.ash.reader.infrastructure.preference.ReadingRendererPreference.WebView) else null) ?: content.text ?: "", // Brief You: the translation
@@ -407,6 +409,7 @@ fun ReadingPage(
                                             }, // Brief You
                                         )
                                         PullToLoadIndicator(
+                                            modifier = Modifier.padding(top = paddings.calculateTopPadding(), bottom = paddings.calculateBottomPadding()), // Brief You (Lede): from under the bars
                                             state = state,
                                             canLoadPrevious = ledeCan(me.ash.reader.brief.ui.LedeGestures.pullDown, isPreviousArticleAvailable),
                                             canLoadNext = ledeCan(me.ash.reader.brief.ui.LedeGestures.pullUp, isNextArticleAvailable),

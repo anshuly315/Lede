@@ -47,6 +47,50 @@ import me.ash.reader.R
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
 
+/** Lede: how the Settings header is drawn (Advanced settings → Look). */
+enum class SettingsHeaderStyle(val label: String, val desc: String) {
+    Banner("Banner", "The picture banner with a big title"),
+    Plain("Plain title", "A big title on the page, no banner"),
+    Compact("Compact", "A small title row with the search bar"),
+}
+
+/** Lede: the chosen Settings header style. */
+object SettingsHeaderPrefs {
+    var style by androidx.compose.runtime.mutableStateOf(SettingsHeaderStyle.Banner)
+        private set
+    private var ready = false
+    fun init(context: android.content.Context) {
+        if (ready) return
+        ready = true
+        style = runCatching { SettingsHeaderStyle.valueOf(prefs(context).getString("style", null)!!) }.getOrDefault(SettingsHeaderStyle.Banner)
+    }
+    fun set(context: android.content.Context, value: SettingsHeaderStyle) {
+        style = value
+        prefs(context).edit().putString("style", value.name).apply()
+    }
+    private fun prefs(context: android.content.Context) =
+        context.applicationContext.getSharedPreferences("lede_settings_header", android.content.Context.MODE_PRIVATE)
+}
+
+/** Lede: true when the app uses the Lede colour (the banner keeps the logo's blue and orange). */
+@Composable
+internal fun isLedeColour(): Boolean {
+    val c = MaterialTheme.colorScheme.primaryContainer
+    val lede = Color(0xFF2D7FF9)
+    return kotlin.math.abs(c.red - lede.red) + kotlin.math.abs(c.green - lede.green) + kotlin.math.abs(c.blue - lede.blue) < 0.03f
+}
+
+/** Lede: [hue] (degrees) with the saturation and brightness given. */
+internal fun hsv(hue: Float, sat: Float, value: Float): Color =
+    Color(android.graphics.Color.HSVToColor(floatArrayOf(((hue % 360f) + 360f) % 360f, sat.coerceIn(0f, 1f), value.coerceIn(0f, 1f))))
+
+/** Lede: the hue of [c] in degrees. */
+internal fun hueOf(c: Color): Float {
+    val out = FloatArray(3)
+    android.graphics.Color.colorToHSV(android.graphics.Color.argb(255, (c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt()), out)
+    return out[0]
+}
+
 /** Lede: the looks of the Settings header (owner's placeholders, 28 Nov). */
 private enum class HeaderLook { Light, Dark, Amoled, Eink, Glass }
 
@@ -67,6 +111,17 @@ private enum class HeaderLook { Light, Dark, Amoled, Eink, Glass }
 fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChange: (String) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val classic = BriefStyle.design == DesignStyle.Classic
+    val headerContext = LocalContext.current
+    SettingsHeaderPrefs.init(headerContext)
+    // Lede: a plain or compact header instead of the banner (Advanced settings → Look).
+    if (SettingsHeaderPrefs.style != SettingsHeaderStyle.Banner) {
+        PlainSettingsHeader(title, onBack, query, onQueryChange, compact = SettingsHeaderPrefs.style == SettingsHeaderStyle.Compact)
+        return
+    }
+    // Lede: with another app colour than Lede's, the banner and its line take that colour.
+    val themed = !isLedeColour() && !BriefStyle.paper
+    val hue = hueOf(scheme.primary)
+    val accentLine = scheme.tertiary
     val look = when {
         BriefStyle.paper -> HeaderLook.Eink
         scheme.surface == Color.Black -> HeaderLook.Amoled
@@ -108,7 +163,12 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
             val below = Path().apply {
                 addPath(edge); lineTo(w, size.height); lineTo(0f, size.height); close()
             }
-            val (c0, c1, glow) = when (look) {
+            val (c0, c1, glow) = if (themed) when (look) {
+                HeaderLook.Amoled -> Triple(Color.Black, hsv(hue, 0.85f, 0.20f), hsv(hue, 0.75f, 0.55f))
+                HeaderLook.Glass -> Triple(hsv(hue, 0.80f, 0.50f), hsv(hue, 0.65f, 0.86f), hsv(hue, 0.45f, 0.95f))
+                HeaderLook.Dark -> Triple(hsv(hue, 0.85f, 0.22f), hsv(hue, 0.75f, 0.75f), hsv(hue, 0.65f, 0.88f))
+                else -> Triple(hsv(hue, 0.85f, 0.30f), hsv(hue, 0.70f, 0.85f), hsv(hue, 0.55f, 0.92f))
+            } else when (look) {
                 HeaderLook.Light -> Triple(Color(0xFF0A1E4A), Color(0xFF2B63D9), Color(0xFF3B78EA))
                 HeaderLook.Glass -> Triple(Color(0xFF15387F), Color(0xFF3D74DA), Color(0xFF6A98EE))
                 HeaderLook.Dark -> Triple(Color(0xFF081739), Color(0xFF1F55C6), Color(0xFF2F6BE0))
@@ -128,7 +188,7 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                     drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.55f), Color.Transparent), center = gc, radius = w * 0.6f), radius = w * 0.6f, center = gc)
                     glassPanes(w, h)
                 }
-                if (look == HeaderLook.Dark) {
+                if (look == HeaderLook.Dark && !themed) {
                     // Two thin orange lines across the top, as in the dark placeholder.
                     val t1 = Path().apply { moveTo(-w * 0.05f, h * 0.20f); cubicTo(w * 0.25f, h * 0.10f, w * 0.50f, h * 0.38f, w * 1.05f, h * 0.45f) }
                     val t2 = Path().apply { moveTo(w * 0.55f, -h * 0.02f); cubicTo(w * 0.62f, h * 0.20f, w * 0.80f, h * 0.30f, w * 1.05f, h * 0.36f) }
@@ -145,7 +205,11 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
             } else {
                 drawPath(below, page)
             }
-            // The orange line along the edge.
+            // The orange line along the edge (another app colour: its accent colour).
+            if (themed && look != HeaderLook.Eink) {
+                drawPath(edge, if (look == HeaderLook.Light) Color.White.copy(alpha = 0.85f) else accentLine.copy(alpha = 0.25f), style = Stroke((if (look == HeaderLook.Light) 16 else 12).dp.toPx(), cap = StrokeCap.Round))
+                drawPath(edge, accentLine, style = Stroke((if (look == HeaderLook.Light) 5f else 2.5f).dp.toPx(), cap = StrokeCap.Round))
+            } else
             when (look) {
                 HeaderLook.Light -> {
                     drawPath(edge, Color.White.copy(alpha = 0.85f), style = Stroke(16.dp.toPx(), cap = StrokeCap.Round))
@@ -262,4 +326,51 @@ private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: H
             unfocusedTextColor = if (glass) Color.White else scheme.onSurface,
         ),
     )
+}
+
+
+/**
+ * Lede: the Settings header without the banner: a back button, the title (big, or small in one row
+ * when [compact]) and the search bar, on the page. Follows the look: serif ink on e-ink, the app's
+ * colours elsewhere.
+ */
+@Composable
+private fun PlainSettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChange: (String) -> Unit, compact: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val classic = BriefStyle.design == DesignStyle.Classic
+    val look = when {
+        BriefStyle.paper -> HeaderLook.Eink
+        scheme.surface == Color.Black -> HeaderLook.Amoled
+        scheme.surface.luminance() < 0.5f -> HeaderLook.Dark
+        else -> HeaderLook.Light
+    }
+    Column(Modifier.fillMaxWidth().statusBarsPadding()) {
+        if (compact) {
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = scheme.onSurface) }
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge.copy(fontFamily = if (BriefStyle.paper) FontFamily.Serif else null, fontWeight = FontWeight.SemiBold),
+                    color = scheme.onSurface,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+            }
+        } else {
+            IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = scheme.onSurface)
+            }
+            Text(
+                title,
+                style = MaterialTheme.typography.displayMedium.copy(
+                    fontFamily = if (BriefStyle.paper) FontFamily.Serif else null,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (classic) 36.sp else 44.sp,
+                ),
+                color = if (BriefStyle.paper) scheme.onSurface else scheme.primary,
+                modifier = Modifier.padding(start = 24.dp, top = 20.dp, bottom = 16.dp),
+            )
+            if (BriefStyle.paper) androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 24.dp), thickness = 1.5.dp, color = scheme.onSurface)
+        }
+        HeaderSearch(query, onQueryChange, look, classic)
+    }
 }

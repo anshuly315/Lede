@@ -76,6 +76,11 @@ import me.ash.reader.R
 import me.ash.reader.brief.ui.BriefDropdownMenu
 import me.ash.reader.brief.ui.BriefLoading
 import me.ash.reader.brief.ui.Corner
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.mutableFloatStateOf
 import me.ash.reader.brief.ui.TextButton
 import me.ash.reader.ui.component.base.DisplayText
 import me.ash.reader.ui.component.base.FeedbackIconButton
@@ -105,6 +110,10 @@ object ForYouStore {
     private val DEFAULT_TOPICS = listOf("Psychiatry", "Mental health", "Medical education", "Health policy India")
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    /** Lede: the size of Discover's stories, pinched with two fingers: 0 compact, 1 standard, 2 large. */
+    fun cardLevel(context: Context): Float = prefs(context).getFloat("cardLevel", 1f)
+    fun setCardLevel(context: Context, level: Float) = prefs(context).edit().putFloat("cardLevel", level).apply()
 
     /** Lede: open Discover's stories straight in the browser instead of the reader. */
     fun openInBrowser(context: Context): Boolean = prefs(context).getBoolean("openInBrowser", false)
@@ -543,7 +552,7 @@ private fun PictureFullScreen(picture: ForYouFetcher.Picture, credit: String, on
 @OptIn(ExperimentalLayoutApi::class)
 @Suppress("DEPRECATION")
 @Composable
-fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()) {
+fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, viewModel: ForYouViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var topics by remember { mutableStateOf(ForYouStore.topics(context)) }
@@ -560,6 +569,9 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
     val toast: (String) -> Unit = { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
 
     var inBrowser by remember { mutableStateOf(ForYouStore.openInBrowser(context)) }
+    // Lede: pinch the stories smaller (a compact list with small pictures) or bigger (large pictures).
+    var cardLevel by remember { mutableFloatStateOf(ForYouStore.cardLevel(context)) }
+    val cardSize = kotlin.math.round(cardLevel).toInt().coerceIn(0, 2)
     val openStory: (ForYouItem) -> Unit = { item ->
         if (inBrowser) {
             // Lede: straight to the web page in the browser; nothing is saved.
@@ -569,7 +581,9 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
             scope.launch {
                 val saved = viewModel.bringIn(item)
                 opening = null
-                if (saved != null) {
+                if (saved != null && onOpenArticle != null) {
+                    onOpenArticle(saved.articleId) // Lede: Back returns here, not to the Saved list
+                } else if (saved != null) {
                     context.startActivity(
                         Intent(context, me.ash.reader.infrastructure.android.MainActivity::class.java)
                             .putExtra(me.ash.reader.ui.page.common.ExtraName.ARTICLE_ID, saved.articleId)
@@ -612,6 +626,8 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
     fun StoryCard(item: ForYouItem, hero: Boolean) {
         var menu by remember { mutableStateOf(false) }
         val image = images[item.link]?.takeIf { it.isNotEmpty() }
+        val compact = cardSize == 0 && !hero
+        val large = cardSize == 2
         Surface(
             shape = RoundedCornerShape(if (classicStyle) 0.dp else if (glassStyle) 28.dp else Corner.Small),
             color = when {
@@ -625,11 +641,11 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
                 .clickable { openStory(item) },
         ) {
             Column {
-                if (image != null && (hero || !classicStyle)) {
+                if (image != null && (hero || !classicStyle) && !compact) {
                     me.ash.reader.ui.component.base.RYAsyncImage(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(if (hero) 200.dp else 150.dp)
+                            .height(if (hero) (if (large) 260.dp else 200.dp) else if (large) 220.dp else 150.dp)
                             .then(if (classicStyle) Modifier else Modifier.clip(RoundedCornerShape(topStart = if (glassStyle) 28.dp else Corner.Small, topEnd = if (glassStyle) 28.dp else Corner.Small))),
                         data = image,
                         contentScale = ContentScale.Crop,
@@ -644,8 +660,8 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
                         )
                         Text(
                             item.title,
-                            style = if (hero) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
-                            maxLines = if (hero) 5 else 4,
+                            style = if (hero || large) MaterialTheme.typography.titleLarge else if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                            maxLines = if (hero) 5 else if (compact) 3 else 4,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 4.dp),
                         )
@@ -665,6 +681,13 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
                                 modifier = Modifier.padding(top = 6.dp),
                             )
                         }
+                    }
+                    if (compact && image != null) { // Lede: the compact size keeps a small picture beside the title
+                        me.ash.reader.ui.component.base.RYAsyncImage(
+                            modifier = Modifier.padding(start = 12.dp, top = 2.dp).size(64.dp).clip(RoundedCornerShape(Corner.Inner)),
+                            data = image,
+                            contentScale = ContentScale.Crop,
+                        )
                     }
                     Box {
                         IconButton(onClick = { menu = true }) {
@@ -715,7 +738,23 @@ fun ForYouPage(onBack: () -> Unit, viewModel: ForYouViewModel = androidx.hilt.li
     // Lede: full-bleed header (picture or scene) under the status bar, so no top bar.
     androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface) {
         Box(Modifier.fillMaxSize()) {
-            LazyColumn {
+            LazyColumn(modifier = Modifier.pointerInput(Unit) {
+                // Lede: two fingers pinch the stories bigger or smaller; one finger scrolls as before.
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    do {
+                        val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        if (event.changes.count { it.pressed } >= 2) {
+                            val zoom = event.calculateZoom()
+                            if (zoom > 0f && zoom != 1f) {
+                                cardLevel = (cardLevel + kotlin.math.ln(zoom) * 2.2f).coerceIn(0f, 2f)
+                                ForYouStore.setCardLevel(context, cardLevel)
+                            }
+                            event.changes.forEach { it.consume() }
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
+            }) {
                 item {
                     // The picture of the day when there is one; otherwise the same header Briefing has.
                     val pic = picture

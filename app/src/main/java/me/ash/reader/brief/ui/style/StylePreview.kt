@@ -235,7 +235,7 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false) {
             if (d == null) {
                 // Lede: E-ink drawn in its own paper colours, with Classic's flat shapes.
                 val dark = MaterialTheme.colorScheme.surface.red + MaterialTheme.colorScheme.surface.green + MaterialTheme.colorScheme.surface.blue < 1.5f
-                MaterialTheme(colorScheme = me.ash.reader.brief.ui.einkColorScheme(dark)) {
+                MaterialTheme(colorScheme = me.ash.reader.brief.ui.einkScheme(dark, me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme.current.value)) {
                     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface)
                         .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), RoundedCornerShape(24.dp))) {
                         StylePreview(Modifier.padding(16.dp), DesignStyle.Classic)

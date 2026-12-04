@@ -242,7 +242,7 @@ fun AddFeedPage(
     }
 
     val followed by viewModel.followedKeys.collectAsState()
-    androidx.compose.runtime.CompositionLocalProvider(LocalFollowed provides followed, LocalFollowing provides followingNow) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalFollowed provides followed, LocalFollowing provides followingNow, LocalUnfollow provides { url -> viewModel.unfollowEntry(url) }) {
     Dialog(
         onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -901,11 +901,26 @@ private fun TopicCard(
 private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onOptions: () -> Unit = {}, onFollow: () -> Unit) {
     val isFollowed = FollowKey.isFollowed(e.url, LocalFollowed.current) // Lede: already followed → "Following"
     val busy = e.url in LocalFollowing.current
+    // Lede: tapping a followed site asks before unfollowing it.
+    val unfollow = LocalUnfollow.current
+    var confirmUnfollow by remember { mutableStateOf(false) }
+    me.ash.reader.ui.component.base.RYDialog(
+        visible = confirmUnfollow,
+        onDismissRequest = { confirmUnfollow = false },
+        title = { Text("Unfollow ${e.title}?") },
+        text = { Text("Its articles are removed from Lede. You can follow it again any time.") },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { confirmUnfollow = false; unfollow(e.url) }) { Text("Unfollow") }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = { confirmUnfollow = false }) { Text(stringResource(android.R.string.cancel)) }
+        },
+    )
     val fg = if (onContainer) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
     val sub = if (onContainer) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Small)).combinedClickable(enabled = !isFollowed && !busy, onLongClick = onOptions, onClick = onFollow).padding(vertical = 6.dp, horizontal = 2.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Small)).combinedClickable(enabled = !busy, onLongClick = onOptions, onClick = { if (isFollowed) confirmUnfollow = true else onFollow() }).padding(vertical = 6.dp, horizontal = 2.dp),
     ) {
         Surface(
             shape = RoundedCornerShape(Corner.Inner + 4.dp),

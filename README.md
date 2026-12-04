@@ -39,7 +39,9 @@ you what matters.*
   the articles it comes from as [1], [2], and each number is a chip that opens the article. If your
   articles don't answer the question, it says so instead of guessing.
 - **Discover**: drag left past All and it slides in over Feeds: stories on topics you choose, under
-  Wikimedia's picture of the day (tap the picture to see it clearly, hold it for full screen). Drag it back to the right to close it.
+  Wikimedia's picture of the day (tap the picture to see it clearly, hold it for full screen). Pinch the
+  stories smaller (a compact list) or bigger (large pictures). Back from a story returns to Discover.
+  Drag it back to the right to close it. Discover or the Front page can be the start page (Gestures → Start page).
 - **Similar stories**: in the All and Unread lists, the first of a group of alike stories is a picture
   card and the others sit in a sideways strip under it. Each keeps its own read state.
 
@@ -76,7 +78,11 @@ you what matters.*
   article never flickers.
 - **Sliding tabs**: the bottom bar's pill sets off the moment you touch a tab, slides between tabs
   (Glide or Spring), bends the page like a lens on glass, and can be dragged with a finger.
-- **E-ink look**: paper colours, flat surfaces, hairline rules and a newspaper-style first story.
+- **E-ink look**: four papers (white, sepia, dark, black), flat surfaces, hairline rules and a
+  newspaper-style first story; the style preview shows the paper you picked.
+- **Readable colours**: whatever colour, style and contrast you pick, text is kept readable on what
+  it sits on. With another colour than Lede's, the Settings banner and icons take that colour; the
+  Settings header can also be a plain title or a compact row (Advanced settings → Look).
 - **Animations**: a short opening animation in which the logo draws itself and lands in the top bar,
   and one setting for every animation in the app: like the system, full, fast or off.
 - **Find missing pictures**: for articles whose feed sends no picture, Lede uses the one the
@@ -88,18 +94,22 @@ you what matters.*
 - **Reading page**: fonts, sizes and spacing as sliders; a gold star for starred articles; Open in
   browser; long-press any bar button for a hint of what it does.
 - **Read aloud**: choose the speech engine, language (or from each article), voice, speed and pitch,
-  with a sleep timer and a sentence to try. **Lede voices**: natural voices (Piper) that read
-  offline once downloaded. Podcasts and videos play inside the article.
+  with a sleep timer and a sentence to try. **Voices that run on your phone**, offline once downloaded,
+  each with a person's name, its accent and voice, and a sample to hear before downloading:
+  *Studio voices* (Kokoro: 41 voices in English, Hindi, Spanish, French, Italian and Portuguese),
+  *Quick narrators* (Kitten: eight American voices in a small, fast download) and *Lede voices*
+  (Piper). **Pronunciation** rules teach every voice how to say a name or a word, and an
+  **equalizer** (presets or five bands) shapes how it sounds. Podcasts and videos play inside the article.
 - **Gestures**: swipe between articles (optional), swipe actions in lists, pull to the next article.
-- **Hidden settings** (tap the version in About seven times): small extras most people never need,
-  so Settings stays short.
+  A pull leaves the article still: a small disc slides in from under the bar with what letting go does.
+- **Advanced settings** (the last row in Help): small extras most people never need, so Settings stays short.
 
 ### Follow anything
 - **Add Feed**: about 210 hand-picked sites in 14 category tiles (World news by region, Money, Tech,
   Science, Health, *Medicine & psychiatry*, Mind & focus, Planet, Long reads, Arts & books, Uplifting,
   Sport, Local, and Other languages), each with a one-line description and a Follow button. A tile
-  opens in place; World news and Other languages pick a region or language inside it. The list is
-  checked every month and feeds that are gone are removed.
+  opens in place; World news and Other languages pick a region or language inside it. Tap a site you
+  follow to unfollow it (after a confirmation). The list is checked every month and feeds that are gone are removed.
 - **Platforms**: shortcuts for blogs, podcasts (Apple Podcasts links), **YouTube** (@handle, channel,
   video or playlist), **Reddit** (r/name, u/name), Substack, Medium, Mastodon and Bluesky.
 - **YouTube feeds**: videos show as picture cards and play inside the article with YouTube's own

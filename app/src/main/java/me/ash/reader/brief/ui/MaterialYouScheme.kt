@@ -13,6 +13,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import com.materialkolor.PaletteStyle
@@ -99,6 +100,16 @@ fun materialYouColorScheme(
     val context = LocalContext.current
     // Lede: the e-ink look replaces the whole scheme, whatever the colour source.
     if (me.ash.reader.brief.ui.style.BriefStyle.paper) return einkScheme(isDark, isAmoled)
+    return materialYouColorSchemeRaw(context, source, isDark, isAmoled).readable() // Lede: no colour choice leaves text unreadable
+}
+
+@Composable
+private fun materialYouColorSchemeRaw(
+    context: android.content.Context,
+    source: ThemeColorSource,
+    isDark: Boolean,
+    isAmoled: Boolean,
+): ColorScheme {
     return when (source) {
         ThemeColorSource.System ->
             // Brief You: with a non-default scheme style or contrast, build the scheme from the
@@ -207,7 +218,7 @@ fun pictureColorScheme(seed: Color, isDark: Boolean, isAmoled: Boolean): ColorSc
         isAmoled = isAmoled,
         style = PaletteStyle.Content,
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
-    )
+    ).readable() // Lede
 
 /** Black surfaces for AMOLED screens, keeping the containers just above black so cards show. */
 /**
@@ -384,3 +395,59 @@ private val EinkInkScheme: ColorScheme = androidx.compose.material3.darkColorSch
     surfaceTint = Color(0xFF161616),
     error = Color(0xFFF2B8B5), onError = Color(0xFF601410),
 ).einkFixed(dark = true)
+
+
+/** Lede: WCAG contrast between two colours (1 … 21). */
+fun contrastRatio(a: Color, b: Color): Float {
+    val la = a.luminance() + 0.05f
+    val lb = b.luminance() + 0.05f
+    return if (la > lb) la / lb else lb / la
+}
+
+/**
+ * Lede: [fg] moved towards white or black (whichever reads better on [bg]) just far enough to reach
+ * [min] contrast; unchanged if it already does. Keeps its hue as long as it can.
+ */
+fun readableOn(fg: Color, bg: Color, min: Float): Color {
+    if (contrastRatio(fg, bg) >= min) return fg
+    val toward = if (contrastRatio(Color.White, bg) >= contrastRatio(Color.Black, bg)) Color.White else Color.Black
+    var lo = 0f
+    var hi = 1f
+    repeat(12) {
+        val mid = (lo + hi) / 2
+        if (contrastRatio(androidx.compose.ui.graphics.lerp(fg, toward, mid), bg) >= min) hi = mid else lo = mid
+    }
+    return androidx.compose.ui.graphics.lerp(fg, toward, hi).copy(alpha = fg.alpha)
+}
+
+/**
+ * Lede: makes sure every text colour can be read on the surface it is meant for. Some colour, style
+ * and contrast combinations (and AMOLED's darkened containers) left words faint or invisible: text
+ * gets at least 4.5 : 1 on the page and 3 : 1 on filled parts (buttons, chips, cards), outlines 2 : 1.
+ * Colours that already pass are left exactly as they are.
+ */
+fun ColorScheme.readable(): ColorScheme = copy(
+    // First the accent colours used as text on the page …
+    primary = readableOn(primary, surface, 3f),
+    secondary = readableOn(secondary, surface, 3f),
+    tertiary = readableOn(tertiary, surface, 3f),
+    error = readableOn(error, surface, 3f),
+    outline = readableOn(outline, surface, 2f),
+).run {
+    // … then the text on every filled part, against the final fills.
+    copy(
+        onPrimary = readableOn(onPrimary, primary, 3f),
+        onPrimaryContainer = readableOn(onPrimaryContainer, primaryContainer, 3f),
+        onSecondary = readableOn(onSecondary, secondary, 3f),
+        onSecondaryContainer = readableOn(onSecondaryContainer, secondaryContainer, 3f),
+        onTertiary = readableOn(onTertiary, tertiary, 3f),
+        onTertiaryContainer = readableOn(onTertiaryContainer, tertiaryContainer, 3f),
+        onError = readableOn(onError, error, 3f),
+        onErrorContainer = readableOn(onErrorContainer, errorContainer, 3f),
+        onBackground = readableOn(onBackground, background, 4.5f),
+        onSurface = readableOn(onSurface, surface, 4.5f),
+        onSurfaceVariant = readableOn(onSurfaceVariant, surfaceContainerHigh, 3.5f),
+        inverseOnSurface = readableOn(inverseOnSurface, inverseSurface, 4.5f),
+        inversePrimary = readableOn(inversePrimary, inverseSurface, 3f),
+    )
+}

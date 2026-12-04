@@ -293,12 +293,12 @@ class TextToSpeechManager @Inject constructor(
         me.ash.reader.brief.player.BriefPlayer.pauseForReadAloud() // one thing plays at a time
         if (state != State.Idle) return
         var piper = PiperVoices.active(context) // Lede: a downloaded Piper voice reads instead of the phone's engine
-        // Lede: Lede voices speak English only, so an article in another language is read by the
-        // phone's engine (with the language settings, including the second language).
+        // Lede: a Lede voice speaks one language (most English), so an article in another language is
+        // read by the phone's engine (with the language settings, including the second language).
         if (piper != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val lang = parts.joinToString(" ").take(500).takeIf { it.isNotBlank() }
                 ?.let { context.detectLocaleFromText(it).firstOrNull()?.locale?.language }
-            if (lang != null && lang != "en") piper = null
+            if (lang != null && lang != piper.lang) piper = null // Lede: each voice reads its own language
         }
         phoneForThis = piper == null
         if (piper == null && !ttsReady) {
@@ -481,7 +481,13 @@ class TextToSpeechManager @Inject constructor(
 
         for (index in first..lastIndex) {
             val text = if (index == first) firstPiece.substring(local) else pieces[index]
-            tts.speak(text, TextToSpeech.QUEUE_ADD, null, "$runId:$index")
+            // Lede: pronunciation rules, and the voice equalizer's audio session.
+            val params = android.os.Bundle().apply {
+                val session = VoiceEq.sessionId(context)
+                if (session != 0) putInt(TextToSpeech.Engine.KEY_PARAM_SESSION_ID, session)
+            }
+            VoiceEq.attach(context)
+            tts.speak(Pronunciation.apply(context, text), TextToSpeech.QUEUE_ADD, params, "$runId:$index")
         }
         } // Lede: phone engine
         // Without word reports, the place moves on through the piece at the measured reading

@@ -228,6 +228,17 @@ constructor(
         }
     }
 
+    /** Lede: unfollows a catalogue site after the user confirmed it: every feed with that address (or on that site). */
+    fun unfollowEntry(url: String) { // Brief You (Lede)
+        applicationScope.launch {
+            val service = rssService.get()
+            val key = me.ash.reader.brief.feeds.add.FollowKey.of(url)
+            service.pullFeeds().first().flatMap { it.feeds }
+                .filter { me.ash.reader.brief.feeds.add.FollowKey.isFollowed(url, setOf(me.ash.reader.brief.feeds.add.FollowKey.of(it.url))) || me.ash.reader.brief.feeds.add.FollowKey.of(it.url) == key }
+                .forEach { runCatching { service.deleteFeed(it) } }
+        }
+    }
+
     fun cancelSearch() {
         _subscribeState.value.let {
             if (it is SubscribeState.Fetching && it.job.isActive) {

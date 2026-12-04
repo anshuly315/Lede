@@ -76,6 +76,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     val onBack: () -> Unit = {
         // Lede: leaving an article on purpose means it is not reopened on the next start.
         if (backStack.lastOrNull() is Route.Reading) me.ash.reader.brief.ui.LedeGestures.setLastArticle(appContext, null)
+        me.ash.reader.brief.app.LedeOverlay.articleFromPage = false // Brief You (Lede)
         if (backStack.size == 1) backStack[0] = Route.Feeds else backStack.removeLastOrNull()
     }
     // Lede: "speech settings" buttons open Lede's Read aloud page, not Android's.
@@ -92,6 +93,19 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
         if (me.ash.reader.brief.ui.LedeGestures.restoreLast && last != null && backStack.lastOrNull() == Route.Feeds) {
             backStack.add(Route.Reading(last))
         }
+        // Brief You (Lede): Discover or the Front page as the start page, laid over Feeds.
+        val g = me.ash.reader.brief.ui.LedeGestures
+        val startPage = when (g.startPage) {
+            me.ash.reader.brief.ui.StartPage.Discover -> me.ash.reader.brief.app.LedeOverlay.Page.Discover.takeIf { !g.hideForYou }
+            me.ash.reader.brief.ui.StartPage.Front -> me.ash.reader.brief.app.LedeOverlay.Page.Front.takeIf { !g.hideBriefing }
+            else -> null
+        }
+        if (startPage != null && !me.ash.reader.brief.app.LedeOverlay.startShown && backStack.none { it is Route.Reading && it.articleId != null }) {
+            while (backStack.size > 1) backStack.removeLastOrNull()
+            backStack[0] = Route.Feeds
+            me.ash.reader.brief.app.LedeOverlay.open(startPage)
+        }
+        me.ash.reader.brief.app.LedeOverlay.startShown = true // Brief You (Lede): once per launch, not on rotation
     }
 
     // Lede: "Show me" in the what's-new tour opens its page from wherever the tour was opened
@@ -125,8 +139,8 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     // Lede: Discover and the Front page as pages laid over Feeds (see LedeOverlay).
     me.ash.reader.brief.app.LedeOverlayHost(
         isFeedsOnTop = backStack.lastOrNull() == Route.Feeds,
-        discover = { close -> me.ash.reader.brief.foryou.ForYouPage(onBack = close) },
-        front = { close -> me.ash.reader.brief.intel.BriefingPage(onBack = close, onOpenArticle = { backStack.add(Route.Reading(it)) }) },
+        discover = { close -> me.ash.reader.brief.foryou.ForYouPage(onBack = close, onOpenArticle = { me.ash.reader.brief.app.LedeOverlay.articleFromPage = true; backStack.add(Route.Reading(it)) }) }, // Brief You (Lede): Back returns to Discover
+        front = { close -> me.ash.reader.brief.intel.BriefingPage(onBack = close, onOpenArticle = { me.ash.reader.brief.app.LedeOverlay.articleFromPage = true; backStack.add(Route.Reading(it)) }) }, // Brief You (Lede)
     ) {
     SharedTransitionLayout {
         NavDisplay(

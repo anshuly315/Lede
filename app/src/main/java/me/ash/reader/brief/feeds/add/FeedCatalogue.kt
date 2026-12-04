@@ -118,5 +118,8 @@ object FollowKey {
     }
 }
 
+/** Lede: unfollows a catalogue site (after a confirmation), provided by the Add Feed page. */
+val LocalUnfollow = androidx.compose.runtime.compositionLocalOf<(String) -> Unit> { {} }
+
 /** Lede: the followed feeds' keys, provided by the Add Feed page. */
 val LocalFollowed = androidx.compose.runtime.compositionLocalOf { emptySet<String>() }

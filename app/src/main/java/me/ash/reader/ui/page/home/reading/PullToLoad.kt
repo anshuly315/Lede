@@ -244,12 +244,14 @@ class PullToLoadState internal constructor(
 
         when (status) {
             Status.PulledDown -> {
-                onLoadPrevious.value?.let { it() } ?: animateDistanceTo(0f)
+                onLoadPrevious.value?.let { it() }
+                animateDistanceTo(0f) // Brief You (Lede): an action that keeps the article (AI summary, full text) must not leave it pulled
 
             }
 
             Status.PulledUp -> {
-                onLoadNext.value?.let { it() } ?: animateDistanceTo(0f)
+                onLoadNext.value?.let { it() }
+                animateDistanceTo(0f) // Brief You (Lede)
             }
 
             else -> {

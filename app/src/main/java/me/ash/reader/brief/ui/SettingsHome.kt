@@ -71,7 +71,20 @@ fun FlatSettingsHome(
 ) {
     val backStack = LocalBackStack.current
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    fun c(light: Long, night: Long) = Color(if (dark) night else light)
+    // Lede: with another app colour than Lede's, the icons take shades around that colour (each keeps its
+    // own brightness, its hue is set a step apart from the colour's), so the page matches the app.
+    val themedIcons = !isLedeColour() && !me.ash.reader.brief.ui.style.BriefStyle.paper
+    val baseHue = hueOf(MaterialTheme.colorScheme.primary)
+    var iconIndex = 0
+    fun c(light: Long, night: Long): Color {
+        val own = Color(if (dark) night else light)
+        val i = iconIndex++
+        if (!themedIcons) return own
+        val hsvOut = FloatArray(3)
+        android.graphics.Color.colorToHSV(android.graphics.Color.argb(255, (own.red * 255).toInt(), (own.green * 255).toInt(), (own.blue * 255).toInt()), hsvOut)
+        val step = if (i % 2 == 0) i / 2 * 14f else -(i + 1) / 2 * 14f
+        return hsv(baseHue + step, hsvOut[1].coerceAtMost(0.75f), hsvOut[2])
+    }
     @Suppress("UNCHECKED_CAST")
     fun go(route: Route) { (backStack as? MutableList<Any>)?.add(route) }
     Column(Modifier.padding(top = 4.dp)) {

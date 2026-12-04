@@ -43,6 +43,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
     var motionDialog by remember { mutableStateOf(false) }
     var barMotionDialog by remember { mutableStateOf(false) }
     var boxDialog by remember { mutableStateOf(false) }
+    var headerDialog by remember { mutableStateOf(false) } // Lede: Settings header style
     val backStack = me.ash.reader.brief.ui.LocalBackStack.current
     @Suppress("UNCHECKED_CAST")
     fun go(route: me.ash.reader.ui.page.nav3.key.Route) { (backStack as? MutableList<Any>)?.add(route) }
@@ -101,6 +102,12 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                             desc = stringResource(R.string.show_logo_desc),
                             onClick = { BriefStyle.setShowLogo(context, !BriefStyle.showLogo) },
                         ) { RYSwitch(activated = BriefStyle.showLogo) { BriefStyle.setShowLogo(context, !BriefStyle.showLogo) } }
+                        me.ash.reader.brief.ui.SettingsHeaderPrefs.init(context)
+                        SettingItem( // Lede: banner, plain title or compact
+                            title = "Settings header",
+                            desc = me.ash.reader.brief.ui.SettingsHeaderPrefs.style.label,
+                            onClick = { headerDialog = true },
+                        ) {}
                     }
                     Spacer(Modifier.height(24.dp))
                 }
@@ -177,6 +184,16 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
             }
         },
     )
+
+    RadioDialog(
+        visible = headerDialog,
+        title = "Settings header",
+        options = me.ash.reader.brief.ui.SettingsHeaderStyle.entries.map {
+            RadioDialogOption(text = it.label, selected = it == me.ash.reader.brief.ui.SettingsHeaderPrefs.style) {
+                me.ash.reader.brief.ui.SettingsHeaderPrefs.set(context, it)
+            }
+        },
+    ) { headerDialog = false }
 
     RadioDialog(
         visible = openingDialog,

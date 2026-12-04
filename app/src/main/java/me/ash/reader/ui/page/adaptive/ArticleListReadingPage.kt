@@ -194,6 +194,8 @@ fun ArticleListReaderPage(
                     }
                 }
 
+                // Brief You (Lede): opened from Discover or the Front page, Back goes straight back there.
+                if (me.ash.reader.brief.app.LedeOverlay.articleFromPage) BackHandler { onBack() } // Brief You
                 CompositionLocalProvider(LocalTextContentWidth provides animatedContentWidth) {
                     BriefReadingPage( // Brief You: in the picture's colours
                         viewModel = viewModel,
@@ -209,7 +211,7 @@ fun ArticleListReaderPage(
                         onNavAction = {
                             when (it) {
                                 NavigationAction.Close -> {
-                                    if (navigator.canNavigateBack(backBehavior)) {
+                                    if (!me.ash.reader.brief.app.LedeOverlay.articleFromPage && navigator.canNavigateBack(backBehavior)) { // Brief You (Lede)
                                         scope
                                             .launch { navigator.navigateBack(backBehavior) }
                                             .invokeOnCompletion { viewModel.clearReadingData() }

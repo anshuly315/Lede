@@ -23,12 +23,31 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
- * Lede: Piper neural voices for read aloud (roadmap item 15), run on the phone by sherpa-onnx.
- * Nothing is bundled but the small English pronunciation data (assets/piper/espeak-ng-data); each
- * voice (about 60 MB) is downloaded when you pick it, from the sherpa-onnx copies on Hugging Face.
- * The voices speak English only.
+ * Lede: the voices that run on the phone (roadmap items 15 and 16–19), all made by sherpa-onnx:
+ *  - Lede voices: Piper, one download per voice (about 60 MB), English.
+ *  - Quick narrators: Kitten nano, eight American voices in one 24 MB download, fast on any phone.
+ *  - Studio voices: Kokoro, the most natural, 41 voices in English, Hindi, Spanish, French, Italian
+ *    and Portuguese in one download of about 155 MB.
+ * Each voice has a person's name, its accent and voice, a line about how it sounds, and a short
+ * sample in the app (assets/voices/samples) to hear before downloading anything.
  */
 object PiperVoices {
+
+    enum class Engine { Piper, Kitten, Kokoro }
+
+    /** A download that holds one or more voices. Sizes in bytes, to show one progress for all files. */
+    class Pack(
+        val id: String,
+        val engine: Engine,
+        val title: String,
+        val desc: String,
+        val sizeMb: Int,
+        val repo: String,
+        val files: List<Pair<String, Long>>,
+        /** The file whose size says the pack is all there. */
+        val main: String,
+        val license: String,
+    )
 
     data class Voice(
         val id: String,
@@ -37,28 +56,138 @@ object PiperVoices {
         val desc: String,
         /** The dataset's licence, shown under the voice. */
         val license: String,
-        /** Approximate download size in MB. */
+        /** Approximate download size in MB (its whole pack). */
         val sizeMb: Int,
         /** Multi-speaker voices: the speaker to use. */
         val speaker: Int = 0,
+        val gender: String = "",
+        val engine: Engine = Engine.Piper,
+        /** The language it speaks (two letters). */
+        val lang: String = "en",
+        /** Kokoro: the pronunciation list for English ("us" or "gb"), or the language for the others. */
+        val variant: String = "",
     ) {
         val repo get() = "https://huggingface.co/csukuangfj/vits-piper-$id/resolve/main/"
+        /** The pack it comes in. */
+        val packId: String get() = when (engine) { Engine.Piper -> "piper:$id"; Engine.Kitten -> KITTEN; Engine.Kokoro -> KOKORO }
+        /** A short line: accent, voice and how it sounds. */
+        val line: String get() = listOf(accent, gender, desc.replaceFirstChar { it.lowercase() }).filter { it.isNotBlank() }.joinToString(" · ")
     }
 
-    val all = listOf(
-        Voice("en_US-amy-medium", "Amy", "American", "Warm and clear", "Mimic 3 voices (see source)", 63),
-        Voice("en_US-lessac-medium", "Lessac", "American", "A trained narrator, very even", "Blizzard 2013 Lessac licence", 63),
-        Voice("en_US-ryan-medium", "Ryan", "American", "A calm male voice", "CC BY-NC-SA 4.0", 63),
-        Voice("en_US-joe-medium", "Joe", "American", "Friendly and relaxed", "CC0", 63),
-        Voice("en_US-kristin-medium", "Kristin", "American", "From audiobooks, soft and steady", "Public domain (LibriVox)", 64),
-        Voice("en_GB-alan-medium", "Alan", "British", "A deep British voice", "Mimic 3 voices (see source)", 63),
-        Voice("en_GB-jenny_dioco-medium", "Jenny", "British", "Bright and quick", "Jenny (Dioco) dataset licence", 63),
-        Voice("en_GB-northern_english_male-medium", "Northern", "Northern English", "A northern English male voice", "CC BY-SA 4.0", 63),
-        Voice("en_US-libritts_r-medium", "Libri", "American", "An audiobook reader, natural and steady", "CC BY 4.0", 79, speaker = 0),
+    const val KITTEN = "kitten-nano-en-v0_2-fp16"
+    const val KOKORO = "kokoro-int8-multi-lang-v1_0"
+
+    private val kokoroEspeak = listOf(
+        "intonations" to 2_040L, "phondata" to 550_424L, "phonindex" to 39_074L, "phontab" to 55_796L,
+        "en_dict" to 166_944L, "es_dict" to 49_252L, "fr_dict" to 63_727L, "hi_dict" to 92_143L, "it_dict" to 152_889L, "pt_dict" to 60_000L,
+        "lang/gmw/en" to 1_000L, "lang/gmw/en-US" to 1_000L, "lang/gmw/en-GB-x-rp" to 1_000L, "lang/inc/hi" to 1_000L,
+        "lang/roa/es" to 1_000L, "lang/roa/fr" to 1_000L, "lang/roa/it" to 1_000L, "lang/roa/pt" to 1_000L, "lang/roa/pt-BR" to 1_000L,
+    ).map { (f, n) -> "espeak-ng-data/$f" to n }
+
+    val packs = listOf(
+        Pack(
+            KITTEN, Engine.Kitten, "Quick narrators",
+            "Eight American English narrators in one small, fast download that keeps up on older phones.",
+            24, "https://huggingface.co/csukuangfj/$KITTEN/resolve/main/",
+            listOf("tokens.txt" to 1_064L, "voices.bin" to 8_192L, "model.fp16.onnx" to 23_804_897L),
+            "model.fp16.onnx", "Kitten TTS, Apache-2.0",
+        ),
+        Pack(
+            KOKORO, Engine.Kokoro, "Studio voices",
+            "The most natural voices: 41 narrators in English, Hindi, Spanish, French, Italian and Portuguese. A big download; best on newer phones.",
+            155, "https://huggingface.co/csukuangfj/$KOKORO/resolve/main/",
+            listOf(
+                "tokens.txt" to 687L, "voices.bin" to 28_200_960L, "lexicon-us-en.txt" to 5_956_885L, "lexicon-gb-en.txt" to 6_366_635L,
+            ) + kokoroEspeak + listOf("model.int8.onnx" to 114_202_993L),
+            "model.int8.onnx", "Kokoro-82M, Apache-2.0",
+        ),
     )
 
-    /** Download progress per voice id, 0..1 (absent = not downloading). */
+    private fun piper(id: String, name: String, accent: String, gender: String, desc: String, license: String, mb: Int, speaker: Int = 0) =
+        Voice(id, name, accent, desc, license, mb, speaker, gender)
+
+    private fun kitten(sid: Int, name: String, gender: String, desc: String) =
+        Voice("kitten-$sid", name, "American", desc, "Kitten TTS, Apache-2.0", 24, sid, gender, Engine.Kitten)
+
+    private fun kokoro(sid: Int, name: String, accent: String, gender: String, desc: String, lang: String, variant: String) =
+        Voice("kokoro-$sid", name, accent, desc, "Kokoro-82M, Apache-2.0", 155, sid, gender, Engine.Kokoro, lang, variant)
+
+    val piperVoices = listOf(
+        piper("en_US-amy-medium", "Amy", "American", "Female", "Warm and clear", "Mimic 3 voices (see source)", 63),
+        piper("en_US-lessac-medium", "Lessac", "American", "Female", "A trained narrator, very even", "Blizzard 2013 Lessac licence", 63),
+        piper("en_US-ryan-medium", "Ryan", "American", "Male", "Calm and low", "CC BY-NC-SA 4.0", 63),
+        piper("en_US-joe-medium", "Joe", "American", "Male", "Friendly and relaxed", "CC0", 63),
+        piper("en_US-kristin-medium", "Kristin", "American", "Female", "From audiobooks, soft and steady", "Public domain (LibriVox)", 64),
+        piper("en_GB-alan-medium", "Alan", "British", "Male", "Deep and unhurried", "Mimic 3 voices (see source)", 63),
+        piper("en_GB-jenny_dioco-medium", "Jenny", "British", "Female", "Bright and quick", "Jenny (Dioco) dataset licence", 63),
+        piper("en_GB-northern_english_male-medium", "Harry", "Northern English", "Male", "Plain-spoken and warm", "CC BY-SA 4.0", 63),
+        piper("en_US-libritts_r-medium", "Libby", "American", "", "An audiobook reader, natural and steady", "CC BY 4.0", 79, speaker = 0),
+    )
+
+    val kittenVoices = listOf(
+        kitten(1, "Ivy", "Female", "Light and lively"),
+        kitten(0, "Theo", "Male", "Easy and even"),
+        kitten(3, "Rose", "Female", "Soft and clear"),
+        kitten(2, "Miles", "Male", "Bright and quick"),
+        kitten(5, "Nora", "Female", "Calm and steady"),
+        kitten(4, "Felix", "Male", "Deep and slow"),
+        kitten(7, "June", "Female", "Warm and friendly"),
+        kitten(6, "Leo", "Male", "Crisp and upbeat"),
+    )
+
+    val kokoroVoices = listOf(
+        kokoro(3, "Heart", "American", "Female", "Warm and expressive; the best of them", "en", "us"),
+        kokoro(2, "Bella", "American", "Female", "Rich and lively", "en", "us"),
+        kokoro(6, "Nicole", "American", "Female", "Soft, close and calm", "en", "us"),
+        kokoro(1, "Aoede", "American", "Female", "Bright and clear", "en", "us"),
+        kokoro(5, "Kore", "American", "Female", "Steady and confident", "en", "us"),
+        kokoro(9, "Sarah", "American", "Female", "Friendly and natural", "en", "us"),
+        kokoro(7, "Nova", "American", "Female", "Crisp and modern", "en", "us"),
+        kokoro(10, "Sky", "American", "Female", "Light and airy", "en", "us"),
+        kokoro(0, "Alloy", "American", "Female", "Even and neutral", "en", "us"),
+        kokoro(4, "Jessica", "American", "Female", "Upbeat", "en", "us"),
+        kokoro(8, "River", "American", "Female", "Relaxed", "en", "us"),
+        kokoro(16, "Michael", "American", "Male", "Warm and assured", "en", "us"),
+        kokoro(14, "Fenrir", "American", "Male", "Deep and strong", "en", "us"),
+        kokoro(18, "Puck", "American", "Male", "Playful and quick", "en", "us"),
+        kokoro(11, "Adam", "American", "Male", "Low and calm", "en", "us"),
+        kokoro(12, "Echo", "American", "Male", "Clear and even", "en", "us"),
+        kokoro(13, "Eric", "American", "Male", "Straightforward", "en", "us"),
+        kokoro(15, "Liam", "American", "Male", "Young and friendly", "en", "us"),
+        kokoro(17, "Onyx", "American", "Male", "Deep and smooth", "en", "us"),
+        kokoro(19, "Nick", "American", "Male", "Jolly and round", "en", "us"),
+        kokoro(21, "Emma", "British", "Female", "Warm and polished", "en", "gb"),
+        kokoro(22, "Isabella", "British", "Female", "Clear and bright", "en", "gb"),
+        kokoro(20, "Alice", "British", "Female", "Gentle and precise", "en", "gb"),
+        kokoro(23, "Lily", "British", "Female", "Soft and young", "en", "gb"),
+        kokoro(26, "George", "British", "Male", "A classic newsreader", "en", "gb"),
+        kokoro(25, "Fable", "British", "Male", "A storyteller", "en", "gb"),
+        kokoro(27, "Lewis", "British", "Male", "Deep and measured", "en", "gb"),
+        kokoro(24, "Daniel", "British", "Male", "Calm and even", "en", "gb"),
+        kokoro(31, "Alpha", "Hindi", "Female", "Clear and warm", "hi", "hi"),
+        kokoro(32, "Beta", "Hindi", "Female", "Soft and steady", "hi", "hi"),
+        kokoro(33, "Omega", "Hindi", "Male", "Deep and calm", "hi", "hi"),
+        kokoro(34, "Psi", "Hindi", "Male", "Bright and even", "hi", "hi"),
+        kokoro(28, "Dora", "Spanish", "Female", "Warm and clear", "es", "es"),
+        kokoro(29, "Alex", "Spanish", "Male", "Easy and even", "es", "es"),
+        kokoro(53, "Santa", "Spanish", "Male", "Jolly and round", "es", "es"),
+        kokoro(30, "Siwis", "French", "Female", "Bright and natural", "fr", "fr"),
+        kokoro(35, "Sara", "Italian", "Female", "Warm and lively", "it", "it"),
+        kokoro(36, "Nicola", "Italian", "Male", "Calm and clear", "it", "it"),
+        kokoro(42, "Dora", "Brazilian Portuguese", "Female", "Warm and clear", "pt", "pt-br"),
+        kokoro(43, "Alex", "Brazilian Portuguese", "Male", "Easy and even", "pt", "pt-br"),
+        kokoro(44, "Santa", "Brazilian Portuguese", "Male", "Jolly and round", "pt", "pt-br"),
+    )
+
+    val all = piperVoices + kittenVoices + kokoroVoices
+
+    fun pack(id: String): Pack? = packs.firstOrNull { it.id == id }
+
+    /** Download progress per pack id, 0..1 (absent = not downloading). */
     val progress = mutableStateMapOf<String, Float>()
+
+    /** Progress of the download [v] comes in, or null. */
+    fun progressOf(v: Voice): Float? = progress[v.packId]
 
     /** The voice picked in Settings → Read aloud, or null for the phone's speech engine. */
     var selected by mutableStateOf<String?>(null)
@@ -81,11 +210,27 @@ object PiperVoices {
         PiperEngine.unload()
     }
 
-    private fun dir(context: Context, v: Voice) = File(context.filesDir, "piper/${v.id}")
-    fun modelFile(context: Context, v: Voice) = File(dir(context, v), "${v.id}.onnx")
+    private fun dir(context: Context, v: Voice) = when (v.engine) {
+        Engine.Piper -> File(context.filesDir, "piper/${v.id}")
+        else -> packDir(context, v.packId)
+    }
+    fun packDir(context: Context, packId: String) = File(context.filesDir, "voices/$packId")
+    fun modelFile(context: Context, v: Voice) = when (v.engine) {
+        Engine.Piper -> File(dir(context, v), "${v.id}.onnx")
+        else -> File(dir(context, v), pack(v.packId)!!.main)
+    }
     fun tokensFile(context: Context, v: Voice) = File(dir(context, v), "tokens.txt")
+    fun voicesFile(context: Context, v: Voice) = File(dir(context, v), "voices.bin")
+    fun lexiconFile(context: Context, v: Voice) = File(dir(context, v), "lexicon-${v.variant}-en.txt")
+    fun packEspeakDir(context: Context, v: Voice) = File(dir(context, v), "espeak-ng-data")
 
-    fun isDownloaded(context: Context, v: Voice): Boolean = modelFile(context, v).length() > 1_000_000 && tokensFile(context, v).exists()
+    fun isDownloaded(context: Context, v: Voice): Boolean = when (v.engine) {
+        Engine.Piper -> modelFile(context, v).length() > 1_000_000 && tokensFile(context, v).exists()
+        else -> isPackDownloaded(context, v.packId)
+    }
+
+    fun isPackDownloaded(context: Context, packId: String): Boolean =
+        File(packDir(context, packId), ".complete").exists()
 
     /** The voice to read with right now: picked and downloaded. */
     fun active(context: Context): Voice? {
@@ -94,33 +239,79 @@ object PiperVoices {
         return v.takeIf { isDownloaded(context, it) }
     }
 
+    /** Downloads [v] (Piper) or the pack it is in (the narrators and studio voices). */
     fun download(context: Context, v: Voice, onDone: (Boolean) -> Unit = {}) {
-        if (jobs[v.id]?.isActive == true) return
+        if (v.engine != Engine.Piper) return downloadPack(context, v.packId, onDone)
+        if (jobs[v.packId]?.isActive == true) return
         val app = context.applicationContext
-        progress[v.id] = 0f
-        jobs[v.id] = scope.launch {
+        progress[v.packId] = 0f
+        jobs[v.packId] = scope.launch {
             val ok = runCatching {
                 val d = dir(app, v).apply { mkdirs() }
                 fetch(v.repo + "tokens.txt", File(d, "tokens.txt")) {}
-                fetch(v.repo + "${v.id}.onnx", modelFile(app, v)) { progress[v.id] = it }
+                fetch(v.repo + "${v.id}.onnx", modelFile(app, v)) { progress[v.packId] = it }
                 true
             }.getOrElse {
                 Timber.w(it, "Piper download failed")
                 dir(app, v).deleteRecursively()
                 false
             }
-            progress.remove(v.id)
+            progress.remove(v.packId)
             withContext(Dispatchers.Main) { onDone(ok) }
         }
     }
 
-    fun cancel(v: Voice) { jobs[v.id]?.cancel(); progress.remove(v.id) }
+    fun downloadPack(context: Context, packId: String, onDone: (Boolean) -> Unit = {}) {
+        val p = pack(packId) ?: return
+        if (jobs[packId]?.isActive == true) return
+        val app = context.applicationContext
+        progress[packId] = 0f
+        jobs[packId] = scope.launch {
+            val total = p.files.sumOf { it.second }.toFloat()
+            var before = 0L
+            val ok = runCatching {
+                val d = packDir(app, packId).apply { mkdirs() }
+                for ((name, size) in p.files) {
+                    val out = File(d, name)
+                    if (out.exists() && out.length() > 0) { before += size; continue } // carries on after a stop
+                    out.parentFile?.mkdirs()
+                    val base = before
+                    fetch(p.repo + name, out) { f -> progress[packId] = ((base + size * f) / total).coerceIn(0f, 1f) }
+                    before += size
+                    progress[packId] = (before / total).coerceIn(0f, 1f)
+                }
+                File(d, ".complete").createNewFile()
+                true
+            }.getOrElse {
+                Timber.w(it, "Voice pack download failed")
+                false
+            }
+            progress.remove(packId)
+            withContext(Dispatchers.Main) { onDone(ok) }
+        }
+    }
+
+    fun cancel(v: Voice) { jobs[v.packId]?.cancel(); progress.remove(v.packId) }
+    fun cancelPack(packId: String) { jobs[packId]?.cancel(); progress.remove(packId) }
 
     fun delete(context: Context, v: Voice) {
         cancel(v)
         if (selected == v.id) PiperEngine.unload()
         dir(context, v).deleteRecursively()
     }
+
+    fun deletePack(context: Context, packId: String) {
+        cancelPack(packId)
+        if (all.any { it.id == selected && it.packId == packId }) { PiperEngine.unload(); select(context, null) }
+        packDir(context, packId).deleteRecursively()
+    }
+
+    /** Lede: the voice's sample in the app (assets/voices/samples), or null. */
+    fun sampleAsset(context: Context, v: Voice): String? {
+        val have = samples ?: (runCatching { context.assets.list("voices/samples")?.toSet() }.getOrNull() ?: emptySet()).also { samples = it }
+        return "voices/samples/${v.id}.ogg".takeIf { "${v.id}.ogg" in have }
+    }
+    private var samples: Set<String>? = null
 
     private suspend fun fetch(url: String, to: File, onProgress: (Float) -> Unit) {
         val part = File(to.path + ".part")
@@ -197,21 +388,45 @@ object PiperEngine {
 
     @Synchronized
     private fun load(context: Context, v: PiperVoices.Voice): com.k2fsa.sherpa.onnx.OfflineTts {
-        synchronized(native) { tts?.takeIf { loadedId == v.id }?.let { return it } }
+        // One loaded engine per model (and, for the studio voices, per language: each has its own
+        // pronunciation rules); voices in the same model switch by speaker without reloading.
+        val key = "${v.packId}|${v.variant}"
+        synchronized(native) { tts?.takeIf { loadedId == key }?.let { return it } }
         unload()
-        val config = com.k2fsa.sherpa.onnx.OfflineTtsConfig(
-            model = com.k2fsa.sherpa.onnx.OfflineTtsModelConfig(
+        val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
+        val model = when (v.engine) {
+            PiperVoices.Engine.Piper -> com.k2fsa.sherpa.onnx.OfflineTtsModelConfig(
                 vits = com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig(
                     model = PiperVoices.modelFile(context, v).absolutePath,
                     tokens = PiperVoices.tokensFile(context, v).absolutePath,
                     dataDir = PiperVoices.espeakDir(context).absolutePath,
                 ),
-                numThreads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4),
-                debug = false,
-                provider = "cpu",
-            ),
-        )
-        return synchronized(native) { com.k2fsa.sherpa.onnx.OfflineTts(null, config).also { tts = it; loadedId = v.id } }
+                numThreads = threads, debug = false, provider = "cpu",
+            )
+            PiperVoices.Engine.Kitten -> com.k2fsa.sherpa.onnx.OfflineTtsModelConfig(
+                kitten = com.k2fsa.sherpa.onnx.OfflineTtsKittenModelConfig(
+                    model = PiperVoices.modelFile(context, v).absolutePath,
+                    voices = PiperVoices.voicesFile(context, v).absolutePath,
+                    tokens = PiperVoices.tokensFile(context, v).absolutePath,
+                    dataDir = PiperVoices.espeakDir(context).absolutePath,
+                ),
+                numThreads = threads, debug = false, provider = "cpu",
+            )
+            PiperVoices.Engine.Kokoro -> com.k2fsa.sherpa.onnx.OfflineTtsModelConfig(
+                kokoro = com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig(
+                    model = PiperVoices.modelFile(context, v).absolutePath,
+                    voices = PiperVoices.voicesFile(context, v).absolutePath,
+                    tokens = PiperVoices.tokensFile(context, v).absolutePath,
+                    dataDir = PiperVoices.packEspeakDir(context, v).absolutePath,
+                    // English reads with its own word list (American or British); the others by espeak's rules.
+                    lexicon = if (v.lang == "en") PiperVoices.lexiconFile(context, v).absolutePath else "",
+                    lang = if (v.lang == "en") "" else v.variant,
+                ),
+                numThreads = threads, debug = false, provider = "cpu",
+            )
+        }
+        val config = com.k2fsa.sherpa.onnx.OfflineTtsConfig(model = model)
+        return synchronized(native) { com.k2fsa.sherpa.onnx.OfflineTts(null, config).also { tts = it; loadedId = key } }
     }
 
     @Synchronized
@@ -278,7 +493,9 @@ object PiperEngine {
                 )
                 .setBufferSizeInBytes(maxOf(minBuf, rate * 4 / 2))
                 .setTransferMode(AudioTrack.MODE_STREAM)
+                .setSessionId(VoiceEq.sessionId(app)) // Lede: the voice equalizer works on this sound
                 .build()
+            VoiceEq.attach(app)
             track = t
             t.play()
             // Made one sentence ahead of what is playing.
@@ -291,7 +508,7 @@ object PiperEngine {
                         val audio = synchronized(native) {
                             // Released (another voice picked) while waiting: stop here.
                             if (tts !== engine || !isActive) null
-                            else runCatching { engine.generate(s.trim(), voice.speaker, speed) }.getOrNull()
+                            else runCatching { engine.generate(Pronunciation.apply(app, s.trim()), voice.speaker, speed) }.getOrNull()
                         }
                         if (audio == null && (tts !== engine || !isActive)) return@launch
                         clips.send(Clip(piece, off, audio?.samples ?: FloatArray(0), i == ss.lastIndex))

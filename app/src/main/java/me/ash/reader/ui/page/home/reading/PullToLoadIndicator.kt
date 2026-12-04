@@ -77,9 +77,10 @@ fun BoxScope.PullToLoadIndicator(
         }
     }
 
-    // Lede: a small disc near the edge with the action's icon, like Smart RSS. A ring fills as the
-    // pull nears the trigger; at the trigger the disc fills with the theme colour. It vanishes the
-    // moment the finger lets go (it no longer rides back with the page).
+    // Lede: Smart RSS's pull. The article stays still; a small disc with the action's icon slides in
+    // from under the top bar (pulling down) or up from above the bottom bar (pulling up), following the
+    // finger. A ring fills as the pull nears the trigger; at the trigger the disc fills with the theme
+    // colour and gives a tick. No label. It vanishes the moment the finger lets go.
     if (visible && !state.isSettled && !state.released) {
         val armed = status == PulledDown || status == PulledUp
         val icon = (if (pullingDown) pulledDownIcon ?: Icons.Outlined.KeyboardArrowUp
@@ -96,34 +97,23 @@ fun BoxScope.PullToLoadIndicator(
         val track = colours.outlineVariant.copy(alpha = 0.6f)
         val disc = androidx.compose.ui.graphics.lerp(colours.surfaceContainerHighest, colours.primary, fill)
         val tint = androidx.compose.ui.graphics.lerp(colours.onSurfaceVariant, colours.onPrimary, fill)
-        Column(
+        val travel = state.absProgress.coerceAtMost(1.6f) / 1.6f // 0 at the edge … 1 at the furthest it goes
+        androidx.compose.foundation.layout.Box(
             modifier = modifier
                 .align(if (pullingDown) Alignment.TopCenter else Alignment.BottomCenter)
-                .padding(vertical = 72.dp)
-                .graphicsLayer { alpha = (progress * 3f).coerceIn(0f, 1f) },
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-        // Lede: a tiny label saying what letting go does (above the disc when pulling up).
-        @Composable
-        fun tinyLabel() {
-            if (label != null) androidx.compose.material3.Text(
-                label,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (armed) colours.primary else colours.onSurfaceVariant,
-                maxLines = 1,
-                modifier = Modifier.padding(vertical = 3.dp),
-            )
-        }
-        if (!pullingDown) tinyLabel()
-        androidx.compose.foundation.layout.Box(
-            modifier = Modifier
                 .graphicsLayer {
-                    val grow = 0.8f + 0.2f * progress + 0.12f * fill * (1f - fill) * 4f
+                    // Starts hidden behind the bar, ends 56 dp out from it.
+                    val size = 34.dp.toPx()
+                    val y = -size + (size + 56.dp.toPx()) * travel
+                    translationY = if (pullingDown) y else -y
+                    alpha = (progress * 4f).coerceIn(0f, 1f)
+                    val grow = 0.85f + 0.15f * progress + 0.12f * fill * (1f - fill) * 4f
                     scaleX = grow
                     scaleY = grow
                 }
-                .size(32.dp)
+                .size(34.dp)
                 .drawBehind {
+                    drawCircle(colours.surface, radius = size.minDimension / 2) // a solid backing over the text
                     val stroke = 2.dp.toPx()
                     val inset = stroke / 2
                     val arcSize = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke)
@@ -137,9 +127,7 @@ fun BoxScope.PullToLoadIndicator(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(16.dp))
-        }
-        if (pullingDown) tinyLabel()
+            Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(17.dp))
         }
     }
 }

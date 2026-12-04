@@ -52,6 +52,15 @@ object LedeOverlay {
 
     val isOpen: Boolean get() = page != null && target == 1f && !dragging
 
+    /**
+     * Lede: an article opened from Discover or the Front page. Back (and the article's close
+     * button) then returns straight to that page instead of to a feed's list.
+     */
+    var articleFromPage by mutableStateOf(false)
+
+    /** Lede: the start page (Gestures → Start page) has been shown in this run of the app. */
+    var startShown = false
+
     /** The finger moves: [fraction] of the screen dragged so far. */
     fun drag(p: Page, fraction: Float) {
         if (page != null && page != p && progress > 0f) return

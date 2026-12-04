@@ -20,6 +20,9 @@ enum class PullAction(val label: String) {
     Off("Nothing"),
 }
 
+/** Lede: the page shown when the app starts. */
+enum class StartPage(val label: String) { Feeds("Feeds"), Discover("Discover"), Front("Front page") }
+
 /** Lede: where the floating "Mark as read" button sits on the list. */
 enum class MarkReadFab(val label: String) { Off("Off"), Left("Left"), Right("Right") }
 
@@ -100,6 +103,9 @@ object LedeGestures {
     /** Lede (Hidden settings): no For You at all from Feeds (no swipe, no top-bar icon). */
     var hideForYou by mutableStateOf(false)
         private set
+    /** Lede: the page shown when the app starts (Discover and the Front page open over Feeds). */
+    var startPage by mutableStateOf(StartPage.Feeds)
+        private set
     private var ready = false
 
     fun init(context: Context) {
@@ -118,7 +124,10 @@ object LedeGestures {
         // Lede: "Neither" used to be a Gestures choice; it is now "Hide Briefing" in Hidden settings.
         hideBriefing = p.getBoolean("hideBriefing", p.getString("briefingFromFeeds", null) == "Off")
         hideForYou = p.getBoolean("hideForYou", false)
+        startPage = runCatching { StartPage.valueOf(p.getString("startPage", null)!!) }.getOrDefault(StartPage.Feeds)
     }
+
+    fun setStartPage(context: Context, s: StartPage) { startPage = s; prefs(context).edit { putString("startPage", s.name) } }
 
     fun setHaptics(context: Context, on: Boolean) { haptics = on; prefs(context).edit { putBoolean("haptics", on) } }
     fun setPullDown(context: Context, a: PullAction) { pullDown = a; prefs(context).edit { putString("pullDown", a.name) } }

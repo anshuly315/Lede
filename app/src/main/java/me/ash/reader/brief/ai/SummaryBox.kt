@@ -94,6 +94,14 @@ object SummaryBox {
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("mode", value.name) }
     }
 
+    /** Lede: a pull on the article opens the box (never closes it). False when the box is off (use the sheet). */
+    fun open(context: Context, articleId: String?): Boolean {
+        init(context)
+        if (mode == SummaryBoxMode.Off || articleId == null) return false
+        openFor = articleId
+        return true
+    }
+
     /** The AI button: opens (or closes) the box for [articleId]. False when the box is off (use the sheet). */
     fun toggle(context: Context, articleId: String?): Boolean {
         init(context)

@@ -68,6 +68,7 @@ fun InteractionPage(
 
     val scope = rememberCoroutineScope()
     var initialPageDialogVisible by remember { mutableStateOf(false) }
+    var ledeStartPageDialog by remember { mutableStateOf(false) } // Brief You (Lede)
     var initialFilterDialogVisible by remember { mutableStateOf(false) }
     var swipeStartDialogVisible by remember { mutableStateOf(false) }
     var swipeEndDialogVisible by remember { mutableStateOf(false) }
@@ -102,6 +103,11 @@ fun InteractionPage(
                         onClick = {
                             initialPageDialogVisible = true
                         },
+                    ) {}
+                    SettingItem( // Brief You (Lede): Discover or the Front page as the start page
+                        title = "Start page",
+                        desc = me.ash.reader.brief.ui.LedeGestures.startPage.label,
+                        onClick = { ledeStartPageDialog = true },
                     ) {}
                     SettingItem(
                         title = stringResource(R.string.initial_filter),
@@ -277,6 +283,16 @@ fun InteractionPage(
             }
         },
     ) { ledeForYouDialog = false }
+
+    RadioDialog( // Brief You (Lede)
+        visible = ledeStartPageDialog,
+        title = "Start page",
+        options = me.ash.reader.brief.ui.StartPage.entries.map { p ->
+            RadioDialogOption(text = p.label, selected = p == me.ash.reader.brief.ui.LedeGestures.startPage) {
+                me.ash.reader.brief.ui.LedeGestures.setStartPage(context, p)
+            }
+        },
+    ) { ledeStartPageDialog = false } // Brief You
 
     RadioDialog(
         visible = initialPageDialogVisible,

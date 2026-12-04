@@ -174,7 +174,11 @@ object SettingsIndex {
         // Read aloud
         Extra("Voice", Route.ReadAloud, "Read aloud", "speech tts accent"),
         Extra("Engine", Route.ReadAloud, "Read aloud", "speech engine tts google"),
-        Extra("Lede voice", Route.ReadAloud, "Read aloud", "piper natural offline"),
+        Extra("Lede voice", Route.ReadAloud, "Read aloud", "piper kokoro kitten studio quick narrators natural offline"),
+        Extra("Start page", Route.Interaction, "Gestures", "open first discover front page start"),
+        Extra("Pronunciation", Route.ReadAloud, "Read aloud", "say word name pronounce"),
+        Extra("Equalizer", Route.ReadAloud, "Read aloud", "bass treble vocal warm sound"),
+        Extra("Settings header", Route.HiddenSettings, "Advanced settings", "banner plain compact title"),
         Extra("Second language", Route.ReadAloud, "Read aloud", "speech tts bilingual"),
         Extra("Sleep timer", Route.ReadAloud, "Read aloud", "stop reading after"),
         Extra("Phone's speech settings", Route.ReadAloud, "Read aloud", "not working install voices tts"),
