@@ -164,12 +164,7 @@ fun ColorAndStylePage(
                         Spacer(modifier = Modifier.height(24.dp))
                     }
                 }
-                if (!me.ash.reader.brief.ui.style.BriefStyle.paper) item { // Lede: colour scheme style (a popup, like Basic fonts) and contrast
-                    me.ash.reader.brief.ui.style.SchemeStyleItem()
-                    Spacer(modifier = Modifier.height(8.dp))
-                    me.ash.reader.brief.ui.style.ContrastSlider()
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
+                // Brief You (Lede): colour scheme style and contrast moved to Advanced settings (owner, 5 Dec)
                 item { // Lede: glass has its own page; here, one row with its switch
                     val ctx = LocalContext.current
                     val g = me.ash.reader.brief.ui.glass.BriefGlass
@@ -212,11 +207,7 @@ fun ColorAndStylePage(
                             desc = fonts.toDesc(context),
                             onClick = { fontsDialogVisible = true },
                         ) {}
-                        SettingItem(
-                            title = stringResource(R.string.lists_page),
-                            desc = stringResource(R.string.lists_page_desc),
-                            onClick = navigateToFlowPageStyle,
-                        ) {}
+                        // Brief You (Lede): Lists is now "List defaults" in Advanced settings (the View menu covers it)
                         SettingItem(
                             title = stringResource(R.string.bottom_bar),
                             desc = stringResource(R.string.bottom_bar_page_desc),

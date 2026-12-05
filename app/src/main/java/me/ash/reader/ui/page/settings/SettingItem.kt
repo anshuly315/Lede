@@ -72,7 +72,7 @@ fun SettingItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(if (inGroup) 20.dp else 24.dp, if (inGroup) 14.dp else 16.dp, 16.dp, if (inGroup) 14.dp else 16.dp), // Brief You: the card's padding
+                .padding(if (inGroup) 20.dp else 24.dp, if (inGroup) 11.dp else 13.dp, 16.dp, if (inGroup) 11.dp else 13.dp), // Brief You: the card's padding (Lede: slimmer rows, 5 Dec)
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Brief You: the icon sits in a tile that follows the design style (Smart RSS-like rows)

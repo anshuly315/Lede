@@ -1,0 +1,273 @@
+package me.ash.reader.brief.feeds
+
+import android.content.Context
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
+import me.ash.reader.brief.list.OwnLookDot
+import me.ash.reader.domain.model.feed.Feed
+import me.ash.reader.domain.model.group.Group
+import me.ash.reader.domain.model.group.GroupWithFeed
+import me.ash.reader.ui.component.FeedIcon
+
+/**
+ * Lede: how folders and feeds are laid out on the Feeds page. Standard is the joined list with
+ * folders that open and close (the default); the others are chosen in Advanced settings.
+ */
+enum class FeedsLayout(val label: String, val desc: String) {
+    Standard("Standard", "Folders that open and close, as now"),
+    CompactList("Compact list", "Every folder open, slim rows, small headings"),
+    FolderTiles("Folder tiles", "Folders as tiles, two across, with their feeds' icons"),
+    FolderChips("Folder chips", "A row of folder chips; the chosen folder's feeds below"),
+}
+
+object FeedsLayoutPrefs {
+    private const val FILE = "lede_feeds_layout"
+    private var ready = false
+    var layout by mutableStateOf(FeedsLayout.Standard)
+        private set
+    /** Folder chips: the folder last picked. */
+    var chipGroup by mutableStateOf<String?>(null)
+
+    fun init(context: Context) {
+        if (ready) return
+        val name = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("layout", null)
+        layout = FeedsLayout.entries.firstOrNull { it.name == name } ?: FeedsLayout.Standard
+        ready = true
+    }
+
+    fun set(context: Context, value: FeedsLayout) {
+        layout = value
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("layout", value.name) }
+    }
+}
+
+/** What a row on the Feeds page can do, whatever the layout. */
+class FeedsActions(
+    val openGroup: (Group) -> Unit,
+    val openFeed: (Feed) -> Unit,
+    val groupOptions: (Group) -> Unit,
+    val feedOptions: (Feed) -> Unit,
+)
+
+/** Compact list: headings and slim rows, all feeds shown. */
+fun LazyListScope.compactFeedsList(list: List<GroupWithFeed>, actions: FeedsActions) {
+    list.forEach { (group, feeds) ->
+        item(key = "c-g-" + group.id) {
+            CompactGroupHeading(group, feeds.sumOf { it.important }, actions)
+        }
+        feeds.forEach { feed ->
+            item(key = "c-f-" + feed.id) { SlimFeedRow(feed, actions) }
+        }
+    }
+}
+
+/** Folder tiles: two across. */
+fun LazyListScope.folderTiles(list: List<GroupWithFeed>, actions: FeedsActions) {
+    list.chunked(2).forEach { pair ->
+        item(key = "t-" + pair.first().group.id) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                pair.forEach { FolderTile(it, actions, Modifier.weight(1f)) }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** Folder chips: one row of folders; the picked folder's feeds below it. */
+fun LazyListScope.folderChips(list: List<GroupWithFeed>, actions: FeedsActions) {
+    if (list.isEmpty()) return
+    item(key = "chips") {
+        val picked = list.firstOrNull { it.group.id == FeedsLayoutPrefs.chipGroup } ?: list.first()
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(bottom = 8.dp),
+        ) {
+            items(list, key = { it.group.id }) { gwf ->
+                FolderChip(gwf, selected = gwf.group.id == picked.group.id, actions)
+            }
+        }
+    }
+    val picked = list.firstOrNull { it.group.id == FeedsLayoutPrefs.chipGroup } ?: list.first()
+    item(key = "chips-all-" + picked.group.id) {
+        SlimRow(
+            onClick = { actions.openGroup(picked.group) },
+            onLongClick = { actions.groupOptions(picked.group) },
+        ) {
+            GroupIconTile(picked.group.id, size = 24.dp)
+            Text(
+                "All of " + picked.group.name,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(start = 12.dp),
+            )
+            val n = picked.feeds.sumOf { it.important }
+            if (n > 0) CountPill(n)
+        }
+    }
+    picked.feeds.forEach { feed -> item(key = "chips-f-" + feed.id) { SlimFeedRow(feed, actions) } }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SlimRow(onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 40.dp)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+@Composable
+private fun CompactGroupHeading(group: Group, count: Int, actions: FeedsActions) {
+    Column {
+        Spacer(Modifier.height(10.dp))
+        SlimRow(onClick = { actions.openGroup(group) }, onLongClick = { actions.groupOptions(group) }) {
+            Text(
+                group.name.uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp),
+            )
+            OwnLookDot("group:" + group.id)
+            Spacer(Modifier.weight(1f))
+            if (count > 0) Text(count.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun SlimFeedRow(feed: Feed, actions: FeedsActions) {
+    SlimRow(onClick = { actions.openFeed(feed) }, onLongClick = { actions.feedOptions(feed) }) {
+        FeedIcon(feedName = feed.name, iconUrl = feed.icon, size = 20.dp)
+        Text(
+            feed.name,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).padding(start = 12.dp, end = 6.dp),
+        )
+        OwnLookDot("feed:" + feed.id)
+        Spacer(Modifier.weight(1f))
+        if (feed.important > 0) Text(feed.important.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modifier) {
+    val (group, feeds) = gwf
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .combinedClickable(onClick = { actions.openGroup(group) }, onLongClick = { actions.groupOptions(group) }),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GroupIconTile(group.id, size = 32.dp)
+                Spacer(Modifier.weight(1f))
+                val n = feeds.sumOf { it.important }
+                if (n > 0) CountPill(n)
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    group.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp),
+                )
+                OwnLookDot("group:" + group.id)
+            }
+            Text(
+                if (feeds.size == 1) "1 feed" else "${feeds.size} feeds",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                feeds.take(5).forEach { FeedIcon(feedName = it.name, iconUrl = it.icon, size = 18.dp) }
+                if (feeds.size > 5) Text("+${feeds.size - 5}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FolderChip(gwf: GroupWithFeed, selected: Boolean, actions: FeedsActions) {
+    val group = gwf.group
+    val colours = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) colours.secondaryContainer else colours.surfaceContainerHigh)
+            .combinedClickable(
+                onClick = { if (selected) actions.openGroup(group) else FeedsLayoutPrefs.chipGroup = group.id },
+                onLongClick = { actions.groupOptions(group) },
+            )
+            .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GroupIconTile(group.id, size = 22.dp)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            group.name,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) colours.onSecondaryContainer else colours.onSurface,
+            maxLines = 1,
+        )
+        val n = gwf.feeds.sumOf { it.important }
+        if (n > 0) {
+            Spacer(Modifier.width(6.dp))
+            Text(n.toString(), style = MaterialTheme.typography.labelSmall, color = colours.onSurfaceVariant)
+        }
+        Box(Modifier.padding(start = 4.dp)) { OwnLookDot("group:" + group.id) }
+    }
+}

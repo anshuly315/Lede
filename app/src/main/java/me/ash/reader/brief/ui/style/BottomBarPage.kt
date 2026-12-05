@@ -98,7 +98,7 @@ fun BottomBarPage(onBack: () -> Unit) {
                                 .padding(horizontal = 24.dp)
                                 .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
                                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                                .padding(vertical = 16.dp),
+                                .padding(vertical = 6.dp), // Lede: slimmer (5 Dec)
                         ) {
                             BriefFilterBar(
                                 modifier = Modifier.fillMaxWidth(),
@@ -109,7 +109,7 @@ fun BottomBarPage(onBack: () -> Unit) {
                                 filterBarTonalElevation = elevation.value.dp,
                             ) { previewFilter = it }
                         }
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(8.dp))
                     }
                 }
                 item {

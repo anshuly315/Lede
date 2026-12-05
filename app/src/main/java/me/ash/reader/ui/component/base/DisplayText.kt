@@ -28,7 +28,7 @@ fun DisplayText(
             modifier
                 .fillMaxWidth()
                 .alphaIndicationClickable(enabled = onTextClick != null) { onTextClick?.invoke() }
-                .padding(start = 24.dp, top = 48.dp, end = 24.dp, bottom = 24.dp)
+                .padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 16.dp) // Brief You (Lede): a more compact page title (5 Dec)
     ) {
         // Wide, expressive heading. Wide letters take room, so long text (an account name, a // Brief You
         // translation) shrinks a little instead of being cut off.

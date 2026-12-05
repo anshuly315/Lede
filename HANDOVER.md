@@ -234,6 +234,8 @@ Other places worth knowing:
 | `brief/list/ListLayouts.kt` | The new layouts: `HeadlineRow`, `SocialRow` (6 lines + more), `AudioRow` (▶ plays through `BriefPlayer`), `PictureTile`/`PictureRow` (pairs made in `ArticleList.ledeListRow`), `PictureLarge`; Video = the wide card in `ArticleItem` with `rememberVideoLength`. `ListMode` has 8 entries in pinch order; `BriefLook.pinchSteps()` leaves out Audio (and Cards in Classic). |
 | `brief/list/LedePaper.kt` | Warm / Gray: `tinted()` swaps backgrounds and text, then `readable()`. `forApp` (in `materialYouColorScheme`, light only, not E-ink; keeps `untinted`), `forReading` (picture scheme), `ListThemed` (a feed's own theme; scheme made once per theme). |
 | `brief/ai/LedeAiExtras.kt` | AI batch (5 Dec): `SummaryStyle` (chips in `SummarySheet`, `SummaryViewModel.setStyle`, words editable in AI actions, prefs `lede_summary_styles`), `AiTitles` (clickbait rewrite, prefs `lede_ai_titles`, `AiTitleMark`), `FewerTopics` (see fewer: title words, `sink()` on Front page and Discover, undo card in Filters), `LedeAiMenuItems` (list long-press menu). |
+| `brief/list/OwnLook.kt` | `OwnLookDot(key)` (Feeds rows, folder tiles/chips) and `OwnLookRow(key)` ("Own look · Reset" in the feed and folder option sheets) for lists with a `ListStyle` of their own (`ListLook.hasOwn`). |
+| `brief/feeds/FeedsLayouts.kt` | Feeds page layouts (`FeedsLayout`: Standard default, Compact list, Folder tiles, Folder chips; prefs `lede_feeds_layout`, Advanced settings → Lists). `LazyListScope` builders called from `FeedsPage`; long press goes through `FeedsActions` (fetchGroup / fetchFeed, then the option sheets). |
 | `brief/tour/TopicPicker.kt` | Personalize your feed: tour page `TOPICS` after AI; ticks 3 English catalogue feeds per topic, follows through `SubscribeViewModel.quickFollow` (retries while the first-run account has no group), adds Discover topics. |
 
 ## 5. Builds, versions and releases
@@ -564,13 +566,23 @@ Pull fix (threshold 0.08, disc under the bars), article swipe 25% / flick 1100 p
 per-feed looks, Warm / Gray, eight layouts and pinch through them (lists, Discover 0–4 with
 `cardLevel5`, Front page `BriefingLook` 0–4); article text size in the reading ⋮; AI summary styles,
 clickbait titles, see fewer, blocked words (Filters' muted keywords renamed), topic picker. Not
-done yet: a mark in a feed's options for feeds with their own look.
+done yet: a mark in a feed's options for feeds with their own look (done in push 1, see below).
 Feedback round (5 Dec): compact bar pill can be dragged again (`CompactMorphTabs` now has its own
 horizontal drag; it never registered tab bounds for `tabPillDrag`); View menu opens half height
 without a scrim; Discover / Front page pinch changes size only past a step and saves on lift;
 `SummaryLength` (Short default; cache key adds `|Short`/`|Standard`); style chips and length in the
 summary box (`SummaryViewModel.runBox`); "Ask about it" → `SummarySheet(askFirst = true)`; import /
 export icons; export files named `Lede-<version>-feeds/settings-<date>`.
+
+### 5 Dec 2026 push 1 (View menu V1, Advanced, Feeds layouts)
+View menu = V1: fixed header (title, scope chip, Style/Layout), a preview row (`ViewPreview`, an
+`ArticleItem` inside `ListThemed(key)`), options scroll below; sheet height 60% of the screen,
+no scrim. Theme row greyed in dark mode. Summary box: Short and Normal unless Advanced settings →
+AI → *Summary length and style in the box* (`SummaryBox.showPill`, prefs `lede_summary_box` "pill");
+then one "Short · Normal ▾" menu (Length and Style sections). Moved to Advanced settings: colour
+scheme style + contrast ("Colours"), *List defaults* (the old Lists page: sticky header, grey out,
+pull from bottom, always expand), Feeds page layout. Smaller page titles (`DisplayText` 24/16),
+slimmer `SettingItem` rows (13 dp, 11 in groups), shorter non-sticky previews.
 
 ### 4 Dec 2026 build (lede-test ce362d89)
 E-ink preview paper fix; Back returns to Discover / Front page; tap a followed site to unfollow;

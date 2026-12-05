@@ -150,6 +150,7 @@ fun FeedOptionDrawer(
             }, // Brief You
         ) // Brief You
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { // Brief You
+            me.ash.reader.brief.list.OwnLookRow(feed?.id?.let { "feed:$it" }) // Brief You (Lede): "Own look · Reset"
             me.ash.reader.brief.feeds.FeedOptions( // Brief You
                 fullContent = feed?.isFullContent ?: false, // Brief You
                 browser = feed?.isBrowser ?: false, // Brief You

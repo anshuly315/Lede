@@ -74,11 +74,11 @@ fun FlowPageStylePage(
         content = {
             me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
                 item {
-                    DisplayText(text = stringResource(R.string.lists_page), desc = "") // Brief You: Lists
+                    DisplayText(text = "List defaults", desc = "") // Brief You: Lists (Lede: "List defaults" in Advanced settings; the View menu changes one list)
                 }
 
-                // Preview (Brief You: it stays on screen while you scroll, so every change shows at once)
-                stickyHeader {
+                // Preview (Brief You (Lede): a short preview that scrolls away; the View menu has its own live one)
+                item {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()

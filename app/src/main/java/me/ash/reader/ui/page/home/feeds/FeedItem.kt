@@ -74,8 +74,7 @@ private fun FeedItemImpl(
                     feedName = feed.name, iconUrl = feed.icon, modifier = Modifier
                 )
                 } // Brief You
-                Text(
-                    modifier = Modifier.padding(start = 12.dp, end = 6.dp), // Lede: 12, as after the group's folder
+                Text( // Lede: 12 dp after the icon, as after the group's folder
                     text = feed.name,
                     style = MaterialTheme.typography.labelLarge.merge(
                         lineHeight = 20.sp,
@@ -87,7 +86,9 @@ private fun FeedItemImpl(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).padding(start = 12.dp, end = 6.dp), // Brief You (Lede): leaves room for the mark
                 )
+                me.ash.reader.brief.list.OwnLookDot("feed:" + feed.id) // Brief You (Lede): this feed's list has its own look
             }
             me.ash.reader.brief.filters.WatchedCount(me.ash.reader.brief.filters.WatchedWords.feedCounts[feed.id] ?: 0) // Brief You: watched words
             if (feed.important != 0) {

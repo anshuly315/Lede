@@ -63,10 +63,11 @@ you what matters.*
 - **Summary language**: summaries, answers and actions in English, the article's own language, or
   any other; English, Hindi, Spanish, Portuguese, French and German come first in every language list.
 - **Summary length and styles** (ideas from Artifact): the summary in the article is *Short* (the gist
-  and three points) unless you pick *Standard* or *Detailed* beside the AI mark. Chips under it rewrite
-  it as *Explain like I'm 5*, *Emoji*, *Bullet points*, a *Poem* or *Other side*, in place; each
-  style's words can be edited in Settings → AI actions. *Ask about it* opens straight to the question
-  box, with the summary as plain text above.
+  and three points). Turn on *Summary length and style in the box* in Advanced settings → AI for a
+  "Short · Normal ▾" pill: one menu picks *Short*, *Standard* or *Detailed*, or rewrites the summary as
+  *Explain like I'm 5*, *Emoji*, *Bullet points*, a *Poem* or *Other side*, in place; each style's words
+  can be edited in Settings → AI actions. *Ask about it* opens straight to the question box, with the
+  summary as plain text above.
 - **Rewrite clickbait title**: hold a story in a list and the AI writes a plain title. It shows in the
   list and the article marked *AI title*; tap the mark for the original.
 - **See fewer on this topic**: hold a story and stories like it sink to the bottom of the Front page
@@ -85,12 +86,16 @@ you what matters.*
   Cards, Video (wide pictures with the length) and Pictures (two to a row; hold one to see it large).
   **Pinch the list** with two fingers to step through them (all but Audio). Podcast and video feeds
   start as Cards.
-- **View menu** (⋮ on any article list, ideas from FeedMe and NewsBlur): a **Style** tab (Normal,
-  Warm or Gray, list font, text size, line height, Roomy / Compact and fine margins) and a **Layout**
-  tab (newest or oldest first, layout, show author / summary / picture / feed icon / feed name / time,
-  and a Show filter: everything, with pictures, podcasts & videos, or long reads). A chip chooses
-  *this feed only* or *All lists*; All lists is the same as Settings, and holding a row opens its
-  setting there.
+- **View menu** (⋮ on any article list, ideas from FeedMe and NewsBlur): a compact sheet whose title,
+  scope chip and tabs stay put, with a small preview row that changes as you choose. **Style**: Normal,
+  Warm or Gray (by day only), list font, text size, line height, Roomy / Compact and four margins.
+  **Layout**: newest or oldest first, layout, show author / summary / picture / feed icon / feed name /
+  time, and a Show filter (everything, with pictures, podcasts & videos, or long reads). The chip
+  chooses *this feed only* or *All lists*; All lists is the same as Settings, and holding a row opens
+  its setting there. Feeds and folders with a look of their own get a small dot on the Feeds page,
+  and *Own look · Reset* in their options.
+- **Feeds page layouts**: the standard folders that open and close, or a *Compact list*, *Folder
+  tiles* (two across, with their feeds' icons) or *Folder chips* (Advanced settings → Lists).
 - **Warm and Gray**: day looks that tint the backgrounds and text of the whole app (or of one feed);
   your Color & style colour stays on buttons, switches and links. Also in Color & style → Theme mode.
 - **Glass**: frosted, see-through bars in four looks, *Soft*, *Frosted*, *Crystal* and *Liquid*,
@@ -125,7 +130,9 @@ you what matters.*
 - **Gestures**: swipe between articles (optional), swipe actions in lists, pull to the next article.
   A pull leaves the article still: a small disc slides in from just under the bar with what letting
   go does; it takes a deliberate pull, and a swipe between articles a quarter of the screen.
-- **Advanced settings** (the last row in Help): small extras most people never need, so Settings stays short.
+- **Advanced settings** (the last row in Help): small extras most people never need, so Settings stays short:
+  colour scheme style and contrast, list defaults (sticky date header, grey out read articles, pull from
+  bottom, always expand), the Feeds page layout, and the summary pill among them.
 
 ### Follow anything
 - **Add Feed**: about 210 hand-picked sites in 14 category tiles (World news by region, Money, Tech,

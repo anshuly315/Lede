@@ -96,16 +96,17 @@ fun GroupItem(
                 )
             }
             me.ash.reader.brief.feeds.GroupIconTile(group.id, Modifier.padding(start = 10.dp)) // Brief You: its icon (a folder, or the one chosen)
+            Row(Modifier.weight(1f).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) { // Brief You (Lede): name and its own-look mark
             Text(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 12.dp), // Brief You: after the tile
+                modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp), // Brief You: after the tile
                 text = group.name,
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp), // Brief You: 16 sp, like every row
                 color = MaterialTheme.colorScheme.onSurface, // Brief You
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            me.ash.reader.brief.list.OwnLookDot("group:" + group.id) // Brief You (Lede)
+            } // Brief You (Lede)
             me.ash.reader.brief.filters.WatchedCount(me.ash.reader.brief.filters.WatchedWords.groupCounts[group.id] ?: 0) // Brief You: watched words
             if (count > 0) { // Brief You: the group's count in a pill
                 me.ash.reader.brief.feeds.CountPill(count, Modifier.padding(end = 16.dp))

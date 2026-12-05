@@ -104,6 +104,7 @@ fun GroupOptionDrawer(
             }, // Brief You
         ) // Brief You
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { // Brief You
+            me.ash.reader.brief.list.OwnLookRow(group?.id?.let { "group:$it" }) // Brief You (Lede): "Own look · Reset"
             me.ash.reader.brief.feeds.SettingTiles( // Brief You: each asks before applying to all its feeds
                 fullContent = null, browser = null, notification = null, // Brief You
                 onFullContent = { viewModel.showAllParseFullContentDialog() }, // Brief You

@@ -49,6 +49,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -136,43 +138,45 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
     fun edit(change: (ListStyle) -> ListStyle) = ListLook.update(context, key, change)
     val open: (Route, String?) -> Unit = { route, title -> onDismiss(); openSettingsPage?.invoke(route, title) }
 
-    // Opens at about half height with no dark layer, so the list above shows each change as it happens;
-    // drag it up for the rest.
+    // Lede (V1, 5 Dec): a compact sheet with no dark layer. The title, the scope and the Style/Layout
+    // tabs stay at the top with a small preview under them; only the options scroll.
+    val dark = !with(LedePaper) { MaterialTheme.colorScheme.isLight() }
+    val sheetHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.6f).dp
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = false),
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
         scrimColor = Color.Transparent,
     ) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 16.dp).navigationBarsPadding(),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("View", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                if (listKey != null) ScopeChip(onlyHere, listName) { onlyHere = it }
+        Column(Modifier.fillMaxWidth().height(sheetHeight).navigationBarsPadding()) {
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("View", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    if (listKey != null) ScopeChip(onlyHere, listName) { onlyHere = it }
+                }
+                Spacer(Modifier.height(10.dp))
+                JoinedChoices(count = 2, selected = tab, onPick = { tab = it }) { i, on -> JoinedLabel(if (i == 0) "Style" else "Layout", on) }
+                Spacer(Modifier.height(10.dp))
+                ViewPreview(key)
+                Spacer(Modifier.height(6.dp))
             }
-            Text(
-                if (key != null) "Only for $listName. Hold a row to open its setting." else "For every list. Hold a row to open its setting.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-            Spacer(Modifier.height(12.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Spacer(Modifier.height(14.dp))
-            JoinedChoices(count = 2, selected = tab, onPick = { tab = it }) { i, on -> JoinedLabel(if (i == 0) "Style" else "Layout", on) }
-            Spacer(Modifier.height(18.dp))
-
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 16.dp),
+            ) {
             AnimatedContent(targetState = tab, label = "viewTab") { t ->
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (t == 0) {
-                        Section("Theme", { open(Route.ColorAndStyle, null) }) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ValueRow(if (dark) "Theme · by day only" else "Theme", { open(Route.ColorAndStyle, null) }) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.then(if (dark || me.ash.reader.brief.ui.style.BriefStyle.paper) Modifier.graphicsLayer { alpha = 0.38f } else Modifier),
+                            ) {
                                 LedeTheme.entries.forEach { th ->
-                                    ThemeTile(th, th == theme, Modifier.weight(1f)) { edit { it.copy(theme = th) } }
+                                    ThemeTile(th, th == theme, Modifier.size(width = 64.dp, height = 34.dp)) {
+                                        if (!dark && !me.ash.reader.brief.ui.style.BriefStyle.paper) edit { it.copy(theme = th) }
+                                    }
                                 }
                             }
-                            if (me.ash.reader.brief.ui.style.BriefStyle.paper) Hint("E-ink uses its own papers; this applies when E-ink is off.")
-                            else Hint("Light mode only; your Color & style colour stays on buttons and links.")
                         }
                         ValueRow("Font", { open(Route.FlowPageStyle, null) }) {
                             FontPicker(font) { f -> edit { it.copy(font = f) } }
@@ -186,24 +190,22 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                                 { edit { it.copy(lineHeightPct = (line - 10f).coerceAtLeast(80f)) } },
                                 { edit { it.copy(lineHeightPct = (line + 10f).coerceAtMost(180f)) } })
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Section("Spacing", { open(Route.FlowPageStyle, null) }) {
+                        ValueRow("Spacing", { open(Route.FlowPageStyle, null) }) {
                             JoinedChoices(count = 2, selected = if (density == ListDensity.Compact) 1 else 0, onPick = { i ->
                                 val d = if (i == 1) ListDensity.Compact else ListDensity.Comfortable
                                 // A preset: also puts the inside top/bottom back to its value.
                                 if (key == null) BriefLook.setDensity(context, d)
                                 edit { it.copy(density = if (key == null) null else d, padV = null) }
-                            }) { i, on -> JoinedLabel(if (i == 0) "Roomy" else "Compact", on) }
-                            Spacer(Modifier.height(10.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                SmallMeasure("Side margin", side, 0f, 32f, Modifier.weight(1f)) { x -> edit { it.copy(sideMargin = x) } }
-                                SmallMeasure("Gap between", gap, 0f, 24f, Modifier.weight(1f)) { x -> edit { it.copy(gap = x) } }
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                SmallMeasure("Inside, sides", padH, 0f, 32f, Modifier.weight(1f)) { x -> edit { it.copy(padH = x) } }
-                                SmallMeasure("Inside, top/bottom", padV, 0f, 32f, Modifier.weight(1f)) { x -> edit { it.copy(padV = x) } }
-                            }
+                            }, modifier = Modifier.widthIn(max = 190.dp)) { i, on -> JoinedLabel(if (i == 0) "Roomy" else "Compact", on) }
+                        }
+                        Label("Margins", { open(Route.FlowPageStyle, null) })
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SmallMeasure("Side margin", side, 0f, 32f, Modifier.weight(1f)) { x -> edit { it.copy(sideMargin = x) } }
+                            SmallMeasure("Gap between", gap, 0f, 24f, Modifier.weight(1f)) { x -> edit { it.copy(gap = x) } }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SmallMeasure("Inside, sides", padH, 0f, 32f, Modifier.weight(1f)) { x -> edit { it.copy(padH = x) } }
+                            SmallMeasure("Inside, top/bottom", padV, 0f, 32f, Modifier.weight(1f)) { x -> edit { it.copy(padV = x) } }
                         }
                     } else {
                         Section("Order", { open(Route.Interaction, null) }) {
@@ -254,6 +256,38 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                 TextButton(onClick = { ListLook.reset(context, key) }) {
                     Text("Use All lists' look for $listName")
                 }
+            }
+            }
+        }
+    }
+}
+
+/** Lede: a sample row, drawn with the look being edited, under the View menu's tabs. */
+@Composable
+private fun ViewPreview(key: String?) {
+    val preview = me.ash.reader.ui.page.settings.color.flow.generateArticleWithFeedPreview()
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        ListThemed(key) {
+            Box(
+                Modifier.fillMaxWidth().height(96.dp).background(MaterialTheme.colorScheme.surface)
+                    .clipToBounds(),
+            ) {
+                me.ash.reader.ui.page.home.flow.ArticleItem(
+                    feedName = preview.feed.name,
+                    feedIconUrl = preview.feed.icon,
+                    title = preview.article.title,
+                    shortDescription = preview.article.shortDescription,
+                    timeString = preview.article.dateString,
+                    imgData = me.ash.reader.R.drawable.animation,
+                    isStarred = false,
+                    isUnread = true,
+                    author = preview.article.author,
+                )
             }
         }
     }

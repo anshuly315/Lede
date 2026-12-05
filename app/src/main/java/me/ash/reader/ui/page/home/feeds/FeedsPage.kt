@@ -5,6 +5,9 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.UnfoldLess
 import androidx.compose.material.icons.outlined.UnfoldMore
 import me.ash.reader.brief.ui.CollapsedTitle // Brief You
+import me.ash.reader.brief.feeds.compactFeedsList // Brief You (Lede)
+import me.ash.reader.brief.feeds.folderTiles // Brief You (Lede)
+import me.ash.reader.brief.feeds.folderChips // Brief You (Lede)
 import android.os.Build
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.FilterAlt
@@ -202,6 +205,9 @@ fun FeedsPage(
     }
 
     val groupDrawerState = me.ash.reader.brief.ui.rememberSheetSwitch() // Brief You: Material 3 option sheets
+    val ledeGroupOptions: me.ash.reader.ui.page.home.feeds.drawer.group.GroupOptionViewModel = hiltViewModel() // Brief You (Lede): long press in the other Feeds layouts
+    val ledeFeedOptions: me.ash.reader.ui.page.home.feeds.drawer.feed.FeedOptionViewModel = hiltViewModel() // Brief You (Lede)
+    me.ash.reader.brief.feeds.FeedsLayoutPrefs.init(LocalContext.current) // Brief You (Lede)
     val feedDrawerState = me.ash.reader.brief.ui.rememberSheetSwitch() // Brief You
 
     // Brief You: on Android 12+ the system already sends a root activity to the background on
@@ -331,7 +337,7 @@ fun FeedsPage(
                                 color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.labelLarge,
                             )
-                            IconButton(
+                            if (me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout == me.ash.reader.brief.feeds.FeedsLayout.Standard) IconButton( // Brief You (Lede): only folders that open and close need it
                                 onClick = {
                                     if (hasGroupVisible) collapseAllGroups() else expandAllGroups()
                                 },
@@ -351,6 +357,18 @@ fun FeedsPage(
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
+                    // Brief You (Lede): the Feeds page layout chosen in Advanced settings; Standard is Read You's list below.
+                    val feedsActions = me.ash.reader.brief.feeds.FeedsActions(
+                        openGroup = { group -> feedsViewModel.changeFilter(filterState.copy(group = group, feed = null)); navigationToFlow() },
+                        openFeed = { feed -> feedsViewModel.changeFilter(filterState.copy(feed = feed, group = null)); navigationToFlow() },
+                        groupOptions = { group -> ledeGroupOptions.fetchGroup(groupId = group.id); scope.launch { groupDrawerState.show() } },
+                        feedOptions = { feed -> scope.launch { ledeFeedOptions.fetchFeed(feedId = feed.id) }; scope.launch { feedDrawerState.show() } },
+                    )
+                    when (me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout) { // Brief You (Lede)
+                    me.ash.reader.brief.feeds.FeedsLayout.CompactList -> compactFeedsList(groupWithFeedList, feedsActions) // Brief You (Lede)
+                    me.ash.reader.brief.feeds.FeedsLayout.FolderTiles -> folderTiles(groupWithFeedList, feedsActions) // Brief You (Lede)
+                    me.ash.reader.brief.feeds.FeedsLayout.FolderChips -> folderChips(groupWithFeedList, feedsActions) // Brief You (Lede)
+                    me.ash.reader.brief.feeds.FeedsLayout.Standard -> { // Brief You (Lede)
                     itemsIndexed(groupWithFeedList) { index, (group, feeds) -> // Brief You: index, for the joined list
                         GroupWithFeedsContainer(shape = me.ash.reader.brief.ui.groupShape(index, groupWithFeedList.size), top = me.ash.reader.brief.ui.Group.Gap) { // Brief You: the groups as one joined list
                             androidx.compose.foundation.layout.Box(
@@ -405,6 +423,9 @@ fun FeedsPage(
                             }
                         }
                     }
+
+                    } // Brief You (Lede)
+                    } // Brief You (Lede)
 
                     item {
                         Spacer(modifier = Modifier.height(128.dp))

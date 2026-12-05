@@ -44,6 +44,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
     var barMotionDialog by remember { mutableStateOf(false) }
     var boxDialog by remember { mutableStateOf(false) }
     var headerDialog by remember { mutableStateOf(false) } // Lede: Settings header style
+    var feedsLayoutDialog by remember { mutableStateOf(false) } // Lede: Feeds page layout
     val backStack = me.ash.reader.brief.ui.LocalBackStack.current
     @Suppress("UNCHECKED_CAST")
     fun go(route: me.ash.reader.ui.page.nav3.key.Route) { (backStack as? MutableList<Any>)?.add(route) }
@@ -111,6 +112,30 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(24.dp))
                 }
+                if (!BriefStyle.paper) item { // Lede: moved here from Colour & style (owner, 5 Dec)
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Colours")
+                    SchemeStyleItem()
+                    Spacer(Modifier.height(8.dp))
+                    ContrastSlider()
+                    Spacer(Modifier.height(24.dp))
+                }
+                item { // Lede: list defaults (the View menu covers each list) and the Feeds page layout
+                    me.ash.reader.brief.feeds.FeedsLayoutPrefs.init(context)
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Lists")
+                    SettingGroup {
+                        SettingItem(
+                            title = "List defaults",
+                            desc = "Layout, sticky date header, grey out read articles, pull from bottom, always expand",
+                            onClick = { go(me.ash.reader.ui.page.nav3.key.Route.FlowPageStyle) },
+                        ) {}
+                        SettingItem(
+                            title = "Feeds page layout",
+                            desc = me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.label + " · " + me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.desc,
+                            onClick = { feedsLayoutDialog = true },
+                        ) {}
+                    }
+                    Spacer(Modifier.height(24.dp))
+                }
                 item { // Lede: moved here from Colour & style, Gestures and AI, to keep those pages short
                     val g = me.ash.reader.brief.ui.LedeGestures
                     g.init(context)
@@ -149,6 +174,11 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                             desc = me.ash.reader.brief.ai.SummaryBox.mode.label + " · " + me.ash.reader.brief.ai.SummaryBox.mode.desc,
                             onClick = { boxDialog = true },
                         ) {}
+                        SettingItem( // Lede: off, the box is always Short and Normal with no pill
+                            title = "Summary length and style in the box",
+                            desc = "A \"Short · Normal ▾\" pill in the summary box to change both",
+                            onClick = { me.ash.reader.brief.ai.SummaryBox.setShowPill(context, !me.ash.reader.brief.ai.SummaryBox.showPill) },
+                        ) { RYSwitch(activated = me.ash.reader.brief.ai.SummaryBox.showPill) { me.ash.reader.brief.ai.SummaryBox.setShowPill(context, !me.ash.reader.brief.ai.SummaryBox.showPill) } }
                         SettingItem(
                             title = stringResource(R.string.ai_settings_instructions),
                             desc = "How article summaries, group gists and Triage cards are written",
@@ -184,6 +214,16 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
             }
         },
     )
+
+    RadioDialog(
+        visible = feedsLayoutDialog,
+        title = "Feeds page layout",
+        options = me.ash.reader.brief.feeds.FeedsLayout.entries.map {
+            RadioDialogOption(text = it.label + " · " + it.desc, selected = it == me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout) {
+                me.ash.reader.brief.feeds.FeedsLayoutPrefs.set(context, it)
+            }
+        },
+    ) { feedsLayoutDialog = false }
 
     RadioDialog(
         visible = headerDialog,
