@@ -4,7 +4,7 @@ Everything needed to change, fix or release **Lede** without any earlier chat hi
 for two readers: **the owner** and **an AI assistant** handed this repository. In a new chat, give it
 this repository and say: *"Read HANDOVER.md first, then …"*.
 
-Last updated: 23 November 2026.
+Last updated: 5 December 2026.
 
 ---
 
@@ -229,6 +229,12 @@ Other places worth knowing:
 | `brief/app/LedeOverlay.kt` | Discover / Front page overlay; `articleFromPage` (Back returns to the page), `startShown` (start page once per launch). |
 | `brief/ui/LedeGestures.kt` | Also `StartPage` (Feeds / Discover / Front page, Gestures → Start page). |
 | `tools/validate_catalogue.py`, `.github/workflows/catalogue.yaml` | Feed catalogue check: monthly (default branch) and on every change; removes only feeds that are gone (404/410/no DNS/not a feed), keeps 403/429/timeouts. |
+| `brief/list/ListLook.kt` | **View menu state** (5 Dec 2026). `ListStyle` per list (`feed:<id>`, `group:<id>`, prefs `lede_list_look`, JSON; `all` holds the app-wide values of the new settings). Old settings stay where they were (`BriefLook`, Read You's Flow prefs) so Settings and the menu agree. `ListLook.current()` = the `Look` a row draws with (`LocalListKey` says which list). `ShowFilter` (resets per list), `LedeTheme`, `ListFont`, auto Cards for podcast/video feeds (`markAutoCards`), per-list order (`ascending`, with `…Ascending` DAO twins for All and Starred; `reloadList` remakes the pager). |
+| `brief/list/ViewMenu.kt` | `ViewSheet` (⋮ in `FlowPage`'s top bar): Style / Layout tabs, scope chip ("<feed> only" / All lists), long press a row → `openSettingsPage` (set in `AppEntry`). `ShowFilterPill`, `AutoCardsCheck`. |
+| `brief/list/ListLayouts.kt` | The new layouts: `HeadlineRow`, `SocialRow` (6 lines + more), `AudioRow` (▶ plays through `BriefPlayer`), `PictureTile`/`PictureRow` (pairs made in `ArticleList.ledeListRow`), `PictureLarge`; Video = the wide card in `ArticleItem` with `rememberVideoLength`. `ListMode` has 8 entries in pinch order; `BriefLook.pinchSteps()` leaves out Audio (and Cards in Classic). |
+| `brief/list/LedePaper.kt` | Warm / Gray: `tinted()` swaps backgrounds and text, then `readable()`. `forApp` (in `materialYouColorScheme`, light only, not E-ink; keeps `untinted`), `forReading` (picture scheme), `ListThemed` (a feed's own theme; scheme made once per theme). |
+| `brief/ai/LedeAiExtras.kt` | AI batch (5 Dec): `SummaryStyle` (chips in `SummarySheet`, `SummaryViewModel.setStyle`, words editable in AI actions, prefs `lede_summary_styles`), `AiTitles` (clickbait rewrite, prefs `lede_ai_titles`, `AiTitleMark`), `FewerTopics` (see fewer: title words, `sink()` on Front page and Discover, undo card in Filters), `LedeAiMenuItems` (list long-press menu). |
+| `brief/tour/TopicPicker.kt` | Personalize your feed: tour page `TOPICS` after AI; ticks 3 English catalogue feeds per topic, follows through `SubscribeViewModel.quickFollow` (retries while the first-run account has no group), adds Discover topics. |
 
 ## 5. Builds, versions and releases
 
@@ -251,8 +257,8 @@ or `assembleGithubNightly`.)
 
 | Workflow | When | What |
 | --- | --- | --- |
-| `build.yaml` "Build" | push to `main` (not when a push only changes documents: `.md` files, the README's pictures in `.github/assets` and `.github/readme`, issue templates, FUNDING or LICENSE) | Builds `githubRelease` and publishes a **GitHub release "Brief You 0.16.2.N"**, marked latest. N = this workflow's run number (also the versionCode). Release notes = the **last commit message on main** (so a merge commit with a full changelog becomes the release notes). |
-| `test.yaml` "Test build" | push to **any other branch** (not `read-you-sync`; not documents-only pushes, same list as build.yaml) | Reuses build.yaml with `nightly: true`: builds **Brief You Nightly** and replaces the single **"nightly" prerelease** (its notes = that commit's message). |
+| `build.yaml` "Build" | push to `main` (not when a push only changes documents: `.md` files, the README's pictures in `.github/assets` and `.github/readme`, issue templates, FUNDING or LICENSE) | Builds `githubRelease` and publishes a **GitHub release "Lede 1.0.0 (build N)"** (tag `1.0.0.N`), marked latest. N = this workflow's run number (also the versionCode). Release notes = the **last commit message on main** (so a merge commit with a full changelog becomes the release notes). |
+| `test.yaml` "Test build" | push to **any other branch** (not `read-you-sync`; not documents-only pushes, same list as build.yaml) | Reuses build.yaml with `nightly: true`: builds **Lede Nightly** and replaces the single **"nightly" prerelease** (its notes = that commit's message). |
 | `sync.yaml` | daily | Read You update pull request (see §3). |
 | `clean.yaml` | by hand only | Keeps only the latest of everything: the newest release (and the Nightly), the newest run of each workflow (none of removed workflows), the kept releases' tags, and branches with work not yet in main (merged branches are deleted; never `main` or `read-you-sync`). Starts as a dry run. |
 
@@ -552,6 +558,13 @@ pictures are drawn by a small script (SVG → PNG with rsvg-convert) in the Lede
   foreground PNGs per density (light for Lede, dark for Nightly); monochrome is a vector.
   Wordmark and README brand images are in `.github/assets/brand/`.
 - Taglines: "News, understood." and "Read · Discover · Stay informed".
+
+### 5 Dec 2026 batch (A + layouts + AI)
+Pull fix (threshold 0.08, disc under the bars), article swipe 25% / flick 1100 px/s; View menu with
+per-feed looks, Warm / Gray, eight layouts and pinch through them (lists, Discover 0–4 with
+`cardLevel5`, Front page `BriefingLook` 0–4); article text size in the reading ⋮; AI summary styles,
+clickbait titles, see fewer, blocked words (Filters' muted keywords renamed), topic picker. Not
+done yet: a mark in a feed's options for feeds with their own look.
 
 ### 4 Dec 2026 build (lede-test ce362d89)
 E-ink preview paper fix; Back returns to Discover / Front page; tap a followed site to unfollow;

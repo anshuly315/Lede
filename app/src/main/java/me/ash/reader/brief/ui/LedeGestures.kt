@@ -213,9 +213,9 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
             val v = tracker.calculateVelocity().x
             val dx = end.x - start.x
             val next = dx < 0
-            // Lede: an easy turn: past about a seventh of the screen, or a light flick that way.
-            val fast = kotlin.math.abs(v) > 500f && (v < 0) == next
-            val far = kotlin.math.abs(dx) > size.width * 0.15f
+            // Brief You (Lede): a deliberate turn: past a quarter of the screen, or a clear flick that way.
+            val fast = kotlin.math.abs(v) > 1100f && (v < 0) == next
+            val far = kotlin.math.abs(dx) > size.width * 0.25f
             val turn = fingers == 1 && !LedeGestures.flickBlocked && (fast || far) && LedeGestures.canSwipe(next)
             LedeGestures.turning = true
             LedeGestures.pageRequest = LedeGestures.PageRequest.Release(v, if (turn) next else null)

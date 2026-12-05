@@ -2,6 +2,7 @@ package me.ash.reader.brief.foryou
 
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.transformable
@@ -112,8 +113,9 @@ object ForYouStore {
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     /** Lede: the size of Discover's stories, pinched with two fingers: 0 compact, 1 standard, 2 large. */
-    fun cardLevel(context: Context): Float = prefs(context).getFloat("cardLevel", 1f)
-    fun setCardLevel(context: Context, level: Float) = prefs(context).edit().putFloat("cardLevel", level).apply()
+    /** Lede: 0 Headlines, 1 compact, 2 standard, 3 large, 4 Pictures (the old 0–2 scale moves up one). */
+    fun cardLevel(context: Context): Float = prefs(context).run { if (contains("cardLevel5")) getFloat("cardLevel5", 2f) else getFloat("cardLevel", 1f) + 1f }
+    fun setCardLevel(context: Context, level: Float) = prefs(context).edit().putFloat("cardLevel5", level).apply()
 
     /** Lede: open Discover's stories straight in the browser instead of the reader. */
     fun openInBrowser(context: Context): Boolean = prefs(context).getBoolean("openInBrowser", false)
@@ -571,7 +573,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     var inBrowser by remember { mutableStateOf(ForYouStore.openInBrowser(context)) }
     // Lede: pinch the stories smaller (a compact list with small pictures) or bigger (large pictures).
     var cardLevel by remember { mutableFloatStateOf(ForYouStore.cardLevel(context)) }
-    val cardSize = kotlin.math.round(cardLevel).toInt().coerceIn(0, 2)
+    val cardSize = kotlin.math.round(cardLevel).toInt().coerceIn(0, 4) // Lede: Headlines … Pictures
     val openStory: (ForYouItem) -> Unit = { item ->
         if (inBrowser) {
             // Lede: straight to the web page in the browser; nothing is saved.
@@ -605,12 +607,14 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
         items = ForYouFetcher.forYou(topics)
         loading = false
     }
-    val shown = items.filter { it.link !in hiddenLinks && it.source !in hiddenSources }
+    me.ash.reader.brief.ai.FewerTopics.init(context)
+    val shown = me.ash.reader.brief.ai.FewerTopics.sink(items.filter { it.link !in hiddenLinks && it.source !in hiddenSources }) { it.title } // Lede: "See fewer" topics last
     // Pictures: the hero first, then the next few, a few at a time (each needs the story's page).
-    LaunchedEffect(shown.take(10).map { it.link }) {
+    val pictureCount = if (cardSize == 4) 30 else 10 // Lede: Pictures needs more of them
+    LaunchedEffect(shown.take(pictureCount).map { it.link }) {
         val gate = kotlinx.coroutines.sync.Semaphore(3)
         coroutineScope {
-            shown.take(10).forEach { s ->
+            shown.take(pictureCount).forEach { s ->
                 if (images[s.link] == null) launch {
                     gate.acquire()
                     try { images[s.link] = ForYouFetcher.imageFor(s.link).orEmpty() } finally { gate.release() }
@@ -626,8 +630,18 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     fun StoryCard(item: ForYouItem, hero: Boolean) {
         var menu by remember { mutableStateOf(false) }
         val image = images[item.link]?.takeIf { it.isNotEmpty() }
-        val compact = cardSize == 0 && !hero
-        val large = cardSize == 2
+        val compact = cardSize == 1 && !hero
+        val large = cardSize >= 3
+        if (cardSize == 0 && !hero) { // Lede: Headlines: one line per story
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { openStory(item) }.padding(horizontal = 24.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(ago(item.publishedMs), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+            }
+            return
+        }
         Surface(
             shape = RoundedCornerShape(if (classicStyle) 0.dp else if (glassStyle) 28.dp else Corner.Small),
             color = when {
@@ -747,7 +761,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                         if (event.changes.count { it.pressed } >= 2) {
                             val zoom = event.calculateZoom()
                             if (zoom > 0f && zoom != 1f) {
-                                cardLevel = (cardLevel + kotlin.math.ln(zoom) * 2.2f).coerceIn(0f, 2f)
+                                cardLevel = (cardLevel + kotlin.math.ln(zoom) * 2.2f).coerceIn(0f, 4f)
                                 ForYouStore.setCardLevel(context, cardLevel)
                             }
                             event.changes.forEach { it.consume() }
@@ -830,7 +844,16 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                                     text = day.name,
                                 )
                             }
-                            items(list, key = { it.link }) { StoryCard(it, hero = false) }
+                            if (cardSize == 4) { // Lede: Pictures, two to a row
+                                items(list.chunked(2), key = { "pics-" + it.first().link }) { pair ->
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        pair.forEach { st ->
+                                            DiscoverPictureTile(st, images[st.link]?.takeIf { it.isNotEmpty() }, Modifier.weight(1f)) { openStory(st) }
+                                        }
+                                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                            } else items(list, key = { it.link }) { StoryCard(it, hero = false) }
                         }
                     }
                 }
@@ -920,4 +943,24 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
 /** Lede: opens [link] in the browser. */
 private fun uriHandlerOpen(context: Context, link: String) {
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+/** Lede: Discover's Pictures size: the story's picture with its title under it; hold to see the picture large. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun DiscoverPictureTile(item: ForYouItem, image: String?, modifier: Modifier, onOpen: () -> Unit) {
+    var large by remember { mutableStateOf(false) }
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .combinedClickable(onClick = onOpen, onLongClick = { if (image != null) large = true })
+            .padding(4.dp),
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+            if (image != null) me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.fillMaxSize(), data = image, contentScale = ContentScale.Crop)
+            else Text(item.source.take(1).uppercase(), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(item.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 2.dp))
+    }
+    if (large && image != null) me.ash.reader.brief.list.PictureLarge(image) { large = false }
 }

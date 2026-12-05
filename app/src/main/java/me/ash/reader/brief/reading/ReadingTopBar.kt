@@ -40,6 +40,9 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.TextFields
@@ -230,6 +233,26 @@ fun BriefTopBar(
                                     text = { Text("Learn a language") },
                                     leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.School, null) },
                                     onClick = { menu = false; onLearn() },
+                                )
+                                // Lede: the article's text size, right here (the list's size is in its View menu).
+                                val textSize = me.ash.reader.infrastructure.preference.LocalReadingTextFontSize.current
+                                val sizeScope = androidx.compose.runtime.rememberCoroutineScope()
+                                DropdownMenuItem(
+                                    text = { Text("Text size  $textSize") },
+                                    leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.FormatSize, null) },
+                                    trailingIcon = {
+                                        androidx.compose.foundation.layout.Row {
+                                            androidx.compose.material3.IconButton(
+                                                onClick = { me.ash.reader.infrastructure.preference.ReadingTextFontSizePreference.put(context, sizeScope, (textSize - 1).coerceAtLeast(12)) },
+                                                enabled = textSize > 12,
+                                            ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Remove, contentDescription = "Smaller text") }
+                                            androidx.compose.material3.IconButton(
+                                                onClick = { me.ash.reader.infrastructure.preference.ReadingTextFontSizePreference.put(context, sizeScope, (textSize + 1).coerceAtMost(32)) },
+                                                enabled = textSize < 32,
+                                            ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Add, contentDescription = "Larger text") }
+                                        }
+                                    },
+                                    onClick = {},
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Reading settings") },

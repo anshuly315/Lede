@@ -212,8 +212,54 @@ fun AiActionsPage(onBack: () -> Unit) {
                 item { me.ash.reader.ui.component.base.DisplayText(text = "AI actions", desc = "") }
                 item { AiActionsSection() }
                 item { AiExtrasSection() } // Lede: templates, Auto AI action, picks after refresh
+                item { SummaryStylesSection() } // Lede: the summary styles' words (from Artifact)
                 item { Spacer(Modifier.height(32.dp)) }
             }
         },
     )
+}
+
+/** Lede: the words each summary style sends to the AI, editable (Reset brings back Lede's). */
+@Composable
+private fun SummaryStylesSection() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var editing by remember { mutableStateOf<SummaryStyle?>(null) }
+    var version by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp), text = "Summary styles")
+    Text(
+        "The chips above an article's summary. Tap one to change what it asks the AI.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 24.dp),
+    )
+    Spacer(Modifier.height(8.dp))
+    val styles = SummaryStyle.entries.filter { it != SummaryStyle.Normal }
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap)) {
+        styles.forEachIndexed { i, st ->
+            @Suppress("UNUSED_VARIABLE") val v = version
+            androidx.compose.material3.Surface(
+                onClick = { editing = st },
+                shape = me.ash.reader.brief.ui.groupShape(i, styles.size),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(st.label + if (SummaryStyle.edited(context, st)) "  ·  edited" else "", style = MaterialTheme.typography.titleSmall)
+                    Text(SummaryStyle.promptOf(context, st), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+    editing?.let { st ->
+        var prompt by remember(st) { mutableStateOf(SummaryStyle.promptOf(context, st)) }
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text(st.label) },
+            text = {
+                OutlinedTextField(prompt, { prompt = it }, label = { Text("Instruction") }, minLines = 4, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), modifier = Modifier.fillMaxWidth())
+            },
+            confirmButton = { TextButton(enabled = prompt.isNotBlank(), onClick = { SummaryStyle.setPrompt(context, st, prompt); version++; editing = null }) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { SummaryStyle.setPrompt(context, st, null); version++; editing = null }) { Text("Reset") } },
+        )
+    }
 }

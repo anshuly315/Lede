@@ -554,6 +554,7 @@ fun FiltersPage(onBack: () -> Unit, viewModel: FiltersViewModel = hiltViewModel(
                         }
                       }
                     }
+                    me.ash.reader.brief.ai.FewerTopicsCard() // Lede: "See fewer on this topic", with Undo
                     Spacer(Modifier.height(if (undoneCount > 0) 12.dp else 24.dp))
                     // Articles brought back with Undo are skipped from then on; this lets the
                     // filters catch them again.

@@ -140,6 +140,25 @@ fun ThemeModeCard() {
                     }
                 }
             }
+            if (!BriefStyle.paper && (system || darkTheme == DarkThemePreference.OFF)) {
+                // Lede: the day look: Warm and Gray tint backgrounds and text; your colour stays on buttons and links.
+                me.ash.reader.brief.list.ListLook.init(context)
+                @Suppress("UNUSED_VARIABLE") val lookVersion = me.ash.reader.brief.list.ListLook.version
+                val day = me.ash.reader.brief.list.ListLook.theme(null)
+                Column(Modifier.padding(horizontal = 16.dp).padding(top = if (system) 0.dp else 10.dp, bottom = if (system) 14.dp else 0.dp)) {
+                    Text("By day", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        me.ash.reader.brief.list.LedeTheme.entries.forEach { t ->
+                            androidx.compose.material3.FilterChip(
+                                selected = day == t,
+                                onClick = { me.ash.reader.brief.list.ListLook.setTheme(context, null, t) },
+                                label = { Text(t.label, maxLines = 1) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
     Spacer(Modifier.height(24.dp))

@@ -231,7 +231,8 @@ abstract class AbstractRssRepository(
             groupId != null ->
                 when {
                     isStarred ->
-                        articleDao.queryArticleWithFeedByGroupIdWhenIsStarred(
+                        if (sortAscending) articleDao.queryArticleWithFeedByGroupIdWhenIsStarredAscending(accountId, groupId, true) // Brief You (Lede): oldest first
+                        else articleDao.queryArticleWithFeedByGroupIdWhenIsStarred(
                             accountId,
                             groupId,
                             true,
@@ -251,13 +252,14 @@ abstract class AbstractRssRepository(
                                 true,
                             )
 
-                    else -> articleDao.queryArticleWithFeedByGroupIdWhenIsAll(accountId, groupId)
+                    else -> if (sortAscending) articleDao.queryArticleWithFeedByGroupIdWhenIsAllAscending(accountId, groupId) else articleDao.queryArticleWithFeedByGroupIdWhenIsAll(accountId, groupId) // Brief You (Lede)
                 }
 
             feedId != null ->
                 when {
                     isStarred ->
-                        articleDao.queryArticleWithFeedByFeedIdWhenIsStarred(
+                        if (sortAscending) articleDao.queryArticleWithFeedByFeedIdWhenIsStarredAscending(accountId, feedId, true) // Brief You (Lede): oldest first
+                        else articleDao.queryArticleWithFeedByFeedIdWhenIsStarred(
                             accountId,
                             feedId,
                             true,
@@ -277,18 +279,18 @@ abstract class AbstractRssRepository(
                                 true,
                             )
 
-                    else -> articleDao.queryArticleWithFeedByFeedIdWhenIsAll(accountId, feedId)
+                    else -> if (sortAscending) articleDao.queryArticleWithFeedByFeedIdWhenIsAllAscending(accountId, feedId) else articleDao.queryArticleWithFeedByFeedIdWhenIsAll(accountId, feedId) // Brief You (Lede)
                 }
 
             else ->
                 when {
-                    isStarred -> articleDao.queryArticleWithFeedWhenIsStarred(accountId, true)
+                    isStarred -> if (sortAscending) articleDao.queryArticleWithFeedWhenIsStarredAscending(accountId, true) else articleDao.queryArticleWithFeedWhenIsStarred(accountId, true) // Brief You (Lede)
                     isUnread ->
                         if (sortAscending) // Brief You
                             articleDao.queryArticleWithFeedWhenIsUnreadAscending(accountId, true)
                         else articleDao.queryArticleWithFeedWhenIsUnread(accountId, true)
 
-                    else -> articleDao.queryArticleWithFeedWhenIsAll(accountId)
+                    else -> if (sortAscending) articleDao.queryArticleWithFeedWhenIsAllAscending(accountId) else articleDao.queryArticleWithFeedWhenIsAll(accountId) // Brief You (Lede)
                 }
         }
     }

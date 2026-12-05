@@ -112,6 +112,7 @@ private const val TRIAGE = 1
 private const val AI = 2
 private const val CALM = 3
 private const val HOLD = 4
+private const val TOPICS = 5 // Lede: Personalize your feed
 
 /**
  * The first run: restoring a settings backup (for someone coming from another phone), then four
@@ -159,7 +160,7 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     // The two pages with Later (bringing a backup over, setting up AI) come first, together.
-    val pages = remember { listOf(RESTORE, AI, TRIAGE, CALM, HOLD) }
+    val pages = remember { listOf(RESTORE, AI, TOPICS, TRIAGE, CALM, HOLD) } // Lede: topics after AI
     val pager = rememberPagerState { pages.size }
     val aiPage = pages.indexOf(AI)
     var setUpAi by rememberSaveable { mutableStateOf(false) }
@@ -210,6 +211,11 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                 }
             }
         }
+    // Lede: Personalize your feed: the topics picked, and feeds unticked among their suggestions.
+    var topicsChosen by remember { mutableStateOf(setOf<me.ash.reader.brief.feeds.add.FeedCatalogue.Category>()) }
+    var feedsUnticked by remember { mutableStateOf(setOf<String>()) }
+    var topicsApplied by rememberSaveable { mutableStateOf(false) }
+    val subscribe: me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     var termsVisible by remember { mutableStateOf(false) }
     val phone = remember { PhoneCheck.of(context) }
     val scheme = MaterialTheme.colorScheme
@@ -221,6 +227,7 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                 RESTORE -> TourArt(MaterialShapes.Sunny, scheme.secondaryContainer, scheme.onSecondaryContainer, Icons.Outlined.SettingsBackupRestore)
                 TRIAGE -> TourArt(MaterialShapes.Cookie4Sided, scheme.primary, scheme.onPrimary, Icons.Outlined.RssFeed) // Lede: your feeds
                 AI -> TourArt(MaterialShapes.Cookie9Sided, scheme.tertiaryContainer, scheme.onTertiaryContainer, Icons.Outlined.AutoAwesome)
+                TOPICS -> TourArt(MaterialShapes.Flower, scheme.primaryContainer, scheme.onPrimaryContainer, Icons.Outlined.RssFeed) // Lede
                 CALM -> TourArt(MaterialShapes.Clover4Leaf, scheme.secondaryContainer, scheme.onSecondaryContainer, Icons.Outlined.Palette) // Lede: make it yours
                 else -> TourArt(MaterialShapes.SoftBurst, scheme.primaryContainer, scheme.onPrimaryContainer, Icons.Outlined.TouchApp)
             }
@@ -266,6 +273,22 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                                     problem = !ok,
                                 )
                             }
+                        }
+                        TOPICS -> { // Lede (from Artifact)
+                            Title("Personalize your feed")
+                            Body("Pick a few topics. Lede ticks some of their best feeds for you to follow, and Discover leans toward them. You can change all of this later.")
+                            Spacer(Modifier.height(12.dp))
+                            TopicPickerContent(
+                                chosen = topicsChosen,
+                                unticked = feedsUnticked,
+                                onToggleTopic = { t -> topicsChosen = if (t in topicsChosen) topicsChosen - t else topicsChosen + t },
+                                onToggleFeed = { u -> feedsUnticked = if (u in feedsUnticked) feedsUnticked - u else feedsUnticked + u },
+                            )
+                            if (topicsApplied) {
+                                Spacer(Modifier.height(12.dp))
+                                ResultLine("Following your picks; they appear on Feeds in a moment.", problem = false)
+                            }
+                            Spacer(Modifier.height(24.dp))
                         }
                         TRIAGE -> {
                             Title(stringResource(R.string.tour_triage_title))
@@ -340,7 +363,7 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                         ) {
                             // On the AI and Restore pages, Later moves on to the next page;
                             // elsewhere Skip goes to the last one.
-                            val later = kind == AI || (kind == RESTORE && restored != true)
+                            val later = kind == AI || kind == TOPICS || (kind == RESTORE && restored != true)
                             TourButton(
                                 text = stringResource(if (later) R.string.tour_later else R.string.tour_skip),
                                 kind = TourButtonKind.Tonal,
@@ -372,6 +395,20 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                                 haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
                                 setUpAi = true
                                 scope.launch { pager.animateScrollToPage(aiPage + 1) }
+                            }
+                            kind == TOPICS && topicsChosen.isNotEmpty() && !topicsApplied -> { // Lede: follow the ticked feeds
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                val feeds = topicsChosen.flatMap { me.ash.reader.brief.tour.TopicPicker.suggestions(context, it) }
+                                    .distinctBy { it.url }.filter { it.url !in feedsUnticked }
+                                val followScope = kotlinx.coroutines.MainScope() // outlives the tour
+                                me.ash.reader.brief.tour.TopicPicker.apply(context, topicsChosen, feeds) { url, done ->
+                                    followScope.launch {
+                                        val link = runCatching { me.ash.reader.brief.feeds.add.FeedSourceResolver.resolve(url) }.getOrDefault(url)
+                                        subscribe.quickFollow(link, null) { problem, _ -> done(problem) }
+                                    }
+                                }
+                                topicsApplied = true
+                                go(pager.currentPage + 1)
                             }
                             kind == RESTORE && restoring -> Unit // already restoring
                             kind == RESTORE && restored != true -> {

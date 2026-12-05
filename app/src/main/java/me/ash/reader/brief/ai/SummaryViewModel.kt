@@ -120,6 +120,32 @@ constructor(
     val action: StateFlow<Triple<String, String, Boolean>?> = _action.asStateFlow()
     private var actionJob: Job? = null
 
+    /** Lede (from Artifact): the summary's style; each style's text is kept for the article while the sheet lives. */
+    private val _style = MutableStateFlow(SummaryStyle.Normal)
+    val style: StateFlow<SummaryStyle> = _style.asStateFlow()
+    private val styled = mutableMapOf<Pair<String, SummaryStyle>, String>()
+
+    /** Lede: shows the summary in [st] (written with [prompt] the first time, then kept). */
+    fun setStyle(st: SummaryStyle, prompt: String) {
+        val req = request as? SummaryRequest.Article ?: return
+        _style.value = st
+        lastStylePrompt = prompt
+        if (st == SummaryStyle.Normal) { load(); return }
+        styled[req.articleId to st]?.let {
+            job?.cancel()
+            _state.value = SummaryUiState.Streaming(it, done = true, null)
+            return
+        }
+        if (!summarizer.canGenerate()) { _state.value = SummaryUiState.NeedsModel; return }
+        job?.cancel()
+        _state.value = SummaryUiState.Thinking()
+        job = viewModelScope.launch {
+            val html = articleHtml?.takeIf { it.first == req.articleId }?.second
+                ?: articleText.best(req.articleId, req.html).also { articleHtml = req.articleId to it }
+            collect(summarizer.runAction(prompt, req.title, html), null)?.let { styled[req.articleId to st] = it }
+        }
+    }
+
     /** Lede: runs one of your AI actions on the article the sheet is about. */
     fun runAction(a: AiAction) {
         val req = request as? SummaryRequest.Article ?: return
@@ -166,6 +192,7 @@ constructor(
                 else -> false
             }
         if (!same) {
+            _style.value = SummaryStyle.Normal // Lede: a new article starts in the Normal style
             askJob?.cancel()
             _asks.value = emptyList()
             actionJob?.cancel() // Lede
@@ -214,9 +241,17 @@ constructor(
 
     /** Write the summary again (Lede: replaces the saved one). */
     fun regenerate() {
-        (request as? SummaryRequest.Article)?.let { summarizer.forgetSummary(it.articleId) }
+        val req = request as? SummaryRequest.Article
+        val st = _style.value
+        if (req != null && st != SummaryStyle.Normal) { // Lede: writes this style again
+            styled.remove(req.articleId to st)
+            lastStylePrompt?.let { setStyle(st, it) }
+            return
+        }
+        req?.let { summarizer.forgetSummary(it.articleId) }
         load()
     }
+    private var lastStylePrompt: String? = null
 
     fun retry() = load()
 

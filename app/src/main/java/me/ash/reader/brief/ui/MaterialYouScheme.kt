@@ -100,7 +100,10 @@ fun materialYouColorScheme(
     val context = LocalContext.current
     // Lede: the e-ink look replaces the whole scheme, whatever the colour source.
     if (me.ash.reader.brief.ui.style.BriefStyle.paper) return einkScheme(isDark, isAmoled)
-    return materialYouColorSchemeRaw(context, source, isDark, isAmoled).readable() // Lede: no colour choice leaves text unreadable
+    // Lede: no colour choice leaves text unreadable; Warm or Gray laid on in light mode (View menu / Color & style).
+    me.ash.reader.brief.list.ListLook.init(context)
+    @Suppress("UNUSED_VARIABLE") val paperVersion = me.ash.reader.brief.list.ListLook.version
+    return me.ash.reader.brief.list.LedePaper.forApp(materialYouColorSchemeRaw(context, source, isDark, isAmoled).readable())
 }
 
 @Composable
@@ -218,7 +221,7 @@ fun pictureColorScheme(seed: Color, isDark: Boolean, isAmoled: Boolean): ColorSc
         isAmoled = isAmoled,
         style = PaletteStyle.Content,
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
-    ).readable() // Lede
+    ).readable().let { me.ash.reader.brief.list.LedePaper.forReading(it) } // Lede (Warm / Gray)
 
 /** Black surfaces for AMOLED screens, keeping the containers just above black so cards show. */
 /**

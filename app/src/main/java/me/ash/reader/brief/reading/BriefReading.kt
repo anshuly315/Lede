@@ -98,11 +98,24 @@ fun BriefReadingTheme(viewModel: ArticleListReaderViewModel, content: @Composabl
     val isDark = LocalDarkTheme.current.isDarkTheme()
     val isAmoled = isDark && LocalAmoledDarkTheme.current.value
     val pictureSeed = seed
+    // Lede: the article's day look (Warm / Gray): its feed's own (View menu), else the app's.
+    val ledeFeed = readingUiState.articleWithFeed?.feed
+    me.ash.reader.brief.list.ListLook.init(context)
+    @Suppress("UNUSED_VARIABLE") val ledeLookVersion = me.ash.reader.brief.list.ListLook.version
+    val articleTheme = me.ash.reader.brief.list.ListLook.themeForArticle(ledeFeed?.id, ledeFeed?.groupId)
+    me.ash.reader.brief.list.LedePaper.reading = articleTheme
     val scheme =
-        remember(pictureSeed, isDark, isAmoled) {
+        remember(pictureSeed, isDark, isAmoled, articleTheme) {
             pictureSeed?.let { pictureColorScheme(it, isDark, isAmoled) }
         }
-    val target = scheme ?: MaterialTheme.colorScheme
+    val appScheme = MaterialTheme.colorScheme
+    val ownScheme = // Lede: the feed's own theme differs from the app's
+        remember(articleTheme, me.ash.reader.brief.list.LedePaper.untinted, isDark) {
+            val base = me.ash.reader.brief.list.LedePaper.untinted
+            if (base == null || isDark || me.ash.reader.brief.ui.style.BriefStyle.paper || articleTheme == me.ash.reader.brief.list.ListLook.theme(null)) null
+            else with(me.ash.reader.brief.list.LedePaper) { base.tinted(articleTheme) }
+        }
+    val target = scheme ?: ownScheme ?: appScheme
     // A picture colour arriving after the article was handed to its web view: the screen around
     // the article still fades into it, but the article itself keeps the colours it opened with.
     // Restyling it made the web view repaint the whole article (100-240 ms frames on long ones).

@@ -82,7 +82,11 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     // Lede: "speech settings" buttons open Lede's Read aloud page, not Android's.
     androidx.compose.runtime.DisposableEffect(backStack) {
         me.ash.reader.brief.readaloud.openReadAloudSettings = { backStack.add(Route.ReadAloud) }
-        onDispose { me.ash.reader.brief.readaloud.openReadAloudSettings = null }
+        me.ash.reader.brief.list.openSettingsPage = { route, title -> me.ash.reader.brief.search.SettingsSearch.target = title; backStack.add(route) } // Brief You (Lede): View menu rows
+        onDispose {
+            me.ash.reader.brief.readaloud.openReadAloudSettings = null
+            me.ash.reader.brief.list.openSettingsPage = null // Brief You (Lede)
+        }
     }
     // Lede: haptic feedback on or off for the whole app, and reopening the last article on start.
     me.ash.reader.brief.ui.LedeGestures.init(appContext)

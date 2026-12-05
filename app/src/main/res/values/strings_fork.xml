@@ -101,8 +101,8 @@
 
     <!-- Filters -->
     <string name="filters_settings">Filters</string>
-    <string name="filters_settings_desc">Mute keywords, hide duplicate stories</string>
-    <string name="filters_intro">Filters run after every sync and mark matching unread articles from the last 3 days as read.\n\nMuted keywords match whole words in the title or description.\n\nDuplicates: only the first copy of a story stays unread. A copy is a very similar title from another feed within 48 hours.\n\nUndone articles are skipped until you reset them.</string>
+    <string name="filters_settings_desc">Block words, hide duplicate stories</string>
+    <string name="filters_intro">Filters run after every sync and mark matching unread articles from the last 3 days as read.\n\nBlocked words match whole words in the title or description.\n\nDuplicates: only the first copy of a story stays unread. A copy is a very similar title from another feed within 48 hours.\n\nUndone articles are skipped until you reset them.</string>
     <string name="filters_reset_undone">Reset undone articles</string>
     <plurals name="filters_reset_undone_desc">
         <item quantity="one">%1$d undone article is skipped by the filters</item>
@@ -110,12 +110,12 @@
     </plurals>
     <string name="filters_dupes">Hide duplicate stories</string>
     <string name="filters_dupes_desc">When several feeds publish the same story, keep only the first one unread</string>
-    <string name="filters_keywords">Muted keywords</string>
+    <string name="filters_keywords">Blocked words</string>
     <string name="filters_duplicates">Duplicates</string>
-    <string name="filters_add_keyword">Add a muted keyword</string>
+    <string name="filters_add_keyword">Add a blocked word</string>
     <string name="filters_add_hint">Add a word or phrase</string>
     <string name="filters_add">Add</string>
-    <string name="filters_none">No muted keywords yet</string>
+    <string name="filters_none">No blocked words yet</string>
     <string name="filters_remove">Remove %1$s</string>
     <string name="filters_apply_now">Apply now</string>
     <string name="filters_log">Recently filtered</string>
@@ -123,8 +123,8 @@
     <string name="filters_log_clear">Clear</string>
     <string name="filters_log_undo">Undo</string>
     <plurals name="filters_stat_muted">
-        <item quantity="one">muted</item>
-        <item quantity="other">muted</item>
+        <item quantity="one">blocked</item>
+        <item quantity="other">blocked</item>
     </plurals>
     <plurals name="filters_stat_duplicates">
         <item quantity="one">duplicate</item>
@@ -132,7 +132,7 @@
     </plurals>
     <string name="filters_today">Today</string>
     <string name="filters_yesterday">Yesterday</string>
-    <string name="filters_reason_muted">Muted “%1$s”</string>
+    <string name="filters_reason_muted">Blocked “%1$s”</string>
     <string name="filters_reason_duplicate">Duplicate of %1$s</string>
     <string name="filters_kept_unread_from">Kept unread · %1$s</string>
     <string name="filters_kept_unread">Kept unread</string>
@@ -173,7 +173,7 @@
     <string name="backup_everything_desc">One file with your subscriptions, starred articles, filters and settings</string>
     <string name="restore_from_backup">Restore from backup</string>
     <string name="restore_from_backup_desc">Add the subscriptions, filters and settings from a backup file</string>
-    <string name="restore_confirm_text">Subscriptions and starred articles are added, and feeds you already have are kept. Muted keywords are merged with yours. Appearance, reading, sync and AI settings are replaced by the ones in the backup.</string>
+    <string name="restore_confirm_text">Subscriptions and starred articles are added, and feeds you already have are kept. Blocked words are merged with yours. Appearance, reading, sync and AI settings are replaced by the ones in the backup.</string>
     <string name="restore">Restore</string>
     <string name="backup_saved">Backup saved</string>
     <string name="backup_failed">Could not create the backup</string>
@@ -378,7 +378,7 @@
     <string name="tour_ai_text">The Front page groups the same story from different outlets and shows where they differ. Ask a question and the answer cites the articles it comes from. The AI runs on your phone (one download), or with your own Gemini, ChatGPT or Claude key if you choose.</string>
     <string name="tour_ai_after">You\'ll get to set up the AI when you start.</string>
     <string name="tour_calm_title">Make it yours</string>
-    <string name="tour_calm_text">Pick Classic or Expressive, and Text, Magazine or Cards; pinch the list to resize it. Mute words you\'re tired of, and get one calm digest instead of a notification per article.</string>
+    <string name="tour_calm_text">Pick Classic or Expressive, and Text, Magazine or Cards; pinch the list to resize it. Block words you\'re tired of, and get one calm digest instead of a notification per article.</string>
     <string name="tour_hold_title">Hold for more</string>
     <string name="tour_hold_text">Many buttons do a second thing when you hold them:</string>
     <string name="tour_hold_sparkle">Hold ✨ in an article: AI settings</string>
@@ -488,12 +488,12 @@
         <item quantity="other">%1$d about %2$s</item>
     </plurals>
     <string name="filters_watched">Watched words</string>
-    <string name="filters_watched_desc">Unread articles with these words in their title get a highlight, come first in Triage and the digest, are counted at home, and are never muted.</string>
+    <string name="filters_watched_desc">Unread articles with these words in their title get a highlight, come first in Triage and the digest, are counted at home, and are never blocked.</string>
     <string name="filters_watched_none">No watched words yet</string>
     <string name="filters_add_watched">Watch a word</string>
     <string name="filters_watched_log">Recently watched</string>
     <string name="filters_tab_watched">Watched</string>
-    <string name="filters_tab_muted">Muted</string>
+    <string name="filters_tab_muted">Blocked</string>
     <plurals name="filters_watched_found">
         <item quantity="one">%1$d found</item>
         <item quantity="other">%1$d found</item>
@@ -641,6 +641,16 @@
     <string name="list_look_shorten_desc">Titles stop at two lines</string>
     <string name="list_look_preview">Preview</string>
     <string name="list_look_reset">Reset to default</string>
+    <string name="list_mode_headlines">Headlines</string> <!-- Lede -->
+    <string name="list_mode_headlines_desc">One line per story, like a notification list</string>
+    <string name="list_mode_social">Social</string>
+    <string name="list_mode_social_desc">The feed\'s picture and the whole post, cut after 6 lines</string>
+    <string name="list_mode_audio">Audio</string>
+    <string name="list_mode_audio_desc">Episodes with a play button that plays them right away</string>
+    <string name="list_mode_video">Video</string>
+    <string name="list_mode_video_desc">A wide picture with the video\'s length</string>
+    <string name="list_mode_pictures">Pictures</string>
+    <string name="list_mode_pictures_desc">Two pictures to a row; hold one to see it large</string>
     <string name="list_mode_text">Text only</string>
     <string name="list_mode_text_desc">Titles and short text, no pictures</string>
     <string name="list_mode_magazine">Magazine</string>

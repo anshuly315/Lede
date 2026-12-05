@@ -1,0 +1,333 @@
+package me.ash.reader.brief.list
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import me.ash.reader.brief.media.ArticleExtras
+import me.ash.reader.brief.media.ArticleMedia
+import me.ash.reader.brief.media.MediaFiles
+import me.ash.reader.brief.player.BriefPlayer
+import me.ash.reader.ui.component.FeedIcon
+import me.ash.reader.ui.component.base.RYAsyncImage
+
+/** Lede: a list text style with the View menu's size, line height and font. */
+fun TextStyle.forList(look: Look): TextStyle {
+    val scaled = copy(
+        fontSize = fontSize * (look.fontPct / 100f),
+        lineHeight = lineHeight * (look.fontPct / 100f) * (look.lineHeightPct / 100f),
+    )
+    return look.font.family?.let { scaled.copy(fontFamily = it) } ?: scaled
+}
+
+/** Lede: whether an article belongs in the list with the Show filter ([ShowFilter]). */
+fun ShowFilter.passes(articleId: String, link: String?, img: String?, feedId: String?, picture: Any?): Boolean = when (this) {
+    ShowFilter.Everything -> true
+    ShowFilter.Pictures -> picture != null && !MediaFiles.isMedia(img)
+    ShowFilter.Media -> MediaFiles.isMedia(img) || me.ash.reader.brief.webview.LedeYouTube.videoId(link.orEmpty()) != null || ListLook.isAutoCards(feedId)
+    ShowFilter.Long -> (me.ash.reader.brief.reading.ListReadingTime.of(articleId) ?: 0) >= LONG_READ_MINUTES
+}
+
+/** A long read: 8 minutes or more. */
+const val LONG_READ_MINUTES = 8
+
+/** Lede: the Headlines layout: one line per story, the feed icon first, the time at the end. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun HeadlineRow(
+    look: Look, feedName: String, feedIconUrl: String?, title: String, timeLabel: String, isStarred: Boolean,
+    onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .padding(horizontal = look.sideMargin.dp)
+            .padding(bottom = look.gap.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(horizontal = look.padH.dp, vertical = (look.padV * 0.6f).dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (look.showIcon) {
+            FeedIcon(feedName = feedName, iconUrl = feedIconUrl, size = 16.dp)
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(
+            title,
+            style = MaterialTheme.typography.bodyLarge.forList(look),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (isStarred) me.ash.reader.ui.page.home.flow.StarredIcon(Modifier.padding(start = 6.dp))
+        if (look.showTime && timeLabel.isNotBlank()) {
+            Text(
+                timeLabel.substringAfterLast(" · "),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** Lede: the Social layout: the feed's picture as an avatar, the name and time, then the whole post (6 lines, then "more"). */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun SocialRow(
+    look: Look, feedName: String, author: String?, feedIconUrl: String?, title: String, text: String, timeLabel: String,
+    picture: Any?, isStarred: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var cut by remember { mutableStateOf(false) }
+    // A post often repeats its first words as the title: show the text once.
+    val body = remember(title, text) {
+        val t = title.trim(); val d = text.trim()
+        when {
+            d.isBlank() -> t
+            t.isBlank() || d.startsWith(t.removeSuffix("…").removeSuffix("...").take(40)) -> d
+            else -> "$t\n$d"
+        }
+    }
+    Row(
+        modifier = modifier
+            .padding(horizontal = look.sideMargin.dp)
+            .padding(bottom = look.gap.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(horizontal = look.padH.dp, vertical = look.padV.dp),
+    ) {
+        FeedIcon(feedName = feedName, iconUrl = feedIconUrl, size = 40.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (look.showAuthor && !author.isNullOrBlank()) author else feedName,
+                    style = MaterialTheme.typography.titleSmall.forList(look),
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (look.showTime && timeLabel.isNotBlank()) {
+                    Text(
+                        " · " + timeLabel.substringAfterLast(" · "),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+                if (isStarred) me.ash.reader.ui.page.home.flow.StarredIcon(Modifier.padding(start = 6.dp))
+            }
+            Text(
+                body,
+                style = MaterialTheme.typography.bodyMedium.forList(look),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = if (expanded) Int.MAX_VALUE else 6,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (!expanded) cut = it.hasVisualOverflow },
+                modifier = Modifier.padding(top = 2.dp),
+            )
+            if (cut && !expanded) {
+                Text(
+                    "more",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(8.dp)).clickable { expanded = true }.padding(vertical = 4.dp, horizontal = 2.dp),
+                )
+            }
+            if (picture != null && look.showImage) {
+                RYAsyncImage(
+                    modifier = Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(16.dp)),
+                    data = picture,
+                    contentScale = ContentScale.Crop,
+                )
+            }
+        }
+    }
+}
+
+/** Lede: the Audio layout: the episode's picture, title and length, and a play button that plays it here. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun AudioRow(
+    look: Look, articleId: String, rawImg: String?, feedName: String, feedIconUrl: String?, title: String, timeLabel: String,
+    picture: Any?, isStarred: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val extras by produceState<ArticleExtras?>(null, articleId) { value = ArticleMedia.of(articleId, rawImg) }
+    val player by BriefPlayer.state.collectAsState()
+    val current = player.isFor(articleId)
+    Row(
+        modifier = modifier
+            .padding(horizontal = look.sideMargin.dp)
+            .padding(bottom = look.gap.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(horizontal = look.padH.dp, vertical = look.padV.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val art = extras?.image ?: picture
+        if (art != null && look.showImage) {
+            RYAsyncImage(modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)), data = art, contentScale = ContentScale.Crop)
+        } else {
+            FeedIcon(feedName = feedName, iconUrl = feedIconUrl, size = 56.dp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            if (look.showName) {
+                Text(feedName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text(title, style = MaterialTheme.typography.titleSmall.forList(look), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val length = extras?.durationMs?.takeIf { it > 0 }?.let { lengthLabel(it) }
+            val line = listOfNotNull(length, timeLabel.takeIf { look.showTime && it.isNotBlank() }?.substringAfterLast(" · ")).joinToString(" · ")
+            if (line.isNotBlank()) {
+                Text(line, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+        if (isStarred) me.ash.reader.ui.page.home.flow.StarredIcon(Modifier.padding(horizontal = 4.dp))
+        val e = extras
+        if (e != null && e.mediaUrl != null && (e.isAudio || e.isVideo)) {
+            FilledIconButton(
+                onClick = {
+                    if (current) BriefPlayer.toggle(context)
+                    else BriefPlayer.play(
+                        context,
+                        BriefPlayer.Now(
+                            articleId = articleId, url = e.mediaUrl, kind = e.mediaKind ?: ArticleExtras.AUDIO,
+                            title = title, feedName = feedName, artwork = e.image ?: (picture as? String), feedIcon = feedIconUrl,
+                        ),
+                        e.durationMs,
+                    )
+                },
+                modifier = Modifier.padding(start = 8.dp).size(44.dp),
+            ) {
+                Icon(
+                    if (current && player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (current && player.isPlaying) "Pause" else "Play",
+                )
+            }
+        }
+    }
+}
+
+/** "42 min" or "1 h 05 min". */
+fun lengthLabel(ms: Long): String {
+    val min = (ms / 60_000).toInt()
+    return if (min >= 60) "${min / 60} h ${"%02d".format(min % 60)} min" else "${maxOf(1, min)} min"
+}
+
+/** "12:04" for the Video layout's corner. */
+fun clockLabel(ms: Long): String {
+    val s = (ms / 1000).toInt()
+    return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
+}
+
+/** Lede: the Video layout's length, when the feed gave one (read once per row). */
+@Composable
+fun rememberVideoLength(articleId: String?, rawImg: String?): Long? {
+    if (articleId == null) return null
+    val extras by produceState<ArticleExtras?>(null, articleId) { value = ArticleMedia.of(articleId, rawImg) }
+    return extras?.durationMs?.takeIf { it > 0 }
+}
+
+/** Lede: the Pictures layout: a picture with the title under it. Tap opens; hold shows the picture large. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun PictureTile(
+    look: Look, title: String, feedName: String, picture: Any?, isUnread: Boolean,
+    onClick: () -> Unit, modifier: Modifier = Modifier,
+) {
+    var large by remember { mutableStateOf(false) }
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .combinedClickable(onClick = onClick, onLongClick = { if (picture != null) large = true })
+            .padding(4.dp),
+    ) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (picture != null) {
+                RYAsyncImage(modifier = Modifier.fillMaxSize(), data = picture, contentScale = ContentScale.Crop)
+            } else {
+                Text(feedName.take(1).uppercase(), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (isUnread) {
+                Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+            }
+        }
+        Text(
+            title,
+            style = MaterialTheme.typography.labelLarge.forList(look),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 2.dp),
+        )
+    }
+    if (large && picture != null) PictureLarge(picture) { large = false }
+}
+
+/** Lede: a picture full screen on black; a tap closes it. */
+@Composable
+fun PictureLarge(picture: Any, onClose: () -> Unit) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().background(Color.Black).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+            RYAsyncImage(modifier = Modifier.fillMaxWidth(), data = picture, contentScale = ContentScale.Fit)
+        }
+    }
+}
+
+/** Lede: two Pictures tiles side by side (the list pairs stories within a day). */
+@Composable
+fun PictureRow(look: Look, left: @Composable (Modifier) -> Unit, right: (@Composable (Modifier) -> Unit)?) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = look.sideMargin.dp).padding(bottom = look.gap.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        left(Modifier.weight(1f))
+        if (right != null) right(Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+    }
+}

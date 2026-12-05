@@ -19,19 +19,24 @@ import kotlin.math.ln
 fun Modifier.pinchToResizeList(): Modifier = composed {
     val context = LocalContext.current.applicationContext
     val on = rememberUpdatedState(BriefLook.pinchResize)
+    val listKey = rememberUpdatedState(me.ash.reader.brief.list.LocalListKey.current) // Lede
     Modifier.pointerInput(Unit) {
         awaitEachGesture {
             awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             BriefLook.init(context)
-            var level = BriefLook.level()
+            me.ash.reader.brief.list.ListLook.init(context) // Lede
+            val key = listKey.value // Lede: a list with a layout of its own keeps it to itself
+            var level = BriefLook.level(me.ash.reader.brief.list.ListLook.mode(key))
+            // Lede: a list with its own layout (or a podcast/video feed that started as Cards) changes only itself.
+            val own = key != null && (me.ash.reader.brief.list.ListLook.style(key).mode != null || me.ash.reader.brief.list.ListLook.mode(key) != BriefLook.mode)
             do {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 if (on.value && event.changes.count { it.pressed } >= 2) {
                     val zoom = event.calculateZoom()
                     if (zoom > 0f && zoom != 1f) {
-                        level = (level + ln(zoom) * 2.2f).coerceIn(0f, 3f)
-                        BriefLook.setLevel(context, level)
-                        level = BriefLook.level() // Classic stops earlier: carry on from where it ended
+                        level = (level + ln(zoom) * 2.2f).coerceIn(0f, BriefLook.maxLevel())
+                        val m = BriefLook.setLevel(context, level, changeMode = !own)
+                        if (own) me.ash.reader.brief.list.ListLook.setMode(context, key, m)
                     }
                     event.changes.forEach { it.consume() }
                 }

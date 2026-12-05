@@ -87,9 +87,8 @@ constructor(
                                 feedId = filterState.feed?.id,
                                 isStarred = filterState.filter.isStarred(),
                                 isUnread = filterState.filter.isUnread(),
-                                sortAscending =
-                                    settingsProvider.settings.flowSortUnreadArticles
-                                        .value,
+                                sortAscending = // Brief You (Lede): a list can have its own order (View menu)
+                                    me.ash.reader.brief.list.ListLook.ascending(filterState.feed?.id, filterState.group?.id, settingsProvider.settings.flowSortUnreadArticles.value),
                             )
                     } else {
                         rssService
@@ -99,9 +98,8 @@ constructor(
                                 feedId = filterState.feed?.id,
                                 isStarred = filterState.filter.isStarred(),
                                 isUnread = filterState.filter.isUnread(),
-                                sortAscending =
-                                    settingsProvider.settings.flowSortUnreadArticles
-                                        .value,
+                                sortAscending = // Brief You (Lede): a list can have its own order (View menu)
+                                    me.ash.reader.brief.list.ListLook.ascending(filterState.feed?.id, filterState.group?.id, settingsProvider.settings.flowSortUnreadArticles.value),
                             )
                     }
                 }
@@ -145,6 +143,13 @@ constructor(
     }
 
     init {
+        // Brief You (Lede): the View menu's Order makes the open list again, in its new order.
+        me.ash.reader.brief.list.ListLook.reloadList = {
+            applicationScope.launch(ioDispatcher) {
+                kotlinx.coroutines.delay(300) // the Unread setting is written in the background
+                mutablePagerFlow.value = makePagerData(mutablePagerFlow.value.filterState)
+            }
+        }
         applicationScope.launch(ioDispatcher) {
             filterStateUseCase.filterStateFlow
                 .combine(accountService.currentAccountIdFlow) { filterState, accountId ->

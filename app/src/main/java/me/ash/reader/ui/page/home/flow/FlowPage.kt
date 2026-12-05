@@ -3,6 +3,7 @@ package me.ash.reader.ui.page.home.flow
 // Brief You
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.DoneAll
+import androidx.compose.material.icons.outlined.MoreVert // Brief You (Lede)
 import androidx.compose.material.icons.outlined.Search
 import me.ash.reader.brief.list.BriefFlowFab
 import me.ash.reader.brief.list.BriefFlowOverlays
@@ -166,6 +167,10 @@ fun FlowPage(
     val pagerData: PagerData = flowUiState.pagerData
 
     val filterUiState = pagerData.filterState
+    // Brief You (Lede): this list's own look (View menu); the Show filter starts at Everything for each list.
+    val ledeListKey = me.ash.reader.brief.list.ListLook.keyOf(filterUiState.feed?.id, filterUiState.group?.id)
+    LaunchedEffect(ledeListKey) { me.ash.reader.brief.list.ListLook.show = me.ash.reader.brief.list.ShowFilter.Everything }
+    var ledeViewOpen by remember { mutableStateOf(false) } // Brief You (Lede)
 
     val listState = rememberSaveable(pagerData, saver = LazyListState.Saver) { LazyListState(0, 0) }
     // Brief You: Nightly stutter log: the list's first row moving by itself (not scrolled by a finger).
@@ -370,6 +375,7 @@ fun FlowPage(
 
     val isSyncing = viewModel.isSyncingFlow.collectAsStateValue()
 
+    me.ash.reader.brief.list.ListThemed(ledeListKey) { // Brief You (Lede): the list's own theme, and its key for the rows
     Box(modifier = Modifier.fillMaxSize()) {
         RYScaffold(
             containerTonalElevation = articleListTonalElevation.value.dp,
@@ -504,6 +510,13 @@ fun FlowPage(
                                             }
                                         }
                                     )
+                                    add( // Brief You (Lede): the View menu (Style / Layout)
+                                        TopBarAction(
+                                            icon = Icons.Outlined.MoreVert,
+                                            description = "View",
+                                            selected = ledeViewOpen,
+                                        ) { ledeViewOpen = true }
+                                    )
                                 }
                             )
                         },
@@ -594,6 +607,7 @@ fun FlowPage(
                     val pager = flowUiState.pagerData.pager
                     val filterState = flowUiState.pagerData.filterState
                     val pagingItems = pager.collectAsLazyPagingItems().also { pagingItems = it }
+                    me.ash.reader.brief.list.AutoCardsCheck(filterState.feed?.id, pagingItems) // Brief You (Lede): podcast and video feeds start as Cards
                     // Brief You: the first articles of the list tidied ahead, so the first taps open at once.
                     LaunchedEffect(pagingItems) { // Brief You
                         // The first three articles, skipping the date headings between them. // Brief You
@@ -875,5 +889,8 @@ fun FlowPage(
             pagingItems = pagingItems,
             navigateToArticle = navigateToArticle,
         )
+        me.ash.reader.brief.list.ShowFilterPill() // Brief You (Lede): "Showing: With pictures ✕"
+        if (ledeViewOpen) me.ash.reader.brief.list.ViewSheet(listKey = ledeListKey, listName = titleText) { ledeViewOpen = false } // Brief You (Lede)
     }
+    } // Brief You (Lede): ListThemed
 }

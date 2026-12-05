@@ -10,9 +10,15 @@ import me.ash.reader.R
 
 /** How an article looks in the list: text only, a small picture beside the text (Read You's), or a card. */
 enum class ListMode(val title: Int, val desc: Int) {
+    // Lede: in pinch order, smallest first (Audio is picked from the View menu only).
+    Headlines(R.string.list_mode_headlines, R.string.list_mode_headlines_desc),
     Text(R.string.list_mode_text, R.string.list_mode_text_desc),
     Magazine(R.string.list_mode_magazine, R.string.list_mode_magazine_desc),
+    Social(R.string.list_mode_social, R.string.list_mode_social_desc),
+    Audio(R.string.list_mode_audio, R.string.list_mode_audio_desc),
     Cards(R.string.list_mode_cards, R.string.list_mode_cards_desc),
+    Video(R.string.list_mode_video, R.string.list_mode_video_desc),
+    Pictures(R.string.list_mode_pictures, R.string.list_mode_pictures_desc),
 }
 
 enum class ListDensity(val title: Int) {
@@ -107,30 +113,46 @@ object BriefLook {
     }
 
     /**
-     * Lede: where the list sits on one scale, 0 to 3. 0..1 is text only (text 80% to 100%), 1..2 is
-     * the magazine view (the side picture grows), 2..3 is cards (the card picture grows). Worked out
-     * from the settings, so changing them by hand and then pinching carries on from there.
+     * Lede: the layouts a pinch steps through, smallest first. Text, Magazine and Cards also grow
+     * inside their step (text size, side picture, card picture), as before; the others are one stop
+     * each. Classic has no cards look, so Cards is left out there; Audio is chosen from the menu.
      */
-    fun level(): Float = when (mode) {
-        ListMode.Text -> ((listFontPct - 80f) / 20f).coerceIn(0f, 1f)
-        ListMode.Magazine -> 1f + ((imageSize - 56f) / 54f).coerceIn(0f, 1f)
-        ListMode.Cards -> if (classic) 2f else 2f + ((imageSize - 50f) / 40f).coerceIn(0f, 1f)
+    fun pinchSteps(): List<ListMode> = ListMode.entries.filter { it != ListMode.Audio && (it != ListMode.Cards || !classic) }
+
+    /** Lede: where [m] sits on the pinch scale (0 up to the number of steps), from the settings. */
+    fun level(m: ListMode = mode): Float {
+        val steps = pinchSteps()
+        val i = steps.indexOf(m).let { if (it < 0) steps.indexOf(ListMode.Magazine) else it }
+        val inside = when (m) {
+            ListMode.Text -> ((listFontPct - 80f) / 20f).coerceIn(0f, 1f)
+            ListMode.Magazine -> ((imageSize - 56f) / 54f).coerceIn(0f, 1f)
+            ListMode.Cards -> ((imageSize - 50f) / 40f).coerceIn(0f, 1f)
+            else -> 0.5f
+        }
+        return i + inside
     }
 
-    /** Sets everything for [level] (Classic stops at the end of Magazine, it has no cards). */
-    fun setLevel(context: Context, level: Float) {
+    fun maxLevel(): Float = pinchSteps().size - 0.001f
+
+    /** Lede: the layout for a pinch [level], and the measures inside it; returns the layout. */
+    fun setLevel(context: Context, level: Float, changeMode: Boolean = true): ListMode {
         init(context)
-        val l = level.coerceIn(0f, if (classic) 1.999f else 3f)
-        val newMode: ListMode
-        when {
-            l < 1f -> { newMode = ListMode.Text; listFontPct = 80f + 20f * l }
-            l < 2f -> { newMode = ListMode.Magazine; listFontPct = 100f + 10f * (l - 1f); imageSize = 56f + 54f * (l - 1f) }
-            else -> { newMode = ListMode.Cards; listFontPct = 110f + 10f * (l - 2f); imageSize = 50f + 40f * (l - 2f) }
+        val steps = pinchSteps()
+        val l = level.coerceIn(0f, maxLevel())
+        val newMode = steps[l.toInt().coerceIn(0, steps.lastIndex)]
+        val inside = l - l.toInt()
+        when (newMode) {
+            ListMode.Text -> listFontPct = 80f + 20f * inside
+            ListMode.Magazine -> { listFontPct = 100f + 10f * inside; imageSize = 56f + 54f * inside }
+            ListMode.Cards -> { listFontPct = 110f + 10f * inside; imageSize = 50f + 40f * inside }
+            else -> {}
         }
-        mode = newMode
+        if (changeMode) mode = newMode
         prefs(context).edit {
-            putString("mode", newMode.name); putFloat("listFontPct", listFontPct); putFloat("imageSize", imageSize)
+            if (changeMode) putString("mode", newMode.name)
+            putFloat("listFontPct", listFontPct); putFloat("imageSize", imageSize)
         }
+        return newMode
     }
 
     private val classic get() = BriefStyle.design == DesignStyle.Classic

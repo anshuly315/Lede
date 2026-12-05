@@ -13,6 +13,7 @@ import androidx.paging.compose.itemKey
 import me.ash.reader.domain.data.Diff
 import me.ash.reader.domain.model.article.ArticleFlowItem
 import me.ash.reader.domain.model.article.ArticleWithFeed
+import me.ash.reader.brief.list.passes // Brief You (Lede)
 
 @Suppress("FunctionName")
 @OptIn(ExperimentalFoundationApi::class)
@@ -51,6 +52,7 @@ fun LazyListScope.ArticleList(
                     val articleWithFeed = remember(item.articleWithFeed) { item.articleWithFeed } // Brief You
                     val article = articleWithFeed.article // Brief You
                     if (groups != null && article.id in groups.hidden) return@items // Lede: shown in a strip
+                    if (!ledeListRow(pagingItems, index, articleWithFeed, diffMap) { a, i -> onClick(a, i) }) return@items // Brief You (Lede): Show filter / Pictures pairs
                     androidx.compose.foundation.layout.Column { // Lede
                     if (me.ash.reader.brief.eink.PaperList.on && index == 1) { // Lede: E-ink hero for the first story
                         me.ash.reader.brief.eink.PaperHero(articleWithFeed) { onClick(articleWithFeed, index) }
@@ -96,6 +98,7 @@ fun LazyListScope.ArticleList(
                     item(key = key(item), contentType = contentType(item)) {
                         val articleWithFeed = remember(item.articleWithFeed) { item.articleWithFeed } // Brief You: see above
                         val article = articleWithFeed.article // Brief You
+                        if (!ledeListRow(pagingItems, index, articleWithFeed, diffMap) { a, i -> onClick(a, i) }) return@item // Brief You (Lede): Show filter / Pictures pairs
                         androidx.compose.foundation.layout.Column { // Lede
                         if (me.ash.reader.brief.eink.PaperList.on && index == 1) { // Lede: E-ink hero for the first story
                             me.ash.reader.brief.eink.PaperHero(articleWithFeed) { onClick(articleWithFeed, index) }
@@ -156,3 +159,53 @@ private fun contentType(item: ArticleFlowItem): Int {
 
 const val CONTENT_TYPE_ARTICLE = 1
 const val CONTENT_TYPE_DATE_HEADER = 2
+
+/**
+ * Brief You (Lede): what a row does before it is drawn the usual way. Returns false when the row is done: left
+ * out by the Show filter, or drawn here in the Pictures layout, which pairs the stories of each day
+ * two to a row (the first of a pair draws both, the second draws nothing).
+ */
+@androidx.compose.runtime.Composable
+private fun ledeListRow(
+    pagingItems: LazyPagingItems<ArticleFlowItem>,
+    index: Int,
+    articleWithFeed: ArticleWithFeed,
+    diffMap: Map<String, Diff>,
+    onClick: (ArticleWithFeed, Int) -> Unit,
+): Boolean {
+    val look = me.ash.reader.brief.list.ListLook.current()
+    val article = articleWithFeed.article
+    fun picture(a: me.ash.reader.domain.model.article.Article) =
+        me.ash.reader.brief.reading.FeedContent.listImage(a.img, a.link) ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(a.link)
+    fun ok(a: ArticleWithFeed) = look.show.passes(a.article.id, a.article.link, a.article.img, a.feed.id, picture(a.article))
+    if (!ok(articleWithFeed)) return false
+    if (look.mode != me.ash.reader.brief.ui.style.ListMode.Pictures) return true
+    // Where this story sits among the day's stories that pass the filter.
+    var position = 0
+    var i = index - 1
+    while (i >= 0) {
+        val prev = pagingItems.peek(i) as? ArticleFlowItem.Article ?: break
+        if (ok(prev.articleWithFeed)) position++
+        i--
+    }
+    if (position % 2 == 1) return false
+    var partnerIndex = index + 1
+    var partner: ArticleWithFeed? = null
+    while (partnerIndex < pagingItems.itemCount) {
+        val next = pagingItems.peek(partnerIndex) as? ArticleFlowItem.Article ?: break
+        if (ok(next.articleWithFeed)) { partner = next.articleWithFeed; break }
+        partnerIndex++
+    }
+    @androidx.compose.runtime.Composable
+    fun tile(a: ArticleWithFeed, at: Int, m: Modifier) = me.ash.reader.brief.list.PictureTile(
+        look = look, title = a.article.title, feedName = a.feed.name, picture = picture(a.article),
+        isUnread = diffMap[a.article.id]?.isUnread ?: a.article.isUnread,
+        onClick = { onClick(a, at) }, modifier = m,
+    )
+    val p = partner
+    val pAt = partnerIndex
+    val right: (@androidx.compose.runtime.Composable (Modifier) -> Unit)? =
+        if (p != null) { { m: Modifier -> tile(p, pAt, m) } } else null
+    me.ash.reader.brief.list.PictureRow(look, left = { m -> tile(articleWithFeed, index, m) }, right = right)
+    return false
+}

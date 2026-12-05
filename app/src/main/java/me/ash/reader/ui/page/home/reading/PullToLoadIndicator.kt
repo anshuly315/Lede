@@ -102,11 +102,11 @@ fun BoxScope.PullToLoadIndicator(
             modifier = modifier
                 .align(if (pullingDown) Alignment.TopCenter else Alignment.BottomCenter)
                 .graphicsLayer {
-                    // Starts hidden behind the bar, ends 56 dp out from it.
+                    // Brief You (Lede): starts tucked under the bar, ends 64 dp out from it.
                     val size = 34.dp.toPx()
-                    val y = -size + (size + 56.dp.toPx()) * travel
+                    val y = -size + (size + 64.dp.toPx()) * travel // Brief You (Lede)
                     translationY = if (pullingDown) y else -y
-                    alpha = (progress * 4f).coerceIn(0f, 1f)
+                    alpha = (progress * 2.5f).coerceIn(0f, 1f) // Brief You (Lede): fades in slower
                     val grow = 0.85f + 0.15f * progress + 0.12f * fill * (1f - fill) * 4f
                     scaleX = grow
                     scaleY = grow

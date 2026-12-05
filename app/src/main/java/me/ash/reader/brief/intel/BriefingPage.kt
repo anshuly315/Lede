@@ -10,6 +10,16 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.clickable
@@ -57,11 +67,33 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
     // Lede: "Ask about this" opens a sheet for that story. It used to only switch the scope of the
     // question box at the top of the page, which was scrolled out of sight, so nothing seemed to happen.
     var askSheetFor by remember { mutableStateOf<Story?>(null) }
+    // Lede: pinch the stories: 0 Headlines, 1 compact, 2 standard, 3 large (with the lead picture), 4 Pictures.
+    val pinchContext = androidx.compose.ui.platform.LocalContext.current
+    var level by remember { androidx.compose.runtime.mutableFloatStateOf(BriefingLook.level(pinchContext)) }
+    val size = kotlin.math.round(level).toInt().coerceIn(0, 4)
 
     // Lede: the header from the mockups (scene / masthead) runs under the status bar, so no top bar.
     androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface) {
         run {
-            LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 48.dp)) {
+            LazyColumn(
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 48.dp),
+                modifier = Modifier.pointerInput(Unit) { // Lede: two fingers pinch the stories bigger or smaller
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        do {
+                            val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            if (event.changes.count { it.pressed } >= 2) {
+                                val zoom = event.calculateZoom()
+                                if (zoom > 0f && zoom != 1f) {
+                                    level = (level + kotlin.math.ln(zoom) * 2.2f).coerceIn(0f, 4f)
+                                    BriefingLook.setLevel(pinchContext, level)
+                                }
+                                event.changes.forEach { it.consume() }
+                            }
+                        } while (event.changes.any { it.pressed })
+                    }
+                },
+            ) {
                 item { // Lede: greeting / masthead, the count, and the range chips (on a frosted strip with glass)
                     val shownStories = stories.filter { it.lead.article.title.isNotBlank() }
                     val count = if (loading || shownStories.isEmpty()) null else {
@@ -173,13 +205,23 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                 else if (stories.isEmpty()) item {
                     Text("No stories in this time range yet.", Modifier.padding(24.dp), style = MaterialTheme.typography.bodyMedium)
                 }
-                items(stories.filter { it.lead.article.title.isNotBlank() }.take(40), key = { it.lead.article.id }) { story ->
-                    StoryCard(
+                val shownStories = me.ash.reader.brief.ai.FewerTopics.sink(stories.filter { it.lead.article.title.isNotBlank() }.take(40)) { it.lead.article.title } // Lede: "See fewer" topics last
+                if (size == 4) { // Lede: Pictures, two to a row
+                    items(shownStories.chunked(2), key = { "pics-" + it.first().lead.article.id }) { pair ->
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            pair.forEach { st -> StoryPictureTile(st, Modifier.weight(1f)) { onOpenArticle(st.lead.article.id) } }
+                            if (pair.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                        }
+                    }
+                } else items(shownStories, key = { it.lead.article.id }) { story ->
+                    if (size == 0) StoryHeadline(story) { onOpenArticle(story.lead.article.id) }
+                    else StoryCard(
                         story = story,
                         ai = compare[story.lead.article.id],
                         onOpen = onOpenArticle,
                         onCompare = { viewModel.compare(story) },
                         onAsk = { askSheetFor = story },
+                        size = size,
                     )
                 }
             }
@@ -288,17 +330,29 @@ private fun lightMarkdown(text: String): androidx.compose.ui.text.AnnotatedStrin
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StoryCard(story: Story, ai: AiText?, onOpen: (String) -> Unit, onCompare: () -> Unit, onAsk: () -> Unit) {
+private fun StoryCard(story: Story, ai: AiText?, onOpen: (String) -> Unit, onCompare: () -> Unit, onAsk: () -> Unit, size: Int = 2) {
     Card(
         Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card), // Lede: follows Expressive / Classic
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
+        val picture = if (size >= 3) me.ash.reader.brief.reading.FeedContent.listImage(story.lead.article.img, story.lead.article.link) else null // Lede: large shows the lead picture
+        if (picture != null) {
+            me.ash.reader.ui.component.base.RYAsyncImage(
+                modifier = Modifier.fillMaxWidth().height(180.dp).clickable { onOpen(story.lead.article.id) },
+                data = picture,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            )
+        }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (story.developing) {
                 Text("Developing story · ${story.sources} sources", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             }
-            Text(story.lead.article.title, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(story.lead.article.title, style = if (size >= 3) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (size == 1) { // Lede: compact: the newest report only
+                story.articles.maxByOrNull { it.article.date }?.let { SourceLine(it, onOpen) }
+                return@Column
+            }
             // Timeline: oldest report first. Lede: long stories show the 3 newest, then "+N more reports".
             var allReports by remember(story.lead.article.id) { mutableStateOf(false) }
             val timeline = story.articles.sortedBy { it.article.date }
@@ -341,4 +395,47 @@ private fun SourceLine(a: ArticleWithFeed, onOpen: (String) -> Unit) {
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+/** Lede: the Front page's pinch size, kept between visits. */
+object BriefingLook {
+    private fun prefs(c: android.content.Context) = c.getSharedPreferences("lede_briefing_look", android.content.Context.MODE_PRIVATE)
+    fun level(c: android.content.Context): Float = prefs(c).getFloat("level", 2f)
+    fun setLevel(c: android.content.Context, level: Float) = prefs(c).edit().putFloat("level", level).apply()
+}
+
+/** Lede: the Headlines size: one line per story, with how many sources have it. */
+@Composable
+private fun StoryHeadline(story: Story, onOpen: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 24.dp, vertical = 10.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Text(story.lead.article.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (story.sources > 1) Text("${story.sources} sources", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
+/** Lede: the Pictures size: the lead story's picture and title; hold to see the picture large. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun StoryPictureTile(story: Story, modifier: Modifier, onOpen: () -> Unit) {
+    val picture = remember(story.lead.article.id) { me.ash.reader.brief.reading.FeedContent.listImage(story.lead.article.img, story.lead.article.link) }
+    var large by remember { mutableStateOf(false) }
+    Column(
+        modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .combinedClickable(onClick = onOpen, onLongClick = { if (picture != null) large = true })
+            .padding(4.dp),
+    ) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+        ) {
+            if (picture != null) me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.fillMaxSize(), data = picture, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+            else Text(story.lead.feed.name.take(1).uppercase(), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(story.lead.article.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 2.dp))
+        if (story.sources > 1) Text("${story.sources} sources", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 4.dp))
+    }
+    if (large && picture != null) me.ash.reader.brief.list.PictureLarge(picture) { large = false }
 }

@@ -32,7 +32,8 @@ you what matters.*
 - **Front page**: swipe up past the end of your feeds and it slides up over them, following your
   finger: today's, the last 3 days' or the week's stories, with articles about the same story
   grouped together, under a time-of-day picture with a greeting (and, in Classic, a newspaper masthead with Lede's quarter mark). Pull down from the top to put it away. A story covered by two or more outlets is marked *Developing story · N sources*,
-  with a timeline of who reported it and when.
+  with a timeline of who reported it and when. Pinch the stories into one-line headlines, compact,
+  standard, large (with the lead picture) or a two-column picture grid.
 - **Where sources differ**: one tap and the AI compares how the outlets cover the story: what they
   agree on, and where facts, numbers or framing differ.
 - **Ask AI with cited sources**: ask about all your sources, one story or this week. The answer cites
@@ -40,7 +41,7 @@ you what matters.*
   articles don't answer the question, it says so instead of guessing.
 - **Discover**: drag left past All and it slides in over Feeds: stories on topics you choose, under
   Wikimedia's picture of the day (tap the picture to see it clearly, hold it for full screen). Pinch the
-  stories smaller (a compact list) or bigger (large pictures). Back from a story returns to Discover.
+  stories through headlines, compact, standard, large and a two-column picture grid. Back from a story returns to Discover.
   Drag it back to the right to close it. Discover or the Front page can be the start page (Gestures → Start page).
 - **Similar stories**: in the All and Unread lists, the first of a group of alike stories is a picture
   card and the others sit in a sideways strip under it. Each keeps its own read state.
@@ -61,6 +62,15 @@ you what matters.*
   word for its meaning and sound, save it to your words, and listen to a paragraph or the whole piece.
 - **Summary language**: summaries, answers and actions in English, the article's own language, or
   any other; English, Hindi, Spanish, Portuguese, French and German come first in every language list.
+- **Summary styles** (ideas from Artifact): chips above an article's summary turn it into *Explain
+  like I'm 5*, *Emoji*, *Bullet points*, a *Poem* or *Other side*; each style's words can be edited
+  in Settings → AI actions.
+- **Rewrite clickbait title**: hold a story in a list and the AI writes a plain title. It shows in the
+  list and the article marked *AI title*; tap the mark for the original.
+- **See fewer on this topic**: hold a story and stories like it sink to the bottom of the Front page
+  and Discover (feed lists never hide anything). Undo in Filters.
+- **Personalize your feed**: a page in the first-run tour to pick topics; a few feeds of each are
+  ticked to follow, and Discover leans toward them.
 - **AI actions**: your own named actions (Keywords, Explain simply, Key facts, or anything you write),
   shown as buttons under a summary. Add, edit, delete, and drag to reorder.
 - **AI instructions** (Hidden settings): change how article summaries, group gists and Triage cards
@@ -69,8 +79,18 @@ you what matters.*
 ### Read your way
 - **Two designs**: *Classic Material 3* (flat rows, a plain bar) or *Material 3 Expressive* (rounded
   cards, a floating pill). Swipe the big preview in *Color & style* to switch.
-- **Text, Magazine or Cards**, and **pinch the list** with two fingers to change the size: smaller
-  text, then pictures, then cards. The size is remembered.
+- **Eight layouts**: Headlines, Text, Magazine, Social, Audio (▶ plays an episode without opening it),
+  Cards, Video (wide pictures with the length) and Pictures (two to a row; hold one to see it large).
+  **Pinch the list** with two fingers to step through them (all but Audio). Podcast and video feeds
+  start as Cards.
+- **View menu** (⋮ on any article list, ideas from FeedMe and NewsBlur): a **Style** tab (Normal,
+  Warm or Gray, list font, text size, line height, Roomy / Compact and fine margins) and a **Layout**
+  tab (newest or oldest first, layout, show author / summary / picture / feed icon / feed name / time,
+  and a Show filter: everything, with pictures, podcasts & videos, or long reads). A chip chooses
+  *this feed only* or *All lists*; All lists is the same as Settings, and holding a row opens its
+  setting there.
+- **Warm and Gray**: day looks that tint the backgrounds and text of the whole app (or of one feed);
+  your Color & style colour stays on buttons, switches and links. Also in Color & style → Theme mode.
 - **Glass**: frosted, see-through bars in four looks, *Soft*, *Frosted*, *Crystal* and *Liquid*,
   picked by swiping their live previews. Every part can be fine-tuned in Hidden settings (blur, frost, tint, colour strength, grain,
   shine, rim, refraction), and it can stay readable over the article. Choose where it shows: bottom
@@ -91,7 +111,7 @@ you what matters.*
   orange for accents and counts, navy surfaces in dark mode, so the whole app matches the brand.
 - **Colours**: named colours or your own, wallpaper colours, nine colour scheme styles with
   previews, and three contrast levels. Theme follows the system, or Light, Dark or AMOLED black.
-- **Reading page**: fonts, sizes and spacing as sliders; a gold star for starred articles; Open in
+- **Reading page**: fonts, sizes and spacing as sliders; the text size also in the article's ⋮ menu; a gold star for starred articles; Open in
   browser; long-press any bar button for a hint of what it does.
 - **Read aloud**: choose the speech engine, language (or from each article), voice, speed and pitch,
   with a sleep timer and a sentence to try. **Voices that run on your phone**, offline once downloaded,
@@ -101,7 +121,8 @@ you what matters.*
   (Piper). **Pronunciation** rules teach every voice how to say a name or a word, and an
   **equalizer** (presets or five bands) shapes how it sounds. Podcasts and videos play inside the article.
 - **Gestures**: swipe between articles (optional), swipe actions in lists, pull to the next article.
-  A pull leaves the article still: a small disc slides in from under the bar with what letting go does.
+  A pull leaves the article still: a small disc slides in from just under the bar with what letting
+  go does; it takes a deliberate pull, and a swipe between articles a quarter of the screen.
 - **Advanced settings** (the last row in Help): small extras most people never need, so Settings stays short.
 
 ### Follow anything
@@ -119,7 +140,7 @@ you what matters.*
 - **Your feeds stay on your phone**: one local account, no sign-in, no cloud service. Export your feeds
   as OPML whenever you like.
 - **Triage**: swipe through a backlog card by card, group by group.
-- **Filters**: muted words, watched words, and hiding duplicate stories across feeds; one calm
+- **Filters**: blocked words, watched words, and hiding duplicate stories across feeds; one calm
   digest notification.
 - **Reading stats**: your week, streaks, top feeds and a monthly recap.
 - **Read later**: share any link to Lede to save it with its full text, for reading offline.

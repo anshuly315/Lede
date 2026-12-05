@@ -34,6 +34,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding // Brief You (Lede)
+import androidx.compose.foundation.layout.asPaddingValues // Brief You (Lede)
+import androidx.compose.foundation.layout.statusBars // Brief You (Lede)
+import androidx.compose.foundation.layout.navigationBars // Brief You (Lede)
+import androidx.compose.foundation.layout.WindowInsets // Brief You (Lede)
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.ExperimentalMaterialApi
@@ -59,6 +63,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp // Brief You (Lede)
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.conflate
@@ -389,7 +394,7 @@ fun ReadingPage(
                                             contentPadding = paddings,
                                             content = (if (brief.translation.showing) brief.translation.htmlFor(me.ash.reader.infrastructure.preference.LocalReadingRenderer.current == me.ash.reader.infrastructure.preference.ReadingRendererPreference.WebView) else null) ?: content.text ?: "", // Brief You: the translation
                                             feedName = feedName,
-                                            title = ((if (brief.translation.showing) brief.translation.title else null) ?: title).toString(), // Brief You
+                                            title = ((if (brief.translation.showing) brief.translation.title else null) ?: me.ash.reader.brief.ai.AiTitles.get(readerState.articleId) ?: title).toString(), // Brief You (Lede: a rewritten clickbait title)
                                             author = author,
                                             link = link,
                                             publishedDate = publishedDate,
@@ -409,7 +414,10 @@ fun ReadingPage(
                                             }, // Brief You
                                         )
                                         PullToLoadIndicator(
-                                            modifier = Modifier.padding(top = paddings.calculateTopPadding(), bottom = paddings.calculateBottomPadding()), // Brief You (Lede): from under the bars
+                                            modifier = Modifier.padding( // Brief You (Lede): from just under the top bar / above the article bar
+                                                top = maxOf(paddings.calculateTopPadding(), WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 56.dp),
+                                                bottom = maxOf(paddings.calculateBottomPadding(), WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 76.dp),
+                                            ),
                                             state = state,
                                             canLoadPrevious = ledeCan(me.ash.reader.brief.ui.LedeGestures.pullDown, isPreviousArticleAvailable),
                                             canLoadNext = ledeCan(me.ash.reader.brief.ui.LedeGestures.pullUp, isNextArticleAvailable),

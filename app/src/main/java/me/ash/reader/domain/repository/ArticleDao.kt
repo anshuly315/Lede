@@ -507,6 +507,18 @@ interface ArticleDao {
     @Transaction
     @Query(
         """
+        SELECT id, date, title, author, '' AS rawDescription, shortDescription, NULL AS fullContent, img, link, feedId, accountId, isUnread, isStarred, isReadLater, updateAt /* Brief You: lists leave out the article text (fetched by id when opened) */ FROM article 
+        WHERE accountId = :accountId
+        ORDER BY date ASC /* Brief You (Lede): oldest first, per list */
+        """
+    )
+    fun queryArticleWithFeedWhenIsAllAscending(
+        accountId: Int
+    ): PagingSource<Int, ArticleWithFeed>
+
+    @Transaction
+    @Query(
+        """
         SELECT id, date, title, author, '' AS rawDescription, shortDescription, NULL AS fullContent, img, link, feedId, accountId, isUnread, isStarred, isReadLater, updateAt /* Brief You: lists leave out the article text (fetched by id when opened) */ FROM article
         WHERE isStarred = :isStarred 
         AND accountId = :accountId
@@ -514,6 +526,19 @@ interface ArticleDao {
         """
     )
     fun queryArticleWithFeedWhenIsStarred(
+        accountId: Int, isStarred: Boolean
+    ): PagingSource<Int, ArticleWithFeed>
+
+    @Transaction
+    @Query(
+        """
+        SELECT id, date, title, author, '' AS rawDescription, shortDescription, NULL AS fullContent, img, link, feedId, accountId, isUnread, isStarred, isReadLater, updateAt /* Brief You: lists leave out the article text (fetched by id when opened) */ FROM article
+        WHERE isStarred = :isStarred 
+        AND accountId = :accountId
+        ORDER BY date ASC /* Brief You (Lede): oldest first, per list */
+        """
+    )
+    fun queryArticleWithFeedWhenIsStarredAscending(
         accountId: Int, isStarred: Boolean
     ): PagingSource<Int, ArticleWithFeed>
 
@@ -573,12 +598,51 @@ interface ArticleDao {
         LEFT JOIN feed AS b ON b.id = a.feedId
         LEFT JOIN `group` AS c ON c.id = b.groupId
         WHERE c.id = :groupId
+        AND a.accountId = :accountId
+        ORDER BY a.date ASC /* Brief You (Lede): oldest first, per list */
+        """
+    )
+    fun queryArticleWithFeedByGroupIdWhenIsAllAscending(
+        accountId: Int, groupId: String
+    ): PagingSource<Int, ArticleWithFeed>
+
+    @Transaction
+    @RewriteQueriesToDropUnusedColumns
+    @Query(
+        """
+        SELECT a.id, a.date, a.title, a.author, '' AS rawDescription, 
+        a.shortDescription, NULL AS fullContent, /* Brief You: lists leave out the article text (fetched by id when opened) */ a.img, a.link, a.feedId, 
+        a.accountId, a.isUnread, a.isStarred, a.isReadLater, a.updateAt 
+        FROM article AS a
+        LEFT JOIN feed AS b ON b.id = a.feedId
+        LEFT JOIN `group` AS c ON c.id = b.groupId
+        WHERE c.id = :groupId
         AND a.isStarred = :isStarred
         AND a.accountId = :accountId
         ORDER BY a.date DESC /* Brief You: a fixed order, so the (…, date) index can be used */
         """
     )
     fun queryArticleWithFeedByGroupIdWhenIsStarred(
+        accountId: Int, groupId: String, isStarred: Boolean
+    ): PagingSource<Int, ArticleWithFeed>
+
+    @Transaction
+    @RewriteQueriesToDropUnusedColumns
+    @Query(
+        """
+        SELECT a.id, a.date, a.title, a.author, '' AS rawDescription, 
+        a.shortDescription, NULL AS fullContent, /* Brief You: lists leave out the article text (fetched by id when opened) */ a.img, a.link, a.feedId, 
+        a.accountId, a.isUnread, a.isStarred, a.isReadLater, a.updateAt 
+        FROM article AS a
+        LEFT JOIN feed AS b ON b.id = a.feedId
+        LEFT JOIN `group` AS c ON c.id = b.groupId
+        WHERE c.id = :groupId
+        AND a.isStarred = :isStarred
+        AND a.accountId = :accountId
+        ORDER BY a.date ASC /* Brief You (Lede): oldest first, per list */
+        """
+    )
+    fun queryArticleWithFeedByGroupIdWhenIsStarredAscending(
         accountId: Int, groupId: String, isStarred: Boolean
     ): PagingSource<Int, ArticleWithFeed>
 
@@ -638,6 +702,19 @@ interface ArticleDao {
     @Transaction
     @Query(
         """
+        SELECT id, date, title, author, '' AS rawDescription, shortDescription, NULL AS fullContent, img, link, feedId, accountId, isUnread, isStarred, isReadLater, updateAt /* Brief You: lists leave out the article text (fetched by id when opened) */ FROM article
+        WHERE feedId = :feedId
+        AND accountId = :accountId
+        ORDER BY date ASC /* Brief You (Lede): oldest first, per list */
+        """
+    )
+    fun queryArticleWithFeedByFeedIdWhenIsAllAscending(
+        accountId: Int, feedId: String
+    ): PagingSource<Int, ArticleWithFeed>
+
+    @Transaction
+    @Query(
+        """
         SELECT id, date, title, author, '' AS rawDescription, shortDescription, NULL AS fullContent, img, link, feedId, accountId, isUnread, isStarred, isReadLater, updateAt /* Brief You: lists leave out the article text (fetched by id when opened) */ FROM article 
         WHERE feedId = :feedId 
         AND isStarred = :isStarred
@@ -646,6 +723,20 @@ interface ArticleDao {
         """
     )
     fun queryArticleWithFeedByFeedIdWhenIsStarred(
+        accountId: Int, feedId: String, isStarred: Boolean
+    ): PagingSource<Int, ArticleWithFeed>
+
+    @Transaction
+    @Query(
+        """
+        SELECT id, date, title, author, '' AS rawDescription, shortDescription, NULL AS fullContent, img, link, feedId, accountId, isUnread, isStarred, isReadLater, updateAt /* Brief You: lists leave out the article text (fetched by id when opened) */ FROM article 
+        WHERE feedId = :feedId 
+        AND isStarred = :isStarred
+        AND accountId = :accountId
+        ORDER BY date ASC /* Brief You (Lede): oldest first, per list */
+        """
+    )
+    fun queryArticleWithFeedByFeedIdWhenIsStarredAscending(
         accountId: Int, feedId: String, isStarred: Boolean
     ): PagingSource<Int, ArticleWithFeed>
 

@@ -493,8 +493,10 @@ fun DisplayModeTiles() {
     BriefLook.init(context)
     val classic = BriefStyle.design == DesignStyle.Classic
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Article display mode")
-    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        ListMode.entries.forEach { mode ->
+    // Lede: eight layouts, four to a row.
+    ListMode.entries.chunked(4).forEach { rowModes ->
+    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        rowModes.forEach { mode ->
             val enabled = mode != ListMode.Cards || !classic
             val selected = BriefLook.mode == mode
             val c = MaterialTheme.colorScheme
@@ -510,12 +512,13 @@ fun DisplayModeTiles() {
                 Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     ModeThumb(mode)
                     Spacer(Modifier.height(6.dp))
-                    Text(stringResource(mode.title), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Text(stringResource(mode.title), style = MaterialTheme.typography.labelMedium, maxLines = 1)
                     if (!enabled) Text("Expressive only", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
                 }
             }
         }
     }
+    } // Lede: rows of four
     Text(
         stringResource(BriefLook.mode.desc) + "  ·  Pinch the list with two fingers to change it there too.",
         style = MaterialTheme.typography.bodySmall,
@@ -538,6 +541,32 @@ private fun ModeThumb(mode: ListMode) {
                         Box(Modifier.fillMaxWidth(0.6f).height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.3f)))
                     }
                     Box(Modifier.size(24.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(c.primary.copy(alpha = 0.6f)))
+                }
+            }
+            ListMode.Headlines -> repeat(5) { Box(Modifier.fillMaxWidth(if (it % 2 == 0) 0.9f else 0.75f).height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f))) }
+            ListMode.Social -> repeat(2) {
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.size(12.dp).clip(CircleShape).background(c.primary.copy(alpha = 0.6f)))
+                    Column(Modifier.weight(1f), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp)) {
+                        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f)))
+                        Box(Modifier.fillMaxWidth(0.8f).height(6.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.3f)))
+                    }
+                }
+            }
+            ListMode.Audio -> repeat(2) {
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(20.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(c.primary.copy(alpha = 0.4f)))
+                    Box(Modifier.weight(1f).height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f)))
+                    Box(Modifier.size(12.dp).clip(CircleShape).background(c.primary))
+                }
+            }
+            ListMode.Video -> {
+                Box(Modifier.fillMaxWidth().height(40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).background(c.primary.copy(alpha = 0.6f)))
+                Box(Modifier.fillMaxWidth(0.8f).height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f)))
+            }
+            ListMode.Pictures -> repeat(2) {
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+                    repeat(2) { Box(Modifier.weight(1f).height(26.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(c.primary.copy(alpha = 0.5f))) }
                 }
             }
             ListMode.Cards -> {

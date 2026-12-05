@@ -270,6 +270,8 @@ fun SummarySheet(
                         .verticalScroll(scrollState)
                         .padding(end = 12.dp)
             ) {
+                // Lede (from Artifact): summary styles, one tap away above the summary.
+                if (request is SummaryRequest.Article && (state is SummaryUiState.Streaming || state is SummaryUiState.Thinking)) SummaryStyleChips(viewModel)
                 when (state) {
                     SummaryUiState.NeedsModel -> {
                         Text(
@@ -916,6 +918,23 @@ private fun AiActionButtons(viewModel: SummaryViewModel) {
                 if (text.isEmpty() && !done) me.ash.reader.brief.ui.BriefLoading()
                 else AiMarkdown(text.trim(), streaming = !done, color = MaterialTheme.colorScheme.onSecondaryContainer)
             }
+        }
+    }
+}
+
+/** Lede (from Artifact): Normal, Explain like I'm 5, Emoji, Bullet points, Poem, Other side. */
+@Composable
+private fun SummaryStyleChips(viewModel: SummaryViewModel) {
+    val context = LocalContext.current
+    val style by viewModel.style.collectAsState()
+    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+        items(SummaryStyle.entries.size) { i ->
+            val st = SummaryStyle.entries[i]
+            androidx.compose.material3.FilterChip(
+                selected = style == st,
+                onClick = { viewModel.setStyle(st, SummaryStyle.promptOf(context, st)) },
+                label = { Text(st.label) },
+            )
         }
     }
 }
