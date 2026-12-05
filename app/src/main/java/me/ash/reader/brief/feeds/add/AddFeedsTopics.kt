@@ -150,9 +150,9 @@ internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, 
 @Composable
 internal fun ExploreTile(c: Category, title: String, sub: String, onClick: () -> Unit) {
     val photo = TopicPhotos.of(c)
-    Box(Modifier.width(132.dp).height(106.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF2E3A4E)).clickable(onClick = onClick)) {
+    Box(Modifier.width(112.dp).height(148.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF2E3A4E)).clickable(onClick = onClick)) {
         if (photo != null) Image(painterResource(photo), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.3f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
         Column(Modifier.align(Alignment.BottomStart).padding(start = 10.dp, end = 8.dp, bottom = 8.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(sub, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -200,7 +200,7 @@ fun AllTopicsPage(a: AddFeedsActions) {
     val picked = choosing
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("All topics", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text("More topics", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text("${entries.size} sources", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Surface(
@@ -229,37 +229,36 @@ fun AllTopicsPage(a: AddFeedsActions) {
             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { AddFeedsPrefs.setTiles(context, null); choosing = null }.padding(vertical = 8.dp),
         )
     }
-    FeedCatalogue.Section.entries.forEach { s ->
-        val cats = Category.entries.filter { it.section == s }
-        Text(s.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp, start = 4.dp))
-        Column(Modifier.clip(RoundedCornerShape(18.dp)), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            cats.forEach { c ->
-                val n = FeedCatalogue.count(context, c)
-                val f = entries.count { it.category == c && FollowKey.isFollowed(it.url, followed) }
-                val ticked = picked != null && c in picked
-                Row(
-                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).clickable {
-                        val now = choosing
-                        if (now == null) a.open(AddPage.Topic(c.id))
-                        else if (c in now) choosing = now - c
-                        else if (now.size < TILE_COUNT) choosing = now + c
-                    }.padding(horizontal = 14.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Image(painterResource(TopicEmoji.of(c)), null, Modifier.size(28.dp))
-                    Text(stringResource(c.title), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(start = 12.dp))
-                    if (picked == null) {
-                        Text(if (f > 0) "$f of $n ✓" else "$n", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.padding(start = 6.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else {
-                        Box(
-                            Modifier.size(22.dp).clip(CircleShape).then(
-                                if (ticked) Modifier.background(MaterialTheme.colorScheme.primary) else Modifier.border(2.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                            ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (ticked) Icon(addIcon("checkmark"), null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onPrimary)
-                        }
+    // Lede (6 Dec, after Inoreader's More topics): one list, each topic its own rounded row.
+    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Category.entries.forEach { c ->
+            val n = FeedCatalogue.count(context, c)
+            val f = entries.count { it.category == c && FollowKey.isFollowed(it.url, followed) }
+            val ticked = picked != null && c in picked
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable {
+                    val now = choosing
+                    if (now == null) a.open(AddPage.Topic(c.id))
+                    else if (c in now) choosing = now - c
+                    else if (now.size < TILE_COUNT) choosing = now + c
+                }.padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(painterResource(TopicEmoji.of(c)), null, Modifier.size(26.dp))
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(stringResource(c.title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(if (f > 0) "$n feeds · $f followed" else "$n feeds", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (picked == null) {
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    Box(
+                        Modifier.size(22.dp).clip(CircleShape).then(
+                            if (ticked) Modifier.background(MaterialTheme.colorScheme.primary) else Modifier.border(2.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                        ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (ticked) Icon(addIcon("checkmark"), null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onPrimary)
                     }
                 }
             }

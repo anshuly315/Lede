@@ -244,6 +244,7 @@ fun AddFeedPage(
     }
 
     val followed by viewModel.followedKeys.collectAsState()
+    LaunchedEffect(Unit) { FeedPreview.start(context) } // Lede (6 Dec): the packed snapshot and remembered stories, read early
     // Lede (Batch D): the pages inside Add feeds (start, search, topic, site, trending, all topics).
     val pages = remember { androidx.compose.runtime.mutableStateListOf<AddPage>() }
     val page = pages.lastOrNull() ?: AddPage.Start
@@ -301,7 +302,9 @@ fun AddFeedPage(
                     // Lede (Batch D): the start page and the other pages; the search page is the box below.
                     when (val p = page) {
                         AddPage.Start -> {
-                            AddFeedsSearchBox { pages.add(AddPage.Search) }
+                            AddFeedsSearchBox(onPaste = { // Lede (6 Dec): paste a copied link straight in
+                                pasteFromClipboard(context)?.let { text -> error = null; linkState.edit { replace(0, length, text) }; pages.add(AddPage.Search) }
+                            }) { pages.add(AddPage.Search) }
                             SourceButtons(startTab) { startTab = it }
                             androidx.activity.compose.BackHandler(enabled = startTab != 0) { startTab = 0 }
                             when (startTab) {
@@ -469,6 +472,7 @@ fun AddFeedPage(
                     }
                 }
 
+                (page as? AddPage.Site)?.let { SiteFollowBar(it, actions) } // Lede (6 Dec): Follow pinned at the bottom, as in Inoreader
                 // The group new feeds go to: one line at the bottom, in reach of the thumb.
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                 GroupLine(

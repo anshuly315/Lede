@@ -34,6 +34,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import me.ash.reader.brief.ui.style.pinchToResizeList
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -164,21 +169,94 @@ interface FeedPreviewDependencies {
     fun rssHelper(): RssHelper
 }
 
-/** Lede (Batch D): a feed's newest stories, fetched once and kept for the session, a few at a time. */
+/**
+ * Lede (Batch D; fast start 6 Dec): a feed's newest stories. Shown at once from what is known (the
+ * stories fetched on an earlier visit, else the snapshot packed into the app by
+ * tools/make_feed_snapshot.py), then fetched fresh once per session, a few at a time, and remembered.
+ */
 object FeedPreview {
-    data class Item(val title: String, val link: String, val image: String?, val date: Long)
+    data class Item(val title: String, val link: String, val image: String?, val date: Long, val summary: String = "")
     data class Preview(val title: String, val desc: String, val items: List<Item>, val perWeek: Int)
 
-    private val cache = ConcurrentHashMap<String, Preview>()
+    private val cache = ConcurrentHashMap<String, Preview>() // fetched this session
+    private val known = ConcurrentHashMap<String, Preview>() // from an earlier visit or the snapshot
     private val failed = ConcurrentHashMap<String, Boolean>()
-    private val gate = Semaphore(4)
+    private val gate = Semaphore(6)
     private val img = Regex("""<img[^>]+src=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+    @Volatile private var started = false
+    private var saveJob: kotlinx.coroutines.Job? = null
+    private val io = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    /** Bumped when the snapshot or remembered stories arrive, so open pages redraw. */
+    var version by mutableIntStateOf(0)
+        private set
 
-    fun cached(url: String): Preview? = cache[url]
+    private fun previewOf(o: org.json.JSONObject): Preview {
+        val arr = o.optJSONArray("i") ?: org.json.JSONArray()
+        val items = List(arr.length()) { k ->
+            val i = arr.getJSONArray(k)
+            Item(i.optString(0), i.optString(1), i.optString(2).takeIf { it.startsWith("http") }, i.optLong(3), i.optString(4))
+        }
+        return Preview(o.optString("t"), o.optString("d"), items, o.optInt("w"))
+    }
+
+    private fun jsonOf(p: Preview) = org.json.JSONObject().put("t", p.title).put("d", p.desc).put("w", p.perWeek).put(
+        "i", org.json.JSONArray(p.items.map { org.json.JSONArray(listOf(it.title, it.link, it.image ?: "", it.date, it.summary)) }),
+    )
+
+    private fun savedFile(context: Context) = java.io.File(context.applicationContext.filesDir, "addfeeds_previews.json")
+
+    /** Reads the packed snapshot and the stories remembered from earlier visits (once, off the main thread). */
+    fun start(context: Context) {
+        if (started) return
+        started = true
+        val app = context.applicationContext
+        io.launch {
+            runCatching {
+                val text = java.util.zip.GZIPInputStream(app.assets.open("feed_snapshot.json.gz")).bufferedReader().use { it.readText() }
+                val feeds = org.json.JSONObject(text).getJSONObject("feeds")
+                feeds.keys().forEach { k -> known.putIfAbsent(k, previewOf(feeds.getJSONObject(k))) }
+            }
+            runCatching {
+                val saved = org.json.JSONObject(savedFile(app).readText())
+                saved.keys().forEach { k -> known[k] = previewOf(saved.getJSONObject(k)) } // newer than the snapshot
+            }
+            withContext(Dispatchers.Main) { version++ }
+        }
+    }
+
+    private fun keep(context: Context, url: String, p: Preview) {
+        known[url] = p
+        val app = context.applicationContext
+        saveJob?.cancel()
+        saveJob = io.launch {
+            kotlinx.coroutines.delay(3_000) // one write after a burst of fetches
+            runCatching {
+                val file = savedFile(app)
+                val saved = runCatching { org.json.JSONObject(file.readText()) }.getOrDefault(org.json.JSONObject())
+                cache.forEach { (k, v) -> saved.put(k, jsonOf(v)) }
+                file.writeText(saved.toString())
+            }
+        }
+    }
+
+    /** Writes what was fetched this session at once (the background refresh, before it ends). */
+    suspend fun saveNow(context: Context) = withContext(Dispatchers.IO) {
+        saveJob?.cancel()
+        runCatching {
+            val file = savedFile(context)
+            val saved = runCatching { org.json.JSONObject(file.readText()) }.getOrDefault(org.json.JSONObject())
+            cache.forEach { (k, v) -> saved.put(k, jsonOf(v)) }
+            file.writeText(saved.toString())
+        }
+    }
+
+    /** What is known now: fetched this session, else remembered, else from the snapshot. */
+    fun cached(url: String): Preview? = cache[url] ?: known[url]
 
     suspend fun load(context: Context, url: String): Preview? {
+        start(context)
         cache[url]?.let { return it }
-        if (failed[url] == true) return null
+        if (failed[url] == true) return known[url]
         return gate.withPermit {
             cache[url] ?: withContext(Dispatchers.IO) {
                 runCatching {
@@ -195,6 +273,7 @@ object FeedPreview {
                             link = e.link ?: e.uri ?: "",
                             image = image?.takeIf { it.startsWith("http") } ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(e.link), // YouTube: the video's picture
                             date = (e.publishedDate ?: e.updatedDate)?.time ?: 0L,
+                            summary = html.replace(Regex("<[^>]+>"), " ").replace(Regex("&[a-z#0-9]+;"), " ").replace(Regex("\\s+"), " ").trim().take(220),
                         )
                     }.sortedByDescending { it.date }
                     val dated = items.filter { it.date > 0 }
@@ -203,7 +282,7 @@ object FeedPreview {
                         ((dated.size - 1) * 7.0 * 86_400_000 / span).toInt().coerceAtLeast(if (dated.isNotEmpty()) 1 else 0)
                     } else 0
                     Preview(feed.title?.trim().orEmpty(), feed.description?.trim().orEmpty(), items, perWeek)
-                }.onFailure { failed[url] = true }.getOrNull()?.also { cache[url] = it }
+                }.onFailure { failed[url] = true }.getOrNull()?.also { cache[url] = it; keep(context, url, it) } ?: known[url]
             }
         }
     }
@@ -263,23 +342,30 @@ private fun orderedTopics(context: Context, followed: Set<String>): List<FeedCat
 @Composable
 private fun categoryName(c: FeedCatalogue.Category) = stringResource(c.title)
 
-/** The box on the start page: tapping it opens the search page. */
+/** The box on the start page: tapping it opens the search page; the small button pastes a copied link. */
 @Composable
-fun AddFeedsSearchBox(onClick: () -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
+fun AddFeedsSearchBox(onPaste: (() -> Unit)? = null, onClick: () -> Unit) {
+    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp, end = 6.dp)) {
             Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
-            Text("Search sites, or paste a link", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Search sites, or paste a link", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (onPaste != null) Box(
+                Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).clickable(onClick = onPaste),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Outlined.ContentPaste, contentDescription = "Paste a link", modifier = Modifier.size(18.dp)) }
         }
     }
 }
 
 @Composable
 private fun SectionTitle(text: String, action: String? = null, onAction: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-        if (action != null && onAction != null) Text(action, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(4.dp))
+    Row(
+        Modifier.padding(top = 20.dp, bottom = 10.dp).clip(RoundedCornerShape(8.dp)).then(if (onAction != null) Modifier.clickable(onClick = onAction) else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if (onAction != null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = action, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -289,28 +375,24 @@ fun DiscoverHome(a: AddFeedsActions) {
     val context = LocalContext.current
     val followed = LocalFollowed.current
     SectionTitle("Explore topics")
-    val explore = listOf(
-        FeedCatalogue.Category.World to "By region",
-        FeedCatalogue.Category.Medicine to "Journals, news",
-        FeedCatalogue.Category.Science to "Research",
-        FeedCatalogue.Category.Tech to "Gadgets, code",
-        FeedCatalogue.Category.Museums to "Collections",
-        FeedCatalogue.Category.Languages to "Not in English",
-    )
+    val explore = listOf(FeedCatalogue.Category.World, FeedCatalogue.Category.Medicine, FeedCatalogue.Category.Science, FeedCatalogue.Category.Tech, FeedCatalogue.Category.Museums, FeedCatalogue.Category.Languages)
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(explore) { (c, sub) -> ExploreTile(c, categoryName(c), sub) { a.open(AddPage.Topic(c.id)) } }
+        items(explore) { c -> ExploreTile(c, categoryName(c), "${FeedCatalogue.count(context, c)} feeds") { a.open(AddPage.Topic(c.id)) } }
     }
-    SectionTitle("More topics", "All topics ›") { a.open(AddPage.AllTopics) }
+    SectionTitle("More topics", "All topics") { a.open(AddPage.AllTopics) }
     val topics = remember(followed, AddFeedsPrefs.order, AddFeedsPrefs.tiles) { startTiles(context, followed) }
     val entries = remember { FeedCatalogue.all(context) }
     val followedTopics = remember(followed) { entries.filter { FollowKey.isFollowed(it.url, followed) }.map { it.category }.toSet() }
     TopicGrid(topics, followed = { it in followedTopics }) { a.open(AddPage.Topic(it.id)) }
-    SectionTitle("Trending today", "See all ›") { a.open(AddPage.Trending) }
+    SectionTitle("Trending today")
     val trending = rememberTrending()
     if (trending == null) {
         me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
     } else {
-        trending.take(3).forEach { t -> TrendingRow(t, a) }
+        trending.take(3).forEachIndexed { i, t -> TrendingRow(t, a, divider = i < 2) }
+    }
+    androidx.compose.material3.Button(onClick = { a.open(AddPage.Trending) }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp).height(46.dp)) {
+        Text("Go to Trending", fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -327,8 +409,8 @@ private fun rememberTrending(windowHours: Int = 24): List<Trend>? {
         if (trendingCache.value != null) return@LaunchedEffect
         val pool = (FeedCatalogue.popular(context) + FeedCatalogue.inCategory(context, FeedCatalogue.Category.World).take(10) +
             FeedCatalogue.inCategory(context, FeedCatalogue.Category.Tech).take(4) + FeedCatalogue.inCategory(context, FeedCatalogue.Category.Science).take(4))
-            .distinctBy { it.url }.take(28)
-        val loaded = coroutineScope { pool.map { e -> async { e to FeedPreview.load(context, e.url) } }.awaitAll() }
+            .distinctBy { it.url }.take(40)
+        fun cluster(loaded: List<Pair<FeedCatalogue.Entry, FeedPreview.Preview?>>): List<Trend> {
         val items = loaded.flatMap { (e, p) -> p?.items.orEmpty().map { Triple(it, e.title, e.url) } }
             .filter { it.first.date > System.currentTimeMillis() - 7L * 86_400_000 }
         val toks = items.map { me.ash.reader.brief.intel.StoryClusters.tokens(it.first.title) }
@@ -337,53 +419,95 @@ private fun rememberTrending(windowHours: Int = 24): List<Trend>? {
         for (i in items.indices) for (j in i + 1 until items.size) {
             if (find(i) != find(j) && me.ash.reader.brief.intel.StoryClusters.similar(toks[i], toks[j])) parent[find(i)] = find(j)
         }
-        trendingCache.value = items.indices.groupBy { find(it) }.values.map { idx ->
+        return items.indices.groupBy { find(it) }.values.map { idx ->
             val group = idx.map { items[it] }
             val lead = group.firstOrNull { it.first.image != null } ?: group.first()
             Trend(lead.first, lead.second, lead.third, group.map { it.second }.distinct().size)
         }.sortedWith(compareByDescending<Trend> { it.sources }.thenByDescending { it.item.date })
+        }
+        FeedPreview.start(context)
+        kotlinx.coroutines.delay(300) // the snapshot is read in the background
+        withContext(Dispatchers.Default) { cluster(pool.map { it to FeedPreview.cached(it.url) }) }.takeIf { it.isNotEmpty() }?.let { trendingCache.value = it }
+        val loaded = coroutineScope { pool.map { e -> async { e to FeedPreview.load(context, e.url) } }.awaitAll() }
+        trendingCache.value = withContext(Dispatchers.Default) { cluster(loaded) }
     }
     return trendingCache.value?.filter { it.item.date > System.currentTimeMillis() - windowHours * 3_600_000L }
 }
 
 @Composable
-private fun TrendingRow(t: Trend, a: AddFeedsActions) {
+private fun TrendingRow(t: Trend, a: AddFeedsActions, divider: Boolean = true) {
     val context = LocalContext.current
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { openLink(context, t.item.link) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable { openLink(context, t.item.link) }.padding(vertical = 10.dp)) {
         if (t.item.image != null) {
-            me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.width(84.dp).height(62.dp).clip(RoundedCornerShape(10.dp)), data = t.item.image, contentScale = ContentScale.Crop)
+            me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)), data = t.item.image, contentScale = ContentScale.Crop)
             Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(t.item.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Text(
-                listOf(t.source, FeedPreview.ago(t.item.date), if (t.sources > 1) "↗ ${t.sources} sites" else "").filter { it.isNotBlank() }.joinToString(" · "),
-                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.clickable { a.open(AddPage.Site(t.sourceUrl, t.source, "")) },
-            )
+            Text(t.item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (t.item.summary.isNotBlank()) Text(t.item.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    listOf(t.source + " / " + FeedPreview.ago(t.item.date), if (t.sources > 1) "${t.sources} sites" else "").filter { it.isNotBlank() }.joinToString(" · "),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).clickable { a.open(AddPage.Site(t.sourceUrl, t.source, "")) },
+                )
+                Icon(Icons.AutoMirrored.Outlined.TrendingUp, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
+    if (divider) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 }
 
-/** The Trending page: Hot (12 h), Today, This week. */
+/** Lede (6 Dec): a story in Lede's own list row, so the View menu and pinching change it like any feed. */
+@Composable
+private fun StoryRow(item: FeedPreview.Item, site: String) {
+    val context = LocalContext.current
+    me.ash.reader.ui.page.home.flow.ArticleItem(
+        feedName = site,
+        title = item.title,
+        shortDescription = item.summary,
+        timeString = FeedPreview.ago(item.date),
+        imgData = item.image,
+        isUnread = true,
+        onClick = { openLink(context, item.link) },
+    )
+}
+
+/** Lede (6 Dec): ⋮ at the top of the site and Trending pages opens the View menu of the feed lists. */
+@Composable
+private fun ViewButton() {
+    var open by remember { mutableStateOf(false) }
+    IconButton(onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "View") }
+    if (open) me.ash.reader.brief.list.ViewSheet(listKey = null, listName = "All lists") { open = false }
+}
+
+/** The Trending page: Hot (12 h), Top today, Top this week; stories in the feed lists' rows. */
 @Composable
 fun TrendingPage(a: AddFeedsActions) {
-    var tab by remember { mutableIntStateOf(1) }
+    var tab by remember { mutableIntStateOf(0) }
     val hours = listOf(12, 24, 24 * 7)[tab]
-    PageTitle("Trending")
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Trending", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        ViewButton()
+    }
     Row(Modifier.padding(top = 4.dp)) {
-        listOf("Hot", "Today", "This week").forEachIndexed { i, t ->
-            Text(t, style = MaterialTheme.typography.titleSmall, color = if (i == tab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = if (i == tab) FontWeight.SemiBold else FontWeight.Normal,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { tab = i }.padding(horizontal = 10.dp, vertical = 8.dp))
+        listOf("Hot", "Top today", "Top this week").forEachIndexed { i, t ->
+            Column(Modifier.clip(RoundedCornerShape(8.dp)).clickable { tab = i }.padding(end = 18.dp)) {
+                Text(t, style = MaterialTheme.typography.titleSmall, color = if (i == tab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+                Box(Modifier.width(28.dp).height(2.dp).background(if (i == tab) MaterialTheme.colorScheme.primary else Color.Transparent))
+            }
         }
     }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     val list = rememberTrending(hours)
-    if (list == null) me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
-    else if (list.isEmpty()) Text("Nothing yet for this window.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
-    else list.take(40).forEach { TrendingRow(it, a) }
-    Text("Trending = stories covered by the most sites in Lede's catalogue, worked out on your phone. Tap a story to read it; tap its site's name to see that site.",
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+    Column(Modifier.fillMaxWidth().padding(horizontal = 0.dp).then(Modifier.pinchToResizeList())) {
+        if (list == null) me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
+        else if (list.isEmpty()) Text("Nothing yet for this window.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
+        else list.take(40).forEach { t -> StoryRow(t.item, t.source + if (t.sources > 1) " · ${t.sources} sites" else "") }
+    }
+    Text("Trending = stories covered by the most sites in Lede's catalogue, worked out on your phone. Pinch to change the size; ⋮ changes the layout, as in your feeds.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
 }
 
 @Composable
@@ -392,28 +516,22 @@ private fun PageTitle(text: String, sub: String? = null) {
     if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** The Follow pill (or Following, or busy). */
+/** The round Follow button: +, a tick when followed, or busy. */
 @Composable
 private fun FollowPill(e: FeedCatalogue.Entry, a: AddFeedsActions) {
     val followed = FollowKey.isFollowed(e.url, LocalFollowed.current)
     val busy = e.url in LocalFollowing.current
     when {
-        busy -> me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.padding(horizontal = 14.dp).size(22.dp), strokeWidth = 2.5.dp)
-        followed -> Surface(shape = RoundedCornerShape(50), color = Color.Transparent, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
-            Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Check, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Following", style = MaterialTheme.typography.labelLarge)
-            }
+        busy -> me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.padding(6.dp).size(24.dp), strokeWidth = 2.5.dp)
+        followed -> Box(Modifier.size(36.dp).clip(CircleShape).border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.Check, contentDescription = "Following", modifier = Modifier.size(18.dp))
         }
-        else -> Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { a.follow(e.url, e.title) }) {
-            Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Add, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary); Spacer(Modifier.width(4.dp))
-                Text("Follow", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
-            }
+        else -> Box(Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable { a.follow(e.url, e.title) }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.Add, contentDescription = "Follow", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
         }
     }
 }
 
-/** Lede: the site's icon packed into the app (assets/site_icons, see tools/fetch_site_icons.py), else its first letter. */
 @Composable
 private fun Avatar(title: String, size: Int = 40, url: String? = null) {
     val context = LocalContext.current
@@ -479,8 +597,8 @@ private fun HoldFollowMenu(e: FeedCatalogue.Entry, a: AddFeedsActions, open: Boo
 @Composable
 fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sideways: Boolean = false) {
     val context = LocalContext.current
-    var preview by remember(e.url) { mutableStateOf(FeedPreview.cached(e.url)) }
-    if (card) LaunchedEffect(e.url) { if (preview == null) preview = FeedPreview.load(context, e.url) }
+    var preview by remember(e.url, FeedPreview.version) { mutableStateOf(FeedPreview.cached(e.url)) }
+    if (card) LaunchedEffect(e.url) { FeedPreview.load(context, e.url)?.let { preview = it } } // shown at once from what is known, then fresh
     var menu by remember { mutableStateOf(false) }
     val cap = me.ash.reader.brief.motion.rememberHoldCapture() // Lede: the row lifts in the hold menu
     val isFollowed = FollowKey.isFollowed(e.url, LocalFollowed.current)
@@ -511,10 +629,10 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
                     ).padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Avatar(e.title, url = e.url)
+                Avatar(e.title, size = if (sideways) 46 else 40, url = e.url)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(e.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (card && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(e.title, style = if (sideways) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge, fontWeight = if (sideways) FontWeight.Bold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (card && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (sideways) 2 else 1, overflow = TextOverflow.Ellipsis)
                     if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 FollowPill(e, a)
@@ -525,7 +643,7 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
             val stories = preview?.items.orEmpty()
             if (preview == null) me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 8.dp))
             else if (sideways) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp)) {
                     items(stories.take(10)) { story -> StoryCard(story) }
                 }
             } else {
@@ -543,17 +661,17 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
 @Composable
 private fun StoryCard(it: FeedPreview.Item) {
     val context = LocalContext.current
-    Column(Modifier.width(140.dp).clip(RoundedCornerShape(12.dp)).clickable { openLink(context, it.link) }) {
+    Column(Modifier.width(150.dp).clip(RoundedCornerShape(10.dp)).clickable { openLink(context, it.link) }) {
         if (it.image != null) {
-            me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.fillMaxWidth().height(80.dp).clip(RoundedCornerShape(12.dp)), data = it.image, contentScale = ContentScale.Crop)
-            Text(it.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
+            me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(10.dp)), data = it.image, contentScale = ContentScale.Crop)
+            Text(it.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         } else {
             // No picture: the headline itself on a soft card, the same height as a picture and its title.
-            Box(Modifier.fillMaxWidth().height(116.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(10.dp)) {
-                Text(it.title, style = MaterialTheme.typography.labelLarge, maxLines = 5, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(10.dp)) {
+                Text(it.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 6, overflow = TextOverflow.Ellipsis)
             }
         }
-        Text(FeedPreview.ago(it.date), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(FeedPreview.ago(it.date), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
@@ -615,7 +733,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
     list.forEach { SourceItem(it, a, card = AddFeedsPrefs.cards) }
 }
 
-/** A topic: its sub-groups, a sort, and each site with its newest stories in a sideways row. */
+/** A topic: its sub-groups (World, Languages) and each site with its newest stories in a sideways row. */
 @Composable
 fun TopicPage(id: String, a: AddFeedsActions) {
     val context = LocalContext.current
@@ -623,32 +741,11 @@ fun TopicPage(id: String, a: AddFeedsActions) {
     val all = remember(id) { FeedCatalogue.inCategory(context, c) }
     val groups = remember(id) { all.map { it.group }.filter { it.isNotBlank() }.distinct() }
     var sub by remember(id) { mutableStateOf<String?>(null) }
-    var sort by remember { mutableIntStateOf(0) }
-    var sortOpen by remember { mutableStateOf(false) }
     var shown by remember(id, sub) { mutableIntStateOf(12) }
-    val sorts = listOf("Popular", "Most posts", "Recently updated", "Full article first", "A to Z")
     val followed = LocalFollowed.current
-    val list = remember(id, sub, sort, followed) {
-        val l = all.filter { sub == null || it.group == sub }
-        when (sort) {
-            1 -> l.sortedByDescending { FeedPreview.cached(it.url)?.perWeek ?: -1 }
-            2 -> l.sortedByDescending { FeedPreview.cached(it.url)?.items?.firstOrNull()?.date ?: 0L }
-            3 -> l.sortedByDescending { if (it.full) 1 else 0 }
-            4 -> l.sortedBy { it.title.lowercase() }
-            else -> l
-        }
-    }
-    Row(verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.weight(1f)) { PageTitle(categoryName(c), "${all.size} sites") }
-        Box {
-            Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { sortOpen = true }) {
-                Text(sorts[sort] + " ▾", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
-            }
-            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
-                sorts.forEachIndexed { i, s -> DropdownMenuItem(text = { Text((if (i == sort) "✓ " else "") + s) }, onClick = { sort = i; sortOpen = false }) }
-            }
-        }
-    }
+    val list = remember(id, sub) { all.filter { sub == null || it.group == sub } }
+    Text(categoryName(c), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+    Text("${all.size} feeds", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (groups.size > 1) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (listOf<String?>(null) + groups).forEach { g ->
@@ -662,56 +759,69 @@ fun TopicPage(id: String, a: AddFeedsActions) {
     Spacer(Modifier.height(6.dp))
     list.take(shown).forEachIndexed { i, e ->
         // The first sites show their newest stories in a sideways row; the rest load them when opened.
-        SourceItem(e, a, card = i < 8, sideways = true)
+        SourceItem(e, a, card = true, sideways = true) // Lede (6 Dec): stories show at once from the snapshot
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     }
     if (list.size > shown) TextButton(onClick = { shown += 20 }) { Text("Show more (${list.size - shown})") }
 }
 
-/** A site before following: its newest stories, the folder, Follow. */
+/** A site before following (Inoreader's site page): a big icon, how often it posts, its stories in Lede's rows. */
 @Composable
 fun SitePage(page: AddPage.Site, a: AddFeedsActions) {
     val context = LocalContext.current
     val entry = remember(page.url) { FeedCatalogue.all(context).firstOrNull { it.url == page.url } }
         ?: FeedCatalogue.Entry(page.title, page.url, page.desc, FeedCatalogue.Category.World, "", "en")
-    var preview by remember(page.url) { mutableStateOf(FeedPreview.cached(page.url)) }
+    var preview by remember(page.url, FeedPreview.version) { mutableStateOf(FeedPreview.cached(page.url)) }
     var failed by remember(page.url) { mutableStateOf(false) }
-    LaunchedEffect(page.url) { if (preview == null) { preview = FeedPreview.load(context, page.url); failed = preview == null } }
-    var oldest by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Avatar(entry.title, 80, url = entry.url)
-        Text(preview?.title?.ifBlank { null } ?: entry.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-        val desc = entry.desc.ifBlank { preview?.desc.orEmpty() }
-        if (desc.isNotBlank()) Text(desc, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        val facts = listOf(FeedPreview.howOften(preview), if (entry.full) "Full article" else "", preview?.items?.firstOrNull()?.date?.let { "Updated ${FeedPreview.ago(it)} ago" } ?: "").filter { it.isNotBlank() }
-        if (facts.isNotEmpty()) Text(facts.joinToString(" · ").uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
-        TextButton(onClick = { openLink(context, entry.url) }) { Text("Website ↗") }
-    }
-    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf("Newest" to false, "Oldest" to true).forEach { (t, v) ->
-            Surface(shape = RoundedCornerShape(50), color = if (oldest == v) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { oldest = v }) {
-                Text(t, style = MaterialTheme.typography.labelLarge, color = if (oldest == v) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
-            }
-        }
-    }
-    when {
-        preview != null -> (if (oldest) preview!!.items.reversed() else preview!!.items).forEach { StoryLine(it) }
-        failed -> Text("Couldn't load its stories now. You can still follow it.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
-        else -> me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
-    }
-    Text("Folder", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        a.groups.forEach { g ->
-            val on = g.id == a.groupId
-            Surface(shape = RoundedCornerShape(50), color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { a.pickGroup(g.id) }) {
-                Text(g.name, style = MaterialTheme.typography.labelLarge, color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
-            }
-        }
-    }
-    Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    LaunchedEffect(page.url) { val p = FeedPreview.load(context, page.url); if (p != null) preview = p; failed = p == null && preview == null }
+    Row(Modifier.fillMaxWidth()) {
         TextButton(onClick = { a.options(entry.url) }) { Text("Options…") }
         Spacer(Modifier.weight(1f))
-        FollowPill(entry, a)
+        ViewButton()
+    }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Avatar(entry.title, 96, url = entry.url)
+        Text(preview?.title?.ifBlank { null } ?: entry.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val facts = listOf(
+            preview?.perWeek?.takeIf { it > 0 }?.let { "$it articles/week" } ?: "",
+            if (entry.full) "Full article" else "",
+            preview?.items?.firstOrNull()?.date?.takeIf { it > 0 }?.let { "Updated ${FeedPreview.ago(it)} ago" } ?: "",
+        ).filter { it.isNotBlank() }
+        if (facts.isNotEmpty()) Text(facts.joinToString("  ·  ").uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+        TextButton(onClick = { openLink(context, entry.url) }) { Text("Website ↗") }
+    }
+    Column(Modifier.fillMaxWidth().pinchToResizeList()) {
+        when {
+            preview != null -> preview!!.items.forEach { StoryRow(it, entry.title) }
+            failed -> Text("Couldn't load its stories now. You can still follow it.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+            else -> me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+}
+
+/** Lede (6 Dec, after Inoreader): the site page's Follow, pinned at the bottom above the folder line. */
+@Composable
+fun SiteFollowBar(page: AddPage.Site, a: AddFeedsActions) {
+    val context = LocalContext.current
+    val entry = remember(page.url) { FeedCatalogue.all(context).firstOrNull { it.url == page.url } }
+        ?: FeedCatalogue.Entry(page.title, page.url, page.desc, FeedCatalogue.Category.World, "", "en")
+    val followed = FollowKey.isFollowed(entry.url, LocalFollowed.current)
+    val busy = entry.url in LocalFollowing.current
+    val unfollow = LocalUnfollow.current
+    var confirm by remember { mutableStateOf(false) }
+    me.ash.reader.ui.component.base.RYDialog(
+        visible = confirm,
+        onDismissRequest = { confirm = false },
+        title = { Text("Unfollow ${entry.title}?") },
+        text = { Text("Its articles are removed from Lede. You can follow it again any time.") },
+        confirmButton = { TextButton(onClick = { confirm = false; unfollow(entry.url) }) { Text("Unfollow") } },
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(android.R.string.cancel)) } },
+    )
+    if (followed) androidx.compose.material3.OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(48.dp)) {
+        Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Following")
+    } else androidx.compose.material3.Button(onClick = { a.follow(entry.url, entry.title) }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(48.dp)) {
+        if (busy) me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) else Text("Follow", fontWeight = FontWeight.SemiBold)
     }
 }
 

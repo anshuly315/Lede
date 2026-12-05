@@ -1,0 +1,45 @@
+name: "Pack feed snapshot"
+
+# Lede: the newest stories of every site in Add feeds' catalogue, packed into the app
+# (app/src/main/assets/feed_snapshot.json.gz) so its pages open at once. Runs when the catalogue or
+# the script changes, every day (on the default branch), and by hand. Nothing here builds the app.
+
+on:
+    workflow_dispatch:
+    schedule:
+        - cron: "17 3 * * *"
+    push:
+        paths:
+            - "app/src/main/assets/feed_catalogue.json"
+            - "tools/make_feed_snapshot.py"
+
+jobs:
+    snapshot:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-python@v5
+              with:
+                  python-version: "3.12"
+
+            - name: Fetch the feeds
+              run: |
+                  pip install feedparser
+                  python tools/make_feed_snapshot.py | tee snapshot.log
+                  tail -1 snapshot.log >> "$GITHUB_STEP_SUMMARY"
+
+            - name: Commit it
+              run: |
+                  git add app/src/main/assets/feed_snapshot.json.gz
+                  if git diff --cached --quiet; then
+                      echo "No change."
+                      exit 0
+                  fi
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git commit -m "Feed snapshot for Add feeds (packed) [skip ci]"
+                  git pull --rebase
+                  git push

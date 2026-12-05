@@ -130,6 +130,7 @@ class AndroidApp : Application(), Configuration.Provider {
             } // Brief You
         } // Brief You
         me.ash.reader.brief.backup.AutoBackup.schedule(this) // Brief You
+        me.ash.reader.brief.feeds.add.AddFeedsRefresh.schedule(this) // Brief You (Lede): Add feeds kept fresh on Wi-Fi while charging
     }
 
     /** Override the [Configuration.Builder] to provide the [HiltWorkerFactory]. */

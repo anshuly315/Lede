@@ -150,19 +150,20 @@ you what matters.*
   night looks, the Feeds page layout, and the summary pill among them.
 
 ### Follow anything
-- **Add feeds** (ideas from Inoreader's Discover and NewsBlur's Add + Discover Sites): a search box that
-  opens its own page; under it a row of one-colour buttons for **Describe** (tell the AI what you want to
-  read; it suggests sites and each feed is checked), **YouTube**, **Reddit**, **Podcasts**, **Letters** and
-  **Bluesky** (the pressed one takes its colour; its popular sources fill the page, with a topic filter
-  and a list / cards switch). Below: **Explore topics** as photo tiles, **More topics** as twelve small boxes in rows of three,
-  each with a Fluent 3D icon, and **Trending today**. In **All topics** every topic has the same icon, and **Choose tiles** picks which twelve show on the start page. A **topic page**
-  shows each site with its newest stories in a row that scrolls sideways, with sub-groups and a sort.
-  Tapping a site opens its **page** (newest or oldest stories, how often it posts, the folder, Follow);
-  **holding** one lifts it in the hold menu: Follow (or Unfollow), follow into a folder, preview or open
-  the website. **Trending** ranks
-  the stories covered by the most sites (Hot, Today, This week). Every catalogue site shows its own
-  icon, packed into the app (fetched by a GitHub workflow, not by your phone). The order of More topics (Popular, From
-  your feeds, From Discover) is in Advanced settings.
+- **Add feeds** (laid out after Inoreader's Discover, with NewsBlur's source cards): a search box with
+  a paste button; a row of one-colour buttons for **Describe** (tell the AI what you want to read; it
+  suggests sites and each feed is checked), **YouTube**, **Reddit**, **Podcasts**, **Letters** and
+  **Bluesky**; **Explore topics** as tall photo tiles; **More topics** as twelve small boxes in rows of
+  three with Fluent 3D icons (**Choose tiles** in the More topics list picks them); and **Trending
+  today** with *Go to Trending*. A **topic page** shows each site with a round **+** and its newest
+  stories in a row that scrolls sideways. A **site page** shows how often it posts and its stories in
+  Lede's own list rows, so **pinching** and the **View menu** (⋮) change them like any feed, with
+  **Follow** fixed at the bottom. **Trending** (Hot, Top today, Top this week) works the same way.
+  **Holding** a site lifts it in the hold menu: Follow (or Unfollow), follow into a folder, preview or
+  open the website. Every catalogue site shows its own icon, packed into the app.
+- **Fast without a server**: the newest stories of every catalogue site are packed into the app
+  (a GitHub workflow makes the snapshot), so Add feeds opens at once; the sites on screen then refresh,
+  and once a day, on Wi-Fi while charging, Lede refreshes the ones Add feeds shows first.
 - **Saved**: what you save sits quietly on the Feeds page, as a bookmark card after the folders (a chip
   for each part), or as a slim row above them that opens to show your newest saves (Advanced settings).
 - **Catalogue**: about 770 sources in 37 topics, grouped as News, Money & work, Tech, Science & health,
