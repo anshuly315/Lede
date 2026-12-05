@@ -3,6 +3,7 @@ package me.ash.reader.brief.ui
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.foundation.layout.Box
@@ -105,7 +106,7 @@ fun CompactMorphTabs(
         Modifier.height((compactBarHeight() - 8f).dp)
             .pointerInput(tabs.size) {
                 var x = 0f
-                androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                detectHorizontalDragGestures(
                     onDragStart = { o -> dragging.value = true; x = o.x; scope.launch { anim.snapTo(posAt(x)) } },
                     onHorizontalDrag = { change, dx -> change.consume(); x += dx; scope.launch { anim.snapTo(posAt(x)) } },
                     onDragEnd = {
