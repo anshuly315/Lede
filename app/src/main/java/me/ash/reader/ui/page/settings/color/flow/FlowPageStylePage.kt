@@ -7,6 +7,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+// Brief You: an icon on every row
+import androidx.compose.material.icons.outlined.RssFeed
+import androidx.compose.material.icons.outlined.Sell
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Notes
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.VerticalAlignTop
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.SwipeUp
+import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
@@ -77,37 +88,11 @@ fun FlowPageStylePage(
                     DisplayText(text = "List defaults", desc = "") // Brief You: Lists (Lede: "List defaults" in Advanced settings; the View menu changes one list)
                 }
 
-                // Preview (Brief You (Lede): a short preview that scrolls away; the View menu has its own live one)
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surface)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 24.dp)
-                                .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
-                                .background(
-                                    MaterialTheme.colorScheme.inverseOnSurface
-                                            onLight MaterialTheme.colorScheme.surface.copy(0.7f)
-                                )
-                                .clickable { },
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            FlowPagePreview(
-                                topBarTonalElevation = topBarTonalElevation,
-                                articleListTonalElevation = articleListTonalElevation,
-                                filterBarStyle = filterBarStyle.value,
-                                filterBarFilled = true,
-                                filterBarPadding = filterBarPadding.dp,
-                                filterBarTonalElevation = filterBarTonalElevation.value.dp,
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(20.dp))
-                    }
+                // Brief You (Lede): one article stays pinned while the settings scroll (owner, 5 Dec).
+                stickyHeader {
+                    me.ash.reader.brief.ui.style.PinnedArticlePreview(
+                        MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface
+                    )
                 }
 
                 // Article List
@@ -119,6 +104,7 @@ fun FlowPageStylePage(
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
                     SettingItem(
                         title = stringResource(R.string.feed_favicons),
+                        icon = Icons.Outlined.RssFeed, // Brief You
                         onClick = {
                             (!articleListFeedIcon).put(context, scope)
                         },
@@ -129,6 +115,7 @@ fun FlowPageStylePage(
                     }
                     SettingItem(
                         title = stringResource(R.string.feed_names),
+                        icon = Icons.Outlined.Sell, // Brief You
                         onClick = {
                             (!articleListFeedName).put(context, scope)
                         },
@@ -139,6 +126,7 @@ fun FlowPageStylePage(
                     }
                     SettingItem(
                         title = stringResource(R.string.article_images),
+                        icon = Icons.Outlined.Image, // Brief You
                         onClick = {
                             (!articleListImage).put(context, scope)
                         },
@@ -149,6 +137,7 @@ fun FlowPageStylePage(
                     }
                     SettingItem(
                         title = stringResource(R.string.article_desc),
+                        icon = Icons.Outlined.Notes, // Brief You
                         desc = articleListDesc.description(),
                         onClick = {
                             showArticleListDescDialog = true
@@ -156,6 +145,7 @@ fun FlowPageStylePage(
                     )
                     SettingItem(
                         title = stringResource(R.string.article_date),
+                        icon = Icons.Outlined.CalendarToday, // Brief You
                         onClick = {
                             (!articleListTime).put(context, scope)
                         },
@@ -166,6 +156,7 @@ fun FlowPageStylePage(
                     }
                     SettingItem(
                         title = stringResource(R.string.article_date_sticky_header),
+                        icon = Icons.Outlined.VerticalAlignTop, // Brief You
                         onClick = {
                             (!articleListStickyDate).put(context, scope)
                         },
@@ -176,6 +167,7 @@ fun FlowPageStylePage(
                     }
                     SettingItem(
                         title = stringResource(R.string.grey_out_articles),
+                        icon = Icons.Outlined.VisibilityOff, // Brief You
                         desc = articleListReadIndicator.description,
                         onClick = {
                             articleListReadIndicatorDialogVisible = true
@@ -183,6 +175,7 @@ fun FlowPageStylePage(
                     )
                     SettingItem(
                         title = stringResource(R.string.sort_unread_articles),
+                        icon = Icons.Outlined.SwapVert, // Brief You
                         onClick = {
                             showSortUnreadArticlesDialog = true
                         },
@@ -192,6 +185,7 @@ fun FlowPageStylePage(
 
                     SettingItem(
                         title = stringResource(R.string.pull_from_bottom),
+                        icon = Icons.Outlined.SwipeUp, // Brief You
                         desc = pullToSwitchFeed.description(),
                         onClick = {
                             showPullToLoadDialog = true
@@ -211,6 +205,7 @@ fun FlowPageStylePage(
                     me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(
                             title = stringResource(R.string.always_expand),
+                            icon = Icons.Outlined.UnfoldMore, // Brief You
                             onClick = { (!groupListExpand).put(context, scope) },
                         ) {
                             RYSwitch(activated = groupListExpand.value) { (!groupListExpand).put(context, scope) }

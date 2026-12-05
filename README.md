@@ -97,9 +97,10 @@ you what matters.*
 - **Feeds page layouts**: the standard folders that open and close, or a *Compact list*, *Folder
   tiles* (two across, with their feeds' icons) or *Folder chips* (Advanced settings → Lists).
 - **Warm and Gray**: day looks that tint the backgrounds and text of the whole app (or of one feed);
-  your Color & style colour stays on buttons, switches and links. Also in Color & style → Theme mode.
+  your Color & style colour stays on buttons, switches and links. The day look for the whole app is in
+  Advanced settings → Day and night.
 - **Glass**: frosted, see-through bars in four looks, *Soft*, *Frosted*, *Crystal* and *Liquid*,
-  picked by swiping their live previews. Every part can be fine-tuned in Hidden settings (blur, frost, tint, colour strength, grain,
+  picked from four small live tiles under the Glass switch. Every part can be fine-tuned in Hidden settings (blur, frost, tint, colour strength, grain,
   shine, rim, refraction), and it can stay readable over the article. Choose where it shows: bottom
   bar, article bar, floating buttons. On the article page it frosts a copy of the screen, so the
   article never flickers.
@@ -107,7 +108,7 @@ you what matters.*
   (lists and Discover), a folder or a feed and it lifts off the page on a frosted plate while the page
   behind blurs; its menu grows out of it with a little wobble. Tap the lifted card to open it. An
   article **grows out of the row** you tapped and shrinks back into it. The **AI gist / Triage** pill
-  docks onto the bottom bar while you scroll down. On Discover, **swipe the picture of the day** for the
+  shrinks and docks onto the bottom bar while you scroll down. On Discover, **swipe the picture of the day** for the
   week's earlier pictures (Zenith's fluid morph: the old one melts away through a ripple of noise), and
   Discover takes the **picture's colours**. Articles you opened in full stay in full when you come back.
 - **Sliding tabs**: the bottom bar's pill sets off the moment you touch a tab, slides between tabs
@@ -124,9 +125,11 @@ you what matters.*
 - **The Lede colour** (the default): the logo's exact blue for the main colour and filled cards, its
   orange for accents and counts, navy surfaces in dark mode, so the whole app matches the brand.
 - **Colours**: named colours or your own, wallpaper colours, nine colour scheme styles with
-  previews, and three contrast levels. Theme follows the system, or Light, Dark or AMOLED black.
+  previews, and three contrast levels. Theme follows the system, or Light or Dark; Dark or AMOLED black
+  at night is chosen in Advanced settings → Day and night.
 - **Reading page**: fonts, sizes and spacing as sliders; the text size also in the article's ⋮ menu; a gold star for starred articles; Open in
-  browser; long-press any bar button for a hint of what it does.
+  browser; long-press any bar button for a hint of what it does. The top bar holds **Share** (link,
+  picture or copy) and ⋮; **Translate** joins them when the article is in another language than the app.
 - **Read aloud**: choose the speech engine, language (or from each article), voice, speed and pitch,
   with a sleep timer and a sentence to try. **Voices that run on your phone**, offline once downloaded,
   each with a person's name, its accent and voice, and a sample to hear before downloading:
@@ -139,7 +142,8 @@ you what matters.*
   go does; it takes a deliberate pull (11% of the screen), and a swipe between articles a quarter of the screen.
 - **Advanced settings** (the last row in Help): small extras most people never need, so Settings stays short:
   colour scheme style and contrast, list defaults (sticky date header, grey out read articles, pull from
-  bottom, always expand), the Feeds page layout, and the summary pill among them.
+  bottom, always expand; one sample article stays pinned above them as you change them), day and
+  night looks, the Feeds page layout, and the summary pill among them.
 
 ### Follow anything
 - **Add feeds** (ideas from Inoreader's Discover and NewsBlur's Add + Discover Sites): a search box that

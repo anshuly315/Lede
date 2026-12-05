@@ -89,9 +89,6 @@ fun FlowActionsFab(
         val content = MaterialTheme.colorScheme.onPrimaryContainer
         Box(Modifier.graphicsLayer {
             // Lede (5 Dec feedback): docked, it rests just above the bar (a 4 dp gap), never over or under its icons.
-            val s = 1f - 0.08f * dock
-            scaleX = s; scaleY = s
-            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
             translationY = dock * (me.ash.reader.brief.ui.FloatingBarGap - 4.dp).toPx()
         }) {
         // The first Unread list: what Triage is (once).
@@ -117,7 +114,7 @@ fun FlowActionsFab(
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     onGist()
                 }
-                VerticalDivider(modifier = Modifier.height(24.dp), color = content.copy(alpha = 0.25f))
+                VerticalDivider(modifier = Modifier.height(if (docked) 14.dp else 24.dp), color = content.copy(alpha = 0.25f))
                 FabSegment(icon = Icons.Outlined.Style, label = stringResource(R.string.triage), docked = docked) {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     onTriage()
@@ -131,10 +128,10 @@ fun FlowActionsFab(
 @Composable
 private fun FabSegment(icon: ImageVector, label: String, docked: Boolean = false, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.clickable(onClick = onClick).padding(horizontal = if (docked) 16.dp else 20.dp, vertical = if (docked) 12.dp else 16.dp),
+        modifier = Modifier.clickable(onClick = onClick).padding(horizontal = if (docked) 12.dp else 20.dp, vertical = if (docked) 7.dp else 16.dp), // Lede: small while docked (owner, 5 Dec)
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = label, modifier = Modifier.size(if (docked) 16.dp else 22.dp))
         // Lede (Batch E): the label folds away while docked.
         AnimatedVisibility(
             visible = !docked,

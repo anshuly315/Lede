@@ -113,6 +113,11 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(24.dp))
                 }
+                if (!BriefStyle.paper) item { // Lede: day and night looks (owner, 5 Dec)
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Day and night")
+                    DayNightLooks()
+                    Spacer(Modifier.height(24.dp))
+                }
                 if (!BriefStyle.paper) item { // Lede: moved here from Colour & style (owner, 5 Dec)
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Colours")
                     SchemeStyleItem()

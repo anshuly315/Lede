@@ -187,6 +187,8 @@ fun ColorAndStylePage(
                         ) {
                             RYSwitch(activated = glassOn && !style.paper, enable = !style.paper) { me.ash.reader.brief.ui.style.BriefStyle.setGlass(ctx, !glassOn) }
                         }
+                        // Brief You (Lede): with glass on, its four looks as small tiles in the same card.
+                        me.ash.reader.brief.ui.style.GlassLookPager(visible = glassOn && !style.paper)
                         if (style.paper) SettingItem( // Lede: E-ink's pictures
                             title = "Grey pictures",
                             desc = "Show pictures in shades of grey, like a printed page",
@@ -195,8 +197,6 @@ fun ColorAndStylePage(
                             RYSwitch(activated = style.paperGreyPictures) { style.setPaperGreyPictures(ctx, !style.paperGreyPictures) }
                         }
                     }
-                    // Lede: with glass on, its four looks as a pager (like the design style picker).
-                    me.ash.reader.brief.ui.style.GlassLookPager(visible = glassOn && !style.paper)
                 }
                 item { Spacer(modifier = Modifier.height(24.dp)) }
                 item {

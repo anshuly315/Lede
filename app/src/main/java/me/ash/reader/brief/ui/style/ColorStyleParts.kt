@@ -108,7 +108,7 @@ fun ThemeModeCard() {
         shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
         color = lookCardColor(),
     ) {
-        Column(Modifier.padding(bottom = if (system && !BriefStyle.paper) 0.dp else 14.dp)) {
+        Column(Modifier.padding(bottom = if (system && !BriefStyle.paper) 0.dp else 14.dp)) { // Lede: day and night looks are in Advanced settings
             SettingItem(
                 title = "Use system theme",
                 desc = if (system) "Follows your phone's light or dark setting" else "Off: choose below",
@@ -121,17 +121,14 @@ fun ThemeModeCard() {
                 // Lede: E-ink's four papers. With the system theme on, one for the day and one for the night.
                 PaperChoices(system, darkTheme == DarkThemePreference.ON, amoled.value)
             } else if (!system) {
-                val selected = if (darkTheme == DarkThemePreference.OFF) 0 else if (amoled.value) 2 else 1
+                val selected = if (darkTheme == DarkThemePreference.OFF) 0 else 1
                 Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Light" to Icons.Outlined.LightMode, "Dark" to Icons.Outlined.DarkMode, "Amoled" to Icons.Outlined.DarkMode).forEachIndexed { i, (label, icon) ->
+                    listOf("Light" to Icons.Outlined.LightMode, "Dark" to Icons.Outlined.DarkMode).forEachIndexed { i, (label, icon) ->
                         androidx.compose.material3.FilterChip(
                             selected = selected == i,
                             onClick = {
                                 if (i == 0) DarkThemePreference.OFF.put(context, scope)
-                                else {
-                                    DarkThemePreference.ON.put(context, scope)
-                                    (if (i == 2) me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.ON else me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.OFF).put(context, scope)
-                                }
+                                else DarkThemePreference.ON.put(context, scope) // Dark or AMOLED black: Advanced settings
                             },
                             label = { Text(label) },
                             leadingIcon = { Icon(icon, null, modifier = Modifier.size(18.dp)) },
@@ -140,28 +137,66 @@ fun ThemeModeCard() {
                     }
                 }
             }
-            if (!BriefStyle.paper && (system || darkTheme == DarkThemePreference.OFF)) {
-                // Lede: the day look: Warm and Gray tint backgrounds and text; your colour stays on buttons and links.
-                me.ash.reader.brief.list.ListLook.init(context)
-                @Suppress("UNUSED_VARIABLE") val lookVersion = me.ash.reader.brief.list.ListLook.version
-                val day = me.ash.reader.brief.list.ListLook.theme(null)
-                Column(Modifier.padding(horizontal = 16.dp).padding(top = if (system) 0.dp else 10.dp, bottom = if (system) 14.dp else 0.dp)) {
-                    Text("By day", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        me.ash.reader.brief.list.LedeTheme.entries.forEach { t ->
-                            androidx.compose.material3.FilterChip(
-                                selected = day == t,
-                                onClick = { me.ash.reader.brief.list.ListLook.setTheme(context, null, t) },
-                                label = { Text(t.label, maxLines = 1) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
+        }
+    }
+    Spacer(Modifier.height(24.dp))
+}
+
+/**
+ * Lede (owner, 5 Dec): the day look (Normal, Warm, Gray) and the night black (Dark, AMOLED black),
+ * kept out of Colour & style and shown in Advanced settings. Off means Normal by day, Dark at night.
+ */
+@Composable
+fun DayNightLooks() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val amoled = LocalAmoledDarkTheme.current
+    me.ash.reader.brief.list.ListLook.init(context)
+    @Suppress("UNUSED_VARIABLE") val lookVersion = me.ash.reader.brief.list.ListLook.version
+    val day = me.ash.reader.brief.list.ListLook.theme(null)
+    val amoledOn = me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.ON
+    val amoledOff = me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.OFF
+    var opened by remember { mutableStateOf(false) }
+    val on = opened || amoled.value || day != me.ash.reader.brief.list.LedeTheme.Normal
+    val toggle = {
+        if (on) {
+            opened = false
+            me.ash.reader.brief.list.ListLook.setTheme(context, null, me.ash.reader.brief.list.LedeTheme.Normal)
+            amoledOff.put(context, scope)
+        } else opened = true
+    }
+    SettingGroup {
+        SettingItem(
+            title = "Day and night looks",
+            desc = if (on) "Choose below" else "Off: Normal by day, Dark at night",
+            icon = Icons.Outlined.Palette,
+            onClick = { toggle() },
+        ) { RYSwitch(activated = on) { toggle() } }
+        if (on) Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Text("By day", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                me.ash.reader.brief.list.LedeTheme.entries.forEach { t ->
+                    androidx.compose.material3.FilterChip(
+                        selected = day == t,
+                        onClick = { me.ash.reader.brief.list.ListLook.setTheme(context, null, t) },
+                        label = { Text(t.label, maxLines = 1) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            Text("At night", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Dark" to false, "AMOLED black" to true).forEach { (name, black) ->
+                    androidx.compose.material3.FilterChip(
+                        selected = amoled.value == black,
+                        onClick = { (if (black) amoledOn else amoledOff).put(context, scope) },
+                        label = { Text(name, maxLines = 1) },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
     }
-    Spacer(Modifier.height(24.dp))
 }
 
 /** Lede: E-ink's papers: White or Sepia by day, Dark or Black at night. */

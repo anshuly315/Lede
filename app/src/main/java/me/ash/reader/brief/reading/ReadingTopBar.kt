@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -97,6 +98,8 @@ fun BriefTopBar(
     onTranslate: (() -> Unit)? = null,
     onTranslateLong: (() -> Unit)? = null,
     translateSelected: Boolean = false,
+    /** Lede: Translate sits in the bar only for an article in another language; else in the menu. */
+    showTranslate: Boolean = true,
     /** A long press on Share: the article as a newspaper. */
     onShareNewspaper: (() -> Unit)? = null,
     /** Lede: Learn a language from this article. */
@@ -106,6 +109,7 @@ fun BriefTopBar(
     val sharedContent = LocalSharedContent.current
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current // Lede
     var menu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) } // Lede
+    var shareMenu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) } // Lede
     val isOutlined =
         LocalReadingPageTonalElevation.current == ReadingPageTonalElevationPreference.Outlined
 
@@ -196,7 +200,7 @@ fun BriefTopBar(
                                         }
                                     )
                                 }
-                                if (onTranslate != null) {
+                                if (onTranslate != null && (showTranslate || translateSelected)) {
                                     add(
                                         TopBarAction(
                                             Icons.Outlined.Translate,
@@ -210,6 +214,31 @@ fun BriefTopBar(
                                 }
                             }
                         )
+                        // Lede (owner, 5 Dec): Share has its own button and menu; the rest is under the dots.
+                        if (!link.isNullOrBlank() || onShareNewspaper != null) Box {
+                            TonalCircleButton(icon = Icons.Outlined.IosShare, description = "Share") { shareMenu = true }
+                            DropdownMenu(expanded = shareMenu, onDismissRequest = { shareMenu = false }, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)) {
+                                if (!link.isNullOrBlank()) DropdownMenuItem(
+                                    text = { Text("Share link") },
+                                    leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Link, null) },
+                                    onClick = { shareMenu = false; sharedContent.share(context, title, link) },
+                                )
+                                if (onShareNewspaper != null) DropdownMenuItem(
+                                    text = { Text("Share as a picture") },
+                                    leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Image, null) },
+                                    onClick = { shareMenu = false; onShareNewspaper() },
+                                )
+                                if (!link.isNullOrBlank()) DropdownMenuItem(
+                                    text = { Text("Copy link") },
+                                    leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.ContentCopy, null) },
+                                    onClick = {
+                                        shareMenu = false
+                                        val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                        cm.setPrimaryClip(android.content.ClipData.newPlainText("link", link))
+                                    },
+                                )
+                            }
+                        }
                         Box {
                             TonalCircleButton(icon = Icons.Outlined.MoreVert, description = "More") { menu = true }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)) {
@@ -219,15 +248,10 @@ fun BriefTopBar(
                                     leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.OpenInBrowser, null) },
                                     onClick = { menu = false; runCatching { uriHandler.openUri(link) } },
                                 )
-                                DropdownMenuItem(
-                                    text = { Text("Share link") },
-                                    leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.IosShare, null) },
-                                    onClick = { menu = false; sharedContent.share(context, title, link) },
-                                )
-                                if (onShareNewspaper != null) DropdownMenuItem(
-                                    text = { Text("Share as a picture") },
-                                    leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Image, null) },
-                                    onClick = { menu = false; onShareNewspaper() },
+                                if (onTranslate != null && !(showTranslate || translateSelected)) DropdownMenuItem(
+                                    text = { Text("Translate") },
+                                    leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Translate, null) },
+                                    onClick = { menu = false; onTranslate() },
                                 )
                                 if (onLearn != null) DropdownMenuItem(
                                     text = { Text("Learn a language") },
@@ -258,15 +282,6 @@ fun BriefTopBar(
                                     text = { Text("Reading settings") },
                                     leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.TextFields, null) },
                                     onClick = { menu = false; onNavigateToStylePage() },
-                                )
-                                if (!link.isNullOrBlank()) DropdownMenuItem(
-                                    text = { Text("Copy link") },
-                                    leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.ContentCopy, null) },
-                                    onClick = {
-                                        menu = false
-                                        val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                        cm.setPrimaryClip(android.content.ClipData.newPlainText("link", link))
-                                    },
                                 )
                             }
                         }
