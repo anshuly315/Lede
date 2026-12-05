@@ -36,3 +36,7 @@ The photos on the Add feeds topic tiles come from Wikimedia Commons, each marked
 | home | [File:Living Room with Pooja Niche Interior Design in Kolkata by Estate Lookup Interiors.png](https://commons.wikimedia.org/wiki/File:Living_Room_with_Pooja_Niche_Interior_Design_in_Kolkata_by_Estate_Lookup_Interiors.png) | CC0 |
 | uplifting | [File:Sunflower Fields.jpg](https://commons.wikimedia.org/wiki/File:Sunflower_Fields.jpg) | CC0 |
 | languages | [File:Kurdish manuscript in the British Library – page of a Persian–Laki dictionary, dated 1811 CE (Add MS 26319, ff. 2v–3r).jpg](https://commons.wikimedia.org/wiki/File:Kurdish_manuscript_in_the_British_Library_%E2%80%93_page_of_a_Persian%E2%80%93Laki_dictionary,_dated_1811_CE_(Add_MS_26319,_ff._2v%E2%80%933r).jpg) | CC0 |
+| startups | [File:Helloquence-61189.jpg](https://commons.wikimedia.org/wiki/File:Helloquence-61189.jpg) | CC0 |
+| music | [File:Keys-piano-sh.jpg](https://commons.wikimedia.org/wiki/File:Keys-piano-sh.jpg) | CC0 |
+| gaming | [File:Ober Drive (arcade Game).jpg](https://commons.wikimedia.org/wiki/File:Ober_Drive_(arcade_Game).jpg) | CC0 |
+| outdoors | [File:Bismarck Lake Trail (20988149433).jpg](https://commons.wikimedia.org/wiki/File:Bismarck_Lake_Trail_(20988149433).jpg) | CC0 |
