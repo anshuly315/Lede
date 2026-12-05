@@ -1753,15 +1753,6 @@
    "full": true
   },
   {
-   "title": "Heatmap",
-   "url": "https://heatmap.news/rss",
-   "desc": "Climate, clearly",
-   "category": "planet",
-   "language": "en",
-   "region": "",
-   "full": true
-  },
-  {
    "title": "RogerEbert.com",
    "url": "https://www.rogerebert.com/feed",
    "desc": "Film reviews",
@@ -1774,15 +1765,6 @@
    "title": "The A.V. Club",
    "url": "https://www.avclub.com/rss",
    "desc": "Pop culture",
-   "category": "movies",
-   "language": "en",
-   "region": "",
-   "full": true
-  },
-  {
-   "title": "Empire",
-   "url": "https://www.empireonline.com/feed/",
-   "desc": "Movies",
    "category": "movies",
    "language": "en",
    "region": "",
@@ -2095,15 +2077,6 @@
    "full": true
   },
   {
-   "title": "McSweeney's",
-   "url": "https://www.mcsweeneys.net/articles.rss",
-   "desc": "Humour writing",
-   "category": "humor",
-   "language": "en",
-   "region": "",
-   "full": true
-  },
-  {
    "title": "The Hard Times",
    "url": "https://thehardtimes.net/feed/",
    "desc": "Satire",
@@ -2126,15 +2099,6 @@
    "url": "https://www.niemanlab.org/feed/",
    "desc": "The future of news",
    "category": "opinion",
-   "language": "en",
-   "region": "",
-   "full": true
-  },
-  {
-   "title": "Hyperallergic",
-   "url": "https://hyperallergic.com/feed/",
-   "desc": "Art world",
-   "category": "arts",
    "language": "en",
    "region": "",
    "full": true
@@ -2340,14 +2304,6 @@
    "region": ""
   },
   {
-   "title": "ESA",
-   "url": "https://www.esa.int/rssfeed/Our_Activities/Space_Science",
-   "desc": "European Space Agency",
-   "category": "space",
-   "language": "en",
-   "region": ""
-  },
-  {
    "title": "Universe Today",
    "url": "https://www.universetoday.com/feed/",
    "desc": "Space and astronomy",
@@ -2479,14 +2435,6 @@
    "title": "Saturday Morning Breakfast Cereal",
    "url": "https://www.smbc-comics.com/comic/rss",
    "desc": "Comics about science and life",
-   "category": "comics",
-   "language": "en",
-   "region": ""
-  },
-  {
-   "title": "The Oatmeal",
-   "url": "https://theoatmeal.com/feeds/rss",
-   "desc": "Comics",
    "category": "comics",
    "language": "en",
    "region": ""
@@ -2802,15 +2750,6 @@
    "language": "en",
    "region": "",
    "kind": "youtube"
-  },
-  {
-   "title": "r/medicine",
-   "url": "https://www.reddit.com/r/medicine/.rss",
-   "desc": "Doctors talk medicine",
-   "category": "medicine",
-   "language": "en",
-   "region": "",
-   "kind": "reddit"
   },
   {
    "title": "r/psychiatry",
@@ -3180,14 +3119,6 @@
    "region": "More"
   },
   {
-   "title": "Historic Strawberry Mansion",
-   "url": "https://www.historicstrawberrymansion.org/feed/",
-   "desc": "",
-   "category": "museums",
-   "language": "en",
-   "region": "More"
-  },
-  {
    "title": "Destination Crenshaw",
    "url": "https://destinationcrenshaw.la/feed/",
    "desc": "CELEBRATING OUR LEGACY BUILDING OUR FUTURE",
@@ -3522,14 +3453,6 @@
    "category": "museums",
    "language": "en",
    "region": "Galleries"
-  },
-  {
-   "title": "Wiregrass Museum of Art",
-   "url": "https://www.wiregrassmuseum.org/feed/",
-   "desc": "Dothan Alabama | Art Museum | Art Exhibitions | Conference Center | Events Venue | Art Cla",
-   "category": "museums",
-   "language": "en",
-   "region": "Museums"
   },
   {
    "title": "ATHM",
@@ -5236,33 +5159,9 @@
    "region": "Museums"
   },
   {
-   "title": "Empire State Aerosciences Museum",
-   "url": "https://www.esam.org/blog-feed.xml",
-   "desc": "esam",
-   "category": "museums",
-   "language": "en",
-   "region": "Museums"
-  },
-  {
-   "title": "Natural History Museum",
-   "url": "https://natmus.humboldt.edu/rss.xml",
-   "desc": "",
-   "category": "museums",
-   "language": "en",
-   "region": "Museums"
-  },
-  {
    "title": "Meteor Crater | Barringer Space Museum",
    "url": "https://meteorcrater.com/feed/",
    "desc": "Natural Landmark in Winslow AZ",
-   "category": "museums",
-   "language": "en",
-   "region": "Museums"
-  },
-  {
-   "title": "Hastings Museum",
-   "url": "https://hastingsmuseum.org/feed/",
-   "desc": "Life Up Close",
    "category": "museums",
    "language": "en",
    "region": "Museums"
@@ -6060,25 +5959,9 @@
    "region": "Museums"
   },
   {
-   "title": "Minnesota Music Hall of Fame",
-   "url": "https://mnmusichalloffame.org/feed/",
-   "desc": "",
-   "category": "museums",
-   "language": "en",
-   "region": "More"
-  },
-  {
    "title": "Little League",
    "url": "https://www.littleleague.org/feed/",
    "desc": "Welcome To the Home of Little League Baseball and Softball",
-   "category": "museums",
-   "language": "en",
-   "region": "More"
-  },
-  {
-   "title": "Filoli",
-   "url": "https://filoli.org/feed/",
-   "desc": "Inspiration in Every Season",
    "category": "museums",
    "language": "en",
    "region": "More"
