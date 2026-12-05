@@ -472,7 +472,9 @@ fun AddFeedPage(
                     }
                 }
 
-                (page as? AddPage.Site)?.let { SiteFollowBar(it, actions) } // Lede (6 Dec): Follow pinned at the bottom, as in Inoreader
+                // Lede (6 Dec): Follow pinned at the bottom, as in Inoreader. Always one box here, so the column's
+                // children never shift when the bar comes and goes (inserting it straight into the column crashed).
+                Box(Modifier.fillMaxWidth()) { (page as? AddPage.Site)?.let { SiteFollowBar(it, actions) } }
                 // The group new feeds go to: one line at the bottom, in reach of the thumb.
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                 GroupLine(
