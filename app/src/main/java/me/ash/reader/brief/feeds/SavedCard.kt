@@ -1,6 +1,21 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package me.ash.reader.brief.feeds
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import me.ash.reader.domain.model.feed.Feed
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +33,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +45,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -69,12 +82,94 @@ fun rememberSavedGroup(accountId: Int?): Group? {
 /** Lede: the folder that holds what you save (Discover stories, pages shared into Lede). */
 fun isSavedGroup(group: Group): Boolean = group.name.equals("Saved", ignoreCase = true) || group.id.endsWith("lede_saved_group")
 
-/**
- * Lede (owner's pick "SV1", 5 Dec): the Saved folder as a card of its own above the folders, in a
- * warm colour with a bookmark, its count, and its newest stories as pictures that scroll sideways.
- */
+/** Lede (owner's pick, 5 Dec): the two quiet looks of the Saved folder. */
+enum class SavedStyle(val label: String, val desc: String) {
+    Bookmark("Bookmark card", "After the folders, with a chip for each part"),
+    Slim("Slim row", "Above the folders; opens to show what you saved"),
+}
+
+object SavedPrefs {
+    private const val FILE = "lede_saved"
+    private var ready = false
+    var style by mutableStateOf(SavedStyle.Bookmark)
+        private set
+    /** The slim row's state: closed until you open it, then remembered. */
+    var open by mutableStateOf(false)
+        private set
+
+    fun init(context: android.content.Context) {
+        if (ready) return
+        val p = context.applicationContext.getSharedPreferences(FILE, android.content.Context.MODE_PRIVATE)
+        style = SavedStyle.entries.firstOrNull { it.name == p.getString("style", null) } ?: SavedStyle.Bookmark
+        open = p.getBoolean("open", false)
+        ready = true
+    }
+
+    fun setStyle(context: android.content.Context, value: SavedStyle) {
+        style = value
+        context.applicationContext.getSharedPreferences(FILE, android.content.Context.MODE_PRIVATE).edit().putString("style", value.name).apply()
+    }
+
+    fun setOpen(context: android.content.Context, value: Boolean) {
+        open = value
+        context.applicationContext.getSharedPreferences(FILE, android.content.Context.MODE_PRIVATE).edit().putBoolean("open", value).apply()
+    }
+}
+
+private val Rust = Color(0xFFB4643A)
+
+/** "SV2": a bookmark-edged card after the folders; the title opens all of Saved, a chip opens its part. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SavedCard(
+fun SavedBookmarkCard(
+    group: Group,
+    parts: List<Feed>,
+    onOpen: () -> Unit,
+    onOpenPart: (Feed) -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.surface.luminance() < 0.5f
+    val ink = if (dark) Color(0xFFFFCFA8) else Color(0xFF7A3E0E)
+    val chip = if (dark) Color(0xFF3A2A1D) else Color(0xFFF6DCC4)
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
+            .clip(shape)
+            .border(1.dp, Rust.copy(alpha = 0.55f), shape)
+            .drawBehind { drawRect(Rust, size = Size(6.dp.toPx(), size.height)) }
+            .combinedClickable(onClick = onOpen, onLongClick = onLongClick)
+            .padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = Rust, modifier = Modifier.size(20.dp))
+            Text(group.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = ink, modifier = Modifier.weight(1f).padding(start = 10.dp))
+            val n = parts.sumOf { it.important }
+            if (n > 0) Text("$n", style = MaterialTheme.typography.labelMedium, color = ink)
+        }
+        if (parts.isNotEmpty()) {
+            FlowRow(Modifier.padding(top = 8.dp, start = 30.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                parts.forEach { feed ->
+                    Text(
+                        feed.name + if (feed.important > 0) " ${feed.important}" else "",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(chip).clickable { onOpenPart(feed) }.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** "SC1": one slim row above the folders; the arrow shows the newest saved stories. */
+@Composable
+fun SavedSlimRow(
     group: Group,
     unread: Int,
     onOpen: () -> Unit,
@@ -83,77 +178,73 @@ fun SavedCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    SavedPrefs.init(context)
+    val open = SavedPrefs.open
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(scheme.surfaceContainerHigh)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = onLongClick).padding(start = 14.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = Rust, modifier = Modifier.size(20.dp))
+            Text(group.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 10.dp))
+            if (unread > 0) Text("$unread", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            IconButton(onClick = { SavedPrefs.setOpen(context, !open) }) {
+                Icon(
+                    if (open) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = if (open) "Close Saved" else "Show saved stories",
+                    tint = scheme.onSurfaceVariant,
+                )
+            }
+        }
+        AnimatedVisibility(visible = open) { SavedStrip(group, onOpenArticle) }
+    }
+}
+
+/** The newest saved stories as pictures that scroll sideways. */
+@Composable
+private fun SavedStrip(group: Group, onOpenArticle: (String) -> Unit) {
+    val context = LocalContext.current
     val dao = remember { EntryPointAccessors.fromApplication(context.applicationContext, SavedCardDependencies::class.java).articleDao() }
     val articles by remember(group.id) { runCatching { dao.flowLatestInGroup(group.accountId, group.id, 20) }.getOrElse { flowOf(emptyList()) } }
         .collectAsState(initial = emptyList())
-    val today = remember { java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0) }.timeInMillis }
-    val addedToday = articles.count { it.date.time >= today }
     val scheme = MaterialTheme.colorScheme
-    // Warm, whatever the app colour: the owner's pick was a warm card (SV1).
-    val dark = scheme.surface.luminance() < 0.5f
-    val warm = androidx.compose.ui.graphics.lerp(scheme.surfaceContainerHigh, androidx.compose.ui.graphics.Color(0xFFE0853A), if (dark) 0.42f else 0.30f)
-    val ink = if (dark) androidx.compose.ui.graphics.Color(0xFFFFE3CC) else androidx.compose.ui.graphics.Color(0xFF5A2C0C)
-    androidx.compose.foundation.layout.Box(
-        modifier
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(warm, androidx.compose.ui.graphics.lerp(warm, androidx.compose.ui.graphics.Color(0xFFB4643A), 0.25f))))
+    if (articles.isEmpty()) {
+        Text("Nothing saved yet", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 44.dp, bottom = 12.dp))
+        return
+    }
+    LazyRow(
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(Modifier.padding(vertical = 14.dp)) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .combinedClickableCompat(onOpen, onLongClick)
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(androidx.compose.ui.graphics.Color(0xFFB4643A)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White)
-                }
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(group.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = ink)
-                    val line = buildList {
-                        add(if (unread > 0) "$unread to read" else if (articles.isEmpty()) "Nothing saved yet" else "All read")
-                        if (addedToday > 0) add("$addedToday added today")
-                    }.joinToString(" · ")
-                    Text(line, style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f))
-                }
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Open Saved", tint = ink)
-            }
-            if (articles.isNotEmpty()) {
-                Spacer(Modifier.height(10.dp))
-                LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(articles, key = { it.id }) { a ->
-                        Column(Modifier.width(104.dp).clip(RoundedCornerShape(12.dp)).clickable { onOpenArticle(a.id) }) {
-                            val picture = me.ash.reader.brief.reading.FeedContent.listImage(a.img, a.link) ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(a.link)
-                            if (picture != null) {
-                                me.ash.reader.ui.component.base.RYAsyncImage(
-                                    modifier = Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(12.dp)),
-                                    data = picture,
-                                    contentScale = ContentScale.Crop,
-                                )
-                            } else {
-                                Box(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(12.dp)).background(scheme.surface.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = ink.copy(alpha = 0.5f))
-                                }
-                            }
-                            Text(
-                                a.title.replace(Regex("<[^>]+>"), "").trim(), // some feeds send HTML in titles
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ink,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 4.dp),
-                            )
-                        }
+        items(articles, key = { it.id }) { a ->
+            Column(Modifier.width(104.dp).clip(RoundedCornerShape(12.dp)).clickable { onOpenArticle(a.id) }) {
+                val picture = me.ash.reader.brief.reading.FeedContent.listImage(a.img, a.link) ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(a.link)
+                if (picture != null) {
+                    me.ash.reader.ui.component.base.RYAsyncImage(
+                        modifier = Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(10.dp)),
+                        data = picture,
+                        contentScale = ContentScale.Crop,
+                    )
+                } else {
+                    Box(Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(10.dp)).background(scheme.surface), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = Rust.copy(alpha = 0.6f))
                     }
                 }
+                Text(
+                    a.title.replace(Regex("<[^>]+>"), "").trim(), // some feeds send HTML in titles
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
         }
     }
 }
-
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-private fun Modifier.combinedClickableCompat(onClick: () -> Unit, onLongClick: () -> Unit): Modifier =
-    this.then(Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick))

@@ -145,6 +145,16 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                             desc = me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.label + " · " + me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.desc,
                             onClick = { feedsLayoutDialog = true },
                         ) {}
+                        me.ash.reader.brief.feeds.SavedPrefs.init(context)
+                        val saved = me.ash.reader.brief.feeds.SavedPrefs.style
+                        SettingItem( // Lede: the Saved folder's look
+                            title = "Saved folder look",
+                            desc = saved.label + " · " + saved.desc,
+                            onClick = {
+                                val all = me.ash.reader.brief.feeds.SavedStyle.entries
+                                me.ash.reader.brief.feeds.SavedPrefs.setStyle(context, all[(saved.ordinal + 1) % all.size])
+                            },
+                        ) {}
                     }
                     Spacer(Modifier.height(24.dp))
                 }

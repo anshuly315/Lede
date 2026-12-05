@@ -301,7 +301,8 @@ fun AddFeedPage(
                     when (val p = page) {
                         AddPage.Start -> {
                             AddFeedsSearchBox { pages.add(AddPage.Search) }
-                            AddFeedsTabs(startTab) { startTab = it }
+                            SourceButtons(startTab) { startTab = it }
+                            androidx.activity.compose.BackHandler(enabled = startTab != 0) { startTab = 0 }
                             when (startTab) {
                                 0 -> DiscoverHome(actions)
                                 1 -> DescribePane(actions)

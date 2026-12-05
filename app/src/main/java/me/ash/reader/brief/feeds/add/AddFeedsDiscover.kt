@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,7 +29,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -57,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
@@ -86,7 +83,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /*
  * Lede (Batch D, 5 Dec): the Add feeds pages, after Inoreader's Discover and NewsBlur's Add + Discover
- * Sites (looked at on the owner's phone): a start page with tabs for each kind of source, topics and
+ * Sites (looked at on the owner's phone): a start page with a button for each kind of source, topics and
  * trending; a search page; a topic page whose sites show their latest stories in a sideways row; a
  * site page before following; a Trending page; and Describe (the AI suggests sites).
  */
@@ -126,18 +123,27 @@ object AddFeedsPrefs {
         private set
     var cards by mutableStateOf(true)
         private set
+    /** The start page's tiles chosen in All topics; null: picked by [order]. */
+    var tiles by mutableStateOf<List<FeedCatalogue.Category>?>(null)
+        private set
 
     fun init(context: Context) {
         if (ready) return
         val p = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         order = TopicOrder.entries.firstOrNull { it.name == p.getString("order", null) } ?: TopicOrder.Popular
         cards = p.getBoolean("cards", true)
+        tiles = p.getString("tiles", null)?.split(',')?.mapNotNull { id -> FeedCatalogue.Category.entries.firstOrNull { it.id == id } }
         ready = true
     }
 
     fun setOrder(context: Context, value: TopicOrder) {
         order = value
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("order", value.name) }
+    }
+
+    fun setTiles(context: Context, value: List<FeedCatalogue.Category>?) {
+        tiles = value
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { if (value == null) remove("tiles") else putString("tiles", value.joinToString(",") { it.id }) }
     }
 
     fun setCards(context: Context, value: Boolean) {
@@ -219,12 +225,21 @@ private fun openLink(context: Context, link: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
+/** The twelve tiles of the start page: the ones chosen in All topics, else the first of the order. */
+internal fun startTiles(context: Context, followed: Set<String>): List<FeedCatalogue.Category> {
+    val ordered = orderedTopics(context, followed)
+    val chosen = AddFeedsPrefs.tiles ?: return ordered.take(TILE_COUNT)
+    // Chosen topics keep the setting's order; World and Languages (not in that order) come last.
+    val mine = ordered.filter { it in chosen } + chosen.filter { it !in ordered }
+    return (mine + ordered.filter { it !in mine }).take(TILE_COUNT)
+}
+
 /** Topics in the order the setting asks for. */
 private fun orderedTopics(context: Context, followed: Set<String>): List<FeedCatalogue.Category> {
     AddFeedsPrefs.init(context)
     val all = FeedCatalogue.Category.entries.filter { it != FeedCatalogue.Category.World && it != FeedCatalogue.Category.Languages }
     return when (AddFeedsPrefs.order) {
-        TopicOrder.Popular -> all.sortedByDescending { if (it.core) 1 else 0 }
+        TopicOrder.Popular -> DEFAULT_TILES + all.filter { it !in DEFAULT_TILES }
         TopicOrder.FromFeeds -> {
             val entries = FeedCatalogue.all(context)
             val score = all.associateWith { c -> entries.count { it.category == c && FollowKey.isFollowed(it.url, followed) } }
@@ -241,36 +256,6 @@ private fun orderedTopics(context: Context, followed: Set<String>): List<FeedCat
 
 @Composable
 private fun categoryName(c: FeedCatalogue.Category) = stringResource(c.title)
-
-private val tileColours = listOf(
-    listOf(Color(0xFF3D6A9E), Color(0xFF1F3A5F)), listOf(Color(0xFFB4643A), Color(0xFF6E3415)), listOf(Color(0xFF5C8A5A), Color(0xFF2F4E2D)),
-    listOf(Color(0xFF6E5A9E), Color(0xFF3A2B66)), listOf(Color(0xFF3A8E8E), Color(0xFF155252)), listOf(Color(0xFF9E8A3A), Color(0xFF5B4C12)),
-)
-
-/** The tabs on the start page: Discover, Describe, then one per kind of source. */
-private val startTabs = listOf("Discover", "Describe") + listOf(
-    FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Podcast, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.Bluesky,
-).map { it.label }
-
-@Composable
-fun AddFeedsTabs(selected: Int, onPick: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 10.dp)) {
-        startTabs.forEachIndexed { i, t ->
-            val on = i == selected
-            Column(Modifier.clip(RoundedCornerShape(8.dp)).clickable { onPick(i) }.padding(horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    (if (i == 1) "✨ " else "") + t,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
-                Box(Modifier.width(28.dp).height(2.dp).background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent))
-            }
-        }
-    }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-}
 
 /** The box on the start page: tapping it opens the search page. */
 @Composable
@@ -293,48 +278,27 @@ private fun SectionTitle(text: String, action: String? = null, onAction: (() -> 
 }
 
 /** The Discover tab: explore topics, more topics, trending today. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DiscoverHome(a: AddFeedsActions) {
     val context = LocalContext.current
     val followed = LocalFollowed.current
     SectionTitle("Explore topics")
-    val explore = listOf(FeedCatalogue.Category.World, FeedCatalogue.Category.Medicine, FeedCatalogue.Category.Science, FeedCatalogue.Category.Tech, FeedCatalogue.Category.Museums, FeedCatalogue.Category.Languages)
+    val explore = listOf(
+        FeedCatalogue.Category.World to "By region",
+        FeedCatalogue.Category.Medicine to "Journals, news",
+        FeedCatalogue.Category.Science to "Research",
+        FeedCatalogue.Category.Tech to "Gadgets, code",
+        FeedCatalogue.Category.Museums to "Collections",
+        FeedCatalogue.Category.Languages to "Not in English",
+    )
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(explore) { c ->
-            val i = explore.indexOf(c) % tileColours.size
-            Box(
-                Modifier.width(136.dp).height(116.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(tileColours[i]))
-                    .clickable { a.open(AddPage.Topic(c.id)) }.padding(12.dp),
-                contentAlignment = Alignment.BottomStart,
-            ) {
-                Column {
-                    Text(categoryName(c), style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 2)
-                    Text("${FeedCatalogue.count(context, c)} sites", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f))
-                }
-            }
-        }
+        items(explore) { (c, sub) -> ExploreTile(c, categoryName(c), sub) { a.open(AddPage.Topic(c.id)) } }
     }
     SectionTitle("More topics", "All topics ›") { a.open(AddPage.AllTopics) }
-    val topics = remember(followed, AddFeedsPrefs.order) { orderedTopics(context, followed).take(12) }
+    val topics = remember(followed, AddFeedsPrefs.order, AddFeedsPrefs.tiles) { startTiles(context, followed) }
     val entries = remember { FeedCatalogue.all(context) }
-    topics.chunked(2).forEach { pair ->
-        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            pair.forEach { c ->
-                val n = FeedCatalogue.count(context, c)
-                val f = entries.count { it.category == c && FollowKey.isFollowed(it.url, followed) }
-                Row(
-                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
-                        .clickable { a.open(AddPage.Topic(c.id)) }.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(categoryName(c), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Text(if (f > 0) "$f of $n ✓" else "$n", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            if (pair.size == 1) Spacer(Modifier.weight(1f))
-        }
-    }
+    val followedTopics = remember(followed) { entries.filter { FollowKey.isFollowed(it.url, followed) }.map { it.category }.toSet() }
+    TopicMosaic(topics, followed = { it in followedTopics }) { a.open(AddPage.Topic(it.id)) }
     SectionTitle("Trending today", "See all ›") { a.open(AddPage.Trending) }
     val trending = rememberTrending()
     if (trending == null) {
@@ -420,33 +384,6 @@ fun TrendingPage(a: AddFeedsActions) {
 private fun PageTitle(text: String, sub: String? = null) {
     Text(text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
     if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-/** All topics, grouped by section. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun AllTopicsPage(a: AddFeedsActions) {
-    val context = LocalContext.current
-    val followed = LocalFollowed.current
-    val entries = remember { FeedCatalogue.all(context) }
-    PageTitle("All topics", "${entries.size} sources")
-    FeedCatalogue.Section.entries.forEach { s ->
-        val cats = FeedCatalogue.Category.entries.filter { it.section == s }
-        Text(s.label.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            cats.forEach { c ->
-                val f = entries.any { it.category == c && FollowKey.isFollowed(it.url, followed) }
-                Surface(shape = RoundedCornerShape(50), color = if (f) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable { a.open(AddPage.Topic(c.id)) }) {
-                    Text(categoryName(c) + (if (f) " ✓" else ""), style = MaterialTheme.typography.labelLarge,
-                        color = if (f) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
-                }
-            }
-        }
-    }
-    Text("From Lede's catalogue, ZetFeed's topics and its full-article list, RSS Aggregator's topics and ResearchBuzz's museum, library and archive feeds. Checked every month.",
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp))
 }
 
 /** The Follow pill (or Following, or busy). */

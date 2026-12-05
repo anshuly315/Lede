@@ -147,15 +147,19 @@ you what matters.*
 
 ### Follow anything
 - **Add feeds** (ideas from Inoreader's Discover and NewsBlur's Add + Discover Sites): a search box that
-  opens its own page, and tabs: **Discover** (topic pictures, More topics, Trending today), **✨ Describe**
-  (tell the AI what you want to read; it suggests sites and each feed is checked), **YouTube**, **Reddit**,
-  **Podcasts**, **Newsletters** and **Bluesky** (each fills with popular sources at once, with a topic
-  filter and a list / cards switch; cards show the newest posts). A **topic page** shows each site with
-  its newest stories in a row that scrolls sideways, with sub-groups and a sort. Tapping a site opens
-  its **page** (newest or oldest stories, how often it posts, the folder, Follow); **holding** one asks to
-  follow, follow into a folder, preview or open the website. **Trending** ranks the stories covered by
-  the most sites (Hot, Today, This week). The order of More topics (Popular, From your feeds, From
-  Discover) is in Advanced settings.
+  opens its own page; under it a row of one-colour buttons for **Describe** (tell the AI what you want to
+  read; it suggests sites and each feed is checked), **YouTube**, **Reddit**, **Podcasts**, **Letters** and
+  **Bluesky** (the pressed one takes its colour; its popular sources fill the page, with a topic filter
+  and a list / cards switch). Below: **Explore topics** as photo tiles, **More topics** as a mosaic of
+  twelve small tiles with a flat icon and a faded photo, and **Trending today**. In **All topics** every
+  topic has its icon, and **Choose tiles** picks which twelve show on the start page. A **topic page**
+  shows each site with its newest stories in a row that scrolls sideways, with sub-groups and a sort.
+  Tapping a site opens its **page** (newest or oldest stories, how often it posts, the folder, Follow);
+  **holding** one asks to follow, follow into a folder, preview or open the website. **Trending** ranks
+  the stories covered by the most sites (Hot, Today, This week). The order of More topics (Popular, From
+  your feeds, From Discover) is in Advanced settings.
+- **Saved**: what you save sits quietly on the Feeds page, as a bookmark card after the folders (a chip
+  for each part), or as a slim row above them that opens to show your newest saves (Advanced settings).
 - **Catalogue**: about 770 sources in 37 topics, grouped as News, Money & work, Tech, Science & health,
   Culture, Living and More: Lede's own list, plus ZetFeed's topics and its list of sites that still
   send the whole article (marked *Full article*), RSS Aggregator's topics, and ResearchBuzz's museum,
@@ -217,5 +221,12 @@ Lede grew out of [Brief You](https://github.com/Humorist2601/BriefYou), itself a
 the projects Lede learnt from: [Kyant's Backdrop](https://github.com/Kyant0/AndroidLiquidGlass)
 (glass), [Capy Reader](https://github.com/jocmp/capyreader) (compact bar) and
 [Lobe Icons](https://github.com/lobehub/lobe-icons) (AI provider logos, MIT).
+
+The topic and source icons in Add feeds are Microsoft's
+[Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT, licence in
+`app/src/main/assets/licenses`); the YouTube, Reddit and Bluesky marks are from
+[Simple Icons](https://github.com/simple-icons/simple-icons) (CC0) and belong to their owners. The topic
+photos are CC0 or public domain pictures from Wikimedia Commons, listed in
+[docs/photo-credits.md](docs/photo-credits.md).
 
 Lede is free software under the [GNU GPL 3.0](LICENSE).

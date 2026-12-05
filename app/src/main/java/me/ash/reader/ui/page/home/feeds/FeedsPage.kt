@@ -330,8 +330,9 @@ fun FeedsPage(
                         }
                     }
                     item { me.ash.reader.brief.stats.HomeRecapTeaser() } // Brief You: last month's recap (first week)
-                    if (savedFolder != null) item(key = "lede-saved-card") { // Brief You (Lede)
-                        me.ash.reader.brief.feeds.SavedCard(
+                    me.ash.reader.brief.feeds.SavedPrefs.init(context) // Brief You (Lede): Saved's look
+                    if (savedFolder != null && me.ash.reader.brief.feeds.SavedPrefs.style == me.ash.reader.brief.feeds.SavedStyle.Slim) item(key = "lede-saved-slim") { // Brief You (Lede)
+                        me.ash.reader.brief.feeds.SavedSlimRow(
                             group = savedFolder,
                             unread = savedGroup?.feeds?.sumOf { it.important } ?: 0,
                             onOpen = { feedsViewModel.changeFilter(filterState.copy(group = savedFolder, feed = null)); navigationToFlow() },
@@ -460,6 +461,17 @@ fun FeedsPage(
 
                     } // Brief You (Lede)
                     } // Brief You (Lede)
+
+                    if (savedFolder != null && me.ash.reader.brief.feeds.SavedPrefs.style == me.ash.reader.brief.feeds.SavedStyle.Bookmark) item(key = "lede-saved-bookmark") { // Brief You (Lede)
+                        me.ash.reader.brief.feeds.SavedBookmarkCard(
+                            group = savedFolder,
+                            parts = savedGroup?.feeds.orEmpty(),
+                            onOpen = { feedsViewModel.changeFilter(filterState.copy(group = savedFolder, feed = null)); navigationToFlow() },
+                            onOpenPart = { feed -> feedsViewModel.changeFilter(filterState.copy(feed = feed, group = null)); navigationToFlow() },
+                            onLongClick = { ledeGroupOptions.fetchGroup(groupId = savedFolder.id); scope.launch { groupDrawerState.show() } },
+                            modifier = Modifier.padding(top = 14.dp),
+                        )
+                    }
 
                     item {
                         Spacer(modifier = Modifier.height(128.dp))
