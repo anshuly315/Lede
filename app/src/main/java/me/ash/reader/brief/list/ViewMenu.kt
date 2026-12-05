@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -138,16 +139,15 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
     fun edit(change: (ListStyle) -> ListStyle) = ListLook.update(context, key, change)
     val open: (Route, String?) -> Unit = { route, title -> onDismiss(); openSettingsPage?.invoke(route, title) }
 
-    // Lede (V1, 5 Dec): a compact sheet with no dark layer. The title, the scope and the Style/Layout
+    // Lede (V1, 5 Dec): a full-height sheet; the preview shows each change. The title, the scope and the Style/Layout
     // tabs stay at the top with a small preview under them; only the options scroll.
     val dark = !with(LedePaper) { MaterialTheme.colorScheme.isLight() }
-    val sheetHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.6f).dp
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
         scrimColor = Color.Transparent,
     ) {
-        Column(Modifier.fillMaxWidth().height(sheetHeight).navigationBarsPadding()) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight().navigationBarsPadding()) { // Lede (5 Dec feedback): the whole page, so nothing needs scrolling
             Column(Modifier.padding(horizontal = 20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("View", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -166,17 +166,15 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
             AnimatedContent(targetState = tab, label = "viewTab") { t ->
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (t == 0) {
-                        ValueRow(if (dark) "Theme · by day only" else "Theme", { open(Route.ColorAndStyle, null) }) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.then(if (dark || me.ash.reader.brief.ui.style.BriefStyle.paper) Modifier.graphicsLayer { alpha = 0.38f } else Modifier),
-                            ) {
-                                LedeTheme.entries.forEach { th ->
-                                    ThemeTile(th, th == theme, Modifier.size(width = 64.dp, height = 34.dp)) {
-                                        if (!dark && !me.ash.reader.brief.ui.style.BriefStyle.paper) edit { it.copy(theme = th) }
-                                    }
-                                }
-                            }
+                        // Lede (5 Dec feedback): a plain segmented row like Roomy / Compact, not boxed tiles.
+                        val themeOff = dark || me.ash.reader.brief.ui.style.BriefStyle.paper
+                        ValueRow(if (themeOff) "Theme · by day only" else "Theme", { open(Route.ColorAndStyle, null) }) {
+                            JoinedChoices(
+                                count = LedeTheme.entries.size,
+                                selected = LedeTheme.entries.indexOf(theme),
+                                onPick = { i -> if (!themeOff) edit { it.copy(theme = LedeTheme.entries[i]) } },
+                                modifier = Modifier.widthIn(max = 230.dp).then(if (themeOff) Modifier.graphicsLayer { alpha = 0.38f } else Modifier),
+                            ) { i, on -> JoinedLabel(LedeTheme.entries[i].label, on) }
                         }
                         ValueRow("Font", { open(Route.FlowPageStyle, null) }) {
                             FontPicker(font) { f -> edit { it.copy(font = f) } }
@@ -274,7 +272,7 @@ private fun ViewPreview(key: String?) {
     ) {
         ListThemed(key) {
             Box(
-                Modifier.fillMaxWidth().height(96.dp).background(MaterialTheme.colorScheme.surface)
+                Modifier.fillMaxWidth().height(128.dp).background(MaterialTheme.colorScheme.surface)
                     .clipToBounds(),
             ) {
                 me.ash.reader.ui.page.home.flow.ArticleItem(

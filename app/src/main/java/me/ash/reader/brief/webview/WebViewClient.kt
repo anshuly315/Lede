@@ -239,12 +239,20 @@ class WebViewClient(
 
         private const val OnImgClickScript = """
             javascript:(function() {
+                // Brief You (Lede): a finger that moved (a sideways swipe or a scroll that began on a
+                // picture) is not a tap: only a still touch opens the picture viewer.
+                if (!window.__ledeTouch) {
+                    window.__ledeTouch = {x: 0, y: 0, moved: false};
+                    document.addEventListener("touchstart", function(e) { var t = e.touches[0]; window.__ledeTouch = {x: t.clientX, y: t.clientY, moved: e.touches.length > 1}; }, {passive: true, capture: true});
+                    document.addEventListener("touchmove", function(e) { var t = e.touches[0], s = window.__ledeTouch; if (Math.abs(t.clientX - s.x) > 10 || Math.abs(t.clientY - s.y) > 10) s.moved = true; }, {passive: true, capture: true});
+                }
                 var imgs = document.getElementsByTagName("img");
                 for(var i = 0; i < imgs.length; i++){
                     if (imgs[i].closest(".brief-yt")) continue; // a YouTube card opens the video
                     imgs[i].pos = i;
                     imgs[i].onclick = function(event) {
                         event.preventDefault();
+                        if (window.__ledeTouch && window.__ledeTouch.moved) return; // Brief You (Lede)
                         window.${JavaScriptInterface.NAME}.onImgTagClick(this.src, this.alt);
                     }
                 }

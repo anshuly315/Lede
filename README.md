@@ -86,8 +86,8 @@ you what matters.*
   Cards, Video (wide pictures with the length) and Pictures (two to a row; hold one to see it large).
   **Pinch the list** with two fingers to step through them (all but Audio). Podcast and video feeds
   start as Cards.
-- **View menu** (⋮ on any article list, ideas from FeedMe and NewsBlur): a compact sheet whose title,
-  scope chip and tabs stay put, with a small preview row that changes as you choose. **Style**: Normal,
+- **View menu** (⋮ on any article list, ideas from FeedMe and NewsBlur): a full-page sheet whose title,
+  scope chip and tabs stay put, with a preview row that changes as you choose. **Style**: Normal,
   Warm or Gray (by day only), list font, text size, line height, Roomy / Compact and four margins.
   **Layout**: newest or oldest first, layout, show author / summary / picture / feed icon / feed name /
   time, and a Show filter (everything, with pictures, podcasts & videos, or long reads). The chip
@@ -129,7 +129,7 @@ you what matters.*
   **equalizer** (presets or five bands) shapes how it sounds. Podcasts and videos play inside the article.
 - **Gestures**: swipe between articles (optional), swipe actions in lists, pull to the next article.
   A pull leaves the article still: a small disc slides in from just under the bar with what letting
-  go does; it takes a deliberate pull, and a swipe between articles a quarter of the screen.
+  go does; it takes a deliberate pull (11% of the screen), and a swipe between articles a quarter of the screen.
 - **Advanced settings** (the last row in Help): small extras most people never need, so Settings stays short:
   colour scheme style and contrast, list defaults (sticky date header, grey out read articles, pull from
   bottom, always expand), the Feeds page layout, and the summary pill among them.

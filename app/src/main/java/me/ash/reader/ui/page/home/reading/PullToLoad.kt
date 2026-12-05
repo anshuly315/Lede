@@ -337,7 +337,7 @@ object PullToLoadDefaults {
      * If the indicator is below this threshold offset when it is released, the load action
      * will be triggered.
      */
-    const val LoadThresholdFraction = .08f // Brief You (Lede): a longer, deliberate pull like Smart RSS (was 0.03: too quick)
+    const val LoadThresholdFraction = .11f // Brief You (Lede): a longer, deliberate pull like Smart RSS (was 0.03, then 0.08; owner 5 Dec: a bit longer)
 
     @Composable
     fun loadThreshold(fraction: Float = LoadThresholdFraction): Dp {
