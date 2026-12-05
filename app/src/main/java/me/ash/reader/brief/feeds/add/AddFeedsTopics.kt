@@ -53,7 +53,7 @@ import me.ash.reader.brief.feeds.add.FeedCatalogue.Category
 
 /*
  * Lede (owner's picks, 5 Dec: "AF11" and button style "1a"): the source buttons under the search box,
- * the mosaic of topic tiles (a flat icon in a darker shade of the tile's colour, a photo faded in),
+ * the topic boxes with Fluent 3D icons (owner, 6 Dec),
  * and All topics, where the tiles of the start page are chosen.
  */
 
@@ -117,103 +117,30 @@ internal val DEFAULT_TILES = listOf(
 
 internal const val TILE_COUNT = 12
 
-@Composable
-private fun isDark() = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
-/** A tile's soft colour (peach, beige, blue in turn) and the darker shade its icon wears. */
+/** Lede (owner's pick "T2, compact like T1", 6 Dec): More topics as small boxes, 3 across: a Fluent 3D icon beside the name. */
 @Composable
-private fun tileColours(position: Int): Pair<Color, Color> {
-    val dark = isDark()
-    val i = position % 3
-    return if (dark) {
-        val base = listOf(Color(0xFFE0853A), Color(0xFFB9A77A), Color(0xFF4D7FE0))[i]
-        lerp(MaterialTheme.colorScheme.surfaceContainerHigh, base, 0.22f) to listOf(Color(0xFFFFC59A), Color(0xFFE6D9B4), Color(0xFFB7CCFF))[i]
-    } else {
-        listOf(Color(0xFFF7E0D0), Color(0xFFECE6DA), Color(0xFFD9E4F6))[i] to listOf(Color(0xFF7A4320), Color(0xFF5E5231), Color(0xFF21417A))[i]
-    }
-}
-
-/** A photo that fades into its tile towards the start (or the top). */
-@Composable
-private fun FadedPhoto(res: Int, modifier: Modifier, sideways: Boolean, strength: Float, fullBy: Float) {
-    Image(
-        painterResource(res),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = modifier
-            .alpha(strength)
-            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-            .drawWithContent {
-                drawContent()
-                val stops = arrayOf(0f to Color.Transparent, fullBy to Color.Black)
-                drawRect(
-                    if (sideways) Brush.horizontalGradient(*stops) else Brush.verticalGradient(*stops),
-                    blendMode = BlendMode.DstIn,
-                )
-            },
-    )
-}
-
-private enum class Shape { Tall, Wide, Small }
-
-@Composable
-private fun TopicTile(c: Category, position: Int, shape: Shape, followed: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val (fill, ink) = tileColours(position)
-    val photo = TopicPhotos.of(c)
-    val name = tileName(c) + if (followed) " ✓" else ""
-    val text = MaterialTheme.colorScheme.onSurface
-    Box(modifier.clip(RoundedCornerShape(18.dp)).background(fill).clickable(onClick = onClick)) {
-        if (photo != null) {
-            when (shape) {
-                Shape.Tall -> FadedPhoto(photo, Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.78f), false, 0.8f, 0.75f)
-                Shape.Wide -> FadedPhoto(photo, Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.7f).fillMaxHeight(), true, 0.8f, 0.7f)
-                Shape.Small -> FadedPhoto(photo, Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.8f).fillMaxHeight(), true, 0.55f, 1f)
-            }
-        }
-        val icon = addIcon(topicIconName(c))
-        when (shape) {
-            Shape.Tall -> Column(Modifier.padding(10.dp)) {
-                Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = text, maxLines = 2)
-                Icon(icon, null, Modifier.padding(top = 4.dp).size(30.dp), tint = ink)
-            }
-            Shape.Wide -> Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, Modifier.size(28.dp), tint = ink)
-                Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
-            }
-            Shape.Small -> Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                Icon(icon, null, Modifier.size(22.dp), tint = ink)
-                Text(name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
-
-/** Blocks of four: a wide and two small beside a tall tile, the sides swapping block by block. */
-@Composable
-internal fun TopicMosaic(topics: List<Category>, followed: (Category) -> Boolean, onOpen: (Category) -> Unit) {
-    val gap = 6.dp
-    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-        topics.chunked(4).forEachIndexed { block, four ->
-            val tallFirst = block % 2 == 1
-            fun at(i: Int) = block * 4 + i
-            val tallIndex = if (tallFirst) 0 else 3
-            val wideIndex = if (tallFirst) 1 else 0
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                val tall: @Composable () -> Unit = {
-                    four.getOrNull(tallIndex)?.let { c -> TopicTile(c, at(tallIndex), Shape.Tall, followed(c), { onOpen(c) }, Modifier.width(100.dp).height(118.dp)) }
-                }
-                if (tallFirst) tall()
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
-                    four.getOrNull(wideIndex)?.let { c -> TopicTile(c, at(wideIndex), Shape.Wide, followed(c), { onOpen(c) }, Modifier.fillMaxWidth().height(56.dp)) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        listOf(wideIndex + 1, wideIndex + 2).forEach { i ->
-                            val c = four.getOrNull(i)
-                            if (c != null) TopicTile(c, at(i), Shape.Small, followed(c), { onOpen(c) }, Modifier.weight(1f).height(56.dp))
-                            else Spacer(Modifier.weight(1f))
-                        }
+internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, onOpen: (Category) -> Unit) {
+    val box = MaterialTheme.colorScheme.surfaceContainerHigh
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        topics.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { c ->
+                    Row(
+                        Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp)).background(box).clickable { onOpen(c) }.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Image(painterResource(TopicEmoji.of(c)), null, Modifier.size(24.dp))
+                        Text(
+                            tileName(c) + if (followed(c)) " ✓" else "",
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 7.dp),
+                        )
                     }
                 }
-                if (!tallFirst) tall()
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -260,21 +187,6 @@ fun SourceButtons(selected: Int, onPick: (Int) -> Unit) {
                 Text(b.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.padding(top = 5.dp))
             }
         }
-    }
-}
-
-/** The colour of a section's icons in All topics. */
-@Composable
-private fun sectionInk(s: FeedCatalogue.Section): Color {
-    val dark = isDark()
-    return when (s) {
-        FeedCatalogue.Section.News -> if (dark) Color(0xFF9DB8FF) else Color(0xFF21417A)
-        FeedCatalogue.Section.Money -> if (dark) Color(0xFFE5C07B) else Color(0xFF6E4E0C)
-        FeedCatalogue.Section.Tech -> if (dark) Color(0xFF7FD1C0) else Color(0xFF12594C)
-        FeedCatalogue.Section.Science -> if (dark) Color(0xFF9FD68A) else Color(0xFF2F5A1E)
-        FeedCatalogue.Section.Culture -> if (dark) Color(0xFFCDB0F5) else Color(0xFF523584)
-        FeedCatalogue.Section.Living -> if (dark) Color(0xFFF5A9B8) else Color(0xFF862B45)
-        FeedCatalogue.Section.More -> if (dark) Color(0xFFFFC59A) else Color(0xFF7A4320)
     }
 }
 
@@ -334,7 +246,7 @@ fun AllTopicsPage(a: AddFeedsActions) {
                     }.padding(horizontal = 14.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(addIcon(topicIconName(c)), null, Modifier.size(22.dp), tint = sectionInk(s))
+                    Image(painterResource(TopicEmoji.of(c)), null, Modifier.size(28.dp))
                     Text(stringResource(c.title), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(start = 12.dp))
                     if (picked == null) {
                         Text(if (f > 0) "$f of $n ✓" else "$n", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

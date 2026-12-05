@@ -265,6 +265,7 @@ fun AddFeedPage(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            me.ash.reader.brief.motion.HoldMenuHost { // Lede: the hold menu inside this window too (a dialog is a window of its own)
             Column(modifier = Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
                 // Top bar, with Import OPML in the corner.
                 Row(
@@ -482,6 +483,7 @@ fun AddFeedPage(
                     },
                 )
             }
+            } // Lede: HoldMenuHost
         }
     }
 

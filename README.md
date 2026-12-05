@@ -154,12 +154,12 @@ you what matters.*
   opens its own page; under it a row of one-colour buttons for **Describe** (tell the AI what you want to
   read; it suggests sites and each feed is checked), **YouTube**, **Reddit**, **Podcasts**, **Letters** and
   **Bluesky** (the pressed one takes its colour; its popular sources fill the page, with a topic filter
-  and a list / cards switch). Below: **Explore topics** as photo tiles, **More topics** as a mosaic of
-  twelve small tiles with a flat icon and a faded photo, and **Trending today**. In **All topics** every
-  topic has its icon, and **Choose tiles** picks which twelve show on the start page. A **topic page**
+  and a list / cards switch). Below: **Explore topics** as photo tiles, **More topics** as twelve small boxes in rows of three,
+  each with a Fluent 3D icon, and **Trending today**. In **All topics** every topic has the same icon, and **Choose tiles** picks which twelve show on the start page. A **topic page**
   shows each site with its newest stories in a row that scrolls sideways, with sub-groups and a sort.
   Tapping a site opens its **page** (newest or oldest stories, how often it posts, the folder, Follow);
-  **holding** one asks to follow, follow into a folder, preview or open the website. **Trending** ranks
+  **holding** one lifts it in the hold menu: Follow (or Unfollow), follow into a folder, preview or open
+  the website. **Trending** ranks
   the stories covered by the most sites (Hot, Today, This week). Every catalogue site shows its own
   icon, packed into the app (fetched by a GitHub workflow, not by your phone). The order of More topics (Popular, From
   your feeds, From Discover) is in Advanced settings.
@@ -227,10 +227,11 @@ the projects Lede learnt from: [Kyant's Backdrop](https://github.com/Kyant0/Andr
 (glass), [Capy Reader](https://github.com/jocmp/capyreader) (compact bar) and
 [Lobe Icons](https://github.com/lobehub/lobe-icons) (AI provider logos, MIT).
 
-The topic and source icons in Add feeds are Microsoft's
-[Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT, licence in
+The topic icons in Add feeds are Microsoft's [Fluent Emoji](https://github.com/microsoft/fluentui-emoji)
+(3D, MIT) and the source buttons' icons its
+[Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT; both licences in
 `app/src/main/assets/licenses`); the YouTube, Reddit and Bluesky marks are from
-[Simple Icons](https://github.com/simple-icons/simple-icons) (CC0) and belong to their owners. The topic
+[Simple Icons](https://github.com/simple-icons/simple-icons) (CC0) and belong to their owners. The Explore topics
 photos are CC0 or public domain pictures from Wikimedia Commons, listed in
 [docs/photo-credits.md](docs/photo-credits.md).
 

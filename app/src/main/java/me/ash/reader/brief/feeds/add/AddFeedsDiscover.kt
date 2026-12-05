@@ -12,6 +12,11 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import me.ash.reader.brief.motion.holdCapture
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -299,7 +304,7 @@ fun DiscoverHome(a: AddFeedsActions) {
     val topics = remember(followed, AddFeedsPrefs.order, AddFeedsPrefs.tiles) { startTiles(context, followed) }
     val entries = remember { FeedCatalogue.all(context) }
     val followedTopics = remember(followed) { entries.filter { FollowKey.isFollowed(it.url, followed) }.map { it.category }.toSet() }
-    TopicMosaic(topics, followed = { it in followedTopics }) { a.open(AddPage.Topic(it.id)) }
+    TopicGrid(topics, followed = { it in followedTopics }) { a.open(AddPage.Topic(it.id)) }
     SectionTitle("Trending today", "See all ›") { a.open(AddPage.Trending) }
     val trending = rememberTrending()
     if (trending == null) {
@@ -441,20 +446,31 @@ object SiteIcons {
     }
 }
 
-/** Long press on a site: follow it, into a folder, preview or open its website. */
+/**
+ * Long press on a site: the row lifts in Lede's hold menu (frosted, with the wobble). Follow, or
+ * Unfollow for a site you follow, follow into a folder, preview, open its website.
+ */
 @Composable
-private fun HoldFollowMenu(e: FeedCatalogue.Entry, a: AddFeedsActions, open: Boolean, onDismiss: () -> Unit) {
+private fun ColumnScope.HoldFollowItems(e: FeedCatalogue.Entry, a: AddFeedsActions, followed: Boolean, askUnfollow: () -> Unit, close: () -> Unit) {
     val context = LocalContext.current
     var folders by remember { mutableStateOf(false) }
-    me.ash.reader.brief.ui.BriefDropdownMenu(expanded = open, onDismissRequest = { folders = false; onDismiss() }) {
-        if (!folders) {
-            DropdownMenuItem(text = { Text("Follow", fontWeight = FontWeight.SemiBold) }, leadingIcon = { Icon(Icons.Outlined.Add, null) }, onClick = { onDismiss(); a.follow(e.url, e.title) })
-            if (a.groups.size > 1) DropdownMenuItem(text = { Text("Follow into folder ›") }, onClick = { folders = true })
-            DropdownMenuItem(text = { Text("Preview") }, onClick = { onDismiss(); a.open(AddPage.Site(e.url, e.title, e.desc)) })
-            DropdownMenuItem(text = { Text("Open website") }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) }, onClick = { onDismiss(); openLink(context, e.url) })
-        } else {
-            a.groups.forEach { g -> DropdownMenuItem(text = { Text(g.name) }, onClick = { folders = false; onDismiss(); a.followInto(e.url, e.title, g.id) }) }
-        }
+    if (!folders) {
+        if (followed) DropdownMenuItem(text = { Text("Unfollow", fontWeight = FontWeight.SemiBold) }, leadingIcon = { Icon(Icons.Outlined.Close, null) }, onClick = { close(); askUnfollow() })
+        else DropdownMenuItem(text = { Text("Follow", fontWeight = FontWeight.SemiBold) }, leadingIcon = { Icon(Icons.Outlined.Add, null) }, onClick = { close(); a.follow(e.url, e.title) })
+        if (!followed && a.groups.size > 1) DropdownMenuItem(text = { Text("Follow into folder ›") }, leadingIcon = { Icon(Icons.Outlined.Folder, null) }, onClick = { folders = true })
+        DropdownMenuItem(text = { Text("Preview") }, leadingIcon = { Icon(Icons.Outlined.Visibility, null) }, onClick = { close(); a.open(AddPage.Site(e.url, e.title, e.desc)) })
+        DropdownMenuItem(text = { Text("Open website") }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) }, onClick = { close(); openLink(context, e.url) })
+    } else {
+        a.groups.forEach { g -> DropdownMenuItem(text = { Text(g.name) }, leadingIcon = { Icon(Icons.Outlined.Folder, null) }, onClick = { close(); a.followInto(e.url, e.title, g.id) }) }
+    }
+}
+
+/** The plain menu, when motion is off in settings. */
+@Composable
+private fun HoldFollowMenu(e: FeedCatalogue.Entry, a: AddFeedsActions, open: Boolean, askUnfollow: () -> Unit, onDismiss: () -> Unit) {
+    val followed = FollowKey.isFollowed(e.url, LocalFollowed.current)
+    me.ash.reader.brief.ui.BriefDropdownMenu(expanded = open, onDismissRequest = onDismiss) {
+        HoldFollowItems(e, a, followed, askUnfollow, onDismiss)
     }
 }
 
@@ -466,10 +482,35 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
     var preview by remember(e.url) { mutableStateOf(FeedPreview.cached(e.url)) }
     if (card) LaunchedEffect(e.url) { if (preview == null) preview = FeedPreview.load(context, e.url) }
     var menu by remember { mutableStateOf(false) }
+    val cap = me.ash.reader.brief.motion.rememberHoldCapture() // Lede: the row lifts in the hold menu
+    val isFollowed = FollowKey.isFollowed(e.url, LocalFollowed.current)
+    val unfollow = LocalUnfollow.current
+    var confirmUnfollow by remember { mutableStateOf(false) }
+    me.ash.reader.ui.component.base.RYDialog(
+        visible = confirmUnfollow,
+        onDismissRequest = { confirmUnfollow = false },
+        title = { Text("Unfollow ${e.title}?") },
+        text = { Text("Its articles are removed from Lede. You can follow it again any time.") },
+        confirmButton = { TextButton(onClick = { confirmUnfollow = false; unfollow(e.url) }) { Text("Unfollow") } },
+        dismissButton = { TextButton(onClick = { confirmUnfollow = false }) { Text(stringResource(android.R.string.cancel)) } },
+    )
     val meta = listOf(e.desc.takeIf { it.isNotBlank() && !card }, FeedPreview.howOften(preview).ifBlank { null }, if (e.full) "Full article" else null).filterNotNull().joinToString(" · ")
     val body: @Composable () -> Unit = {
         Box {
-            Row(Modifier.fillMaxWidth().combinedClickable(onClick = { a.open(AddPage.Site(e.url, e.title, e.desc)) }, onLongClick = { menu = true }).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().background(if (card && !sideways) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.background).holdCapture(cap)
+                    .combinedClickable(
+                        onClick = { a.open(AddPage.Site(e.url, e.title, e.desc)) },
+                        onLongClick = {
+                            if (me.ash.reader.brief.motion.HoldMenu.enabled) {
+                                me.ash.reader.brief.motion.openHoldMenu(cap, onTap = { a.open(AddPage.Site(e.url, e.title, e.desc)) }) { close ->
+                                    HoldFollowItems(e, a, isFollowed, { confirmUnfollow = true }, close)
+                                }
+                            } else menu = true
+                        },
+                    ).padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Avatar(e.title, url = e.url)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(e.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -478,7 +519,7 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
                 }
                 FollowPill(e, a)
             }
-            HoldFollowMenu(e, a, menu) { menu = false }
+            HoldFollowMenu(e, a, menu, { confirmUnfollow = true }) { menu = false }
         }
         if (card) {
             val stories = preview?.items.orEmpty()
