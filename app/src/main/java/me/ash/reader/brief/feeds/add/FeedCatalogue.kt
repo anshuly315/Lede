@@ -113,7 +113,7 @@ object FeedCatalogue {
     fun ofKind(context: Context, kind: Kind, category: Category? = null): List<Entry> =
         all(context).filter { it.kind == kind && (category == null || it.category == category) }
 
-    fun count(context: Context, category: Category): Int = all(context).count { it.category == category }
+    fun count(context: Context, category: Category): Int = all(context).count { it.category == category && it.kind == Kind.Site } // Lede: the sites a topic page lists
 
     /** Lede: a short list of well-known sites from across the topics, for the Popular pill. */
     private val popularTitles = listOf(

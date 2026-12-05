@@ -211,6 +211,7 @@ fun FeedsPage(
     val ledeGroupOptions: me.ash.reader.ui.page.home.feeds.drawer.group.GroupOptionViewModel = hiltViewModel() // Brief You (Lede): long press in the other Feeds layouts
     val ledeFeedOptions: me.ash.reader.ui.page.home.feeds.drawer.feed.FeedOptionViewModel = hiltViewModel() // Brief You (Lede)
     me.ash.reader.brief.feeds.FeedsLayoutPrefs.init(LocalContext.current) // Brief You (Lede)
+    val ledeSavedFolder = me.ash.reader.brief.feeds.rememberSavedGroup(feedsUiState.account?.id) // Brief You (Lede): the Saved card
     val feedDrawerState = me.ash.reader.brief.ui.rememberSheetSwitch() // Brief You
 
     // Brief You: on Android 12+ the system already sends a root activity to the background on
@@ -305,6 +306,7 @@ fun FeedsPage(
             BriefFeedsPages(feedsPager, feedsViewModel, filterState, state = syncingState, isRefreshing = isSyncing, onRefresh = doSync, onSwipePastStart = navigateToSettings, onOpenBriefing = navigateToBriefing, onOpenForYou = navigateToForYou) { filterState, allGroupsWithFeeds, importantSum, listState ->
                 // Brief You (Lede): the Saved folder is its own card above the folders (owner's pick SV1).
                 val savedGroup = allGroupsWithFeeds.firstOrNull { me.ash.reader.brief.feeds.isSavedGroup(it.group) }
+                val savedFolder = savedGroup?.group ?: ledeSavedFolder // Lede: shown even when the filter hides an all-read Saved folder
                 val groupWithFeedList = if (savedGroup == null) allGroupsWithFeeds else allGroupsWithFeeds.filter { it !== savedGroup }
                 LazyColumn(modifier = Modifier.fillMaxSize().drawVerticalScrollIndicator(listState), state = listState) { // Brief You (Lede): the glass source is the pager around the three pages (BriefFeedsPages)
                     item {
@@ -328,13 +330,13 @@ fun FeedsPage(
                         }
                     }
                     item { me.ash.reader.brief.stats.HomeRecapTeaser() } // Brief You: last month's recap (first week)
-                    if (savedGroup != null) item(key = "lede-saved-card") { // Brief You (Lede)
+                    if (savedFolder != null) item(key = "lede-saved-card") { // Brief You (Lede)
                         me.ash.reader.brief.feeds.SavedCard(
-                            group = savedGroup.group,
-                            unread = savedGroup.feeds.sumOf { it.important },
-                            onOpen = { feedsViewModel.changeFilter(filterState.copy(group = savedGroup.group, feed = null)); navigationToFlow() },
-                            onOpenArticle = { id -> feedsViewModel.changeFilter(filterState.copy(group = savedGroup.group, feed = null)); navigateToArticle(id) },
-                            onLongClick = { ledeGroupOptions.fetchGroup(groupId = savedGroup.group.id); scope.launch { groupDrawerState.show() } },
+                            group = savedFolder,
+                            unread = savedGroup?.feeds?.sumOf { it.important } ?: 0,
+                            onOpen = { feedsViewModel.changeFilter(filterState.copy(group = savedFolder, feed = null)); navigationToFlow() },
+                            onOpenArticle = { id -> feedsViewModel.changeFilter(filterState.copy(group = savedFolder, feed = null)); navigateToArticle(id) },
+                            onLongClick = { ledeGroupOptions.fetchGroup(groupId = savedFolder.id); scope.launch { groupDrawerState.show() } },
                             modifier = Modifier.padding(top = 12.dp),
                         )
                     }

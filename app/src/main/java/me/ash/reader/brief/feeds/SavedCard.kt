@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +49,20 @@ import me.ash.reader.domain.repository.ArticleDao
 @InstallIn(SingletonComponent::class)
 interface SavedCardDependencies {
     fun articleDao(): ArticleDao
+    fun groupDao(): me.ash.reader.domain.repository.GroupDao
+}
+
+/** Lede: the account's Saved folder, found whatever the Starred / Unread / All filter shows. */
+@Composable
+fun rememberSavedGroup(accountId: Int?): Group? {
+    val context = LocalContext.current
+    var group by androidx.compose.runtime.remember(accountId) { androidx.compose.runtime.mutableStateOf<Group?>(null) }
+    androidx.compose.runtime.LaunchedEffect(accountId) {
+        if (accountId == null) return@LaunchedEffect
+        val dao = EntryPointAccessors.fromApplication(context.applicationContext, SavedCardDependencies::class.java).groupDao()
+        group = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { dao.queryAll(accountId).firstOrNull { isSavedGroup(it) } }.getOrNull() }
+    }
+    return group
 }
 
 /** Lede: the folder that holds what you save (Discover stories, pages shared into Lede). */

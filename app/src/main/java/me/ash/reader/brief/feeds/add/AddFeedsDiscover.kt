@@ -187,7 +187,7 @@ object FeedPreview {
                     }.sortedByDescending { it.date }
                     val dated = items.filter { it.date > 0 }
                     val perWeek = if (dated.size >= 2) {
-                        val span = (dated.first().date - dated.last().date).coerceAtLeast(3_600_000L)
+                        val span = (dated.first().date - dated.last().date).coerceAtLeast(86_400_000L) // at least a day, so a batch posted at once isn't "hundreds a day"
                         ((dated.size - 1) * 7.0 * 86_400_000 / span).toInt().coerceAtLeast(if (dated.isNotEmpty()) 1 else 0)
                     } else 0
                     Preview(feed.title?.trim().orEmpty(), feed.description?.trim().orEmpty(), items, perWeek)
@@ -539,9 +539,15 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
 private fun StoryCard(it: FeedPreview.Item) {
     val context = LocalContext.current
     Column(Modifier.width(140.dp).clip(RoundedCornerShape(12.dp)).clickable { openLink(context, it.link) }) {
-        if (it.image != null) me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.fillMaxWidth().height(80.dp).clip(RoundedCornerShape(12.dp)), data = it.image, contentScale = ContentScale.Crop)
-        else Box(Modifier.fillMaxWidth().height(80.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh))
-        Text(it.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
+        if (it.image != null) {
+            me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.fillMaxWidth().height(80.dp).clip(RoundedCornerShape(12.dp)), data = it.image, contentScale = ContentScale.Crop)
+            Text(it.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
+        } else {
+            // No picture: the headline itself on a soft card, the same height as a picture and its title.
+            Box(Modifier.fillMaxWidth().height(116.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(10.dp)) {
+                Text(it.title, style = MaterialTheme.typography.labelLarge, maxLines = 5, overflow = TextOverflow.Ellipsis)
+            }
+        }
         Text(FeedPreview.ago(it.date), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
