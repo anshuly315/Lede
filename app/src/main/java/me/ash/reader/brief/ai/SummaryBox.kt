@@ -131,8 +131,12 @@ fun ArticleSummaryBox(
     val visible = SummaryBox.openFor == articleId || (mode == SummaryBoxMode.Auto && SummaryBox.openFor != "closed:$articleId")
 
     val viewModel: SummaryViewModel = hiltViewModel(key = "ai-summary-box")
+    // Lede: the summary's length (Short by default) and style, both changed right in the box.
+    @Suppress("UNUSED_VARIABLE") val lengthVersion = SummaryLength.version
+    val length = SummaryLength.current(context)
+    val boxStyle by viewModel.boxStyle.collectAsState()
     LaunchedEffect(articleId, visible) {
-        if (visible) viewModel.startBox(SummaryRequest.Article(articleId = articleId, title = title, html = html))
+        if (visible) viewModel.startBox(SummaryRequest.Article(articleId = articleId, title = title, html = html), length)
     }
     val result by viewModel.action.collectAsState()
     val text = result?.second.orEmpty()
@@ -176,6 +180,31 @@ fun ArticleSummaryBox(
                             Text("AI", style = MaterialTheme.typography.labelMedium, color = colours.onSecondaryContainer)
                         }
                     }
+                    if (boxStyle == SummaryStyle.Normal) { // Lede: Short ▾ / Standard ▾ / Detailed ▾
+                        var lengthMenu by remember { mutableStateOf(false) }
+                        Box(Modifier.padding(start = 6.dp)) {
+                            Surface(
+                                onClick = { lengthMenu = true },
+                                shape = RoundedCornerShape(50),
+                                color = androidx.compose.ui.graphics.Color.Transparent,
+                                border = androidx.compose.foundation.BorderStroke(1.dp, colours.outlineVariant),
+                            ) {
+                                Text("${length.label} ▾", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                            }
+                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = lengthMenu, onDismissRequest = { lengthMenu = false }) {
+                                SummaryLength.entries.forEach { l ->
+                                    DropdownMenuItem(
+                                        text = { Text(l.label + when (l) { SummaryLength.Short -> " · gist and 3 points"; SummaryLength.Standard -> " · 5 points, why it matters"; SummaryLength.Detailed -> " · takeaways, timeline, background" }) },
+                                        onClick = {
+                                            lengthMenu = false
+                                            SummaryLength.set(context, l)
+                                            viewModel.runBox(l, SummaryStyle.Normal, null)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
                     Spacer(Modifier.weight(1f))
                     if (done && text.isNotBlank()) {
                         IconButton(onClick = { viewModel.readAloud(text.replace("**", "").replace("*", ""), title, accent.toArgb()) }) {
@@ -205,6 +234,28 @@ fun ArticleSummaryBox(
                         ThinkingRow(colours.onSurfaceVariant, colours.primary)
                     } else {
                         BoxText(text, streaming = !done)
+                    }
+                    // Lede (from Artifact): the summary in another style, right here.
+                    androidx.compose.foundation.lazy.LazyRow(
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(top = 10.dp),
+                    ) {
+                        items(SummaryStyle.entries.size) { i ->
+                            val st = SummaryStyle.entries[i]
+                            androidx.compose.material3.FilterChip(
+                                selected = boxStyle == st,
+                                onClick = { viewModel.runBox(length, st, if (st == SummaryStyle.Normal) null else SummaryStyle.promptOf(context, st)) },
+                                label = { Text(st.label) },
+                            )
+                        }
+                    }
+                    Text(
+                        "${if (boxStyle == SummaryStyle.Normal) length.label else "Style"} · ${boxStyle.label}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colours.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                    if (text.isNotBlank()) {
                         if (done) {
                             Row(Modifier.padding(top = 6.dp)) {
                                 TextButton(onClick = onOpenSheet) { Text("Ask about it") }

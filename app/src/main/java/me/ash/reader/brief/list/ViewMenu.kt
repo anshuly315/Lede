@@ -61,7 +61,6 @@ import me.ash.reader.brief.media.ArticleMedia
 import me.ash.reader.brief.media.MediaFiles
 import me.ash.reader.brief.ui.JoinedChoices
 import me.ash.reader.brief.ui.JoinedLabel
-import me.ash.reader.brief.ui.rememberFullSheetState
 import me.ash.reader.brief.ui.style.BriefLook
 import me.ash.reader.brief.ui.style.ListDensity
 import me.ash.reader.brief.ui.style.ListMode
@@ -137,7 +136,13 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
     fun edit(change: (ListStyle) -> ListStyle) = ListLook.update(context, key, change)
     val open: (Route, String?) -> Unit = { route, title -> onDismiss(); openSettingsPage?.invoke(route, title) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFullSheetState()) {
+    // Opens at about half height with no dark layer, so the list above shows each change as it happens;
+    // drag it up for the rest.
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = false),
+        scrimColor = Color.Transparent,
+    ) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 16.dp).navigationBarsPadding(),
         ) {
@@ -214,7 +219,6 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                         ValueRow("Layout", { open(Route.FlowPageStyle, null) }) {
                             LayoutPicker(mode) { m -> ListLook.setMode(context, key, m) }
                         }
-                        Hint(stringResource(mode.desc))
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         SwitchRow("Show author", showAuthor, { open(Route.FlowPageStyle, null) }) { on -> edit { it.copy(showAuthor = on) } }
                         SwitchRow("Show summary", showDesc, { open(Route.FlowPageStyle, null) }) { on ->

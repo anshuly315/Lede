@@ -273,7 +273,7 @@ private fun preferenceFileLauncher(
     launcher: ManagedActivityResultLauncher<String, Uri?>,
 ) {
     launcher.launch(
-        "Read-You-" +
+        "Lede-" + // Brief You (Lede): the file is named for the app
             "${context.getCurrentVersion()}-settings-" +
             "${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.json"
     )

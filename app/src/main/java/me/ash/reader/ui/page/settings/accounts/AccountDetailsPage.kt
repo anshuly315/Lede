@@ -502,8 +502,8 @@ private fun subscriptionOPMLFileLauncher(
     launcher: ManagedActivityResultLauncher<String, Uri?>,
 ) {
     launcher.launch(
-        "Read-You-" +
-            "${context.getCurrentVersion()}-subscription-" +
+        "Lede-" + // Brief You (Lede): the file is named for the app
+            "${context.getCurrentVersion()}-feeds-" +
             "${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.opml"
     )
 }

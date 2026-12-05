@@ -62,9 +62,11 @@ you what matters.*
   word for its meaning and sound, save it to your words, and listen to a paragraph or the whole piece.
 - **Summary language**: summaries, answers and actions in English, the article's own language, or
   any other; English, Hindi, Spanish, Portuguese, French and German come first in every language list.
-- **Summary styles** (ideas from Artifact): chips above an article's summary turn it into *Explain
-  like I'm 5*, *Emoji*, *Bullet points*, a *Poem* or *Other side*; each style's words can be edited
-  in Settings → AI actions.
+- **Summary length and styles** (ideas from Artifact): the summary in the article is *Short* (the gist
+  and three points) unless you pick *Standard* or *Detailed* beside the AI mark. Chips under it rewrite
+  it as *Explain like I'm 5*, *Emoji*, *Bullet points*, a *Poem* or *Other side*, in place; each
+  style's words can be edited in Settings → AI actions. *Ask about it* opens straight to the question
+  box, with the summary as plain text above.
 - **Rewrite clickbait title**: hold a story in a list and the AI writes a plain title. It shows in the
   list and the article marked *AI title*; tap the mark for the original.
 - **See fewer on this topic**: hold a story and stories like it sink to the bottom of the Front page

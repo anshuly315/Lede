@@ -565,6 +565,12 @@ per-feed looks, Warm / Gray, eight layouts and pinch through them (lists, Discov
 `cardLevel5`, Front page `BriefingLook` 0–4); article text size in the reading ⋮; AI summary styles,
 clickbait titles, see fewer, blocked words (Filters' muted keywords renamed), topic picker. Not
 done yet: a mark in a feed's options for feeds with their own look.
+Feedback round (5 Dec): compact bar pill can be dragged again (`CompactMorphTabs` now has its own
+horizontal drag; it never registered tab bounds for `tabPillDrag`); View menu opens half height
+without a scrim; Discover / Front page pinch changes size only past a step and saves on lift;
+`SummaryLength` (Short default; cache key adds `|Short`/`|Standard`); style chips and length in the
+summary box (`SummaryViewModel.runBox`); "Ask about it" → `SummarySheet(askFirst = true)`; import /
+export icons; export files named `Lede-<version>-feeds/settings-<date>`.
 
 ### 4 Dec 2026 build (lede-test ce362d89)
 E-ink preview paper fix; Back returns to Discover / Front page; tap a followed site to unfollow;

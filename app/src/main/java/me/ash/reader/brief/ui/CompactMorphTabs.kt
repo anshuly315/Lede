@@ -1,6 +1,6 @@
 package me.ash.reader.brief.ui
 
-import androidx.compose.animation.core.animateFloatAsState
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -65,11 +65,24 @@ fun CompactMorphTabs(
     onPick: (Int) -> Unit,
 ) {
     val spring = me.ash.reader.brief.ui.style.BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.SolCube
-    val pos by animateFloatAsState(
-        selected.toFloat(),
-        if (spring) spring(dampingRatio = 0.72f, stiffness = 520f) else spring(dampingRatio = 1f, stiffness = 700f),
-        label = "compactTabs",
-    )
+    val motion = if (spring) spring<Float>(dampingRatio = 0.72f, stiffness = 520f) else spring<Float>(dampingRatio = 1f, stiffness = 700f)
+    // Lede: one position for the pill, which a finger can also drag along the bar (it lands on the
+    // nearest tab when the finger lifts), so a swipe over the bar moves the pill and not the page.
+    val anim = remember { androidx.compose.animation.core.Animatable(selected.toFloat()) }
+    val dragging = remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(selected) { if (!dragging.value) anim.animateTo(selected.toFloat(), motion) }
+    val pos = anim.value
+    val centres = remember(tabs.size) { FloatArray(tabs.size) } // each tab's centre (px) as last drawn
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun posAt(x: Float): Float {
+        if (x <= centres.first()) return 0f
+        if (x >= centres.last()) return tabs.lastIndex.toFloat()
+        for (k in 0 until tabs.lastIndex) {
+            val x0 = centres[k]; val x1 = centres[k + 1]
+            if (x in x0..x1) return k + (x - x0) / (x1 - x0).coerceAtLeast(1f)
+        }
+        return pos
+    }
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val labelWidths = remember(tabs, labelStyle) { tabs.map { with(density) { measurer.measure(it.name, labelStyle).size.width.toDp() } } }
@@ -87,8 +100,24 @@ fun CompactMorphTabs(
     val f = (pos - a).coerceIn(0f, 1f)
     val pillLeft = left[a] + (left[b] - left[a]) * f
     val pillWidth = width(a).value + (width(b).value - width(a).value) * f
+    with(density) { tabs.indices.forEach { i -> centres[i] = (left[i].dp + width(i) / 2).toPx() } }
     Box(
-        Modifier.height((compactBarHeight() - 8f).dp).drawBehind { // Lede: follows the Thickness slider
+        Modifier.height((compactBarHeight() - 8f).dp)
+            .pointerInput(tabs.size) {
+                var x = 0f
+                androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                    onDragStart = { o -> dragging.value = true; x = o.x; scope.launch { anim.snapTo(posAt(x)) } },
+                    onHorizontalDrag = { change, dx -> change.consume(); x += dx; scope.launch { anim.snapTo(posAt(x)) } },
+                    onDragEnd = {
+                        val i = kotlin.math.round(anim.value).toInt().coerceIn(0, tabs.lastIndex)
+                        dragging.value = false
+                        scope.launch { anim.animateTo(i.toFloat(), motion) }
+                        onPick(i)
+                    },
+                    onDragCancel = { dragging.value = false; scope.launch { anim.animateTo(selected.toFloat(), motion) } },
+                )
+            }
+            .drawBehind { // Lede: follows the Thickness slider
             drawRoundRect(
                 pillColor,
                 topLeft = Offset(pillLeft.dp.toPx(), 0f),

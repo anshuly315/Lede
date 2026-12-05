@@ -573,7 +573,11 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     var inBrowser by remember { mutableStateOf(ForYouStore.openInBrowser(context)) }
     // Lede: pinch the stories smaller (a compact list with small pictures) or bigger (large pictures).
     var cardLevel by remember { mutableFloatStateOf(ForYouStore.cardLevel(context)) }
-    val cardSize = kotlin.math.round(cardLevel).toInt().coerceIn(0, 4) // Lede: Headlines … Pictures
+    // Lede: Headlines … Pictures. The size changes only when the pinch has gone well past a step, so a
+    // pinch redraws the stories only when the size really changes (not on every frame), and a finger
+    // resting near a boundary doesn't flick between two sizes.
+    var shownSize by remember { androidx.compose.runtime.mutableIntStateOf(kotlin.math.round(cardLevel).toInt().coerceIn(0, 4)) }
+    val cardSize = shownSize
     val openStory: (ForYouItem) -> Unit = { item ->
         if (inBrowser) {
             // Lede: straight to the web page in the browser; nothing is saved.
@@ -756,17 +760,23 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                 // Lede: two fingers pinch the stories bigger or smaller; one finger scrolls as before.
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    var pinched = false // Lede
                     do {
                         val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                         if (event.changes.count { it.pressed } >= 2) {
+                            pinched = true
                             val zoom = event.calculateZoom()
                             if (zoom > 0f && zoom != 1f) {
                                 cardLevel = (cardLevel + kotlin.math.ln(zoom) * 2.2f).coerceIn(0f, 4f)
-                                ForYouStore.setCardLevel(context, cardLevel)
+                                if (kotlin.math.abs(cardLevel - shownSize) > 0.65f) shownSize = kotlin.math.round(cardLevel).toInt().coerceIn(0, 4)
                             }
                             event.changes.forEach { it.consume() }
                         }
                     } while (event.changes.any { it.pressed })
+                    if (pinched) {
+                        ForYouStore.setCardLevel(context, shownSize.toFloat()) // Lede: saved once, when the fingers lift
+                        cardLevel = shownSize.toFloat()
+                    }
                 }
             }) {
                 item {

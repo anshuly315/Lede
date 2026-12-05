@@ -70,7 +70,7 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
     // Lede: pinch the stories: 0 Headlines, 1 compact, 2 standard, 3 large (with the lead picture), 4 Pictures.
     val pinchContext = androidx.compose.ui.platform.LocalContext.current
     var level by remember { androidx.compose.runtime.mutableFloatStateOf(BriefingLook.level(pinchContext)) }
-    val size = kotlin.math.round(level).toInt().coerceIn(0, 4)
+    var size by remember { androidx.compose.runtime.mutableIntStateOf(kotlin.math.round(level).toInt().coerceIn(0, 4)) } // changes only past a step
 
     // Lede: the header from the mockups (scene / masthead) runs under the status bar, so no top bar.
     androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface) {
@@ -80,17 +80,23 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                 modifier = Modifier.pointerInput(Unit) { // Lede: two fingers pinch the stories bigger or smaller
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        var pinched = false // Lede
                         do {
                             val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                             if (event.changes.count { it.pressed } >= 2) {
+                                pinched = true
                                 val zoom = event.calculateZoom()
                                 if (zoom > 0f && zoom != 1f) {
                                     level = (level + kotlin.math.ln(zoom) * 2.2f).coerceIn(0f, 4f)
-                                    BriefingLook.setLevel(pinchContext, level)
+                                    if (kotlin.math.abs(level - size) > 0.65f) size = kotlin.math.round(level).toInt().coerceIn(0, 4)
                                 }
                                 event.changes.forEach { it.consume() }
                             }
                         } while (event.changes.any { it.pressed })
+                        if (pinched) {
+                            BriefingLook.setLevel(pinchContext, size.toFloat()) // saved once, when the fingers lift
+                            level = size.toFloat()
+                        }
                     }
                 },
             ) {

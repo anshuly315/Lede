@@ -146,6 +146,8 @@ fun SummarySheet(
     onDismissRequest: () -> Unit,
     /** Lede: an AI action to run once the summary is written (Auto AI action). */
     autoAction: AiAction? = null,
+    /** Lede: opened from the summary box's "Ask about it": full height, the question box open, the summary as plain text. */
+    askFirst: Boolean = false,
     viewModel: SummaryViewModel = hiltViewModel(key = "ai-summary"),
 ) {
     val context = LocalContext.current
@@ -164,7 +166,8 @@ fun SummarySheet(
     val asks = viewModel.asks.collectAsStateValue()
     var question by rememberSaveable(requestKey) { mutableStateOf("") }
     var showSpeedSheet by remember { mutableStateOf(false) }
-    var askOpen by rememberSaveable(requestKey) { mutableStateOf(false) }
+    var askOpen by rememberSaveable(requestKey) { mutableStateOf(askFirst) }
+    var summaryFolded by rememberSaveable(requestKey) { mutableStateOf(false) } // Lede: the plain summary, folded away
     // The media notification takes the colour of the page the sheet is on (the article's, from its
     // picture, on the reading page; the accent colour elsewhere).
     val pageAccent = MaterialTheme.colorScheme.primary.toArgb()
@@ -192,7 +195,7 @@ fun SummarySheet(
             uri?.let(viewModel::importModel)
         }
 
-    val sheetHeight = (LocalConfiguration.current.screenHeightDp * 0.7f).dp
+    val sheetHeight = (LocalConfiguration.current.screenHeightDp * (if (askFirst) 0.92f else 0.7f)).dp // Lede: full height when asking
     // The same side padding as the reading page, so the summary lines up with the article text.
     val horizontalPadding = LocalReadingTextHorizontalPadding.current.dp.coerceAtLeast(16.dp)
 
@@ -336,6 +339,12 @@ fun SummarySheet(
                     }
 
                     is SummaryUiState.Streaming -> {
+                        if (askFirst) { // Lede: the summary as plain text, as in the article's box, and it folds away
+                            androidx.compose.material3.TextButton(onClick = { summaryFolded = !summaryFolded }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                                Text(if (summaryFolded) "Summary ▸" else "Summary ▾", style = MaterialTheme.typography.titleSmall)
+                            }
+                            if (!summaryFolded) AiMarkdown(state.text, !state.done)
+                        } else
                         SummaryCards(text = state.text, streaming = !state.done)
                         // Lede: your AI actions, under an article's finished summary
                         if (state.done && request is SummaryRequest.Article) AiActionButtons(viewModel)

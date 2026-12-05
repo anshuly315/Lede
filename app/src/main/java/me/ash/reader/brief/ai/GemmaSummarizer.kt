@@ -137,11 +137,13 @@ constructor(
     fun canGenerate(): Boolean = online.active() || hasModel()
 
     /** Lede: a saved summary of this article in the current summary language, or null. */
-    fun savedSummary(articleId: String): String? = SummaryCache.get(context, articleId, summaryLanguage.value)
+    // Lede: a summary is kept per language and length (Detailed keeps the old key, so saved ones stay).
+    private fun cacheKey(): String = SummaryLength.current(context).let { if (it == SummaryLength.Detailed) summaryLanguage.value else summaryLanguage.value + "|" + it.name }
+    fun savedSummary(articleId: String): String? = SummaryCache.get(context, articleId, cacheKey())
 
-    fun saveSummary(articleId: String, text: String) = SummaryCache.put(context, articleId, summaryLanguage.value, text)
+    fun saveSummary(articleId: String, text: String) = SummaryCache.put(context, articleId, cacheKey(), text)
 
-    fun forgetSummary(articleId: String) = SummaryCache.remove(context, articleId, summaryLanguage.value)
+    fun forgetSummary(articleId: String) = SummaryCache.remove(context, articleId, cacheKey())
 
     /** One whole answer to [userText] under [systemPrompt], from whichever engine is on (the briefing and Ask AI use it). */
     fun answer(systemPrompt: String, userText: String): Flow<String> = generate(systemPrompt, userText)
@@ -292,7 +294,9 @@ constructor(
             if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
             append(htmlToText(html).take(MAX_INPUT_CHARS))
         }
-        return generate(withLanguage(articlePrompt.value), prompt)
+        // Lede: Short and Standard ask for less than the full summary (Detailed = the instructions as set).
+        val length = SummaryLength.current(context).instruction
+        return generate(withLanguage(if (length == null) articlePrompt.value else length), prompt)
     }
 
     /** Lede: runs one of your AI actions ([prompt] is its instruction) on an article. */

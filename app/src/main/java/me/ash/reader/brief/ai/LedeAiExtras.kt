@@ -14,6 +14,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
@@ -310,5 +312,34 @@ fun AiTitleMark(articleId: String) {
             style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
         )
+    }
+}
+
+/**
+ * Lede: how long an article summary is. Short (the default): the gist and 3 points. Standard: the
+ * gist, 5 points and why it matters. Detailed: the full summary as the AI instructions describe it.
+ */
+enum class SummaryLength(val label: String, val instruction: String?) {
+    Short(
+        "Short",
+        "Summarise this news article for a busy reader. Write exactly: one line starting with **The gist:** and one sentence, then 3 bullet points of one short sentence each. Facts from the article only. No headings, no other text.",
+    ),
+    Standard(
+        "Standard",
+        "Summarise this news article. Write: one line starting with **The gist:** and one or two sentences; then 5 bullet points of one sentence each, most important first; then one line starting with **Why it matters:**. Facts from the article only. No other text.",
+    ),
+    Detailed("Detailed", null);
+
+    companion object {
+        private const val PREFS = "lede_summary_length"
+        var version by androidx.compose.runtime.mutableIntStateOf(0)
+            private set
+        fun current(context: Context): SummaryLength =
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("length", null)
+                ?.let { n -> entries.firstOrNull { it.name == n } } ?: Short
+        fun set(context: Context, length: SummaryLength) {
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString("length", length.name) }
+            version++
+        }
     }
 }

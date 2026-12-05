@@ -167,15 +167,45 @@ constructor(
      * and background, written into [action] for [req]. Asked again for the same article, it keeps
      * what it already wrote.
      */
-    fun startBox(req: SummaryRequest.Article) {
+    fun startBox(req: SummaryRequest.Article, length: SummaryLength = SummaryLength.Detailed) {
         val old = request as? SummaryRequest.Article
         if (old?.articleId != req.articleId) {
             actionJob?.cancel()
             _action.value = null
+            _boxStyle.value = SummaryStyle.Normal // Lede: each article starts in Normal
         }
         request = req
         if (_action.value != null && (actionJob?.isActive == true || _action.value?.third == true)) return
-        runAction(AiAction("lede_box", "Summary", BOX_PROMPT))
+        runBox(length, _boxStyle.value, null)
+    }
+
+    // Lede: the box's style and length; each version written is kept for the article (instant to go back).
+    private val _boxStyle = MutableStateFlow(SummaryStyle.Normal)
+    val boxStyle: StateFlow<SummaryStyle> = _boxStyle.asStateFlow()
+    private val boxTexts = mutableMapOf<Triple<String, SummaryLength, SummaryStyle>, String>()
+
+    /** Lede: writes the box in [length] and [style] ([stylePrompt]: the style's words; null for Normal). */
+    fun runBox(length: SummaryLength, style: SummaryStyle, stylePrompt: String?, again: Boolean = false) {
+        val req = request as? SummaryRequest.Article ?: return
+        _boxStyle.value = style
+        val key = Triple(req.articleId, if (style == SummaryStyle.Normal) length else SummaryLength.Detailed, style)
+        if (again) boxTexts.remove(key)
+        boxTexts[key]?.let { actionJob?.cancel(); _action.value = Triple(style.label, it, true); return }
+        val prompt = when {
+            style != SummaryStyle.Normal -> stylePrompt ?: style.prompt
+            else -> length.instruction ?: BOX_PROMPT
+        }
+        actionJob?.cancel()
+        _action.value = Triple(style.label, "", false)
+        actionJob = viewModelScope.launch {
+            val html = articleHtml?.takeIf { it.first == req.articleId }?.second
+                ?: articleText.best(req.articleId, req.html).also { articleHtml = req.articleId to it }
+            var latest = ""
+            summarizer.runAction(prompt, req.title, html)
+                .catch { _action.value = Triple(style.label, it.message ?: "The AI could not answer.", true); latest = "" }
+                .collect { latest = it; _action.value = Triple(style.label, it, false) }
+            if (latest.isNotEmpty()) { _action.value = Triple(style.label, latest, true); boxTexts[key] = latest }
+        }
     }
 
     fun start(newRequest: SummaryRequest) {

@@ -141,6 +141,8 @@ class BriefReadingState internal constructor() {
         internal set
 
     var showSummary by mutableStateOf(false)
+    /** Lede: the sheet was opened from the box's "Ask about it": straight to the question box. */
+    var askFirst by mutableStateOf(false)
     var showTextSheet by mutableStateOf(false)
     var showTranslateSheet by mutableStateOf(false)
     var showLearn by mutableStateOf(false) // Lede: Learn a language
@@ -408,9 +410,10 @@ fun BriefReadingSheets(
                     title = readerState.title,
                     html = readerState.content.text ?: "",
                 ),
-            heading = stringResource(R.string.ai_summary),
-            onDismissRequest = { state.showSummary = false; state.autoAction = null },
+            heading = if (state.askFirst) "Ask about this article" else stringResource(R.string.ai_summary),
+            onDismissRequest = { state.showSummary = false; state.autoAction = null; state.askFirst = false },
             autoAction = state.autoAction,
+            askFirst = state.askFirst,
         )
     }
     if (state.showTranslateSheet) {

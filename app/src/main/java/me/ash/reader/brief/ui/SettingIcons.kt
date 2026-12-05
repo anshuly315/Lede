@@ -44,7 +44,7 @@ private val EXACT_ICONS: Map<String, ImageVector> by lazy {
         "article publication time" to Icons.Outlined.Schedule,
         "auto ai action" to Icons.Outlined.AutoMode,
         "auto-advance delay" to Icons.Outlined.Timer,
-        "automatic backup" to Icons.Outlined.Backup,
+        "automatic backup" to Icons.Outlined.EventRepeat, // Lede: on a schedule
         "automatically hide toolbars" to Icons.Outlined.UnfoldLess,
         "back up everything" to Icons.Outlined.Backup,
         "back up now" to Icons.Outlined.CloudUpload,
@@ -66,6 +66,9 @@ private val EXACT_ICONS: Map<String, ImageVector> by lazy {
         "default filter" to Icons.Outlined.FilterList,
         "e-ink look" to Icons.AutoMirrored.Outlined.ChromeReaderMode,
         "export as opml" to Icons.Outlined.FileUpload,
+        "import from opml" to Icons.Outlined.FileDownload, // Lede: down for import, up for export
+        "import from json" to Icons.Outlined.FileDownload,
+        "export as json" to Icons.Outlined.FileUpload,
         "feed favicons" to Icons.Outlined.RssFeed,
         "feed names" to Icons.AutoMirrored.Outlined.Label,
         "find missing pictures" to Icons.Outlined.ImageSearch,
