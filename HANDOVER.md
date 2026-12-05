@@ -237,6 +237,8 @@ Other places worth knowing:
 | `brief/list/OwnLook.kt` | `OwnLookDot(key)` (Feeds rows, folder tiles/chips) and `OwnLookRow(key)` ("Own look · Reset" in the feed and folder option sheets) for lists with a `ListStyle` of their own (`ListLook.hasOwn`). |
 | `brief/feeds/FeedsLayouts.kt` | Feeds page layouts (`FeedsLayout`: Standard default, Compact list, Folder tiles, Folder chips; prefs `lede_feeds_layout`, Advanced settings → Lists). `LazyListScope` builders called from `FeedsPage`; long press goes through `FeedsActions` (fetchGroup / fetchFeed, then the option sheets). |
 | `brief/motion/HoldMenu.kt` | Batch E hold menu (from Zenith `HeldContextMenu`/`PopupJelly`, GPL-3.0): `rememberHoldCapture` + `Modifier.holdCapture` on a row, `openHoldMenu(capture, onTap) { close -> items }`; `HoldMenuHost` wraps `AppEntry` (blurs the app's layer with `HoldMenu.depth`, draws plate + menu). Off (old menus) when `LedeMotion.factor == 0`. `HoldCapture.noteOrigin()` sets `ArticleOrigin.y` for the grow-from-row transition (`PaneTransitions.briefEnterTransition`). Used by `SwipeableArticleItem`, Discover `StoryCard`, Feeds group/feed rows (`FeedsHoldItems`). |
+| `brief/feeds/add/AddFeedsDiscover.kt` | Batch D Add feeds pages, shown inside `AddFeedPage`'s dialog by a page stack (`AddPage`: Start, Search = the old box and results, AllTopics, Trending, Topic, Site). `AddFeedsActions` (follow / followInto / options / open), `FeedPreview` (a feed's newest items via `RssHelper.searchFeed`, cached, 4 at a time), trending = `StoryClusters.tokens/similar` over ~28 catalogue feeds, `DescribePane` (AI via `summarizerOf(...).runAction`, results checked with `FeedPreview`), `AddFeedsPrefs` (prefs `lede_add_feeds`: topic order, cards). |
+| `brief/feeds/SavedCard.kt` | The Saved folder as a card above the folders (`isSavedGroup`, `ArticleDao.flowLatestInGroup`). |
 | `brief/tour/TopicPicker.kt` | Personalize your feed: tour page `TOPICS` after AI; ticks 3 English catalogue feeds per topic, follows through `SubscribeViewModel.quickFollow` (retries while the first-run account has no group), adds Discover topics. |
 
 ## 5. Builds, versions and releases
@@ -585,6 +587,15 @@ scheme style + contrast ("Colours"), *List defaults* (the old Lists page: sticky
 pull from bottom, always expand), Feeds page layout. Smaller page titles (`DisplayText` 24/16),
 slimmer `SettingItem` rows (13 dp, 11 in groups), shorter non-sticky previews.
 
+### 5 Dec 2026 evening (Batch C + D + feedback)
+Catalogue grew to ~770 entries (`FeedCatalogue.Category` now 37 topics with a `Section`; entries have
+`kind` (site, youtube, reddit, podcast, newsletter, bluesky) and `full`). New entries came from
+ZetFeed (whole-article list → `full: true`, topics), RSS Aggregator's topics, GLAM CSV (378 feeds
+updated in 2026, topic `museums`, grouped by Museums / Galleries / Libraries / Archives / More). Many
+new addresses were written from the sites' known feed paths: the catalogue workflow runs on this
+push and removes the gone ones (pull before the next push). TopicPicker keeps the original twelve
+(`core`). "Medicine & psychiatry" is now "Medicine". Smart folders (Batch C's other half) not done.
+
 ### 5 Dec 2026 push 2 (Batch E motion)
 Hold menu (lists, Discover, Feeds folders/feeds), article grows from its row and shrinks back
 (`ArticleOrigin`), AI gist/Triage pill docks onto the bar while scrolling (`FlowActionsFab(docked)`),
@@ -592,6 +603,11 @@ SolCube spring pill is the default bar motion with a glow while held, Discover p
 swipes to earlier days (`ForYouFetcher.pictureForDay`) with a melt, Discover in the picture's colours
 (`DiscoverPictureTheme`). Opening animation still waiting for the owner's pick. Also: View menu full
 height, plain theme switch, pulls 11%, a moving finger is no picture tap.
+Feedback (5 Dec 15:25): hold menu moved into `BriefNavigationHost` (over the bottom bar) and drawn at 0.86
+(`compactMenu`); View menu tighter (switches two per row, 40 dp choices); picture swipe uses Zenith's AGSL
+morph (`brief/motion/FluidMorph.kt`, Android 13+, old melt below); docked pill rests 4 dp above the bar;
+Discover Headlines use the lists' `HeadlineRow`; bar pill glow (`pillGlow`, compact bar halo);
+`FullArticleChoice` (prefs `lede_full_articles`) reopens articles in full.
 
 ### 4 Dec 2026 build (lede-test ce362d89)
 E-ink preview paper fix; Back returns to Discover / Front page; tap a followed site to unfollow;

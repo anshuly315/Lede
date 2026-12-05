@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui
 
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -66,6 +67,7 @@ fun CompactMorphTabs(
     onPick: (Int) -> Unit,
 ) {
     val spring = me.ash.reader.brief.ui.style.BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.SolCube
+    val glowColor = androidx.compose.material3.MaterialTheme.colorScheme.primary // Brief You (Lede)
     val motion = if (spring) spring<Float>(dampingRatio = 0.72f, stiffness = 520f) else spring<Float>(dampingRatio = 1f, stiffness = 700f)
     // Lede: one position for the pill, which a finger can also drag along the bar (it lands on the
     // nearest tab when the finger lifts), so a swipe over the bar moves the pill and not the page.
@@ -119,6 +121,18 @@ fun CompactMorphTabs(
                 )
             }
             .drawBehind { // Lede: follows the Thickness slider
+            if (spring) { // Brief You (Lede, Batch E): SolCube's halo around the pill, brighter while a finger drags it
+                val g = if (dragging.value) 1f else 0f
+                val spread = 6.dp.toPx() + 3.dp.toPx() * g
+                val r = pillShapeRadius.toPx().coerceAtMost(size.height / 2f)
+                drawIntoCanvas { c ->
+                    val paint = androidx.compose.ui.graphics.Paint().apply {
+                        color = glowColor.copy(alpha = 0.35f + 0.4f * g)
+                        asFrameworkPaint().maskFilter = android.graphics.BlurMaskFilter(spread, android.graphics.BlurMaskFilter.Blur.NORMAL)
+                    }
+                    c.drawRoundRect(pillLeft.dp.toPx() - spread * 0.3f, -spread * 0.3f, (pillLeft + pillWidth).dp.toPx() + spread * 0.3f, size.height + spread * 0.3f, r, r, paint)
+                }
+            }
             drawRoundRect(
                 pillColor,
                 topLeft = Offset(pillLeft.dp.toPx(), 0f),

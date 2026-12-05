@@ -32,7 +32,7 @@ import me.ash.reader.brief.feeds.add.FeedCatalogue
  */
 object TopicPicker {
     /** The topics offered (local news and other languages are better picked on the Add feeds page). */
-    val topics = FeedCatalogue.Category.entries.filter { it != FeedCatalogue.Category.Local && it != FeedCatalogue.Category.Languages }
+    val topics = FeedCatalogue.Category.entries.filter { it.core && it != FeedCatalogue.Category.Local && it != FeedCatalogue.Category.Languages } // Lede (Batch C): the original twelve
 
     /** Words Discover searches for, per topic. */
     private val discoverWords = mapOf(
@@ -41,7 +41,7 @@ object TopicPicker {
         FeedCatalogue.Category.Tech to "Technology",
         FeedCatalogue.Category.Science to "Science",
         FeedCatalogue.Category.Health to "Health",
-        FeedCatalogue.Category.Medicine to "Psychiatry",
+        FeedCatalogue.Category.Medicine to "Medicine",
         FeedCatalogue.Category.Focus to "Mental health",
         FeedCatalogue.Category.Planet to "Climate",
         FeedCatalogue.Category.LongReads to "Long reads",

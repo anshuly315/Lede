@@ -449,11 +449,16 @@ private fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?,
     var picture by remember { mutableStateOf(todayPicture) }
     var previous by remember { mutableStateOf<ForYouFetcher.Picture?>(null) }
     val melt = remember { androidx.compose.animation.core.Animatable(1f) }
+    val morph = remember { me.ash.reader.brief.motion.FluidMorph() } // Lede: Zenith's fluid morph (Android 13+)
+    var meltDir by remember { mutableStateOf(1f) }
+    var meltSeed by remember { mutableStateOf(0f) }
     val pictureScope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(todayPicture) { if (daysBack == 0) picture = todayPicture }
     fun showDay(back: Int) {
         val b = back.coerceIn(0, 6)
         if (b == daysBack) return
+        meltDir = if (b > daysBack) 1f else -1f
+        meltSeed = (System.nanoTime() % 1000L) / 100f
         daysBack = b
         pictureScope.launch {
             val next = ForYouFetcher.pictureForDay(b) ?: return@launch
@@ -463,7 +468,7 @@ private fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?,
             picture = next
             onPictureShown(next)
             melt.snapTo(0f)
-            melt.animateTo(1f, androidx.compose.animation.core.tween(720, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            melt.animateTo(1f, androidx.compose.animation.core.tween(me.ash.reader.brief.motion.FluidMorph.DURATION_MS, easing = me.ash.reader.brief.motion.FluidMorph.Easing))
             previous = null
         }
     }
@@ -495,10 +500,22 @@ private fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?,
             )
         }) {
         val m = melt.value
+        val fluid = morph.supported
         me.ash.reader.ui.component.base.RYAsyncImage(
             modifier = Modifier.matchParentSize()
-                .then(if (blurDp > 0.dp || m < 1f) Modifier.blur(maxOf(blurDp, (16f * (1f - m)).dp)) else Modifier)
-                .graphicsLayer { alpha = if (previous != null) m else 1f },
+                .then(if (blurDp > 0.dp) Modifier.blur(blurDp) else Modifier)
+                .graphicsLayer {
+                    val p = previous
+                    if (p != null && fluid) {
+                        // Zenith's fluid morph: the new picture starts warped and settles sharp
+                        val ease = (1f - m) * (1f - m)
+                        scaleX = 1f + 0.045f * ease; scaleY = scaleX
+                        renderEffect = morph.effect(true, m, meltDir, meltSeed, size.width, size.height)
+                    } else if (p != null) {
+                        alpha = m
+                        renderEffect = if ((1f - m) > 0.02f) androidx.compose.ui.graphics.BlurEffect(16.dp.toPx() * (1f - m), 16.dp.toPx() * (1f - m)) else null
+                    } else renderEffect = null
+                },
             data = picture.url,
             contentScale = ContentScale.Crop,
             contentDescription = picture.title,
@@ -507,14 +524,20 @@ private fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?,
             me.ash.reader.ui.component.base.RYAsyncImage(
                 modifier = Modifier.matchParentSize()
                     .graphicsLayer {
-                        // the melt: sags from the top edge, stretches down and fades
-                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
-                        scaleY = 1f + 0.35f * m * m
-                        scaleX = 1f - 0.04f * m
-                        translationY = 30.dp.toPx() * m
-                        alpha = (1f - m).coerceIn(0f, 1f)
-                    }
-                    .blur((22f * m).dp),
+                        if (fluid) {
+                            // ...while the old one melts away through a noise mask from the middle out
+                            val sm = m * m * (3f - 2f * m)
+                            scaleX = 1f + 0.035f * sm; scaleY = scaleX
+                            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                            renderEffect = morph.effect(false, m, meltDir, meltSeed, size.width, size.height)
+                        } else {
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                            scaleY = 1f + 0.35f * m * m
+                            translationY = 30.dp.toPx() * m
+                            alpha = (1f - m).coerceIn(0f, 1f)
+                            renderEffect = if (m > 0.02f) androidx.compose.ui.graphics.BlurEffect(22.dp.toPx() * m, 22.dp.toPx() * m) else null
+                        }
+                    },
                 data = old.url,
                 contentScale = ContentScale.Crop,
                 contentDescription = null,
@@ -748,14 +771,15 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
         val image = images[item.link]?.takeIf { it.isNotEmpty() }
         val compact = cardSize == 1 && !hero
         val large = cardSize >= 3
-        if (cardSize == 0 && !hero) { // Lede: Headlines: one line per story
-            Row(
-                modifier = Modifier.fillMaxWidth().clickable { openStory(item) }.padding(horizontal = 24.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(ago(item.publishedMs), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
-            }
+        if (cardSize == 0 && !hero) { // Lede: Headlines: one line per story, the same row (size, margins) as the lists' Headlines
+            val look = me.ash.reader.brief.list.ListLook.current().copy(showIcon = false, showTime = true)
+            me.ash.reader.brief.list.HeadlineRow(
+                look = look, feedName = item.source, feedIconUrl = null, title = item.title, timeLabel = ago(item.publishedMs),
+                isStarred = false, onClick = { openStory(item) },
+                onLongClick = { if (me.ash.reader.brief.motion.HoldMenu.enabled) me.ash.reader.brief.motion.openHoldMenu(cap, onTap = { openStory(item) }) { close -> storyMenu(item, close) } else menu = true },
+                modifier = Modifier.fillMaxWidth().holdCapture(cap),
+            )
+            if (menu) BriefDropdownMenu(expanded = true, onDismissRequest = { menu = false }) { storyMenu(item) { menu = false } }
             return
         }
         Surface(

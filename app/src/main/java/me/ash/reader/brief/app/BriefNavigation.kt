@@ -76,6 +76,7 @@ fun BriefNavigationHost(backStack: NavBackStack<NavKey>, content: @Composable ()
         LocalFilterBarHost provides filterBarHost,
         me.ash.reader.brief.share.LocalNewspaperMaker provides newspapers,
     ) {
+        me.ash.reader.brief.motion.HoldMenuHost { // Lede (Batch E): the hold menu over every screen and the bottom bar
         Box(modifier = Modifier.fillMaxSize()) {
             content()
             SharedFilterBar(
@@ -87,6 +88,7 @@ fun BriefNavigationHost(backStack: NavBackStack<NavKey>, content: @Composable ()
             // Takes a newspaper's picture off screen, at the screen's width.
             me.ash.reader.brief.share.NewspaperHost(newspapers)
         }
+        } // Lede (Batch E): hold menu host
     }
 }
 

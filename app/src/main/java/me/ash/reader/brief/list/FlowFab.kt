@@ -88,10 +88,11 @@ fun FlowActionsFab(
         val haptic = LocalHapticFeedback.current
         val content = MaterialTheme.colorScheme.onPrimaryContainer
         Box(Modifier.graphicsLayer {
-            val s = 1f - 0.14f * dock
+            // Lede (5 Dec feedback): docked, it rests just above the bar (a 4 dp gap), never over or under its icons.
+            val s = 1f - 0.08f * dock
             scaleX = s; scaleY = s
             transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
-            translationY = dock * 26.dp.toPx()
+            translationY = dock * (me.ash.reader.brief.ui.FloatingBarGap - 4.dp).toPx()
         }) {
         // The first Unread list: what Triage is (once).
         BriefHint(
@@ -104,7 +105,7 @@ fun FlowActionsFab(
             color = MaterialTheme.colorScheme.primaryContainer,
             contentColor = if (me.ash.reader.brief.ui.glass.glassActive()) me.ash.reader.brief.ui.glass.barContentColor() else content,
             tonalElevation = 3.dp,
-            shadowElevation = 6.dp,
+            shadowElevation = (6f + 4f * dock).dp, // Lede: stands out more while docked
             enabled = me.ash.reader.brief.ui.glass.BriefGlass.fabGlass, // Lede: Glass → Where the glass shows
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

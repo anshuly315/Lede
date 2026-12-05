@@ -129,6 +129,7 @@ fun FeedsPage(
     navigateToFilters: () -> Unit = {}, // Brief You
     navigateToForYou: () -> Unit = {}, // Brief You
     navigateToBriefing: () -> Unit = {}, // Lede
+    navigateToArticle: (String) -> Unit = {}, // Brief You (Lede): a story from the Saved card
 ) {
     var accountTabVisible by remember { mutableStateOf(false) }
     var sortSheetVisible by remember { mutableStateOf(false) } // Brief You
@@ -301,8 +302,11 @@ fun FeedsPage(
         content = {
             // Brief You: swipeable Starred / Unread / All pages; each runs Read You's list below
             // with its own filter state, groups, count line and list state.
-            BriefFeedsPages(feedsPager, feedsViewModel, filterState, state = syncingState, isRefreshing = isSyncing, onRefresh = doSync, onSwipePastStart = navigateToSettings, onOpenBriefing = navigateToBriefing, onOpenForYou = navigateToForYou) { filterState, groupWithFeedList, importantSum, listState ->
-                LazyColumn(modifier = Modifier.fillMaxSize().then(me.ash.reader.brief.ui.glass.rememberGlassSource()).drawVerticalScrollIndicator(listState), state = listState) { // Brief You: glass source
+            BriefFeedsPages(feedsPager, feedsViewModel, filterState, state = syncingState, isRefreshing = isSyncing, onRefresh = doSync, onSwipePastStart = navigateToSettings, onOpenBriefing = navigateToBriefing, onOpenForYou = navigateToForYou) { filterState, allGroupsWithFeeds, importantSum, listState ->
+                // Brief You (Lede): the Saved folder is its own card above the folders (owner's pick SV1).
+                val savedGroup = allGroupsWithFeeds.firstOrNull { me.ash.reader.brief.feeds.isSavedGroup(it.group) }
+                val groupWithFeedList = if (savedGroup == null) allGroupsWithFeeds else allGroupsWithFeeds.filter { it !== savedGroup }
+                LazyColumn(modifier = Modifier.fillMaxSize().drawVerticalScrollIndicator(listState), state = listState) { // Brief You (Lede): the glass source is the pager around the three pages (BriefFeedsPages)
                     item {
                         if (me.ash.reader.brief.ui.style.BriefStyle.showLogo) {
                             // Lede: the logo lives in the top bar now (always visible); just a little air here.
@@ -324,6 +328,16 @@ fun FeedsPage(
                         }
                     }
                     item { me.ash.reader.brief.stats.HomeRecapTeaser() } // Brief You: last month's recap (first week)
+                    if (savedGroup != null) item(key = "lede-saved-card") { // Brief You (Lede)
+                        me.ash.reader.brief.feeds.SavedCard(
+                            group = savedGroup.group,
+                            unread = savedGroup.feeds.sumOf { it.important },
+                            onOpen = { feedsViewModel.changeFilter(filterState.copy(group = savedGroup.group, feed = null)); navigationToFlow() },
+                            onOpenArticle = { id -> feedsViewModel.changeFilter(filterState.copy(group = savedGroup.group, feed = null)); navigateToArticle(id) },
+                            onLongClick = { ledeGroupOptions.fetchGroup(groupId = savedGroup.group.id); scope.launch { groupDrawerState.show() } },
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                    }
 
                     item {
                         Spacer(modifier = Modifier.height(24.dp))

@@ -21,6 +21,18 @@ import java.util.Date
 @Dao
 interface ArticleDao {
 
+    // Brief You (Lede): the newest articles of one folder, for the Saved card on the Feeds page.
+    @Query(
+        """
+        SELECT * FROM article
+        WHERE accountId = :accountId
+        AND feedId IN (SELECT id FROM feed WHERE groupId = :groupId)
+        ORDER BY date DESC
+        LIMIT :limit
+        """
+    )
+    fun flowLatestInGroup(accountId: Int, groupId: String, limit: Int): kotlinx.coroutines.flow.Flow<List<me.ash.reader.domain.model.article.Article>>
+
     @Query(
         """
         UPDATE article SET isStarred = :isStarred 

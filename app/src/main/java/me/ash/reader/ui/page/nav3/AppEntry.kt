@@ -139,9 +139,9 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     // Lede: Discover's picture of the day fetched (and its image loaded) at start, so the page
     // slides in with it already there.
     val warmContext = androidx.compose.ui.platform.LocalContext.current
+    me.ash.reader.brief.reading.FullArticleChoice.init(warmContext) // Lede: articles opened in full stay in full
     androidx.compose.runtime.LaunchedEffect(Unit) { me.ash.reader.brief.foryou.ForYouFetcher.warmPicture(warmContext.applicationContext) }
     // Lede: Discover and the Front page as pages laid over Feeds (see LedeOverlay).
-    me.ash.reader.brief.motion.HoldMenuHost { // Brief You (Lede): Batch E hold menu over everything
     me.ash.reader.brief.app.LedeOverlayHost(
         isFeedsOnTop = backStack.lastOrNull() == Route.Feeds,
         discover = { close -> me.ash.reader.brief.foryou.ForYouPage(onBack = close, onOpenArticle = { me.ash.reader.brief.app.LedeOverlay.articleFromPage = true; backStack.add(Route.Reading(it)) }) }, // Brief You (Lede): Back returns to Discover
@@ -193,6 +193,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                 navigateToForYou = { me.ash.reader.brief.app.LedeOverlay.open(me.ash.reader.brief.app.LedeOverlay.Page.Discover) }, // Lede: over Feeds
                                 navigateToBriefing = { me.ash.reader.brief.app.LedeOverlay.open(me.ash.reader.brief.app.LedeOverlay.Page.Front) }, // Lede: over Feeds
                                 navigationToFlow = { backStack.add(Route.Reading(null)) },
+                                navigateToArticle = { backStack.add(Route.Reading(it)) }, // Brief You (Lede): Saved card
                                 navigateToAccountList = { backStack.add(Route.Accounts) },
                                 navigateToAccountDetail = {
                                     backStack.add(Route.AccountDetails(it))
@@ -391,6 +392,5 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
         )
     }
     } // Lede: overlay host
-    } // Brief You (Lede): hold menu host
     } // Brief You
 }

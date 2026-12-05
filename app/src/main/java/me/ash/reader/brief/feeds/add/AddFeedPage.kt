@@ -100,6 +100,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -195,17 +196,18 @@ fun AddFeedPage(
     val followingMany = stringResource(R.string.add_page_following_many)
 
     /** Follows [text]; with [onResult] the caller handles the outcome (the feed address, or null), else a single Undo bar shows. */
-    fun follow(text: String, title: String, onResult: ((String?) -> Unit)? = null) {
+    fun follow(text: String, title: String, intoGroup: String? = null, onResult: ((String?) -> Unit)? = null) {
         if (text.isBlank() || text in followingNow) return
         followingNow = followingNow + text
-        val name = groupName
+        val targetGroup = intoGroup ?: groupId // Lede (Batch D): "Follow into folder"
+        val name = groups.firstOrNull { it.id == targetGroup }?.name ?: groupName
         scope.launch {
             val link = runCatching { FeedSourceResolver.resolve(text) }.getOrElse {
                 followingNow = followingNow - text
                 if (onResult != null) onResult(null) else toast(it.message ?: "Couldn't find a feed there")
                 return@launch
             }
-            viewModel.quickFollow(link, groupId) { problem, feedLink ->
+            viewModel.quickFollow(link, targetGroup) { problem, feedLink ->
                 followingNow = followingNow - text
                 when {
                     onResult != null -> onResult(feedLink)
@@ -223,7 +225,7 @@ fun AddFeedPage(
         var left = todo.size
         val links = mutableListOf<String>()
         todo.forEach { e ->
-            follow(e.url, e.title) { link ->
+            follow(e.url, e.title, null) { link ->
                 link?.let(links::add)
                 left--
                 if (left == 0) {
@@ -242,6 +244,21 @@ fun AddFeedPage(
     }
 
     val followed by viewModel.followedKeys.collectAsState()
+    // Lede (Batch D): the pages inside Add feeds (start, search, topic, site, trending, all topics).
+    val pages = remember { androidx.compose.runtime.mutableStateListOf<AddPage>() }
+    val page = pages.lastOrNull() ?: AddPage.Start
+    var startTab by rememberSaveable { mutableStateOf(0) }
+    val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(page) { if (page == AddPage.Search) runCatching { kotlinx.coroutines.delay(150); searchFocus.requestFocus() } }
+    val actions = AddFeedsActions(
+        follow = { url, title -> follow(url, title) },
+        followInto = { url, title, g -> follow(url, title, g) },
+        options = { submit(it) },
+        open = { pages.add(it) },
+        groups = groups,
+        groupId = groupId,
+        pickGroup = { picked = it },
+    )
     androidx.compose.runtime.CompositionLocalProvider(LocalFollowed provides followed, LocalFollowing provides followingNow, LocalUnfollow provides { url -> viewModel.unfollowEntry(url) }) {
     Dialog(
         onDismissRequest = close,
@@ -254,7 +271,8 @@ fun AddFeedPage(
                     modifier = Modifier.fillMaxWidth().height(60.dp).padding(start = 8.dp, end = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = close) {
+                    androidx.activity.compose.BackHandler(enabled = pages.isNotEmpty()) { pages.removeAt(pages.lastIndex) } // Lede (Batch D)
+                    IconButton(onClick = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) else close() }) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.cancel))
                     }
                     Text(
@@ -277,8 +295,27 @@ fun AddFeedPage(
                 }
 
                 Column(
-                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
+                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.runtime.key(page) { rememberScrollState() }).padding(horizontal = 16.dp)
                 ) {
+                    // Lede (Batch D): the start page and the other pages; the search page is the box below.
+                    when (val p = page) {
+                        AddPage.Start -> {
+                            AddFeedsSearchBox { pages.add(AddPage.Search) }
+                            AddFeedsTabs(startTab) { startTab = it }
+                            when (startTab) {
+                                0 -> DiscoverHome(actions)
+                                1 -> DescribePane(actions)
+                                else -> SourceTab(
+                                    listOf(FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Podcast, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.Bluesky)[startTab - 2],
+                                    actions,
+                                ) { prefix -> linkState.edit { replace(0, length, prefix) }; pages.add(AddPage.Search) }
+                            }
+                        }
+                        AddPage.AllTopics -> AllTopicsPage(actions)
+                        AddPage.Trending -> TrendingPage(actions)
+                        is AddPage.Topic -> TopicPage(p.id, actions)
+                        is AddPage.Site -> SitePage(p, actions)
+                        AddPage.Search -> {
                     // The box (search the list, or paste a link / r/name / @channel) and Add feed beside it.
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(
@@ -301,7 +338,7 @@ fun AddFeedPage(
                                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                         onKeyboardAction = KeyboardActionHandler { focusManager.clearFocus() },
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier.fillMaxWidth().focusRequester(searchFocus), // Lede (Batch D): focused when the search page opens
                                     )
                                     if (query.isEmpty()) {
                                         Text(
@@ -377,27 +414,20 @@ fun AddFeedPage(
                         )
                     }
                     if (query.isBlank()) {
-                        Text(
+                        if (false) Text( // Lede (Batch D): no "Browse" heading on the search page
                             stringResource(R.string.add_page_browse),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 4.dp),
                         )
-                        TopicGrid(
-                            open = openTile,
-                            followed = followed,
-                            onToggle = { openTile = if (openTile == it) null else it },
-                            onAdd = { e -> follow(e.url, e.title) },
-                            onAddAll = { list -> followAll(list, followed) },
-                            onOptions = { submit(it) },
-                        )
-                        if (openTile == null) {
-                            Suggested(followed = followed, onAdd = { e -> follow(e.url, e.title) }, onOptions = { submit(it) })
-                        }
+                        // Lede (Batch D): topics live on the start page now; the search page suggests sites.
+                        Suggested(followed = followed, onAdd = { e -> follow(e.url, e.title) }, onOptions = { submit(it) })
                     } else {
                         Spacer(Modifier.height(8.dp))
                         Results(query = query, onAdd = { url, title -> follow(url, title) }, onOptions = { submit(it) })
                     }
+                        } // Lede (Batch D): the search page
+                    } // Lede (Batch D): pages
                     Spacer(Modifier.height(16.dp))
                 }
 
@@ -570,7 +600,7 @@ private fun topicLabel(key: String): String =
     if (key == POPULAR) stringResource(R.string.add_page_popular) else stringResource(FeedCatalogue.Category.of(key).title)
 
 private fun topicIcon(key: String): ImageVector =
-    if (key == POPULAR) Icons.Outlined.Whatshot else categoryIcons.getValue(FeedCatalogue.Category.of(key))
+    if (key == POPULAR) Icons.Outlined.Whatshot else categoryIcons[FeedCatalogue.Category.of(key)] ?: Icons.Outlined.Newspaper
 
 private fun topicEntries(context: Context, key: String): List<FeedCatalogue.Entry> =
     if (key == POPULAR) FeedCatalogue.popular(context) else FeedCatalogue.inCategory(context, FeedCatalogue.Category.of(key))
@@ -1152,4 +1182,4 @@ private fun PlatformShortcuts(onPick: (prefix: String, hint: String) -> Unit) {
 }
 
 /** Lede: the addresses being followed right now (their Follow shows a spinner). */
-private val LocalFollowing = androidx.compose.runtime.compositionLocalOf { emptySet<String>() }
+internal val LocalFollowing = androidx.compose.runtime.compositionLocalOf { emptySet<String>() }

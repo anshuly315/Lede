@@ -1,6 +1,7 @@
 package me.ash.reader.brief.ui.glass
 
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -138,6 +139,23 @@ fun Modifier.tabPillDrag(state: TabPillState, onPick: (Int) -> Unit): Modifier =
     )
 }
 
+/**
+ * Lede (Batch E, SolCube's thumb halo): a soft glow in the app's accent drawn just around the pill,
+ * faint at rest and bright while a finger holds or drags it. Drawn inside the bar, so it is never clipped away.
+ */
+private fun Modifier.pillGlow(color: Color, lift: Float): Modifier = drawBehind {
+    val spread = 6.dp.toPx() + 3.dp.toPx() * lift
+    val alpha = 0.30f + 0.45f * lift
+    drawIntoCanvas { canvas ->
+        val paint = androidx.compose.ui.graphics.Paint().apply {
+            this.color = color.copy(alpha = alpha)
+            asFrameworkPaint().maskFilter = android.graphics.BlurMaskFilter(spread, android.graphics.BlurMaskFilter.Blur.NORMAL)
+        }
+        val r = size.height / 2f
+        canvas.drawRoundRect(-spread * 0.3f, -spread * 0.3f, size.width + spread * 0.3f, size.height + spread * 0.3f, r, r, paint)
+    }
+}
+
 @Composable
 fun SlidingTabPill(
     state: TabPillState,
@@ -147,6 +165,7 @@ fun SlidingTabPill(
     color: Color,
 ) {
     if (state.local(selected) == null) return
+    val glowColor = androidx.compose.material3.MaterialTheme.colorScheme.primary // Lede (Batch E)
     val drag = state.dragCenter
     val dragging = drag != null
     // Lede: SolCube's motion (HerrKaizer/SolCube, BottomNavPill): the pill's place is a position in tab
@@ -231,7 +250,7 @@ fun SlidingTabPill(
                 layout(widthPx, heightPx) { pl.place(0, 0) }
             }
             // Lede (Batch E, SolCube's thumb): a soft glow in the pill's colour that grows while a finger holds it.
-            .then(if (solCube && lift.floatValue > 0.01f) Modifier.shadow((4f + 8f * lift.floatValue).dp, shape, clip = false, ambientColor = color, spotColor = color) else Modifier)
+            .then(if (solCube) Modifier.pillGlow(glowColor, lift.floatValue) else Modifier)
             .then(
                 if (backdrop != null) {
                     Modifier.drawBackdrop(

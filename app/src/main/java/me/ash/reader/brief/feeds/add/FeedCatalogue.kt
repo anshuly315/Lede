@@ -8,26 +8,59 @@ import org.json.JSONObject
 /** The ready-made list the Add Feed page searches and browses (assets/feed_catalogue.json). Lede. */
 object FeedCatalogue {
 
-    /** The category tiles, in the order shown. */
-    enum class Category(val id: String, @StringRes val title: Int) {
-        World("world", R.string.cat_world),
-        Money("money", R.string.cat_money),
-        Tech("tech", R.string.cat_tech),
-        Science("science", R.string.cat_science),
-        Health("health", R.string.cat_health),
-        Medicine("medicine", R.string.cat_medicine),
-        Focus("focus", R.string.cat_focus),
-        Planet("planet", R.string.cat_planet),
-        LongReads("longreads", R.string.cat_longreads),
-        Arts("arts", R.string.cat_arts),
-        Uplifting("uplifting", R.string.cat_uplifting),
-        Sport("sport", R.string.cat_sport),
-        Local("local", R.string.cat_local),
-        Languages("languages", R.string.cat_languages);
+    /** Lede (Batch C): the sections of All topics. */
+    enum class Section(val label: String) { News("News"), Money("Money & work"), Tech("Tech"), Science("Science & health"), Culture("Culture"), Living("Living"), More("More") }
+
+    /** The topics, in the order shown. [core]: the original twelve, offered at first start (Personalize your feed). */
+    enum class Category(val id: String, @StringRes val title: Int, val section: Section, val core: Boolean = false) {
+        World("world", R.string.cat_world, Section.News, true),
+        Local("local", R.string.cat_local, Section.News),
+        Politics("politics", R.string.cat_politics, Section.News),
+        Opinion("opinion", R.string.cat_opinion, Section.News),
+        Money("money", R.string.cat_money, Section.Money, true),
+        Startups("startups", R.string.cat_startups, Section.Money),
+        Crypto("crypto", R.string.cat_crypto, Section.Money),
+        Marketing("marketing", R.string.cat_marketing, Section.Money),
+        Tech("tech", R.string.cat_tech, Section.Tech, true),
+        Ai("ai", R.string.cat_ai, Section.Tech),
+        Programming("programming", R.string.cat_programming, Section.Tech),
+        Security("security", R.string.cat_security, Section.Tech),
+        Medicine("medicine", R.string.cat_medicine, Section.Science, true),
+        Health("health", R.string.cat_health, Section.Science, true),
+        Science("science", R.string.cat_science, Section.Science, true),
+        Space("space", R.string.cat_space, Section.Science),
+        Planet("planet", R.string.cat_planet, Section.Science, true),
+        Focus("focus", R.string.cat_focus, Section.Science, true),
+        Books("books", R.string.cat_books, Section.Culture),
+        Arts("arts", R.string.cat_arts, Section.Culture, true),
+        Museums("museums", R.string.cat_museums, Section.Culture),
+        Photography("photography", R.string.cat_photography, Section.Culture),
+        Music("music", R.string.cat_music, Section.Culture),
+        Movies("movies", R.string.cat_movies, Section.Culture),
+        Gaming("gaming", R.string.cat_gaming, Section.Culture),
+        Comics("comics", R.string.cat_comics, Section.Culture),
+        Humor("humor", R.string.cat_humor, Section.Culture),
+        Food("food", R.string.cat_food, Section.Living),
+        Travel("travel", R.string.cat_travel, Section.Living),
+        Outdoors("outdoors", R.string.cat_outdoors, Section.Living),
+        Fitness("fitness", R.string.cat_fitness, Section.Living),
+        Fashion("fashion", R.string.cat_fashion, Section.Living),
+        Home("home", R.string.cat_home, Section.Living),
+        Sport("sport", R.string.cat_sport, Section.Living, true),
+        LongReads("longreads", R.string.cat_longreads, Section.More, true),
+        Uplifting("uplifting", R.string.cat_uplifting, Section.More, true),
+        Languages("languages", R.string.cat_languages, Section.More);
 
         companion object {
             fun of(id: String) = entries.firstOrNull { it.id == id } ?: World
         }
+    }
+
+    /** Lede (Batch D): what kind of source an entry is: a site, or one of the source tabs. */
+    enum class Kind(val id: String, val label: String) {
+        Site("site", "Sites"), YouTube("youtube", "YouTube"), Reddit("reddit", "Reddit"), Podcast("podcast", "Podcasts"),
+        Newsletter("newsletter", "Newsletters"), Bluesky("bluesky", "Bluesky");
+        companion object { fun of(id: String?) = entries.firstOrNull { it.id == id } ?: Site }
     }
 
     data class Entry(
@@ -38,6 +71,10 @@ object FeedCatalogue {
         /** World news only: the region it is grouped under ("World", "India", "Europe"…). */
         val region: String,
         val language: String,
+        /** Lede (Batch D): a site, or a YouTube channel, subreddit, podcast, newsletter or Bluesky account. */
+        val kind: Kind = Kind.Site,
+        /** Lede (Batch C): the feed carries the whole article (ZetFeed's list). */
+        val full: Boolean = false,
     ) {
         /** The address without its scheme. */
         val shortUrl: String get() = url.removePrefix("https://").removePrefix("http://")
@@ -62,13 +99,19 @@ object FeedCatalogue {
                             category = Category.of(o.optString("category", "world")),
                             region = o.optString("region", ""),
                             language = o.optString("language", "en"),
+                            kind = Kind.of(o.optString("kind", "site")),
+                            full = o.optBoolean("full", false),
                         )
                     }
                 }
                 .getOrDefault(emptyList())
                 .also { cache = it }
 
-    fun inCategory(context: Context, category: Category): List<Entry> = all(context).filter { it.category == category }
+    fun inCategory(context: Context, category: Category): List<Entry> = all(context).filter { it.category == category && it.kind == Kind.Site }
+
+    /** Lede (Batch D): the sources of one kind (a source tab), optionally of one topic. */
+    fun ofKind(context: Context, kind: Kind, category: Category? = null): List<Entry> =
+        all(context).filter { it.kind == kind && (category == null || it.category == category) }
 
     fun count(context: Context, category: Category): Int = all(context).count { it.category == category }
 

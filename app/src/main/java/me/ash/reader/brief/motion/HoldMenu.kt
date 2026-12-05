@@ -47,6 +47,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -260,6 +261,7 @@ private fun HoldMenuLayer() {
             }
             Column(
                 Modifier
+                    .compactMenu(0.86f) // Lede (5 Dec feedback): a slightly smaller menu
                     .pointerInput(Unit) {
                         awaitPointerEventScope {
                             while (true) {
@@ -299,7 +301,7 @@ private fun HoldMenuLayer() {
         val lift = minOf(1f, fitW, fitH)
         val vw = plateW * lift
         val vh = plateH * lift
-        val menuW = (width - margin * 2).coerceAtMost(250.dp.roundToPx())
+        val menuW = (width - margin * 2).coerceAtMost(220.dp.roundToPx())
         val menu = m[2].measure(Constraints(minWidth = menuW, maxWidth = menuW, maxHeight = (bottom - top - vh.roundToInt() - gap).coerceAtLeast(0)))
         val left = (item.center.x - vw / 2f).coerceIn(margin.toFloat(), (width - margin - vw).coerceAtLeast(margin.toFloat()))
         var vTop = (item.center.y - vh / 2f).coerceIn(top.toFloat(), (bottom - vh).coerceAtLeast(top.toFloat()))
@@ -340,3 +342,23 @@ private fun HoldMenuLayer() {
         }
     }
 }
+
+
+/** Lede: draws [this] at [k] of its size (rows, text and all), taking only that much room. */
+private fun Modifier.compactMenu(k: Float): Modifier = this.then(
+    Modifier.layout { m, c ->
+        val inner = Constraints(
+            minWidth = (c.minWidth / k).roundToInt(), maxWidth = if (c.hasBoundedWidth) (c.maxWidth / k).roundToInt() else Constraints.Infinity,
+            minHeight = 0, maxHeight = if (c.hasBoundedHeight) (c.maxHeight / k).roundToInt() else Constraints.Infinity,
+        )
+        val p = m.measure(inner)
+        val w = (p.width * k).roundToInt().coerceIn(c.minWidth, c.maxWidth)
+        val h = (p.height * k).roundToInt().coerceIn(c.minHeight, c.maxHeight)
+        layout(w, h) {
+            p.placeWithLayer(0, 0) {
+                transformOrigin = TransformOrigin(0f, 0f)
+                scaleX = k; scaleY = k
+            }
+        }
+    }
+)

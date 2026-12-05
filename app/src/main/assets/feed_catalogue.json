@@ -183,7 +183,8 @@
    "desc": "Investigative reporting",
    "category": "world",
    "language": "en",
-   "region": "United States"
+   "region": "United States",
+   "full": true
   },
   {
    "title": "The 19th",
@@ -199,7 +200,8 @@
    "desc": "The news, with context",
    "category": "world",
    "language": "en",
-   "region": "United States"
+   "region": "United States",
+   "full": true
   },
   {
    "title": "Politico",
@@ -879,7 +881,8 @@
    "url": "https://kffhealthnews.org/feed/",
    "desc": "How American healthcare is run and paid for",
    "category": "health",
-   "language": "en"
+   "language": "en",
+   "full": true
   },
   {
    "title": "The Conversation: Health",
@@ -1068,7 +1071,8 @@
    "url": "https://www.carbonbrief.org/feed/",
    "desc": "Climate science and policy, made clear",
    "category": "planet",
-   "language": "en"
+   "language": "en",
+   "full": true
   },
   {
    "title": "Yale Environment 360",
@@ -1152,7 +1156,8 @@
    "url": "https://www.theatlantic.com/feed/all/",
    "desc": "Ideas, politics and culture",
    "category": "longreads",
-   "language": "en"
+   "language": "en",
+   "full": true
   },
   {
    "title": "The Guardian, Opinion",
@@ -1194,7 +1199,8 @@
    "url": "https://www.thisiscolossal.com/feed/",
    "desc": "Striking art and craft from everywhere",
    "category": "arts",
-   "language": "en"
+   "language": "en",
+   "full": true
   },
   {
    "title": "The Guardian, Life and style",
@@ -1208,7 +1214,8 @@
    "url": "https://www.dezeen.com/feed/",
    "desc": "New buildings, interiors and products",
    "category": "arts",
-   "language": "en"
+   "language": "en",
+   "full": true
   },
   {
    "title": "Smashing Magazine",
@@ -1222,21 +1229,24 @@
    "url": "https://www.designboom.com/feed/",
    "desc": "Buildings, objects and art projects",
    "category": "arts",
-   "language": "en"
+   "language": "en",
+   "full": true
   },
   {
    "title": "Literary Hub",
    "url": "https://lithub.com/feed/",
    "desc": "Essays, excerpts and talk about books",
    "category": "arts",
-   "language": "en"
+   "language": "en",
+   "full": true
   },
   {
    "title": "Electric Literature",
    "url": "https://electricliterature.com/feed/",
    "desc": "Short fiction and essays on reading",
    "category": "arts",
-   "language": "en"
+   "language": "en",
+   "full": true
   },
   {
    "title": "Public Books",
@@ -1552,6 +1562,4630 @@
    "desc": "News from Portugal",
    "category": "languages",
    "language": "pt"
+  },
+  {
+   "title": "Time",
+   "url": "https://time.com/feed/",
+   "desc": "World news and analysis",
+   "category": "world",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Axios",
+   "url": "https://api.axios.com/feed/",
+   "desc": "Short, smart news briefs",
+   "category": "world",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Courthouse News Service",
+   "url": "https://www.courthousenews.com/feed/",
+   "desc": "Courts and legal news",
+   "category": "politics",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Reason",
+   "url": "https://reason.com/feed/",
+   "desc": "Free minds and free markets",
+   "category": "opinion",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "The Intercept",
+   "url": "https://theintercept.com/feed/?rss",
+   "desc": "Adversarial journalism",
+   "category": "politics",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "SCOTUSblog",
+   "url": "https://www.scotusblog.com/feed/",
+   "desc": "The US Supreme Court",
+   "category": "politics",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "KPBS",
+   "url": "https://www.kpbs.org/index.rss",
+   "desc": "San Diego public media",
+   "category": "local",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "WTOP",
+   "url": "https://wtop.com/feed/",
+   "desc": "Washington DC news",
+   "category": "local",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "VTDigger",
+   "url": "https://vtdigger.org/feed/",
+   "desc": "Vermont news",
+   "category": "local",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Stateline",
+   "url": "https://stateline.org/feed/",
+   "desc": "US state policy",
+   "category": "politics",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Fortune",
+   "url": "https://fortune.com/feed/",
+   "desc": "Business news",
+   "category": "money",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Fast Company",
+   "url": "https://www.fastcompany.com/latest/rss",
+   "desc": "Business, design and work",
+   "category": "money",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Business Insider",
+   "url": "https://feeds.businessinsider.com/custom/all",
+   "desc": "Business and tech news",
+   "category": "money",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "The Register",
+   "url": "https://www.theregister.com/headlines.atom",
+   "desc": "Tech news with bite",
+   "category": "tech",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Tom's Hardware",
+   "url": "https://www.tomshardware.com/feeds/all",
+   "desc": "PC hardware and reviews",
+   "category": "tech",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "MIT Technology Review",
+   "url": "https://www.technologyreview.com/feed/",
+   "desc": "Big ideas in technology",
+   "category": "tech",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "The Pragmatic Engineer",
+   "url": "https://newsletter.pragmaticengineer.com/feed",
+   "desc": "Software engineering, from inside",
+   "category": "programming",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "The Old New Thing",
+   "url": "https://devblogs.microsoft.com/oldnewthing/feed",
+   "desc": "Windows history and code",
+   "category": "programming",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Live Science",
+   "url": "https://www.livescience.com/feeds/all",
+   "desc": "Science news",
+   "category": "science",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Space.com",
+   "url": "https://www.space.com/feeds/all",
+   "desc": "Space and astronomy",
+   "category": "space",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Grist",
+   "url": "https://grist.org/feed/",
+   "desc": "Climate and justice",
+   "category": "planet",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Heatmap",
+   "url": "https://heatmap.news/rss",
+   "desc": "Climate, clearly",
+   "category": "planet",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "RogerEbert.com",
+   "url": "https://www.rogerebert.com/feed",
+   "desc": "Film reviews",
+   "category": "movies",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "The A.V. Club",
+   "url": "https://www.avclub.com/rss",
+   "desc": "Pop culture",
+   "category": "movies",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Empire",
+   "url": "https://www.empireonline.com/feed/",
+   "desc": "Movies",
+   "category": "movies",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Slant Magazine",
+   "url": "https://www.slantmagazine.com/feed/",
+   "desc": "Film, TV and music criticism",
+   "category": "movies",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Den of Geek",
+   "url": "https://www.denofgeek.com/feed/",
+   "desc": "Geek culture",
+   "category": "movies",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "TheWrap",
+   "url": "https://www.thewrap.com/feed/",
+   "desc": "Hollywood news",
+   "category": "movies",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Bloody Disgusting",
+   "url": "https://bloody-disgusting.com/feed/",
+   "desc": "Horror",
+   "category": "movies",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Billboard",
+   "url": "https://www.billboard.com/feed/",
+   "desc": "Music news and charts",
+   "category": "music",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "SPIN",
+   "url": "https://www.spin.com/feed/",
+   "desc": "Music",
+   "category": "music",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "NME",
+   "url": "https://www.nme.com/feed",
+   "desc": "Music and culture",
+   "category": "music",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Paste",
+   "url": "https://www.pastemagazine.com/feeds/all",
+   "desc": "Music, film and culture",
+   "category": "music",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "American Songwriter",
+   "url": "https://americansongwriter.com/feed/",
+   "desc": "Songs and songwriters",
+   "category": "music",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Book Riot",
+   "url": "https://bookriot.com/feed/",
+   "desc": "Books for every reader",
+   "category": "books",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "The Paris Review",
+   "url": "https://www.theparisreview.org/blog/feed/",
+   "desc": "Literature",
+   "category": "books",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "IGN",
+   "url": "https://feeds.ign.com/ign/all",
+   "desc": "Games and entertainment",
+   "category": "gaming",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "GameSpot",
+   "url": "https://www.gamespot.com/feeds/mashup/",
+   "desc": "Video games",
+   "category": "gaming",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Destructoid",
+   "url": "https://www.destructoid.com/feed/",
+   "desc": "Video games",
+   "category": "gaming",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Siliconera",
+   "url": "https://www.siliconera.com/feed/",
+   "desc": "Japanese games",
+   "category": "gaming",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Aftermath",
+   "url": "https://aftermath.site/feed",
+   "desc": "Worker-owned games writing",
+   "category": "gaming",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "SB Nation",
+   "url": "https://www.sbnation.com/rss/index.xml",
+   "desc": "Sports",
+   "category": "sport",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "MLB Trade Rumors",
+   "url": "https://www.mlbtraderumors.com/feed",
+   "desc": "Baseball",
+   "category": "sport",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Front Office Sports",
+   "url": "https://frontofficesports.com/feed/",
+   "desc": "The business of sport",
+   "category": "sport",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "MMA Fighting",
+   "url": "https://www.mmafighting.com/rss/index.xml",
+   "desc": "Mixed martial arts",
+   "category": "sport",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "The Race",
+   "url": "https://www.the-race.com/feed/",
+   "desc": "Motorsport",
+   "category": "sport",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "SwimSwam",
+   "url": "https://swimswam.com/feed/",
+   "desc": "Swimming",
+   "category": "sport",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Backpacker",
+   "url": "https://www.backpacker.com/feed/",
+   "desc": "Hiking and backpacking",
+   "category": "outdoors",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "GearJunkie",
+   "url": "https://gearjunkie.com/feed",
+   "desc": "Outdoor gear",
+   "category": "outdoors",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Climbing",
+   "url": "https://www.climbing.com/feed/",
+   "desc": "Climbing",
+   "category": "outdoors",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Field & Stream",
+   "url": "https://www.fieldandstream.com/feed/",
+   "desc": "Fishing and the outdoors",
+   "category": "outdoors",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "The Points Guy",
+   "url": "https://thepointsguy.com/feed/",
+   "desc": "Travel and points",
+   "category": "travel",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Frequent Miler",
+   "url": "https://frequentmiler.com/feed/",
+   "desc": "Travel rewards",
+   "category": "travel",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Eater",
+   "url": "https://www.eater.com/rss/index.xml",
+   "desc": "Food and restaurants",
+   "category": "food",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Saveur",
+   "url": "https://www.saveur.com/feed/",
+   "desc": "Food and travel",
+   "category": "food",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Budget Bytes",
+   "url": "https://www.budgetbytes.com/feed/",
+   "desc": "Cheap, tasty recipes",
+   "category": "food",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "PUNCH",
+   "url": "https://punchdrink.com/feed/",
+   "desc": "Drinks",
+   "category": "food",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "ARTnews",
+   "url": "https://www.artnews.com/feed/",
+   "desc": "Art news",
+   "category": "arts",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "DPReview",
+   "url": "https://www.dpreview.com/feeds/news.xml",
+   "desc": "Cameras and photography",
+   "category": "photography",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "McSweeney's",
+   "url": "https://www.mcsweeneys.net/articles.rss",
+   "desc": "Humour writing",
+   "category": "humor",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "The Hard Times",
+   "url": "https://thehardtimes.net/feed/",
+   "desc": "Satire",
+   "category": "humor",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "ClickHole",
+   "url": "https://clickhole.com/feed/",
+   "desc": "Satire",
+   "category": "humor",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Nieman Lab",
+   "url": "https://www.niemanlab.org/feed/",
+   "desc": "The future of news",
+   "category": "opinion",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "Hyperallergic",
+   "url": "https://hyperallergic.com/feed/",
+   "desc": "Art world",
+   "category": "arts",
+   "language": "en",
+   "region": "",
+   "full": true
+  },
+  {
+   "title": "The Hill",
+   "url": "https://thehill.com/feed/",
+   "desc": "Politics and policy",
+   "category": "politics",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Project Syndicate",
+   "url": "https://www.project-syndicate.org/rss",
+   "desc": "Commentary from around the world",
+   "category": "opinion",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Import AI",
+   "url": "https://importai.substack.com/feed",
+   "desc": "A weekly read on AI research",
+   "category": "ai",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "One Useful Thing",
+   "url": "https://www.oneusefulthing.org/feed",
+   "desc": "Using AI at work and school",
+   "category": "ai",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "The Gradient",
+   "url": "https://thegradient.pub/rss/",
+   "desc": "AI research, explained",
+   "category": "ai",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Google AI Blog",
+   "url": "https://blog.google/technology/ai/rss/",
+   "desc": "From Google",
+   "category": "ai",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "OpenAI News",
+   "url": "https://openai.com/news/rss.xml",
+   "desc": "From OpenAI",
+   "category": "ai",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Hacker News: Best",
+   "url": "https://hnrss.org/best",
+   "desc": "The best of Hacker News",
+   "category": "programming",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Julia Evans",
+   "url": "https://jvns.ca/atom.xml",
+   "desc": "Friendly programming zines and posts",
+   "category": "programming",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Martin Fowler",
+   "url": "https://martinfowler.com/feed.atom",
+   "desc": "Software design",
+   "category": "programming",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Android Developers Blog",
+   "url": "https://android-developers.googleblog.com/atom.xml",
+   "desc": "From the Android team",
+   "category": "programming",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "GitHub Blog",
+   "url": "https://github.blog/feed/",
+   "desc": "From GitHub",
+   "category": "programming",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Krebs on Security",
+   "url": "https://krebsonsecurity.com/feed/",
+   "desc": "Security journalism",
+   "category": "security",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "BleepingComputer",
+   "url": "https://www.bleepingcomputer.com/feed/",
+   "desc": "Security and tech help",
+   "category": "security",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Schneier on Security",
+   "url": "https://www.schneier.com/feed/atom/",
+   "desc": "Security and society",
+   "category": "security",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "The Record",
+   "url": "https://therecord.media/feed/",
+   "desc": "Cybersecurity news",
+   "category": "security",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Stratechery",
+   "url": "https://stratechery.com/feed/",
+   "desc": "Tech strategy",
+   "category": "startups",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Inc42",
+   "url": "https://inc42.com/feed/",
+   "desc": "Indian startups",
+   "category": "startups",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "CoinDesk",
+   "url": "https://www.coindesk.com/arc/outboundfeeds/rss/",
+   "desc": "Crypto news",
+   "category": "crypto",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "The Block",
+   "url": "https://www.theblock.co/rss.xml",
+   "desc": "Crypto and markets",
+   "category": "crypto",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Decrypt",
+   "url": "https://decrypt.co/feed",
+   "desc": "Crypto, explained",
+   "category": "crypto",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Seth Godin",
+   "url": "https://seths.blog/feed/",
+   "desc": "Marketing and ideas",
+   "category": "marketing",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Marketing Brew",
+   "url": "https://www.marketingbrew.com/feed",
+   "desc": "Marketing news",
+   "category": "marketing",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Search Engine Land",
+   "url": "https://searchengineland.com/feed",
+   "desc": "Search and SEO",
+   "category": "marketing",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "NASA",
+   "url": "https://www.nasa.gov/feed/",
+   "desc": "From NASA",
+   "category": "space",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "ESA",
+   "url": "https://www.esa.int/rssfeed/Our_Activities/Space_Science",
+   "desc": "European Space Agency",
+   "category": "space",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Universe Today",
+   "url": "https://www.universetoday.com/feed/",
+   "desc": "Space and astronomy",
+   "category": "space",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "SpaceNews",
+   "url": "https://spacenews.com/feed/",
+   "desc": "The space business",
+   "category": "space",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Kirkus Reviews",
+   "url": "https://www.kirkusreviews.com/feeds/rss/",
+   "desc": "Book reviews",
+   "category": "books",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "PetaPixel",
+   "url": "https://petapixel.com/feed/",
+   "desc": "Photography news",
+   "category": "photography",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Fstoppers",
+   "url": "https://fstoppers.com/feed",
+   "desc": "Photography and video",
+   "category": "photography",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Lens Culture",
+   "url": "https://www.lensculture.com/feed",
+   "desc": "Contemporary photography",
+   "category": "photography",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Pitchfork",
+   "url": "https://pitchfork.com/rss/news/",
+   "desc": "Music news and reviews",
+   "category": "music",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Stereogum",
+   "url": "https://www.stereogum.com/feed/",
+   "desc": "Music",
+   "category": "music",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "NPR Music",
+   "url": "https://feeds.npr.org/1039/rss.xml",
+   "desc": "From NPR",
+   "category": "music",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "IndieWire",
+   "url": "https://www.indiewire.com/feed/",
+   "desc": "Film and TV",
+   "category": "movies",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Variety",
+   "url": "https://variety.com/feed/",
+   "desc": "Entertainment news",
+   "category": "movies",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Film Companion",
+   "url": "https://www.filmcompanion.in/feed",
+   "desc": "Indian cinema",
+   "category": "movies",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Polygon",
+   "url": "https://www.polygon.com/rss/index.xml",
+   "desc": "Games and culture",
+   "category": "gaming",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Rock Paper Shotgun",
+   "url": "https://www.rockpapershotgun.com/feed",
+   "desc": "PC games",
+   "category": "gaming",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Eurogamer",
+   "url": "https://www.eurogamer.net/feed",
+   "desc": "Video games",
+   "category": "gaming",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "xkcd",
+   "url": "https://xkcd.com/atom.xml",
+   "desc": "A webcomic of romance, sarcasm, math and language",
+   "category": "comics",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Saturday Morning Breakfast Cereal",
+   "url": "https://www.smbc-comics.com/comic/rss",
+   "desc": "Comics about science and life",
+   "category": "comics",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "The Oatmeal",
+   "url": "https://theoatmeal.com/feeds/rss",
+   "desc": "Comics",
+   "category": "comics",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Comics Beat",
+   "url": "https://www.comicsbeat.com/feed/",
+   "desc": "Comics news",
+   "category": "comics",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Poorly Drawn Lines",
+   "url": "https://poorlydrawnlines.com/feed/",
+   "desc": "Comics",
+   "category": "comics",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "The Onion",
+   "url": "https://theonion.com/feed/",
+   "desc": "Satire",
+   "category": "humor",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Reductress",
+   "url": "https://reductress.com/feed/",
+   "desc": "Satire",
+   "category": "humor",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Serious Eats",
+   "url": "https://www.seriouseats.com/feeds/all",
+   "desc": "Food and cooking",
+   "category": "food",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Smitten Kitchen",
+   "url": "https://smittenkitchen.com/feed/",
+   "desc": "Home cooking",
+   "category": "food",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Bon Appétit",
+   "url": "https://www.bonappetit.com/feed/rss",
+   "desc": "Recipes and food",
+   "category": "food",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Love and Lemons",
+   "url": "https://www.loveandlemons.com/feed/",
+   "desc": "Vegetarian recipes",
+   "category": "food",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Nomadic Matt",
+   "url": "https://www.nomadicmatt.com/feed/",
+   "desc": "Budget travel",
+   "category": "travel",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Lonely Planet",
+   "url": "https://www.lonelyplanet.com/news/feed/atom/",
+   "desc": "Travel news",
+   "category": "travel",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Outside",
+   "url": "https://www.outsideonline.com/feed/",
+   "desc": "Adventure and fitness",
+   "category": "outdoors",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Adventure Journal",
+   "url": "https://www.adventure-journal.com/feed/",
+   "desc": "Outdoor stories",
+   "category": "outdoors",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Runner's World",
+   "url": "https://www.runnersworld.com/rss/all.xml/",
+   "desc": "Running",
+   "category": "fitness",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Stronger by Science",
+   "url": "https://www.strongerbyscience.com/feed/",
+   "desc": "Evidence-based training",
+   "category": "fitness",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Breaking Muscle",
+   "url": "https://breakingmuscle.com/feed/",
+   "desc": "Training",
+   "category": "fitness",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Vogue",
+   "url": "https://www.vogue.com/feed/rss",
+   "desc": "Fashion",
+   "category": "fashion",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Highsnobiety",
+   "url": "https://www.highsnobiety.com/feed/",
+   "desc": "Streetwear and culture",
+   "category": "fashion",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Fashionista",
+   "url": "https://fashionista.com/.rss/full/",
+   "desc": "Fashion news",
+   "category": "fashion",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Apartment Therapy",
+   "url": "https://www.apartmenttherapy.com/main.rss",
+   "desc": "Homes and design",
+   "category": "home",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Gardenista",
+   "url": "https://www.gardenista.com/feed/",
+   "desc": "Gardens",
+   "category": "home",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Dwell",
+   "url": "https://www.dwell.com/rss/feed",
+   "desc": "Modern homes",
+   "category": "home",
+   "language": "en",
+   "region": ""
+  },
+  {
+   "title": "Kurzgesagt – In a Nutshell",
+   "url": "https://www.youtube.com/@kurzgesagt",
+   "desc": "Science, animated",
+   "category": "science",
+   "language": "en",
+   "region": "",
+   "kind": "youtube"
+  },
+  {
+   "title": "Veritasium",
+   "url": "https://www.youtube.com/@veritasium",
+   "desc": "Science and engineering",
+   "category": "science",
+   "language": "en",
+   "region": "",
+   "kind": "youtube"
+  },
+  {
+   "title": "3Blue1Brown",
+   "url": "https://www.youtube.com/@3blue1brown",
+   "desc": "Maths, visually",
+   "category": "science",
+   "language": "en",
+   "region": "",
+   "kind": "youtube"
+  },
+  {
+   "title": "Marques Brownlee",
+   "url": "https://www.youtube.com/@mkbhd",
+   "desc": "Tech reviews",
+   "category": "tech",
+   "language": "en",
+   "region": "",
+   "kind": "youtube"
+  },
+  {
+   "title": "Crash Course",
+   "url": "https://www.youtube.com/@crashcourse",
+   "desc": "Courses on everything",
+   "category": "science",
+   "language": "en",
+   "region": "",
+   "kind": "youtube"
+  },
+  {
+   "title": "PBS Space Time",
+   "url": "https://www.youtube.com/@pbsspacetime",
+   "desc": "Physics and space",
+   "category": "space",
+   "language": "en",
+   "region": "",
+   "kind": "youtube"
+  },
+  {
+   "title": "Vox",
+   "url": "https://www.youtube.com/@vox",
+   "desc": "The news, explained",
+   "category": "world",
+   "language": "en",
+   "region": "",
+   "kind": "youtube"
+  },
+  {
+   "title": "Johnny Harris",
+   "url": "https://www.youtube.com/@johnnyharris",
+   "desc": "Maps and stories",
+   "category": "world",
+   "language": "en",
+   "region": "",
+   "kind": "youtube"
+  },
+  {
+   "title": "Wendover Productions",
+   "url": "https://www.youtube.com/@wendoverproductions",
+   "desc": "How the world works",
+   "category": "world",
+   "language": "en",
+   "region": "",
+   "kind": "youtube"
+  },
+  {
+   "title": "Tom Scott",
+   "url": "https://www.youtube.com/@tomscottgo",
+   "desc": "Amazing places and ideas",
+   "category": "science",
+   "language": "en",
+   "region": "",
+   "kind": "youtube"
+  },
+  {
+   "title": "TED",
+   "url": "https://www.youtube.com/@ted",
+   "desc": "Ideas worth spreading",
+   "category": "longreads",
+   "language": "en",
+   "region": "",
+   "kind": "youtube"
+  },
+  {
+   "title": "SmarterEveryDay",
+   "url": "https://www.youtube.com/@smartereveryday",
+   "desc": "Science, by doing",
+   "category": "science",
+   "language": "en",
+   "region": "",
+   "kind": "youtube"
+  },
+  {
+   "title": "Psych2Go",
+   "url": "https://www.youtube.com/@psych2go",
+   "desc": "Psychology, simply",
+   "category": "medicine",
+   "language": "en",
+   "region": "",
+   "kind": "youtube"
+  },
+  {
+   "title": "HealthyGamerGG",
+   "url": "https://www.youtube.com/@healthygamergg",
+   "desc": "Mental health, from a psychiatrist",
+   "category": "medicine",
+   "language": "en",
+   "region": "",
+   "kind": "youtube"
+  },
+  {
+   "title": "Linus Tech Tips",
+   "url": "https://www.youtube.com/@linustechtips",
+   "desc": "PC tech",
+   "category": "tech",
+   "language": "en",
+   "region": "",
+   "kind": "youtube"
+  },
+  {
+   "title": "Dhruv Rathee",
+   "url": "https://www.youtube.com/@dhruvrathee",
+   "desc": "Explainers from India",
+   "category": "world",
+   "language": "en",
+   "region": "",
+   "kind": "youtube"
+  },
+  {
+   "title": "r/medicine",
+   "url": "https://www.reddit.com/r/medicine/.rss",
+   "desc": "Doctors talk medicine",
+   "category": "medicine",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/psychiatry",
+   "url": "https://www.reddit.com/r/psychiatry/.rss",
+   "desc": "Psychiatry discussion",
+   "category": "medicine",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/science",
+   "url": "https://www.reddit.com/r/science/.rss",
+   "desc": "New research, discussed",
+   "category": "science",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/worldnews",
+   "url": "https://www.reddit.com/r/worldnews/.rss",
+   "desc": "World news",
+   "category": "world",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/india",
+   "url": "https://www.reddit.com/r/india/.rss",
+   "desc": "India",
+   "category": "world",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/technology",
+   "url": "https://www.reddit.com/r/technology/.rss",
+   "desc": "Tech news",
+   "category": "tech",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/space",
+   "url": "https://www.reddit.com/r/space/.rss",
+   "desc": "Space",
+   "category": "space",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/AskHistorians",
+   "url": "https://www.reddit.com/r/AskHistorians/.rss",
+   "desc": "History, answered by historians",
+   "category": "longreads",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/books",
+   "url": "https://www.reddit.com/r/books/.rss",
+   "desc": "Books",
+   "category": "books",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/dataisbeautiful",
+   "url": "https://www.reddit.com/r/dataisbeautiful/.rss",
+   "desc": "Data, drawn",
+   "category": "science",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/Futurology",
+   "url": "https://www.reddit.com/r/Futurology/.rss",
+   "desc": "The future",
+   "category": "tech",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/MachineLearning",
+   "url": "https://www.reddit.com/r/MachineLearning/.rss",
+   "desc": "Machine learning",
+   "category": "ai",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/programming",
+   "url": "https://www.reddit.com/r/programming/.rss",
+   "desc": "Programming",
+   "category": "programming",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/Cooking",
+   "url": "https://www.reddit.com/r/Cooking/.rss",
+   "desc": "Cooking",
+   "category": "food",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/photography",
+   "url": "https://www.reddit.com/r/photography/.rss",
+   "desc": "Photography",
+   "category": "photography",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/movies",
+   "url": "https://www.reddit.com/r/movies/.rss",
+   "desc": "Movies",
+   "category": "movies",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/gaming",
+   "url": "https://www.reddit.com/r/gaming/.rss",
+   "desc": "Gaming",
+   "category": "gaming",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "r/UpliftingNews",
+   "url": "https://www.reddit.com/r/UpliftingNews/.rss",
+   "desc": "Good news",
+   "category": "uplifting",
+   "language": "en",
+   "region": "",
+   "kind": "reddit"
+  },
+  {
+   "title": "Planet Money",
+   "url": "https://feeds.npr.org/510289/podcast.xml",
+   "desc": "Economics, told as stories",
+   "category": "money",
+   "language": "en",
+   "region": "",
+   "kind": "podcast"
+  },
+  {
+   "title": "Up First",
+   "url": "https://feeds.npr.org/510318/podcast.xml",
+   "desc": "The news in 15 minutes",
+   "category": "world",
+   "language": "en",
+   "region": "",
+   "kind": "podcast"
+  },
+  {
+   "title": "Short Wave",
+   "url": "https://feeds.npr.org/510351/podcast.xml",
+   "desc": "Science in short",
+   "category": "science",
+   "language": "en",
+   "region": "",
+   "kind": "podcast"
+  },
+  {
+   "title": "Global News Podcast",
+   "url": "https://podcasts.files.bbci.co.uk/p02nq0gn.rss",
+   "desc": "From the BBC World Service",
+   "category": "world",
+   "language": "en",
+   "region": "",
+   "kind": "podcast"
+  },
+  {
+   "title": "In Our Time",
+   "url": "https://podcasts.files.bbci.co.uk/b006qykl.rss",
+   "desc": "Ideas and history, from BBC Radio 4",
+   "category": "longreads",
+   "language": "en",
+   "region": "",
+   "kind": "podcast"
+  },
+  {
+   "title": "TED Talks Daily",
+   "url": "https://feeds.feedburner.com/TEDTalks_audio",
+   "desc": "A TED talk a day",
+   "category": "longreads",
+   "language": "en",
+   "region": "",
+   "kind": "podcast"
+  },
+  {
+   "title": "The Daily",
+   "url": "https://feeds.simplecast.com/54nAGcIl",
+   "desc": "From The New York Times",
+   "category": "world",
+   "language": "en",
+   "region": "",
+   "kind": "podcast"
+  },
+  {
+   "title": "Lex Fridman Podcast",
+   "url": "https://lexfridman.com/feed/podcast/",
+   "desc": "Long conversations",
+   "category": "ai",
+   "language": "en",
+   "region": "",
+   "kind": "podcast"
+  },
+  {
+   "title": "Hidden Brain",
+   "url": "https://feeds.simplecast.com/kwWc0lhf",
+   "desc": "The mind and behaviour",
+   "category": "focus",
+   "language": "en",
+   "region": "",
+   "kind": "podcast"
+  },
+  {
+   "title": "Radiolab",
+   "url": "https://feeds.simplecast.com/EmVW7VGp",
+   "desc": "Curious stories about science",
+   "category": "science",
+   "language": "en",
+   "region": "",
+   "kind": "podcast"
+  },
+  {
+   "title": "Letters from an American",
+   "url": "https://heathercoxrichardson.substack.com/feed",
+   "desc": "US history and politics, daily",
+   "category": "politics",
+   "language": "en",
+   "region": "",
+   "kind": "newsletter"
+  },
+  {
+   "title": "Your Local Epidemiologist",
+   "url": "https://yourlocalepidemiologist.substack.com/feed",
+   "desc": "Public health, explained",
+   "category": "health",
+   "language": "en",
+   "region": "",
+   "kind": "newsletter"
+  },
+  {
+   "title": "Sensible Medicine",
+   "url": "https://www.sensible-med.com/feed",
+   "desc": "Doctors on the evidence",
+   "category": "medicine",
+   "language": "en",
+   "region": "",
+   "kind": "newsletter"
+  },
+  {
+   "title": "Astral Codex Ten",
+   "url": "https://www.astralcodexten.com/feed",
+   "desc": "Psychiatry, science and ideas",
+   "category": "medicine",
+   "language": "en",
+   "region": "",
+   "kind": "newsletter"
+  },
+  {
+   "title": "Noahpinion",
+   "url": "https://www.noahpinion.blog/feed",
+   "desc": "Economics",
+   "category": "money",
+   "language": "en",
+   "region": "",
+   "kind": "newsletter"
+  },
+  {
+   "title": "Experimental History",
+   "url": "https://www.experimental-history.com/feed",
+   "desc": "Psychology and science",
+   "category": "focus",
+   "language": "en",
+   "region": "",
+   "kind": "newsletter"
+  },
+  {
+   "title": "Garbage Day",
+   "url": "https://www.garbageday.email/feed",
+   "desc": "Internet culture",
+   "category": "tech",
+   "language": "en",
+   "region": "",
+   "kind": "newsletter"
+  },
+  {
+   "title": "The New York Times on Bluesky",
+   "url": "https://bsky.app/profile/nytimes.com/rss",
+   "desc": "News",
+   "category": "world",
+   "language": "en",
+   "region": "",
+   "kind": "bluesky"
+  },
+  {
+   "title": "NPR on Bluesky",
+   "url": "https://bsky.app/profile/npr.org/rss",
+   "desc": "News",
+   "category": "world",
+   "language": "en",
+   "region": "",
+   "kind": "bluesky"
+  },
+  {
+   "title": "The Verge on Bluesky",
+   "url": "https://bsky.app/profile/theverge.com/rss",
+   "desc": "Tech",
+   "category": "tech",
+   "language": "en",
+   "region": "",
+   "kind": "bluesky"
+  },
+  {
+   "title": "Nature on Bluesky",
+   "url": "https://bsky.app/profile/nature.com/rss",
+   "desc": "Science",
+   "category": "science",
+   "language": "en",
+   "region": "",
+   "kind": "bluesky"
+  },
+  {
+   "title": "ProPublica on Bluesky",
+   "url": "https://bsky.app/profile/propublica.org/rss",
+   "desc": "Investigations",
+   "category": "politics",
+   "language": "en",
+   "region": "",
+   "kind": "bluesky"
+  },
+  {
+   "title": "Smack Mellon",
+   "url": "https://www.smackmellon.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Louisiana Sports Hall of Fame",
+   "url": "https://lasportshall.com/feed/",
+   "desc": "| lasportshall.com",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Historic Strawberry Mansion",
+   "url": "https://www.historicstrawberrymansion.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Destination Crenshaw",
+   "url": "https://destinationcrenshaw.la/feed/",
+   "desc": "CELEBRATING OUR LEGACY BUILDING OUR FUTURE",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Michigan Sports Hall of Fame",
+   "url": "https://michigansportshof.org/feed/",
+   "desc": "Honoring Michigan Sports Athletes, Coaches & Contributors",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Gari Melchers Home and Studio",
+   "url": "https://www.garimelchers.org/feed/",
+   "desc": "Come, explore creativity!",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Mashantucket Pequot Museum and Research Center",
+   "url": "https://www.pequotmuseum.org/feed/",
+   "desc": "Visit Us Today",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Fort Snelling 2020",
+   "url": "https://www.fortsnelling.org/blog-feed.xml",
+   "desc": "Fort Snelling 2020",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "InfoAge Science and History Museums",
+   "url": "https://www.infoage.org/feed/",
+   "desc": "Journey through the history of radio technology",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "National Hispanic Cultural Center",
+   "url": "https://nhccnm.org/feed/",
+   "desc": "National Hispanic Cultural Center",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "BBWAA",
+   "url": "https://bbwaa.com/feed/",
+   "desc": "Baseball Writers' Association of America",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Bidwell House Museum",
+   "url": "https://www.bidwellhousemuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Spanish Military Hospital Museum",
+   "url": "https://smhmuseum.com/feed/",
+   "desc": "Travel back in time to a place where the Doctor is always in",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Naranjo Museum",
+   "url": "https://naranjomuseum.org/feed/",
+   "desc": "Naranjo Museum of Natural History",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Pacific Asia Museum",
+   "url": "https://pacificasiamuseum.usc.edu/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Martin House",
+   "url": "https://martinhouse.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Ella Sharp Museum",
+   "url": "https://ellasharpmuseum.org/feed/",
+   "desc": "Welcome to Ella Sharp Museum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Stonerose Fossils",
+   "url": "https://stonerosefossil.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "moCa Cleveland",
+   "url": "https://www.mocacleveland.org/blog-feed.xml",
+   "desc": "moCa Cleveland",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Truman Little White House",
+   "url": "https://www.trumanlittlewhitehouse.org/feed",
+   "desc": "Discover the exciting history of President Harry S Truman in Key West. Tour the historic K",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "MOSTHistory",
+   "url": "https://mosthistory.org/feed/",
+   "desc": "Museum of South Texas History",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Musicians Hall of Fame and Museum",
+   "url": "https://www.musicianshalloffame.com/feed/",
+   "desc": "Come See What You've Heard",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Historic Fort Steuben",
+   "url": "https://www.oldfortsteuben.com/blog-feed.xml",
+   "desc": "Old Fort Steuben",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Battleship New Jersey",
+   "url": "https://battleshipnewjersey.org/feed/",
+   "desc": "Battleship New Jersey Museum and Memorial",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Museum of Art",
+   "url": "https://www.bates.edu/museum/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Hyde Hall",
+   "url": "https://www.hydehall.org/blog-feed.xml",
+   "desc": "Our mission is to preserve and share Hyde Hall, promote research, and develop inclusive ed",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Historic Hope Foundation, Windsor, NC Museum",
+   "url": "https://historichope.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Leelanau Historical Society & Museum",
+   "url": "https://www.leelanauhistory.org/feed/",
+   "desc": "Connecting you to stories of this land its people since 1957",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Cameron Art Museum",
+   "url": "https://cameronartmuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The International Video Game Hall of Fame",
+   "url": "https://www.ivghof.info/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Cahokia Mounds State Historic Site",
+   "url": "https://cahokiamounds.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Washington County Museum of Fine Arts",
+   "url": "https://wcmfa.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "PA Sports Hall of Fame",
+   "url": "https://www.pasportshof.org/feed/",
+   "desc": "Yesterday - Today - Tomorrow  for Honored Service",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Weatherspoon Art Museum",
+   "url": "https://weatherspoonart.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Clinton County History Center",
+   "url": "https://clintoncountyhistory.org/feed/",
+   "desc": "History Lives Here",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "The Mark Twain Boyhood Home & Museum",
+   "url": "https://marktwainmuseum.org/feed/",
+   "desc": "Mark Twain Museum in Hannibal, MO",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Charles M. Schulz Museum",
+   "url": "https://schulzmuseum.org/feed/",
+   "desc": "Charles M. Schulz Museum and Research Center",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Vermont Museum of Natural History",
+   "url": "https://www.vermontmuseum.org/blog-feed.xml",
+   "desc": "Vermont Museum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Chinese American Museum, Los Angeles",
+   "url": "https://camla.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Montalvo Arts Center",
+   "url": "https://montalvoarts.org/feed/",
+   "desc": "A nonprofit organization dedicated to the arts.",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Historic Wicoff House Museum",
+   "url": "https://wicoffhouseplainsboro.com/feed/",
+   "desc": "Plainsboro, NJ",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "George Mason's Gunston Hall",
+   "url": "https://gunstonhall.org/feed/",
+   "desc": "Support the Home of American Rights",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Salmon Brook Historical Society",
+   "url": "https://www.salmonbrookhistoricalsociety.com/blog-feed.xml",
+   "desc": "salmonbrookgranby",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Morean Arts Center",
+   "url": "https://moreanartscenter.org/feed/",
+   "desc": "Just another WordPress site",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Socrates Sculpture Park",
+   "url": "https://socratessculpturepark.org/feed/",
+   "desc": "Socrates Sculpture Park is a waterfront park built on a former landfill. It is the only NY",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Wiregrass Museum of Art",
+   "url": "https://www.wiregrassmuseum.org/feed/",
+   "desc": "Dothan Alabama | Art Museum | Art Exhibitions | Conference Center | Events Venue | Art Cla",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "ATHM",
+   "url": "https://www.athm.org/feed/",
+   "desc": "Former Home of the American Textile History Museum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Las Vegas Natural History Museum",
+   "url": "https://www.lvnhm.org/blog-feed.xml",
+   "desc": "The Las Vegas Natural History Museum inspires a better appreciation and understanding of t",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Fallingwater",
+   "url": "https://fallingwater.org/feed/",
+   "desc": "Entrusted to the Western Pennsylvania Conservancy",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "FMoPA | Florida Museum of Photographic Arts | Tampa, Florida",
+   "url": "https://www.fmopa.org/feed/",
+   "desc": "Florida Museum of Photographic Arts is dedicated to exhibiting important photographic arts",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Salem Athenaeum",
+   "url": "https://salemathenaeum.net/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "National Public Housing Museum",
+   "url": "https://nphm.org/feed/",
+   "desc": "Everyone deserves a place to call home.",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Utah State Parks",
+   "url": "https://stateparks.utah.gov/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Historic House Trust of New York City",
+   "url": "https://historichousetrust.org/feed/",
+   "desc": "Historic House Trust of New York City",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Brick Store Museum",
+   "url": "https://www.brickstoremuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "EcoTarium",
+   "url": "https://ecotarium.org/feed/",
+   "desc": "Museum of Science and Nature",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Sioux City Art Center",
+   "url": "https://siouxcityartcenter.org/feed/",
+   "desc": "Sioux City Art Center",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Masur Museum",
+   "url": "https://www.masurmuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Florence Griswold Museum",
+   "url": "https://flogris.org/feed/",
+   "desc": "Home of American Impressionism",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "South Bend Museum Of Art",
+   "url": "https://southbendart.org/feed/",
+   "desc": "SEE, BELONG, MAKE.",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The Christian C. Sanderson Museum",
+   "url": "https://sandersonmuseum.org/feed/",
+   "desc": "Chadds Ford, PA",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Wauwatosa Historical Society",
+   "url": "https://wauwatosahistoricalsociety.org/feed/",
+   "desc": "Delivering experiences that spark curiosity and dialogue.",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Asheville Art Museum",
+   "url": "https://www.ashevilleart.org/feed/",
+   "desc": "North Carolina museum exhibiting 20th century American art",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Will Rogers Memorial Museum",
+   "url": "https://www.willrogers.com/blog-feed.xml",
+   "desc": "Will Rogers Memorial Museum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Highland",
+   "url": "https://highland.org/feed/",
+   "desc": "Home of President James Monroe",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "82nd Airborne Division Museum",
+   "url": "https://www.82ndairbornedivisionmuseum.com/feed/",
+   "desc": "Provides information about the museum and offers a select line of 82d Airborne Division re",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Shemer Art Center",
+   "url": "https://shemerartcenter.org/feed/",
+   "desc": "Art Lives Here!",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "McMullen Museum of Art",
+   "url": "https://mcmullenmuseum.bc.edu/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The Banning Museum",
+   "url": "https://www.thebanningmuseum.org/feed/",
+   "desc": "Residence Museum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "U.S. Ski & Snowboard Hall of Fame",
+   "url": "https://www.skihall.com/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Ford's Theatre",
+   "url": "https://fords.org/feed/",
+   "desc": "Where Abraham Lincoln’s legacy lives",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "General Society of Mayflower Descendants",
+   "url": "https://themayflowersociety.org/feed/",
+   "desc": "The Online Home of the General Society of Mayflower Descendants",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Cle Wiston",
+   "url": "https://www.clewiston.org/feed",
+   "desc": "Finance Business Chamber",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Ogden Museum of Southern Art",
+   "url": "https://ogdenmuseum.org/feed/",
+   "desc": "See the South. Hear the South. Shop the South.",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Kansas Sports Hall of Fame",
+   "url": "https://www.kshof.org/blog-feed.xml",
+   "desc": "Kansas Sports HOF",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Bok Tower Gardens",
+   "url": "https://boktowergardens.org/feed/",
+   "desc": "Lake Wales, Florida",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "California Museum",
+   "url": "https://californiamuseum.org/feed/",
+   "desc": "Home of the Official California Hall of Fame",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Riverside Art Museum & The Cheech",
+   "url": "https://riversideartmuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "MOAH",
+   "url": "https://www.lancastermoah.org/blog-feed.xml",
+   "desc": "Lancaster Museum of Art and History - igniting the appreciation of art, history, and cultu",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Condé Charlotte Museum",
+   "url": "https://condecharlotte.com/feed/",
+   "desc": "Gateway to Mobile's History",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Ruth Chandler Williamson Gallery",
+   "url": "https://rcwg.scrippscollege.edu/feed/",
+   "desc": "Scripps College, Claremont, California",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Dominguez Rancho Adobe Museum",
+   "url": "https://dominguezrancho.org/feed/",
+   "desc": "The Dominguez Adobe is California Historical Landmark Number 152 and in 1976 was placed on",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Heard Museum",
+   "url": "https://heard.org/feed/",
+   "desc": "Experience Indigenous Creativity",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Michigan Flight Museum",
+   "url": "https://miflightmuseum.org/feed/",
+   "desc": "Your Ticket to Adventure",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Galeria de la Raza",
+   "url": "https://galeriadelaraza.org/feed/",
+   "desc": "An Interdisciplinary Chicano/Latinx Space for Art, Thought, and Activism.",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Museum of Vertebrate Zoology",
+   "url": "https://mvz.berkeley.edu/feed/",
+   "desc": "Over a century of collections, research, and education",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "National Infantry Museum & Soldier Center",
+   "url": "https://nationalinfantrymuseum.org/feed/",
+   "desc": "Fort Benning/Columbus, Georgia",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Mount Holyoke College Art Museum",
+   "url": "https://artmuseum.mtholyoke.edu/feed/",
+   "desc": "Innovation. Engagement. Transformation.",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Hilbert Museum",
+   "url": "https://hilbertmuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Rhode Island Heritage Hall of Fame",
+   "url": "https://riheritagehalloffame.com/feed/",
+   "desc": "1445 Wampanoag Trail, Suite 203, East Providence, RI 02915-1019 | (401) 433-0044 | info@ri",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Preservation Virginia",
+   "url": "https://preservationvirginia.org/feed/",
+   "desc": "Historic Preservation, Education & Advocacy",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "High Desert Museum",
+   "url": "https://highdesertmuseum.org/feed/",
+   "desc": "Experience Wonder",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Lightner Museum",
+   "url": "https://lightnermuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The Arts Club of Chicago",
+   "url": "https://www.artsclubchicago.org/feed/",
+   "desc": "Arts Club of Chicago is a private club and public exhibition space located in the Near Nor",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "University of California Museum of Paleontology",
+   "url": "https://ucmp.berkeley.edu/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "CALM Zoo | California Living Museum Zoo in Bakersfield, CA",
+   "url": "https://calmzoo.org/feed/",
+   "desc": "California Wildlife, Conservation & Family Experiences",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "SOCIAL AND PUBLIC ART RESOURCE CENTER",
+   "url": "https://sparcinla.org/feed/",
+   "desc": "Creating Sites of Public Memory Since 1976 — Art | Community | Education | Social Justice",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Minnesota Museum of American Art",
+   "url": "https://mmaa.org/feed/",
+   "desc": "Discover yourself and your community through American art.",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Oakland History Center at Pine Grove",
+   "url": "https://www.ocphs.org/feed/",
+   "desc": "Oakland County Historical Society",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Brigham City Museum",
+   "url": "https://museum.bcutah.gov/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Wende Museum",
+   "url": "https://wendemuseum.org/feed/",
+   "desc": "Wende Museum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The Museum of Russian Art",
+   "url": "https://tmora.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Anderson Ranch Arts Center",
+   "url": "https://www.andersonranch.org/feed/",
+   "desc": "Art, Inspiration & Community",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "News - Chautauqua County Historical Society & McClurg Museum",
+   "url": "https://www.cchsmcclurg.org/news?format=rss",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Utah Division of Arts & Museums",
+   "url": "https://artsandmuseums.utah.gov/feed/",
+   "desc": "A Division of the Department of Cultural & Community Engagement",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Black Mountain College Museum + Arts Center",
+   "url": "https://www.blackmountaincollege.org/feed/",
+   "desc": "Asheville NC, Black Mountain College, Museum, Arts Center",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Queen Historical Society – Kingsland Homestead",
+   "url": "https://queenshistoricalsociety.org/feed/",
+   "desc": "For over 50 years, the Queens Historical Society has been actively preserving and celebrat",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Mdewakanton: Dwellers of the Spirit Lake",
+   "url": "https://hocokatati.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "South Carolina State Museum - Storyteller of the history of South Carolina",
+   "url": "https://scmuseum.org/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Cranbrook",
+   "url": "https://www.cranbrook.edu/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Ghost Ranch",
+   "url": "https://www.ghostranch.org/feed/",
+   "desc": "Education & Retreat Center",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Keeler Tavern Museum",
+   "url": "https://keelertavernmuseum.org/feed/",
+   "desc": "and History Center",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Wonders of Wildlife",
+   "url": "https://wondersofwildlife.org/feed/",
+   "desc": "Voted America's Best Aquarium",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Buffalo Museum of Science",
+   "url": "https://www.sciencebuff.org/feed/",
+   "desc": "FIND WHY",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Fagen Fighters WWII Museum Blog - Fagen Fighters WWII Museum",
+   "url": "https://www.fagenfighterswwiimuseum.org/blog?format=rss",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Harn Museum of Art",
+   "url": "https://harn.ufl.edu/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The State Museum of Pennsylvania",
+   "url": "https://statemuseumpa.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Ackland Art Museum",
+   "url": "https://ackland.org/feed/",
+   "desc": "Look Close, Think Far",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Cincinnati Museum Center",
+   "url": "https://www.cincymuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Crealdé School of Art",
+   "url": "https://crealde.org/feed/",
+   "desc": "Art is for Everyone",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Ogunquit Museum of American Art",
+   "url": "https://ogunquitmuseum.org/feed/",
+   "desc": "OMAA",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Ukrainian National Museum of Chicago",
+   "url": "https://ukrainiannationalmuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Muskegon Museum of Art",
+   "url": "https://muskegonartmuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Nelson Atkins",
+   "url": "https://www.nelson-atkins.org/feed/",
+   "desc": "The Nelson-Atkins Museum of Art",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Northwest Montana History Museum",
+   "url": "https://www.nwmthistory.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Schiele Museum",
+   "url": "https://www.schielemuseum.org/feed/",
+   "desc": "Museum of Natural History",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Montpelier",
+   "url": "https://www.montpelier.org/feed/",
+   "desc": "Explore History At Our House",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Blithewold",
+   "url": "https://www.blithewold.org/feed/",
+   "desc": "Blithewold. An American Garden Treasure. Come And Be Inspired.",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Calusa Nature Center and Planetarium",
+   "url": "https://www.calusanature.org/blog-feed.xml",
+   "desc": "Largest green space in the City of Fort Myers committed to connecting people with nature",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Carnegie Museum of Natural History",
+   "url": "https://carnegiemnh.org/feed/",
+   "desc": "One of the Four Carnegie Museums of Pittsburgh",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Poe Baltimore",
+   "url": "https://www.poeinbaltimore.org/feed/",
+   "desc": "...Baltimore and beyond",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Bonnet House",
+   "url": "https://www.bonnethouse.org/feed/",
+   "desc": "A Historic Artists' Estate on Fort Lauderdale Beach",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Castellani Art Museum",
+   "url": "https://castellaniartmuseum.org/feed/",
+   "desc": "The Castellani Art Museum is an art museum centrally located on the Niagara University's m",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "New Jersey Hall of Fame",
+   "url": "https://njhalloffame.org/feed/",
+   "desc": "Everyone Needs a Hero.",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Dumbarton House",
+   "url": "https://dumbartonhouse.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Safari Club International Foundation",
+   "url": "https://safariclubfoundation.org/feed/",
+   "desc": "THANK YOU FOR HELPING ENSURE THE FUTURE OF WILDLIFE BY ENTERING TO WIN!",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Jule Collins Smith Museum of Fine Art",
+   "url": "https://jcsm.auburn.edu/feed/",
+   "desc": "JCSM at Auburn University",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Carle Museum News and Press",
+   "url": "https://carlemuseum.org/about/news-press/feed",
+   "desc": "Announcements and press releases from the Carle Museum of Picture Book Art.",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Grout Museum",
+   "url": "https://www.groutmuseumdistrict.org/rss",
+   "desc": "Grout Museum Blog",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The Sailing Museum & National Sailing Hall of Fame",
+   "url": "https://thesailingmuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Alden B. Dow Home & Studio",
+   "url": "https://www.abdow.org/feed/",
+   "desc": "Midland, MI",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "LA Plaza de Cultura y Artes",
+   "url": "https://lapca.org/feed/",
+   "desc": "A Los Angeles Historical Museum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "MOA",
+   "url": "https://moaonline.org/feed/",
+   "desc": "Museum of Outdoor Arts",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The Bishop",
+   "url": "https://bishopscience.org/feed/",
+   "desc": "Museum of Science and Nature",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Women of the Hall",
+   "url": "https://www.womenofthehall.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Cleveland Sports Hall of Fame",
+   "url": "https://www.clevelandsportshall.com/feed/",
+   "desc": "Celebrating athletes and sports figures from the Greater Cleveland area since 1976.",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Dairy Shrine",
+   "url": "https://dairyshrine.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "museum of world war 2",
+   "url": "https://museumofworldwarii.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Blog - Minnetrista",
+   "url": "https://www.minnetrista.net/blog?format=rss",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Alice T. Miner Museum",
+   "url": "https://www.minermuseum.org/blog-feed.xml",
+   "desc": "A colonial revival museum located in Chazy, New York",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Vero Beach Museum of Art",
+   "url": "https://www.vbmuseum.org/feed/",
+   "desc": "Vero Beach, Florida 32963",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "MASS MoCA",
+   "url": "https://massmoca.org/feed/",
+   "desc": "Massachusetts Museum of Contemporary Art",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Stan Hywet Hall & Gardens",
+   "url": "https://stanhywet.org/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Chumash Indian Museum",
+   "url": "https://www.chumashmuseum.org/blog-feed.xml",
+   "desc": "Chumash Indian Museum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Indian Pueblo Cultural Center",
+   "url": "https://indianpueblo.org/feed/",
+   "desc": "Gateway to the 19 Pueblos of New Mexico",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "News",
+   "url": "https://stanleymuseum.uiowa.edu/news/feed",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Academy Art Museum",
+   "url": "https://academyartmuseum.org/feed/",
+   "desc": "Where Art Is For Everyone",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Turner Carroll Gallery",
+   "url": "https://www.turnercarrollgallery.com/feed/",
+   "desc": "International Contemporary Art",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Santa Cruz Museum of Natural History",
+   "url": "https://santacruzmuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "MAPS Air Museum",
+   "url": "https://mapsairmuseum.org/feed/",
+   "desc": "Where History Takes Flight",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "ATHICA",
+   "url": "https://athica.org/feed/",
+   "desc": "Athens Institute for Contemporary Art",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Staten Island Museum",
+   "url": "https://www.statenislandmuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Winchester Mystery House",
+   "url": "https://winchestermysteryhouse.com/feed/",
+   "desc": "This historic, beautiful but bizarre, 160-room Victorian mansion was once the home of Sara",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Fraenkel Gallery",
+   "url": "https://fraenkelgallery.com/feed",
+   "desc": "San Francisco Photography Gallery",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Des Moines Art Center",
+   "url": "https://desmoinesartcenter.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "PAAM",
+   "url": "https://paam.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "The Mint Museum",
+   "url": "https://www.mintmuseum.org/feed/",
+   "desc": "Art is for everyone",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Biltmore",
+   "url": "https://www.biltmore.com/feed/",
+   "desc": "Visit America's largest home, built by George Vanderbilt. Explore the 8,000-acre beautiful",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Mount Angel Abbey",
+   "url": "https://www.mountangelabbey.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Institute of Contemporary Art San José",
+   "url": "https://www.icasanjose.org/feed/",
+   "desc": "A contemporary art museum in downtown San José.",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "San Diego Museum of Art",
+   "url": "https://www.sdmart.org/feed/",
+   "desc": "San Diego's Museum of Art",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "International Art Museum of America",
+   "url": "https://iamasf.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Stamford Museum & Nature Center",
+   "url": "https://www.stamfordmuseum.org/feed/",
+   "desc": "Explore. Discover. Experience.",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Wichita Art Museum",
+   "url": "https://wam.org/feed/",
+   "desc": "This site is about the Wichita Art Museum.",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Woodward Gallery",
+   "url": "https://woodwardgallery.net/feed/",
+   "desc": "Woodward Gallery - Established 1994",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "The Square PHX",
+   "url": "https://thesquarephx.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Mount  Vernon Hotel Museum & Garden",
+   "url": "https://mvhm.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Aktá Lakota Museum & Cultural Center",
+   "url": "https://aktalakota.stjo.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Southern California Mountains Foundation",
+   "url": "https://mountainsfoundation.org/feed/",
+   "desc": "Inspiring Engagement in Environmental Citizenship",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Rancho Los Cerritos",
+   "url": "https://www.rancholoscerritos.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "YBCA",
+   "url": "https://ybca.org/feed/",
+   "desc": "Yerba Buena Center for the Arts",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "International Volleyball Hall of Fame - Holyoke, Massachusetts USA - NEWS",
+   "url": "https://www.volleyhall.org/news/feed",
+   "desc": "NEWS",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Blog - Mississippi Sports Hall of Fame",
+   "url": "https://msfame.com/blog/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Historic Deerfield",
+   "url": "https://www.historic-deerfield.org/feed/",
+   "desc": "An open air museum that interprets the history and culture of early New England",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Gichigamiin Indigenous Nations Museum",
+   "url": "https://gichigamiin-museum.org/feed/",
+   "desc": "Chicago area museum devoted exclusively to the <BR>Indigenous people of the Great Lakes re",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "theNAT | San Diego Natural History Museum",
+   "url": "https://www.sdnhm.org/blog/rss/",
+   "desc": "Weekly enewsletter featuring the latest news from our blog",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Oakland Museum of California (OMCA)",
+   "url": "https://museumca.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Cape Cod Museum of Art",
+   "url": "https://www.ccmoa.org/blog-feed.xml",
+   "desc": "Telling The Story of Art on Cape Cod! Founded by artists in 1981, CCMoA is the home of Cap",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "ARTECHOUSE",
+   "url": "https://www.artechouse.com/feed/",
+   "desc": "Innovative location for 21st century artists and audience. Showcasing cutting edge interac",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Scandinavia House",
+   "url": "https://www.scandinaviahouse.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Missouri Sports Hall of Fame",
+   "url": "https://mosportshalloffame.com/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Burlesque Hall of Fame",
+   "url": "https://burlesquehall.com/feed/",
+   "desc": "The world's only museum of burlesque",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Cliveden",
+   "url": "https://cliveden.org/feed/",
+   "desc": "Cliveden’s mission is to help people understand our shared history by preserving our build",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "American Swedish Institute",
+   "url": "https://asimn.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Museum of the Marine",
+   "url": "https://www.museumofthemarine.org/feed/",
+   "desc": "Meet the Marine. Be Inspired",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Cooper Hewitt, Smithsonian Design Museum",
+   "url": "https://www.cooperhewitt.org/feed/",
+   "desc": "2 East 91st New York, New York",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Queens Museum",
+   "url": "https://queensmuseum.org/feed/",
+   "desc": "A home for the production and presentation of great art, intimately connected to our commu",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "NCMA Raleigh",
+   "url": "https://ncartmuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "The Jimmy Stewart Museum",
+   "url": "https://jimmy.org/feed/",
+   "desc": "Jimmy Stewart A Military & Film Star",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The Phillips Collection",
+   "url": "https://www.phillipscollection.org/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Marie Selby Botanical Gardens",
+   "url": "https://selby.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "McWane Science Center",
+   "url": "https://mcwane.org/feed/",
+   "desc": "Birmingham's Science Museum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "USS Hornet Museum",
+   "url": "https://uss-hornet.org/feed/",
+   "desc": "The USS Hornet Museum is the Bay Area’s Premiere Ship Museum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Orlando Museum of Art",
+   "url": "https://omart.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Boston Athenaeum",
+   "url": "https://bostonathenaeum.org/feed/",
+   "desc": "Calling All Curious",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "ABC No Rio",
+   "url": "https://www.abcnorio.org/feed/",
+   "desc": "an alternative community center on the Lower East Side",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "NCMA Winston-Salem",
+   "url": "https://ncmawinstonsalem.gov/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Tudor Place",
+   "url": "https://tudorplace.org/feed/",
+   "desc": "America's Story Lives Here",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Emerald Coast Science Center",
+   "url": "https://www.ecscience.org/blog-feed.xml",
+   "desc": "Step outside the box and experience science firsthand in our interactive museum including ",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Massachusetts Archaeological Society",
+   "url": "https://www.massarchaeology.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "May Natural History Museum - Blog",
+   "url": "https://www.coloradospringsbugmuseum.com/blog/feed",
+   "desc": "Blog",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Yanks Air Museum",
+   "url": "https://yanksair.org/feed/",
+   "desc": "All American Famous Planes",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Fort Collins Museum of Discovery",
+   "url": "https://fcmod.org/feed/",
+   "desc": "Expand your mind. Engage your world.",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Works / San José",
+   "url": "https://workssanjose.org/feed/",
+   "desc": "community art and performance center",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Birds of Vermont Museum",
+   "url": "https://birdsofvermont.org/feed/",
+   "desc": "where natural history meets art",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The Momentary",
+   "url": "https://themomentary.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Blog",
+   "url": "https://www.judsonstudios.com/blog/blog-3/feed",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Cape Ann Museum",
+   "url": "https://www.capeannmuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "theafricacenter.org - Main Channel",
+   "url": "https://theafricacenter.org/call/blogs/rss/",
+   "desc": "theafricacenter.org - Main Channel",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "National Teachers Hall of Fame",
+   "url": "https://nthf.org/feed/",
+   "desc": "Preserving a Heritage… Building a Legacy",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Amherst Historical Society",
+   "url": "https://amhersthistory.org/feed/",
+   "desc": "Connecting people to the town of Amherst, MA",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Main",
+   "url": "https://asianart.org/feed/",
+   "desc": "Asian Art Museum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Blog - Minnesota Marine Art Museum",
+   "url": "https://mmam.org/blog?format=rss",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Andres Institute of Art",
+   "url": "https://andresinstitute.org/feed/",
+   "desc": "Art Institute and Sculpture Park - Brookline, NH",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "News Articles - Cleveland Institute of Art",
+   "url": "https://www.cia.edu/news/feed/",
+   "desc": "College of Art + Design",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "National Aviation Hall of Fame",
+   "url": "https://nationalaviation.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "The Cowgirl: National Cowgirl Museum & Hall of Fame",
+   "url": "https://www.cowgirl.net/feed/",
+   "desc": "celebrating women past and present, whose lives exemplify the courage, resilience and inde",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Park and Recreation – Prince Georges County MD",
+   "url": "https://www.pgparks.com/feed",
+   "desc": "Department of Parks and Recreation",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "CuriOdyssey",
+   "url": "https://curiodyssey.org/feed/",
+   "desc": "Science Playground & Zoo",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Garden of the Gods Visitor and Nature Center",
+   "url": "https://gardenofgods.com/feed/",
+   "desc": "A Registered National Natural Landmark",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Memphis Museums of Science and History",
+   "url": "https://moshmemphis.com/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Grand Central Art Center",
+   "url": "https://www.grandcentralartcenter.com/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Lyman Allyn Art Museum",
+   "url": "https://www.lymanallyn.org/feed/",
+   "desc": "Celebrating the power of art since 1932",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Midwest Museum of American Art | Elkhart, Indiana",
+   "url": "https://www.midwestmuseum.org/feed/",
+   "desc": "Discover the Story of American Art",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The Guggenheim Museums and Foundation",
+   "url": "https://www.guggenheim.org/feed",
+   "desc": "Visit the Frank Lloyd Wright–designed Guggenheim Museum in NYC, part of a UNESCO World Her",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "North Carolina Wesleyan University",
+   "url": "https://ncwu.edu/feed/",
+   "desc": "North Carolina Wesleyan (Rocky Mount, NC) is a four-year coeducational, liberal arts unive",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "National Museum of Racing and Hall of Fame",
+   "url": "https://www.racingmuseum.org/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The George C. Marshall Foundation",
+   "url": "https://www.marshallfoundation.org/feed/",
+   "desc": "Explore the life and achievements of George C. Marshall - a true American hero. Discover o",
+   "category": "museums",
+   "language": "en",
+   "region": "Libraries"
+  },
+  {
+   "title": "Mark Twain House",
+   "url": "https://marktwainhouse.org/feed/",
+   "desc": "Museum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Samara",
+   "url": "https://www.samara-house.org/feed/",
+   "desc": "The John and Catherine Christian House",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Sotterley",
+   "url": "https://sotterley.org/feed/",
+   "desc": "The Crossroads of Time, Space and Ideas",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Grand Rapids Public Museum",
+   "url": "https://www.grpm.org/feed/",
+   "desc": "Be curious.",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Bailey-Matthews National Shell Museum",
+   "url": "https://shellmuseum.org/feed/",
+   "desc": "One of the best things to do on Sanibel Island, this family-friendly museum offers tons of",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The Pember Museum and Library, Granville New York",
+   "url": "https://thepember.org/index.php/feed/",
+   "desc": "Natural History Museum and Public Library in a historic building",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Museum of Life and Science",
+   "url": "https://www.lifeandscience.org/feed/",
+   "desc": "Your home for wonder, curiosity, & discovery",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "USS Constitution Museum",
+   "url": "https://ussconstitutionmuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Chinese Culture Center",
+   "url": "https://www.cccsf.us/blog-feed.xml",
+   "desc": "CCC San Francisco",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Hammer Museum",
+   "url": "https://hammer.ucla.edu/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The Ringling",
+   "url": "https://www.ringling.org/feed/",
+   "desc": "The Ringling",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Addison Gallery",
+   "url": "https://addison.andover.edu/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Disciples Historical Society",
+   "url": "https://discipleshistory.org/feed/",
+   "desc": "Explore the history of the Stone-Campbell Movement",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Flamingo Gardens",
+   "url": "https://flamingogardens.org/feed/",
+   "desc": "Flamingo Gardens - The Most Natural Florida Attraction",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Paul Revere House",
+   "url": "https://www.paulreverehouse.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Maturango Museum",
+   "url": "https://maturango.org/feed/",
+   "desc": "Ridgecrest, CA 93555",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Science Museum Oklahoma",
+   "url": "https://www.sciencemuseumok.org/feed/",
+   "desc": "Hands-On Science, Family Fun, and Discovery in Oklahoma City",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Connecticut's Old State House",
+   "url": "https://wp.cga.ct.gov/osh/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Hudson River Museum",
+   "url": "https://www.hrm.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "National Navy UDT-SEAL Museum",
+   "url": "https://www.navysealmuseum.org/feed",
+   "desc": "Fort Pierce, FL",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The National WWII Museum | New Orleans",
+   "url": "https://www.nationalww2museum.org/recent-articles/rss.xml",
+   "desc": "Latest articles from The National WWII Museum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Empire State Aerosciences Museum",
+   "url": "https://www.esam.org/blog-feed.xml",
+   "desc": "esam",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Natural History Museum",
+   "url": "https://natmus.humboldt.edu/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Meteor Crater | Barringer Space Museum",
+   "url": "https://meteorcrater.com/feed/",
+   "desc": "Natural Landmark in Winslow AZ",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Hastings Museum",
+   "url": "https://hastingsmuseum.org/feed/",
+   "desc": "Life Up Close",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "PRATT MUSEUM",
+   "url": "https://www.prattmuseum.org/feed/",
+   "desc": "established in 1968",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Arkansas Museum of Fine Arts",
+   "url": "https://arkmfa.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Winterthur Museum, Garden & Library",
+   "url": "https://www.winterthur.org/feed/",
+   "desc": "Brandywine Valley Museum of American Decorative Arts and Gardens from home of Henry Franci",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Sarasota Art Museum",
+   "url": "https://www.sarasotaartmuseum.org/feed/",
+   "desc": "Contemporary Art Museum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "John A. Logan College",
+   "url": "https://www.jalc.edu/feed/",
+   "desc": "JALC.EDU is your resource for information about John A. Logan College.",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Eiteljorg",
+   "url": "https://eiteljorg.org/feed/",
+   "desc": "Museum of American Indians & Western Art",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The Swope Art Museum",
+   "url": "https://www.swope.org/blog-feed.xml",
+   "desc": "Located in Terre Haute, Indiana, THE SWOPE ART MUSEUM is known for its extraordinary colle",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Portland Museum of Art",
+   "url": "https://www.portlandmuseum.org/feed/",
+   "desc": "Art For All",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Stowe Center for Literary Activism",
+   "url": "https://stowecenter.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "St Augustine Historical Society",
+   "url": "https://staughs.com/feed/",
+   "desc": "Committed to the Preservation and Interpretation of Historically Significant Structures, A",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Destrehan Plantation",
+   "url": "https://www.destrehanplantation.org/feed",
+   "desc": "The Closest Plantation to New Orleans",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Smith-Appleby House Museum",
+   "url": "https://smithapplebyhouse.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "NMMNHS RSS Feed",
+   "url": "https://www.nmnaturalhistory.org/feed.xml",
+   "desc": "All the news from the New Mexico Museum of Natural History & Science - exhibits, events, a",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Reading Public Museum",
+   "url": "https://www.readingpublicmuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Airborne and Special Operations Museum",
+   "url": "https://www.asomf.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Booth Western Art Museum",
+   "url": "https://boothmuseum.org/feed/",
+   "desc": "Cartersville, GA",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Art Institute of Chicago",
+   "url": "https://www.artic.edu/feed",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Blog",
+   "url": "https://www.pritzkermilitary.org/blog/feed",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Wheaton Arts and Cultural Center",
+   "url": "https://www.wheatonarts.org/feed/",
+   "desc": "WheatonArts is a non profit arts organization centered around the Artist Studios including",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The Alice Austen House Museum",
+   "url": "https://aliceausten.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Snug Harbor",
+   "url": "https://snug-harbor.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "World Chess Hall of Fame & Galleries",
+   "url": "https://worldchesshof.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "New Mexico Museum of Space History",
+   "url": "https://nmspacemuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Oregon Sports Hall of Fame",
+   "url": "https://oregonsportshall.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Bellingrath Gardens",
+   "url": "https://bellingrath.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Buffalo Bill Center of the West",
+   "url": "https://centerofthewest.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Los Altos History Museum",
+   "url": "https://www.losaltoshistory.org/feed/",
+   "desc": "Where the Past shapes the Future",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The Deerfield Beach Historical Society",
+   "url": "https://deerfieldbeachhistoricalsociety.com/feed/",
+   "desc": "Making History: Yesterday, Today and Tomorrow",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Parker Ranch",
+   "url": "https://www.parkerranch.com/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Science Museum of Minnesota",
+   "url": "https://smm.org/feed/",
+   "desc": "The Science Museum of Minnesota's website",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Wings Over The Rockies",
+   "url": "https://wingsmuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "National WWI Museum and Memorial",
+   "url": "https://www.theworldwar.org/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Mobile Museum of Art",
+   "url": "https://www.mobilemuseumofart.com/feed/",
+   "desc": "There's art for everyone at Mobile Museum of Art.",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Phoenix Art Museum",
+   "url": "https://phxart.org/feed/",
+   "desc": "Art, Culture, Film in Downtown Phoenix, AZ",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "LACMA",
+   "url": "https://www.lacma.org/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Film Independent",
+   "url": "https://www.filmindependent.org/feed/",
+   "desc": "A nonprofit arts organization that champions the independent filmmaker.",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Georgia Museum of Art",
+   "url": "https://georgiamuseum.org/feed/",
+   "desc": "Experience More Art",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "UNM Art Museum",
+   "url": "https://artmuseum.unm.edu/feed/",
+   "desc": "The University of New Mexico | College of Fine Arts",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "NRHA",
+   "url": "https://nrha.com/feed/",
+   "desc": "This right here is reining",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Plymouth Antiquarian Society",
+   "url": "https://plymouthantiquarian.org/feed/",
+   "desc": "Preserving local history since 1919",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Wornall Majors House Museums",
+   "url": "https://wornallmajors.org/feed/",
+   "desc": "Historical Museums in Kansas City",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "New York Botanical Garden",
+   "url": "https://www.nybg.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "NNAM",
+   "url": "https://navalaviationmuseum.org/feed/",
+   "desc": "National Naval Aviation Museum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "AD&A Museum",
+   "url": "https://www.museum.ucsb.edu/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "SLOMA",
+   "url": "https://sloma.org/feed/",
+   "desc": "San Luis Obispo Museum of Art",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Forest Lawn",
+   "url": "https://forestlawn.com/feed/",
+   "desc": "Forest Lawn",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Onlyfans",
+   "url": "https://moranbondaroff.com/feed/",
+   "desc": "Leaks, nudes, leaked, nude, photo, video",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "MSU Broad Art Museum",
+   "url": "https://broadmuseum.msu.edu/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Portsmouth Athenaeum",
+   "url": "https://portsmouthathenaeum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "The Georgia O'Keeffe Museum",
+   "url": "https://www.okeeffemuseum.org/feed/",
+   "desc": "_____",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "International Center of Photography",
+   "url": "https://www.icp.org/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Poster House",
+   "url": "https://posterhouse.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Penland School of Craft",
+   "url": "https://penland.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "The Strong National Museum of Play",
+   "url": "https://www.museumofplay.org/feed/",
+   "desc": "Visit the Ultimate Play Destination",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Bartram's Garden",
+   "url": "https://www.bartramsgarden.org/feed/",
+   "desc": "50+ Acre Public Park and River Garden at a National Historic Landmark",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "President Lincoln's Cottage | A Home for Brave Ideas",
+   "url": "https://www.lincolncottage.org/feed/",
+   "desc": "A Home for Brave Ideas",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Emily Dickinson Museum",
+   "url": "https://www.emilydickinsonmuseum.org/feed/",
+   "desc": "Amherst, Massachusetts",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Willamette Heritage Center",
+   "url": "https://www.willametteheritage.org/feed/",
+   "desc": "Connecting Generations at the Willamette Heritage Center",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "West Virginia State Parks",
+   "url": "https://wvstateparks.com/feed/",
+   "desc": "Choose from hiking, biking, horseback riding, hunting, fishing, boating, golfing, camping ",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Putnam Museum",
+   "url": "https://www.putnam.org/feed/",
+   "desc": "History and Science Museum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Ohio History Connection",
+   "url": "https://www.ohiohistory.org/feed/",
+   "desc": "Sparking discovery of Ohio's stories.",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Fort Ticonderoga",
+   "url": "https://fortticonderoga.org/feed/",
+   "desc": "Experience History at America's Fort",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Intrepid Museum",
+   "url": "https://intrepidmuseum.org/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Huntsville Museum of Art",
+   "url": "https://hsvmuseum.org/feed/",
+   "desc": "Bringing people & art together",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "BAMPFA",
+   "url": "https://bampfa.org/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Santa Barbara Museum of Art",
+   "url": "https://www.sbma.net/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Klaus von Nichtssagend",
+   "url": "https://klausgallery.com/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Lisson Gallery",
+   "url": "https://www.lissongallery.com/news.rss",
+   "desc": "Lisson Gallery news articles",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "UOVO",
+   "url": "https://uovo.com/feed/",
+   "desc": "Art, Fashion, Wine",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "The Museum Store at Garst",
+   "url": "https://www.garstmuseum.org/blog-feed.xml",
+   "desc": "garstmuseum-1",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "William McKinley Presidential Library and Museum",
+   "url": "https://mckinleymuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Eames Foundation",
+   "url": "https://eamesfoundation.org/feed/",
+   "desc": "Preserving the multidimensional legacy of Charles & Ray Eames through archives, education,",
+   "category": "museums",
+   "language": "en",
+   "region": "Archives"
+  },
+  {
+   "title": "Vizcaya",
+   "url": "https://vizcaya.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Cook Memorial Public Library District",
+   "url": "https://www.cooklib.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Libraries"
+  },
+  {
+   "title": "Indiana University Libraries",
+   "url": "https://libraries.indiana.edu/news/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Libraries"
+  },
+  {
+   "title": "Allen County Museum",
+   "url": "https://allencountymuseum.org/feed/",
+   "desc": "Our Story Starts Here",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "National Eagle Center",
+   "url": "https://www.nationaleaglecenter.org/feed/",
+   "desc": "Wabasha, Minnesota",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Virginia Living Museum",
+   "url": "https://thevlm.org/feed/",
+   "desc": "Protect What's Precious",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Arkansas Air and Military Museum",
+   "url": "https://www.arkansasairandmilitary.com/blog-feed.xml",
+   "desc": "Discover the history of aviation at the Arkansas Air & Military Museum!",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "National Society Sons of the American Revolution",
+   "url": "https://www.sar.org/feed/",
+   "desc": "Since 1889",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Battleship NC",
+   "url": "https://battleshipnc.com/feed/",
+   "desc": "Plot Your Own Course!",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Museum of Contemporary African Diasporan Art",
+   "url": "https://mocada.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Seton Shrine",
+   "url": "https://setonshrine.org/feed/",
+   "desc": "We Welcome Everyone at The National Shrine of Saint Elizabeth Ann Seton",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "W.K. Kellogg Biological Station",
+   "url": "https://www.kbs.msu.edu/feed/",
+   "desc": "Michigan State University",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Saint Louis Science Center",
+   "url": "https://www.slsc.org/feed/",
+   "desc": "Connect with curiosity.",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "sandiego",
+   "url": "https://sandiego-art.org/feed/",
+   "desc": "Celebrating creativity across the city | 도시 곳곳의 창의성을 기리다",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "tiogapointmuseum",
+   "url": "https://www.tiogapointmuseum.org/blog-feed.xml",
+   "desc": "tiogapointmuseum",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Texas Science & Natural History Museum",
+   "url": "https://sciencemuseum.utexas.edu/feed/",
+   "desc": "Discover your place in the natural world",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Japanese American National Museum",
+   "url": "https://www.janm.org/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Marciano Art Foundation",
+   "url": "https://marcianoartfoundation.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Galleries"
+  },
+  {
+   "title": "Pensacola Museum of Art",
+   "url": "https://pensacolamuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Albany Museum of Art",
+   "url": "https://www.albanymuseum.com/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Tampa Museum of Art",
+   "url": "https://tampamuseum.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Krannert Art Museum",
+   "url": "https://kam.illinois.edu/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Valparaiso University",
+   "url": "https://www.valpo.edu/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "New Orleans Museum of Art",
+   "url": "https://noma.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Meadow Brook Hall",
+   "url": "https://meadowbrookhall.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Americas Society/Council of the Americas",
+   "url": "https://www.as-coa.org/rss",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Rubin Museum of Himalayan Art",
+   "url": "https://rubinmuseum.org/feed/",
+   "desc": "The Rubin Museum of Art is a dynamic environment that stimulates learning, promotes unders",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Minnesota Music Hall of Fame",
+   "url": "https://mnmusichalloffame.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Little League",
+   "url": "https://www.littleleague.org/feed/",
+   "desc": "Welcome To the Home of Little League Baseball and Softball",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Filoli",
+   "url": "https://filoli.org/feed/",
+   "desc": "Inspiration in Every Season",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Maine State Museum",
+   "url": "https://mainestatemuseum.org/feed/",
+   "desc": "Meet Maine here",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "California Academy of Sciences",
+   "url": "https://www.calacademy.org/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Delaware Museum of Nature & Science",
+   "url": "https://delmns.org/feed/",
+   "desc": "What will you discover today?",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Earthplace",
+   "url": "https://earthplace.org/feed/",
+   "desc": "Where Science, Conservation, and Education Meet",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Bell Museum",
+   "url": "https://www.bellmuseum.umn.edu/feed/",
+   "desc": "Minnesota's official natural history museum and planetarium.",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "The New York State Museum",
+   "url": "https://nysm.nysed.gov/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "National Office Press  Releases",
+   "url": "https://www.blm.gov/press-release/national-office/rss",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Thanksgiving Point",
+   "url": "https://thanksgivingpoint.org/feed/",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Fairbanks Museum & Planetarium",
+   "url": "https://fairbanksmuseum.org/feed/",
+   "desc": "Northern New England's Museum of Natural History",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Geosciences",
+   "url": "https://uwm.edu/geosciences/feed/",
+   "desc": "UW-Milwaukee",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "The Aviation Museum of Kentucky-AMK",
+   "url": "https://aviationky.org/feed/",
+   "desc": "The Aviation Museum of Kentucky Inc., Lexington KY",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
+  },
+  {
+   "title": "Baseball Hall of Fame - Preserving History - Honoring Excellence - Connecting Ge",
+   "url": "https://baseballhall.org/rss.xml",
+   "desc": "",
+   "category": "museums",
+   "language": "en",
+   "region": "More"
+  },
+  {
+   "title": "Springfield Museums",
+   "url": "https://springfieldmuseums.org/feed/",
+   "desc": "Five Museums, One Admission",
+   "category": "museums",
+   "language": "en",
+   "region": "Museums"
   }
  ]
 }

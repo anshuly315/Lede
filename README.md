@@ -108,7 +108,8 @@ you what matters.*
   behind blurs; its menu grows out of it with a little wobble. Tap the lifted card to open it. An
   article **grows out of the row** you tapped and shrinks back into it. The **AI gist / Triage** pill
   docks onto the bottom bar while you scroll down. On Discover, **swipe the picture of the day** for the
-  week's earlier pictures (the old one melts away), and Discover takes the **picture's colours**.
+  week's earlier pictures (Zenith's fluid morph: the old one melts away through a ripple of noise), and
+  Discover takes the **picture's colours**. Articles you opened in full stay in full when you come back.
 - **Sliding tabs**: the bottom bar's pill sets off the moment you touch a tab, slides between tabs
   (Glide or Spring), bends the page like a lens on glass, and can be dragged with a finger.
 - **E-ink look**: four papers (white, sepia, dark, black), flat surfaces, hairline rules and a
@@ -141,11 +142,20 @@ you what matters.*
   bottom, always expand), the Feeds page layout, and the summary pill among them.
 
 ### Follow anything
-- **Add Feed**: about 210 hand-picked sites in 14 category tiles (World news by region, Money, Tech,
-  Science, Health, *Medicine & psychiatry*, Mind & focus, Planet, Long reads, Arts & books, Uplifting,
-  Sport, Local, and Other languages), each with a one-line description and a Follow button. A tile
-  opens in place; World news and Other languages pick a region or language inside it. Tap a site you
-  follow to unfollow it (after a confirmation). The list is checked every month and feeds that are gone are removed.
+- **Add feeds** (ideas from Inoreader's Discover and NewsBlur's Add + Discover Sites): a search box that
+  opens its own page, and tabs: **Discover** (topic pictures, More topics, Trending today), **✨ Describe**
+  (tell the AI what you want to read; it suggests sites and each feed is checked), **YouTube**, **Reddit**,
+  **Podcasts**, **Newsletters** and **Bluesky** (each fills with popular sources at once, with a topic
+  filter and a list / cards switch; cards show the newest posts). A **topic page** shows each site with
+  its newest stories in a row that scrolls sideways, with sub-groups and a sort. Tapping a site opens
+  its **page** (newest or oldest stories, how often it posts, the folder, Follow); **holding** one asks to
+  follow, follow into a folder, preview or open the website. **Trending** ranks the stories covered by
+  the most sites (Hot, Today, This week). The order of More topics (Popular, From your feeds, From
+  Discover) is in Advanced settings.
+- **Catalogue**: about 770 sources in 37 topics, grouped as News, Money & work, Tech, Science & health,
+  Culture, Living and More: Lede's own list, plus ZetFeed's topics and its list of sites that still
+  send the whole article (marked *Full article*), RSS Aggregator's topics, and ResearchBuzz's museum,
+  library and archive feeds (GLAM). Checked every month; feeds that are gone are removed.
 - **Platforms**: shortcuts for blogs, podcasts (Apple Podcasts links), **YouTube** (@handle, channel,
   video or playlist), **Reddit** (r/name, u/name), Substack, Medium, Mastodon and Bluesky.
 - **YouTube feeds**: videos show as picture cards and play inside the article with YouTube's own
@@ -191,6 +201,8 @@ Glass and motion ideas also come from [SimpMusic](https://github.com/maxrave-dev
 glass, sliding tab bar; GPL-3.0), Kyant's [backdrop](https://github.com/Kyant0/AndroidLiquidGlass)
 library, and [Feeder](https://github.com/spacecowboy/Feeder) (thumbnails from the article page, model
 lookup for online AI; GPL-3.0).
+The catalogue draws on [ZetFeed](https://zetfeed.com/feeds), [RSS Aggregator](https://rssaggregator.com/) and
+ResearchBuzz's [GLAM RSS feeds](https://github.com/ResearchBuzz/GLAM-RSS-feeds).
 Batch E's motion is adapted from [Zenith](https://github.com/rezapranata089-bit/Zenith) (the hold menu,
 the article growing from its row, the dock; GPL-3.0) and [GlassCast](https://github.com/anixitea/GlassCast-for-Android)
 (the hold menu's look; GPL-3.0), with the bottom bar's spring pill, its glow and Discover's picture

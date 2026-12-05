@@ -30,6 +30,7 @@ object ArticlePress {
     @Volatile var onPress: ((ArticleWithFeed) -> Unit)? = null
 
     fun pressed(context: Context, item: ArticleWithFeed) {
+        FullArticleChoice.init(context) // Lede: before the article is prepared
         me.ash.reader.brief.perf.PerfLog.note("press: article row") // Nightly stutter log
         onPress?.invoke(item)
         val url =

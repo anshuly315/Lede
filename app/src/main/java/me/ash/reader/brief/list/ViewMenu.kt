@@ -154,7 +154,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                     if (listKey != null) ScopeChip(onlyHere, listName) { onlyHere = it }
                 }
                 Spacer(Modifier.height(10.dp))
-                JoinedChoices(count = 2, selected = tab, onPick = { tab = it }) { i, on -> JoinedLabel(if (i == 0) "Style" else "Layout", on) }
+                JoinedChoices(count = 2, selected = tab, onPick = { tab = it }, modifier = Modifier.height(44.dp)) { i, on -> JoinedLabel(if (i == 0) "Style" else "Layout", on) }
                 Spacer(Modifier.height(10.dp))
                 ViewPreview(key)
                 Spacer(Modifier.height(6.dp))
@@ -164,7 +164,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 16.dp),
             ) {
             AnimatedContent(targetState = tab, label = "viewTab") { t ->
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { // Lede (5 Dec feedback): tight, so nothing needs scrolling
                     if (t == 0) {
                         // Lede (5 Dec feedback): a plain segmented row like Roomy / Compact, not boxed tiles.
                         val themeOff = dark || me.ash.reader.brief.ui.style.BriefStyle.paper
@@ -173,7 +173,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                                 count = LedeTheme.entries.size,
                                 selected = LedeTheme.entries.indexOf(theme),
                                 onPick = { i -> if (!themeOff) edit { it.copy(theme = LedeTheme.entries[i]) } },
-                                modifier = Modifier.widthIn(max = 230.dp).then(if (themeOff) Modifier.graphicsLayer { alpha = 0.38f } else Modifier),
+                                modifier = Modifier.widthIn(max = 230.dp).height(40.dp).then(if (themeOff) Modifier.graphicsLayer { alpha = 0.38f } else Modifier),
                             ) { i, on -> JoinedLabel(LedeTheme.entries[i].label, on) }
                         }
                         ValueRow("Font", { open(Route.FlowPageStyle, null) }) {
@@ -194,7 +194,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                                 // A preset: also puts the inside top/bottom back to its value.
                                 if (key == null) BriefLook.setDensity(context, d)
                                 edit { it.copy(density = if (key == null) null else d, padV = null) }
-                            }, modifier = Modifier.widthIn(max = 190.dp)) { i, on -> JoinedLabel(if (i == 0) "Roomy" else "Compact", on) }
+                            }, modifier = Modifier.widthIn(max = 190.dp).height(40.dp)) { i, on -> JoinedLabel(if (i == 0) "Roomy" else "Compact", on) }
                         }
                         Label("Margins", { open(Route.FlowPageStyle, null) })
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -206,7 +206,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                             SmallMeasure("Inside, top/bottom", padV, 0f, 32f, Modifier.weight(1f)) { x -> edit { it.copy(padV = x) } }
                         }
                     } else {
-                        Section("Order", { open(Route.Interaction, null) }) {
+                        ValueRow("Order", { open(Route.Interaction, null) }) {
                             JoinedChoices(count = 2, selected = if (ascending) 1 else 0, onPick = { i ->
                                 val asc = i == 1
                                 if (key == null) {
@@ -214,38 +214,54 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                                     edit { it.copy(ascending = null) }
                                 } else edit { it.copy(ascending = asc) }
                                 ListLook.reloadList?.invoke()
-                            }) { i, on -> JoinedLabel(if (i == 0) "Newest first" else "Oldest first", on) }
+                            }, modifier = Modifier.widthIn(max = 210.dp).height(40.dp)) { i, on -> JoinedLabel(if (i == 0) "Newest" else "Oldest", on) }
                         }
                         ValueRow("Layout", { open(Route.FlowPageStyle, null) }) {
                             LayoutPicker(mode) { m -> ListLook.setMode(context, key, m) }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        SwitchRow("Show author", showAuthor, { open(Route.FlowPageStyle, null) }) { on -> edit { it.copy(showAuthor = on) } }
-                        SwitchRow("Show summary", showDesc, { open(Route.FlowPageStyle, null) }) { on ->
+                        // Lede (5 Dec feedback): the show switches two to a row, so the Layout tab fits without scrolling.
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Box(Modifier.weight(1f)) {
+                        SwitchRow("Author", showAuthor, { open(Route.FlowPageStyle, null) }) { on -> edit { it.copy(showAuthor = on) } }
+                        }
+                        Box(Modifier.weight(1f)) {
+                        SwitchRow("Summary", showDesc, { open(Route.FlowPageStyle, null) }) { on ->
                             if (key == null) (if (on) FlowArticleListDescPreference.SHORT else FlowArticleListDescPreference.NONE).put(context, scope)
                             else edit { it.copy(showDesc = on) }
                         }
-                        SwitchRow("Show picture", showImage, { open(Route.FlowPageStyle, null) }) { on ->
+                        }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Box(Modifier.weight(1f)) {
+                        SwitchRow("Picture", showImage, { open(Route.FlowPageStyle, null) }) { on ->
                             if (key == null) (if (on) FlowArticleListImagePreference.ON else FlowArticleListImagePreference.OFF).put(context, scope)
                             else edit { it.copy(showImage = on) }
                         }
-                        SwitchRow("Show feed icon", showIcon, { open(Route.FlowPageStyle, null) }) { on ->
+                        }
+                        Box(Modifier.weight(1f)) {
+                        SwitchRow("Feed icon", showIcon, { open(Route.FlowPageStyle, null) }) { on ->
                             if (key == null) (if (on) FlowArticleListFeedIconPreference.ON else FlowArticleListFeedIconPreference.OFF).put(context, scope)
                             else edit { it.copy(showIcon = on) }
                         }
-                        SwitchRow("Show feed name", showName, { open(Route.FlowPageStyle, null) }) { on ->
+                        }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Box(Modifier.weight(1f)) {
+                        SwitchRow("Feed name", showName, { open(Route.FlowPageStyle, null) }) { on ->
                             if (key == null) (if (on) FlowArticleListFeedNamePreference.ON else FlowArticleListFeedNamePreference.OFF).put(context, scope)
                             else edit { it.copy(showName = on) }
                         }
-                        SwitchRow("Show time", showTime, { open(Route.FlowPageStyle, null) }) { on ->
+                        }
+                        Box(Modifier.weight(1f)) {
+                        SwitchRow("Time", showTime, { open(Route.FlowPageStyle, null) }) { on ->
                             if (key == null) (if (on) FlowArticleListTimePreference.ON else FlowArticleListTimePreference.OFF).put(context, scope)
                             else edit { it.copy(showTime = on) }
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Section("Show", null) {
-                            ShowChips()
-                            Hint("Starts again at Everything each time you open a list.")
                         }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Section("Show", null) { ShowChips() }
                     }
                 }
             }
@@ -272,7 +288,7 @@ private fun ViewPreview(key: String?) {
     ) {
         ListThemed(key) {
             Box(
-                Modifier.fillMaxWidth().height(128.dp).background(MaterialTheme.colorScheme.surface)
+                Modifier.fillMaxWidth().height(108.dp).background(MaterialTheme.colorScheme.surface)
                     .clipToBounds(),
             ) {
                 me.ash.reader.ui.page.home.flow.ArticleItem(
@@ -335,7 +351,7 @@ private fun Label(text: String, onLongClick: (() -> Unit)?, modifier: Modifier =
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
             .then(if (onLongClick != null) Modifier.combinedClickable(onClick = {}, onLongClick = onLongClick) else Modifier)
-            .padding(vertical = 4.dp),
+            .padding(vertical = 2.dp),
     )
 }
 
@@ -343,7 +359,7 @@ private fun Label(text: String, onLongClick: (() -> Unit)?, modifier: Modifier =
 private fun Section(title: String, onLongClick: (() -> Unit)?, content: @Composable () -> Unit) {
     Column {
         Label(title, onLongClick)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(2.dp))
         content()
     }
 }
@@ -358,9 +374,9 @@ private fun ValueRow(title: String, onLongClick: (() -> Unit)?, control: @Compos
 
 @Composable
 private fun SwitchRow(title: String, on: Boolean, onLongClick: (() -> Unit)?, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.height(38.dp), verticalAlignment = Alignment.CenterVertically) { // Lede: slim rows
         Label(title, onLongClick, Modifier.weight(1f))
-        RYSwitch(activated = on) { onChange(!on) }
+        Box(Modifier.graphicsLayer { scaleX = 0.85f; scaleY = 0.85f }) { RYSwitch(activated = on) { onChange(!on) } }
     }
 }
 
@@ -377,9 +393,9 @@ private fun MiniStepper(value: String, canDown: Boolean, canUp: Boolean, onDown:
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        IconButton(onClick = onDown, enabled = canDown, modifier = Modifier.size(44.dp)) { Icon(Icons.Outlined.Remove, contentDescription = "Less") }
+        IconButton(onClick = onDown, enabled = canDown, modifier = Modifier.size(38.dp)) { Icon(Icons.Outlined.Remove, contentDescription = "Less") }
         Text(value, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 6.dp))
-        IconButton(onClick = onUp, enabled = canUp, modifier = Modifier.size(44.dp)) { Icon(Icons.Outlined.Add, contentDescription = "More") }
+        IconButton(onClick = onUp, enabled = canUp, modifier = Modifier.size(38.dp)) { Icon(Icons.Outlined.Add, contentDescription = "More") }
     }
 }
 

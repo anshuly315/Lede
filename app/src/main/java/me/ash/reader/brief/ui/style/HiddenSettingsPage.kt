@@ -45,6 +45,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
     var boxDialog by remember { mutableStateOf(false) }
     var headerDialog by remember { mutableStateOf(false) } // Lede: Settings header style
     var feedsLayoutDialog by remember { mutableStateOf(false) } // Lede: Feeds page layout
+    var topicOrderDialog by remember { mutableStateOf(false) } // Lede (Batch D): More topics order
     val backStack = me.ash.reader.brief.ui.LocalBackStack.current
     @Suppress("UNCHECKED_CAST")
     fun go(route: me.ash.reader.ui.page.nav3.key.Route) { (backStack as? MutableList<Any>)?.add(route) }
@@ -127,6 +128,12 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                             title = "List defaults",
                             desc = "Layout, sticky date header, grey out read articles, pull from bottom, always expand",
                             onClick = { go(me.ash.reader.ui.page.nav3.key.Route.FlowPageStyle) },
+                        ) {}
+                        me.ash.reader.brief.feeds.add.AddFeedsPrefs.init(context)
+                        SettingItem( // Lede (Batch D)
+                            title = "Add feeds: order of More topics",
+                            desc = me.ash.reader.brief.feeds.add.AddFeedsPrefs.order.label + " · " + me.ash.reader.brief.feeds.add.AddFeedsPrefs.order.desc,
+                            onClick = { topicOrderDialog = true },
                         ) {}
                         SettingItem(
                             title = "Feeds page layout",
@@ -214,6 +221,16 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
             }
         },
     )
+
+    RadioDialog(
+        visible = topicOrderDialog,
+        title = "Order of More topics",
+        options = me.ash.reader.brief.feeds.add.TopicOrder.entries.map {
+            RadioDialogOption(text = it.label + " · " + it.desc, selected = it == me.ash.reader.brief.feeds.add.AddFeedsPrefs.order) {
+                me.ash.reader.brief.feeds.add.AddFeedsPrefs.setOrder(context, it)
+            }
+        },
+    ) { topicOrderDialog = false }
 
     RadioDialog(
         visible = feedsLayoutDialog,

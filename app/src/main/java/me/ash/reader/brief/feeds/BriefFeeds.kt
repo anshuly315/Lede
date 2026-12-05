@@ -170,6 +170,10 @@ fun BriefFeedsPages(
         neighboursReady = true
     }
     PullToRefreshBox(
+        // Lede: one glass source for the three pages together. Each page had its own, and the one built
+        // last (often All) won, so the bar frosted an off-screen page and looked flat over Starred and
+        // Unread, especially after switching quickly.
+        modifier = Modifier.then(me.ash.reader.brief.ui.glass.rememberGlassSource()),
         state = state,
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
