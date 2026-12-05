@@ -181,7 +181,7 @@ object FeedPreview {
                         Item(
                             title = e.title?.trim().orEmpty().ifBlank { "(no title)" },
                             link = e.link ?: e.uri ?: "",
-                            image = image?.takeIf { it.startsWith("http") },
+                            image = image?.takeIf { it.startsWith("http") } ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(e.link), // YouTube: the video's picture
                             date = (e.publishedDate ?: e.updatedDate)?.time ?: 0L,
                         )
                     }.sortedByDescending { it.date }
@@ -605,7 +605,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
             topics.forEach { c -> DropdownMenuItem(text = { Text(categoryName(c)) }, onClick = { topic = c; topicsOpen = false }) }
         }
     }
-    SectionTitle("Popular " + kind.label.lowercase())
+    SectionTitle("Popular on " + kind.label)
     if (list.isEmpty()) Text("None in the list yet: add one with the box above.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     list.forEach { SourceItem(it, a, card = AddFeedsPrefs.cards) }
 }

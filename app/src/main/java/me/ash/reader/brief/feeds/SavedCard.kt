@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -88,14 +89,16 @@ fun SavedCard(
     val today = remember { java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0) }.timeInMillis }
     val addedToday = articles.count { it.date.time >= today }
     val scheme = MaterialTheme.colorScheme
-    val warm = scheme.tertiaryContainer
-    val ink = scheme.onTertiaryContainer
+    // Warm, whatever the app colour: the owner's pick was a warm card (SV1).
+    val dark = scheme.surface.luminance() < 0.5f
+    val warm = androidx.compose.ui.graphics.lerp(scheme.surfaceContainerHigh, androidx.compose.ui.graphics.Color(0xFFE0853A), if (dark) 0.42f else 0.30f)
+    val ink = if (dark) androidx.compose.ui.graphics.Color(0xFFFFE3CC) else androidx.compose.ui.graphics.Color(0xFF5A2C0C)
     androidx.compose.foundation.layout.Box(
         modifier
             .padding(horizontal = 16.dp, vertical = 6.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(warm, androidx.compose.ui.graphics.lerp(warm, scheme.tertiary, 0.18f))))
+            .background(Brush.linearGradient(listOf(warm, androidx.compose.ui.graphics.lerp(warm, androidx.compose.ui.graphics.Color(0xFFB4643A), 0.25f))))
     ) {
         Column(Modifier.padding(vertical = 14.dp)) {
             Row(
@@ -105,8 +108,8 @@ fun SavedCard(
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(scheme.tertiary), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = scheme.onTertiary)
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(androidx.compose.ui.graphics.Color(0xFFB4643A)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White)
                 }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(group.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = ink)
@@ -136,7 +139,7 @@ fun SavedCard(
                                 }
                             }
                             Text(
-                                a.title,
+                                a.title.replace(Regex("<[^>]+>"), "").trim(), // some feeds send HTML in titles
                                 style = MaterialTheme.typography.labelSmall,
                                 color = ink,
                                 maxLines = 2,
