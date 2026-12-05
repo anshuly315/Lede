@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -407,10 +408,36 @@ private fun FollowPill(e: FeedCatalogue.Entry, a: AddFeedsActions) {
     }
 }
 
+/** Lede: the site's icon packed into the app (assets/site_icons, see tools/fetch_site_icons.py), else its first letter. */
 @Composable
-private fun Avatar(title: String, size: Int = 40) {
+private fun Avatar(title: String, size: Int = 40, url: String? = null) {
+    val context = LocalContext.current
+    val icon = remember(url) { url?.let { SiteIcons.get(context, it) } }
+    if (icon != null) {
+        androidx.compose.foundation.Image(icon, contentDescription = null, modifier = Modifier.size(size.dp).clip(RoundedCornerShape((size / 4).dp)))
+        return
+    }
     Box(Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
         Text(title.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "•", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+    }
+}
+
+/** Lede: the packed site icons, read once each. */
+object SiteIcons {
+    private val cache = ConcurrentHashMap<String, androidx.compose.ui.graphics.ImageBitmap>()
+    private val missing = ConcurrentHashMap.newKeySet<String>()
+    private var have: Set<String>? = null
+
+    fun get(context: Context, url: String): androidx.compose.ui.graphics.ImageBitmap? {
+        val host = runCatching { Uri.parse(if ("://" in url) url else "https://$url").host.orEmpty().lowercase().removePrefix("www.") }.getOrDefault("")
+        if (host.isEmpty() || host in missing) return null
+        cache[host]?.let { return it }
+        val names = have ?: (runCatching { context.assets.list("site_icons")?.toSet() }.getOrNull() ?: emptySet()).also { have = it }
+        val bmp = if ("$host.webp" in names) runCatching {
+            context.assets.open("site_icons/$host.webp").use { android.graphics.BitmapFactory.decodeStream(it) }?.asImageBitmap()
+        }.getOrNull() else null
+        if (bmp == null) missing += host else cache[host] = bmp
+        return bmp
     }
 }
 
@@ -443,7 +470,7 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
     val body: @Composable () -> Unit = {
         Box {
             Row(Modifier.fillMaxWidth().combinedClickable(onClick = { a.open(AddPage.Site(e.url, e.title, e.desc)) }, onLongClick = { menu = true }).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(e.title)
+                Avatar(e.title, url = e.url)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(e.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (card && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -611,7 +638,7 @@ fun SitePage(page: AddPage.Site, a: AddFeedsActions) {
     LaunchedEffect(page.url) { if (preview == null) { preview = FeedPreview.load(context, page.url); failed = preview == null } }
     var oldest by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Avatar(entry.title, 80)
+        Avatar(entry.title, 80, url = entry.url)
         Text(preview?.title?.ifBlank { null } ?: entry.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
         val desc = entry.desc.ifBlank { preview?.desc.orEmpty() }
         if (desc.isNotBlank()) Text(desc, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)

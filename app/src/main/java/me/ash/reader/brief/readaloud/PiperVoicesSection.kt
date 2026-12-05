@@ -116,9 +116,9 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                         val pick: () -> Unit = {
                             when {
                                 downloaded -> { PiperVoices.select(context, v.id); tick++ }
-                                v.engine != PiperVoices.Engine.Piper -> toast("Download the voices above first")
+                                v.engine == PiperVoices.Engine.Kitten -> toast("Download the narrators above first")
                                 progress == null -> {
-                                    toast("Downloading ${v.name} (about ${v.sizeMb} MB)…")
+                                    toast("Downloading ${v.name} (about ${PiperVoices.downloadMb(context, v)})…")
                                     PiperVoices.download(context, v) { ok ->
                                         tick++
                                         if (ok) { PiperVoices.select(context, v.id); toast("${v.name} is ready") } else toast("Couldn't download ${v.name}")
@@ -147,7 +147,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                                 }
                                 when {
                                     on -> Icon(Icons.Outlined.Check, contentDescription = "In use", modifier = Modifier.padding(end = 12.dp))
-                                    v.engine != PiperVoices.Engine.Piper -> if (packReady) Text("Use", style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(end = 12.dp))
+                                    v.engine == PiperVoices.Engine.Kitten -> if (packReady) Text("Use", style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(end = 12.dp))
                                     progress != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                                         me.ash.reader.brief.ui.BriefCircularProgress(progress = { progress }, modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
                                         IconButton(onClick = { PiperVoices.cancel(v); tick++ }) { Icon(Icons.Outlined.Close, contentDescription = "Stop download") }
@@ -158,7 +158,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                                     else -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 10.dp)) {
                                         Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(4.dp))
-                                        Text("${v.sizeMb} MB", style = MaterialTheme.typography.labelMedium)
+                                        Text(PiperVoices.downloadMb(context, v), style = MaterialTheme.typography.labelMedium)
                                     }
                                 }
                             }
@@ -204,6 +204,49 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                 Spacer(Modifier.height(14.dp))
             }
 
+            // Lede (owner, 5 Dec): Studio voices one at a time, or all of them.
+            @Composable
+            fun StudioCard(pack: PiperVoices.Pack) {
+                val all = PiperVoices.isPackDownloaded(context, pack.id)
+                val core = PiperVoices.isStudioCoreReady(context)
+                val progress = PiperVoices.progress[pack.id]
+                val mine = PiperVoices.studioVoices(context).size
+                Surface(shape = me.ash.reader.brief.ui.groupShape(0, 1), color = scheme.surfaceContainer) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                        Text(pack.title, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "The most natural voices, in six languages. Download only the ones you want: the first takes about ${PiperVoices.studioCoreMb + 1} MB (a shared part all of them use), each one after that about 0.5 MB. Best on newer phones.",
+                            style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp),
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            when {
+                                progress != null -> {
+                                    me.ash.reader.brief.ui.BriefLinearProgress(progress = { progress }, modifier = Modifier.weight(1f))
+                                    Text(" ${(progress * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                                    TextButton(onClick = { PiperVoices.cancelPack(pack.id); tick++ }) { Text("Stop") }
+                                }
+                                all -> {
+                                    Text("All downloaded · ${pack.sizeMb} MB", style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.weight(1f))
+                                    TextButton(onClick = { PiperVoices.deletePack(context, pack.id); tick++ }) { Text("Remove all") }
+                                }
+                                else -> {
+                                    Text(
+                                        if (core) "$mine downloaded" else "Tap a voice's size to get it",
+                                        style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+                                    )
+                                    if (core) TextButton(onClick = { PiperVoices.deletePack(context, pack.id); tick++ }) { Text("Remove") }
+                                    TextButton(onClick = {
+                                        PiperVoices.downloadPack(context, pack.id) { ok -> tick++; toast(if (ok) "${pack.title} are ready" else "Couldn't download ${pack.title}") }
+                                    }) { Text("Get all · ${pack.sizeMb} MB") }
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+            }
+
             @Composable
             fun Heading(text: String) {
                 Text(text, style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 8.dp))
@@ -212,7 +255,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
             when (tab) {
                 0 -> {
                     val pack = PiperVoices.pack(PiperVoices.KOKORO)!!
-                    PackCard(pack)
+                    StudioCard(pack)
                     val ready = PiperVoices.isPackDownloaded(context, pack.id)
                     PiperVoices.kokoroVoices.groupBy { it.accent }.forEach { (accent, list) ->
                         Heading(accent)
@@ -250,6 +293,41 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                 style = MaterialTheme.typography.labelSmall,
                 color = scheme.outline,
             )
+        }
+    }
+}
+
+
+/** Lede (owner, 5 Dec): Settings → Read aloud → Downloaded voices: each with its size, to delete. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun DownloadedVoicesSheet(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    val list = remember(tick) { PiperVoices.downloaded(context) }
+    val scheme = MaterialTheme.colorScheme
+    fun mb(b: Long) = if (b >= 10_000_000) "${b / 1_000_000} MB" else String.format(java.util.Locale.US, "%.1f MB", b / 1_000_000.0)
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp).verticalScroll(rememberScrollState())) {
+            me.ash.reader.brief.ui.SheetTitle(
+                "Downloaded voices",
+                if (list.isEmpty()) "No voices downloaded." else "${mb(list.sumOf { it.bytes })} in all. Delete what you don't use; you can download it again later.",
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap)) {
+                list.forEachIndexed { i, d ->
+                    Surface(shape = me.ash.reader.brief.ui.groupShape(i, list.size), color = scheme.surfaceContainerHigh) {
+                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(d.title, style = MaterialTheme.typography.titleMedium)
+                                Text("${mb(d.bytes)} · ${d.line}", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2)
+                            }
+                            IconButton(onClick = { d.remove(context); tick++ }) {
+                                Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete ${d.title}")
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

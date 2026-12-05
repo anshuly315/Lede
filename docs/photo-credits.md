@@ -27,3 +27,12 @@ The photos on the Add feeds topic tiles come from Wikimedia Commons, each marked
 | sport | [File:Running track near Japan National Stadium 2.jpg](https://commons.wikimedia.org/wiki/File:Running_track_near_Japan_National_Stadium_2.jpg) | CC0 |
 | tech | [File:Fritz!Box SL 2012-10-28-0860.jpg](https://commons.wikimedia.org/wiki/File:Fritz!Box_SL_2012-10-28-0860.jpg) | CC0 |
 | world | [File:Earth Moon Nereid.png](https://commons.wikimedia.org/wiki/File:Earth_Moon_Nereid.png) | CC0 |
+| opinion | [File:Writing-1209121 1920.jpg](https://commons.wikimedia.org/wiki/File:Writing-1209121_1920.jpg) | CC0 |
+| crypto | [File:Bitcoin currency stack.jpg](https://commons.wikimedia.org/wiki/File:Bitcoin_currency_stack.jpg) | CC0 |
+| programming | [File:CSS code on a screen (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:CSS_code_on_a_screen_(Unsplash).jpg) | CC0 |
+| travel | [File:Travel luggage.png](https://commons.wikimedia.org/wiki/File:Travel_luggage.png) | CC0 |
+| fitness | [File:Colorful barbells on a shelf.jpg](https://commons.wikimedia.org/wiki/File:Colorful_barbells_on_a_shelf.jpg) | CC0 |
+| fashion | [File:Blue laundry on rack 2.jpg](https://commons.wikimedia.org/wiki/File:Blue_laundry_on_rack_2.jpg) | CC0 |
+| home | [File:Living Room with Pooja Niche Interior Design in Kolkata by Estate Lookup Interiors.png](https://commons.wikimedia.org/wiki/File:Living_Room_with_Pooja_Niche_Interior_Design_in_Kolkata_by_Estate_Lookup_Interiors.png) | CC0 |
+| uplifting | [File:Sunflower Fields.jpg](https://commons.wikimedia.org/wiki/File:Sunflower_Fields.jpg) | CC0 |
+| languages | [File:Kurdish manuscript in the British Library – page of a Persian–Laki dictionary, dated 1811 CE (Add MS 26319, ff. 2v–3r).jpg](https://commons.wikimedia.org/wiki/File:Kurdish_manuscript_in_the_British_Library_%E2%80%93_page_of_a_Persian%E2%80%93Laki_dictionary,_dated_1811_CE_(Add_MS_26319,_ff._2v%E2%80%933r).jpg) | CC0 |

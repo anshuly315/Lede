@@ -110,6 +110,23 @@ constructor(
     private var gistItems: List<GistItem> = emptyList()
     private var startedReading = false
 
+    /** Lede (owner, 5 Dec): the gist's length, Short or Detailed; each kept while the page is open. */
+    private val _gistDetailed = MutableStateFlow(false)
+    val gistDetailed: StateFlow<Boolean> = _gistDetailed.asStateFlow()
+    private val gistTexts = mutableMapOf<Boolean, Pair<String, Int>>()
+
+    fun setGistDetailed(value: Boolean) {
+        if (_gistDetailed.value == value) return
+        // Keep what was written in the other length, to switch back at once.
+        (state.value as? SummaryUiState.Streaming)?.takeIf { it.done }?.let { gistTexts[_gistDetailed.value] = it.text to (it.articleCount ?: 0) }
+        _gistDetailed.value = value
+        val kept = gistTexts[value]
+        if (kept != null && request is SummaryRequest.Gist) {
+            job?.cancel()
+            _state.value = SummaryUiState.Streaming(kept.first, done = true, kept.second)
+        } else load()
+    }
+
     /** Ask this article: the questions and answers so far. */
     private val _asks = MutableStateFlow<List<AskTurn>>(emptyList())
     val asks: StateFlow<List<AskTurn>> = _asks.asStateFlow()
@@ -222,6 +239,7 @@ constructor(
                 else -> false
             }
         if (!same) {
+            gistTexts.clear() // Lede
             _style.value = SummaryStyle.Normal // Lede: a new article starts in the Normal style
             askJob?.cancel()
             _asks.value = emptyList()
@@ -279,6 +297,7 @@ constructor(
             return
         }
         req?.let { summarizer.forgetSummary(it.articleId) }
+        gistTexts.remove(_gistDetailed.value) // Lede
         load()
     }
     private var lastStylePrompt: String? = null
@@ -338,7 +357,7 @@ constructor(
                         }
                         _state.value = SummaryUiState.Thinking(items.size)
                         val name = req.filterState.group?.name ?: req.filterState.feed?.name
-                        collect(summarizer.gist(name, items), articleCount = items.size)
+                        collect(summarizer.gist(name, items, _gistDetailed.value), articleCount = items.size)
                     }
             }
         }

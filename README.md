@@ -51,7 +51,9 @@ you what matters.*
   takeaways, a timeline and background, with Listen, Share and Copy. The line under it always says
   which AI wrote it.
 - **On-device AI** (Google's Gemma through LiteRT-LM): summaries with key points and *why it
-  matters*, a gist of a whole list, Ask this article, Translate, and short summaries in Triage.
+  matters*, a gist of a whole list (a page of its own, *Short* or *Detailed*: Detailed groups the
+  articles by topic and says where they agree or differ), Ask this article, Translate, and short
+  summaries in Triage.
   Nothing leaves the phone.
 - **Online AI (optional, off by default)**: Gemini, ChatGPT, Claude, or any OpenAI-compatible
   address. Your key is stored encrypted on the phone and only sent to the company you pick; a
@@ -133,10 +135,12 @@ you what matters.*
 - **Read aloud**: choose the speech engine, language (or from each article), voice, speed and pitch,
   with a sleep timer and a sentence to try. **Voices that run on your phone**, offline once downloaded,
   each with a person's name, its accent and voice, and a sample to hear before downloading:
-  *Studio voices* (Kokoro: 41 voices in English, Hindi, Spanish, French, Italian and Portuguese),
+  *Studio voices* (Kokoro: 41 voices in English, Hindi, Spanish, French, Italian and Portuguese;
+  download only the ones you want, about 120 MB for the first and half a megabyte for each after it),
   *Quick narrators* (Kitten: eight American voices in a small, fast download) and *Lede voices*
   (Piper). **Pronunciation** rules teach every voice how to say a name or a word, and an
-  **equalizer** (presets or five bands) shapes how it sounds. Podcasts and videos play inside the article.
+  **equalizer** (presets or five bands) shapes how it sounds. *Downloaded voices* lists what is on the
+  phone with its size, to delete. Podcasts and videos play inside the article.
 - **Gestures**: swipe between articles (optional), swipe actions in lists, pull to the next article.
   A pull leaves the article still: a small disc slides in from just under the bar with what letting
   go does; it takes a deliberate pull (11% of the screen), and a swipe between articles a quarter of the screen.
@@ -156,7 +160,8 @@ you what matters.*
   shows each site with its newest stories in a row that scrolls sideways, with sub-groups and a sort.
   Tapping a site opens its **page** (newest or oldest stories, how often it posts, the folder, Follow);
   **holding** one asks to follow, follow into a folder, preview or open the website. **Trending** ranks
-  the stories covered by the most sites (Hot, Today, This week). The order of More topics (Popular, From
+  the stories covered by the most sites (Hot, Today, This week). Every catalogue site shows its own
+  icon, packed into the app (fetched by a GitHub workflow, not by your phone). The order of More topics (Popular, From
   your feeds, From Discover) is in Advanced settings.
 - **Saved**: what you save sits quietly on the Feeds page, as a bookmark card after the folders (a chip
   for each part), or as a slim row above them that opens to show your newest saves (Advanced settings).

@@ -282,6 +282,7 @@ fun BriefFlowOverlays(
             request = SummaryRequest.Gist(gistFilter),
             heading = stringResource(R.string.ai_gist_of, titleText),
             onDismissRequest = { state.showGist = false },
+            fullPage = true, // Lede (owner, 5 Dec): a whole page, with Short / Detailed
         )
     }
 }

@@ -27,7 +27,8 @@ import timber.log.Timber
  *  - Lede voices: Piper, one download per voice (about 60 MB), English.
  *  - Quick narrators: Kitten nano, eight American voices in one 24 MB download, fast on any phone.
  *  - Studio voices: Kokoro, the most natural, 41 voices in English, Hindi, Spanish, French, Italian
- *    and Portuguese in one download of about 155 MB.
+ *    and Portuguese. One shared part (about 120 MB), then each voice on its own (about 0.5 MB; owner,
+ *    5 Dec), or all of them at once (about 155 MB).
  * Each voice has a person's name, its accent and voice, a line about how it sounds, and a short
  * sample in the app (assets/voices/samples) to hear before downloading anything.
  */
@@ -110,7 +111,7 @@ object PiperVoices {
         Voice("kitten-$sid", name, "American", desc, "Kitten TTS, Apache-2.0", 24, sid, gender, Engine.Kitten)
 
     private fun kokoro(sid: Int, name: String, accent: String, gender: String, desc: String, lang: String, variant: String) =
-        Voice("kokoro-$sid", name, accent, desc, "Kokoro-82M, Apache-2.0", 155, sid, gender, Engine.Kokoro, lang, variant)
+        Voice("kokoro-$sid", name, accent, desc, "Kokoro-82M, Apache-2.0", 1, sid, gender, Engine.Kokoro, lang, variant)
 
     val piperVoices = listOf(
         piper("en_US-amy-medium", "Amy", "American", "Female", "Warm and clear", "Mimic 3 voices (see source)", 63),
@@ -187,7 +188,7 @@ object PiperVoices {
     val progress = mutableStateMapOf<String, Float>()
 
     /** Progress of the download [v] comes in, or null. */
-    fun progressOf(v: Voice): Float? = progress[v.packId]
+    fun progressOf(v: Voice): Float? = progress[v.id] ?: progress[v.packId]
 
     /** The voice picked in Settings → Read aloud, or null for the phone's speech engine. */
     var selected by mutableStateOf<String?>(null)
@@ -226,7 +227,123 @@ object PiperVoices {
 
     fun isDownloaded(context: Context, v: Voice): Boolean = when (v.engine) {
         Engine.Piper -> modelFile(context, v).length() > 1_000_000 && tokensFile(context, v).exists()
-        else -> isPackDownloaded(context, v.packId)
+        Engine.Kitten -> isPackDownloaded(context, v.packId)
+        Engine.Kokoro -> isPackDownloaded(context, v.packId) ||
+            (isStudioCoreReady(context) && v.speaker in studioVoices(context) && (v.lang != "en" || lexiconFile(context, v).length() > 0))
+    }
+
+    // Lede (owner, 5 Dec): Studio voices one at a time. The shared part is the model, its tokens and the
+    // pronunciation data; each voice is its own 510 x 256 slice of voices.bin, fetched alone and written
+    // into a full-size file (sparse on disk) so the engine reads it as before.
+    private const val STUDIO_SLICE = 510L * 256 * 4
+    private const val STUDIO_VOICES_SIZE = 28_200_960L
+
+    /** The shared part of the Studio voices, without voices.bin and the word lists. */
+    private fun studioCore(): List<Pair<String, Long>> =
+        pack(KOKORO)!!.files.filter { it.first != "voices.bin" && !it.first.startsWith("lexicon-") }
+
+    /** About how big the shared part is, in MB. */
+    val studioCoreMb: Int get() = (studioCore().sumOf { it.second } / 1_000_000).toInt()
+
+    fun isStudioCoreReady(context: Context) = File(packDir(context, KOKORO), ".core").exists()
+
+    /** The speakers downloaded one by one. */
+    fun studioVoices(context: Context): Set<Int> =
+        runCatching { File(packDir(context, KOKORO), "voices.txt").readLines().mapNotNull { it.trim().toIntOrNull() }.toSet() }.getOrDefault(emptySet())
+
+    private fun saveStudioVoices(context: Context, set: Set<Int>) {
+        File(packDir(context, KOKORO), "voices.txt").writeText(set.sorted().joinToString("\n"))
+    }
+
+    /** How many MB getting [v] takes now: the shared part the first time, then about half a megabyte. */
+    fun downloadMb(context: Context, v: Voice): String = when (v.engine) {
+        Engine.Kokoro -> if (isStudioCoreReady(context)) "0.5 MB" else "${studioCoreMb + 1} MB"
+        else -> "${v.sizeMb} MB"
+    }
+
+    /** Lede: what is downloaded, with its size on disk, for Settings → Read aloud → Downloaded voices. */
+    class Downloaded(val title: String, val line: String, val bytes: Long, val remove: (Context) -> Unit)
+
+    fun downloaded(context: Context): List<Downloaded> {
+        init(context)
+        val out = mutableListOf<Downloaded>()
+        fun size(f: File): Long = if (!f.exists()) 0L else f.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
+        val studio = packDir(context, KOKORO)
+        if (studio.exists()) {
+            val whole = isPackDownloaded(context, KOKORO)
+            val mine = if (whole) kokoroVoices else kokoroVoices.filter { it.speaker in studioVoices(context) }
+            // voices.bin is sparse when voices come one by one: count only the slices really there.
+            val bytes = size(studio) - (if (!whole) File(studio, "voices.bin").length() - mine.size * STUDIO_SLICE else 0L).coerceAtLeast(0L)
+            out += Downloaded("Studio voices", if (whole) "All ${kokoroVoices.size} voices" else mine.joinToString(", ") { it.name }.ifBlank { "Shared part only" }, bytes) { deletePack(it, KOKORO) }
+        }
+        val quick = packDir(context, KITTEN)
+        if (quick.exists()) out += Downloaded("Quick narrators", "All ${kittenVoices.size} narrators", size(quick)) { deletePack(it, KITTEN) }
+        piperVoices.filter { isDownloaded(context, it) }.forEach { v ->
+            out += Downloaded(v.name, "Lede voice · ${v.accent}", size(dir(context, v))) { delete(it, v); if (selected == v.id) select(it, null) }
+        }
+        return out
+    }
+
+    /** One Studio voice: the shared part if missing, its word list if English, then its slice. */
+    private fun downloadStudioVoice(context: Context, v: Voice, onDone: (Boolean) -> Unit) {
+        if (jobs[KOKORO]?.isActive == true) return
+        val app = context.applicationContext
+        val p = pack(KOKORO) ?: return
+        progress[v.id] = 0f
+        jobs[KOKORO] = scope.launch {
+            val ok = runCatching {
+                val d = packDir(app, KOKORO).apply { mkdirs() }
+                val needs = buildList {
+                    if (!isStudioCoreReady(app)) addAll(studioCore())
+                    if (v.lang == "en") p.files.firstOrNull { it.first == "lexicon-${v.variant}-en.txt" }?.let { add(it) }
+                }
+                val total = (needs.sumOf { it.second } + STUDIO_SLICE).toFloat()
+                var before = 0L
+                for ((name, size) in needs) {
+                    val out = File(d, name)
+                    if (out.exists() && out.length() > 0) { before += size; continue }
+                    out.parentFile?.mkdirs()
+                    val base = before
+                    fetch(p.repo + name, out) { f -> progress[v.id] = ((base + size * f) / total).coerceIn(0f, 1f) }
+                    before += size
+                }
+                File(d, ".core").createNewFile()
+                val bin = File(d, "voices.bin")
+                if (!isPackDownloaded(app, KOKORO)) {
+                    val offset = v.speaker * STUDIO_SLICE
+                    val bytes = fetchRange(p.repo + "voices.bin", offset, STUDIO_SLICE)
+                    java.io.RandomAccessFile(bin, "rw").use { f ->
+                        if (f.length() < STUDIO_VOICES_SIZE) f.setLength(STUDIO_VOICES_SIZE)
+                        f.seek(offset); f.write(bytes)
+                    }
+                    saveStudioVoices(app, studioVoices(app) + v.speaker)
+                }
+                true
+            }.getOrElse {
+                Timber.w(it, "Studio voice download failed")
+                false
+            }
+            progress.remove(v.id)
+            withContext(Dispatchers.Main) { onDone(ok) }
+        }
+    }
+
+    /** [length] bytes of [url] from [offset] (the server must honour Range). */
+    private fun fetchRange(url: String, offset: Long, length: Long): ByteArray {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15_000; readTimeout = 30_000
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "Lede/1.0 (RSS reader)")
+            setRequestProperty("Range", "bytes=$offset-${offset + length - 1}")
+        }
+        try {
+            if (conn.responseCode != 206) error("No partial download (HTTP ${conn.responseCode})")
+            val bytes = conn.inputStream.use { it.readBytes() }
+            if (bytes.size.toLong() != length) error("Short voice slice")
+            return bytes
+        } finally {
+            conn.disconnect()
+        }
     }
 
     fun isPackDownloaded(context: Context, packId: String): Boolean =
@@ -241,6 +358,7 @@ object PiperVoices {
 
     /** Downloads [v] (Piper) or the pack it is in (the narrators and studio voices). */
     fun download(context: Context, v: Voice, onDone: (Boolean) -> Unit = {}) {
+        if (v.engine == Engine.Kokoro) return downloadStudioVoice(context, v, onDone)
         if (v.engine != Engine.Piper) return downloadPack(context, v.packId, onDone)
         if (jobs[v.packId]?.isActive == true) return
         val app = context.applicationContext
@@ -271,6 +389,8 @@ object PiperVoices {
             var before = 0L
             val ok = runCatching {
                 val d = packDir(app, packId).apply { mkdirs() }
+                // Voices fetched one by one leave a voices.bin with gaps: get the whole one.
+                if (packId == KOKORO && File(d, "voices.txt").exists()) { File(d, "voices.bin").delete(); File(d, "voices.txt").delete() }
                 for ((name, size) in p.files) {
                     val out = File(d, name)
                     if (out.exists() && out.length() > 0) { before += size; continue } // carries on after a stop
@@ -281,6 +401,7 @@ object PiperVoices {
                     progress[packId] = (before / total).coerceIn(0f, 1f)
                 }
                 File(d, ".complete").createNewFile()
+                if (packId == KOKORO) File(d, ".core").createNewFile()
                 true
             }.getOrElse {
                 Timber.w(it, "Voice pack download failed")
@@ -291,10 +412,19 @@ object PiperVoices {
         }
     }
 
-    fun cancel(v: Voice) { jobs[v.packId]?.cancel(); progress.remove(v.packId) }
+    fun cancel(v: Voice) { jobs[v.packId]?.cancel(); progress.remove(v.packId); progress.remove(v.id) }
     fun cancelPack(packId: String) { jobs[packId]?.cancel(); progress.remove(packId) }
 
     fun delete(context: Context, v: Voice) {
+        if (v.engine == Engine.Kokoro) {
+            // One Studio voice: forget its slice; with none left, the shared part goes too.
+            val left = (if (isPackDownloaded(context, KOKORO)) kokoroVoices.map { it.speaker }.toSet() else studioVoices(context)) - v.speaker
+            if (left.isEmpty()) return deletePack(context, KOKORO)
+            if (selected == v.id) { PiperEngine.unload(); select(context, null) }
+            File(packDir(context, KOKORO), ".complete").delete()
+            saveStudioVoices(context, left)
+            return
+        }
         cancel(v)
         if (selected == v.id) PiperEngine.unload()
         dir(context, v).deleteRecursively()

@@ -1,0 +1,43 @@
+name: "Pack site icons"
+
+# Lede (owner, 5 Dec): a small icon for every site in Add feeds' catalogue, packed into the app so
+# phones don't fetch them. Runs when the catalogue or the script changes, and by hand; only new
+# sites are fetched. The icons are committed back to the same branch. Nothing here builds the app.
+
+on:
+    workflow_dispatch:
+    push:
+        paths:
+            - "app/src/main/assets/feed_catalogue.json"
+            - "tools/fetch_site_icons.py"
+
+jobs:
+    icons:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-python@v5
+              with:
+                  python-version: "3.12"
+
+            - name: Fetch the icons
+              run: |
+                  pip install pillow
+                  python tools/fetch_site_icons.py | tee icons.log
+                  tail -1 icons.log >> "$GITHUB_STEP_SUMMARY"
+
+            - name: Commit them
+              run: |
+                  git add app/src/main/assets/site_icons
+                  if git diff --cached --quiet; then
+                      echo "No new icons."
+                      exit 0
+                  fi
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git commit -m "Site icons for Add feeds (packed)"
+                  git pull --rebase
+                  git push

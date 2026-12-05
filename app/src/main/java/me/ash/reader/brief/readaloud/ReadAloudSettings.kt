@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -133,6 +134,12 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                             icon = Icons.Outlined.RecordVoiceOver,
                             onClick = { dialog = "lede" },
                         ) {}
+                        SettingItem( // Lede (owner, 5 Dec)
+                            title = "Downloaded voices",
+                            desc = "See how much space each takes, and delete them",
+                            icon = Icons.Outlined.DeleteOutline,
+                            onClick = { dialog = "downloaded" },
+                        ) {}
                     }
                     Spacer(Modifier.height(20.dp))
                 }
@@ -250,6 +257,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
 
     if (dialog == "pronunciation") PronunciationSheet(onTry = { tts.readPlainText(it, title = "Pronunciation") }) { dialog = null }
     if (dialog == "eq") VoiceEqSheet(onTry = { tts.readPlainText(sample, title = "Read aloud test") }) { dialog = null }
+    if (dialog == "downloaded") DownloadedVoicesSheet { dialog = null }
     if (dialog == "lede") LedeVoicesSheet(onTry = { tts.readPlainText(sample, title = "Read aloud test") }) { dialog = null }
     RadioDialog(
         visible = dialog == "engine",

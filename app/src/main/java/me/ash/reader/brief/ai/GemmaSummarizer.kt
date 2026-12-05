@@ -388,8 +388,9 @@ constructor(
         )
 
     /** Streams a gist of many articles (for example everything in a group). */
-    fun gist(groupName: String?, items: List<GistItem>): Flow<String> {
-        return generate(withLanguage(gistPrompt.value), buildGistPrompt(groupName, items))
+    fun gist(groupName: String?, items: List<GistItem>, detailed: Boolean = false): Flow<String> {
+        // Lede (owner, 5 Dec): Detailed: an overview, then each topic with its articles and how they differ.
+        return generate(withLanguage(if (detailed) DETAILED_GIST_PROMPT else gistPrompt.value), buildGistPrompt(groupName, items))
     }
 
     private fun buildGistPrompt(groupName: String?, items: List<GistItem>): String = buildString {
@@ -685,6 +686,16 @@ constructor(
                 "stated in the article and never invent numbers, quotes or details. If a claim is " +
                 "disputed or speculative in the article, say so. If the text looks cut off or behind a " +
                 "paywall, add a last line: \"The article text looks incomplete.\" Do not add any preamble."
+
+        const val DETAILED_GIST_PROMPT =
+            "You write a detailed briefing for a news reader app. You get a numbered list of recent " +
+                "articles, each with its source in brackets, a title and a short description. Start with " +
+                "an overview of two or three sentences. Then group the articles by topic, most important " +
+                "topic first, up to 6 topics. For each topic write a line starting with \"## \" and the " +
+                "topic's name, then one line per article starting with \"• \": its source in brackets and " +
+                "what it says, in one sentence. End each topic with one line starting with " +
+                "\"Where they agree or differ: \" when it has more than one article. Only use facts from " +
+                "the list, never invent details, and do not add any preamble."
 
         const val DEFAULT_GIST_PROMPT =
             "You write a briefing for a news reader app. You get a numbered list of recent " +

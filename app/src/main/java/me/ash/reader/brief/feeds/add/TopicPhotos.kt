@@ -28,6 +28,15 @@ object TopicPhotos {
         "photography" to R.drawable.topic_photography,
         "movies" to R.drawable.topic_movies,
         "comics" to R.drawable.topic_comics,
+        "opinion" to R.drawable.topic_opinion,
+        "crypto" to R.drawable.topic_crypto,
+        "programming" to R.drawable.topic_programming,
+        "travel" to R.drawable.topic_travel,
+        "fitness" to R.drawable.topic_fitness,
+        "fashion" to R.drawable.topic_fashion,
+        "home" to R.drawable.topic_home,
+        "uplifting" to R.drawable.topic_uplifting,
+        "languages" to R.drawable.topic_languages,
     )
 
     fun of(c: FeedCatalogue.Category): Int? = photos[c.id]

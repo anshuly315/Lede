@@ -63,6 +63,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -79,6 +80,9 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.LocalContentColor
 import me.ash.reader.brief.ui.Button // Brief You
 import androidx.compose.material3.ButtonDefaults
@@ -148,6 +152,8 @@ fun SummarySheet(
     autoAction: AiAction? = null,
     /** Lede: opened from the summary box's "Ask about it": full height, the question box open, the summary as plain text. */
     askFirst: Boolean = false,
+    /** Lede (owner, 5 Dec, after Smart RSS): a whole page instead of a sheet, with Short / Detailed (the list's gist). */
+    fullPage: Boolean = false,
     viewModel: SummaryViewModel = hiltViewModel(key = "ai-summary"),
 ) {
     val context = LocalContext.current
@@ -199,21 +205,27 @@ fun SummarySheet(
     // The same side padding as the reading page, so the summary lines up with the article text.
     val horizontalPadding = LocalReadingTextHorizontalPadding.current.dp.coerceAtLeast(16.dp)
 
-    ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState) {
+    val gistDetailed = viewModel.gistDetailed.collectAsStateValue()
+    GistContainer(fullPage, onDismissRequest, sheetState) {
         Column(
             modifier =
-                Modifier.fillMaxWidth()
-                    .height(sheetHeight)
+                (if (fullPage) Modifier.fillMaxSize().systemBarsPadding() else Modifier.fillMaxWidth().height(sheetHeight))
                     .padding(horizontal = horizontalPadding)
                     .navigationBarsPadding()
                     // Room for the keyboard while asking a question.
                     .imePadding()
         ) {
+            if (fullPage) GistPageTop(
+                text = (state as? SummaryUiState.Streaming)?.takeIf { it.done }?.text,
+                heading = heading,
+                onBack = onDismissRequest,
+                onRegenerate = viewModel::regenerate,
+            )
             // Header: like the sort sheet, a large title, a line about where it comes from, and
             // a divider.
             Text(
                 text = heading,
-                style = MaterialTheme.typography.titleLarge,
+                style = if (fullPage) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
             )
@@ -234,6 +246,12 @@ fun SummarySheet(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (fullPage && request is SummaryRequest.Gist) {
+                Spacer(Modifier.height(12.dp))
+                me.ash.reader.brief.ui.JoinedChoices(count = 2, selected = if (gistDetailed) 1 else 0, onPick = { viewModel.setGistDetailed(it == 1) }) { i, on ->
+                    me.ash.reader.brief.ui.JoinedLabel(if (i == 0) "Short" else "Detailed", on)
+                }
+            }
             Spacer(Modifier.height(12.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(Modifier.height(16.dp))
@@ -344,7 +362,8 @@ fun SummarySheet(
                                 Text(if (summaryFolded) "Summary ▸" else "Summary ▾", style = MaterialTheme.typography.titleSmall)
                             }
                             if (!summaryFolded) AiMarkdown(state.text, !state.done)
-                        } else
+                        } else if (fullPage && gistDetailed && request is SummaryRequest.Gist) DetailedGist(state.text, !state.done) // Lede
+                        else
                         SummaryCards(text = state.text, streaming = !state.done)
                         // Lede: your AI actions, under an article's finished summary
                         if (state.done && request is SummaryRequest.Article) AiActionButtons(viewModel)
@@ -586,6 +605,90 @@ fun SummarySheet(
                                 }
                             )
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Lede: the gist as a sheet, or as a whole page (owner, 5 Dec). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GistContainer(
+    fullPage: Boolean,
+    onDismissRequest: () -> Unit,
+    sheetState: androidx.compose.material3.SheetState,
+    content: @Composable () -> Unit,
+) {
+    if (!fullPage) {
+        ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState) { content() }
+        return
+    }
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
+    }
+}
+
+/** Lede: the full page's top row: back, then copy, share and write again. */
+@Composable
+private fun GistPageTop(text: String?, heading: String, onBack: () -> Unit, onRegenerate: () -> Unit) {
+    val context = LocalContext.current
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.FilledTonalIconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back))
+        }
+        Spacer(Modifier.weight(1f))
+        androidx.compose.material3.FilledTonalIconButton(enabled = text != null, onClick = {
+            val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText(heading, "$heading\n\n$text"))
+        }) { Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy") }
+        Spacer(Modifier.width(6.dp))
+        androidx.compose.material3.FilledTonalIconButton(enabled = text != null, onClick = {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "$heading\n\n$text")
+            context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }) { Icon(Icons.Outlined.Share, contentDescription = "Share") }
+        Spacer(Modifier.width(6.dp))
+        androidx.compose.material3.FilledTonalIconButton(enabled = text != null, onClick = onRegenerate) {
+            Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.ai_summary_regenerate))
+        }
+    }
+}
+
+/** Lede: the Detailed gist: an overview, then a card per topic ("## ") with its articles and where they differ. */
+@Composable
+private fun DetailedGist(text: String, streaming: Boolean) {
+    class Topic(val title: String, val lines: MutableList<String> = mutableListOf())
+    val (overview, topics) = remember(text) {
+        val intro = mutableListOf<String>()
+        val list = mutableListOf<Topic>()
+        text.lines().map { it.trim() }.filter { it.isNotEmpty() }.forEach { line ->
+            val head = Regex("""^#{1,4}\s*\**(.+?)\**$""").matchEntire(line)
+            when {
+                head != null -> list += Topic(head.groupValues[1])
+                list.isEmpty() -> intro += line
+                else -> list.last().lines += line
+            }
+        }
+        intro.joinToString("\n") to list
+    }
+    val scheme = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (overview.isNotBlank()) AiMarkdown(overview + if (streaming && topics.isEmpty()) " ▍" else "", style = MaterialTheme.typography.bodyLarge)
+        topics.forEachIndexed { i, t ->
+            val last = streaming && i == topics.lastIndex
+            androidx.compose.material3.Surface(shape = RoundedCornerShape(18.dp), color = scheme.surfaceContainer) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    Text(t.title, style = MaterialTheme.typography.titleSmall, color = scheme.primary, fontWeight = FontWeight.Bold)
+                    val differ = t.lines.firstOrNull { it.lowercase().trimStart('*').startsWith("where they agree") }
+                    val body = t.lines.filter { it != differ }
+                    if (body.isNotEmpty()) AiMarkdown(body.joinToString("\n") + if (last && differ == null) " ▍" else "", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                    if (differ != null) {
+                        HorizontalDivider(color = scheme.outlineVariant, modifier = Modifier.padding(vertical = 8.dp))
+                        AiMarkdown(differ + if (last) " ▍" else "", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                     }
                 }
             }
