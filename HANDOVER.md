@@ -64,6 +64,16 @@ These are the owner's standing preferences. A new assistant should follow them.
    let the owner try it, then merge to `main` with a full changelog (that makes a release).
 8. When the owner says something "causes more issues", remove it entirely rather than patching
    around it.
+8a. **When there is GitHub code for something, work from that code** (clone it, read the real
+   files) instead of recreating it from scratch. Sources so far: GlassCast, Zenith, SolCube, Brief
+   You, SimpMusic (the owner's `erhu` repo), Rivulet (ideas only). See `claude/lede-roadmap.md` in
+   the claude.ai project. Credit used code in the README and the licences screen.
+8b. **Work in batches** (owner, 5 Dec 2026): ask all questions for a batch in one message, build the
+   whole batch, one test build, one round of feedback. The batches are in
+   `claude/lede-roadmap-dec.md`. "Don't build, just tell what's possible" means assess only.
+8c. **The roadmap lives in the claude.ai project "RSS Reader"**: `claude/lede-roadmap.md`
+   (history, 1 Dec list, sources) and `claude/lede-roadmap-dec.md` (current batches). Update them
+   when something is decided or built.
 9. **New screens and sheets look like the existing ones** (the owner wants Brief You to feel
    cohesive, down to the last corner). Pages: `RYScaffold` with the collapsing `DisplayText`
    title, the tonal back circle, hero cards (32 dp), cards and tiles (28 dp). Connected lists come
@@ -211,11 +221,31 @@ Other places worth knowing:
 | `brief/ai/Learn.kt` | Learn a language (article ⋮): `LearnSession` (numbered paragraphs rewritten at a level, like Translate), `LearnSpeaker` (its own TextToSpeech), word sheet, saved words (prefs `lede_learn`, in the settings backup), `SavedWordsPage` (Settings → Languages). |
 | `brief/feeds/add/FeedSourceResolver.kt` | Reddit, YouTube, plus Substack, Medium, Mastodon, Bluesky links and Apple Podcasts (iTunes lookup) → feed addresses. |
 | `brief/webview/YouTubePlayer.kt` | `LedeYouTube` (video id, thumbnail, switches in prefs `lede_gestures`), `YouTubePlayerCard` (player page loaded with base `https://com.ay.lede` so YouTube accepts the embed), list cards (`ArticleItem(videoCard)`). |
+| `brief/readaloud/PiperVoices.kt` | All on-phone voices: packs (`KITTEN`, `KOKORO`), `Voice` (name, accent, gender, desc, engine, lang, variant), downloads with one progress per pack (`progress[packId]`), `PiperEngine` loading Piper / Kitten / Kokoro, pronunciation per sentence, equalizer session on its AudioTrack. |
+| `brief/readaloud/PiperVoicesSection.kt` | `LedeVoicesSheet` (tabs Studio / Quick / Lede, pack cards, voice rows with ▶ sample), `VoiceSample` (MediaPlayer on `assets/voices/samples/<voice id>.ogg`). |
+| `brief/readaloud/Pronunciation.kt`, `VoiceEq.kt`, `ReadAloudExtras.kt` | Pronunciation rules (prefs `lede_pronunciation`, whole words), voice equalizer (prefs `lede_voice_eq`, one audio session for Lede voices and the phone engine via `KEY_PARAM_SESSION_ID`), their sheets. |
+| `brief/ui/SettingsHeader.kt` | Settings banner; `SettingsHeaderPrefs` (Banner / Plain title / Compact, prefs `lede_settings_header`); banner and line take a non-Lede app colour (`isLedeColour`, `hueOf`, `hsv`). |
+| `brief/ui/MaterialYouScheme.kt` | `readable()`: contrast guard applied to every scheme (`contrastRatio`, `readableOn`). |
+| `brief/app/LedeOverlay.kt` | Discover / Front page overlay; `articleFromPage` (Back returns to the page), `startShown` (start page once per launch). |
+| `brief/ui/LedeGestures.kt` | Also `StartPage` (Feeds / Discover / Front page, Gestures → Start page). |
 | `tools/validate_catalogue.py`, `.github/workflows/catalogue.yaml` | Feed catalogue check: monthly (default branch) and on every change; removes only feeds that are gone (404/410/no DNS/not a feed), keeps 403/429/timeouts. |
 
 ## 5. Builds, versions and releases
 
-There is **no local build in the assistant's environment**: GitHub Actions is the compiler.
+There is **no local build in the assistant's environment**: GitHub Actions is the compiler
+(about 16 minutes for a Nightly).
+
+**Faster test builds on the owner's laptop (Dec 2026, about 2½ minutes):** Android Studio on the
+owner's Windows laptop has the repo at `D:\Repos\Lede` (project name "Reader", branch
+`lede-test`), with the vivo V2537 on a cable. The assistant can drive it with computer use at
+**click tier only** (no typing): branch widget (top bar) → **Update Project…** → OK (Merge) pulls;
+the green ▶ at the top runs it on the phone as **Lede Dev**. GitHub sign-in may pop up in Chrome
+(the owner approves it). Windows Settings / PowerToys windows can cover Android Studio and hide its
+dialogs: ask the owner to close them. **scrcpy** (`Downloads\scrcpy-win64-v3.3.4\scrcpy-win64-v3.3.4\scrcpy.exe`,
+full tier; resolve it by that path, it isn't in the app list) mirrors the phone so the assistant
+can tap, scroll and drag (left_mouse_down / mouse_move / left_mouse_up with zooms mid-drag shows a
+gesture frame by frame). scrcpy keys: alt+h home, alt+s recents, alt+b back. Don't drive the phone
+while the owner is using it to chat.
 (On a computer with Android Studio you can build normally: `./gradlew assembleGithubRelease`,
 or `assembleGithubNightly`.)
 
@@ -422,6 +452,25 @@ You's warnings are left alone on purpose).
 - **YouTube embeds need an https base URL** (`loadDataWithBaseURL`), or YouTube shows "Error 153".
 - Older parts of this guide say "Brief You" for the app; read it as Lede.
 
+### Lede pitfalls (December 2026)
+- **`var x by mutableStateOf(...)` needs `import androidx.compose.runtime.getValue` and
+  `setValue`** in that file. Missing them broke two CI builds (FeedSort, SettingsHeader).
+- **Extension functions can't be called fully qualified** (`androidx...calculateZoom(event)` fails);
+  import them (`awaitEachGesture`, `awaitFirstDown`, `calculateZoom`, `WindowInsets.statusBars`).
+- **The reading page's top bar floats over the content**: `paddings.calculateTopPadding()` is 0
+  there, so anything placed at the top of the article must add the status bar + about 56 dp itself.
+- **Pull thresholds**: `PullToLoadDefaults.LoadThresholdFraction` is a fraction of the window
+  height. 0.03 armed far too early (the owner disliked it); Smart RSS needs a clearly longer pull.
+- **AI summary from a pull** must call `SummaryBox.open` (not `toggle`): a second pull closed it.
+  `PullToLoadState.onRelease` must always animate back to 0 after an action that keeps the article.
+- **sherpa-onnx 1.12.21** (the arm64 TTS AAR in `app/libs`) supports Piper (vits), Kitten and Kokoro
+  (`OfflineTtsKittenModelConfig`, `OfflineTtsKokoroModelConfig` with `lexicon` and `lang`). Kokoro
+  English uses its lexicon (`lexicon-us-en.txt` / `lexicon-gb-en.txt`, lang ""); other languages
+  use espeak with `lang` = es, fr, hi, it, pt-br. Voice samples were made on a PC with the pip
+  `sherpa-onnx` package and encoded with ffmpeg (Opus 20 kbps, ≤ 9 s).
+- **Artifact's AI summary styles were server-side** (`TLDRConfig` from its API); the prompts are not
+  in the APK. Rebuild such features with Lede's own AI instead of looking for them.
+
 ## 7. How to investigate problems (techniques that worked)
 
 - **Picker icons** (`feeds/SymbolIcons.kt`) are Material Symbols (outlined, fill 0), stored as path data in `SymbolPaths.kt` and drawn with `ImageVector.Builder`; the stored `icon:<name>` keys did not change. (The "outlined" Material Icons have solid shapes, such as the paw, globe and note.) New icons: take the path from the `symbols/android/<name>/materialsymbolsoutlined/<name>_24px.xml` file of google/material-design-icons.
@@ -460,32 +509,26 @@ You's warnings are left alone on purpose).
 
 ## 8. Starting a new chat (copy and paste)
 
-> I maintain **Lede**, my own Android RSS reader: https://github.com/anshuly315/Lede. Read
-> `HANDOVER.md` and `README.md` first and follow the rules in HANDOVER.md §2 (wait for my "build"
-> before pushing, previews before UI changes, keep the README updated, watch every build to the
-> end, plain language). The change I want: **[describe it; attach a screenshot for anything
-> visual]**. My phone: vivo, Android 17, Local account.
+> I maintain **Lede**, my own Android RSS reader: https://github.com/anshuly315/Lede (branch
+> `lede-test`). Read `HANDOVER.md` first and follow its §2 rules (wait for my "build" before
+> pushing, mock-ups before visual changes, keep the README updated, watch every build, plain
+> language, work from real GitHub code when there is some, work in batches). Then read
+> `claude/lede-roadmap-dec.md` in this project. Do **[Batch A / the batch I name]**: ask me all
+> your questions for it in one message first. My phone: vivo V2537, Android 17, Local account.
+> Android Studio and scrcpy are on my laptop (see HANDOVER §5).
 
-## 9. Pending work (the baseline)
+## 9. Pending work
 
-Updated 23 November 2026. Work from this list; tick items off here as they are done.
+The live list is **`claude/lede-roadmap-dec.md`** in the claude.ai project (batches A–E, waiting
+decisions, the uncommitted pull fix). The older `claude/lede-roadmap.md` keeps the history and the
+1 Dec list. The list below is older and kept for reference only.
 
-**To try on the phone first** (built, not yet tested by the owner): Briefing and Ask AI, online
-providers, AI actions, pinch to resize, similar stories strip, the Classic article bar, long-press
-hints, Read aloud settings, swipe between articles, glass presets, the new icon and splash.
-
-**Still to build**
+**Older items still open (Nov 2026)**
 1. Reading settings: font family chips, custom font, "apply font everywhere", Fast Reading.
-2. Color & style: a highlighted background behind the chosen option and a "Dynamic" first colour tile.
-3. ~~Languages: a separate AI language.~~ Done (Summary language, phase 4; short lists, phase 5).
-4. New settings are not in the settings search yet.
-5. Ask AI finds articles by matching words; improve if answers miss.
-6. Online account code is only hidden (`AddAccountsPage`, `LEDE_ONLINE_ACCOUNTS`), not removed.
-7. README screenshots: retake on the newest build (the current ones are from 22 November).
-
-**Tidy-up and dependencies** (from Brief You's list, still open)
-8. Run `clean.yaml` (dry run first).
-9. Dependency steps B and C (AndroidX, OkHttp 5.5, Coil 3, Retrofit 3, targetSdk).
+2. Online account code is only hidden (`AddAccountsPage`, `LEDE_ONLINE_ACCOUNTS`), not removed.
+3. README screenshots: retake on the newest build.
+4. Run `clean.yaml` (dry run first).
+5. Dependency steps B and C (AndroidX, OkHttp 5.5, Coil 3, Retrofit 3, targetSdk).
 
 ## Security notes
 
@@ -509,3 +552,11 @@ pictures are drawn by a small script (SVG → PNG with rsvg-convert) in the Lede
   foreground PNGs per density (light for Lede, dark for Nightly); monochrome is a vector.
   Wordmark and README brand images are in `.github/assets/brand/`.
 - Taglines: "News, understood." and "Read · Discover · Stay informed".
+
+### 4 Dec 2026 build (lede-test ce362d89)
+E-ink preview paper fix; Back returns to Discover / Front page; tap a followed site to unfollow;
+pull like Smart RSS (article still, disc, no label); AI summary pull only opens; Gestures → Start
+page; pinch Discover stories (compact / standard / large, `ForYouStore.cardLevel`); contrast guard;
+Settings banner/icons follow the app colour and header style choice; voices (Studio = Kokoro,
+Quick = Kitten, Lede = Piper) with names and samples, phone-engine voices named, Pronunciation,
+Equalizer. `MODIFY_AUDIO_SETTINGS` added for the equalizer. Samples add about 0.8 MB.
