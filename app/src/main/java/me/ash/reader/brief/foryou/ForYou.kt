@@ -1,5 +1,9 @@
 package me.ash.reader.brief.foryou
 
+import me.ash.reader.brief.motion.holdCapture // Lede (Batch E)
+import androidx.compose.ui.draw.clipToBounds // Lede (Batch E)
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures // Lede (Batch E)
+
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.aspectRatio
@@ -250,9 +254,18 @@ object ForYouFetcher {
         return fetchPictureOfTheDay()?.also { cachedPicture = it; cachedDay = today() }
     }
 
-    private suspend fun fetchPictureOfTheDay(): Picture? = withContext(Dispatchers.IO) {
+    private val olderPictures = java.util.concurrent.ConcurrentHashMap<Int, Picture>()
+
+    /** Lede (Batch E): the picture of [daysBack] days ago (0 = today's), for swiping through the week's pictures. */
+    suspend fun pictureForDay(daysBack: Int): Picture? {
+        if (daysBack <= 0) return pictureOfTheDay()
+        olderPictures[daysBack]?.let { return it }
+        return fetchPictureOfTheDay(daysBack)?.also { olderPictures[daysBack] = it }
+    }
+
+    private suspend fun fetchPictureOfTheDay(startBack: Int = 0): Picture? = withContext(Dispatchers.IO) {
         val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
-        for (back in 0..1) { // today's may not be out yet in UTC: fall back to yesterday's
+        for (back in startBack..startBack + 1) { // today's may not be out yet in UTC: fall back to yesterday's
             val c = cal.clone() as java.util.Calendar
             c.add(java.util.Calendar.DAY_OF_MONTH, -back)
             val day = String.format(Locale.US, "%04d/%02d/%02d", c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
@@ -428,8 +441,32 @@ private fun dayOf(ms: Long): Day {
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun PictureHeader(picture: ForYouFetcher.Picture, top: ForYouItem?, onBack: () -> Unit, onOpenTop: (ForYouItem) -> Unit) {
+private fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?, onBack: () -> Unit, onOpenTop: (ForYouItem) -> Unit, onPictureShown: (ForYouFetcher.Picture) -> Unit = {}) {
     val context = LocalContext.current
+    // Lede (Batch E): swipe the picture sideways for the week's earlier pictures (and back); the old one
+    // melts away (blurs, sags and drips down as it fades) while the new one comes into focus.
+    var daysBack by remember { mutableStateOf(0) }
+    var picture by remember { mutableStateOf(todayPicture) }
+    var previous by remember { mutableStateOf<ForYouFetcher.Picture?>(null) }
+    val melt = remember { androidx.compose.animation.core.Animatable(1f) }
+    val pictureScope = androidx.compose.runtime.rememberCoroutineScope()
+    LaunchedEffect(todayPicture) { if (daysBack == 0) picture = todayPicture }
+    fun showDay(back: Int) {
+        val b = back.coerceIn(0, 6)
+        if (b == daysBack) return
+        daysBack = b
+        pictureScope.launch {
+            val next = ForYouFetcher.pictureForDay(b) ?: return@launch
+            if (next.url == picture.url) return@launch
+            runCatching { coil.Coil.imageLoader(context).execute(coil.request.ImageRequest.Builder(context).data(next.url).build()) }
+            previous = picture
+            picture = next
+            onPictureShown(next)
+            melt.snapTo(0f)
+            melt.animateTo(1f, androidx.compose.animation.core.tween(720, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            previous = null
+        }
+    }
     val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
     val glass = me.ash.reader.brief.ui.glass.glassActive()
     val credit = listOfNotNull("Picture of the day", "Wikimedia Commons", picture.artist?.let { "Photo: $it" }, picture.license).joinToString(" \u00b7 ")
@@ -448,12 +485,46 @@ private fun PictureHeader(picture: ForYouFetcher.Picture, top: ForYouItem?, onBa
     val blurDp by androidx.compose.animation.core.animateDpAsState(if (glass && !revealed) 22.dp else 0.dp, androidx.compose.animation.core.tween(320), label = "pictureBlur")
     val overlay by androidx.compose.animation.core.animateFloatAsState(if (revealed) 0f else 1f, androidx.compose.animation.core.tween(280), label = "pictureOverlay")
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    Box(Modifier.fillMaxWidth().height(330.dp)) {
+    Box(Modifier.fillMaxWidth().height(330.dp).clipToBounds()
+        .pointerInput(Unit) {
+            var dx = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { dx = 0f },
+                onHorizontalDrag = { change, d -> change.consume(); dx += d },
+                onDragEnd = { if (kotlin.math.abs(dx) > 80.dp.toPx()) showDay(daysBack + if (dx < 0) 1 else -1) },
+            )
+        }) {
+        val m = melt.value
         me.ash.reader.ui.component.base.RYAsyncImage(
-            modifier = Modifier.matchParentSize().then(if (blurDp > 0.dp) Modifier.blur(blurDp) else Modifier),
+            modifier = Modifier.matchParentSize()
+                .then(if (blurDp > 0.dp || m < 1f) Modifier.blur(maxOf(blurDp, (16f * (1f - m)).dp)) else Modifier)
+                .graphicsLayer { alpha = if (previous != null) m else 1f },
             data = picture.url,
             contentScale = ContentScale.Crop,
             contentDescription = picture.title,
+        )
+        previous?.let { old ->
+            me.ash.reader.ui.component.base.RYAsyncImage(
+                modifier = Modifier.matchParentSize()
+                    .graphicsLayer {
+                        // the melt: sags from the top edge, stretches down and fades
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                        scaleY = 1f + 0.35f * m * m
+                        scaleX = 1f - 0.04f * m
+                        translationY = 30.dp.toPx() * m
+                        alpha = (1f - m).coerceIn(0f, 1f)
+                    }
+                    .blur((22f * m).dp),
+                data = old.url,
+                contentScale = ContentScale.Crop,
+                contentDescription = null,
+            )
+        }
+        if (daysBack > 0 || previous == null) Text(
+            if (daysBack == 0) "Swipe for earlier pictures" else "$daysBack day${if (daysBack == 1) "" else "s"} ago",
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.75f),
+            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 18.dp, end = 16.dp).graphicsLayer { alpha = overlay },
         )
         Box(
             Modifier.matchParentSize().combinedClickable(
@@ -567,6 +638,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     var infoVisible by remember { mutableStateOf(false) }
     var opening by remember { mutableStateOf<String?>(null) }
     var picture by remember { mutableStateOf(ForYouFetcher.cachedPicture) } // Lede: ready from the warm-up
+    var shownPicture by remember { mutableStateOf<ForYouFetcher.Picture?>(null) } // Lede (Batch E): the picture swiped to
     val images = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() } // story link -> picture ("" = none)
     val toast: (String) -> Unit = { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
 
@@ -630,9 +702,49 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     val classicStyle = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
     val glassStyle = me.ash.reader.brief.ui.glass.glassActive()
 
+    // Lede: the story's actions, for its ⋮ and for the hold menu (Batch E).
+    @Composable
+    fun androidx.compose.foundation.layout.ColumnScope.storyMenu(item: ForYouItem, close: () -> Unit) {
+                            DropdownMenuItem(
+                                text = { Text("Save for later") },
+                                onClick = {
+                                    close()
+                                    scope.launch { toast(viewModel.saveForLater(item)) }
+                                },
+                            )
+                            if (item.source.isNotBlank()) {
+                                DropdownMenuItem(
+                                    text = { Text("Follow ${item.source}") },
+                                    onClick = {
+                                        close()
+                                        scope.launch { toast(viewModel.follow(item)) }
+                                    },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.for_you_not_interested)) },
+                                onClick = {
+                                    close()
+                                    ForYouStore.hideLink(context, item.link)
+                                    hiddenLinks = ForYouStore.hiddenLinks(context)
+                                },
+                            )
+                            if (item.source.isNotBlank()) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.for_you_hide_source, item.source)) },
+                                    onClick = {
+                                        close()
+                                        ForYouStore.hideSource(context, item.source)
+                                        hiddenSources = ForYouStore.hiddenSources(context)
+                                    },
+                                )
+                            }
+                            }
+
     @Composable
     fun StoryCard(item: ForYouItem, hero: Boolean) {
         var menu by remember { mutableStateOf(false) }
+        val cap = me.ash.reader.brief.motion.rememberHoldCapture() // Lede (Batch E)
         val image = images[item.link]?.takeIf { it.isNotEmpty() }
         val compact = cardSize == 1 && !hero
         val large = cardSize >= 3
@@ -656,7 +768,14 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = if (classicStyle) 0.dp else 16.dp, vertical = if (classicStyle) 0.dp else 4.dp)
-                .clickable { openStory(item) },
+                .holdCapture(cap) // Lede (Batch E): held, the card lifts and its menu grows from it
+                .combinedClickable(
+                    onClick = { openStory(item) },
+                    onLongClick = {
+                        if (me.ash.reader.brief.motion.HoldMenu.enabled) me.ash.reader.brief.motion.openHoldMenu(cap, onTap = { openStory(item) }) { close -> storyMenu(item, close) }
+                        else menu = true
+                    },
+                ),
         ) {
             Column {
                 if (image != null && (hero || !classicStyle) && !compact) {
@@ -711,42 +830,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                         IconButton(onClick = { menu = true }) {
                             Icon(Icons.Outlined.MoreVert, contentDescription = "More options")
                         }
-                        BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(
-                                text = { Text("Save for later") },
-                                onClick = {
-                                    menu = false
-                                    scope.launch { toast(viewModel.saveForLater(item)) }
-                                },
-                            )
-                            if (item.source.isNotBlank()) {
-                                DropdownMenuItem(
-                                    text = { Text("Follow ${item.source}") },
-                                    onClick = {
-                                        menu = false
-                                        scope.launch { toast(viewModel.follow(item)) }
-                                    },
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.for_you_not_interested)) },
-                                onClick = {
-                                    menu = false
-                                    ForYouStore.hideLink(context, item.link)
-                                    hiddenLinks = ForYouStore.hiddenLinks(context)
-                                },
-                            )
-                            if (item.source.isNotBlank()) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.for_you_hide_source, item.source)) },
-                                    onClick = {
-                                        menu = false
-                                        ForYouStore.hideSource(context, item.source)
-                                        hiddenSources = ForYouStore.hiddenSources(context)
-                                    },
-                                )
-                            }
-                        }
+                        BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { storyMenu(item) { menu = false } }
                     }
                 }
             }
@@ -754,6 +838,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     }
 
     // Lede: full-bleed header (picture or scene) under the status bar, so no top bar.
+    DiscoverPictureTheme(shownPicture ?: picture) { // Lede (Batch E): Discover in the colours of the picture shown
     androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface) {
         Box(Modifier.fillMaxSize()) {
             LazyColumn(modifier = Modifier.pointerInput(Unit) {
@@ -782,7 +867,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                 item {
                     // The picture of the day when there is one; otherwise the same header Briefing has.
                     val pic = picture
-                    if (pic != null) PictureHeader(pic, shown.firstOrNull(), onBack, openStory)
+                    if (pic != null) PictureHeader(pic, shown.firstOrNull(), onBack, openStory, onPictureShown = { shownPicture = it })
                     else me.ash.reader.brief.ui.BriefingHeader(stringResource(R.string.for_you), countLine = null, onBack = onBack)
                 }
                 item {
@@ -894,6 +979,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
             }
         }
     }
+    } // Lede (Batch E): picture colours
 
     if (infoVisible) {
         AlertDialog(
@@ -973,4 +1059,24 @@ private fun DiscoverPictureTile(item: ForYouItem, image: String?, modifier: Modi
         Text(item.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 2.dp))
     }
     if (large && image != null) me.ash.reader.brief.list.PictureLarge(image) { large = false }
+}
+
+
+/**
+ * Lede (Batch E, after SolCube's picture-derived colours): Discover drawn in a Material scheme made from
+ * the picture of the day's main colour, like the reading page does with an article's picture. Follows
+ * Colour & style → picture colours, and never in E-ink.
+ */
+@Composable
+private fun DiscoverPictureTheme(picture: ForYouFetcher.Picture?, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val on = me.ash.reader.brief.ui.style.BriefStyle.pictureColors && !me.ash.reader.brief.ui.style.BriefStyle.paper
+    val url = picture?.url?.takeIf { on }
+    var seed by remember(url) { mutableStateOf(url?.let { me.ash.reader.brief.feeds.FeedAccent.knownPictureColor(it).second }) }
+    LaunchedEffect(url) { if (url != null && seed == null) seed = me.ash.reader.brief.feeds.FeedAccent.pictureColor(context, url) }
+    val isDark = me.ash.reader.infrastructure.preference.LocalDarkTheme.current.isDarkTheme()
+    val isAmoled = isDark && me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme.current.value
+    val s = seed
+    val scheme = remember(s, isDark, isAmoled) { s?.let { me.ash.reader.brief.ui.pictureColorScheme(Color(it), isDark, isAmoled) } }
+    if (scheme == null) content() else MaterialTheme(colorScheme = scheme, content = content)
 }

@@ -103,6 +103,12 @@ you what matters.*
   shine, rim, refraction), and it can stay readable over the article. Choose where it shows: bottom
   bar, article bar, floating buttons. On the article page it frosts a copy of the screen, so the
   article never flickers.
+- **Motion** (one setting for all of it, Advanced settings → Animation): **press and hold** a story
+  (lists and Discover), a folder or a feed and it lifts off the page on a frosted plate while the page
+  behind blurs; its menu grows out of it with a little wobble. Tap the lifted card to open it. An
+  article **grows out of the row** you tapped and shrinks back into it. The **AI gist / Triage** pill
+  docks onto the bottom bar while you scroll down. On Discover, **swipe the picture of the day** for the
+  week's earlier pictures (the old one melts away), and Discover takes the **picture's colours**.
 - **Sliding tabs**: the bottom bar's pill sets off the moment you touch a tab, slides between tabs
   (Glide or Spring), bends the page like a lens on glass, and can be dragged with a finger.
 - **E-ink look**: four papers (white, sepia, dark, black), flat surfaces, hairline rules and a
@@ -185,6 +191,10 @@ Glass and motion ideas also come from [SimpMusic](https://github.com/maxrave-dev
 glass, sliding tab bar; GPL-3.0), Kyant's [backdrop](https://github.com/Kyant0/AndroidLiquidGlass)
 library, and [Feeder](https://github.com/spacecowboy/Feeder) (thumbnails from the article page, model
 lookup for online AI; GPL-3.0).
+Batch E's motion is adapted from [Zenith](https://github.com/rezapranata089-bit/Zenith) (the hold menu,
+the article growing from its row, the dock; GPL-3.0) and [GlassCast](https://github.com/anixitea/GlassCast-for-Android)
+(the hold menu's look; GPL-3.0), with the bottom bar's spring pill, its glow and Discover's picture
+colours after [SolCube](https://github.com/HerrKaizer/SolCube) (ideas only, no code copied).
 
 Lede grew out of [Brief You](https://github.com/Humorist2601/BriefYou), itself a fork of
 [Read You](https://github.com/ReadYouApp/ReadYou) by Ashinch and contributors. Thanks to them, and to

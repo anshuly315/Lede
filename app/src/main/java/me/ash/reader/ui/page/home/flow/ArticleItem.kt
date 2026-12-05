@@ -91,6 +91,7 @@ import me.ash.reader.ui.component.FeedIcon
 import me.ash.reader.ui.component.base.RYAsyncImage
 import me.ash.reader.ui.component.base.SIZE_1000
 import me.ash.reader.ui.component.menu.AnimatedDropdownMenu
+import me.ash.reader.brief.motion.holdCapture // Brief You (Lede)
 import me.ash.reader.ui.component.swipe.SwipeAction
 import me.ash.reader.ui.component.swipe.SwipeableActionsBox
 import me.ash.reader.ui.ext.requiresBidi
@@ -483,11 +484,28 @@ fun SwipeableArticleItem(
     // list appeared), and kept after that so it can animate closed.
     var menuUsed by remember { mutableStateOf(false) } // Brief You
 
+    val rowCapture = me.ash.reader.brief.motion.rememberHoldCapture() // Brief You (Lede): Batch E hold menu
     val onLongClick =
         if (isMenuEnabled) {
             {
+                if (me.ash.reader.brief.motion.HoldMenu.enabled) { // Brief You (Lede): the row lifts, the page blurs, the menu grows from it
+                    val a = articleWithFeed
+                    me.ash.reader.brief.motion.openHoldMenu(rowCapture, onTap = { onClick(a) }) { close ->
+                        ArticleItemMenuContent(
+                            articleWithFeed = a,
+                            isStarred = a.article.isStarred,
+                            isRead = !isUnread,
+                            onToggleStarred = onToggleStarred,
+                            onToggleRead = onToggleRead,
+                            onMarkAboveAsRead = onMarkAboveAsRead,
+                            onMarkBelowAsRead = onMarkBelowAsRead,
+                            onShare = onShare,
+                        ) { close() }
+                    }
+                } else {
                 menuUsed = true // Brief You
                 isMenuExpanded = true
+                } // Brief You (Lede)
             }
         } else {
             null
@@ -514,6 +532,7 @@ fun SwipeableArticleItem(
                             }
                         }
                     }
+                    .holdCapture(rowCapture) // Brief You (Lede)
                     .background(
                         MaterialTheme.colorScheme.surfaceColorAtElevation(
                             articleListTonalElevation.dp
@@ -524,7 +543,7 @@ fun SwipeableArticleItem(
             ArticleItem(
                 articleWithFeed = articleWithFeed,
                 isUnread = isUnread,
-                onClick = onClick,
+                onClick = { a -> rowCapture.noteOrigin(); onClick(a) }, // Brief You (Lede): the article grows from this row
                 onLongClick = onLongClick,
             )
             with(articleWithFeed.article) {

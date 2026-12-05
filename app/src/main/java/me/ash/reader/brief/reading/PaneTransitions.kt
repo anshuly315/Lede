@@ -52,6 +52,22 @@ fun <Role : PaneScaffoldRole> PaneScaffoldMotionDataProvider<Role>.briefEnterTra
 ): EnterTransition {
     val motion = this[role].motion
     val fade = if (quickFade) QUICK_FADE else HALF
+    // Lede (Batch E, after Zenith's CoverTransition): on a phone the article grows out of the row
+    // that was tapped, instead of sliding in from the side.
+    val grow = ArticleOrigin.y
+    if (quickFade && singlePane && grow != null && me.ash.reader.brief.motion.HoldMenu.enabled &&
+        motion != PaneMotion.NoMotion && motion != PaneMotion.AnimateBounds && motion != PaneMotion.EnterFromLeft) {
+        return androidx.compose.animation.scaleIn(
+            tween(340, easing = Emphasized),
+            initialScale = 0.82f,
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, grow),
+        ) + androidx.compose.animation.expandIn(
+            tween(340, easing = Emphasized),
+            expandFrom = androidx.compose.ui.Alignment.Center,
+            clip = true,
+        ) { full -> androidx.compose.ui.unit.IntSize(full.width, (full.height * 0.18f).toInt().coerceAtLeast(1)) } +
+            fadeIn(tween(fade, easing = LinearEasing))
+    }
     return when {
         motion == PaneMotion.EnterFromRight -> enter(fade) { (it * OFFSET_FACTOR).toInt() }
         motion == PaneMotion.EnterFromLeft -> enter(fade) { -(it * OFFSET_FACTOR).toInt() }
@@ -67,6 +83,15 @@ fun <Role : PaneScaffoldRole> PaneScaffoldMotionDataProvider<Role>.briefExitTran
     singlePane: Boolean,
 ): ExitTransition {
     val motion = this[role].motion
+    // Lede (Batch E): an article opened from a row shrinks back towards it when closed.
+    val back = ArticleOrigin.y
+    if (singlePane && back != null && me.ash.reader.brief.motion.HoldMenu.enabled && motion == PaneMotion.ExitToRight) {
+        return androidx.compose.animation.scaleOut(
+            tween(DURATION, easing = Emphasized),
+            targetScale = 0.86f,
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, back),
+        ) + fadeOut(tween(HALF, delayMillis = HALF / 2, easing = LinearEasing))
+    }
     return when {
         motion == PaneMotion.ExitToLeft -> exit { -(it * OFFSET_FACTOR).toInt() }
         motion == PaneMotion.ExitToRight -> exit { (it * OFFSET_FACTOR).toInt() }
@@ -96,3 +121,12 @@ private fun enter(fadeMillis: Int = HALF, offset: (Int) -> Int): EnterTransition
 private fun exit(offset: (Int) -> Int): ExitTransition =
     slideOutHorizontally(tween(DURATION, easing = Emphasized), offset) +
         fadeOut(tween(HALF, delayMillis = HALF, easing = LinearEasing))
+
+
+/**
+ * Lede (Batch E): where on the screen (0 = top, 1 = bottom) the article being opened sat in its list,
+ * so it can grow out of that row. Null when it was opened some other way (next article, a link).
+ */
+object ArticleOrigin {
+    @Volatile var y: Float? = null
+}

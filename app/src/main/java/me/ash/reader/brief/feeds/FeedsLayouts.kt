@@ -33,6 +33,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.DoneAll
+import androidx.compose.material.icons.outlined.Tune
 import me.ash.reader.brief.list.OwnLookDot
 import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.domain.model.group.Group
@@ -270,4 +274,29 @@ private fun FolderChip(gwf: GroupWithFeed, selected: Boolean, actions: FeedsActi
         }
         Box(Modifier.padding(start = 4.dp)) { OwnLookDot("group:" + group.id) }
     }
+}
+
+/** Lede (Batch E): the actions in a folder's or feed's hold menu on the Feeds page. */
+@Composable
+fun androidx.compose.foundation.layout.ColumnScope.FeedsHoldItems(
+    onOpen: () -> Unit,
+    onMarkRead: () -> Unit,
+    onOptions: () -> Unit,
+    close: () -> Unit,
+) {
+    androidx.compose.material3.DropdownMenuItem(
+        text = { Text("Open") },
+        leadingIcon = { androidx.compose.material3.Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) },
+        onClick = { close(); onOpen() },
+    )
+    androidx.compose.material3.DropdownMenuItem(
+        text = { Text("Mark all as read") },
+        leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.DoneAll, null) },
+        onClick = { close(); onMarkRead() },
+    )
+    androidx.compose.material3.DropdownMenuItem(
+        text = { Text("Options…") },
+        leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Tune, null) },
+        onClick = { close(); onOptions() },
+    )
 }

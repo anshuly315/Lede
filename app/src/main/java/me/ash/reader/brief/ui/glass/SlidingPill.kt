@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ui.glass
 
+import androidx.compose.ui.draw.shadow
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -228,6 +230,8 @@ fun SlidingTabPill(
                 val pl = m.measure(Constraints.fixed(widthPx, heightPx))
                 layout(widthPx, heightPx) { pl.place(0, 0) }
             }
+            // Lede (Batch E, SolCube's thumb): a soft glow in the pill's colour that grows while a finger holds it.
+            .then(if (solCube && lift.floatValue > 0.01f) Modifier.shadow((4f + 8f * lift.floatValue).dp, shape, clip = false, ambientColor = color, spotColor = color) else Modifier)
             .then(
                 if (backdrop != null) {
                     Modifier.drawBackdrop(

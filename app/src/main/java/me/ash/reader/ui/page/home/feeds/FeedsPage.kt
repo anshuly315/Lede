@@ -8,6 +8,8 @@ import me.ash.reader.brief.ui.CollapsedTitle // Brief You
 import me.ash.reader.brief.feeds.compactFeedsList // Brief You (Lede)
 import me.ash.reader.brief.feeds.folderTiles // Brief You (Lede)
 import me.ash.reader.brief.feeds.folderChips // Brief You (Lede)
+import me.ash.reader.brief.feeds.FeedsHoldItems // Brief You (Lede)
+import me.ash.reader.brief.motion.holdCapture // Brief You (Lede)
 import android.os.Build
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.FilterAlt
@@ -371,10 +373,11 @@ fun FeedsPage(
                     me.ash.reader.brief.feeds.FeedsLayout.Standard -> { // Brief You (Lede)
                     itemsIndexed(groupWithFeedList) { index, (group, feeds) -> // Brief You: index, for the joined list
                         GroupWithFeedsContainer(shape = me.ash.reader.brief.ui.groupShape(index, groupWithFeedList.size), top = me.ash.reader.brief.ui.Group.Gap) { // Brief You: the groups as one joined list
+                            val groupCap = me.ash.reader.brief.motion.rememberHoldCapture() // Brief You (Lede): Batch E hold menu
                             androidx.compose.foundation.layout.Box(
                                 Modifier.onFingerDown(group.id) { // Brief You: its list starts loading on the press
                                     feedsViewModel.warmList(filterState.copy(group = group, feed = null))
-                                }
+                                }.holdCapture(groupCap) // Brief You (Lede)
                             ) {
                             GroupItem(
                                 isExpanded = {
@@ -388,7 +391,14 @@ fun FeedsPage(
                                             .getOrPut(group.id, groupListExpand::value)
                                             .not()
                                 },
-                                onLongClick = { scope.launch { groupDrawerState.show() } },
+                                onLongClick = {
+                                    if (me.ash.reader.brief.motion.HoldMenu.enabled) { // Brief You (Lede): the folder lifts; its menu grows from it
+                                        val openIt = { feedsViewModel.changeFilter(filterState.copy(group = group, feed = null)); navigationToFlow() }
+                                        me.ash.reader.brief.motion.openHoldMenu(groupCap, onTap = openIt) { close ->
+                                            FeedsHoldItems(onOpen = openIt, onMarkRead = { feedsViewModel.markAllRead(group.id, null) }, onOptions = { scope.launch { groupDrawerState.show() } }, close = close)
+                                        }
+                                    } else scope.launch { groupDrawerState.show() }
+                                },
                             ) {
                                 me.ash.reader.brief.perf.PerfLog.action("Open a group's list") // Brief You: Nightly stutter log
                                 feedsViewModel.changeFilter(
@@ -399,10 +409,11 @@ fun FeedsPage(
                             } // Brief You
 
                             feeds.forEachIndexed { index, feed ->
+                                val feedCap = me.ash.reader.brief.motion.rememberHoldCapture() // Brief You (Lede)
                                 androidx.compose.foundation.layout.Box(
                                     Modifier.onFingerDown(feed.id) { // Brief You: its list starts loading on the press
                                         feedsViewModel.warmList(filterState.copy(feed = feed, group = null))
-                                    }
+                                    }.holdCapture(feedCap) // Brief You (Lede)
                                 ) {
                                 FeedItem(
                                     feed = feed,
@@ -417,7 +428,14 @@ fun FeedsPage(
                                         )
                                         navigationToFlow()
                                     },
-                                    onLongClick = { scope.launch { feedDrawerState.show() } },
+                                    onLongClick = {
+                                        if (me.ash.reader.brief.motion.HoldMenu.enabled) { // Brief You (Lede)
+                                            val openIt = { feedsViewModel.changeFilter(filterState.copy(feed = feed, group = null)); navigationToFlow() }
+                                            me.ash.reader.brief.motion.openHoldMenu(feedCap, onTap = openIt) { close ->
+                                                FeedsHoldItems(onOpen = openIt, onMarkRead = { feedsViewModel.markAllRead(null, feed.id) }, onOptions = { scope.launch { feedDrawerState.show() } }, close = close)
+                                            }
+                                        } else scope.launch { feedDrawerState.show() }
+                                    },
                                 )
                                 } // Brief You
                             }

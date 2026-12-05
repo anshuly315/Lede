@@ -201,6 +201,7 @@ fun ArticleListReaderPage(
                         viewModel = viewModel,
                         navigationAction = navigationAction,
                         onLoadArticle = { id, index ->
+                            me.ash.reader.brief.reading.ArticleOrigin.y = null // Brief You (Lede): not from a row
                             scope.launch {
                                 navigator.navigateTo(
                                     pane = ListDetailPaneScaffoldRole.Detail,

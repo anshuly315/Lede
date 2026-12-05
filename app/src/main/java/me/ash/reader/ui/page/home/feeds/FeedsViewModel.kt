@@ -79,6 +79,13 @@ class FeedsViewModel @Inject constructor(
 
     fun commitDiffs() = diffMapHolder.commitDiffsToDb()
 
+    /** Brief You (Lede, Batch E): "Mark all as read" from a folder's or feed's hold menu. */
+    fun markAllRead(groupId: String?, feedId: String?) {
+        applicationScope.launch(ioDispatcher) {
+            rssService.get().markAsRead(groupId = groupId, feedId = feedId, articleId = null, before = null, isUnread = false)
+        }
+    }
+
     // Brief You: a feed or group pressed on this page: its list is made and its first rows read now,
     // while the finger is still down, so they are there from the list's first frame.
     fun warmList(filterState: FilterState) {

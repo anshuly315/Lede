@@ -6,6 +6,7 @@ import me.ash.reader.brief.tour.BriefHints
 import me.ash.reader.brief.tour.BriefHint
 import androidx.compose.foundation.layout.Box
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -57,7 +58,16 @@ fun FlowActionsFab(
     onGist: () -> Unit,
     onTriage: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Lede (Batch E): while you scroll down the list the pill docks onto the bottom bar, icons only. */
+    docked: Boolean = false,
 ) {
+    // Lede: the dock, after Zenith's PlayerDock (github.com/rezapranata089-bit/Zenith, GPL-3.0): a
+    // springy sink onto the bar with the labels folding away; it lifts back when you scroll up.
+    val dock by androidx.compose.animation.core.animateFloatAsState(
+        if (docked) 1f else 0f,
+        androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f),
+        label = "fabDock",
+    )
     AnimatedVisibility(
         visible = visible,
         // Brief You: no fade or shrink while glass is on (a fading pill over glass leaves a ghost).
@@ -77,7 +87,12 @@ fun FlowActionsFab(
     ) {
         val haptic = LocalHapticFeedback.current
         val content = MaterialTheme.colorScheme.onPrimaryContainer
-        Box {
+        Box(Modifier.graphicsLayer {
+            val s = 1f - 0.14f * dock
+            scaleX = s; scaleY = s
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+            translationY = dock * 26.dp.toPx()
+        }) {
         // The first Unread list: what Triage is (once).
         BriefHint(
             key = BriefHints.UNREAD_TRIAGE,
@@ -96,12 +111,13 @@ fun FlowActionsFab(
                 FabSegment(
                     icon = Icons.Outlined.AutoAwesome,
                     label = stringResource(R.string.flow_fab_gist),
+                    docked = docked,
                 ) {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     onGist()
                 }
                 VerticalDivider(modifier = Modifier.height(24.dp), color = content.copy(alpha = 0.25f))
-                FabSegment(icon = Icons.Outlined.Style, label = stringResource(R.string.triage)) {
+                FabSegment(icon = Icons.Outlined.Style, label = stringResource(R.string.triage), docked = docked) {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     onTriage()
                 }
@@ -112,13 +128,22 @@ fun FlowActionsFab(
 }
 
 @Composable
-private fun FabSegment(icon: ImageVector, label: String, onClick: () -> Unit) {
+private fun FabSegment(icon: ImageVector, label: String, docked: Boolean = false, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 16.dp),
+        modifier = Modifier.clickable(onClick = onClick).padding(horizontal = if (docked) 16.dp else 20.dp, vertical = if (docked) 12.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(text = label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+        Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp))
+        // Lede (Batch E): the label folds away while docked.
+        AnimatedVisibility(
+            visible = !docked,
+            enter = androidx.compose.animation.expandHorizontally() + fadeIn(),
+            exit = androidx.compose.animation.shrinkHorizontally() + fadeOut(),
+        ) {
+            Row {
+                Spacer(Modifier.width(8.dp))
+                Text(text = label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+            }
+        }
     }
 }

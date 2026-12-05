@@ -236,6 +236,7 @@ Other places worth knowing:
 | `brief/ai/LedeAiExtras.kt` | AI batch (5 Dec): `SummaryStyle` (chips in `SummarySheet`, `SummaryViewModel.setStyle`, words editable in AI actions, prefs `lede_summary_styles`), `AiTitles` (clickbait rewrite, prefs `lede_ai_titles`, `AiTitleMark`), `FewerTopics` (see fewer: title words, `sink()` on Front page and Discover, undo card in Filters), `LedeAiMenuItems` (list long-press menu). |
 | `brief/list/OwnLook.kt` | `OwnLookDot(key)` (Feeds rows, folder tiles/chips) and `OwnLookRow(key)` ("Own look · Reset" in the feed and folder option sheets) for lists with a `ListStyle` of their own (`ListLook.hasOwn`). |
 | `brief/feeds/FeedsLayouts.kt` | Feeds page layouts (`FeedsLayout`: Standard default, Compact list, Folder tiles, Folder chips; prefs `lede_feeds_layout`, Advanced settings → Lists). `LazyListScope` builders called from `FeedsPage`; long press goes through `FeedsActions` (fetchGroup / fetchFeed, then the option sheets). |
+| `brief/motion/HoldMenu.kt` | Batch E hold menu (from Zenith `HeldContextMenu`/`PopupJelly`, GPL-3.0): `rememberHoldCapture` + `Modifier.holdCapture` on a row, `openHoldMenu(capture, onTap) { close -> items }`; `HoldMenuHost` wraps `AppEntry` (blurs the app's layer with `HoldMenu.depth`, draws plate + menu). Off (old menus) when `LedeMotion.factor == 0`. `HoldCapture.noteOrigin()` sets `ArticleOrigin.y` for the grow-from-row transition (`PaneTransitions.briefEnterTransition`). Used by `SwipeableArticleItem`, Discover `StoryCard`, Feeds group/feed rows (`FeedsHoldItems`). |
 | `brief/tour/TopicPicker.kt` | Personalize your feed: tour page `TOPICS` after AI; ticks 3 English catalogue feeds per topic, follows through `SubscribeViewModel.quickFollow` (retries while the first-run account has no group), adds Discover topics. |
 
 ## 5. Builds, versions and releases
@@ -583,6 +584,14 @@ then one "Short · Normal ▾" menu (Length and Style sections). Moved to Advanc
 scheme style + contrast ("Colours"), *List defaults* (the old Lists page: sticky header, grey out,
 pull from bottom, always expand), Feeds page layout. Smaller page titles (`DisplayText` 24/16),
 slimmer `SettingItem` rows (13 dp, 11 in groups), shorter non-sticky previews.
+
+### 5 Dec 2026 push 2 (Batch E motion)
+Hold menu (lists, Discover, Feeds folders/feeds), article grows from its row and shrinks back
+(`ArticleOrigin`), AI gist/Triage pill docks onto the bar while scrolling (`FlowActionsFab(docked)`),
+SolCube spring pill is the default bar motion with a glow while held, Discover picture of the day
+swipes to earlier days (`ForYouFetcher.pictureForDay`) with a melt, Discover in the picture's colours
+(`DiscoverPictureTheme`). Opening animation still waiting for the owner's pick. Also: View menu full
+height, plain theme switch, pulls 11%, a moving finger is no picture tap.
 
 ### 4 Dec 2026 build (lede-test ce362d89)
 E-ink preview paper fix; Back returns to Discover / Front page; tap a followed site to unfollow;

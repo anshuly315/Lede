@@ -141,6 +141,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     val warmContext = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.LaunchedEffect(Unit) { me.ash.reader.brief.foryou.ForYouFetcher.warmPicture(warmContext.applicationContext) }
     // Lede: Discover and the Front page as pages laid over Feeds (see LedeOverlay).
+    me.ash.reader.brief.motion.HoldMenuHost { // Brief You (Lede): Batch E hold menu over everything
     me.ash.reader.brief.app.LedeOverlayHost(
         isFeedsOnTop = backStack.lastOrNull() == Route.Feeds,
         discover = { close -> me.ash.reader.brief.foryou.ForYouPage(onBack = close, onOpenArticle = { me.ash.reader.brief.app.LedeOverlay.articleFromPage = true; backStack.add(Route.Reading(it)) }) }, // Brief You (Lede): Back returns to Discover
@@ -390,5 +391,6 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
         )
     }
     } // Lede: overlay host
+    } // Brief You (Lede): hold menu host
     } // Brief You
 }
