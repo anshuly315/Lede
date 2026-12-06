@@ -155,7 +155,7 @@ fun ReadingPage(
                         onTranslateLong = { brief.showTranslateSheet = true }, // Brief You
                         onTranslateTo = { tag -> translate.start(tag) }, // Brief You (Lede): a language from the menu
                         translateSelected = brief.translation.status != me.ash.reader.brief.ai.TranslationState.Status.Idle && brief.translation.showing, // Brief You
-                        showTranslate = me.ash.reader.brief.reading.rememberForeignArticle(readerState.articleId, readerState.title, readerState.content.text) || brief.translation.status != me.ash.reader.brief.ai.TranslationState.Status.Idle, // Brief You (Lede)
+                        showTranslate = true, // Lede (owner, 6 Dec): Translate shows on every article; tap = your language, hold = English or another
                         onShareNewspaper = briefNewspaper(readingUiState.articleWithFeed, readerState.content.text), // Brief You
                         onLearn = { brief.showLearn = true }, // Lede
                     )

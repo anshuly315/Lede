@@ -167,7 +167,7 @@ you what matters.*
   at night is chosen in Advanced settings → Day and night.
 - **Reading page**: fonts, sizes and spacing as sliders; the text size also in the article's ⋮ menu; a gold star for starred articles; Open in
   browser; long-press any bar button for a hint of what it does. The top bar holds **Share** (link,
-  picture or copy) and ⋮; a single **Translate** button joins them when the article is in another language:
+  picture or copy) and ⋮; a single **Translate** button joins them on every article:
   a tap translates into the language set in Languages, a long press offers *Translate to English* or
   *Translate to another language*.
 - **Read aloud**: choose the speech engine, language (or from each article), voice, speed and pitch,
