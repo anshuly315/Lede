@@ -331,7 +331,7 @@ fun FeedsPage(
                     }
                     item { me.ash.reader.brief.stats.HomeRecapTeaser() } // Brief You: last month's recap (first week)
                     me.ash.reader.brief.feeds.SavedPrefs.init(context) // Brief You (Lede): Saved's look
-                    if (savedFolder != null && me.ash.reader.brief.feeds.SavedPrefs.style == me.ash.reader.brief.feeds.SavedStyle.Slim) item(key = "lede-saved-slim") { // Brief You (Lede)
+                    if (savedFolder != null && filterState.filter.isStarred() && me.ash.reader.brief.feeds.SavedPrefs.style == me.ash.reader.brief.feeds.SavedStyle.Slim) item(key = "lede-saved-slim") { // Lede (owner, 6 Dec): Starred tab only // Brief You (Lede)
                         me.ash.reader.brief.feeds.SavedSlimRow(
                             group = savedFolder,
                             unread = savedGroup?.feeds?.sumOf { it.important } ?: 0,
@@ -462,7 +462,7 @@ fun FeedsPage(
                     } // Brief You (Lede)
                     } // Brief You (Lede)
 
-                    if (savedFolder != null && me.ash.reader.brief.feeds.SavedPrefs.style == me.ash.reader.brief.feeds.SavedStyle.Bookmark) item(key = "lede-saved-bookmark") { // Brief You (Lede)
+                    if (savedFolder != null && filterState.filter.isStarred() && me.ash.reader.brief.feeds.SavedPrefs.style == me.ash.reader.brief.feeds.SavedStyle.Bookmark) item(key = "lede-saved-bookmark") { // Lede (owner, 6 Dec): Starred tab only // Brief You (Lede)
                         me.ash.reader.brief.feeds.SavedBookmarkCard(
                             group = savedFolder,
                             parts = savedGroup?.feeds.orEmpty(),

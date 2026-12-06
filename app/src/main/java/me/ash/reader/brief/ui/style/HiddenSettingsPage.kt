@@ -46,6 +46,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
     var headerDialog by remember { mutableStateOf(false) } // Lede: Settings header style
     var feedsLayoutDialog by remember { mutableStateOf(false) } // Lede: Feeds page layout
     var topicOrderDialog by remember { mutableStateOf(false) } // Lede (Batch D): More topics order
+    var trendingDialog by remember { mutableStateOf(false) } // Lede: Trending source
     val backStack = me.ash.reader.brief.ui.LocalBackStack.current
     @Suppress("UNCHECKED_CAST")
     fun go(route: me.ash.reader.ui.page.nav3.key.Route) { (backStack as? MutableList<Any>)?.add(route) }
@@ -139,6 +140,11 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                             title = "Add feeds: order of More topics",
                             desc = me.ash.reader.brief.feeds.add.AddFeedsPrefs.order.label + " · " + me.ash.reader.brief.feeds.add.AddFeedsPrefs.order.desc,
                             onClick = { topicOrderDialog = true },
+                        ) {}
+                        SettingItem( // Lede (owner, 6 Dec): Discover → Trending
+                            title = "Trending: where it looks",
+                            desc = me.ash.reader.brief.feeds.add.AddFeedsPrefs.trending.label + " · " + me.ash.reader.brief.feeds.add.AddFeedsPrefs.trending.desc,
+                            onClick = { trendingDialog = true },
                         ) {}
                         SettingItem(
                             title = "Feeds page layout",
@@ -246,6 +252,16 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
             }
         },
     ) { topicOrderDialog = false }
+
+    RadioDialog( // Lede (owner, 6 Dec)
+        visible = trendingDialog,
+        title = "Trending: where it looks",
+        options = me.ash.reader.brief.feeds.add.TrendingSource.entries.map {
+            RadioDialogOption(text = it.label + " · " + it.desc, selected = it == me.ash.reader.brief.feeds.add.AddFeedsPrefs.trending) {
+                me.ash.reader.brief.feeds.add.AddFeedsPrefs.setTrending(context, it)
+            }
+        },
+    ) { trendingDialog = false }
 
     RadioDialog(
         visible = feedsLayoutDialog,

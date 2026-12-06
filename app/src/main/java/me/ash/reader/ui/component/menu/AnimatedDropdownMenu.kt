@@ -1,5 +1,6 @@
 package me.ash.reader.ui.component.menu
 
+import me.ash.reader.brief.motion.menuJelly // Brief You (Lede)
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.ColumnScope
@@ -97,7 +98,7 @@ fun AnimatedDropdownMenu(
                 transformOriginState = transformOriginState,
                 scrollState = scrollState,
                 modifier = modifier,
-                content = content,
+                content = { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.menuJelly(expanded, transformOriginState.value), content = content) }, // Brief You (Lede): the hold menu's jelly
             )
         }
     }

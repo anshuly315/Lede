@@ -276,7 +276,7 @@ private fun HoldMenuLayer() {
                         }
                     }
                     .clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (android.os.Build.VERSION.SDK_INT >= 31) 0.92f else 1f))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh) // Lede (owner, 6 Dec): the menu card solid, always readable
                     .border(0.5.dp, hairline, RoundedCornerShape(18.dp))
                     .verticalScroll(rememberScrollState())
                     .padding(vertical = 6.dp),

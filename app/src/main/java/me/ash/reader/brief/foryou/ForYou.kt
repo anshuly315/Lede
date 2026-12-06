@@ -663,6 +663,14 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     var picture by remember { mutableStateOf(ForYouFetcher.cachedPicture) } // Lede: ready from the warm-up
     var shownPicture by remember { mutableStateOf<ForYouFetcher.Picture?>(null) } // Lede (Batch E): the picture swiped to
     val images = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() } // story link -> picture ("" = none)
+    // Lede (owner, 6 Dec): For you / Trending (Trending moved here from Add feeds).
+    var trendingMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var trendingWindow by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(1) }
+    val trends = if (trendingMode) me.ash.reader.brief.feeds.add.rememberTrending(listOf(12, 24, 24 * 7)[trendingWindow]) else null
+    LaunchedEffect(trends) { trends?.forEach { t -> if (images[t.item.link].isNullOrEmpty()) images[t.item.link] = t.item.image.orEmpty() } }
+    val trendItems = remember(trends) {
+        trends?.distinctBy { it.item.link }?.map { t -> ForYouItem(t.item.title, t.item.link, t.source + if (t.sources > 1) " · ${t.sources} sites" else "", t.item.date, "Trending") } // distinct: the list keys by link
+    }
     val toast: (String) -> Unit = { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
 
     var inBrowser by remember { mutableStateOf(ForYouStore.openInBrowser(context)) }
@@ -894,7 +902,29 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                     if (pic != null) PictureHeader(pic, shown.firstOrNull(), onBack, openStory, onPictureShown = { shownPicture = it })
                     else me.ash.reader.brief.ui.BriefingHeader(stringResource(R.string.for_you), countLine = null, onBack = onBack)
                 }
-                item {
+                item { // Lede (owner, 6 Dec): For you / Trending
+                    me.ash.reader.brief.ui.JoinedChoices(
+                        count = 2, selected = if (trendingMode) 1 else 0, onPick = { trendingMode = it == 1 },
+                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 14.dp),
+                    ) { i, on -> me.ash.reader.brief.ui.JoinedLabel(if (i == 0) "For you" else "Trending", on) }
+                    if (trendingMode) {
+                        Row(Modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Hot", "Today", "This week").forEachIndexed { i, t ->
+                                androidx.compose.material3.FilterChip(selected = trendingWindow == i, onClick = { trendingWindow = i }, label = { Text(t) })
+                            }
+                        }
+                        Text(
+                            "Stories covered by the most sites in " + when (me.ash.reader.brief.feeds.add.AddFeedsPrefs.trending) {
+                                me.ash.reader.brief.feeds.add.TrendingSource.Catalogue -> "Lede's catalogue"
+                                me.ash.reader.brief.feeds.add.TrendingSource.MyFeeds -> "your feeds"
+                                me.ash.reader.brief.feeds.add.TrendingSource.Both -> "Lede's catalogue and your feeds"
+                            } + ", worked out on your phone. Change where it looks in Advanced settings.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+                if (!trendingMode) item {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -934,11 +964,14 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                         }
                     }
                 }
-                if (loading) {
+                val listed = if (trendingMode) trendItems.orEmpty() else shown // Lede
+                if (if (trendingMode) trendItems == null else loading) {
                     item {
                         Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { BriefLoading() }
                     }
-                } else if (shown.isEmpty()) {
+                } else if (trendingMode && listed.isEmpty()) {
+                    item { Text("Nothing trending in this window yet.", modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                } else if (shown.isEmpty() && !trendingMode) {
                     item {
                         Text(
                             stringResource(if (topics.isEmpty()) R.string.for_you_no_topics else R.string.for_you_empty),
@@ -949,8 +982,8 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                 } else {
                     // The newest story is the hero; the rest follow under Today / Yesterday / Earlier.
                     // With glass and a picture, the top story is already on the header's card (G).
-                    val topInHeader = glassStyle && picture != null
-                    val rest = if (topInHeader) shown.drop(1) else shown
+                    val topInHeader = glassStyle && picture != null && !trendingMode
+                    val rest = if (topInHeader) listed.drop(1) else listed
                     val hero = rest.firstOrNull()
                     if (hero != null) item(key = "hero-" + hero.link) { StoryCard(hero, hero = true) }
                     val grouped = rest.drop(1).groupBy { dayOf(it.publishedMs) }

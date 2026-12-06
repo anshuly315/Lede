@@ -1,5 +1,10 @@
 package me.ash.reader.ui.page.settings.languages
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -49,6 +54,12 @@ fun LanguagesPage(
 
     val scope = rememberCoroutineScope()
     var pickLanguage by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    // Lede (6 Dec): the AI's and the translation's languages live here too.
+    val summarizer = androidx.compose.runtime.remember { dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext, me.ash.reader.brief.ai.LanguagesDependencies::class.java).summarizer() }
+    val aiLanguage by summarizer.summaryLanguage.collectAsState()
+    var translateTo by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(me.ash.reader.brief.ai.TranslationPrefs.language(context)) }
+    var pickAi by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var pickTranslate by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
 
     RYScaffold(
         containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
@@ -68,6 +79,23 @@ fun LanguagesPage(
                     me.ash.reader.ui.component.base.RadioDialogOption(text = it.toDesc(), selected = it == languages) { it.put(context, scope) }
                 },
             ) { pickLanguage = false }
+            me.ash.reader.ui.component.base.RadioDialog( // Lede (6 Dec)
+                visible = pickAi,
+                title = "AI writing language",
+                options = (listOf("" to "Same as the article") + me.ash.reader.brief.ai.LedeLanguages.ALL.map { me.ash.reader.brief.ai.LedeLanguages.englishName(it) to me.ash.reader.brief.ai.LedeLanguages.label(it) })
+                    .map { (value, label) -> me.ash.reader.ui.component.base.RadioDialogOption(text = label, selected = aiLanguage == value) { summarizer.setSummaryLanguage(value) } },
+            ) { pickAi = false }
+            me.ash.reader.ui.component.base.RadioDialog( // Lede (6 Dec)
+                visible = pickTranslate,
+                title = "Translation language",
+                options = (listOf(me.ash.reader.brief.ai.TranslationPrefs.phoneLanguage()) + me.ash.reader.brief.ai.LedeLanguages.ALL).distinct().map { tag ->
+                    me.ash.reader.ui.component.base.RadioDialogOption(
+                        text = me.ash.reader.brief.ai.TranslationPrefs.ownName(tag),
+                        desc = me.ash.reader.brief.ai.TranslationPrefs.displayName(tag).takeIf { it != me.ash.reader.brief.ai.TranslationPrefs.ownName(tag) },
+                        selected = translateTo == tag,
+                    ) { me.ash.reader.brief.ai.TranslationPrefs.setLanguage(context, tag); translateTo = tag }
+                },
+            ) { pickTranslate = false }
             LazyColumn {
                 item(key = languages.value) {
                     DisplayText(text = stringResource(R.string.languages), desc = "")
@@ -75,14 +103,50 @@ fun LanguagesPage(
                     val backStack = me.ash.reader.brief.ui.LocalBackStack.current
                     // Lede: one short page: the app's language as one row (the list opens in a dialog),
                     // then learning.
+                    // Lede (owner, 6 Dec, after Smart RSS's Language settings): the app's language, the
+                    // language the AI writes in, and the language articles are translated into.
                     me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "App language")
                     me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(
-                            title = "Language",
-                            desc = languages.toDesc(),
+                            title = languages.toDesc(),
+                            desc = "Language used for the app's menus and buttons",
                             icon = Icons.Outlined.Language,
                             onClick = { pickLanguage = true },
                         ) {}
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "AI writing language")
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = aiLanguage.ifBlank { "Same as the article" },
+                            desc = "Language for summaries, gists and answers",
+                            icon = Icons.Outlined.AutoAwesome,
+                            onClick = { pickAi = true },
+                        ) {}
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Translation language")
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = me.ash.reader.brief.ai.TranslationPrefs.displayName(translateTo),
+                            desc = "Articles are translated into this; the article menu also offers English and others",
+                            icon = Icons.Outlined.Translate,
+                            onClick = { pickTranslate = true },
+                        ) {}
+                    }
+                    androidx.compose.material3.Surface(
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp).fillMaxWidth(),
+                    ) {
+                        androidx.compose.foundation.layout.Row(Modifier.padding(16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            androidx.compose.material3.Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            androidx.compose.material3.Text(
+                                "Which languages work well depends on the AI model and the translation engine.",
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 14.dp),
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(24.dp))
                     me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Learning")

@@ -1,5 +1,9 @@
 package me.ash.reader.brief.ui
 
+import me.ash.reader.brief.motion.menuJelly
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
@@ -289,10 +293,19 @@ fun BriefDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-        shape = RoundedCornerShape(if (classic) 4.dp else 16.dp),
-        containerColor = if (glass) base.copy(alpha = 0.78f) else base,
+        shape = RoundedCornerShape(if (classic) 4.dp else 20.dp),
+        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh, // Lede (owner, 6 Dec): solid, always readable (glass made it see-through)
         border = if (classic || glass) BorderStroke(0.5.dp, androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant) else null,
-        shadowElevation = if (classic) 0.dp else 3.dp,
-        content = content,
-    )
+        shadowElevation = if (classic) 0.dp else 6.dp,
+    ) {
+        // Lede (owner, 6 Dec): the hold menu's jelly on every dropdown menu, and a little bigger than
+        // Material's (wider, 16 sp items), smaller than Read You's old menu.
+        val type = androidx.compose.material3.MaterialTheme.typography
+        androidx.compose.material3.MaterialTheme(typography = type.copy(labelLarge = type.bodyLarge)) {
+            androidx.compose.foundation.layout.Column(
+                Modifier.menuJelly(expanded).widthIn(min = 200.dp).padding(vertical = 4.dp),
+                content = content,
+            )
+        }
+    }
 }

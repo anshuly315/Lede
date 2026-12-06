@@ -98,6 +98,8 @@ fun BriefTopBar(
     onTranslate: (() -> Unit)? = null,
     onTranslateLong: (() -> Unit)? = null,
     translateSelected: Boolean = false,
+    /** Lede (owner, 6 Dec): translate into a chosen language (the menu offers English, the usual language and Other…). */
+    onTranslateTo: ((String) -> Unit)? = null,
     /** Lede: Translate sits in the bar only for an article in another language; else in the menu. */
     showTranslate: Boolean = true,
     /** A long press on Share: the article as a newspaper. */
@@ -217,7 +219,7 @@ fun BriefTopBar(
                         // Lede (owner, 5 Dec): Share has its own button and menu; the rest is under the dots.
                         if (!link.isNullOrBlank() || onShareNewspaper != null) Box {
                             TonalCircleButton(icon = Icons.Outlined.IosShare, description = "Share") { shareMenu = true }
-                            DropdownMenu(expanded = shareMenu, onDismissRequest = { shareMenu = false }, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)) {
+                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = shareMenu, onDismissRequest = { shareMenu = false }) // Lede: the jelly menu {
                                 if (!link.isNullOrBlank()) DropdownMenuItem(
                                     text = { Text("Share link") },
                                     leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Link, null) },
@@ -241,18 +243,33 @@ fun BriefTopBar(
                         }
                         Box {
                             TonalCircleButton(icon = Icons.Outlined.MoreVert, description = "More") { menu = true }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)) {
+                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) // Lede: the jelly menu {
                                 // Lede: open in the browser, first in ⋮.
                                 if (!link.isNullOrBlank()) DropdownMenuItem(
                                     text = { Text("Open in browser") },
                                     leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.OpenInBrowser, null) },
                                     onClick = { menu = false; runCatching { uriHandler.openUri(link) } },
                                 )
-                                if (onTranslate != null && !(showTranslate || translateSelected)) DropdownMenuItem(
-                                    text = { Text("Translate") },
-                                    leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Translate, null) },
-                                    onClick = { menu = false; onTranslate() },
-                                )
+                                if (onTranslate != null) { // Lede (owner, 6 Dec): pick the language right here
+                                    val usual = me.ash.reader.brief.ai.TranslationPrefs.language(context)
+                                    val targets = listOf("en", usual).distinct()
+                                    if (onTranslateTo != null) targets.forEach { tag ->
+                                        DropdownMenuItem(
+                                            text = { Text("Translate to " + me.ash.reader.brief.ai.TranslationPrefs.displayName(tag)) },
+                                            leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Translate, null) },
+                                            onClick = { menu = false; onTranslateTo(tag) },
+                                        )
+                                    } else if (!(showTranslate || translateSelected)) DropdownMenuItem(
+                                        text = { Text("Translate") },
+                                        leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Translate, null) },
+                                        onClick = { menu = false; onTranslate() },
+                                    )
+                                    if (onTranslateLong != null) DropdownMenuItem(
+                                        text = { Text("Translate to another language…") },
+                                        leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Language, null) },
+                                        onClick = { menu = false; onTranslateLong() },
+                                    )
+                                }
                                 if (onLearn != null) DropdownMenuItem(
                                     text = { Text("Learn a language") },
                                     leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.School, null) },

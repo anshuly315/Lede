@@ -153,6 +153,7 @@ fun ReadingPage(
                         onSummarize = null, // Brief You: the AI button is in the reading bar
                         onTranslate = translate::tap, // Brief You
                         onTranslateLong = { brief.showTranslateSheet = true }, // Brief You
+                        onTranslateTo = { tag -> translate.start(tag) }, // Brief You (Lede): a language from the menu
                         translateSelected = brief.translation.status != me.ash.reader.brief.ai.TranslationState.Status.Idle && brief.translation.showing, // Brief You
                         showTranslate = me.ash.reader.brief.reading.rememberForeignArticle(readerState.articleId, readerState.title, readerState.content.text) || brief.translation.status != me.ash.reader.brief.ai.TranslationState.Status.Idle, // Brief You (Lede)
                         onShareNewspaper = briefNewspaper(readingUiState.articleWithFeed, readerState.content.text), // Brief You

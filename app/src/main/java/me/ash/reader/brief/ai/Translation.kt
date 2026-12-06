@@ -389,6 +389,13 @@ private fun rebuild(translated: String, marks: List<Element>): String? {
     return if (open.isEmpty()) out.toString() else null
 }
 
+/** Lede (6 Dec): the Languages page sets the AI's writing language. */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface LanguagesDependencies {
+    fun summarizer(): GemmaSummarizer
+}
+
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 internal interface TranslationDependencies {

@@ -118,26 +118,30 @@ internal val DEFAULT_TILES = listOf(
 internal const val TILE_COUNT = 12
 
 
-/** Lede (owner's pick "T2, compact like T1", 6 Dec): More topics as small boxes, 3 across: a Fluent 3D icon beside the name. */
+/** Lede (owner, 6 Dec): More topics as boxes, 3 across, roomy enough to fill the page now Trending lives in Discover: a Fluent 3D icon over the name. */
 @Composable
 internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, onOpen: (Category) -> Unit) {
     val box = MaterialTheme.colorScheme.surfaceContainerHigh
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         topics.chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { c ->
-                    Row(
-                        Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp)).background(box).clickable { onOpen(c) }.padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Column(
+                        Modifier.weight(1f).height(92.dp).clip(RoundedCornerShape(18.dp)).background(box).clickable { onOpen(c) }.padding(horizontal = 6.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
                     ) {
-                        Image(painterResource(TopicEmoji.of(c)), null, Modifier.size(24.dp))
+                        Image(painterResource(TopicEmoji.of(c)), null, Modifier.size(34.dp))
                         Text(
                             tileName(c) + if (followed(c)) " ✓" else "",
                             style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(start = 7.dp),
+                            modifier = Modifier.padding(top = 6.dp),
                         )
+                        Text("${FeedCatalogue.count(context, c)} feeds", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }

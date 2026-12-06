@@ -159,7 +159,7 @@ fun DropdownMenuContent(
             transformOrigin = transformOriginState.value
         },
         shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.let { if (glassMenu) it.copy(alpha = 0.78f) else it }, // Brief You
+        color = MaterialTheme.colorScheme.surfaceContainerHigh, // Brief You (Lede, owner 6 Dec): solid, always readable
         border = if (classicMenu || glassMenu) androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant) else null, // Brief You
         shadowElevation = if (classicMenu) 0.dp else ElevationTokens.Level1.dp // Brief You
     ) {

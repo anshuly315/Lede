@@ -134,6 +134,9 @@ object AddFeedsPrefs {
         private set
     var cards by mutableStateOf(true)
         private set
+    /** Lede (owner, 6 Dec): where Trending (in Discover) looks. */
+    var trending by mutableStateOf(TrendingSource.Catalogue)
+        private set
     /** The start page's tiles chosen in All topics; null: picked by [order]. */
     var tiles by mutableStateOf<List<FeedCatalogue.Category>?>(null)
         private set
@@ -143,6 +146,7 @@ object AddFeedsPrefs {
         val p = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         order = TopicOrder.entries.firstOrNull { it.name == p.getString("order", null) } ?: TopicOrder.Popular
         cards = p.getBoolean("cards", true)
+        trending = TrendingSource.entries.firstOrNull { it.name == p.getString("trending", null) } ?: TrendingSource.Catalogue
         tiles = p.getString("tiles", null)?.split(',')?.mapNotNull { id -> FeedCatalogue.Category.entries.firstOrNull { it.id == id } }
         ready = true
     }
@@ -150,6 +154,11 @@ object AddFeedsPrefs {
     fun setOrder(context: Context, value: TopicOrder) {
         order = value
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("order", value.name) }
+    }
+
+    fun setTrending(context: Context, value: TrendingSource) {
+        trending = value
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("trending", value.name) }
     }
 
     fun setTiles(context: Context, value: List<FeedCatalogue.Category>?) {
@@ -369,7 +378,7 @@ private fun SectionTitle(text: String, action: String? = null, onAction: (() -> 
     }
 }
 
-/** The Discover tab: explore topics, more topics, trending today. */
+/** The start page: explore topics and more topics (Trending is a Discover filter now). */
 @Composable
 fun DiscoverHome(a: AddFeedsActions) {
     val context = LocalContext.current
@@ -384,54 +393,88 @@ fun DiscoverHome(a: AddFeedsActions) {
     val entries = remember { FeedCatalogue.all(context) }
     val followedTopics = remember(followed) { entries.filter { FollowKey.isFollowed(it.url, followed) }.map { it.category }.toSet() }
     TopicGrid(topics, followed = { it in followedTopics }) { a.open(AddPage.Topic(it.id)) }
-    SectionTitle("Trending today")
-    val trending = rememberTrending()
-    if (trending == null) {
-        me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
-    } else {
-        trending.take(3).forEachIndexed { i, t -> TrendingRow(t, a, divider = i < 2) }
-    }
-    androidx.compose.material3.Button(onClick = { a.open(AddPage.Trending) }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp).height(46.dp)) {
-        Text("Go to Trending", fontWeight = FontWeight.SemiBold)
-    }
+    Spacer(Modifier.height(16.dp)) // Lede (owner, 6 Dec): Trending moved to Discover
+
 }
 
 /** One story that many sites cover. */
 data class Trend(val item: FeedPreview.Item, val source: String, val sourceUrl: String, val sources: Int)
 
-private val trendingCache = mutableStateOf<List<Trend>?>(null)
+/** Lede (owner, 6 Dec): where Trending looks (Advanced settings → Discover). */
+enum class TrendingSource(val label: String, val desc: String) {
+    Catalogue("Lede's catalogue", "The sites in Add feeds, followed or not"),
+    MyFeeds("Your feeds only", "The stories in the feeds you follow"),
+    Both("Both", "Lede's catalogue and your feeds"),
+}
 
-/** Stories covered by the most sites in Lede's catalogue (worked out on the phone from their newest stories). */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface TrendingDependencies {
+    fun briefArticleDao(): me.ash.reader.brief.data.BriefArticleDao
+    fun accountService(): me.ash.reader.domain.service.AccountService
+}
+
+private val trendingCache = mutableStateOf<Pair<TrendingSource, List<Trend>>?>(null)
+
+/** Groups stories about the same thing; the most-covered first. */
+private fun clusterTrends(items: List<Triple<FeedPreview.Item, String, String>>): List<Trend> {
+    val recent = items.filter { it.first.date > System.currentTimeMillis() - 7L * 86_400_000 }
+    val toks = recent.map { me.ash.reader.brief.intel.StoryClusters.tokens(it.first.title) }
+    val parent = IntArray(recent.size) { it }
+    fun find(x: Int): Int { var r = x; while (parent[r] != r) r = parent[r]; return r }
+    for (i in recent.indices) for (j in i + 1 until recent.size) {
+        if (find(i) != find(j) && me.ash.reader.brief.intel.StoryClusters.similar(toks[i], toks[j])) parent[find(i)] = find(j)
+    }
+    return recent.indices.groupBy { find(it) }.values.map { idx ->
+        val group = idx.map { recent[it] }
+        val lead = group.firstOrNull { it.first.image != null } ?: group.first()
+        Trend(lead.first, lead.second, lead.third, group.map { it.second }.distinct().size)
+    }.sortedWith(compareByDescending<Trend> { it.sources }.thenByDescending { it.item.date })
+}
+
+/** The stories in the followed feeds from the last three days, as trend material. */
+private suspend fun myFeedStories(context: Context): List<Triple<FeedPreview.Item, String, String>> = withContext(Dispatchers.IO) {
+    runCatching {
+        val deps = EntryPointAccessors.fromApplication(context.applicationContext, TrendingDependencies::class.java)
+        val since = java.util.Date(System.currentTimeMillis() - 3L * 86_400_000)
+        deps.briefArticleDao().queryRecentForFilters(deps.accountService().getCurrentAccountId(), since, 600).map { a ->
+            Triple(
+                FeedPreview.Item(a.article.title, a.article.link, me.ash.reader.brief.reading.FeedContent.listImage(a.article.img, a.article.link), a.article.date.time, a.article.shortDescription.take(220)),
+                a.feed.name, a.feed.url,
+            )
+        }
+    }.getOrDefault(emptyList())
+}
+
+/**
+ * Stories covered by the most sites, worked out on the phone: from Lede's catalogue (their newest
+ * stories), from the followed feeds, or both (Advanced settings). Shown at once from what is known, then fresh.
+ */
 @Composable
-private fun rememberTrending(windowHours: Int = 24): List<Trend>? {
+internal fun rememberTrending(windowHours: Int = 24): List<Trend>? {
     val context = LocalContext.current
-    LaunchedEffect(Unit) {
-        if (trendingCache.value != null) return@LaunchedEffect
-        val pool = (FeedCatalogue.popular(context) + FeedCatalogue.inCategory(context, FeedCatalogue.Category.World).take(10) +
-            FeedCatalogue.inCategory(context, FeedCatalogue.Category.Tech).take(4) + FeedCatalogue.inCategory(context, FeedCatalogue.Category.Science).take(4))
-            .distinctBy { it.url }.take(40)
-        fun cluster(loaded: List<Pair<FeedCatalogue.Entry, FeedPreview.Preview?>>): List<Trend> {
-        val items = loaded.flatMap { (e, p) -> p?.items.orEmpty().map { Triple(it, e.title, e.url) } }
-            .filter { it.first.date > System.currentTimeMillis() - 7L * 86_400_000 }
-        val toks = items.map { me.ash.reader.brief.intel.StoryClusters.tokens(it.first.title) }
-        val parent = IntArray(items.size) { it }
-        fun find(x: Int): Int { var r = x; while (parent[r] != r) r = parent[r]; return r }
-        for (i in items.indices) for (j in i + 1 until items.size) {
-            if (find(i) != find(j) && me.ash.reader.brief.intel.StoryClusters.similar(toks[i], toks[j])) parent[find(i)] = find(j)
-        }
-        return items.indices.groupBy { find(it) }.values.map { idx ->
-            val group = idx.map { items[it] }
-            val lead = group.firstOrNull { it.first.image != null } ?: group.first()
-            Trend(lead.first, lead.second, lead.third, group.map { it.second }.distinct().size)
-        }.sortedWith(compareByDescending<Trend> { it.sources }.thenByDescending { it.item.date })
-        }
+    AddFeedsPrefs.init(context)
+    val source = AddFeedsPrefs.trending
+    LaunchedEffect(source) {
+        if (trendingCache.value?.first == source) return@LaunchedEffect
+        trendingCache.value = null
+        val pool = if (source == TrendingSource.MyFeeds) emptyList() else
+            (FeedCatalogue.popular(context) + FeedCatalogue.inCategory(context, FeedCatalogue.Category.World).take(10) +
+                FeedCatalogue.inCategory(context, FeedCatalogue.Category.Tech).take(4) + FeedCatalogue.inCategory(context, FeedCatalogue.Category.Science).take(4))
+                .distinctBy { it.url }.take(40)
+        fun fromPool(get: (FeedCatalogue.Entry) -> FeedPreview.Preview?) =
+            pool.flatMap { e -> get(e)?.items.orEmpty().map { Triple(it, e.title, e.url) } }
+        val mine = if (source == TrendingSource.Catalogue) emptyList() else myFeedStories(context)
         FeedPreview.start(context)
         kotlinx.coroutines.delay(300) // the snapshot is read in the background
-        withContext(Dispatchers.Default) { cluster(pool.map { it to FeedPreview.cached(it.url) }) }.takeIf { it.isNotEmpty() }?.let { trendingCache.value = it }
-        val loaded = coroutineScope { pool.map { e -> async { e to FeedPreview.load(context, e.url) } }.awaitAll() }
-        trendingCache.value = withContext(Dispatchers.Default) { cluster(loaded) }
+        withContext(Dispatchers.Default) { clusterTrends(fromPool { FeedPreview.cached(it.url) } + mine) }
+            .takeIf { it.isNotEmpty() }?.let { trendingCache.value = source to it }
+        if (pool.isNotEmpty()) {
+            val loaded = coroutineScope { pool.map { e -> async { e to FeedPreview.load(context, e.url) } }.awaitAll() }.toMap()
+            trendingCache.value = source to withContext(Dispatchers.Default) { clusterTrends(fromPool { loaded[it] } + mine) }
+        } else if (trendingCache.value == null) trendingCache.value = source to emptyList()
     }
-    return trendingCache.value?.filter { it.item.date > System.currentTimeMillis() - windowHours * 3_600_000L }
+    return trendingCache.value?.takeIf { it.first == source }?.second?.filter { it.item.date > System.currentTimeMillis() - windowHours * 3_600_000L }
 }
 
 @Composable
@@ -644,7 +687,7 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
             if (preview == null) me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 8.dp))
             else if (sideways) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp)) {
-                    items(stories.take(10)) { story -> StoryCard(story) }
+                    items(stories.take(3)) { story -> StoryCard(story) } // Lede (owner, 6 Dec): three here; the site page has the rest
                 }
             } else {
                 stories.take(3).forEach { StoryLine(it) }
@@ -667,8 +710,8 @@ private fun StoryCard(it: FeedPreview.Item) {
             Text(it.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         } else {
             // No picture: the headline itself on a soft card, the same height as a picture and its title.
-            Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(10.dp)) {
-                Text(it.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 6, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(10.dp)) {
+                Text(it.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 4, overflow = TextOverflow.Ellipsis)
             }
         }
         Text(FeedPreview.ago(it.date), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
@@ -728,9 +771,50 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
             topics.forEach { c -> DropdownMenuItem(text = { Text(categoryName(c)) }, onClick = { topic = c; topicsOpen = false }) }
         }
     }
+    if (kind == FeedCatalogue.Kind.Podcast) return PodcastResults(a, list) // Lede (6 Dec): search every podcast, like GlassCast
     SectionTitle("Popular on " + kind.label)
     if (list.isEmpty()) Text("None in the list yet: add one with the box above.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     list.forEach { SourceItem(it, a, card = AddFeedsPrefs.cards) }
+}
+
+/** Lede (6 Dec): Podcasts: a search box over Apple's whole directory, then Lede's picks and the country's top shows. */
+@Composable
+private fun PodcastResults(a: AddFeedsActions, picks: List<FeedCatalogue.Entry>) {
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<FeedCatalogue.Entry>?>(null) }
+    var top by remember { mutableStateOf<List<FeedCatalogue.Entry>>(emptyList()) }
+    LaunchedEffect(Unit) { top = PodcastDirectory.top().map(PodcastDirectory::entryOf) }
+    LaunchedEffect(query) {
+        if (query.isBlank()) { results = null; return@LaunchedEffect }
+        kotlinx.coroutines.delay(400) // after a pause in typing
+        results = PodcastDirectory.search(query).map(PodcastDirectory::entryOf)
+    }
+    androidx.compose.material3.OutlinedTextField(
+        value = query, onValueChange = { query = it },
+        placeholder = { Text("Search podcasts by name, host or subject") },
+        leadingIcon = { Icon(Icons.Outlined.Search, null) },
+        singleLine = true, shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+    )
+    val found = results
+    if (query.isNotBlank()) {
+        SectionTitle("Results")
+        when {
+            found == null -> me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+            found.isEmpty() -> Text("No podcasts found for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> found.forEach { SourceItem(it, a, card = false) }
+        }
+        return
+    }
+    if (picks.isNotEmpty()) {
+        SectionTitle("Picked for Lede")
+        picks.forEach { SourceItem(it, a, card = AddFeedsPrefs.cards) }
+    }
+    if (top.isNotEmpty()) {
+        SectionTitle("Top podcasts where you are")
+        top.forEach { SourceItem(it, a, card = false) }
+    }
+    Text("Search and charts: Apple's podcast directory, as GlassCast uses it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
 }
 
 /** A topic: its sub-groups (World, Languages) and each site with its newest stories in a sideways row. */

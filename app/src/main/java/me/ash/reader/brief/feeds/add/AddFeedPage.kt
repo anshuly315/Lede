@@ -209,6 +209,7 @@ fun AddFeedPage(
             }
             viewModel.quickFollow(link, targetGroup) { problem, feedLink ->
                 followingNow = followingNow - text
+                if (problem == null) FollowAliases.put(context, text, feedLink ?: link) // Lede (6 Dec)
                 when {
                     onResult != null -> onResult(feedLink)
                     problem != null || feedLink == null -> toast(problem ?: "Couldn't follow this")
@@ -243,7 +244,11 @@ fun AddFeedPage(
         follow(text, text)
     }
 
-    val followed by viewModel.followedKeys.collectAsState()
+    val followedRaw by viewModel.followedKeys.collectAsState()
+    val followedFeeds by viewModel.followedFeeds.collectAsState()
+    // Lede (6 Dec): YouTube @handles and the like follow under another address; count those as followed too.
+    val aliases = remember(followedFeeds) { FollowAliases.match(context, followedFeeds) }
+    val followed = remember(followedRaw, aliases) { followedRaw + aliases.keys }
     LaunchedEffect(Unit) { FeedPreview.start(context) } // Lede (6 Dec): the packed snapshot and remembered stories, read early
     // Lede (Batch D): the pages inside Add feeds (start, search, topic, site, trending, all topics).
     val pages = remember { androidx.compose.runtime.mutableStateListOf<AddPage>() }
@@ -260,7 +265,7 @@ fun AddFeedPage(
         groupId = groupId,
         pickGroup = { picked = it },
     )
-    androidx.compose.runtime.CompositionLocalProvider(LocalFollowed provides followed, LocalFollowing provides followingNow, LocalUnfollow provides { url -> viewModel.unfollowEntry(url) }) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalFollowed provides followed, LocalFollowing provides followingNow, LocalUnfollow provides { url -> viewModel.unfollowEntry(aliases[FollowKey.of(url)] ?: url) }) {
     Dialog(
         onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),

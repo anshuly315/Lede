@@ -139,34 +139,56 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
     fun edit(change: (ListStyle) -> ListStyle) = ListLook.update(context, key, change)
     val open: (Route, String?) -> Unit = { route, title -> onDismiss(); openSettingsPage?.invoke(route, title) }
 
-    // Lede (V1, 5 Dec): a full-height sheet; the preview shows each change. The title, the scope and the Style/Layout
-    // tabs stay at the top with a small preview under them; only the options scroll.
-    val dark = !with(LedePaper) { MaterialTheme.colorScheme.isLight() }
+    // Lede (owner, 6 Dec, after FeedMe's View sheet): a half-height sheet over a dimmed list, so the list
+    // itself is the preview; "View" in the middle with a close button, Style / Layout, and FeedMe's names.
+    val sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = false)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        scrimColor = Color.Transparent,
+        sheetState = sheetState,
+        scrimColor = Color.Black.copy(alpha = 0.32f),
     ) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight().navigationBarsPadding()) { // Lede (5 Dec feedback): the whole page, so nothing needs scrolling
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("View", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    if (listKey != null) ScopeChip(onlyHere, listName) { onlyHere = it }
+        Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+            Column(Modifier.padding(horizontal = 24.dp)) {
+                Box(Modifier.fillMaxWidth()) {
+                    Text("View", style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
+                    androidx.compose.material3.IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterEnd)) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Close, contentDescription = "Close")
+                    }
                 }
-                Spacer(Modifier.height(10.dp))
-                JoinedChoices(count = 2, selected = tab, onPick = { tab = it }, modifier = Modifier.height(44.dp)) { i, on -> JoinedLabel(if (i == 0) "Style" else "Layout", on) }
-                Spacer(Modifier.height(10.dp))
-                ViewPreview(key)
-                Spacer(Modifier.height(6.dp))
+                if (listKey != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { ScopeChip(onlyHere, listName) { onlyHere = it } }
+                Spacer(Modifier.height(12.dp))
+                JoinedChoices(count = 2, selected = tab, onPick = { tab = it }, modifier = Modifier.height(48.dp)) { i, on -> JoinedLabel(if (i == 0) "Style" else "Layout", on) }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 16.dp),
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 14.dp, bottom = 16.dp),
             ) {
             AnimatedContent(targetState = tab, label = "viewTab") { t ->
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { // Lede (5 Dec feedback): tight, so nothing needs scrolling
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (t == 0) {
-                        // Lede (5 Dec feedback): a plain segmented row like Roomy / Compact, not boxed tiles.
+                        ValueRow("Font", { open(Route.FlowPageStyle, null) }) {
+                            FontPicker(font) { f -> edit { it.copy(font = f) } }
+                        }
+                        ValueRow("Size", { open(Route.FlowPageStyle, null) }) {
+                            MiniStepper("${fontPct.toInt()}%", fontPct > 80f, fontPct < 140f,
+                                { setFontPct(context, key, fontPct - 5f) }, { setFontPct(context, key, fontPct + 5f) })
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
+                        Label("Margin", { open(Route.FlowPageStyle, null) })
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            SmallMeasure("Margin Horizontal", side, 0f, 32f, Modifier.weight(1f)) { x -> edit { it.copy(sideMargin = x) } }
+                            SmallMeasure("Margin Vertical", gap, 0f, 24f, Modifier.weight(1f)) { x -> edit { it.copy(gap = x) } }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            SmallMeasure("Padding Horizontal", padH, 0f, 32f, Modifier.weight(1f)) { x -> edit { it.copy(padH = x) } }
+                            SmallMeasure("Padding Vertical", padV, 0f, 32f, Modifier.weight(1f)) { x -> edit { it.copy(padV = x) } }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
+                        ValueRow("Line-height", { open(Route.FlowPageStyle, null) }) {
+                            MiniStepper("${line.toInt()}%", line > 80f, line < 180f,
+                                { edit { it.copy(lineHeightPct = (line - 10f).coerceAtLeast(80f)) } },
+                                { edit { it.copy(lineHeightPct = (line + 10f).coerceAtMost(180f)) } })
+                        }
+                        // Lede: the per-list theme stays, last (by day only).
                         val themeOff = dark || me.ash.reader.brief.ui.style.BriefStyle.paper
                         ValueRow(if (themeOff) "Theme · by day only" else "Theme", { open(Route.ColorAndStyle, null) }) {
                             JoinedChoices(
@@ -175,35 +197,6 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                                 onPick = { i -> if (!themeOff) edit { it.copy(theme = LedeTheme.entries[i]) } },
                                 modifier = Modifier.widthIn(max = 230.dp).height(40.dp).then(if (themeOff) Modifier.graphicsLayer { alpha = 0.38f } else Modifier),
                             ) { i, on -> JoinedLabel(LedeTheme.entries[i].label, on) }
-                        }
-                        ValueRow("Font", { open(Route.FlowPageStyle, null) }) {
-                            FontPicker(font) { f -> edit { it.copy(font = f) } }
-                        }
-                        ValueRow("Text size", { open(Route.FlowPageStyle, null) }) {
-                            MiniStepper("${fontPct.toInt()}%", fontPct > 80f, fontPct < 140f,
-                                { setFontPct(context, key, fontPct - 5f) }, { setFontPct(context, key, fontPct + 5f) })
-                        }
-                        ValueRow("Line height", { open(Route.FlowPageStyle, null) }) {
-                            MiniStepper("${line.toInt()}%", line > 80f, line < 180f,
-                                { edit { it.copy(lineHeightPct = (line - 10f).coerceAtLeast(80f)) } },
-                                { edit { it.copy(lineHeightPct = (line + 10f).coerceAtMost(180f)) } })
-                        }
-                        ValueRow("Spacing", { open(Route.FlowPageStyle, null) }) {
-                            JoinedChoices(count = 2, selected = if (density == ListDensity.Compact) 1 else 0, onPick = { i ->
-                                val d = if (i == 1) ListDensity.Compact else ListDensity.Comfortable
-                                // A preset: also puts the inside top/bottom back to its value.
-                                if (key == null) BriefLook.setDensity(context, d)
-                                edit { it.copy(density = if (key == null) null else d, padV = null) }
-                            }, modifier = Modifier.widthIn(max = 190.dp).height(40.dp)) { i, on -> JoinedLabel(if (i == 0) "Roomy" else "Compact", on) }
-                        }
-                        Label("Margins", { open(Route.FlowPageStyle, null) })
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SmallMeasure("Side margin", side, 0f, 32f, Modifier.weight(1f)) { x -> edit { it.copy(sideMargin = x) } }
-                            SmallMeasure("Gap between", gap, 0f, 24f, Modifier.weight(1f)) { x -> edit { it.copy(gap = x) } }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SmallMeasure("Inside, sides", padH, 0f, 32f, Modifier.weight(1f)) { x -> edit { it.copy(padH = x) } }
-                            SmallMeasure("Inside, top/bottom", padV, 0f, 32f, Modifier.weight(1f)) { x -> edit { it.copy(padV = x) } }
                         }
                     } else {
                         ValueRow("Order", { open(Route.Interaction, null) }) {
@@ -219,46 +212,27 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                         ValueRow("Layout", { open(Route.FlowPageStyle, null) }) {
                             LayoutPicker(mode) { m -> ListLook.setMode(context, key, m) }
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        // Lede (5 Dec feedback): the show switches two to a row, so the Layout tab fits without scrolling.
-                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Box(Modifier.weight(1f)) {
-                        SwitchRow("Author", showAuthor, { open(Route.FlowPageStyle, null) }) { on -> edit { it.copy(showAuthor = on) } }
-                        }
-                        Box(Modifier.weight(1f)) {
-                        SwitchRow("Summary", showDesc, { open(Route.FlowPageStyle, null) }) { on ->
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
+                        SwitchRow("Show author", showAuthor, { open(Route.FlowPageStyle, null) }) { on -> edit { it.copy(showAuthor = on) } }
+                        SwitchRow("Show summary", showDesc, { open(Route.FlowPageStyle, null) }) { on ->
                             if (key == null) (if (on) FlowArticleListDescPreference.SHORT else FlowArticleListDescPreference.NONE).put(context, scope)
                             else edit { it.copy(showDesc = on) }
                         }
-                        }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Box(Modifier.weight(1f)) {
-                        SwitchRow("Picture", showImage, { open(Route.FlowPageStyle, null) }) { on ->
+                        SwitchRow("Show thumbnail", showImage, { open(Route.FlowPageStyle, null) }) { on ->
                             if (key == null) (if (on) FlowArticleListImagePreference.ON else FlowArticleListImagePreference.OFF).put(context, scope)
                             else edit { it.copy(showImage = on) }
                         }
-                        }
-                        Box(Modifier.weight(1f)) {
-                        SwitchRow("Feed icon", showIcon, { open(Route.FlowPageStyle, null) }) { on ->
+                        SwitchRow("Show feed favicon", showIcon, { open(Route.FlowPageStyle, null) }) { on ->
                             if (key == null) (if (on) FlowArticleListFeedIconPreference.ON else FlowArticleListFeedIconPreference.OFF).put(context, scope)
                             else edit { it.copy(showIcon = on) }
                         }
-                        }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Box(Modifier.weight(1f)) {
-                        SwitchRow("Feed name", showName, { open(Route.FlowPageStyle, null) }) { on ->
+                        SwitchRow("Show feed name", showName, { open(Route.FlowPageStyle, null) }) { on ->
                             if (key == null) (if (on) FlowArticleListFeedNamePreference.ON else FlowArticleListFeedNamePreference.OFF).put(context, scope)
                             else edit { it.copy(showName = on) }
                         }
-                        }
-                        Box(Modifier.weight(1f)) {
-                        SwitchRow("Time", showTime, { open(Route.FlowPageStyle, null) }) { on ->
+                        SwitchRow("Show time", showTime, { open(Route.FlowPageStyle, null) }) { on ->
                             if (key == null) (if (on) FlowArticleListTimePreference.ON else FlowArticleListTimePreference.OFF).put(context, scope)
                             else edit { it.copy(showTime = on) }
-                        }
-                        }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Section("Show", null) { ShowChips() }

@@ -56,6 +56,12 @@ constructor(
             .map { groups -> groups.flatMap { it.feeds }.map { me.ash.reader.brief.feeds.add.FollowKey.of(it.url) }.toSet() }
             .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), emptySet())
 
+    /** Lede (6 Dec): the followed feeds' addresses and names, to match catalogue entries whose address differs (YouTube @handles). */
+    val followedFeeds: StateFlow<List<Pair<String, String>>> =
+        rssService.get().pullFeeds()
+            .map { groups -> groups.flatMap { it.feeds }.map { it.url to it.name } }
+            .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), emptyList())
+
     init {
         viewModelScope.launch {
             accountService.currentAccountFlow.collectLatest {

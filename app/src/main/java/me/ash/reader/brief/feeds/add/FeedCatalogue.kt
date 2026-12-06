@@ -161,6 +161,35 @@ object FollowKey {
     }
 }
 
+/**
+ * Lede (6 Dec): catalogue addresses that turned into a different feed address when followed (a YouTube
+ * @handle becomes its channel feed), so Add feeds still shows them as followed and can unfollow them.
+ */
+object FollowAliases {
+    private const val FILE = "lede_follow_alias"
+    fun put(context: android.content.Context, entryUrl: String, feedUrl: String) {
+        if (FollowKey.of(entryUrl) == FollowKey.of(feedUrl)) return
+        context.applicationContext.getSharedPreferences(FILE, android.content.Context.MODE_PRIVATE).edit().putString(FollowKey.of(entryUrl), feedUrl).apply()
+    }
+    fun all(context: android.content.Context): Map<String, String> =
+        context.applicationContext.getSharedPreferences(FILE, android.content.Context.MODE_PRIVATE).all.mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap()
+
+    /** Catalogue key -> followed feed address: remembered aliases, and (for feeds followed before) a channel, subreddit, show or account of the same name. */
+    fun match(context: android.content.Context, feeds: List<Pair<String, String>>): Map<String, String> {
+        val byKey = feeds.associateBy { FollowKey.of(it.first) }
+        val out = all(context).filterValues { FollowKey.of(it) in byKey }.toMutableMap()
+        val byName = feeds.groupBy { it.second.trim().lowercase() }
+        FeedCatalogue.all(context).filter { it.kind != FeedCatalogue.Kind.Site }.forEach { e ->
+            val k = FollowKey.of(e.url)
+            if (k in out || k in byKey) return@forEach
+            val name = e.title.trim().lowercase()
+            val hit = byName[name]?.firstOrNull() ?: feeds.firstOrNull { f -> val n = f.second.lowercase(); name.length > 3 && (n.startsWith("$name ") || n.startsWith("$name -") || n.startsWith("$name –")) }
+            if (hit != null) out[k] = hit.first
+        }
+        return out
+    }
+}
+
 /** Lede: unfollows a catalogue site (after a confirmation), provided by the Add Feed page. */
 val LocalUnfollow = androidx.compose.runtime.compositionLocalOf<(String) -> Unit> { {} }
 

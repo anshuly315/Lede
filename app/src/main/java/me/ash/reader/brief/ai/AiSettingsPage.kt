@@ -446,7 +446,7 @@ private fun ModelHero(
                     androidx.compose.material3.IconButton(onClick = { menu = true }) {
                         Icon(Icons.Outlined.MoreVert, contentDescription = null)
                     }
-                    androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) // Lede: the jelly menu {
                         androidx.compose.material3.DropdownMenuItem(
                             text = { Text(stringResource(if (model is ModelState.Ready) R.string.ai_model_replace else R.string.ai_model_import)) },
                             leadingIcon = { Icon(Icons.Outlined.FileOpen, contentDescription = null) },
