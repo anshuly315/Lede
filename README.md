@@ -19,12 +19,35 @@ turn it on, with a provider and key of your choice.
 *Lede (pronounced "leed") is the newsroom word for the opening line of a story, the one that tells
 you what matters.*
 
-<p align="center">
-<img alt="Feeds, grouped in folders with unread counts" src=".github/assets/lede/feeds.jpg" width="24%">
-<img alt="An article list with pictures" src=".github/assets/lede/list.jpg" width="24%">
+<p align="center"><b>Classic, light</b><br>
+<img alt="Feeds, grouped in folders with unread counts" src=".github/assets/lede/light_feeds.jpg" width="24%">
+<img alt="Add feeds: search, sources, Explore topics and More topics on one screen" src=".github/assets/lede/light_addfeeds.jpg" width="24%">
+<img alt="A topic page: each site with its newest stories and a Follow button" src=".github/assets/lede/light_topic.jpg" width="24%">
 <img alt="An article with its AI summary under the headline" src=".github/assets/lede/summary.jpg" width="24%">
-<img alt="Colour and style, with the Lede colour" src=".github/assets/lede/style.jpg" width="24%">
 </p>
+
+<p align="center"><b>Dark</b><br>
+<img alt="Feeds in the dark theme" src=".github/assets/lede/dark_feeds.jpg" width="24%">
+<img alt="Add feeds in the dark theme" src=".github/assets/lede/dark_addfeeds.jpg" width="24%">
+<img alt="The View menu at a fixed half height over the list" src=".github/assets/lede/dark_view.jpg" width="24%">
+<img alt="Colour and style: Classic, Expressive or E-ink, light or dark" src=".github/assets/lede/dark_style.jpg" width="24%">
+</p>
+
+<p align="center"><b>Expressive and E-ink</b><br>
+<img alt="Feeds in the Expressive design: rounder cards and a floating bar" src=".github/assets/lede/expr_feeds.jpg" width="24%">
+<img alt="Settings in the Expressive design" src=".github/assets/lede/expr_settings.jpg" width="24%">
+<img alt="Feeds in the E-ink design: paper colours and flat surfaces" src=".github/assets/lede/eink_feeds.jpg" width="24%">
+<img alt="An article list in the E-ink design, with a newspaper-style first story" src=".github/assets/lede/eink_list.jpg" width="24%">
+</p>
+
+<p align="center"><b>First run and settings</b><br>
+<img alt="The first-run welcome page" src=".github/assets/lede/tour_welcome.jpg" width="24%">
+<img alt="Personalize your feed: pick topics on first run" src=".github/assets/lede/tour_topics.jpg" width="24%">
+<img alt="Help and about, after Smart RSS" src=".github/assets/lede/light_help.jpg" width="24%">
+<img alt="Feeds and sync with its refresh status card" src=".github/assets/lede/light_sync.jpg" width="24%">
+</p>
+
+<sub>Screenshots from a phone running Lede. Article text and pictures from feeds are blurred.</sub>
 
 ## Features
 
