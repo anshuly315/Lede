@@ -1,6 +1,9 @@
 package me.ash.reader.brief.ui.style
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -32,8 +35,15 @@ fun GlassPage(onBack: () -> Unit) {
             )
         },
         content = {
-            me.ash.reader.brief.search.SettingsLazyColumn {
+            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page
                 item { DisplayText(text = stringResource(R.string.glass_effect), desc = "") }
+                // Lede (owner, 6 Dec evening): the big preview stays pinned at the top while the settings scroll.
+                stickyHeader {
+                    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                        me.ash.reader.brief.ui.glass.GlassPreview(Modifier.padding(horizontal = 24.dp).fillMaxWidth())
+                        Spacer(Modifier.height(16.dp))
+                    }
+                }
                 item { StyleOptionsSections() }
                 item {
                     Spacer(Modifier.height(24.dp))

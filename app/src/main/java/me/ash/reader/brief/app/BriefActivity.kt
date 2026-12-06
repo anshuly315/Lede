@@ -161,7 +161,9 @@ object BriefActivity {
  */
 @Composable
 fun BriefRoot(playSplash: Boolean, content: @Composable () -> Unit) {
-    var showSplash by remember { mutableStateOf(playSplash) }
+    // Lede (owner, 6 Dec evening): once per app start, even if the screen is recreated (theme, dark mode).
+    var showSplash by remember { mutableStateOf(playSplash && !me.ash.reader.brief.splash.OpeningPrefs.playedThisRun) }
+    if (showSplash) me.ash.reader.brief.splash.OpeningPrefs.playedThisRun = true
     Box(modifier = Modifier.fillMaxSize()) {
         // Video full screen and picture-in-picture are drawn over the app (see VideoHost).
         // Lede (owner, 6 Dec): every haptic request in the app goes through Lede's own vibration engine.
@@ -178,7 +180,11 @@ fun BriefRoot(playSplash: Boolean, content: @Composable () -> Unit) {
         }
         // Lede: "Play opening" in Advanced settings plays it again.
         val replay = me.ash.reader.brief.splash.OpeningPrefs.replay
-        androidx.compose.runtime.LaunchedEffect(replay) { if (replay > 0) showSplash = true }
+        // Lede (owner, 6 Dec evening): only a new press plays it again; a theme change recreates this screen
+        // and must not replay it.
+        androidx.compose.runtime.LaunchedEffect(replay) {
+            if (replay > me.ash.reader.brief.splash.OpeningPrefs.replayShown) { me.ash.reader.brief.splash.OpeningPrefs.replayShown = replay; showSplash = true }
+        }
         if (showSplash) androidx.compose.runtime.key(replay) { me.ash.reader.brief.splash.LedeSplash(onFinished = { showSplash = false }) } // Lede: its own mark
         // Lede: the first-run tour / what's-new cards, once the opening animation is done (roadmap item 20).
         val ctx = androidx.compose.ui.platform.LocalContext.current

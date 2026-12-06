@@ -12,6 +12,8 @@ import androidx.compose.material.icons.outlined.RadioButtonChecked
 import androidx.compose.material.icons.outlined.ChromeReaderMode
 
 import androidx.compose.material.icons.outlined.ViewDay
+import androidx.compose.material.icons.outlined.ViewAgenda
+import androidx.compose.material.icons.outlined.ViewHeadline
 
 import androidx.compose.material.icons.outlined.SwipeRight
 
@@ -346,34 +348,10 @@ fun GlassCustomSections() {
     val context = LocalContext.current
     me.ash.reader.brief.ui.glass.BriefGlass.init(context)
     val g = me.ash.reader.brief.ui.glass.BriefGlass
-    me.ash.reader.brief.ui.glass.GlassPreview(Modifier.padding(horizontal = 24.dp).fillMaxWidth())
-    Spacer(Modifier.size(16.dp))
+    // Lede (owner, 6 Dec evening): the preview is pinned at the top of the page; the four looks are one
+    // slider, with their icons and a line saying what the chosen one is.
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Look")
-    val current = g.currentLook()
-    SettingGroup {
-        me.ash.reader.brief.ui.glass.BriefGlass.Look.entries.forEachIndexed { i, look ->
-            if (i > 0) Spacer(Modifier.size(2.dp))
-            SettingItem(
-                title = look.label,
-                desc = look.description,
-                icon = when (look) {
-                    me.ash.reader.brief.ui.glass.BriefGlass.Look.Soft -> Icons.Outlined.Cloud
-                    me.ash.reader.brief.ui.glass.BriefGlass.Look.Frosted -> Icons.Outlined.AcUnit
-                    me.ash.reader.brief.ui.glass.BriefGlass.Look.Crystal -> Icons.Outlined.Diamond
-                    me.ash.reader.brief.ui.glass.BriefGlass.Look.Liquid -> Icons.Outlined.WaterDrop
-                },
-                onClick = { g.apply(context, look) },
-            ) { if (current == look) Icon(Icons.Outlined.Check, contentDescription = "Chosen", tint = MaterialTheme.colorScheme.primary) }
-        }
-    }
-    if (current == null) {
-        Text(
-            "Custom: your own Fine-tune settings. Pick a look to start again from it.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
-        )
-    }
+    GlassLookSlider()
     Spacer(Modifier.size(12.dp))
     // The sliders are folded under "Fine-tune"; most people pick a look and stop there.
     var fineTune by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
@@ -417,16 +395,7 @@ fun GlassCustomSections() {
         ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.readable) { g.setReadable(context, !g.readable) } }
     }
     Spacer(Modifier.size(16.dp))
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Motion")
-    SettingGroup {
-        SettingItem(
-            title = "Sliding tabs",
-            icon = Icons.Outlined.SwipeRight,
-            desc = "The chosen tab's pill slides and stretches between tabs; drag it to switch",
-            onClick = { g.setSlidingTabs(context, !g.slidingTabs) },
-        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.slidingTabs) { g.setSlidingTabs(context, !g.slidingTabs) } }
-    }
-    Spacer(Modifier.size(16.dp))
+    // Lede (owner, 6 Dec evening): Sliding tabs moved to Advanced settings → Motion.
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Where the glass shows")
     SettingGroup {
         SettingItem(
@@ -574,6 +543,91 @@ private fun ModeThumb(mode: ListMode) {
                 Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f)))
                 Box(Modifier.fillMaxWidth(0.6f).height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.3f)))
             }
+        }
+    }
+}
+
+
+/** Lede (owner, 6 Dec evening): Soft · Frosted · Crystal · Liquid as one slider with icons and a line under it. */
+@Composable
+fun GlassLookSlider() {
+    val context = LocalContext.current
+    val g = me.ash.reader.brief.ui.glass.BriefGlass
+    val looks = me.ash.reader.brief.ui.glass.BriefGlass.Look.entries
+    val current = g.currentLook()
+    var pos by androidx.compose.runtime.remember(current) { androidx.compose.runtime.mutableFloatStateOf((current?.ordinal ?: 1).toFloat()) }
+    var dragged by androidx.compose.runtime.remember(current) { androidx.compose.runtime.mutableStateOf(false) }
+    val shown = looks[pos.roundToInt().coerceIn(0, looks.lastIndex)]
+    fun iconOf(look: me.ash.reader.brief.ui.glass.BriefGlass.Look) = when (look) {
+        me.ash.reader.brief.ui.glass.BriefGlass.Look.Soft -> Icons.Outlined.Cloud
+        me.ash.reader.brief.ui.glass.BriefGlass.Look.Frosted -> Icons.Outlined.AcUnit
+        me.ash.reader.brief.ui.glass.BriefGlass.Look.Crystal -> Icons.Outlined.Diamond
+        me.ash.reader.brief.ui.glass.BriefGlass.Look.Liquid -> Icons.Outlined.WaterDrop
+    }
+    SettingGroup {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
+                looks.forEach { look ->
+                    val on = current == look
+                    Column(
+                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                        modifier = Modifier.width(64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).clickable { g.apply(context, look) }.padding(vertical = 4.dp),
+                    ) {
+                        Icon(iconOf(look), contentDescription = null, tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(look.label, style = MaterialTheme.typography.labelMedium, color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            androidx.compose.material3.Slider(
+                value = pos,
+                onValueChange = { pos = it; dragged = true },
+                onValueChangeFinished = { g.apply(context, looks[pos.roundToInt().coerceIn(0, looks.lastIndex)]) },
+                valueRange = 0f..looks.lastIndex.toFloat(),
+                steps = looks.size - 2,
+                modifier = Modifier.padding(horizontal = 20.dp),
+            )
+            Text(
+                if (current == null && !dragged) "Custom · your own Fine-tune settings. Slide to a look to start again from it."
+                else shown.label + " · " + shown.description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+        }
+    }
+}
+
+
+/**
+ * Lede (owner, 6 Dec evening): List defaults' spacing as two tiles, and the picture sliders only for
+ * the layouts that use them (Magazine, Cards, Video, Pictures); text size for all; Reset.
+ */
+@Composable
+fun ListSpacingAndSliders() {
+    val context = LocalContext.current
+    BriefLook.init(context)
+    me.ash.reader.brief.ui.LedeTileGrid(columns = 2, tiles = ListDensity.entries.map { d ->
+        me.ash.reader.brief.ui.LedeTile(if (d == ListDensity.Comfortable) Icons.Outlined.ViewAgenda else Icons.Outlined.ViewHeadline, stringResource(d.title), on = BriefLook.density == d) { BriefLook.setDensity(context, d) }
+    })
+    Spacer(Modifier.size(6.dp))
+    val usesPictures = BriefLook.mode in listOf(ListMode.Magazine, ListMode.Cards, ListMode.Video, ListMode.Pictures)
+    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        if (usesPictures) {
+            LookSlider(icon = Icons.Outlined.PhotoSizeSelectLarge, label = stringResource(R.string.list_look_image_size), value = BriefLook.imageSize, range = 48f..140f, steps = 22, onChange = { BriefLook.setImageSize(context, it) })
+            Spacer(Modifier.size(2.dp))
+            LookSlider(icon = Icons.Outlined.RoundedCorner, label = stringResource(R.string.list_look_corners), value = BriefLook.corner, range = 0f..32f, steps = 15, onChange = { BriefLook.setCorner(context, it) })
+            Spacer(Modifier.size(2.dp))
+        }
+        LookSlider(icon = Icons.Outlined.TextFields, label = stringResource(R.string.list_look_text_size), value = BriefLook.listFontPct, range = 80f..140f, steps = 11, onChange = { BriefLook.setListFontPct(context, it) }, unit = "%")
+        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            if (!usesPictures) Text("This layout has no picture settings", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp).weight(1f))
+            else Spacer(Modifier.weight(1f))
+            TextButton(onClick = {
+                BriefLook.setImageSize(context, BriefLook.IMAGE_DEFAULT)
+                BriefLook.setCorner(context, BriefLook.CORNER_DEFAULT)
+                BriefLook.setListFontPct(context, 100f)
+                BriefLook.setShortenTitles(context, false)
+            }) { Text(stringResource(R.string.list_look_reset)) }
         }
     }
 }

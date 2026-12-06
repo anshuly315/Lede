@@ -9,6 +9,12 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -120,6 +126,63 @@ fun LedeAiDownloadMark(modifier: Modifier, progress: Float?, ready: Boolean, dot
             val flood = RING_R * u * (grow - shrink).coerceIn(0f, 1f)
             if (flood > 0f) drawCircle(LedeOrange, radius = flood, center = center)
             dots(dots.copy(alpha = dots.alpha * step(0.72f, 0.92f)), u)
+        }
+    }
+}
+
+
+/**
+ * Lede (owner, 6 Dec evening): the AI mark inside a brain shape (Pocket AI's card). A tap squashes and
+ * stretches the brain; once the model is downloaded, a tap makes the brain swell and settle while
+ * the mark plays its download-complete animation again.
+ */
+@Composable
+fun AiBrainBadge(progress: Float?, ready: Boolean) {
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val brain = androidx.compose.runtime.remember {
+        androidx.compose.ui.graphics.vector.PathParser().parsePathString(
+            "M26 4c-4-3-11-2-13 3-6 0-9 6-7 11-4 4-3 11 2 13 0 6 7 10 12 8 2 4 9 5 12 1 5 3 12 0 12-6 6-2 7-9 3-13 2-6-2-11-8-11-2-5-9-7-13-6z"
+        ).toPath()
+    }
+    val swell = androidx.compose.runtime.remember { Animatable(1f) }
+    var plays by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val fill = scheme.primaryContainer
+    val groove = scheme.primary.copy(alpha = 0.18f)
+    androidx.compose.foundation.layout.Box(
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+        modifier = Modifier.size(width = 58.dp, height = 52.dp)
+            .graphicsLayer { scaleX = swell.value; scaleY = swell.value }
+            .clickable(
+                interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+            ) {
+                me.ash.reader.brief.ui.LedeHaptics.tap()
+                if (ready) plays++
+                scope.launch {
+                    swell.animateTo(if (ready) 1.22f else 1.1f, tween(160))
+                    swell.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.35f, stiffness = 300f))
+                }
+            },
+    ) {
+        Canvas(Modifier.matchParentSize()) {
+            val sx = size.width / 52f; val sy = size.height / 46f
+            scale(sx, sy, pivot = Offset.Zero) {
+                drawPath(brain, fill)
+                // A soft groove down the middle, so it reads as a brain.
+                drawLine(groove, Offset(26f, 7f), Offset(26f, 40f), strokeWidth = 1.6f, cap = StrokeCap.Round)
+            }
+        }
+        androidx.compose.runtime.key(plays) {
+            var shownReady by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(ready && plays == 0) }
+            androidx.compose.runtime.LaunchedEffect(ready) { shownReady = ready }
+            LedeAiDownloadMark(
+                modifier = Modifier.size(28.dp),
+                progress = progress ?: if (shownReady) null else 0f,
+                ready = shownReady,
+                dots = scheme.onSurface,
+                track = scheme.onSurface.copy(alpha = 0.16f),
+            )
         }
     }
 }

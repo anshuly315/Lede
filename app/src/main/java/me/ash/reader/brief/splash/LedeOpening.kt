@@ -1,12 +1,30 @@
 package me.ash.reader.brief.splash
 
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Camera
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material.icons.outlined.CropSquare
+import androidx.compose.material.icons.outlined.Newspaper
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.ViewStream
+import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.Icons
 import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -84,7 +102,7 @@ import kotlin.math.sqrt
 // ---- Settings (Advanced settings → Motion → Opening animation) ----
 
 /** Lede: which opening plays. */
-enum class OpeningStyle(val label: String) { New("Signal + lens"), Classic("Classic Signal") }
+enum class OpeningStyle(val label: String) { New("Expressive"), Classic("Classic") } // Lede (owner, 6 Dec evening): renamed
 
 /** Lede: the big ring before the reveal. */
 enum class OpeningRing(val label: String) { Blue("Signal blue"), Orange("Orange"), None("No ring") }
@@ -108,6 +126,9 @@ object OpeningPrefs {
     var background by mutableStateOf(OpeningBackground.None); private set
     /** Bumped by "Play opening"; the app root plays the opening again when it changes. */
     var replay by mutableIntStateOf(0)
+    /** The last press already played, and whether the opening ran in this process (not saved). */
+    var replayShown = 0
+    var playedThisRun = false
 
     fun init(context: Context) {
         if (ready) return
@@ -194,19 +215,26 @@ private val Orange2 = Color(0xFFF25200)
  * reveal reaches it. About 3.6 s. Its ring, reveal and background are chosen in Advanced settings.
  */
 @Composable
-fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier) {
+fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: Boolean = false) {
     val context = LocalContext.current
     OpeningPrefs.init(context)
     val clock = remember { Animatable(0f) }
     DisposableEffect(Unit) {
-        LogoAnchor.splashShowing = true
-        OpeningApp.scale = .84f
-        onDispose { LogoAnchor.splashShowing = false; OpeningApp.scale = 1f }
+        if (!preview) { LogoAnchor.splashShowing = true; OpeningApp.scale = .84f }
+        onDispose { if (!preview) { LogoAnchor.splashShowing = false; OpeningApp.scale = 1f } }
     }
     LaunchedEffect(Unit) {
         // Let the app's first heavy frames pass before the clock starts (as Classic Signal does).
         withFrameNanos { }
         withFrameNanos { }
+        if (preview) {
+            // Lede (6 Dec evening): the Opening animation page's small preview plays on a loop.
+            while (true) {
+                clock.snapTo(0f)
+                clock.animateTo(T * 1000f, tween((T * 1000).toInt(), easing = LinearEasing))
+                kotlinx.coroutines.delay(900)
+            }
+        }
         clock.animateTo(T * 1000f, tween((T * 1000).toInt(), easing = LinearEasing))
         LogoAnchor.splashShowing = false
         OpeningApp.scale = 1f
@@ -246,7 +274,7 @@ fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier) {
             val rh = rw * MARK_H / MARK_W
             val rx = (w - rw) / 2f
             val ry = (h - rh) / 2f - rh * .15f
-            val anchor = LogoAnchor.bounds
+            val anchor = if (preview) null else LogoAnchor.bounds
             val glow = ease(span(t, 0f, 450f))
 
             // Where the final ring and the reveal start: the waves' point at rest.
@@ -259,7 +287,7 @@ fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier) {
             val hg = emph(span(u, 2.6f, 2.85f))
             val zoom = span(u, 2.8f, 3.46f).pow(1.8f)
             val reach = hypot(max(c.x, w - c.x), max(c.y, h - c.y)) * 1.12f / r2
-            OpeningApp.scale = mix(.84f, 1f, eio(span(u, 2.8f, 3.46f)))
+            if (!preview) OpeningApp.scale = mix(.84f, 1f, eio(span(u, 2.8f, 3.46f)))
 
             fun ringBrush(cx: Float, cy: Float, r: Float): Brush = when (prefs.ring) {
                 OpeningRing.Orange -> Brush.linearGradient(listOf(Orange1, Orange2), Offset(cx, cy - r), Offset(cx + r, cy))
@@ -641,4 +669,96 @@ private fun makeCollage(context: Context, w: Int, h: Int): android.graphics.Bitm
         paint.shader = null
     }
     return bmp
+}
+
+
+/**
+ * Lede (owner, 6 Dec evening): Advanced settings → Motion → Opening animation, a page of its own: a
+ * preview playing the opening with your choices takes all the height the choices don't need; the
+ * choices are rows of equal icon buttons across the width; Play full screen at the bottom.
+ */
+@Composable
+fun OpeningPage(onBack: () -> Unit) {
+    val context = LocalContext.current
+    OpeningPrefs.init(context)
+    val p = OpeningPrefs
+    @Suppress("DEPRECATION")
+    me.ash.reader.ui.component.base.RYScaffold(
+        containerColor = MaterialTheme.colorScheme.surface,
+        navigationIcon = {
+            me.ash.reader.ui.component.base.FeedbackIconButton(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = androidx.compose.ui.res.stringResource(R.string.back),
+                tint = MaterialTheme.colorScheme.onSurface,
+                onClick = onBack,
+            )
+        },
+        content = {
+            me.ash.reader.brief.ui.LedeFillColumn(
+                Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 12.dp),
+                gap = 10.dp, grow = 1, growMin = 160.dp,
+            ) {
+                me.ash.reader.ui.component.base.DisplayText(text = androidx.compose.ui.res.stringResource(R.string.opening_animation), desc = "")
+                androidx.compose.foundation.layout.Box(
+                    Modifier.padding(horizontal = 16.dp).fillMaxSize()
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)),
+                ) {
+                    if (p.style == OpeningStyle.New) {
+                        // Restart the preview when a choice changes.
+                        androidx.compose.runtime.key(p.ring, p.reveal, p.background) {
+                            LedeOpening(onFinished = {}, preview = true)
+                        }
+                    } else {
+                        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            androidx.compose.material3.Text("Classic: the Signal mark and its rings.\nTap Play full screen to watch it.", textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                OpeningChoices("Style", OpeningStyle.entries.map { s -> Triple(s.label, if (s == OpeningStyle.New) Icons.Outlined.AutoAwesome else Icons.Outlined.Wifi, s == p.style) }) { p.setStyle(context, OpeningStyle.entries[it]) }
+                if (p.style == OpeningStyle.New) {
+                    OpeningChoices("Final ring", OpeningRing.entries.map { r -> Triple(r.label, if (r == OpeningRing.None) Icons.Outlined.RadioButtonUnchecked else Icons.Outlined.Circle, r == p.ring) },
+                        tints = listOf(Color(0xFF2D7FF9), Orange2, null)) { p.setRing(context, OpeningRing.entries[it]) }
+                    OpeningChoices("Reveal", OpeningReveal.entries.map { r -> Triple(r.label, if (r == OpeningReveal.Lens) Icons.Outlined.Camera else Icons.Outlined.Category, r == p.reveal) }) { p.setReveal(context, OpeningReveal.entries[it]) }
+                    OpeningChoices("Background", OpeningBackground.entries.map { b -> Triple(when (b) { OpeningBackground.None -> "None"; OpeningBackground.Ticker -> "Ticker"; OpeningBackground.Newspaper -> "Newspaper" }, when (b) { OpeningBackground.None -> Icons.Outlined.CropSquare; OpeningBackground.Ticker -> Icons.Outlined.ViewStream; OpeningBackground.Newspaper -> Icons.Outlined.Newspaper }, b == p.background) }) { p.setBackground(context, OpeningBackground.entries[it]) }
+                }
+                androidx.compose.material3.Button(
+                    onClick = { p.replay++ },
+                    modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+                ) {
+                    androidx.compose.material3.Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                    androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+                    androidx.compose.material3.Text("Play full screen")
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun OpeningChoices(title: String, options: List<Triple<String, androidx.compose.ui.graphics.vector.ImageVector, Boolean>>, tints: List<Color?> = emptyList(), onPick: (Int) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp)) {
+        androidx.compose.material3.Text(title, style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
+        androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            options.forEachIndexed { i, (label, icon, on) ->
+                androidx.compose.material3.Surface(
+                    onClick = { onPick(i) },
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    color = if (on) scheme.secondaryContainer else me.ash.reader.brief.ui.lookCardFill().first,
+                    border = if (on) androidx.compose.foundation.BorderStroke(1.5.dp, scheme.primary) else null,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.padding(vertical = 12.dp, horizontal = 8.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.Icon(icon, contentDescription = null, tint = tints.getOrNull(i) ?: if (on) scheme.primary else scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                        androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
+                        androidx.compose.material3.Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
 }

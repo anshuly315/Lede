@@ -8,6 +8,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Article // Brief You
+import androidx.compose.material.icons.outlined.Vibration // Brief You
+import androidx.compose.material.icons.outlined.Style // Brief You
+import androidx.compose.material.icons.outlined.Swipe // Brief You
+import androidx.compose.material.icons.outlined.UnfoldMore // Brief You
+import androidx.compose.material.icons.outlined.Newspaper // Brief You
+import androidx.compose.material.icons.outlined.SwipeDown // Brief You
+import androidx.compose.material.icons.outlined.SwipeUp // Brief You
+import androidx.compose.material.icons.outlined.DoneAll // Brief You
+import androidx.compose.material.icons.outlined.SwapVert // Brief You
+import androidx.compose.material.icons.outlined.SwipeRight // Brief You
+import androidx.compose.material.icons.outlined.SwipeLeft // Brief You
+import androidx.compose.material.icons.outlined.ViewAgenda // Brief You
+import androidx.compose.material.icons.outlined.FolderOff // Brief You
+import androidx.compose.material.icons.outlined.FilterList // Brief You
+import androidx.compose.material.icons.outlined.Explore // Brief You
+import androidx.compose.material.icons.outlined.Dashboard // Brief You
+import androidx.compose.material.icons.outlined.Home // Brief You
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -86,166 +104,81 @@ fun InteractionPage(
             )
         },
         content = {
-            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
+            // Brief You (Lede, owner, 6 Dec evening): the page as folds with icons and a summary of each
+            // group's choices; it fills the screen and scrolls only when folds are open.
+            me.ash.reader.brief.ui.LedeSettingsPage(gap = 8.dp) {
+                item { DisplayText(text = "Gestures", desc = "") } // Lede: named as in Settings
                 item {
-                    DisplayText(text = "Gestures", desc = "") // Lede: named as in Settings
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-                item { me.ash.reader.brief.ui.HapticsSettingsSection() } // Brief You (Lede): Haptics, Off / Light / Strong
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.on_start),
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.initial_page),
-                        desc = initialPage.toDesc(context),
-                        onClick = {
-                            initialPageDialogVisible = true
-                        },
-                    ) {}
-                    SettingItem( // Brief You (Lede): Discover or the Front page as the start page
-                        title = "Start page",
-                        desc = me.ash.reader.brief.ui.LedeGestures.startPage.label,
-                        onClick = { ledeStartPageDialog = true },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.initial_filter),
-                        desc = initialFilter.toDesc(context),
-                        onClick = {
-                            initialFilterDialogVisible = true
-                        },
-                    ) {}
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.feeds_page),
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.hide_empty_groups),
-                        onClick = {
-                            hideEmptyGroups.toggle(context, scope)
-                        },
+                    me.ash.reader.brief.ui.LedeFold(
+                        icon = Icons.Outlined.Home, title = "Start",
+                        summary = initialPage.toDesc(context) + " · " + initialFilter.toDesc(context) + (if (hideEmptyGroups.value) " · empty folders hidden" else ""),
+                        keys = listOf(stringResource(R.string.initial_page), "Start page", stringResource(R.string.initial_filter), stringResource(R.string.hide_empty_groups)),
                     ) {
-                        RYSwitch(activated = hideEmptyGroups.value) {
-                            hideEmptyGroups.toggle(context, scope)
+                        SettingItem(title = stringResource(R.string.initial_page), desc = initialPage.toDesc(context), icon = Icons.Outlined.Dashboard, onClick = { initialPageDialogVisible = true }) {}
+                        SettingItem(title = "Start page", desc = me.ash.reader.brief.ui.LedeGestures.startPage.label, icon = Icons.Outlined.Explore, onClick = { ledeStartPageDialog = true }) {}
+                        SettingItem(title = stringResource(R.string.initial_filter), desc = initialFilter.toDesc(context), icon = Icons.Outlined.FilterList, onClick = { initialFilterDialogVisible = true }) {}
+                        SettingItem(title = stringResource(R.string.hide_empty_groups), icon = Icons.Outlined.FolderOff, onClick = { hideEmptyGroups.toggle(context, scope) }) {
+                            RYSwitch(activated = hideEmptyGroups.value) { hideEmptyGroups.toggle(context, scope) }
                         }
                     }
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.article_list),
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.swipe_to_start),
-                        desc = swipeToStartAction.desc,
-                        onClick = {
-                            swipeStartDialogVisible = true
-                        },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.swipe_to_end),
-                        desc = swipeToEndAction.desc,
-                        onClick = {
-                            swipeEndDialogVisible = true
-                        },
-                    ) {}
-
-                    SettingItem(
-                        title = stringResource(R.string.sort_unread_articles),
-                        onClick = {
-                            showSortUnreadArticlesDialog = true
-                        },
-                        desc = sortUnreadArticles.description()
-                    ) {
-                    }
-
-                    SettingItem(
-                        title = stringResource(R.string.mark_as_read_on_scroll),
-                        onClick = {
-                            markAsReadOnScroll.toggle(context, scope)
-                        },
-                    ) {
-                        RYSwitch(activated = markAsReadOnScroll.value) {
-                            markAsReadOnScroll.toggle(context, scope)
-                        }
-                    }
-
-                    SettingItem(
-                        title = stringResource(R.string.pull_from_bottom),
-                        desc = pullToSwitchFeed.description(),
-                        onClick = {
-                            showPullToLoadDialog = true
-                        },
-                    )
-                    // Lede: the floating Mark as read button was dropped (the list's top bar has one)
-                    SettingItem( // Lede: Briefing from the end of the Feeds list
-                        title = "Open Front page from Feeds",
-                        desc = if (me.ash.reader.brief.ui.LedeGestures.hideBriefing) "Hidden (Advanced settings)" else me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds.let { it.label + " · " + it.desc },
-                        onClick = { ledeBriefingDialog = true },
-                    ) {}
-                    SettingItem( // Lede: For you from the Feeds page
-                        title = "Open Discover",
-                        desc = if (me.ash.reader.brief.ui.LedeGestures.hideForYou) "Hidden (Advanced settings)" else me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds.let { it.label + " · " + it.desc },
-                        onClick = { ledeForYouDialog = true },
-                    ) {}
-                    } // Brief You
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = "Article page", // Lede
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = "Pull on the article", // Lede: the switch for both pulls below
-                        desc = "Pull past the top or end of an article",
-                        onClick = { pullToSwitchArticle.toggle(context, scope) }) {
-                        RYSwitch(activated = pullToSwitchArticle.value) {
-                            pullToSwitchArticle.toggle(context, scope)
-                        }
-                    }
-                    if (pullToSwitchArticle.value) {
-                        SettingItem(
-                            title = "Pull down at the top",
-                            desc = me.ash.reader.brief.ui.LedeGestures.pullDown.label.replace("Previous / next article", "Previous article"),
-                            onClick = { ledePullDialog = "down" },
-                        ) {}
-                        SettingItem(
-                            title = "Pull up at the end",
-                            desc = me.ash.reader.brief.ui.LedeGestures.pullUp.label.replace("Previous / next article", "Next article"),
-                            onClick = { ledePullDialog = "up" },
-                        ) {}
-                    }
-                    // Lede: swipe sideways between articles
-                    SettingItem(
-                        title = "Swipe between articles",
-                        // Lede: one way to change article at a time: sideways (pages turn sideways) or by
-                        // pulling up and down (pages move up and down).
-                        desc = if (me.ash.reader.brief.ui.LedeGestures.swipeArticles)
-                            "Swipe sideways to change article"
-                        else "Off: pull up or down changes article",
-                        onClick = { me.ash.reader.brief.ui.LedeGestures.setSwipeArticles(context, !me.ash.reader.brief.ui.LedeGestures.swipeArticles) },
-                    ) {
-                        RYSwitch(activated = me.ash.reader.brief.ui.LedeGestures.swipeArticles) { me.ash.reader.brief.ui.LedeGestures.setSwipeArticles(context, !me.ash.reader.brief.ui.LedeGestures.swipeArticles) }
-                    }
-                    // Lede: "Reopen the last article" is in Hidden settings now
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(24.dp))
-                    // Lede: YouTube, audio and video, external links and sharing are in Hidden settings now
-                    me.ash.reader.brief.triage.TriageSettings() // Brief You: Triage's auto-advance
                 }
                 item {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+                    me.ash.reader.brief.ui.LedeFold(
+                        icon = Icons.Outlined.ViewAgenda, title = "Lists",
+                        summary = "Swipe right " + swipeToEndAction.desc + " · left " + swipeToStartAction.desc + (if (markAsReadOnScroll.value) " · read while scrolling" else ""),
+                        keys = listOf(stringResource(R.string.swipe_to_start), stringResource(R.string.swipe_to_end), stringResource(R.string.sort_unread_articles), stringResource(R.string.mark_as_read_on_scroll), stringResource(R.string.pull_from_bottom)),
+                    ) {
+                        SettingItem(title = stringResource(R.string.swipe_to_start), desc = swipeToStartAction.desc, icon = Icons.Outlined.SwipeLeft, onClick = { swipeStartDialogVisible = true }) {}
+                        SettingItem(title = stringResource(R.string.swipe_to_end), desc = swipeToEndAction.desc, icon = Icons.Outlined.SwipeRight, onClick = { swipeEndDialogVisible = true }) {}
+                        SettingItem(title = stringResource(R.string.sort_unread_articles), desc = sortUnreadArticles.description(), icon = Icons.Outlined.SwapVert, onClick = { showSortUnreadArticlesDialog = true }) {}
+                        SettingItem(title = stringResource(R.string.mark_as_read_on_scroll), icon = Icons.Outlined.DoneAll, onClick = { markAsReadOnScroll.toggle(context, scope) }) {
+                            RYSwitch(activated = markAsReadOnScroll.value) { markAsReadOnScroll.toggle(context, scope) }
+                        }
+                        SettingItem(title = stringResource(R.string.pull_from_bottom), desc = pullToSwitchFeed.description(), icon = Icons.Outlined.SwipeUp, onClick = { showPullToLoadDialog = true })
+                    }
+                }
+                item {
+                    me.ash.reader.brief.ui.LedeFold(
+                        icon = Icons.Outlined.Newspaper, title = "Front page and Discover",
+                        summary = (if (me.ash.reader.brief.ui.LedeGestures.hideBriefing) "Front page hidden" else "Front page: " + me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds.label) + " · " + (if (me.ash.reader.brief.ui.LedeGestures.hideForYou) "Discover hidden" else "Discover: " + me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds.label),
+                        keys = listOf("Open Front page from Feeds", "Open Discover"),
+                    ) {
+                        SettingItem(title = "Open Front page from Feeds", desc = if (me.ash.reader.brief.ui.LedeGestures.hideBriefing) "Hidden (Advanced settings)" else me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds.let { it.label + " · " + it.desc }, icon = Icons.Outlined.Newspaper, onClick = { ledeBriefingDialog = true }) {}
+                        SettingItem(title = "Open Discover", desc = if (me.ash.reader.brief.ui.LedeGestures.hideForYou) "Hidden (Advanced settings)" else me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds.let { it.label + " · " + it.desc }, icon = Icons.Outlined.Explore, onClick = { ledeForYouDialog = true }) {}
+                    }
+                }
+                item {
+                    me.ash.reader.brief.ui.LedeFold(
+                        icon = Icons.AutoMirrored.Outlined.Article, title = "Article page",
+                        summary = (if (me.ash.reader.brief.ui.LedeGestures.swipeArticles) "Swipe sideways between articles" else "Pull up or down changes article") + if (pullToSwitchArticle.value) " · pulls on" else " · pulls off",
+                        keys = listOf("Pull on the article", "Pull down at the top", "Pull up at the end", "Swipe between articles"),
+                    ) {
+                        SettingItem(title = "Pull on the article", desc = "Pull past the top or end of an article", icon = Icons.Outlined.UnfoldMore, onClick = { pullToSwitchArticle.toggle(context, scope) }) {
+                            RYSwitch(activated = pullToSwitchArticle.value) { pullToSwitchArticle.toggle(context, scope) }
+                        }
+                        if (pullToSwitchArticle.value) {
+                            SettingItem(title = "Pull down at the top", desc = me.ash.reader.brief.ui.LedeGestures.pullDown.label.replace("Previous / next article", "Previous article"), icon = Icons.Outlined.SwipeDown, onClick = { ledePullDialog = "down" }) {}
+                            SettingItem(title = "Pull up at the end", desc = me.ash.reader.brief.ui.LedeGestures.pullUp.label.replace("Previous / next article", "Next article"), icon = Icons.Outlined.SwipeUp, onClick = { ledePullDialog = "up" }) {}
+                        }
+                        SettingItem(
+                            title = "Swipe between articles",
+                            desc = if (me.ash.reader.brief.ui.LedeGestures.swipeArticles) "Swipe sideways to change article" else "Off: pull up or down changes article",
+                            icon = Icons.Outlined.Swipe,
+                            onClick = { me.ash.reader.brief.ui.LedeGestures.setSwipeArticles(context, !me.ash.reader.brief.ui.LedeGestures.swipeArticles) },
+                        ) { RYSwitch(activated = me.ash.reader.brief.ui.LedeGestures.swipeArticles) { me.ash.reader.brief.ui.LedeGestures.setSwipeArticles(context, !me.ash.reader.brief.ui.LedeGestures.swipeArticles) } }
+                    }
+                }
+                item {
+                    me.ash.reader.brief.ui.LedeFold(icon = Icons.Outlined.Style, title = "Triage", summary = "What happens after each card") {
+                        me.ash.reader.brief.triage.TriageSettings() // Brief You: Triage's auto-advance
+                    }
+                }
+                item {
+                    me.ash.reader.brief.ui.LedeFold(
+                        icon = Icons.Outlined.Vibration, title = "Haptics",
+                        summary = me.ash.reader.brief.ui.LedeHaptics.strength.name + " · taps, ticks, swipes, holds",
+                        keys = listOf("Haptics"),
+                    ) { me.ash.reader.brief.ui.HapticsSettingsSection() } // Brief You (Lede): Haptics, Off / Light / Strong
                 }
             }
         }

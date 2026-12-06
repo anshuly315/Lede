@@ -37,6 +37,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.TextFields // Brief You
+import androidx.compose.material.icons.outlined.ViewDay // Brief You
+import androidx.compose.material.icons.outlined.ChromeReaderMode // Brief You
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -132,15 +135,14 @@ fun ColorAndStylePage(
         },
         content = {
             androidx.compose.foundation.layout.Box(Modifier.designChangeFade()) { // Lede: fade when the design changes
-            me.ash.reader.brief.search.SettingsLazyColumn(state = ledeList) { // Brief You: scrolls to a setting picked in the settings search
+            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, owner, 6 Dec evening): fills the page; scrolls only if it must
                 item {
                     DisplayText(text = stringResource(R.string.color_and_style), desc = "")
                 }
                 // Brief You: the preview stays on screen while you scroll, so every change shows at once.
                 stickyHeader {
                     Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
-                        val slim by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { ledeList.firstVisibleItemIndex >= 3 } }
-                        me.ash.reader.brief.ui.style.DesignPreviewPager(slim = slim) // Lede: the preview is the design style picker; slim once you scroll
+                        me.ash.reader.brief.ui.style.DesignPreviewPager(slim = false) // Brief You (Lede): the preview is the design style picker
                         Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
@@ -148,21 +150,12 @@ fun ColorAndStylePage(
                     me.ash.reader.brief.ui.style.ThemeModeCard()
                 }
                 // Lede: E-ink has no colours, so its colour choices are hidden (not just greyed out).
-                if (!me.ash.reader.brief.ui.style.BriefStyle.paper) item { // Lede: named colours, with the custom colour dialog
-                    me.ash.reader.brief.ui.style.NamedColourGrid(onCustom = { customColorDialog = true })
-                }
-                item { // Lede: wallpaper colours only (the fixed colours are the grid above)
-                    if (!me.ash.reader.brief.ui.style.BriefStyle.paper && wallpaperTonalPalettes.size > 5) {
-                        Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.wallpaper_colors))
-                        Palettes(
-                            context = context,
-                            palettes = wallpaperTonalPalettes.subList(5, wallpaperTonalPalettes.size),
-                            themeIndex = themeIndex,
-                            themeIndexPrefix = 5,
-                            customPrimaryColor = customPrimaryColor,
-                        )
-                        Spacer(modifier = Modifier.height(24.dp))
-                    }
+                // Brief You (Lede, owner, 6 Dec evening): every colour in one card: Lede, Wallpaper 1–3, then
+                // Custom and the ten fixed colours. E-ink has no colours, so the card is hidden.
+                if (!me.ash.reader.brief.ui.style.BriefStyle.paper) item {
+                    me.ash.reader.brief.ui.style.ColourCard(
+                        wallpaper = if (wallpaperTonalPalettes.size > 5) wallpaperTonalPalettes.subList(5, wallpaperTonalPalettes.size) else emptyList(),
+                    )
                 }
                 // Brief You (Lede): colour scheme style and contrast moved to Advanced settings (owner, 5 Dec)
                 item { // Lede: glass has its own page; here, one row with its switch
@@ -199,26 +192,16 @@ fun ColorAndStylePage(
                     }
                 }
                 item { Spacer(modifier = Modifier.height(24.dp)) }
-                item {
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Pages and text") // Lede: the pages with their own settings, last (owner, 28 Nov: reorganise)
-                    me.ash.reader.brief.ui.SettingGroup {
-                        SettingItem(
-                            title = stringResource(R.string.basic_fonts),
-                            desc = fonts.toDesc(context),
-                            onClick = { fontsDialogVisible = true },
-                        ) {}
-                        // Brief You (Lede): Lists is now "List defaults" in Advanced settings (the View menu covers it)
-                        SettingItem(
-                            title = stringResource(R.string.bottom_bar),
-                            desc = stringResource(R.string.bottom_bar_page_desc),
-                            onClick = navigateToBottomBar,
-                        ) {}
-                        SettingItem(
-                            title = stringResource(R.string.reading_page),
-                            onClick = navigateToReadingPageStyle,
-                        ) {}
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
+                item { // Brief You (Lede, owner, 6 Dec evening): the pages with their own settings, as three tiles with icons
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Pages and text")
+                    me.ash.reader.brief.ui.LedeTileGrid(
+                        columns = 3,
+                        tiles = listOf(
+                            me.ash.reader.brief.ui.LedeTile(Icons.Outlined.TextFields, stringResource(R.string.basic_fonts), fonts.toDesc(context)) { fontsDialogVisible = true },
+                            me.ash.reader.brief.ui.LedeTile(Icons.Outlined.ViewDay, stringResource(R.string.bottom_bar), "Style, thickness, spacing", onClick = navigateToBottomBar),
+                            me.ash.reader.brief.ui.LedeTile(Icons.Outlined.ChromeReaderMode, stringResource(R.string.reading_page), "Text, pictures, layout", onClick = navigateToReadingPageStyle),
+                        ),
+                    )
                 }
                 item {
                     Spacer(modifier = Modifier.height(24.dp))

@@ -83,7 +83,7 @@ fun BottomBarPage(onBack: () -> Unit) {
             )
         },
         content = {
-            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
+            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
                 item { DisplayText(text = stringResource(R.string.bottom_bar), desc = "") }
                 // The bar itself stays on screen while you scroll, so every change shows at once.
                 stickyHeader {

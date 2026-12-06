@@ -143,7 +143,7 @@ fun BottomBar(
                     horizontalArrangement = if (classic) Arrangement.SpaceAround else Arrangement.spacedBy((me.ash.reader.brief.ui.style.BriefLook.readingBarPadding * 0.6f).dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // Lede (owner, 6 Dec): ‹ Previous · Star · Full article (centre) · AI · Next ›. Read aloud moved to
+                    // Lede (owner, 6 Dec): ‹ Previous · AI · Full article (centre) · Star · Next ›. Read aloud moved to
                     // the top bar, left of Translate.
                     PillButton(
                         icon = Icons.Rounded.ChevronLeft,
@@ -152,37 +152,6 @@ fun BottomBar(
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         onPreviousArticle()
-                    }
-                    PillButton(
-                        icon = if (isStarred) Icons.Rounded.Star else Icons.Outlined.StarOutline,
-                        tint = if (isStarred) StarGold else null, // Lede: a gold star
-                        hint = if (isUnread) "Marked as read" else "Marked as unread",
-                        description =
-                            stringResource(
-                                if (isStarred) R.string.mark_as_unstar else R.string.mark_as_starred
-                            ),
-                        // Long press: mark as read or unread.
-                        onLongClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onUnread(!isUnread)
-                        },
-                    ) {
-                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                        onStarred(!isStarred)
-                    }
-                    PillButton(
-                        icon =
-                            if (isFullContent) Icons.AutoMirrored.Rounded.Article
-                            else Icons.AutoMirrored.Outlined.Article,
-                        description = stringResource(R.string.parse_full_content),
-                        hint = "Opening in browser",
-                        onLongClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onOpenInBrowser()
-                        },
-                    ) {
-                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                        onFullContent(!isFullContent)
                     }
                     // Lede: like the star, coloured only while it is on: filled blue while this article's
                     // summary is showing.
@@ -208,6 +177,37 @@ fun BottomBar(
                         text = hintText(stringResource(R.string.hint_reading_ai_bold), stringResource(R.string.hint_reading_ai)),
                         enabled = rememberHasModel(),
                     )
+                    }
+                    PillButton(
+                        icon =
+                            if (isFullContent) Icons.AutoMirrored.Rounded.Article
+                            else Icons.AutoMirrored.Outlined.Article,
+                        description = stringResource(R.string.parse_full_content),
+                        hint = "Opening in browser",
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onOpenInBrowser()
+                        },
+                    ) {
+                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        onFullContent(!isFullContent)
+                    }
+                    PillButton(
+                        icon = if (isStarred) Icons.Rounded.Star else Icons.Outlined.StarOutline,
+                        tint = if (isStarred) StarGold else null, // Lede: a gold star
+                        hint = if (isUnread) "Marked as read" else "Marked as unread",
+                        description =
+                            stringResource(
+                                if (isStarred) R.string.mark_as_unstar else R.string.mark_as_starred
+                            ),
+                        // Long press: mark as read or unread.
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onUnread(!isUnread)
+                        },
+                    ) {
+                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        onStarred(!isStarred)
                     }
                     PillButton(
                         icon = Icons.Rounded.ChevronRight,
@@ -363,9 +363,9 @@ fun ArticleBarPreview(modifier: Modifier = Modifier) {
                 ) {
                     listOf(
                         Icons.Rounded.ChevronLeft,
-                        Icons.Outlined.StarOutline,
-                        Icons.AutoMirrored.Outlined.Article,
                         Icons.Outlined.AutoAwesome,
+                        Icons.AutoMirrored.Outlined.Article,
+                        Icons.Outlined.StarOutline,
                         Icons.Rounded.ChevronRight,
                     ).forEach { icon ->
                         Box(Modifier.size(LocalPillSize.current), contentAlignment = Alignment.Center) {

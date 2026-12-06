@@ -67,6 +67,10 @@ interface BriefArticleDao {
     @Query("SELECT * FROM article WHERE feedId = :feedId ORDER BY date DESC LIMIT :limit")
     suspend fun latestOfFeed(feedId: String, limit: Int): List<me.ash.reader.domain.model.article.Article>
 
+    /** Lede (6 Dec evening): an article already in Lede with this address (Discover's Trending opens it in Lede). */
+    @Query("SELECT * FROM article WHERE link = :link ORDER BY date DESC LIMIT 1")
+    suspend fun byLink(link: String): me.ash.reader.domain.model.article.Article?
+
     /** Every article id, so the filters' log can drop entries whose article is gone. */
     @Query("SELECT id FROM article")
     suspend fun queryAllIds(): List<String>

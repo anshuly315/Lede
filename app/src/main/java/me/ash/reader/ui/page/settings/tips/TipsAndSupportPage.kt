@@ -64,6 +64,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.navigationBarsPadding // Brief You
+import androidx.compose.foundation.layout.fillMaxHeight // Brief You
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -165,184 +167,147 @@ fun TipsAndSupportPage(
             )
         },
         content = {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceAround,
-            ) {
-                item { me.ash.reader.ui.component.base.DisplayText(text = "Help & about", desc = "") } // Lede (owner, 6 Dec): was Tips & support
-                item {
-                    Column(
-                        modifier = Modifier.pointerInput(Unit) {
+            // Brief You (Lede, owner, 6 Dec evening): one page, no scrolling, nothing left blank: the header card
+            // with Source code and Licences in its corners, About as three tiles and a thin Report a bug row,
+            // Updates, and Storage as two tiles that take the spare height.
+            var cacheBytes by remember { mutableStateOf(context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }) }
+            var summaries by remember { mutableStateOf(me.ash.reader.brief.ai.SummaryCache.usage(context)) }
+            me.ash.reader.brief.ui.LedeAdvanced.init(context)
+            val growAt = if (me.ash.reader.ui.ext.isGitHub) 4 else 3
+            me.ash.reader.brief.ui.LedeFillColumn(Modifier.fillMaxSize().navigationBarsPadding(), gap = 10.dp, grow = growAt, growMin = 120.dp) {
+                me.ash.reader.ui.component.base.DisplayText(text = "Help & about", desc = "")
+                Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+                    androidx.compose.material3.Surface(
+                        modifier = Modifier.fillMaxWidth().pointerInput(Unit) {
                             detectTapGestures(
                                 onPress = {
                                     me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
                                     scope.launch { morphProgress.animateTo(1f, morphSpec) }
                                     tryAwaitRelease()
                                     scope.launch { morphProgress.animateTo(0f, morphSpec) }
-                                    me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
                                     view.playSoundEffect(SoundEffectConstants.CLICK)
                                 },
-                                onTap = {
-                                    updateViewModel.checkUpdate(
-                                        {
-                                            context.showToast(context.getString(R.string.checking_updates))
-                                            context.dataStore.put(
-                                                DataStoreKey.skipVersionNumber,
-                                                ""
-                                            )
-                                        },
-                                        {
-                                            if (!it) {
-                                                context.showToast(
-                                                    context.getString(R.string.is_latest_version)
-                                                )
-                                            }
-                                        }
-                                    )
-                                }
                             )
                         },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+                        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ) {
-                        // Lede: a header card (app icon, name, version, what it is), like Smart RSS's.
-                        androidx.compose.material3.Surface(
-                            modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth(),
-                            shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ) {
-                            Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                // Lede: the real app icon (its two layers), not Read You's tinted glyph, which drew as a black square.
-                                Box(
-                                    modifier = Modifier.size(96.dp).clip(bgShape),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Image(
-                                        modifier = Modifier.matchParentSize(),
-                                        painter = painterResource(R.drawable.ic_launcher_background_art),
-                                        contentDescription = null,
-                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                    )
-                                    Image(
-                                        // An adaptive icon's foreground is 108 units with the art in the middle 72.
-                                        modifier = Modifier.requiredSize(144.dp),
-                                        painter = painterResource(R.drawable.ic_launcher_foreground),
-                                        contentDescription = "Lede",
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Text(text = "Lede", style = MaterialTheme.typography.headlineMedium)
-                                Text(
-                                    text = "Version $currentVersion",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(modifier = Modifier.size(72.dp).clip(bgShape), contentAlignment = Alignment.Center) {
+                                Image(
+                                    modifier = Modifier.matchParentSize(),
+                                    painter = painterResource(R.drawable.ic_launcher_background_art),
+                                    contentDescription = null,
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                 )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "Your own RSS reader: feeds kept on this phone, with on-device AI.\nBased on Read You and Brief You (GPL-3.0).",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                Image(
+                                    // An adaptive icon's foreground is 108 units with the art in the middle 72.
+                                    modifier = Modifier.requiredSize(108.dp),
+                                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                                    contentDescription = "Lede",
                                 )
-                                // Lede (round 7): a clear button; the whole card still checks when tapped.
-                                androidx.compose.material3.FilledTonalButton(onClick = {
-                                    updateViewModel.checkUpdate(
-                                        { context.showToast(context.getString(R.string.checking_updates)); context.dataStore.put(DataStoreKey.skipVersionNumber, "") },
-                                        { if (!it) context.showToast(context.getString(R.string.is_latest_version)) },
-                                    )
-                                }, modifier = Modifier.padding(top = 12.dp)) { Text("Check for updates") }
                             }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(text = "Lede", style = MaterialTheme.typography.headlineSmall)
+                            // Brief You (Lede): seven taps on the version show Advanced settings, like Android's developer options.
+                            Text(
+                                text = "Version $currentVersion",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable {
+                                    versionToast?.cancel()
+                                    if (me.ash.reader.brief.ui.LedeAdvanced.unlocked) {
+                                        versionToast = android.widget.Toast.makeText(context, "Advanced settings are already in Settings", android.widget.Toast.LENGTH_SHORT).also { it.show() }
+                                        return@clickable
+                                    }
+                                    versionTaps++
+                                    val left = 7 - versionTaps
+                                    versionToast = when {
+                                        left <= 0 -> { me.ash.reader.brief.ui.LedeAdvanced.set(context, true); versionTaps = 0
+                                            android.widget.Toast.makeText(context, "Advanced settings are now in Settings → Help", android.widget.Toast.LENGTH_SHORT) }
+                                        left <= 4 -> android.widget.Toast.makeText(context, "$left more ${if (left == 1) "tap" else "taps"} to show Advanced settings", android.widget.Toast.LENGTH_SHORT)
+                                        else -> null
+                                    }?.also { it.show() }
+                                }.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                            Text(
+                                text = "Your own RSS reader: feeds kept on this phone, with on-device AI. Based on Read You and Brief You (GPL-3.0).",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                            androidx.compose.material3.FilledTonalButton(onClick = {
+                                updateViewModel.checkUpdate(
+                                    { context.showToast(context.getString(R.string.checking_updates)); context.dataStore.put(DataStoreKey.skipVersionNumber, "") },
+                                    { if (!it) context.showToast(context.getString(R.string.is_latest_version)) },
+                                )
+                            }, modifier = Modifier.padding(top = 8.dp)) { Text("Check for updates") }
+                        }
+                    }
+                    // Source code and Licences as small round buttons in the card's top corners.
+                    androidx.compose.material3.FilledTonalIconButton(
+                        onClick = { context.openURL(context.getString(R.string.github_link), OpenLinkPreference.AutoPreferCustomTabs) },
+                        modifier = Modifier.align(Alignment.TopStart).padding(8.dp).size(40.dp),
+                    ) { Icon(painterResource(R.drawable.ic_github), contentDescription = "Source code", modifier = Modifier.size(20.dp)) }
+                    androidx.compose.material3.FilledTonalIconButton(
+                        onClick = navigateToLicenseList,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(40.dp),
+                    ) { Icon(Icons.Rounded.Balance, contentDescription = stringResource(R.string.open_source_licenses), modifier = Modifier.size(20.dp)) }
+                }
+                Column(Modifier.fillMaxWidth()) {
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "About")
+                    me.ash.reader.brief.ui.LedeTileGrid(
+                        columns = 3,
+                        tiles = listOf(
+                            me.ash.reader.brief.ui.LedeTile(Icons.Outlined.NewReleases, "What's new", "What changed in this version, with pictures") { me.ash.reader.brief.tour.LedeTour.showWhatsNew() },
+                            me.ash.reader.brief.ui.LedeTile(Icons.Rounded.TouchApp, "Take the tour", "Lede's main features in a few short steps") { showTour = true },
+                            me.ash.reader.brief.ui.LedeTile(Icons.Rounded.TipsAndUpdates, "Hints again", "Bring back the first-time tips on each page") {
+                                me.ash.reader.brief.tour.BriefHints.reset(context)
+                                context.showToast(context.getString(R.string.hint_reset_done))
+                            },
+                        ),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    me.ash.reader.brief.ui.SettingGroup {
+                        me.ash.reader.ui.page.settings.SettingItem(
+                            title = "Report a bug",
+                            desc = "Opens GitHub's issue page; add what happened and your phone",
+                            icon = Icons.Outlined.BugReport,
+                            onClick = { context.openURL(context.getString(R.string.issue_tracer_url), OpenLinkPreference.AutoPreferCustomTabs) },
+                        ) {}
+                    }
+                }
+                if (me.ash.reader.ui.ext.isGitHub) Column(Modifier.fillMaxWidth()) {
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Updates")
+                    me.ash.reader.brief.ui.SettingGroup { me.ash.reader.brief.update.UpdateCheckSetting() }
+                }
+                Column(Modifier.fillMaxWidth()) {
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Storage")
+                    Row(Modifier.weight(1f).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StorageTile(
+                            icon = Icons.Outlined.CleaningServices,
+                            title = "Cache · " + android.text.format.Formatter.formatShortFileSize(context, cacheBytes),
+                            desc = "Pictures and pages kept so lists and articles open quickly. Clearing it keeps your feeds, saved and starred articles; pictures load again when needed.",
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+                            cacheBytes = context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+                            context.showToast("Cache cleared")
+                        }
+                        StorageTile(
+                            icon = Icons.Outlined.AutoAwesome,
+                            title = "Summaries · ${summaries.first}",
+                            desc = "AI summaries kept so they open at once (" + android.text.format.Formatter.formatShortFileSize(context, summaries.second) + "). Cleared ones are written again when you ask.",
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            me.ash.reader.brief.ai.SummaryCache.clear(context)
+                            summaries = me.ash.reader.brief.ai.SummaryCache.usage(context)
+                            context.showToast("Saved summaries cleared")
                         }
                     }
                 }
-                // Lede (owner, 6 Dec, round 7, after Smart RSS's Tips & Support): plain grouped lists
-                // instead of round buttons; Report a bug moved here from Troubleshooting.
-                item {
-                    Column(Modifier.fillMaxWidth()) {
-                        Spacer(modifier = Modifier.height(20.dp))
-                        me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "About")
-                        me.ash.reader.brief.ui.SettingGroup {
-                            me.ash.reader.ui.page.settings.SettingItem(
-                                title = "What's new in Lede",
-                                desc = "The cards shown after the last update",
-                                icon = Icons.Outlined.NewReleases,
-                                onClick = { me.ash.reader.brief.tour.LedeTour.showWhatsNew() },
-                            ) {}
-                            me.ash.reader.ui.page.settings.SettingItem(
-                                title = "Take the tour",
-                                desc = "A short walk through Lede",
-                                icon = Icons.Rounded.TouchApp,
-                                onClick = { showTour = true },
-                            ) {}
-                            me.ash.reader.ui.page.settings.SettingItem(
-                                title = "Show hints again",
-                                desc = "The first-time tips on each page",
-                                icon = Icons.Rounded.TipsAndUpdates,
-                                onClick = {
-                                    me.ash.reader.brief.tour.BriefHints.reset(context)
-                                    context.showToast(context.getString(R.string.hint_reset_done))
-                                },
-                            ) {}
-                            me.ash.reader.ui.page.settings.SettingItem(
-                                title = "Report a bug",
-                                desc = "Opens the issues page of the project",
-                                icon = Icons.Outlined.BugReport,
-                                onClick = { context.openURL(context.getString(R.string.issue_tracer_url), OpenLinkPreference.AutoPreferCustomTabs) },
-                            ) {}
-                            me.ash.reader.ui.page.settings.SettingItem(
-                                title = "Source code",
-                                desc = "The project on GitHub",
-                                iconPainter = painterResource(R.drawable.ic_github),
-                                onClick = { context.openURL(context.getString(R.string.github_link), OpenLinkPreference.AutoPreferCustomTabs) },
-                            ) {}
-                            me.ash.reader.ui.page.settings.SettingItem(
-                                title = stringResource(R.string.open_source_licenses),
-                                desc = "Open-source parts Lede uses",
-                                icon = Icons.Rounded.Balance,
-                                onClick = navigateToLicenseList,
-                            ) {}
-                        }
-                        if (me.ash.reader.ui.ext.isGitHub) {
-                            Spacer(modifier = Modifier.height(20.dp))
-                            me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Updates")
-                            me.ash.reader.brief.ui.SettingGroup { me.ash.reader.brief.update.UpdateCheckSetting() }
-                        }
-                        Spacer(modifier = Modifier.height(20.dp))
-                        me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Storage")
-                        me.ash.reader.brief.ui.SettingGroup {
-                            var cacheBytes by remember { mutableStateOf(context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }) }
-                            me.ash.reader.ui.page.settings.SettingItem(
-                                title = "Clear cache",
-                                desc = "Pictures and pages kept for speed · " + android.text.format.Formatter.formatShortFileSize(context, cacheBytes),
-                                icon = Icons.Outlined.CleaningServices,
-                                onClick = {
-                                    context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
-                                    cacheBytes = context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-                                    context.showToast("Cache cleared")
-                                },
-                            ) {}
-                            var summaries by remember { mutableStateOf(me.ash.reader.brief.ai.SummaryCache.usage(context)) }
-                            me.ash.reader.ui.page.settings.SettingItem(
-                                title = "Saved AI summaries",
-                                desc = "${summaries.first} saved · ${android.text.format.Formatter.formatShortFileSize(context, summaries.second)}. Tap to clear; they are written again when you ask.",
-                                icon = Icons.Outlined.AutoAwesome,
-                                onClick = {
-                                    me.ash.reader.brief.ai.SummaryCache.clear(context)
-                                    summaries = me.ash.reader.brief.ai.SummaryCache.usage(context)
-                                    context.showToast("Saved summaries cleared")
-                                },
-                            ) {}
-                        }
-                        me.ash.reader.brief.perf.PerfLogButton() // Brief You: Nightly only
-                        Text(
-                            "Lede · GPL-3.0",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 24.dp),
-                        )
-                    }
-                }
+                Column(Modifier.fillMaxWidth()) { me.ash.reader.brief.perf.PerfLogButton() } // Brief You: Nightly only
             }
         }
     )
@@ -353,6 +318,22 @@ fun TipsAndSupportPage(
     }
     if (showTour) { // Brief You
         me.ash.reader.brief.tour.BriefTourDialog(onDismiss = { showTour = false }, onSetUpAi = navigateToAiModel)
+    }
+}
+
+/** Brief You (Lede, 6 Dec evening): a Storage tile: what is kept and what clearing does, with its Clear button. */
+@Composable
+private fun StorageTile(icon: ImageVector, title: String, desc: String, modifier: Modifier = Modifier, onClear: () -> Unit) {
+    val (fill, border) = me.ash.reader.brief.ui.lookCardFill()
+    androidx.compose.material3.Surface(color = fill, border = border, shape = RoundedCornerShape(16.dp), modifier = modifier.fillMaxHeight()) {
+        Column(Modifier.padding(12.dp)) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(6.dp))
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false).padding(top = 2.dp))
+            Spacer(Modifier.weight(1f))
+            androidx.compose.material3.FilledTonalButton(onClick = onClear, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)) { Text("Clear") }
+        }
     }
 }
 

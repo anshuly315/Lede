@@ -100,7 +100,7 @@ fun LanguagesPage(
                     ) { me.ash.reader.brief.ai.TranslationPrefs.setLanguage(context, tag); translateTo = tag }
                 } + listOfNotNull(more("translate").takeIf { !allLanguages }),
             ) { pickTranslate = reopen == "translate"; reopen = ""; if (!pickTranslate) allLanguages = false }
-            LazyColumn {
+            me.ash.reader.brief.ui.LedeSettingsPage(gap = 8.dp) { // Brief You (Lede, 6 Dec evening): fills the page
                 item(key = languages.value) {
                     DisplayText(text = stringResource(R.string.languages), desc = "")
                     // Lede: learning (the Read You translation banner is gone; Lede has no translation site).

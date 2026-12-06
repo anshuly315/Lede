@@ -219,7 +219,7 @@ fun BriefFilterBar(
         val names = Filter.values.map { it.toName().uppercase() }
         val compactMin = with(density) {
             val longest = names.maxOf { measurer.measure(it, labelStyle).size.width }.toDp()
-            longest + me.ash.reader.brief.ui.style.BriefLook.labelGap.dp + 52.dp * Filter.values.size + 4.dp * (Filter.values.size - 1) + 12.dp
+            longest + me.ash.reader.brief.ui.style.BriefLook.labelGap.dp + (if (sliding) 48.dp else 52.dp) * Filter.values.size + 4.dp * (Filter.values.size - 1) + 12.dp // Lede: the sliding tabs' own width, so no slack on one side
         }
         Row(
             modifier =

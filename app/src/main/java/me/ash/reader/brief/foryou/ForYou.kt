@@ -377,12 +377,18 @@ class ForYouViewModel @javax.inject.Inject constructor(
     private val readLater: me.ash.reader.brief.readlater.ReadLater,
     private val rssService: me.ash.reader.domain.service.RssService,
     private val rssHelper: me.ash.reader.infrastructure.rss.RssHelper,
+    private val articles: me.ash.reader.brief.data.BriefArticleDao, // Lede
 ) : androidx.lifecycle.ViewModel() {
     /** Brings the story into the app (as an unstarred article in "Saved Articles") and returns where to find it; null if that wasn't possible. */
     suspend fun bringIn(item: ForYouItem): me.ash.reader.brief.readlater.ReadLater.Saved? {
+        // Lede (owner, 6 Dec evening): Trending's stories are often already in Lede (from feeds you follow): open that one.
+        runCatching { articles.byLink(item.link) }.getOrNull()?.let { a ->
+            return me.ash.reader.brief.readlater.ReadLater.Saved(a.id, a.feedId, a.title, item.source, a.img, null, alreadySaved = true)
+        }
         if (!readLater.canSave()) return null
         val real = ForYouFetcher.resolve(item.link) ?: return null
-        return runCatching { readLater.save(real, item.title, star = false) }.getOrNull()?.takeIf { it.fetched }
+        // Lede: kept even when the page couldn't be read now, so the story opens in Lede (its full text can be fetched there).
+        return runCatching { readLater.save(real, item.title, star = false) }.getOrNull()
     }
 
     /** Lede: Save for later puts the story in the Saved group (not Starred). Returns a short message for a toast. */

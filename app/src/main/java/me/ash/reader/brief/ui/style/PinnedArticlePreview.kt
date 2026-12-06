@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +28,7 @@ fun PinnedArticlePreview(behind: Color) {
     val article = preview.article
     Box(Modifier.fillMaxWidth().background(behind).padding(horizontal = 16.dp, vertical = 8.dp)) {
         Box(
-            Modifier.fillMaxWidth().height(118.dp)
+            Modifier.fillMaxWidth().heightIn(min = 72.dp, max = 190.dp) // Lede (6 Dec evening): as tall as the chosen layout needs (Social was cut off)
                 .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
                 .background(MaterialTheme.colorScheme.surface)
                 .clipToBounds(),

@@ -128,6 +128,12 @@ you what matters.*
 - **Article bars**: Read aloud and Translate at the top; Previous · Star · Full article · AI · Next at
   the bottom, and articles slide sideways the way the arrow points. Hold the star to mark read or unread.
 - **Haptics** of Lede's own, Off / Light / Strong, with Try it (Settings → Gestures).
+- **Settings on one page**: every settings page fits the screen without scrolling where it can, with
+  icons, tiles and folded groups (tap a group to open it); Help & about shows storage and what
+  clearing does. Advanced settings appear after tapping the version seven times in Help & about,
+  and can be hidden again.
+- **Colours** in one card: Lede, three mixes from your wallpaper, ten fixed colours and Custom (a
+  colour wheel, the hex code, or a colour picked from one of your photos).
 - **Two designs**: *Classic Material 3* (flat rows, a plain bar) or *Material 3 Expressive* (rounded
   cards, a floating pill). Swipe the big preview in *Color & style* to switch.
 - **Eight layouts**: Headlines, Text, Magazine, Social, Audio (▶ plays an episode without opening it),

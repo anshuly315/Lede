@@ -3,6 +3,7 @@ package me.ash.reader.brief.ui
 import me.ash.reader.brief.motion.menuJelly
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -298,14 +299,11 @@ fun BriefDropdownMenu(
         border = if (classic || glass) BorderStroke(0.5.dp, androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant) else null,
         shadowElevation = if (classic) 0.dp else 6.dp,
     ) {
-        // Lede (owner, 6 Dec): the hold menu's jelly on every dropdown menu, and a little bigger than
-        // Material's (wider, 16 sp items), smaller than Read You's old menu.
-        val type = androidx.compose.material3.MaterialTheme.typography
-        androidx.compose.material3.MaterialTheme(typography = type.copy(labelLarge = type.bodyLarge)) {
-            androidx.compose.foundation.layout.Column(
-                Modifier.menuJelly(expanded).widthIn(min = 200.dp).padding(vertical = 4.dp),
-                content = content,
-            )
-        }
+        // Lede (owner, 6 Dec): the hold menu's jelly on every dropdown menu; narrow (owner, 6 Dec evening:
+        // the menus were too wide), Material's own item text.
+        androidx.compose.foundation.layout.Column(
+            Modifier.menuJelly(expanded).widthIn(min = 140.dp, max = 260.dp).width(androidx.compose.foundation.layout.IntrinsicSize.Max).padding(vertical = 4.dp),
+            content = content,
+        )
     }
 }

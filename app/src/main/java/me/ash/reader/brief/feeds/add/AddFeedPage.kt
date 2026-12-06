@@ -101,6 +101,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -237,6 +238,7 @@ fun AddFeedPage(
     val page = pages.lastOrNull() ?: AddPage.Start
     var startTab by rememberSaveable { mutableStateOf(0) }
     val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    var searchFocused by remember { mutableStateOf(false) } // Lede (owner, 6 Dec evening): the topics fold as soon as the box is tapped
     // Lede (owner, 6 Dec): the box is on the start page; Medium, Mastodon and paste put text in it and focus it.
     fun focusSearch() { scope.launch { kotlinx.coroutines.delay(120); runCatching { searchFocus.requestFocus() } } }
     LaunchedEffect(page) { if (page == AddPage.Search) { pages.remove(AddPage.Search); focusSearch() } }
@@ -314,7 +316,7 @@ fun AddFeedPage(
                                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                         onKeyboardAction = KeyboardActionHandler { focusManager.clearFocus() },
-                                        modifier = Modifier.fillMaxWidth().focusRequester(searchFocus), // Lede: typing here searches in place
+                                        modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).onFocusChanged { searchFocused = it.isFocused }, // Lede: typing here searches in place
                                     )
                                     if (query.isEmpty()) {
                                         Text(
@@ -383,8 +385,10 @@ fun AddFeedPage(
                     androidx.activity.compose.BackHandler(enabled = query.isNotEmpty()) { error = null; platformHint = null; linkState.edit { replace(0, length, "") } }
                     Spacer(Modifier.height(10.dp))
                     // Typing gently folds the source buttons and topics away; clearing the box brings them back.
+                    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+                    androidx.activity.compose.BackHandler(enabled = searchFocused && query.isEmpty()) { focusManager.clearFocus() }
                     androidx.compose.animation.AnimatedVisibility(
-                        visible = query.isBlank(),
+                        visible = query.isBlank() && !searchFocused,
                         enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260, delayMillis = 60)),
                         exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)),
                     ) {

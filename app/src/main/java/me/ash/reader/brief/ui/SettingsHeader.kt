@@ -247,7 +247,7 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                     shadow = if (look == HeaderLook.Eink) null else Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 3f), 10f),
                 ),
                 color = if (look == HeaderLook.Eink) ink else Color.White,
-                modifier = Modifier.padding(start = 24.dp, top = if (classic) 36.dp else 44.dp, bottom = if (classic) 52.dp else 64.dp),
+                modifier = Modifier.padding(start = 24.dp, top = if (classic) 20.dp else 24.dp, bottom = if (classic) 34.dp else 40.dp), // Lede (owner, 6 Dec evening): slimmer, so Settings fits one page
             )
             HeaderSearch(query, onQueryChange, look, classic)
         }

@@ -14,7 +14,7 @@ import me.ash.reader.domain.model.account.AccountType
 import me.ash.reader.ui.component.base.Subtitle
 
 @Composable
-fun LazyItemScope.AccountConnection(
+fun AccountConnection( // Brief You (Lede): no list scope needed (Feeds & sync fills the page)
     account: Account,
 ) {
     if (account.type.id != AccountType.Local.id) {

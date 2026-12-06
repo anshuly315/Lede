@@ -22,6 +22,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -164,28 +168,27 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                 JoinedChoices(count = 2, selected = tab, onPick = { tab = it }, modifier = Modifier.height(48.dp)) { i, on -> JoinedLabel(if (i == 0) "Style" else "Layout", on) }
             }
             Column(
-                Modifier.fillMaxWidth().height(optionsHeight).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 14.dp, bottom = 16.dp),
+                Modifier.fillMaxWidth().heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.62f).dp).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 12.dp), // Lede (owner, 6 Dec evening): as tall as its content, no scrolling
             ) {
             AnimatedContent(targetState = tab, label = "viewTab") { t ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (t == 0) {
-                        ValueRow("Font", { open(Route.FlowPageStyle, null) }) {
+                        // Lede (owner, 6 Dec evening): Font and Size share a row; the four margins are one small
+                        // drawing of a story row with a slider, so the sheet fits without scrolling.
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Label("Font", { open(Route.FlowPageStyle, null) })
                             FontPicker(font) { f -> edit { it.copy(font = f) } }
-                        }
-                        ValueRow("Size", { open(Route.FlowPageStyle, null) }) {
+                            Spacer(Modifier.weight(1f))
                             MiniStepper("${fontPct.toInt()}%", fontPct > 80f, fontPct < 140f,
                                 { setFontPct(context, key, fontPct - 5f) }, { setFontPct(context, key, fontPct + 5f) })
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
-                        Label("Margin", { open(Route.FlowPageStyle, null) })
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            SmallMeasure("Margin Horizontal", side, 0f, 32f, Modifier.weight(1f)) { x -> edit { it.copy(sideMargin = x) } }
-                            SmallMeasure("Margin Vertical", gap, 0f, 24f, Modifier.weight(1f)) { x -> edit { it.copy(gap = x) } }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            SmallMeasure("Padding Horizontal", padH, 0f, 32f, Modifier.weight(1f)) { x -> edit { it.copy(padH = x) } }
-                            SmallMeasure("Padding Vertical", padV, 0f, 32f, Modifier.weight(1f)) { x -> edit { it.copy(padV = x) } }
-                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 4.dp))
+                        MarginsPicture(side, gap, padH, padV,
+                            onSide = { x -> edit { it.copy(sideMargin = x) } },
+                            onGap = { x -> edit { it.copy(gap = x) } },
+                            onPadH = { x -> edit { it.copy(padH = x) } },
+                            onPadV = { x -> edit { it.copy(padV = x) } },
+                        )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
                         ValueRow("Line-height", { open(Route.FlowPageStyle, null) }) {
                             MiniStepper("${line.toInt()}%", line > 80f, line < 180f,
@@ -203,7 +206,8 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                             ) { i, on -> JoinedLabel(LedeTheme.entries[i].label, on) }
                         }
                     } else {
-                        ValueRow("Order", { open(Route.Interaction, null) }) {
+                        // Lede (owner, 6 Dec evening): Order and Layout share a row.
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             JoinedChoices(count = 2, selected = if (ascending) 1 else 0, onPick = { i ->
                                 val asc = i == 1
                                 if (key == null) {
@@ -211,9 +215,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                                     edit { it.copy(ascending = null) }
                                 } else edit { it.copy(ascending = asc) }
                                 ListLook.reloadList?.invoke()
-                            }, modifier = Modifier.widthIn(max = 210.dp).height(40.dp)) { i, on -> JoinedLabel(if (i == 0) "Newest" else "Oldest", on) }
-                        }
-                        ValueRow("Layout", { open(Route.FlowPageStyle, null) }) {
+                            }, modifier = Modifier.weight(1f).height(40.dp)) { i, on -> JoinedLabel(if (i == 0) "Newest" else "Oldest", on) }
                             LayoutPicker(mode) { m -> ListLook.setMode(context, key, m) }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
@@ -526,5 +528,70 @@ fun AutoCardsCheck(feedId: String?, pagingItems: LazyPagingItems<ArticleFlowItem
             if (yes) media++
         }
         if (media >= minOf(2, first.size)) ListLook.markAutoCards(context, feedId)
+    }
+}
+
+
+/**
+ * Lede (owner, 6 Dec evening): the list's four gaps as one small drawing of two story rows: tap a gap
+ * (or its chip) and the slider under it changes that gap; the drawing follows as you slide.
+ */
+@Composable
+private fun MarginsPicture(side: Float, gap: Float, padH: Float, padV: Float, onSide: (Float) -> Unit, onGap: (Float) -> Unit, onPadH: (Float) -> Unit, onPadV: (Float) -> Unit) {
+    var pick by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+    val scheme = MaterialTheme.colorScheme
+    val names = listOf("Sides", "Between", "Inside", "Inside top")
+    val values = listOf(side, gap, padH, padV)
+    val maxes = listOf(32f, 24f, 32f, 32f)
+    val sets = listOf(onSide, onGap, onPadH, onPadV)
+    Column {
+        Text("Margins", style = MaterialTheme.typography.titleSmall)
+        androidx.compose.foundation.Canvas(
+            Modifier.fillMaxWidth().height(84.dp).padding(vertical = 4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                .background(scheme.surfaceContainerHighest)
+                .pointerInput(Unit) {
+                    detectTapGestures { o ->
+                        val w = size.width; val h = size.height
+                        pick = when {
+                            o.x < w * 0.12f || o.x > w * 0.88f -> 0
+                            o.y in h * 0.42f..h * 0.58f -> 1
+                            o.y < h * 0.25f -> 3
+                            else -> 2
+                        }
+                    }
+                },
+        ) {
+            val k = 1.2.dp.toPx()
+            val s = side * k; val g = gap * k; val ph = padH * k; val pv = padV * k
+            val rowH = (size.height - g) / 2f
+            val hi = scheme.primary
+            for (r in 0..1) {
+                val top = r * (rowH + g)
+                drawRoundRect(scheme.surface, topLeft = Offset(s, top), size = androidx.compose.ui.geometry.Size(size.width - 2 * s, rowH), cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()))
+                // the content inside the row: a picture and two lines
+                val cx = s + ph; val cy = top + pv
+                val ih = (rowH - 2 * pv).coerceAtLeast(4f)
+                drawRoundRect(scheme.primaryContainer, topLeft = Offset(cx, cy), size = androidx.compose.ui.geometry.Size(ih, ih), cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
+                drawRoundRect(scheme.onSurfaceVariant.copy(alpha = 0.5f), topLeft = Offset(cx + ih + 6.dp.toPx(), cy + ih * 0.15f), size = androidx.compose.ui.geometry.Size((size.width - 2 * s - 2 * ph - ih - 6.dp.toPx()) * 0.8f, 5.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
+                drawRoundRect(scheme.onSurfaceVariant.copy(alpha = 0.3f), topLeft = Offset(cx + ih + 6.dp.toPx(), cy + ih * 0.55f), size = androidx.compose.ui.geometry.Size((size.width - 2 * s - 2 * ph - ih - 6.dp.toPx()) * 0.5f, 5.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
+            }
+            // the chosen gap, lit in the accent colour
+            when (pick) {
+                0 -> { drawRect(hi.copy(alpha = 0.35f), size = androidx.compose.ui.geometry.Size(s.coerceAtLeast(2f), size.height)); drawRect(hi.copy(alpha = 0.35f), topLeft = Offset(size.width - s.coerceAtLeast(2f), 0f), size = androidx.compose.ui.geometry.Size(s.coerceAtLeast(2f), size.height)) }
+                1 -> drawRect(hi.copy(alpha = 0.35f), topLeft = Offset(0f, rowH), size = androidx.compose.ui.geometry.Size(size.width, g.coerceAtLeast(2f)))
+                2 -> drawRect(hi.copy(alpha = 0.35f), topLeft = Offset(s, 0f), size = androidx.compose.ui.geometry.Size(ph.coerceAtLeast(2f), rowH))
+                else -> drawRect(hi.copy(alpha = 0.35f), topLeft = Offset(s, 0f), size = androidx.compose.ui.geometry.Size(size.width - 2 * s, pv.coerceAtLeast(2f)))
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            names.forEachIndexed { i, n ->
+                FilterChip(selected = pick == i, onClick = { pick = i }, label = { Text("$n ${values[i].toInt()}", maxLines = 1) }, modifier = Modifier.weight(1f))
+            }
+        }
+        androidx.compose.material3.Slider(
+            value = values[pick].coerceIn(0f, maxes[pick]),
+            onValueChange = { sets[pick](kotlin.math.round(it)) },
+            valueRange = 0f..maxes[pick],
+        )
     }
 }

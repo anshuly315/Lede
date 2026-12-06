@@ -22,6 +22,7 @@ import me.ash.reader.brief.ui.Button // Brief You
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Style
@@ -143,7 +144,7 @@ fun AiSettingsPage(
             )
         },
         content = {
-            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
+            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Lede (owner, 6 Dec evening): fills the page; scrolls only if it must
                 if (only == "prompts") item {
                     DisplayText(text = stringResource(R.string.ai_settings_instructions), desc = "")
                 }
@@ -159,7 +160,6 @@ fun AiSettingsPage(
                         onRemove = viewModel::removeModel,
                         onCancelDownload = viewModel::cancelDownload,
                     )
-                    Spacer(modifier = Modifier.height(28.dp))
                 }
                 if (only == null) item { // Lede (from Brief You): load the on-phone model at start, or when first used
                     val switchCtx = androidx.compose.ui.platform.LocalContext.current
@@ -178,7 +178,13 @@ fun AiSettingsPage(
                     }
                     Spacer(modifier = Modifier.height(20.dp))
                 }
-                if (only == null) item { OnlineAiCard(viewModel.online) } // Lede: optional online providers
+                if (only == null) item { // Lede: optional online providers, folded (owner, 6 Dec evening)
+                    me.ash.reader.brief.ui.LedeFold(
+                        icon = Icons.Outlined.Cloud, title = "Online AI",
+                        summary = "Optional providers, used only when you choose them",
+                        keys = listOf("Online AI"),
+                    ) { OnlineAiCard(viewModel.online) }
+                }
                 // Lede: AI actions and Briefing prompts each have their own page.
                 if (only == null) item {
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Your instructions")
@@ -393,26 +399,15 @@ private fun ModelHero(
     ) {
         Column(modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
+                if (failed) Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))
-                        .background(if (failed) scheme.error.copy(alpha = 0.12f) else scheme.surfaceContainerHighest),
+                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(scheme.error.copy(alpha = 0.12f)),
                 ) {
-                    if (failed) {
-                        Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = scheme.error, modifier = Modifier.size(26.dp))
-                    } else {
-                        LedeAiDownloadMark(
-                            modifier = Modifier.size(30.dp),
-                            progress = when (model) {
-                                is ModelState.Importing -> model.progress
-                                else -> 0f // not downloaded: an empty ring
-                            },
-                            ready = model is ModelState.Ready,
-                            dots = scheme.onSurface,
-                            track = scheme.onSurface.copy(alpha = 0.16f),
-                        )
-                    }
-                }
+                    Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = scheme.error, modifier = Modifier.size(26.dp))
+                } else me.ash.reader.brief.ai.AiBrainBadge(
+                    progress = (model as? ModelState.Importing)?.progress,
+                    ready = model is ModelState.Ready,
+                )
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(

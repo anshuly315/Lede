@@ -1,5 +1,33 @@
 package me.ash.reader.brief.ui.style
 
+import androidx.compose.material.icons.outlined.Animation
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BlurOn
+import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.BrandingWatermark
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Recommend
+import androidx.compose.material.icons.outlined.SkipNext
+import androidx.compose.material.icons.outlined.Slideshow
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Subscriptions
+import androidx.compose.material.icons.outlined.Swipe
+import androidx.compose.material.icons.outlined.SwipeRight
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.UnfoldMore
+import androidx.compose.material.icons.outlined.ViewAgenda
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.WebAsset
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
+import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
@@ -20,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.ash.reader.R
+import me.ash.reader.infrastructure.preference.not
 import me.ash.reader.brief.ui.SettingGroup
 import me.ash.reader.ui.component.base.DisplayText
 import me.ash.reader.ui.component.base.FeedbackIconButton
@@ -66,207 +95,139 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
             )
         },
         content = {
-            me.ash.reader.brief.search.SettingsLazyColumn {
+            // Lede (owner, 6 Dec evening): the page in folds, each with its icon and a summary; it fills the
+            // screen and scrolls only when folds are open.
+            val g = me.ash.reader.brief.ui.LedeGestures
+            g.init(context)
+            me.ash.reader.brief.feeds.FeedsLayoutPrefs.init(context)
+            me.ash.reader.brief.feeds.add.AddFeedsPrefs.init(context)
+            me.ash.reader.brief.feeds.MediaFolders.init(context)
+            me.ash.reader.brief.feeds.SavedPrefs.init(context)
+            me.ash.reader.brief.ui.SettingsHeaderPrefs.init(context)
+            me.ash.reader.brief.splash.OpeningPrefs.init(context)
+            val add = me.ash.reader.brief.feeds.add.AddFeedsPrefs
+            val scopeX = androidx.compose.runtime.rememberCoroutineScope()
+            val expand = me.ash.reader.infrastructure.preference.LocalFeedsGroupListExpand.current
+            me.ash.reader.brief.ui.LedeSettingsPage(gap = 8.dp) {
                 item { DisplayText(text = stringResource(R.string.hidden_settings), desc = "") }
                 item {
-                    Text(
-                        stringResource(R.string.hidden_settings_intro),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
-                    )
-                    Spacer(Modifier.height(16.dp))
+                    me.ash.reader.brief.ui.LedeFold(
+                        icon = Icons.Outlined.Animation, title = "Motion",
+                        summary = stringResource(LedeMotion.level.title) + " · opening " + me.ash.reader.brief.splash.OpeningPrefs.style.label + " · " + stringResource(BriefStyle.barMotion.title),
+                        keys = listOf("Opening animation", "Sliding tabs", "Glow around the bar's pill"),
+                    ) {
+                        SettingItem(title = stringResource(R.string.motion_level), desc = stringResource(LedeMotion.level.title), icon = Icons.Outlined.Speed, onClick = { motionDialog = true }) {}
+                        SettingItem(title = "Opening animation", desc = stringResource(BriefStyle.opening.title) + " · " + me.ash.reader.brief.splash.OpeningPrefs.style.label + ". Style, ring, reveal, background and a preview", icon = Icons.Outlined.Slideshow, onClick = { go(me.ash.reader.ui.page.nav3.key.Route.Opening) }) {}
+                        SettingItem(title = stringResource(R.string.bar_motion), desc = stringResource(BriefStyle.barMotion.title), icon = Icons.Outlined.Swipe, onClick = { barMotionDialog = true }) {}
+                        val bg = me.ash.reader.brief.ui.glass.BriefGlass
+                        SettingItem(title = "Sliding tabs", desc = "The chosen tab's pill slides and stretches between tabs; drag it to switch", icon = Icons.Outlined.SwipeRight, onClick = { bg.setSlidingTabs(context, !bg.slidingTabs) }) {
+                            RYSwitch(activated = bg.slidingTabs) { bg.setSlidingTabs(context, !bg.slidingTabs) }
+                        }
+                        SettingItem(title = "Glow around the bar's pill", desc = "A soft halo in your colour, brighter while you drag it", icon = Icons.Outlined.LightMode, onClick = { BriefStyle.setPillGlow(context, !BriefStyle.pillGlow) }) {
+                            RYSwitch(activated = BriefStyle.pillGlow) { BriefStyle.setPillGlow(context, !BriefStyle.pillGlow) }
+                        }
+                    }
                 }
                 item {
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.animation_section))
-                    SettingGroup {
-                        SettingItem(
-                            title = stringResource(R.string.motion_level),
-                            desc = stringResource(LedeMotion.level.title),
-                            onClick = { motionDialog = true },
-                        ) {}
-                        SettingItem(
-                            title = stringResource(R.string.opening_animation),
-                            desc = stringResource(BriefStyle.opening.title),
-                            onClick = { openingDialog = true },
-                        ) {}
-                        // Lede (owner, 6 Dec): the opening's own choices, and a button to watch it again.
-                        me.ash.reader.brief.splash.OpeningPrefs.init(context)
-                        val op = me.ash.reader.brief.splash.OpeningPrefs
-                        SettingItem(title = "Opening: style", desc = op.style.label, onClick = { openingPick = "style" }) {}
-                        if (op.style == me.ash.reader.brief.splash.OpeningStyle.New) {
-                            SettingItem(title = "Opening: final ring", desc = op.ring.label, onClick = { openingPick = "ring" }) {}
-                            SettingItem(title = "Opening: reveal", desc = op.reveal.label, onClick = { openingPick = "reveal" }) {}
-                            SettingItem(title = "Opening: background", desc = op.background.label, onClick = { openingPick = "background" }) {}
+                    me.ash.reader.brief.ui.LedeFold(
+                        icon = Icons.Outlined.Palette, title = "Look",
+                        summary = (if (BriefStyle.showLogo) "Logo on" else "Logo off") + " · header " + me.ash.reader.brief.ui.SettingsHeaderPrefs.style.label + if (!BriefStyle.paper) " · day and night, colour style, contrast" else "",
+                        keys = listOf(stringResource(R.string.show_logo), "Settings header"),
+                    ) {
+                        SettingItem(title = stringResource(R.string.show_logo), desc = stringResource(R.string.show_logo_desc), icon = Icons.Outlined.BrandingWatermark, onClick = { BriefStyle.setShowLogo(context, !BriefStyle.showLogo) }) {
+                            RYSwitch(activated = BriefStyle.showLogo) { BriefStyle.setShowLogo(context, !BriefStyle.showLogo) }
                         }
-                        SettingItem(
-                            title = "Play opening",
-                            desc = "Watch the opening animation now",
-                            onClick = { op.replay++ },
-                        ) {}
-                        SettingItem( // Lede: moved here from Colour & style
-                            title = stringResource(R.string.bar_motion),
-                            desc = stringResource(BriefStyle.barMotion.title),
-                            onClick = { barMotionDialog = true },
-                        ) {}
-                        SettingItem( // Lede (owner, 6 Dec): the glow around the bar's pill, with Glide or Spring
-                            title = "Glow around the bar's pill",
-                            desc = "A soft halo in your colour, brighter while you drag it",
-                            onClick = { BriefStyle.setPillGlow(context, !BriefStyle.pillGlow) },
-                        ) { RYSwitch(activated = BriefStyle.pillGlow) { BriefStyle.setPillGlow(context, !BriefStyle.pillGlow) } }
+                        SettingItem(title = "Settings header", desc = me.ash.reader.brief.ui.SettingsHeaderPrefs.style.label, icon = Icons.Outlined.WebAsset, onClick = { headerDialog = true }) {}
+                        if (!BriefStyle.paper) {
+                            Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Day and night")
+                            DayNightLooks()
+                            Spacer(Modifier.height(8.dp))
+                            Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Colours")
+                            SchemeStyleItem()
+                            Spacer(Modifier.height(8.dp))
+                            ContrastSlider()
+                        }
                     }
-                    Spacer(Modifier.height(24.dp))
                 }
-                item { // Lede: the logo in the Feeds top bar
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.look_section))
-                    SettingGroup {
+                item {
+                    me.ash.reader.brief.ui.LedeFold(
+                        icon = Icons.Outlined.ViewAgenda, title = "Lists and Feeds page",
+                        summary = me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.label + " · Saved " + me.ash.reader.brief.feeds.SavedPrefs.style.label + " · Watch & listen at the " + (if (me.ash.reader.brief.feeds.MediaFolders.place == me.ash.reader.brief.feeds.WatchListenPlace.Top) "top" else "bottom"),
+                        keys = listOf("List defaults", "Feeds page layout", "Saved folder look", "Watch & listen", stringResource(R.string.always_expand)),
+                    ) {
+                        SettingItem(title = "List defaults", desc = "Layout, what each story shows, pictures, text size", icon = Icons.AutoMirrored.Outlined.ViewList, onClick = { go(me.ash.reader.ui.page.nav3.key.Route.FlowPageStyle) }) {}
+                        SettingItem(title = "Feeds page layout", desc = me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.label + " · " + me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.desc, icon = Icons.Outlined.Dashboard, onClick = { feedsLayoutDialog = true }) {}
+                        SettingItem(title = stringResource(R.string.always_expand), desc = "Folders on the Feeds page open when Lede starts", icon = Icons.Outlined.UnfoldMore, onClick = { (!expand).put(context, scopeX) }) {
+                            RYSwitch(activated = expand.value) { (!expand).put(context, scopeX) }
+                        }
+                        val saved = me.ash.reader.brief.feeds.SavedPrefs.style
+                        SettingItem(title = "Saved folder look", desc = saved.label + " · " + saved.desc, icon = Icons.Outlined.Bookmark, onClick = {
+                            val all = me.ash.reader.brief.feeds.SavedStyle.entries
+                            me.ash.reader.brief.feeds.SavedPrefs.setStyle(context, all[(saved.ordinal + 1) % all.size])
+                        }) {}
                         SettingItem(
-                            title = stringResource(R.string.show_logo),
-                            desc = stringResource(R.string.show_logo_desc),
-                            onClick = { BriefStyle.setShowLogo(context, !BriefStyle.showLogo) },
-                        ) { RYSwitch(activated = BriefStyle.showLogo) { BriefStyle.setShowLogo(context, !BriefStyle.showLogo) } }
-                        me.ash.reader.brief.ui.SettingsHeaderPrefs.init(context)
-                        SettingItem( // Lede: banner, plain title or compact
-                            title = "Settings header",
-                            desc = me.ash.reader.brief.ui.SettingsHeaderPrefs.style.label,
-                            onClick = { headerDialog = true },
-                        ) {}
-                    }
-                    Spacer(Modifier.height(24.dp))
-                }
-                if (!BriefStyle.paper) item { // Lede: day and night looks (owner, 5 Dec)
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Day and night")
-                    DayNightLooks()
-                    Spacer(Modifier.height(24.dp))
-                }
-                if (!BriefStyle.paper) item { // Lede: moved here from Colour & style (owner, 5 Dec)
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Colours")
-                    SchemeStyleItem()
-                    Spacer(Modifier.height(8.dp))
-                    ContrastSlider()
-                    Spacer(Modifier.height(24.dp))
-                }
-                item { // Lede: list defaults (the View menu covers each list) and the Feeds page layout
-                    me.ash.reader.brief.feeds.FeedsLayoutPrefs.init(context)
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Lists")
-                    SettingGroup {
-                        SettingItem(
-                            title = "List defaults",
-                            desc = "Layout, sticky date header, grey out read articles, pull from bottom, always expand",
-                            onClick = { go(me.ash.reader.ui.page.nav3.key.Route.FlowPageStyle) },
-                        ) {}
-                        me.ash.reader.brief.feeds.add.AddFeedsPrefs.init(context)
-                        SettingItem( // Lede (Batch D)
-                            title = "Add feeds: order of More topics",
-                            desc = me.ash.reader.brief.feeds.add.AddFeedsPrefs.order.label + " · " + me.ash.reader.brief.feeds.add.AddFeedsPrefs.order.desc,
-                            onClick = { topicOrderDialog = true },
-                        ) {}
-                        SettingItem( // Lede (owner, 6 Dec): suggested sites under More topics
-                            title = "Add feeds: show suggested sites",
-                            desc = "A few sites under More topics on the start page",
-                            onClick = { me.ash.reader.brief.feeds.add.AddFeedsPrefs.setSuggested(context, !me.ash.reader.brief.feeds.add.AddFeedsPrefs.suggested) },
-                        ) { RYSwitch(activated = me.ash.reader.brief.feeds.add.AddFeedsPrefs.suggested) { me.ash.reader.brief.feeds.add.AddFeedsPrefs.setSuggested(context, !me.ash.reader.brief.feeds.add.AddFeedsPrefs.suggested) } }
-                        SettingItem( // Lede (owner, 6 Dec): Discover → Trending
-                            title = "Trending: where it looks",
-                            desc = me.ash.reader.brief.feeds.add.AddFeedsPrefs.trending.label + " · " + me.ash.reader.brief.feeds.add.AddFeedsPrefs.trending.desc,
-                            onClick = { trendingDialog = true },
-                        ) {}
-                        me.ash.reader.brief.feeds.MediaFolders.init(context)
-                        SettingItem( // Lede (owner, 6 Dec): Watch & listen above or below the folders
                             title = "Watch & listen",
                             desc = "YouTube and Podcasts at the " + (if (me.ash.reader.brief.feeds.MediaFolders.place == me.ash.reader.brief.feeds.WatchListenPlace.Top) "top" else "bottom") + " of the folders. Tap to switch",
+                            icon = Icons.Outlined.Subscriptions,
                             onClick = {
                                 me.ash.reader.brief.feeds.MediaFolders.setPlace(context,
                                     if (me.ash.reader.brief.feeds.MediaFolders.place == me.ash.reader.brief.feeds.WatchListenPlace.Top) me.ash.reader.brief.feeds.WatchListenPlace.Bottom else me.ash.reader.brief.feeds.WatchListenPlace.Top)
                             },
                         ) {}
-                        SettingItem(
-                            title = "Feeds page layout",
-                            desc = me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.label + " · " + me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.desc,
-                            onClick = { feedsLayoutDialog = true },
-                        ) {}
-                        me.ash.reader.brief.feeds.SavedPrefs.init(context)
-                        val saved = me.ash.reader.brief.feeds.SavedPrefs.style
-                        SettingItem( // Lede: the Saved folder's look
-                            title = "Saved folder look",
-                            desc = saved.label + " · " + saved.desc,
-                            onClick = {
-                                val all = me.ash.reader.brief.feeds.SavedStyle.entries
-                                me.ash.reader.brief.feeds.SavedPrefs.setStyle(context, all[(saved.ordinal + 1) % all.size])
-                            },
-                        ) {}
                     }
-                    Spacer(Modifier.height(24.dp))
                 }
-                item { // Lede: moved here from Colour & style, Gestures and AI, to keep those pages short
-                    val g = me.ash.reader.brief.ui.LedeGestures
-                    g.init(context)
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Glass")
-                    SettingGroup {
-                        SettingItem(
-                            title = "Glass looks and fine-tuning",
-                            desc = "Presets, blur, tint, refraction, where the glass shows",
-                            onClick = { go(me.ash.reader.ui.page.nav3.key.Route.Glass) },
-                        ) {}
-                    }
-                    Spacer(Modifier.height(24.dp))
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Reading")
-                    SettingGroup {
-                        SettingItem(
-                            title = "Reopen the last article",
-                            desc = "If you left the app while reading, open that article again on the next start",
-                            onClick = { g.setRestoreLast(context, !g.restoreLast) },
-                        ) { RYSwitch(activated = g.restoreLast) { g.setRestoreLast(context, !g.restoreLast) } }
-                        SettingItem(
-                            title = "Up next card",
-                            desc = "The next article's card at the end of each article",
-                            onClick = { g.setShowUpNext(context, !g.showUpNext) },
-                        ) { RYSwitch(activated = g.showUpNext) { g.setShowUpNext(context, !g.showUpNext) } }
-                    }
-                    Spacer(Modifier.height(24.dp))
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "AI")
-                    SettingGroup {
-                        SettingItem(
-                            title = "Where the AI summary shows",
-                            desc = me.ash.reader.brief.ai.SummaryBox.mode.label + " · " + me.ash.reader.brief.ai.SummaryBox.mode.desc,
-                            onClick = { boxDialog = true },
-                        ) {}
-                        SettingItem( // Lede: off, the box is always Short and Normal with no pill
-                            title = "Summary length and style in the box",
-                            desc = "A \"Short · Normal ▾\" pill in the summary box to change both",
-                            onClick = { me.ash.reader.brief.ai.SummaryBox.setShowPill(context, !me.ash.reader.brief.ai.SummaryBox.showPill) },
-                        ) { RYSwitch(activated = me.ash.reader.brief.ai.SummaryBox.showPill) { me.ash.reader.brief.ai.SummaryBox.setShowPill(context, !me.ash.reader.brief.ai.SummaryBox.showPill) } }
-                        SettingItem(
-                            title = stringResource(R.string.ai_settings_instructions),
-                            desc = "How article summaries, group gists and Triage cards are written",
-                            onClick = { go(me.ash.reader.ui.page.nav3.key.Route.BriefingPrompts) },
-                        ) {}
-                    }
-                    Spacer(Modifier.height(24.dp))
-                }
-                item { // Lede: pages you can hide from Feeds entirely
-                    val g = me.ash.reader.brief.ui.LedeGestures
-                    g.init(context)
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Pages")
-                    SettingGroup {
-                        SettingItem(
-                            title = "Hide Discover",
-                            desc = "No swipe and no icon on Feeds",
-                            onClick = { g.setHideForYou(context, !g.hideForYou) },
-                        ) { RYSwitch(activated = g.hideForYou) { g.setHideForYou(context, !g.hideForYou) } }
-                        SettingItem(
-                            title = "Hide Front page",
-                            desc = "No swipe, no button and no icon on Feeds",
-                            onClick = { g.setHideBriefing(context, !g.hideBriefing) },
-                        ) { RYSwitch(activated = g.hideBriefing) { g.setHideBriefing(context, !g.hideBriefing) } }
-                    }
-                    Spacer(Modifier.height(24.dp))
-                }
-                item { MediaAndLinksSettings() } // Lede: moved here from Gestures
-                // Lede: Advanced settings are always in Settings now, so there is nothing to hide.
                 item {
-                    Spacer(Modifier.height(24.dp))
-                    Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+                    me.ash.reader.brief.ui.LedeFold(
+                        icon = Icons.Outlined.Explore, title = "Add feeds and Discover",
+                        summary = "Topics " + add.order.label + " · Trending " + add.trending.label + (if (g.hideForYou) " · Discover hidden" else "") + (if (g.hideBriefing) " · Front page hidden" else ""),
+                        keys = listOf("Add feeds: order of More topics", "Add feeds: show suggested sites", "Trending: where it looks", "Hide Discover", "Hide Front page"),
+                    ) {
+                        SettingItem(title = "Add feeds: order of More topics", desc = add.order.label + " · " + add.order.desc, icon = Icons.AutoMirrored.Outlined.Sort, onClick = { topicOrderDialog = true }) {}
+                        SettingItem(title = "Add feeds: show suggested sites", desc = "A few sites under More topics on the start page", icon = Icons.Outlined.Recommend, onClick = { add.setSuggested(context, !add.suggested) }) {
+                            RYSwitch(activated = add.suggested) { add.setSuggested(context, !add.suggested) }
+                        }
+                        SettingItem(title = "Trending: where it looks", desc = add.trending.label + " · " + add.trending.desc, icon = Icons.AutoMirrored.Outlined.TrendingUp, onClick = { trendingDialog = true }) {}
+                        SettingItem(title = "Hide Discover", desc = "No swipe and no icon on Feeds", icon = Icons.Outlined.VisibilityOff, onClick = { g.setHideForYou(context, !g.hideForYou) }) {
+                            RYSwitch(activated = g.hideForYou) { g.setHideForYou(context, !g.hideForYou) }
+                        }
+                        SettingItem(title = "Hide Front page", desc = "No swipe, no button and no icon on Feeds", icon = Icons.Outlined.VisibilityOff, onClick = { g.setHideBriefing(context, !g.hideBriefing) }) {
+                            RYSwitch(activated = g.hideBriefing) { g.setHideBriefing(context, !g.hideBriefing) }
+                        }
+                    }
+                }
+                item {
+                    me.ash.reader.brief.ui.LedeFold(
+                        icon = Icons.AutoMirrored.Outlined.MenuBook, title = "Reading and AI",
+                        summary = (if (g.restoreLast) "Reopens the last article" else "Starts on Feeds") + " · summary " + me.ash.reader.brief.ai.SummaryBox.mode.label,
+                        keys = listOf("Reopen the last article", "Up next card", "Where the AI summary shows", "Summary length and style in the box", stringResource(R.string.ai_settings_instructions)),
+                    ) {
+                        SettingItem(title = "Reopen the last article", desc = "If you left the app while reading, open that article again on the next start", icon = Icons.Outlined.History, onClick = { g.setRestoreLast(context, !g.restoreLast) }) {
+                            RYSwitch(activated = g.restoreLast) { g.setRestoreLast(context, !g.restoreLast) }
+                        }
+                        SettingItem(title = "Up next card", desc = "The next article's card at the end of each article", icon = Icons.Outlined.SkipNext, onClick = { g.setShowUpNext(context, !g.showUpNext) }) {
+                            RYSwitch(activated = g.showUpNext) { g.setShowUpNext(context, !g.showUpNext) }
+                        }
+                        SettingItem(title = "Where the AI summary shows", desc = me.ash.reader.brief.ai.SummaryBox.mode.label + " · " + me.ash.reader.brief.ai.SummaryBox.mode.desc, icon = Icons.Outlined.AutoAwesome, onClick = { boxDialog = true }) {}
+                        SettingItem(title = "Summary length and style in the box", desc = "A \"Short · Normal ▾\" pill in the summary box to change both", icon = Icons.Outlined.Tune, onClick = { me.ash.reader.brief.ai.SummaryBox.setShowPill(context, !me.ash.reader.brief.ai.SummaryBox.showPill) }) {
+                            RYSwitch(activated = me.ash.reader.brief.ai.SummaryBox.showPill) { me.ash.reader.brief.ai.SummaryBox.setShowPill(context, !me.ash.reader.brief.ai.SummaryBox.showPill) }
+                        }
+                        SettingItem(title = stringResource(R.string.ai_settings_instructions), desc = "How article summaries, group gists and Triage cards are written", icon = Icons.Outlined.EditNote, onClick = { go(me.ash.reader.ui.page.nav3.key.Route.BriefingPrompts) }) {}
+                    }
+                }
+                item {
+                    me.ash.reader.brief.ui.LedeFold(icon = Icons.Outlined.PlayCircle, title = "Media and links", summary = "YouTube in Lede, videos as cards, podcasts, how links open") {
+                        MediaAndLinksSettings()
+                    }
+                }
+                item {
+                    SettingGroup {
+                        SettingItem(title = "Glass looks and fine-tuning", desc = "Looks, blur, tint, refraction, where the glass shows", icon = Icons.Outlined.BlurOn, onClick = { go(me.ash.reader.ui.page.nav3.key.Route.Glass) }) {}
+                        // Lede (owner, 6 Dec evening): hidden again with seven taps' worth of ease; everything set here stays.
+                        SettingItem(title = "Hide Advanced settings", desc = "Takes this page out of Settings; your changes here stay. Tap the version in Help & about seven times to bring it back", icon = Icons.Outlined.VisibilityOff, onClick = {
+                            me.ash.reader.brief.ui.LedeAdvanced.set(context, false)
+                            onBack()
+                        }) {}
+                    }
                 }
             }
         },

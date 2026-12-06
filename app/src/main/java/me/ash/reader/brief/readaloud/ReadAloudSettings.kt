@@ -112,7 +112,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
             FeedbackIconButton(imageVector = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back), tint = MaterialTheme.colorScheme.onSurface, onClick = onBack)
         },
         content = {
-            androidx.compose.foundation.lazy.LazyColumn {
+            me.ash.reader.brief.ui.LedeSettingsPage(gap = 8.dp) { // Lede (owner, 6 Dec evening): fills the page
                 item { DisplayText(text = "Read aloud", desc = "") }
                 item {
                     // Lede (owner, 6 Dec): the two buttons change the page: only the rows for the choice show.

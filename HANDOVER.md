@@ -217,6 +217,9 @@ Other places worth knowing:
 | `brief/ui/LedeGestures.kt` | Haptics on/off, reopen last article, swipe between articles (flick handled in `RYWebView`). |
 | `brief/ui/SettingsHome.kt` | Flat settings home (filled coloured icons); *Feeds & sync* opens the local account directly. |
 | `brief/splash/LedeSplash.kt` | Chooses the opening: `LedeOpening` (new) or `ClassicSignal` (the old Signal splash). |
+| `brief/ui/LedeFill.kt` | **Pages that fill the screen** (owner, 6 Dec evening: no scrolling, no empty space): `LedeFillColumn` (spare height to one part, or shared between the gaps), `LedeSettingsPage` (drop-in for `SettingsLazyColumn`: same `item`/`stickyHeader`/`items` calls; the sticky preview stays on top), `LedeFold` (a group folded into one row with icon and summary; opens itself for the settings search), `LedeTileGrid` (icon tiles in even columns), `ListBehaviourTiles`. Settings home, Help & about, Advanced, Gestures, Color & style, List defaults, Feeds & sync, AI, Languages, Read aloud and the style pages use them. |
+| `brief/ui/style/ColourCard.kt` | The colour card (Lede, Wallpaper 1–3 as three-colour mixes, More → Custom, ten fixed colours with Indigo, 3 × 5 when open) and the Custom colour sheet (wheel, brightness, hex, last three, Pick from a photo; prefs `lede_colours`). |
+| `brief/ui/SettingsHome.kt` | Settings home as tiles on one page; `LedeAdvanced` (prefs `lede_advanced`): Advanced settings appear after seven taps on the version in Help & about, and hide again from their own page. |
 | `brief/splash/LedeOpening.kt` | **Opening "Signal + lens"** (6 Dec): L rises, orange ring sweeps round it and unwinds into the waves, "ede" and the swish, four ripples from the waves' point, final ring grows from there, then the lens or shapes reveal while "Lede" flies onto `LogoAnchor.bounds`. One clock (3.6 s); `OpeningPrefs` (prefs `lede_opening`: style, ring, reveal, background, `replay`), `OpeningApp.scale` (BriefRoot scales the app 0.84→1 under the reveal). Headline ticker rows are measured once; the old-newspaper collage is drawn once to a bitmap. Fonts `res/font/opening_*` are subsets (≈106 KB, OFL, licences in `assets/licenses`). |
 | `brief/ui/LedeHaptics.kt`, `LedeHapticsSettings.kt` | Lede's vibration engine (Off / Light / Strong, four switches, prefs `lede_haptics`): Vibrator primitives on Android 12+, predefined effects before. BriefRoot provides it as `LocalHapticFeedback`, so every Compose haptic goes through it; view calls use `LedeHaptics.tap/tick/hold`. Settings → Gestures. |
 | `brief/feeds/MediaFolders.kt`, `WatchListen.kt` | YouTube and Podcasts folders: new channels and shows go into them (`SubscribeViewModel`), existing ones moved once after a sync (`BriefSync`). The Feeds page draws them as the collapsible **Watch & listen** section (tinted rows, VIDEO/AUDIO pills, picture strip), Top or Bottom (hold the heading, or Advanced settings). |
@@ -496,6 +499,11 @@ You's warnings are left alone on purpose).
 - Older parts of this guide say "Brief You" for the app; read it as Lede.
 
 ### Lede pitfalls (December 2026)
+- **`LedeSettingsPage` replaces the lazy list**: an `item {}` lambda that uses `LazyItemScope`
+  (e.g. `fun LazyItemScope.X()`) no longer compiles there; drop the receiver (done for
+  `AccountConnection`). Pages with long lists (Filters, Notifications, Reading stats) still scroll.
+- **Icons must be imported**: `Icons.Outlined.X` written fully qualified doesn't resolve (they are
+  extension properties); import `androidx.compose.material.icons.outlined.X`.
 - **Dependencies moved to Brief You's step B/C versions (6 Dec)**: Coil 3 (`coil3.*`, painter
   state is a StateFlow → `collectAsState()`, `.image?.toBitmap()`, `addHeader` from
   `brief/ui/CoilExtras.kt`, `SingletonImageLoader.get(context)`), OkHttp 5 (`okhttp3.coroutines.executeAsync`,

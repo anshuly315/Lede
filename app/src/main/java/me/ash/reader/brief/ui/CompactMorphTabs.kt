@@ -94,7 +94,11 @@ fun CompactMorphTabs(
     val gap = 4.dp
     // How open each tab is (1 = the picked one), from the shared position.
     fun open(i: Int) = (1f - abs(pos - i)).coerceIn(0f, 1f)
-    fun width(i: Int): Dp = iconWidth + (labelWidths[i] + labelGap + 12.dp) * open(i)
+    // Lede (owner, 6 Dec evening): every tab opens to the same width (the longest name), so the bar
+    // keeps one width and the pill ends the same distance from the left and the right edge.
+    val longest = labelWidths.maxOrNull() ?: 0.dp
+    fun width(i: Int): Dp = iconWidth + (longest + labelGap + 12.dp) * open(i)
+    fun lead(i: Int): Dp = (longest - labelWidths[i]) / 2 * open(i) // centres a shorter name's icon and name in the pill
     val left = FloatArray(tabs.size)
     var x = 0.dp
     tabs.indices.forEach { i -> left[i] = x.value; x += width(i) + gap }
@@ -155,7 +159,8 @@ fun CompactMorphTabs(
                     .semantics { role = Role.Tab; this.selected = i == selected; onClick { onPick(i); true } },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.width(iconWidth - labelGap * 0f).padding(start = 0.dp), contentAlignment = Alignment.Center) {
+                Spacer(Modifier.width(lead(i)))
+                Box(Modifier.width(iconWidth), contentAlignment = Alignment.Center) {
                     Icon(
                         if (o > 0.5f) tab.iconSelected else tab.icon,
                         contentDescription = tab.name,
