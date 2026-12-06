@@ -128,12 +128,13 @@ you what matters.*
 - **Article bars**: Read aloud and Translate at the top; Previous · Star · Full article · AI · Next at
   the bottom, and articles slide sideways the way the arrow points. Hold the star to mark read or unread.
 - **Haptics** of Lede's own, Off / Light / Strong, with Try it (Settings → Gestures).
-- **Settings on one page**: every settings page fits the screen without scrolling where it can, with
-  icons, tiles and folded groups (tap a group to open it); Help & about shows storage and what
-  clearing does. Advanced settings appear after tapping the version seven times in Help & about,
-  and can be hidden again.
-- **Colours** in one card: Lede, three mixes from your wallpaper, ten fixed colours and Custom (a
-  colour wheel, the hex code, or a colour picked from one of your photos).
+- **Settings**: short groups with an icon, a name and one short line each (Advanced → *Descriptions*
+  hides every such line app-wide). *Start & notifications* holds what Lede opens on, the Feeds page,
+  Triage and the feeds that notify; *Gestures* keeps swipes, pulls and haptics. Help & about shows
+  storage and what clearing does. Advanced settings appear after tapping the version seven times in
+  Help & about, and can be hidden again.
+- **Colours** in one card: Lede, three mixes from your wallpaper (Blend 1, 2 and 3), ten fixed colours
+  and Custom (a colour wheel, the hex code, or a colour picked from one of your photos).
 - **Two designs**: *Classic Material 3* (flat rows, a plain bar) or *Material 3 Expressive* (rounded
   cards, a floating pill). Swipe the big preview in *Color & style* to switch.
 - **Eight layouts**: Headlines, Text, Magazine, Social, Audio (▶ plays an episode without opening it),
@@ -182,7 +183,8 @@ you what matters.*
 - **Colours**: named colours or your own, wallpaper colours, nine colour scheme styles with
   previews, and three contrast levels. Theme follows the system, or Light or Dark; Dark or AMOLED black
   at night is chosen in Advanced settings → Day and night.
-- **Reading page**: fonts, sizes and spacing as sliders; the text size also in the article's ⋮ menu; a gold star for starred articles; Open in
+- **Reading page**: fonts, sizes and spacing as sliders, with a preview pinned at the top of the Text,
+  Title, Images and Video pages; the text size also in the article's ⋮ menu; a gold star for starred articles; Open in
   browser; long-press any bar button for a hint of what it does. The top bar holds **Share** (link,
   picture or copy) and ⋮; a single **Translate** button joins them on every article:
   a tap translates into the language set in Languages, a long press offers *Translate to English* or

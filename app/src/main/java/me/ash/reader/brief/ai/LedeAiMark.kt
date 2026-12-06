@@ -139,19 +139,26 @@ fun LedeAiDownloadMark(modifier: Modifier, progress: Float?, ready: Boolean, dot
 @Composable
 fun AiBrainBadge(progress: Float?, ready: Boolean) {
     val scheme = androidx.compose.material3.MaterialTheme.colorScheme
-    val brain = androidx.compose.runtime.remember {
+    // Lede (owner, 7 Dec): a better brain: two rounded hemispheres with a gap between them and folds on each.
+    val hemisphere = androidx.compose.runtime.remember {
         androidx.compose.ui.graphics.vector.PathParser().parsePathString(
-            "M26 4c-4-3-11-2-13 3-6 0-9 6-7 11-4 4-3 11 2 13 0 6 7 10 12 8 2 4 9 5 12 1 5 3 12 0 12-6 6-2 7-9 3-13 2-6-2-11-8-11-2-5-9-7-13-6z"
+            "M24.2 4.5C21 2 15.5 2.5 13.5 6.6C9.6 6.2 6.4 9.8 7.4 13.4C3.8 15.4 3.4 20 5.9 22.6C3.4 25.6 4.4 30.2 8 31.7C7.9 35.6 11.5 38.6 15.4 37.6C17 41.2 22 42.2 24.2 39.4Z"
+        ).toPath()
+    }
+    val folds = androidx.compose.runtime.remember {
+        androidx.compose.ui.graphics.vector.PathParser().parsePathString(
+            "M11.5 12.5C14.8 13.6 17.2 11.8 18 8.6M8 22.4C12 22.4 14.3 20 14.2 16.4M9 31C12.4 30.4 14.6 27.6 14.2 24.2M16 37.4C15.6 33.6 18.8 31.2 21.4 32.4M19 13C21.2 15.8 20.6 18.8 18 20.6M18.6 25.6C21 26.2 22 28.6 21.4 31"
         ).toPath()
     }
     val swell = androidx.compose.runtime.remember { Animatable(1f) }
     var plays by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val fill = scheme.primaryContainer
-    val groove = scheme.primary.copy(alpha = 0.18f)
+    val groove = scheme.primary.copy(alpha = 0.45f)
+    val outline = scheme.primary.copy(alpha = 0.55f)
     androidx.compose.foundation.layout.Box(
         contentAlignment = androidx.compose.ui.Alignment.Center,
-        modifier = Modifier.size(width = 58.dp, height = 52.dp)
+        modifier = Modifier.size(width = 70.dp, height = 62.dp)
             .graphicsLayer { scaleX = swell.value; scaleY = swell.value }
             .clickable(
                 interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
@@ -168,9 +175,13 @@ fun AiBrainBadge(progress: Float?, ready: Boolean) {
         Canvas(Modifier.matchParentSize()) {
             val sx = size.width / 52f; val sy = size.height / 46f
             scale(sx, sy, pivot = Offset.Zero) {
-                drawPath(brain, fill)
-                // A soft groove down the middle, so it reads as a brain.
-                drawLine(groove, Offset(26f, 7f), Offset(26f, 40f), strokeWidth = 1.6f, cap = StrokeCap.Round)
+                for (mirror in listOf(1f, -1f)) {
+                    scale(mirror, 1f, pivot = Offset(26f, 0f)) {
+                        drawPath(hemisphere, fill)
+                        drawPath(hemisphere, outline, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.1f))
+                        drawPath(folds, groove, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f, cap = StrokeCap.Round))
+                    }
+                }
             }
         }
         androidx.compose.runtime.key(plays) {

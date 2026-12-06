@@ -95,51 +95,6 @@ fun InteractionPage(
                 item {
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.on_start),
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.initial_page),
-                        desc = initialPage.toDesc(context),
-                        onClick = {
-                            initialPageDialogVisible = true
-                        },
-                    ) {}
-                    SettingItem( // Brief You (Lede): Discover or the Front page as the start page
-                        title = "Start page",
-                        desc = me.ash.reader.brief.ui.LedeGestures.startPage.label,
-                        onClick = { ledeStartPageDialog = true },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.initial_filter),
-                        desc = initialFilter.toDesc(context),
-                        onClick = {
-                            initialFilterDialogVisible = true
-                        },
-                    ) {}
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.feeds_page),
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.hide_empty_groups),
-                        onClick = {
-                            hideEmptyGroups.toggle(context, scope)
-                        },
-                    ) {
-                        RYSwitch(activated = hideEmptyGroups.value) {
-                            hideEmptyGroups.toggle(context, scope)
-                        }
-                    }
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
                         text = stringResource(R.string.article_list),
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
@@ -241,7 +196,7 @@ fun InteractionPage(
                     } // Brief You
                     Spacer(modifier = Modifier.height(24.dp))
                     // Lede: YouTube, audio and video, external links and sharing are in Hidden settings now
-                    me.ash.reader.brief.triage.TriageSettings() // Brief You: Triage's auto-advance
+                    // Lede (owner, 7 Dec): Triage's settings are on the Start & Feeds page
                 }
                 item {
                     Spacer(modifier = Modifier.height(24.dp))
@@ -284,46 +239,6 @@ fun InteractionPage(
             }
         },
     ) { ledeForYouDialog = false }
-
-    RadioDialog( // Brief You (Lede)
-        visible = ledeStartPageDialog,
-        title = "Start page",
-        options = me.ash.reader.brief.ui.StartPage.entries.map { p ->
-            RadioDialogOption(text = p.label, selected = p == me.ash.reader.brief.ui.LedeGestures.startPage) {
-                me.ash.reader.brief.ui.LedeGestures.setStartPage(context, p)
-            }
-        },
-    ) { ledeStartPageDialog = false } // Brief You
-
-    RadioDialog(
-        visible = initialPageDialogVisible,
-        title = stringResource(R.string.initial_page),
-        options = InitialPagePreference.values.map {
-            RadioDialogOption(
-                text = it.toDesc(context),
-                selected = it == initialPage,
-            ) {
-                it.put(context, scope)
-            }
-        },
-    ) {
-        initialPageDialogVisible = false
-    }
-
-    RadioDialog(
-        visible = initialFilterDialogVisible,
-        title = stringResource(R.string.initial_filter),
-        options = InitialFilterPreference.values.map {
-            RadioDialogOption(
-                text = it.toDesc(context),
-                selected = it == initialFilter,
-            ) {
-                it.put(context, scope)
-            }
-        },
-    ) {
-        initialFilterDialogVisible = false
-    }
 
     RadioDialog(
         visible = swipeStartDialogVisible,

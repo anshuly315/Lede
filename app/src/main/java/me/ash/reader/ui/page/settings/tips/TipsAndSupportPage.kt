@@ -283,12 +283,11 @@ fun TipsAndSupportPage(
                 }
                 Column(Modifier.fillMaxWidth()) {
                     me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Storage")
-                    Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { // Lede (owner, 7 Dec): the two tiles as rows
                         StorageTile(
                             icon = Icons.Outlined.CleaningServices,
                             title = "Cache · " + android.text.format.Formatter.formatShortFileSize(context, cacheBytes),
                             desc = "Pictures and pages kept so lists and articles open quickly. Clearing it keeps your feeds, saved and starred articles; pictures load again when needed.",
-                            modifier = Modifier.weight(1f),
                         ) {
                             context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
                             cacheBytes = context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
@@ -298,7 +297,6 @@ fun TipsAndSupportPage(
                             icon = Icons.Outlined.AutoAwesome,
                             title = "Summaries · ${summaries.first}",
                             desc = "AI summaries kept so they open at once (" + android.text.format.Formatter.formatShortFileSize(context, summaries.second) + "). Cleared ones are written again when you ask.",
-                            modifier = Modifier.weight(1f),
                         ) {
                             me.ash.reader.brief.ai.SummaryCache.clear(context)
                             summaries = me.ash.reader.brief.ai.SummaryCache.usage(context)
@@ -324,13 +322,15 @@ fun TipsAndSupportPage(
 @Composable
 private fun StorageTile(icon: ImageVector, title: String, desc: String, modifier: Modifier = Modifier, onClear: () -> Unit) {
     val (fill, border) = me.ash.reader.brief.ui.lookCardFill()
-    androidx.compose.material3.Surface(color = fill, border = border, shape = RoundedCornerShape(16.dp), modifier = modifier.fillMaxHeight()) {
-        Column(Modifier.padding(12.dp)) {
+    androidx.compose.material3.Surface(color = fill, border = border, shape = RoundedCornerShape(16.dp), modifier = modifier.fillMaxWidth()) {
+        Row(Modifier.padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(6.dp))
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false).padding(top = 2.dp))
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+            }
+            Spacer(Modifier.width(12.dp))
             androidx.compose.material3.FilledTonalButton(onClick = onClear, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)) { Text("Clear") }
         }
     }

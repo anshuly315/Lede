@@ -509,7 +509,7 @@
     <string name="number_past_slider">Past the slider (%1$s–%2$s), a custom value</string>
     <string name="same_as_images">Same as images</string>
     <string name="tidy_newsletters">Tidy newsletters</string>
-    <string name="tidy_newsletters_desc">Outlined buttons, boxed notes and divider lines, without the sender\'s logo or a repeated headline. Off shows the plain article.</string>
+    <string name="tidy_newsletters_desc">Cleaner emails: no sender logo or repeated headline. Off shows the plain article.</string>
     <string name="offline_copies_title">Starred downloads</string>
     <string name="offline_mode_off">Off</string>
     <string name="offline_mode_mobile">Mobile data only</string>
@@ -772,4 +772,5 @@
     <string name="cat_pill_focus">Mind</string>
     <string name="cat_pill_arts">Arts</string>
     <string name="cat_pill_languages">Languages</string>
+    <string name="start_and_feeds">Start &amp; notifications</string>
 </resources>

@@ -23,6 +23,7 @@ fun NewsletterSettingItem() {
     SettingItem(
         title = stringResource(R.string.tidy_newsletters),
         desc = stringResource(R.string.tidy_newsletters_desc),
+        descMaxLines = 4,
         onClick = toggle,
     ) {
         RYSwitch(activated = on) { toggle() }

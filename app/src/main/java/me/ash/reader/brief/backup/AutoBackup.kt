@@ -1,5 +1,10 @@
 package me.ash.reader.brief.backup
 
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.Icons
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -235,22 +240,26 @@ fun AutoBackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltView
 
     SettingItem(
         title = stringResource(R.string.auto_backup_title),
+        icon = Icons.Outlined.Schedule,
         desc = stringResource(frequency.label()),
         onClick = { frequencyDialog = true },
     ) {}
     if (frequency != AutoBackup.Frequency.Off) {
         SettingItem(
             title = stringResource(R.string.auto_backup_folder),
+            icon = Icons.Outlined.FolderOpen,
             desc = folder?.let { AutoBackup.folderLabel(it) } ?: stringResource(R.string.auto_backup_no_folder),
             onClick = { picker.launch(folder) },
         ) {}
         SettingItem(
             title = stringResource(R.string.auto_backup_keep),
+            icon = Icons.Outlined.Inventory2,
             desc = pluralStringResource(R.plurals.auto_backup_keep_n, keep, keep),
             onClick = { keepSheet = true },
         ) {}
         SettingItem(
             title = stringResource(R.string.auto_backup_now),
+            icon = Icons.Outlined.CloudUpload,
             desc =
                 failedAt?.let {
                     stringResource(

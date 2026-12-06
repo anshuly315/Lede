@@ -1,5 +1,6 @@
 package me.ash.reader.brief.settings
 
+import androidx.compose.material.icons.outlined.Tune
 import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -144,6 +145,7 @@ fun SettingsBackupItems(viewModel: TroubleshootingViewModel = hiltViewModel()) {
     // Lede (round 8): one row, two buttons.
     PillRow(
         title = "Settings only",
+        icon = androidx.compose.material.icons.Icons.Outlined.Tune,
         desc = "Look, reading, AI and filters. Load replaces your current settings.",
         pills = listOf("Save" to { launchSettingsFile(context, exportLauncher) }, "Load" to { importLauncher.launch(arrayOf(MimeType.ANY)) }),
     )
@@ -151,8 +153,10 @@ fun SettingsBackupItems(viewModel: TroubleshootingViewModel = hiltViewModel()) {
 
 /** Lede (round 8): a setting row whose actions are small pill buttons on the right or underneath. */
 @Composable
-fun PillRow(title: String, desc: String, pills: List<Pair<String, () -> Unit>>, primaryFirst: Boolean = false, big: Boolean = false) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = if (big) 16.dp else 12.dp)) {
+fun PillRow(title: String, desc: String, pills: List<Pair<String, () -> Unit>>, primaryFirst: Boolean = false, big: Boolean = false, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 24.dp, top = if (big) 16.dp else 12.dp, bottom = if (big) 16.dp else 12.dp)) { // Lede (owner, 7 Dec): an icon tile like the other rows
+    if (icon != null) me.ash.reader.brief.ui.SettingIconTile(icon, title, Modifier.padding(end = 16.dp))
+    Column(Modifier.weight(1f)) {
         Text(title, style = if (big) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge, fontWeight = if (big) FontWeight.SemiBold else null)
         Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -161,6 +165,7 @@ fun PillRow(title: String, desc: String, pills: List<Pair<String, () -> Unit>>, 
                 else androidx.compose.material3.FilledTonalButton(onClick = action) { Text(label) }
             }
         }
+    }
     }
 }
 

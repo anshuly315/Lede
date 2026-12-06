@@ -131,8 +131,10 @@ fun NotificationsPage(onBack: () -> Unit, viewModel: NotificationsViewModel = hi
         content = {
             LazyColumn {
                 item {
-                    DisplayText(text = stringResource(R.string.notifications), desc = "")
+                    DisplayText(text = stringResource(R.string.start_and_feeds), desc = "") // Lede (owner, 7 Dec): On start, Feeds page and Triage join the notification settings
                     Spacer(Modifier.height(8.dp))
+                    me.ash.reader.ui.page.settings.interaction.StartFeedsTriageSections()
+                    Spacer(Modifier.height(24.dp))
                     if (!allowed) {
                         Banner(
                             modifier = Modifier.padding(bottom = 12.dp),

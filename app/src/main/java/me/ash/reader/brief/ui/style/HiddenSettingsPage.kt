@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.Subject
 import androidx.compose.material.icons.outlined.WebAsset
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.Sort
@@ -221,6 +222,10 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                 }
                 item {
                     SettingGroup {
+                        // Lede (owner, 7 Dec): one switch for the small grey lines under every setting
+                        SettingItem(title = "Descriptions", desc = "The small line under each setting. Turn off for a plainer, shorter look", icon = Icons.Outlined.Subject, onClick = { me.ash.reader.brief.ui.LedeAdvanced.setDescriptions(context, !me.ash.reader.brief.ui.LedeAdvanced.descriptions) }) {
+                            RYSwitch(activated = me.ash.reader.brief.ui.LedeAdvanced.descriptions) { me.ash.reader.brief.ui.LedeAdvanced.setDescriptions(context, !me.ash.reader.brief.ui.LedeAdvanced.descriptions) }
+                        }
                         SettingItem(title = "Glass looks and fine-tuning", desc = "Looks, blur, tint, refraction, where the glass shows", icon = Icons.Outlined.BlurOn, onClick = { go(me.ash.reader.ui.page.nav3.key.Route.Glass) }) {}
                         // Lede (owner, 6 Dec evening): hidden again with seven taps' worth of ease; everything set here stays.
                         SettingItem(title = "Hide Advanced settings", desc = "Takes this page out of Settings; your changes here stay. Tap the version in Help & about seven times to bring it back", icon = Icons.Outlined.VisibilityOff, onClick = {

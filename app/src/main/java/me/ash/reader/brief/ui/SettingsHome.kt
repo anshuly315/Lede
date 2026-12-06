@@ -93,104 +93,30 @@ fun FlatSettingsHome(
     }
     @Suppress("UNCHECKED_CAST")
     fun go(route: Route) { (backStack as? MutableList<Any>)?.add(route) }
-    val colorStyle = HomeEntry(Icons.Rounded.Palette, stringResource(R.string.color_and_style), "Design, colours, lists, bottom bar, reading page", c(0xFF8E24AA, 0xFFCE93D8), onColorAndStyle)
-    val gestures = HomeEntry(Icons.Rounded.TouchApp, "Gestures", "Swipes, pulls, haptics", c(0xFF00897B, 0xFF4DB6AC), onInteraction)
-    val languages = HomeEntry(Icons.Rounded.Language, stringResource(R.string.languages), "App, AI, translation", c(0xFF3949AB, 0xFF9FA8DA), onLanguages)
-    val ai = HomeEntry(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_settings), "On-device model, online providers, AI actions", c(0xFFF4511E, 0xFFFFAB91), onAi)
-    val readAloud = HomeEntry(Icons.Rounded.RecordVoiceOver, "Read aloud", "Voices, language, speed, sleep timer", c(0xFFD81B60, 0xFFF48FB1)) { go(Route.ReadAloud) }
-    val notifications = HomeEntry(Icons.Rounded.Notifications, "Notifications", "", c(0xFFE53935, 0xFFEF9A9A)) { go(Route.Notifications) } // Lede (from Brief You)
-    val filters = HomeEntry(Icons.Rounded.FilterAlt, stringResource(R.string.filters_settings), "", c(0xFFF9A825, 0xFFFFE082), onFilters)
-    val stats = HomeEntry(Icons.Rounded.Insights, stringResource(R.string.stats_title), "", c(0xFF43A047, 0xFFA5D6A7)) { go(Route.ReadingStats) }
-    val feeds = HomeEntry(Icons.Rounded.Sync, "Feeds & sync", "Refresh, backup, import and export feeds", c(0xFF1E88E5, 0xFF64B5F6), onAccounts)
-    val help = HomeEntry(Icons.Rounded.Lightbulb, stringResource(R.string.tips_and_support), "Tour, what's new, updates, report a bug", c(0xFF546E7A, 0xFFB0BEC5), onTips)
-    val advanced = HomeEntry(Icons.Rounded.Tune, stringResource(R.string.hidden_settings), "Opening, lists, glass and other fine controls", c(0xFF5E35B1, 0xFFB39DDB)) { go(Route.HiddenSettings) }
-    // Lede (owner, 6 Dec evening): the whole home on one page, as tiles: Color & style, AI, Read aloud,
-    // Feeds & sync, Help & about and Advanced each a full row; Gestures and Languages side by side;
-    // Notifications, Filters and Reading stats three in a row. The spare height goes between the groups.
-    // Advanced shows only once it is unlocked (seven taps on the version in Help & about).
-    LedeFillColumn(modifier, gap = 6.dp, maxExtraGap = 16.dp) { // Lede (owner, 7 Dec): relaxed; a little scrolling is fine
-        HomeGroup("Look & feel") {
-            HomeTile(colorStyle, HomeTileSize.Full)
-            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                HomeTile(gestures, HomeTileSize.Half, Modifier.weight(1f))
-                HomeTile(languages, HomeTileSize.Half, Modifier.weight(1f))
-            }
-        }
-        HomeGroup("Reading & AI") {
-            HomeTile(ai, HomeTileSize.Full)
-            HomeTile(readAloud, HomeTileSize.Full)
-            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                HomeTile(notifications, HomeTileSize.Third, Modifier.weight(1f))
-                HomeTile(filters, HomeTileSize.Third, Modifier.weight(1f))
-                HomeTile(stats, HomeTileSize.Third, Modifier.weight(1f))
-            }
-        }
-        HomeGroup("Feeds") { HomeTile(feeds, HomeTileSize.Full) }
-        HomeGroup("Help") {
-            HomeTile(help, HomeTileSize.Full)
-            if (LedeAdvanced.unlocked) HomeTile(advanced, HomeTileSize.Full)
-        }
-    }
-}
-
-private enum class HomeTileSize { Full, Half, Third }
-
-@Composable
-private fun HomeGroup(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    val style = me.ash.reader.brief.ui.style.BriefStyle
-    Column(Modifier.fillMaxWidth()) {
-        Text(
-            title.uppercase(),
-            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.4.sp),
-            color = if (style.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 28.dp, end = 24.dp, top = 14.dp, bottom = 8.dp),
-        )
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp), content = content)
-    }
-}
-
-/** Lede: one entry of the settings home as a tile (the look follows the design, like the cards elsewhere). */
-@Composable
-private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modifier) {
-    val style = me.ash.reader.brief.ui.style.BriefStyle
-    val expressive = style.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive
-    val (fill0, border0) = lookCardFill()
-    // Lede (owner, 7 Dec): Expressive as before: soft tonal tiles with big corners, no outline.
-    val fill = if (expressive && !style.glass) MaterialTheme.colorScheme.surfaceContainer else fill0
-    val border = if (expressive && !style.glass) null else border0
-    val shape = RoundedCornerShape(if (style.paper) 4.dp else if (expressive) 24.dp else 12.dp)
-    androidx.compose.material3.Surface(
-        onClick = e.onClick,
-        color = fill,
-        border = border,
-        shape = shape,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        val badge: @Composable () -> Unit = {
-            Box(
-                Modifier.size(40.dp).clip(
-                    if (expressive) RoundedCornerShape(13.dp) else androidx.compose.foundation.shape.CircleShape
-                ).background(if (style.paper) Color.Transparent else e.tint.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center,
-            ) { Icon(e.icon, null, tint = if (style.paper) MaterialTheme.colorScheme.onSurface else e.tint, modifier = Modifier.size(22.dp)) }
-        }
-        if (size == HomeTileSize.Third) {
-            Column(Modifier.padding(vertical = 14.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                badge()
-                Spacer(Modifier.size(8.dp))
-                Text(e.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            }
-        } else {
-            Row(Modifier.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                badge()
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(e.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (size == HomeTileSize.Full && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) // Lede (owner, 7 Dec): a line only on full rows
-                }
-                if (size == HomeTileSize.Full) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
-            }
-        }
+    // Lede (owner, 7 Dec): the settings home is the earlier list again (four short groups, a badge, a name and
+    // a short line). The lines are short so none is cut off, and Advanced → Descriptions hides them all.
+    Column(modifier.padding(top = 4.dp)) {
+        HomeSection("Look & feel", listOf(
+            HomeEntry(Icons.Rounded.Palette, stringResource(R.string.color_and_style), "Design, colours, lists, reading", c(0xFF8E24AA, 0xFFCE93D8), onColorAndStyle),
+            HomeEntry(Icons.Rounded.TouchApp, "Gestures", "Swipes, pulls, haptics", c(0xFF00897B, 0xFF4DB6AC), onInteraction),
+            HomeEntry(Icons.Rounded.Language, stringResource(R.string.languages), "App, AI and translation", c(0xFF3949AB, 0xFF9FA8DA), onLanguages),
+        ))
+        HomeSection("Reading & AI", listOf(
+            HomeEntry(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_settings), "Models, providers, actions", c(0xFFF4511E, 0xFFFFAB91), onAi),
+            HomeEntry(Icons.Rounded.RecordVoiceOver, "Read aloud", "Voices, speed, sleep timer", c(0xFFD81B60, 0xFFF48FB1)) { go(Route.ReadAloud) },
+            HomeEntry(Icons.Rounded.Notifications, "Start & notifications", "On start, Feeds page, Triage, alerts", c(0xFFE53935, 0xFFEF9A9A)) { go(Route.Notifications) },
+            HomeEntry(Icons.Rounded.FilterAlt, stringResource(R.string.filters_settings), "Keywords to hide or show", c(0xFFF9A825, 0xFFFFE082), onFilters),
+            HomeEntry(Icons.Rounded.Insights, stringResource(R.string.stats_title), "Your reading in numbers", c(0xFF43A047, 0xFFA5D6A7)) { go(Route.ReadingStats) },
+        ))
+        HomeSection("Feeds", listOf(
+            HomeEntry(Icons.Rounded.Sync, "Feeds & sync", "Refresh, backup, import, export", c(0xFF1E88E5, 0xFF64B5F6), onAccounts),
+        ))
+        HomeSection("Help", listOf(
+            HomeEntry(Icons.Rounded.Lightbulb, stringResource(R.string.tips_and_support), "Tour, updates, report a bug", c(0xFF546E7A, 0xFFB0BEC5), onTips),
+            // Advanced shows only once it is unlocked (seven taps on the version in Help & about).
+            *(if (LedeAdvanced.unlocked) arrayOf(HomeEntry(Icons.Rounded.Tune, stringResource(R.string.hidden_settings), "Fine controls", c(0xFF5E35B1, 0xFFB39DDB)) { go(Route.HiddenSettings) }) else emptyArray()),
+        ))
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -201,11 +127,19 @@ private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modi
  */
 object LedeAdvanced {
     var unlocked by androidx.compose.runtime.mutableStateOf(false); private set
+    /** Lede (owner, 7 Dec): the small grey lines under settings; Advanced → Descriptions switches them all off. */
+    var descriptions by androidx.compose.runtime.mutableStateOf(true); private set
     private var ready = false
     fun init(context: android.content.Context) {
         if (ready) return
-        unlocked = context.applicationContext.getSharedPreferences("lede_advanced", android.content.Context.MODE_PRIVATE).getBoolean("unlocked", false)
+        val prefs = context.applicationContext.getSharedPreferences("lede_advanced", android.content.Context.MODE_PRIVATE)
+        unlocked = prefs.getBoolean("unlocked", false)
+        descriptions = prefs.getBoolean("descriptions", true)
         ready = true
+    }
+    fun setDescriptions(context: android.content.Context, on: Boolean) {
+        descriptions = on
+        context.applicationContext.getSharedPreferences("lede_advanced", android.content.Context.MODE_PRIVATE).edit().putBoolean("descriptions", on).apply()
     }
     fun set(context: android.content.Context, on: Boolean) {
         unlocked = on
@@ -281,7 +215,7 @@ private fun HomeRow(e: HomeEntry, badge: Boolean) {
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
             Text(e.title, style = MaterialTheme.typography.titleMedium)
-            Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (LedeAdvanced.descriptions && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
     }

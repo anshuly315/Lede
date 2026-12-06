@@ -165,7 +165,8 @@ fun ReadingStylePage(
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
                     if (!me.ash.reader.brief.ui.style.BriefStyle.paper) SettingItem( // Lede (hidden in E-ink: no colours there)
                         title = "Colours from the article's picture",
-                        desc = "Each article's page takes its colours from its main picture; off keeps your app colours",
+                        desc = "An article's page takes colours from its main picture",
+                        descMaxLines = 4,
                         onClick = { me.ash.reader.brief.ui.style.BriefStyle.setPictureColors(context, !me.ash.reader.brief.ui.style.BriefStyle.pictureColors) },
                     ) {
                         RYSwitch(activated = me.ash.reader.brief.ui.style.BriefStyle.pictureColors) {

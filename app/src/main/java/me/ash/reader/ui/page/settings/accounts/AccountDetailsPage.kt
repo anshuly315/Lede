@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.PersonOff
+import androidx.compose.material.icons.outlined.SwapVert
 import me.ash.reader.brief.ui.Button // Brief You
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -241,6 +242,7 @@ fun AccountDetailsPage(
                     }
                     me.ash.reader.brief.settings.PillRow(
                         title = "Feeds only (OPML)",
+                        icon = androidx.compose.material.icons.Icons.Outlined.SwapVert,
                         desc = "To move your feeds to or from another reader",
                         pills = listOf("Export" to { exportOPMLModeDialogVisible = true }, "Import" to { ledeImport.launch(arrayOf(me.ash.reader.ui.ext.MimeType.ANY)) }),
                     )

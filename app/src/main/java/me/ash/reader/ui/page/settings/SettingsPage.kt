@@ -30,10 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.windowInsetsPadding // Brief You
-import androidx.compose.foundation.rememberScrollState // Brief You
-import androidx.compose.foundation.verticalScroll // Brief You
-import androidx.compose.foundation.layout.fillMaxSize // Brief You
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -78,9 +74,8 @@ fun SettingsPage(
         run {
             // Brief You: swiping right (from the Feeds page's Starred tab you came in the same way) goes back to the Feeds page.
             var swiped by remember { mutableStateOf(0f) }
-            // Brief You (Lede, owner, 6 Dec evening): one page, no scrolling: the header, then the entries filling the rest.
-            androidx.compose.foundation.layout.Column(
-                modifier = Modifier.fillMaxSize().pointerInput(Unit) {
+            LazyColumn(
+                modifier = Modifier.pointerInput(Unit) {
                     detectHorizontalDragGestures(
                         onDragStart = { swiped = 0f },
                         onDragEnd = { if (swiped > 72.dp.toPx()) onBack(); swiped = 0f },
@@ -88,27 +83,45 @@ fun SettingsPage(
                     ) { _, drag -> swiped += drag }
                 }
             ) {
-                me.ash.reader.brief.ui.SettingsHeader(stringResource(R.string.settings), onBack, searchQuery, { searchQuery = it }) // Lede: the search bar sits in the header
-                if (newVersion.whetherNeedUpdate(currentVersion, skipVersion)) {
-                    Banner(
-                        modifier = Modifier.zIndex(1f),
-                        title = stringResource(R.string.get_new_updates),
-                        desc = stringResource(R.string.get_new_updates_desc, newVersion.toString()),
-                        icon = Icons.Outlined.Lightbulb,
-                        action = { Icon(imageVector = Icons.Rounded.Close, contentDescription = stringResource(R.string.close)) },
-                    ) { updateViewModel.showDialog() }
-                    Spacer(modifier = Modifier.height(8.dp))
+                item {
+                    me.ash.reader.brief.ui.SettingsHeader(stringResource(R.string.settings), onBack, searchQuery, { searchQuery = it }) // Lede: the search bar sits in the header
+                }
+                item {
+                    Box {
+                        if (newVersion.whetherNeedUpdate(currentVersion, skipVersion)) {
+                            Banner(
+                                modifier = Modifier.zIndex(1f),
+                                title = stringResource(R.string.get_new_updates),
+                                desc = stringResource(
+                                    R.string.get_new_updates_desc,
+                                    newVersion.toString(),
+                                ),
+                                icon = Icons.Outlined.Lightbulb,
+                                action = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.close),
+                                    )
+                                },
+                            ) {
+                                updateViewModel.showDialog()
+                            }
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
+                        // Banner(
+                        //     title = stringResource(R.string.in_coding),
+                        //     desc = stringResource(R.string.coming_soon),
+                        //     icon = Icons.Outlined.Lightbulb,
+                        // )
+                    }
                 }
                 // Brief You: search the settings; while something is typed, the matches replace the sections.
-                if (searchQuery.isNotBlank()) {
-                    androidx.compose.foundation.layout.Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        me.ash.reader.brief.search.SettingsSearchResults(searchQuery, navigateToRoute) // Brief You
-                        Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
-                    }
-                } else {
-                    // Lede: the settings home as tiles filling the page (see FlatSettingsHome)
+                if (searchQuery.isNotBlank()) item { // Brief You
+                    me.ash.reader.brief.search.SettingsSearchResults(searchQuery, navigateToRoute) // Brief You
+                } else
+                // Lede: a flat settings home (see FlatSettingsHome)
+                item {
                     me.ash.reader.brief.ui.FlatSettingsHome(
-                        modifier = Modifier.weight(1f).windowInsetsPadding(WindowInsets.navigationBars),
                         onColorAndStyle = navigateToColorAndStyle,
                         onInteraction = navigateToInteraction,
                         onLanguages = navigateToLanguages,
@@ -118,6 +131,10 @@ fun SettingsPage(
                         onTroubleshooting = navigateToTroubleshooting,
                         onTips = navigateToTipsAndSupport,
                     )
+                }
+                item {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
                 }
             }
         }

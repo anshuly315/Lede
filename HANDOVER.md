@@ -704,3 +704,33 @@ kept at 2026.09.00), targetSdk 37 with the local-network permission; update card
 and detected woman/man for phone voices); Lede's own haptics; article bars (Read aloud in the top bar;
 Previous · Star · Full article · AI · Next, sideways article change); Add feeds search in place with the
 Options card on the same page; YouTube and Podcasts folders in a Watch & listen section.
+
+### 7 Dec 2026 (lede-test 25cb4f1, built on the laptop at 00:36; not yet checked on the phone)
+- Relaxed round (`94d6d90`, owner's notes 00:18 and 00:23): a little scrolling is fine; pages should
+  feel relaxed, not squeezed. Settings home roomier, with a description only on full-row entries;
+  Expressive tiles soft and tonal again. Gestures, Feeds & sync and List defaults back to their earlier
+  rows. List defaults preview shows two stories. Color & style keeps the top preview, adds a glass bar
+  on it when glass is on, and puts the glass look slider under the switch. Wallpaper colours named
+  Blend 1–3. Reading font chips removed. Help & about: nothing cut off. AI Gist / Triage pill: a gap
+  above the bottom bar while not scrolling.
+- Roomier round (`25cb4f1`, owner's note 00:49): sliders have more space; the bottom bar's size and
+  spacing sit behind a "Size and spacing" switch; article bar slightly roomier. One slider style per
+  design: `BriefSlider` (Classic thin line, Expressive slim track, Glass see-through) is now used by the
+  glass looks, the View sheet margins and the custom colour brightness too. Reading Text, Title, Images
+  and Video keep the preview in a `stickyHeader`. The Video page has a "Same as images" switch
+  (`SAME_AS_IMAGES`); with it off, Video gets the same corner and padding sliders as Images.
+- Files touched: `brief/ui/style/StylePreview.kt`, `ColourCard.kt`, `LookOptions.kt`, `BottomBarPage.kt`,
+  `PinnedArticlePreview.kt`, `ui/page/settings/color/reading/*`, `ui/page/settings/SettingsHome.kt`,
+  `TipsAndSupportPage.kt`, `FlowPageStylePage.kt`, `AccountDetailsPage.kt`, `AccountConnection.kt`,
+  `brief/list/FlowFab.kt`, `BriefFlow.kt`, `ViewMenu.kt`.
+- Pitfalls hit this round: `LazyItemScope` receivers on helpers that are called outside a lazy list
+  (remove the receiver); fully qualified `Icons.Outlined.X` does not resolve (import each icon); the
+  `not` operator for preference flags needs its import.
+- Still open: phone check of this build (Settings home, Color & style glass, reading pages, Help &
+  about, List defaults preview); owner's notes on the 6 and 7 Dec batches.
+
+### 7 Dec 2026, 01:37 notes (built from the same session, after `25cb4f1`)
+- Settings home is the earlier list again (`HomeSection`/`HomeRow`; the tile code is gone, `LedeFill.kt` stays for other pages). Short one-line descriptions. `LedeAdvanced.descriptions` (prefs `lede_advanced` / `descriptions`, Advanced → Descriptions) hides them on the home and, through `SettingItem`, on every settings row.
+- Notifications page is now "Start & notifications" (`R.string.start_and_feeds`): `StartFeedsTriageSections()` (in `ui/page/settings/interaction/StartAndFeedsPage.kt`, the file name is historic) holds On start, Feeds page and Triage, moved out of Gestures; the search index points there.
+- Reading page: shorter newsletter and picture-colour lines (`descMaxLines = 4`). Help & about storage tiles are full-width rows. Feeds & sync backup rows have icons (`PillRow(icon = …)`). Brain badge redrawn as two folded hemispheres.
+- Pitfall again: fully qualified `Icons.Outlined.X` needs the explicit `import …outlined.X`.

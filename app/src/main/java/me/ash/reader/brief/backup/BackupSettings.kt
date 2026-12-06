@@ -1,5 +1,6 @@
 package me.ash.reader.brief.backup
 
+import androidx.compose.material.icons.outlined.Backup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
@@ -133,6 +134,7 @@ fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewMode
     // Lede (owner, 6 Dec, round 8): one card, "Everything in one file", with Back up and Restore.
     me.ash.reader.brief.settings.PillRow(
         title = "Everything in one file",
+        icon = androidx.compose.material.icons.Icons.Outlined.Backup,
         desc = "Feeds, folders, starred articles, filters and settings",
         big = true,
         primaryFirst = true,
