@@ -75,6 +75,8 @@ object FeedCatalogue {
         val kind: Kind = Kind.Site,
         /** Lede (Batch C): the feed carries the whole article (ZetFeed's list). */
         val full: Boolean = false,
+        /** Lede (6 Dec): a picture from a live search (podcast artwork, channel or account avatar). */
+        val image: String? = null,
     ) {
         /** The address without its scheme. */
         val shortUrl: String get() = url.removePrefix("https://").removePrefix("http://")

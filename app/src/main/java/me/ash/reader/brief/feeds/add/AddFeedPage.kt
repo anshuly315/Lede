@@ -196,7 +196,7 @@ fun AddFeedPage(
     val followingMany = stringResource(R.string.add_page_following_many)
 
     /** Follows [text]; with [onResult] the caller handles the outcome (the feed address, or null), else a single Undo bar shows. */
-    fun follow(text: String, title: String, intoGroup: String? = null, onResult: ((String?) -> Unit)? = null) {
+    fun follow(text: String, title: String, intoGroup: String? = null, fullContent: Boolean = false, notify: Boolean = false, onResult: ((String?) -> Unit)? = null) {
         if (text.isBlank() || text in followingNow) return
         followingNow = followingNow + text
         val targetGroup = intoGroup ?: groupId // Lede (Batch D): "Follow into folder"
@@ -207,7 +207,7 @@ fun AddFeedPage(
                 if (onResult != null) onResult(null) else toast(it.message ?: "Couldn't find a feed there")
                 return@launch
             }
-            viewModel.quickFollow(link, targetGroup) { problem, feedLink ->
+            viewModel.quickFollow(link, targetGroup, fullContent, notify) { problem, feedLink ->
                 followingNow = followingNow - text
                 if (problem == null) FollowAliases.put(context, text, feedLink ?: link) // Lede (6 Dec)
                 when {
@@ -226,14 +226,14 @@ fun AddFeedPage(
         var left = todo.size
         val links = mutableListOf<String>()
         todo.forEach { e ->
-            follow(e.url, e.title, null) { link ->
+            follow(e.url, e.title, null, onResult = { link ->
                 link?.let(links::add)
                 left--
                 if (left == 0) {
                     if (links.isEmpty()) toast("Couldn't follow these")
                     else undo = UndoBar(followingMany.format(links.size, name), links.toList())
                 }
-            }
+            })
         }
     }
 
@@ -256,10 +256,11 @@ fun AddFeedPage(
     var startTab by rememberSaveable { mutableStateOf(0) }
     val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(page) { if (page == AddPage.Search) runCatching { kotlinx.coroutines.delay(150); searchFocus.requestFocus() } }
+    var optionsFor by remember { mutableStateOf<String?>(null) }
     val actions = AddFeedsActions(
         follow = { url, title -> follow(url, title) },
         followInto = { url, title, g -> follow(url, title, g) },
-        options = { submit(it) },
+        options = { optionsFor = it }, // Lede (owner, 6 Dec): a sheet on this page, not the old options step
         open = { pages.add(it) },
         groups = groups,
         groupId = groupId,
@@ -310,11 +311,18 @@ fun AddFeedPage(
                             AddFeedsSearchBox(onPaste = { // Lede (6 Dec): paste a copied link straight in
                                 pasteFromClipboard(context)?.let { text -> error = null; linkState.edit { replace(0, length, text) }; pages.add(AddPage.Search) }
                             }) { pages.add(AddPage.Search) }
-                            SourceButtons(startTab) { startTab = it }
+                            SourceButtons(startTab) { pick ->
+                                when (pick) { // Lede (6 Dec): Medium and Mastodon start a link in the box, as their chips did
+                                    8 -> { platformHint = "Type the writer's name after @, or paste a publication link."; error = null; linkState.edit { replace(0, length, "https://medium.com/@") }; pages.add(AddPage.Search) }
+                                    9 -> { platformHint = "Type the full handle, such as @name@mastodon.social."; error = null; linkState.edit { replace(0, length, "@") }; pages.add(AddPage.Search) }
+                                    else -> startTab = pick
+                                }
+                            }
                             androidx.activity.compose.BackHandler(enabled = startTab != 0) { startTab = 0 }
                             when (startTab) {
                                 0 -> DiscoverHome(actions)
                                 1 -> DescribePane(actions)
+                                7 -> WebFeedPane(actions) // Lede (6 Dec): follow a page without RSS
                                 else -> SourceTab(
                                     listOf(FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Podcast, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.Bluesky)[startTab - 2],
                                     actions,
@@ -405,16 +413,7 @@ fun AddFeedPage(
                         )
                     }
 
-                    if (query.isBlank()) {
-                        // Lede: platform shortcuts. Each fills the box with how that platform's link starts.
-                        PlatformShortcuts(
-                            onPick = { prefix, hint ->
-                                platformHint = hint
-                                error = null
-                                linkState.edit { replace(0, length, prefix) }
-                            },
-                        )
-                    }
+                    // Lede (owner, 6 Dec): the platform chips that sat here are now buttons on the start page.
                     platformHint?.takeIf { query.isNotBlank() }?.let {
                         Text(
                             it,
@@ -492,6 +491,15 @@ fun AddFeedPage(
                         waitingForNewGroup = true
                         viewModel.showNewGroupDialog()
                     },
+                )
+            }
+            optionsFor?.let { url ->
+                FollowOptionsSheet(
+                    url = url,
+                    groups = groups.map { it.id to it.name },
+                    groupId = groupId,
+                    onDismiss = { optionsFor = null },
+                    onFollow = { g, full, notify -> optionsFor = null; follow(url, (page as? AddPage.Site)?.title ?: url, g, full, notify) },
                 )
             }
             } // Lede: HoldMenuHost

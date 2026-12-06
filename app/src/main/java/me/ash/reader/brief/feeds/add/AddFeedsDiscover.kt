@@ -576,8 +576,16 @@ private fun FollowPill(e: FeedCatalogue.Entry, a: AddFeedsActions) {
 }
 
 @Composable
-private fun Avatar(title: String, size: Int = 40, url: String? = null) {
+private fun Avatar(title: String, size: Int = 40, url: String? = null, image: String? = null) {
     val context = LocalContext.current
+    if (image != null) { // Lede (6 Dec): artwork or an avatar from a live search
+        me.ash.reader.ui.component.base.RYAsyncImage(
+            modifier = Modifier.size(size.dp).clip(RoundedCornerShape((size / 4).dp)),
+            data = image,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        )
+        return
+    }
     val icon = remember(url) { url?.let { SiteIcons.get(context, it) } }
     if (icon != null) {
         androidx.compose.foundation.Image(icon, contentDescription = null, modifier = Modifier.size(size.dp).clip(RoundedCornerShape((size / 4).dp)))
@@ -672,7 +680,7 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
                     ).padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Avatar(e.title, size = if (sideways) 46 else 40, url = e.url)
+                Avatar(e.title, size = if (sideways) 46 else 40, url = e.url, image = e.image)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(e.title, style = if (sideways) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge, fontWeight = if (sideways) FontWeight.Bold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (card && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (sideways) 2 else 1, overflow = TextOverflow.Ellipsis)
@@ -750,8 +758,21 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
         FeedCatalogue.Kind.Bluesky -> "@name.bsky.social or a profile link"
         else -> "a link"
     }
+    // Lede (owner, 6 Dec): one box per tab. Where the service has a public search it searches live
+    // (YouTube, Reddit, newsletters, Bluesky, podcasts); a pasted link or handle can be followed straight away.
+    val live = SourceDirectory.canSearch(kind)
+    var query by remember(kind) { mutableStateOf("") }
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(14.dp)).clickable { onSearch(if (kind == FeedCatalogue.Kind.Reddit) "r/" else "") }) {
+        if (live) {
+            androidx.compose.material3.OutlinedTextField(
+                value = query, onValueChange = { query = it },
+                placeholder = { Text("Search ${kind.label}, or paste $hint", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                trailingIcon = if (query.isNotEmpty()) ({ IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, "Clear") } }) else null,
+                singleLine = true, shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.weight(1f),
+            )
+        } else Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(14.dp)).clickable { onSearch("") }) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp)) {
                 Icon(Icons.Outlined.Search, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant); Spacer(Modifier.width(8.dp))
                 Text("Add $hint", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -761,6 +782,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
             Icon(if (AddFeedsPrefs.cards) Icons.Outlined.ViewList else Icons.Outlined.GridView, contentDescription = if (AddFeedsPrefs.cards) "Show as a list" else "Show as cards")
         }
     }
+    if (live && query.isNotBlank()) return LiveResults(kind, query, a)
     val topics = remember(kind) { FeedCatalogue.ofKind(context, kind).map { it.category }.distinct() }
     Box(Modifier.padding(top = 8.dp)) {
         Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { topicsOpen = true }) {
@@ -771,41 +793,55 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
             topics.forEach { c -> DropdownMenuItem(text = { Text(categoryName(c)) }, onClick = { topic = c; topicsOpen = false }) }
         }
     }
-    if (kind == FeedCatalogue.Kind.Podcast) return PodcastResults(a, list) // Lede (6 Dec): search every podcast, like GlassCast
+    if (kind == FeedCatalogue.Kind.Podcast) return PodcastResults(a, list) // Lede (6 Dec): Lede's picks and the country's top shows
     SectionTitle("Popular on " + kind.label)
     if (list.isEmpty()) Text("None in the list yet: add one with the box above.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     list.forEach { SourceItem(it, a, card = AddFeedsPrefs.cards) }
 }
 
-/** Lede (6 Dec): Podcasts: a search box over Apple's whole directory, then Lede's picks and the country's top shows. */
+/**
+ * Lede (6 Dec): live results in a source tab: a pasted link or handle first (Follow it as it is), then
+ * what the service's search finds, each with its picture.
+ */
+@Composable
+private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActions) {
+    var results by remember(kind) { mutableStateOf<List<FeedCatalogue.Entry>?>(null) }
+    LaunchedEffect(kind, query) {
+        results = null
+        kotlinx.coroutines.delay(450) // after a pause in typing
+        results = SourceDirectory.search(kind, query)
+    }
+    val text = query.trim()
+    val looksLikeLink = FeedSourceResolver.detect(text) != null || "://" in text || (text.contains('.') && !text.contains(' '))
+    if (looksLikeLink) {
+        SectionTitle("Add this")
+        SourceItem(FeedCatalogue.Entry(text, text, "Follow what you pasted", FeedCatalogue.Category.World, "", "", kind), a, card = false)
+    }
+    SectionTitle("Results")
+    val found = results
+    when {
+        found == null -> me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+        found.isEmpty() -> Text("Nothing found on ${kind.label} for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else -> found.forEach { SourceItem(it, a, card = false) }
+    }
+    Text(
+        when (kind) {
+            FeedCatalogue.Kind.Podcast -> "Search: Apple's podcast directory, as GlassCast uses it."
+            FeedCatalogue.Kind.YouTube -> "Search: YouTube's channel results."
+            FeedCatalogue.Kind.Reddit -> "Search: Reddit's community search."
+            FeedCatalogue.Kind.Newsletter -> "Search: Substack's newsletters."
+            FeedCatalogue.Kind.Bluesky -> "Search: Bluesky's public directory."
+            else -> ""
+        },
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp),
+    )
+}
+
+/** Lede (6 Dec): Podcasts: Lede's picks and the country's top shows (search is in the tab's box). */
 @Composable
 private fun PodcastResults(a: AddFeedsActions, picks: List<FeedCatalogue.Entry>) {
-    var query by remember { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<FeedCatalogue.Entry>?>(null) }
     var top by remember { mutableStateOf<List<FeedCatalogue.Entry>>(emptyList()) }
     LaunchedEffect(Unit) { top = PodcastDirectory.top().map(PodcastDirectory::entryOf) }
-    LaunchedEffect(query) {
-        if (query.isBlank()) { results = null; return@LaunchedEffect }
-        kotlinx.coroutines.delay(400) // after a pause in typing
-        results = PodcastDirectory.search(query).map(PodcastDirectory::entryOf)
-    }
-    androidx.compose.material3.OutlinedTextField(
-        value = query, onValueChange = { query = it },
-        placeholder = { Text("Search podcasts") },
-        leadingIcon = { Icon(Icons.Outlined.Search, null) },
-        singleLine = true, shape = RoundedCornerShape(14.dp),
-        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-    )
-    val found = results
-    if (query.isNotBlank()) {
-        SectionTitle("Results")
-        when {
-            found == null -> me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 8.dp))
-            found.isEmpty() -> Text("No podcasts found for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else -> found.forEach { SourceItem(it, a, card = false) }
-        }
-        return
-    }
     if (picks.isNotEmpty()) {
         SectionTitle("Picked for Lede")
         picks.forEach { SourceItem(it, a, card = AddFeedsPrefs.cards) }
@@ -814,7 +850,7 @@ private fun PodcastResults(a: AddFeedsActions, picks: List<FeedCatalogue.Entry>)
         SectionTitle("Top podcasts where you are")
         top.forEach { SourceItem(it, a, card = false) }
     }
-    Text("Search and charts: Apple's podcast directory, as GlassCast uses it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+    Text("Charts: Apple's podcast directory, as GlassCast uses it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
 }
 
 /** A topic: its sub-groups (World, Languages) and each site with its newest stories in a sideways row. */
@@ -864,7 +900,7 @@ fun SitePage(page: AddPage.Site, a: AddFeedsActions) {
         ViewButton()
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Avatar(entry.title, 96, url = entry.url)
+        Avatar(entry.title, 96, url = entry.url, image = entry.image)
         Text(preview?.title?.ifBlank { null } ?: entry.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         val facts = listOf(
             preview?.perWeek?.takeIf { it > 0 }?.let { "$it articles/week" } ?: "",
@@ -922,21 +958,45 @@ fun DescribePane(a: AddFeedsActions) {
         val wanted = text.text.toString().trim()
         if (wanted.isBlank() || working) return
         val summarizer = me.ash.reader.brief.ai.summarizerOf(context)
-        if (!summarizer.canGenerate()) { note = "Set up AI first (Settings → AI)."; return }
+        val aiReady = summarizer.canGenerate() // without AI: Lede's catalogue and podcasts only
         working = true; note = null; results = emptyList()
         scope.launch {
-            var answer = ""
-            summarizer.runAction(DESCRIBE_PROMPT, "Find feeds", wanted).catch { }.collect { answer = it }
-            val picks = answer.lines().mapNotNull { line ->
-                val parts = line.trim().trimStart('-', '*', '•', ' ').split("|").map { it.trim() }
-                if (parts.size >= 2 && parts[1].contains('.')) Triple(parts[0], parts[1], parts.getOrElse(2) { "" }) else null
-            }.take(10)
-            val checked = coroutineScope {
-                picks.map { (name, url, why) -> async { FeedPreview.load(context, url)?.let { FeedCatalogue.Entry(name, url, why, FeedCatalogue.Category.World, "", "en") to why } } }.awaitAll()
-            }.filterNotNull()
+            // Lede (owner, 6 Dec): Describe found too little. Now: Lede's own catalogue first, then the AI's picks
+            // (each home page searched for its feed, not only taken as it is), a second AI round when few work,
+            // and podcasts from Apple's directory.
+            val words = wanted.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 && it !in DESCRIBE_STOP }
+            val fromCatalogue = FeedCatalogue.all(context).map { e ->
+                val lang = runCatching { java.util.Locale(e.language).getDisplayLanguage(java.util.Locale.ENGLISH) + " " + java.util.Locale(e.language).getDisplayLanguage(java.util.Locale(e.language)) }.getOrDefault("")
+                val hay = (e.title + " " + e.desc + " " + lang + " " + e.region + " " + context.getString(e.category.title)).lowercase()
+                e to words.count { it in hay }
+            }.filter { it.second > 0 }.sortedByDescending { it.second }.take(8).map { it.first to it.first.desc }
+            results = fromCatalogue
+            suspend fun ask(prompt: String): List<Triple<String, String, String>> {
+                var answer = ""
+                summarizer.runAction(prompt, "Find feeds", wanted).catch { }.collect { answer = it }
+                return answer.lines().mapNotNull { line ->
+                    val parts = line.trim().trimStart('-', '*', '•', ' ').split("|").map { it.trim() }
+                    if (parts.size >= 2 && parts[1].contains('.')) Triple(parts[0], parts[1], parts.getOrElse(2) { "" }) else null
+                }.take(12)
+            }
+            suspend fun check(picks: List<Triple<String, String, String>>) = coroutineScope {
+                picks.map { (name, url, why) ->
+                    async {
+                        FeedSourceResolver.candidates(url).take(6).firstNotNullOfOrNull { feed ->
+                            FeedPreview.load(context, feed)?.let { FeedCatalogue.Entry(name, feed, why, FeedCatalogue.Category.World, "", "") to why }
+                        }
+                    }
+                }.awaitAll().filterNotNull()
+            }
+            val first = if (aiReady) ask(DESCRIBE_PROMPT) else emptyList()
+            var checked = check(first)
+            if (aiReady && checked.size < 4) checked = checked + check(ask(DESCRIBE_PROMPT_MORE + " Already tried: " + first.joinToString { it.second }))
+            val podcasts = runCatching { PodcastDirectory.search(wanted).take(4).map { PodcastDirectory.entryOf(it) to "" } }.getOrDefault(emptyList())
+            checked = (fromCatalogue + checked + podcasts).distinctBy { FollowKey.of(it.first.url) }
             results = checked
             working = false
-            if (checked.isEmpty()) note = "No working feeds found for that. Try other words."
+            if (checked.isEmpty()) note = if (aiReady) "No working feeds found for that. Try other words." else "Nothing in Lede's list for that. Set up AI (Settings → AI) to search further."
+            else if (!aiReady) note = "From Lede's list only. Set up AI (Settings → AI) to search further."
         }
     }
     Text("Describe what you want to read, and the AI suggests sites. Each feed is checked before it's shown.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
@@ -962,6 +1022,13 @@ fun DescribePane(a: AddFeedsActions) {
 }
 
 private const val DESCRIBE_PROMPT =
-    "You suggest RSS feeds to follow. From what the reader describes, list up to 10 real, well-known, currently active websites, " +
-        "newsletters, podcasts, YouTube channels or subreddits that publish on it. One per line, exactly as: Name | https://address | why, in under ten words. " +
-        "Use the site's home page or its feed address. No other text."
+    "You suggest RSS feeds to follow. From what the reader describes, list up to 12 real, well-known, currently active websites, " +
+        "blogs, newsletters, YouTube channels or subreddits that publish on it. If the reader names a language or a country, " +
+        "suggest sources written in that language or from that country. One per line, exactly as: Name | https://address | why, in under ten words. " +
+        "Prefer the site's own RSS feed address when you know it; otherwise its home page. For a subreddit write r/name; for a YouTube channel its @handle link. No other text."
+
+private const val DESCRIBE_PROMPT_MORE =
+    "Suggest 12 more, different sources on the same subject, in the same format (Name | https://address | why). " +
+        "Include smaller blogs, university or public broadcaster pages, Substack newsletters and subreddits. No other text."
+
+private val DESCRIBE_STOP = setOf("the", "and", "for", "with", "about", "news", "want", "read", "like", "some", "from", "that", "this", "language", "articles", "stuff")

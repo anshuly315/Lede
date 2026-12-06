@@ -73,5 +73,6 @@ object PodcastDirectory {
     fun entryOf(s: Show) = FeedCatalogue.Entry(
         title = s.title, url = s.feedUrl, desc = listOf(s.author, s.genre).filter { it.isNotBlank() }.joinToString(" · "),
         category = FeedCatalogue.Category.Music, region = "", language = "", kind = FeedCatalogue.Kind.Podcast,
+        image = s.artwork, // Lede (owner, 6 Dec): podcast results showed only a letter
     )
 }

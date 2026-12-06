@@ -1,0 +1,127 @@
+package me.ash.reader.brief.feeds.add
+
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+/**
+ * Lede (owner, 6 Dec): live search inside the source tabs, as Podcasts already had. Each uses the
+ * service's own public search, with no account and no key:
+ *  - Reddit: reddit.com/subreddits/search.json
+ *  - Bluesky: public.api.bsky.app (app.bsky.actor.searchActors)
+ *  - Newsletters: Substack's publication search (substack.com/api/v1/publication/search)
+ *  - YouTube: the channel results of youtube.com/results, read from the page
+ * Anything that fails returns an empty list; the tab then shows Lede's picks as before.
+ */
+object SourceDirectory {
+
+    private fun get(url: String, browser: Boolean = false): String? {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 12_000; readTimeout = 15_000
+            setRequestProperty(
+                "User-Agent",
+                if (browser) "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
+                else "android:app.lede:1.0 (by Lede RSS reader)",
+            )
+            setRequestProperty("Accept-Language", "en")
+            if (browser) setRequestProperty("Cookie", "CONSENT=YES+1; SOCS=CAI")
+        }
+        return try {
+            if (conn.responseCode !in 200..299) null else conn.inputStream.bufferedReader().use { it.readText() }
+        } catch (_: Exception) {
+            null
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun q(term: String) = URLEncoder.encode(term.trim(), "UTF-8")
+
+    private fun entry(title: String, url: String, desc: String, kind: FeedCatalogue.Kind, image: String?) =
+        FeedCatalogue.Entry(
+            title = title, url = url, desc = desc.replace('\n', ' ').take(140),
+            category = FeedCatalogue.Category.World, region = "", language = "", kind = kind,
+            image = image?.takeIf { it.startsWith("http") },
+        )
+
+    /** Whether this tab can search live. */
+    fun canSearch(kind: FeedCatalogue.Kind) = kind in setOf(
+        FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Bluesky, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Podcast,
+    )
+
+    suspend fun search(kind: FeedCatalogue.Kind, term: String): List<FeedCatalogue.Entry> = withContext(Dispatchers.IO) {
+        if (term.isBlank()) return@withContext emptyList()
+        runCatching {
+            when (kind) {
+                FeedCatalogue.Kind.Podcast -> PodcastDirectory.search(term).map(PodcastDirectory::entryOf)
+                FeedCatalogue.Kind.Reddit -> reddit(term)
+                FeedCatalogue.Kind.Bluesky -> bluesky(term)
+                FeedCatalogue.Kind.Newsletter -> substack(term)
+                FeedCatalogue.Kind.YouTube -> youtube(term)
+                else -> emptyList()
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun reddit(term: String): List<FeedCatalogue.Entry> {
+        val body = get("https://www.reddit.com/subreddits/search.json?limit=25&include_over_18=off&q=${q(term)}") ?: return emptyList()
+        val kids = JSONObject(body).optJSONObject("data")?.optJSONArray("children") ?: return emptyList()
+        return (0 until kids.length()).mapNotNull { i ->
+            val d = kids.optJSONObject(i)?.optJSONObject("data") ?: return@mapNotNull null
+            if (d.optBoolean("over18")) return@mapNotNull null
+            val name = d.optString("display_name").ifBlank { return@mapNotNull null }
+            val members = d.optLong("subscribers")
+            val icon = d.optString("community_icon").substringBefore('?').ifBlank { d.optString("icon_img").substringBefore('?') }
+            entry(
+                "r/$name", "https://www.reddit.com/r/$name/.rss",
+                listOfNotNull(d.optString("public_description").takeIf { it.isNotBlank() }, if (members > 0) "%,d members".format(members) else null).joinToString(" · "),
+                FeedCatalogue.Kind.Reddit, icon.ifBlank { null },
+            )
+        }
+    }
+
+    private fun bluesky(term: String): List<FeedCatalogue.Entry> {
+        val body = get("https://public.api.bsky.app/xrpc/app.bsky.actor.searchActors?limit=25&q=${q(term)}") ?: return emptyList()
+        val actors = JSONObject(body).optJSONArray("actors") ?: return emptyList()
+        return (0 until actors.length()).mapNotNull { i ->
+            val a = actors.optJSONObject(i) ?: return@mapNotNull null
+            val handle = a.optString("handle").ifBlank { return@mapNotNull null }
+            entry(a.optString("displayName").ifBlank { handle }, "https://bsky.app/profile/$handle/rss", "@$handle · " + a.optString("description"), FeedCatalogue.Kind.Bluesky, a.optString("avatar").ifBlank { null })
+        }
+    }
+
+    private fun substack(term: String): List<FeedCatalogue.Entry> {
+        val body = get("https://substack.com/api/v1/publication/search?page=0&limit=25&query=${q(term)}") ?: return emptyList()
+        val results = JSONObject(body).optJSONArray("results") ?: return emptyList()
+        return (0 until results.length()).mapNotNull { i ->
+            val p = results.optJSONObject(i) ?: return@mapNotNull null
+            val sub = p.optString("subdomain").ifBlank { return@mapNotNull null }
+            val domain = p.optString("custom_domain").takeIf { it.isNotBlank() && it != "null" }
+            val home = domain?.let { "https://$it" } ?: "https://$sub.substack.com"
+            entry(p.optString("name").ifBlank { sub }, "$home/feed", p.optString("hero_text"), FeedCatalogue.Kind.Newsletter, p.optString("logo_url").ifBlank { null })
+        }
+    }
+
+    private val YT_CHANNEL = Regex("\"channelRenderer\":\\{\"channelId\":\"(UC[\\w-]{22})\",\"title\":\\{\"simpleText\":\"((?:[^\"\\\\]|\\\\.)*)\"\\}")
+    private val YT_THUMB = Regex("\"thumbnails\":\\[\\{\"url\":\"((?:https:)?//yt\\d\\.[^\"]+)\"")
+    private val YT_DESC = Regex("\"descriptionSnippet\":\\{\"runs\":\\[\\{\"text\":\"((?:[^\"\\\\]|\\\\.)*)\"")
+
+    private fun youtube(term: String): List<FeedCatalogue.Entry> {
+        // sp=EgIQAg%3D%3D: YouTube's own "Channels" filter.
+        val page = get("https://www.youtube.com/results?sp=EgIQAg%253D%253D&search_query=${q(term)}", browser = true) ?: return emptyList()
+        val seen = HashSet<String>()
+        return YT_CHANNEL.findAll(page).mapNotNull { m ->
+            val id = m.groupValues[1]
+            if (!seen.add(id)) return@mapNotNull null
+            val after = page.substring(m.range.last, minOf(page.length, m.range.last + 4000))
+            val thumb = YT_THUMB.find(after)?.groupValues?.get(1)?.let { if (it.startsWith("//")) "https:$it" else it }
+            val desc = YT_DESC.find(after)?.groupValues?.get(1).orEmpty()
+            entry(unescape(m.groupValues[2]), "https://www.youtube.com/feeds/videos.xml?channel_id=$id", unescape(desc), FeedCatalogue.Kind.YouTube, thumb)
+        }.take(25).toList()
+    }
+
+    private fun unescape(s: String) = runCatching { JSONObject("{\"v\":\"$s\"}").getString("v") }.getOrDefault(s)
+}

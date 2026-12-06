@@ -78,7 +78,9 @@ object BriefStyle {
     /** Lede: the reading page takes its colours from the article's main picture. */
     var pictureColors by mutableStateOf(true)
         private set
-    var barMotion by mutableStateOf(BarMotion.SolCube) // Brief You (Lede): Batch E, SolCube's spring pill is the default
+    var barMotion by mutableStateOf(BarMotion.Current) // Lede (owner, 6 Dec): Glide is the default now
+    /** Lede (owner, 6 Dec): the glow around the bottom bar's pill, with either motion; off by default. */
+    var pillGlow by mutableStateOf(false)
         private set
     var opening by mutableStateOf(OpeningMode.EveryLaunch)
     /** Lede: Hidden settings, unlocked by tapping the version seven times in About (like Android's developer options). */
@@ -100,7 +102,8 @@ object BriefStyle {
         pictureColors = prefs.getBoolean("picture_colors", true)
         paperGreyPictures = prefs.getBoolean("paper_grey_pictures", true)
         paperWhite = prefs.getBoolean("paper_white", false)
-        barMotion = BarMotion.entries.firstOrNull { it.name == prefs.getString("bar_motion", null) } ?: BarMotion.SolCube
+        barMotion = BarMotion.entries.firstOrNull { it.name == prefs.getString("bar_motion", null) } ?: BarMotion.Current
+        pillGlow = prefs.getBoolean("pill_glow", false)
         // Lede: a new key, so the opening animation plays on every launch again for everyone; the choice now lives in Hidden settings.
         opening = OpeningMode.entries.firstOrNull { it.name == prefs.getString("opening_mode", null) } ?: OpeningMode.EveryLaunch
         hiddenUnlocked = prefs.getBoolean("hidden_unlocked", false)
@@ -149,6 +152,11 @@ object BriefStyle {
     fun setBarMotion(context: Context, value: BarMotion) {
         init(context); barMotion = value
         prefs(context).edit { putString("bar_motion", value.name) }
+    }
+
+    fun setPillGlow(context: Context, value: Boolean) {
+        init(context); pillGlow = value
+        prefs(context).edit { putBoolean("pill_glow", value) }
     }
 
     fun setShowLogo(context: Context, value: Boolean) {

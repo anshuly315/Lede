@@ -45,9 +45,10 @@ fun RYSwitch(
         glass -> SwitchDefaults.colors(
             checkedThumbColor = Color.White, checkedTrackColor = scheme.primary.copy(alpha = 0.7f), checkedBorderColor = Color.White.copy(alpha = 0.5f),
             checkedIconColor = scheme.primary,
-            uncheckedThumbColor = Color.White.copy(alpha = 0.9f),
-            uncheckedTrackColor = (if (dark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.45f)),
-            uncheckedBorderColor = Color.White.copy(alpha = if (dark) 0.35f else 0.8f),
+            // Lede (6 Dec): in light mode an off switch was white on white; give it a grey thumb and rim.
+            uncheckedThumbColor = if (dark) Color.White.copy(alpha = 0.9f) else scheme.outline,
+            uncheckedTrackColor = (if (dark) Color.White.copy(alpha = 0.12f) else scheme.surfaceContainerHighest),
+            uncheckedBorderColor = if (dark) Color.White.copy(alpha = 0.35f) else scheme.outline,
         )
         else -> SwitchDefaults.colors()
     }

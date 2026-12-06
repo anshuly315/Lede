@@ -57,6 +57,14 @@ constructor(
     @Throws(Exception::class)
     suspend fun searchFeed(feedLink: String): SearchFeedResult {
         return withContext(ioDispatcher) {
+            if (me.ash.reader.brief.feeds.WebFeed.isWeb(feedLink)) { // Lede (6 Dec): a page without RSS, read as a feed
+                val page = response(okHttpClient, me.ash.reader.brief.feeds.WebFeed.pageOf(feedLink))
+                if (!page.commonIsSuccessful) throw IOException(page.message)
+                val feed = me.ash.reader.brief.feeds.WebFeed.build(feedLink, page.body.string())
+                if (feed.entries.isEmpty()) throw IOException("No list of stories found on that page")
+                feed.icon = SyndImageImpl().apply { link = queryRssIconLink(me.ash.reader.brief.feeds.WebFeed.pageOf(feedLink)); url = link }
+                return@withContext SearchFeedResult(feed = feed, feedLink = feedLink)
+            }
             val directResponse = response(okHttpClient, feedLink)
             if (!directResponse.commonIsSuccessful) throw IOException(directResponse.message)
             val directBody = directResponse.body.bytes()
@@ -174,6 +182,13 @@ constructor(
     ): List<Article> =
         try {
             val accountId = context.currentAccountId
+            if (me.ash.reader.brief.feeds.WebFeed.isWeb(feed.url)) { // Lede (6 Dec): a web feed is the page itself, read again
+                val page = response(okHttpClient, me.ash.reader.brief.feeds.WebFeed.pageOf(feed.url))
+                me.ash.reader.brief.feeds.WebFeed.build(feed.url, page.body.string()).entries.asSequence()
+                    .takeWhile { latestLink == null || latestLink != it.link }
+                    .map { buildArticleFromSyndEntry(feed, accountId, it, preDate) }
+                    .toList()
+            } else {
             val response = response(okHttpClient, feed.url)
             val contentType = response.header("Content-Type")
 
@@ -194,6 +209,7 @@ constructor(
                     .map { buildArticleFromSyndEntry(feed, accountId, it, preDate) }
                     .toList()
             }
+            } // Lede: end of the web-feed branch
         } catch (e: Exception) {
             e.printStackTrace()
             Log.e("RLog", "queryRssXml[${feed.name}]: ${e.message}")

@@ -121,13 +121,13 @@ fun CompactMorphTabs(
                 )
             }
             .drawBehind { // Lede: follows the Thickness slider
-            if (spring) { // Brief You (Lede, Batch E): SolCube's halo around the pill, brighter while a finger drags it
+            if (me.ash.reader.brief.ui.style.BriefStyle.pillGlow) { // Lede (6 Dec): the halo has its own switch, with either motion
                 val g = if (dragging.value) 1f else 0f
-                val spread = 6.dp.toPx() + 3.dp.toPx() * g
+                val spread = 10.dp.toPx() + 6.dp.toPx() * g
                 val r = pillShapeRadius.toPx().coerceAtMost(size.height / 2f)
                 drawIntoCanvas { c ->
                     val paint = androidx.compose.ui.graphics.Paint().apply {
-                        color = glowColor.copy(alpha = 0.35f + 0.4f * g)
+                        color = glowColor.copy(alpha = 0.55f + 0.4f * g)
                         asFrameworkPaint().maskFilter = android.graphics.BlurMaskFilter(spread, android.graphics.BlurMaskFilter.Blur.NORMAL)
                     }
                     c.drawRoundRect(pillLeft.dp.toPx() - spread * 0.3f, -spread * 0.3f, (pillLeft + pillWidth).dp.toPx() + spread * 0.3f, size.height + spread * 0.3f, r, r, paint)

@@ -119,6 +119,27 @@ object FeedSourceResolver {
         return withContext(Dispatchers.IO) { channelFeedFromPage(pageUrl(text)) }
     }
 
+    private val ALT_FEED = Regex("<link[^>]+(?:type=\"application/(?:rss|atom)\\+xml\"[^>]+href=\"([^\"]+)\"|href=\"([^\"]+)\"[^>]+type=\"application/(?:rss|atom)\\+xml\")", RegexOption.IGNORE_CASE)
+
+    /**
+     * Lede (owner, 6 Dec, Describe): the likely feed addresses for a home page, best first: what the
+     * page itself names, then the usual places (/feed, /rss, /feed.xml…). The address itself comes first,
+     * in case it already is a feed.
+     */
+    suspend fun candidates(input: String): List<String> = withContext(Dispatchers.IO) {
+        val text = input.trim()
+        detect(text)?.let { return@withContext listOf(runCatching { resolve(text) }.getOrDefault(text)) }
+        val page = text.withScheme().trimEnd('/')
+        val named = runCatching {
+            val html = fetch(page)
+            ALT_FEED.findAll(html).map { m -> m.groupValues[1].ifEmpty { m.groupValues[2] }.replace("&amp;", "&") }
+                .map { href -> runCatching { java.net.URL(java.net.URL("$page/"), href).toString() }.getOrDefault(href) }
+                .filterNot { "comments" in it }
+                .toList()
+        }.getOrDefault(emptyList())
+        (listOf(page) + named + listOf("/feed", "/rss", "/feed.xml", "/rss.xml", "/index.xml", "/atom.xml", "/feeds/posts/default").map { page + it }).distinct()
+    }
+
     private fun pageUrl(text: String): String =
         when {
             YT_HANDLE_BARE.matches(text) -> "https://www.youtube.com/$text"

@@ -217,26 +217,36 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                             LayoutPicker(mode) { m -> ListLook.setMode(context, key, m) }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
-                        SwitchRow("Show author", showAuthor, { open(Route.FlowPageStyle, null) }) { on -> edit { it.copy(showAuthor = on) } }
-                        SwitchRow("Show summary", showDesc, { open(Route.FlowPageStyle, null) }) { on ->
-                            if (key == null) (if (on) FlowArticleListDescPreference.SHORT else FlowArticleListDescPreference.NONE).put(context, scope)
-                            else edit { it.copy(showDesc = on) }
-                        }
-                        SwitchRow("Show thumbnail", showImage, { open(Route.FlowPageStyle, null) }) { on ->
-                            if (key == null) (if (on) FlowArticleListImagePreference.ON else FlowArticleListImagePreference.OFF).put(context, scope)
-                            else edit { it.copy(showImage = on) }
-                        }
-                        SwitchRow("Show feed favicon", showIcon, { open(Route.FlowPageStyle, null) }) { on ->
-                            if (key == null) (if (on) FlowArticleListFeedIconPreference.ON else FlowArticleListFeedIconPreference.OFF).put(context, scope)
-                            else edit { it.copy(showIcon = on) }
-                        }
-                        SwitchRow("Show feed name", showName, { open(Route.FlowPageStyle, null) }) { on ->
-                            if (key == null) (if (on) FlowArticleListFeedNamePreference.ON else FlowArticleListFeedNamePreference.OFF).put(context, scope)
-                            else edit { it.copy(showName = on) }
-                        }
-                        SwitchRow("Show time", showTime, { open(Route.FlowPageStyle, null) }) { on ->
-                            if (key == null) (if (on) FlowArticleListTimePreference.ON else FlowArticleListTimePreference.OFF).put(context, scope)
-                            else edit { it.copy(showTime = on) }
+                        // Lede (owner, 6 Dec): pills instead of six switches; a lit pill is shown on each story.
+                        Section("On each story", { open(Route.FlowPageStyle, null) }) {
+                            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(selected = showAuthor, onClick = { edit { it.copy(showAuthor = !showAuthor) } }, label = { Text("Author") })
+                                FilterChip(selected = showDesc, onClick = {
+                                    val on = !showDesc
+                                    if (key == null) (if (on) FlowArticleListDescPreference.SHORT else FlowArticleListDescPreference.NONE).put(context, scope)
+                                    else edit { it.copy(showDesc = on) }
+                                }, label = { Text("Summary") })
+                                FilterChip(selected = showImage, onClick = {
+                                    val on = !showImage
+                                    if (key == null) (if (on) FlowArticleListImagePreference.ON else FlowArticleListImagePreference.OFF).put(context, scope)
+                                    else edit { it.copy(showImage = on) }
+                                }, label = { Text("Thumbnail") })
+                                FilterChip(selected = showIcon, onClick = {
+                                    val on = !showIcon
+                                    if (key == null) (if (on) FlowArticleListFeedIconPreference.ON else FlowArticleListFeedIconPreference.OFF).put(context, scope)
+                                    else edit { it.copy(showIcon = on) }
+                                }, label = { Text("Feed icon") })
+                                FilterChip(selected = showName, onClick = {
+                                    val on = !showName
+                                    if (key == null) (if (on) FlowArticleListFeedNamePreference.ON else FlowArticleListFeedNamePreference.OFF).put(context, scope)
+                                    else edit { it.copy(showName = on) }
+                                }, label = { Text("Feed name") })
+                                FilterChip(selected = showTime, onClick = {
+                                    val on = !showTime
+                                    if (key == null) (if (on) FlowArticleListTimePreference.ON else FlowArticleListTimePreference.OFF).put(context, scope)
+                                    else edit { it.copy(showTime = on) }
+                                }, label = { Text("Time") })
+                            }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Section("Show", null) { ShowChips() }

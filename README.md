@@ -71,12 +71,14 @@ you what matters.*
 - **Menus**: every dropdown menu opens with the hold menu's jelly wobble (after Zenith), a little larger
   than Material's. The **View menu** (after FeedMe) opens at a fixed half height over a lightly dimmed list, which is
   its preview; its options scroll inside the sheet, so the sheet never climbs over the list: Style (Font, Size, Margin / Padding Horizontal and Vertical, Line-height, Theme) and
-  Layout (Order, Layout, Show author / summary / thumbnail / feed favicon / feed name / time).
+  Layout (Order, Layout, and pills for what each story shows: author, summary, thumbnail, feed icon,
+  feed name, time).
 - **Languages** (after Smart RSS): the app's language, the language the AI writes in, and the language
   articles are translated into, on one page. Each list shows your preferred languages (English, Hindi,
   Spanish, Portuguese, French, German); **More languages…** opens the rest.
-- **Podcasts** in Add feeds: search every show in Apple's podcast directory (as GlassCast does, GPL-3.0)
-  and see your country's top podcasts.
+- **Search inside each source**: Podcasts (Apple's directory, as GlassCast does, GPL-3.0, with each
+  show's artwork and your country's top podcasts), YouTube channels, subreddits, Substack newsletters
+  and Bluesky accounts, each through the service's own public search; or paste a link or handle there.
 - **Similar stories**: in the All and Unread lists, the first of a group of alike stories is a picture
   card and the others sit in a sideways strip under it. Each keeps its own read state.
 
@@ -150,7 +152,8 @@ you what matters.*
   week's earlier pictures (Zenith's fluid morph: the old one melts away through a ripple of noise), and
   Discover takes the **picture's colours**. Articles you opened in full stay in full when you come back.
 - **Sliding tabs**: the bottom bar's pill sets off the moment you touch a tab, slides between tabs
-  (Glide or Spring), bends the page like a lens on glass, and can be dragged with a finger.
+  (Glide, the default, or Spring), bends the page like a lens on glass, and can be dragged with a finger.
+  A stronger **glow** around the pill, with either motion, is a switch in Advanced settings (off at first).
 - **E-ink look**: four papers (white, sepia, dark, black), flat surfaces, hairline rules and a
   newspaper-style first story; the style preview shows the paper you picked.
 - **Readable colours**: whatever colour, style and contrast you pick, text is kept readable on what
@@ -189,13 +192,16 @@ you what matters.*
 
 ### Follow anything
 - **Add feeds** (laid out after Inoreader's Discover, with NewsBlur's source cards): a search box with
-  a paste button; a row of one-colour buttons for **Describe** (tell the AI what you want to read; it
-  suggests sites and each feed is checked), **YouTube**, **Reddit**, **Podcasts**, **Letters** and
-  **Bluesky**; **Explore topics** as photo tiles; **More topics** as twelve compact boxes in rows of
+  a paste button; a row of one-colour buttons that scrolls sideways: **Describe** (tell it what you want
+  to read: Lede's own list first, then the AI's picks, each home page searched for its feed, a second
+  round when few work, and matching podcasts), **YouTube**, **Reddit**, **Podcasts**, **Letters**,
+  **Bluesky**, **Web page** (after NewsBlur's Web Feed: follow a page that has no RSS; the phone reads
+  the page, finds its list of stories and checks it at every refresh), **Medium** and **Mastodon**; **Explore topics** as photo tiles; **More topics** as twelve compact boxes in rows of
   three with Fluent 3D icons, so the start page fits one screen without scrolling (feed counts are on the
   More topics list) (**Choose tiles** in the More topics list picks them). A **topic page** shows each site with a round **+** and its newest
   stories in a row that scrolls sideways. A **site page** shows how often it posts and its stories in
-  Lede's own list rows, so **pinching** and the **View menu** (⋮) change them like any feed, with
+  Lede's own list rows, so **pinching** and the **View menu** (⋮) change them like any feed; *Options…*
+  opens a sheet on the same page (folder, full article, notifications, then Follow), with
   **Follow** fixed at the bottom.
   **Holding** a site lifts it in the hold menu: Follow (or Unfollow), follow into a folder, preview or
   open the website. Every catalogue site shows its own icon, packed into the app.

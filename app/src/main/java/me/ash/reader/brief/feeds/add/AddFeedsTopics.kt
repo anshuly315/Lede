@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -173,16 +174,21 @@ private val sourceButtons = listOf(
     SourceButton("Podcasts", "mic", Color(0xFF8E3CC8)),
     SourceButton("Letters", "news", Color(0xFFE8730C)),
     SourceButton("Bluesky", "brand_bluesky", Color(0xFF0A7AFF)),
+    // Lede (owner, 6 Dec): every way in, in this one row (the search page's chips are gone).
+    SourceButton("Web page", "earth", Color(0xFF1E8E6E)),
+    SourceButton("Medium", "book_open", Color(0xFF444444)),
+    SourceButton("Mastodon", "comment", Color(0xFF6364FF)),
 )
 
 /** One-colour buttons; the one pressed takes its own colour. Pressing it again goes back to the topics. */
 @Composable
 fun SourceButtons(selected: Int, onPick: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    // Lede (6 Dec): nine buttons now, so the row scrolls sideways.
+    Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         sourceButtons.forEachIndexed { i, b ->
             val on = selected == i + 1
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) b.colour.copy(alpha = 0.14f) else Color.Transparent)
+                Modifier.width(68.dp).clip(RoundedCornerShape(14.dp)).background(if (on) b.colour.copy(alpha = 0.14f) else Color.Transparent)
                     .clickable { onPick(if (on) 0 else i + 1) }.padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

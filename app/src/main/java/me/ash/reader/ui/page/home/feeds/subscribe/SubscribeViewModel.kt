@@ -198,7 +198,7 @@ constructor(
      * Lede: follows [link] straight into [groupId] with the usual settings, without the options
      * dialog (that one opens on a long press). [onDone] gets null when it worked, or what went wrong.
      */
-    fun quickFollow(link: String, groupId: String?, onDone: (problem: String?, feedLink: String?) -> Unit) {
+    fun quickFollow(link: String, groupId: String?, fullContent: Boolean = false, notify: Boolean = false, onDone: (problem: String?, feedLink: String?) -> Unit) {
         applicationScope.launch {
             val result = runCatching {
                 val group = groupId ?: groupsFlow.value.firstOrNull()?.id ?: error("Make a group first")
@@ -210,8 +210,8 @@ constructor(
                     searchedFeed = found.feed,
                     feedLink = found.feedLink,
                     groupId = group,
-                    isNotification = false,
-                    isFullContent = false,
+                    isNotification = notify, // Lede (6 Dec): from the Options sheet on a site page
+                    isFullContent = fullContent,
                     isBrowser = false,
                 )
                 found.feedLink

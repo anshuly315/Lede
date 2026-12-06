@@ -144,8 +144,8 @@ fun Modifier.tabPillDrag(state: TabPillState, onPick: (Int) -> Unit): Modifier =
  * faint at rest and bright while a finger holds or drags it. Drawn inside the bar, so it is never clipped away.
  */
 private fun Modifier.pillGlow(color: Color, lift: Float): Modifier = drawBehind {
-    val spread = 6.dp.toPx() + 3.dp.toPx() * lift
-    val alpha = 0.30f + 0.45f * lift
+    val spread = 10.dp.toPx() + 6.dp.toPx() * lift // Lede (owner, 6 Dec): stronger
+    val alpha = 0.55f + 0.4f * lift
     drawIntoCanvas { canvas ->
         val paint = androidx.compose.ui.graphics.Paint().apply {
             this.color = color.copy(alpha = alpha)
@@ -250,7 +250,7 @@ fun SlidingTabPill(
                 layout(widthPx, heightPx) { pl.place(0, 0) }
             }
             // Lede (Batch E, SolCube's thumb): a soft glow in the pill's colour that grows while a finger holds it.
-            .then(if (solCube) Modifier.pillGlow(glowColor, lift.floatValue) else Modifier)
+            .then(if (me.ash.reader.brief.ui.style.BriefStyle.pillGlow) Modifier.pillGlow(glowColor, lift.floatValue) else Modifier) // Lede (6 Dec): its own switch, either motion
             .then(
                 if (backdrop != null) {
                     Modifier.drawBackdrop(

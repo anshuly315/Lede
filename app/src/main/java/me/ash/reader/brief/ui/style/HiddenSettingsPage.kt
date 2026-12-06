@@ -94,6 +94,11 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                             desc = stringResource(BriefStyle.barMotion.title),
                             onClick = { barMotionDialog = true },
                         ) {}
+                        SettingItem( // Lede (owner, 6 Dec): the glow around the bar's pill, with Glide or Spring
+                            title = "Glow around the bar's pill",
+                            desc = "A soft halo in your colour, brighter while you drag it",
+                            onClick = { BriefStyle.setPillGlow(context, !BriefStyle.pillGlow) },
+                        ) { RYSwitch(activated = BriefStyle.pillGlow) { BriefStyle.setPillGlow(context, !BriefStyle.pillGlow) } }
                     }
                     Spacer(Modifier.height(24.dp))
                 }

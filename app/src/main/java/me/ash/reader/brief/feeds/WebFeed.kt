@@ -1,0 +1,103 @@
+package me.ash.reader.brief.feeds
+
+import com.rometools.rome.feed.synd.SyndContentImpl
+import com.rometools.rome.feed.synd.SyndEntry
+import com.rometools.rome.feed.synd.SyndEntryImpl
+import com.rometools.rome.feed.synd.SyndFeed
+import com.rometools.rome.feed.synd.SyndFeedImpl
+import java.net.URI
+import java.util.Date
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
+
+/**
+ * Lede (owner, 6 Dec, after NewsBlur's "Web Feed"): follow a page that has no RSS. The phone reads the
+ * page, finds its list of stories (the largest group of similar links with real headlines), and turns
+ * them into a feed. Nothing goes to a server: the page is read again at every refresh.
+ *
+ * A web feed is stored as the page address with `#lede-web` on the end (`#lede-web=<words>` when the
+ * reader said which stories: words a story's link or headline must contain, or a CSS selector).
+ * The fragment never reaches the site, so the address stays a normal web address.
+ */
+object WebFeed {
+    const val MARK = "#lede-web"
+
+    fun isWeb(url: String) = url.contains(MARK)
+
+    fun addressOf(page: String, which: String = ""): String {
+        val base = page.trim().substringBefore('#').let { if (it.startsWith("http", true)) it else "https://$it" }
+        return if (which.isBlank()) base + MARK else base + MARK + "=" + java.net.URLEncoder.encode(which.trim(), "UTF-8")
+    }
+
+    fun pageOf(url: String) = url.substringBefore('#')
+
+    private fun hintOf(url: String) = url.substringAfter("$MARK=", "").let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
+
+    /** The feed for [url] (a web-feed address) from the page's HTML. */
+    fun build(url: String, html: String): SyndFeed {
+        val page = pageOf(url)
+        val doc = Jsoup.parse(html, page)
+        val stories = stories(doc, page, hintOf(url))
+        return SyndFeedImpl().apply {
+            feedType = "rss_2.0"
+            title = doc.title().substringBefore(" | ").substringBefore(" – ").trim().ifBlank { URI(page).host.removePrefix("www.") }
+            link = page
+            description = doc.selectFirst("meta[name=description]")?.attr("content").orEmpty().ifBlank { "Stories from $page" }
+            entries = stories
+        }
+    }
+
+    /** What [build] would list, for the preview before following. */
+    fun preview(url: String, html: String): List<Pair<String, String>> = build(url, html).entries.map { it.title to it.link }
+
+    private val SKIP = Regex("(?i)/(tag|tags|category|categories|author|authors|login|signin|signup|subscribe|account|search|about|contact|privacy|terms|cookie)(/|$)")
+
+    private fun stories(doc: Document, page: String, hint: String): List<SyndEntry> {
+        val host = runCatching { URI(page).host.removePrefix("www.") }.getOrDefault("")
+        val selector = hint.takeIf { it.startsWith(".") || it.startsWith("#") || it.contains(" ") && it.any { c -> c in ".#>[" } }
+        val anchors: List<Element> =
+            if (selector != null) runCatching { doc.select(selector).flatMap { if (it.tagName() == "a") listOf(it) else it.select("a[href]") } }.getOrDefault(emptyList())
+            else doc.select("a[href]").filter { a ->
+                val href = a.absUrl("href")
+                val text = a.text().trim()
+                href.startsWith("http") && text.length in 20..220 &&
+                    runCatching { URI(href).host.removePrefix("www.") }.getOrDefault("").endsWith(host) &&
+                    href.substringBefore('#').trimEnd('/') != page.trimEnd('/') && !SKIP.containsMatchIn(href) &&
+                    (hint.isBlank() || hint.lowercase().split(' ').all { w -> w in href.lowercase() || w in text.lowercase() })
+            }
+        if (anchors.isEmpty()) return emptyList()
+        // The story list: links that sit in the same kind of place on the page (the same chain of tags and classes).
+        val groups = anchors.groupBy { signature(it) }
+        val best = if (selector != null) anchors else groups.values.filter { it.size >= 3 }.maxByOrNull { g -> g.size * 2 + g.count { inHeading(it) } * 3 } ?: anchors
+        val now = System.currentTimeMillis()
+        return best.distinctBy { it.absUrl("href").substringBefore('#') }.take(40).mapIndexed { i, a ->
+            val box = container(a)
+            val summary = box?.select("p")?.firstOrNull { it.text().length > 40 && it.text() != a.text() }?.text().orEmpty()
+            val img = (box?.selectFirst("img[src], img[data-src]"))?.let { it.absUrl("src").ifBlank { it.absUrl("data-src") } }.orEmpty()
+            val time = box?.selectFirst("time[datetime]")?.attr("datetime")?.let { parseDate(it) }
+            SyndEntryImpl().apply {
+                title = a.text().trim()
+                link = a.absUrl("href").substringBefore('#')
+                description = SyndContentImpl().apply {
+                    type = "text/html"
+                    value = (if (img.startsWith("http")) "<img src=\"$img\"/>" else "") + (if (summary.isNotBlank()) "<p>${org.jsoup.nodes.Entities.escape(summary)}</p>" else "")
+                }
+                // No date on the page: keep the page's order (newest first, as most lists are).
+                publishedDate = time ?: Date(now - i * 60_000L)
+            }
+        }
+    }
+
+    private fun inHeading(a: Element) = a.parents().take(3).any { it.tagName() in setOf("h1", "h2", "h3", "h4") } || a.selectFirst("h1, h2, h3, h4") != null
+
+    private fun signature(a: Element): String =
+        a.parents().take(4).joinToString(">") { p -> p.tagName() + "." + p.classNames().sorted().take(2).joinToString(".") }
+
+    private fun container(a: Element): Element? =
+        a.parents().take(5).firstOrNull { p -> p.tagName() in setOf("article", "li") || p.select("a[href]").size in 1..4 && p.text().length > a.text().length + 30 }
+
+    private fun parseDate(s: String): Date? = runCatching { Date.from(java.time.OffsetDateTime.parse(s).toInstant()) }.getOrNull()
+        ?: runCatching { Date.from(java.time.Instant.parse(s)) }.getOrNull()
+        ?: runCatching { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).parse(s.take(10)) }.getOrNull()
+}
