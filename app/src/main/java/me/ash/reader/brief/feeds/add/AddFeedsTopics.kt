@@ -122,26 +122,25 @@ internal const val TILE_COUNT = 12
 @Composable
 internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, onOpen: (Category) -> Unit) {
     val box = MaterialTheme.colorScheme.surfaceContainerHigh
-    val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         topics.chunked(3).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { c ->
                     Column(
-                        Modifier.weight(1f).height(92.dp).clip(RoundedCornerShape(18.dp)).background(box).clickable { onOpen(c) }.padding(horizontal = 6.dp, vertical = 10.dp),
+                        Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(16.dp)).background(box).clickable { onOpen(c) }.padding(horizontal = 6.dp, vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Image(painterResource(TopicEmoji.of(c)), null, Modifier.size(34.dp))
+                        Image(painterResource(TopicEmoji.of(c)), null, Modifier.size(30.dp))
                         Text(
                             tileName(c) + if (followed(c)) " ✓" else "",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 6.dp),
+                            modifier = Modifier.padding(top = 4.dp),
                         )
-                        Text("${FeedCatalogue.count(context, c)} feeds", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        // Lede (owner, 6 Dec): no feed counts on the start page; More topics keeps them.
                     }
                 }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -154,12 +153,12 @@ internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, 
 @Composable
 internal fun ExploreTile(c: Category, title: String, sub: String, onClick: () -> Unit) {
     val photo = TopicPhotos.of(c)
-    Box(Modifier.width(112.dp).height(148.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF2E3A4E)).clickable(onClick = onClick)) {
+    Box(Modifier.width(104.dp).height(124.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF2E3A4E)).clickable(onClick = onClick)) {
         if (photo != null) Image(painterResource(photo), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
         Column(Modifier.align(Alignment.BottomStart).padding(start = 10.dp, end = 8.dp, bottom = 8.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(sub, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

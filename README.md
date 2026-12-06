@@ -46,12 +46,12 @@ you what matters.*
   **For you / Trending**: Trending shows the stories covered by the most sites (Hot, Today, This week),
   from Lede's catalogue, your own feeds or both (Advanced settings), in Discover's own cards.
 - **Menus**: every dropdown menu opens with the hold menu's jelly wobble (after Zenith), a little larger
-  than Material's. The **View menu** (after FeedMe) opens half-height over the dimmed list, which is
-  its preview: Style (Font, Size, Margin / Padding Horizontal and Vertical, Line-height, Theme) and
+  than Material's. The **View menu** (after FeedMe) opens at a fixed half height over a lightly dimmed list, which is
+  its preview; its options scroll inside the sheet, so the sheet never climbs over the list: Style (Font, Size, Margin / Padding Horizontal and Vertical, Line-height, Theme) and
   Layout (Order, Layout, Show author / summary / thumbnail / feed favicon / feed name / time).
 - **Languages** (after Smart RSS): the app's language, the language the AI writes in, and the language
-  articles are translated into, on one page. The article menu offers *Translate to English*, to your
-  usual language, or another.
+  articles are translated into, on one page. Each list shows your preferred languages (English, Hindi,
+  Spanish, Portuguese, French, German); **More languages…** opens the rest.
 - **Podcasts** in Add feeds: search every show in Apple's podcast directory (as GlassCast does, GPL-3.0)
   and see your country's top podcasts.
 - **Similar stories**: in the All and Unread lists, the first of a group of alike stories is a picture
@@ -142,7 +142,9 @@ you what matters.*
   at night is chosen in Advanced settings → Day and night.
 - **Reading page**: fonts, sizes and spacing as sliders; the text size also in the article's ⋮ menu; a gold star for starred articles; Open in
   browser; long-press any bar button for a hint of what it does. The top bar holds **Share** (link,
-  picture or copy) and ⋮; **Translate** joins them when the article is in another language than the app.
+  picture or copy) and ⋮; a single **Translate** button joins them when the article is in another language:
+  a tap translates into the language set in Languages, a long press offers *Translate to English* or
+  *Translate to another language*.
 - **Read aloud**: choose the speech engine, language (or from each article), voice, speed and pitch,
   with a sleep timer and a sentence to try. **Voices that run on your phone**, offline once downloaded,
   each with a person's name, its accent and voice, and a sample to hear before downloading:
@@ -164,8 +166,9 @@ you what matters.*
 - **Add feeds** (laid out after Inoreader's Discover, with NewsBlur's source cards): a search box with
   a paste button; a row of one-colour buttons for **Describe** (tell the AI what you want to read; it
   suggests sites and each feed is checked), **YouTube**, **Reddit**, **Podcasts**, **Letters** and
-  **Bluesky**; **Explore topics** as tall photo tiles; **More topics** as twelve roomy boxes in rows of
-  three with Fluent 3D icons (**Choose tiles** in the More topics list picks them). A **topic page** shows each site with a round **+** and its newest
+  **Bluesky**; **Explore topics** as photo tiles; **More topics** as twelve compact boxes in rows of
+  three with Fluent 3D icons, so the start page fits one screen without scrolling (feed counts are on the
+  More topics list) (**Choose tiles** in the More topics list picks them). A **topic page** shows each site with a round **+** and its newest
   stories in a row that scrolls sideways. A **site page** shows how often it posts and its stories in
   Lede's own list rows, so **pinching** and the **View menu** (⋮) change them like any feed, with
   **Follow** fixed at the bottom.

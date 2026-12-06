@@ -112,6 +112,7 @@ fun BriefTopBar(
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current // Lede
     var menu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) } // Lede
     var shareMenu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) } // Lede
+    var translateMenu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) } // Lede
     val isOutlined =
         LocalReadingPageTonalElevation.current == ReadingPageTonalElevationPreference.Outlined
 
@@ -202,20 +203,30 @@ fun BriefTopBar(
                                         }
                                     )
                                 }
-                                if (onTranslate != null && (showTranslate || translateSelected)) {
-                                    add(
-                                        TopBarAction(
-                                            Icons.Outlined.Translate,
-                                            stringResource(R.string.translate_action),
-                                            selected = translateSelected,
-                                            onLongClick = onTranslateLong,
-                                        ) {
-                                            onTranslate()
-                                        }
-                                    )
-                                }
                             }
                         )
+                        // Lede (owner, 6 Dec): one Translate button, only for an article in another language.
+                        // A tap translates into the language set in Languages; a long press offers English or another language.
+                        if (onTranslate != null && (showTranslate || translateSelected)) Box {
+                            TonalCircleButton(
+                                icon = Icons.Outlined.Translate,
+                                description = stringResource(R.string.translate_action),
+                                selected = translateSelected,
+                                onLongClick = { translateMenu = true },
+                            ) { onTranslate() }
+                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = translateMenu, onDismissRequest = { translateMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text("Translate to English") },
+                                    leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Translate, null) },
+                                    onClick = { translateMenu = false; if (onTranslateTo != null) onTranslateTo("en") else onTranslate() },
+                                )
+                                if (onTranslateLong != null) DropdownMenuItem(
+                                    text = { Text("Translate to another language…") },
+                                    leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Translate, null) },
+                                    onClick = { translateMenu = false; onTranslateLong() },
+                                )
+                            }
+                        }
                         // Lede (owner, 5 Dec): Share has its own button and menu; the rest is under the dots.
                         if (!link.isNullOrBlank() || onShareNewspaper != null) Box {
                             TonalCircleButton(icon = Icons.Outlined.IosShare, description = "Share") { shareMenu = true }
@@ -250,26 +261,7 @@ fun BriefTopBar(
                                     leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.OpenInBrowser, null) },
                                     onClick = { menu = false; runCatching { uriHandler.openUri(link) } },
                                 )
-                                if (onTranslate != null) { // Lede (owner, 6 Dec): pick the language right here
-                                    val usual = me.ash.reader.brief.ai.TranslationPrefs.language(context)
-                                    val targets = listOf("en", usual).distinct()
-                                    if (onTranslateTo != null) targets.forEach { tag ->
-                                        DropdownMenuItem(
-                                            text = { Text("Translate to " + me.ash.reader.brief.ai.TranslationPrefs.displayName(tag)) },
-                                            leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Translate, null) },
-                                            onClick = { menu = false; onTranslateTo(tag) },
-                                        )
-                                    } else if (!(showTranslate || translateSelected)) DropdownMenuItem(
-                                        text = { Text("Translate") },
-                                        leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Translate, null) },
-                                        onClick = { menu = false; onTranslate() },
-                                    )
-                                    if (onTranslateLong != null) DropdownMenuItem(
-                                        text = { Text("Translate to another language…") },
-                                        leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Translate, null) },
-                                        onClick = { menu = false; onTranslateLong() },
-                                    )
-                                }
+                                // Lede (owner, 6 Dec): Translate left this menu for its own button in the bar.
                                 if (onLearn != null) DropdownMenuItem(
                                     text = { Text("Learn a language") },
                                     leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.School, null) },

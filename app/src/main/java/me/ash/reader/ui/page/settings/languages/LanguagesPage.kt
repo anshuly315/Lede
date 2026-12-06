@@ -60,6 +60,10 @@ fun LanguagesPage(
     var translateTo by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(me.ash.reader.brief.ai.TranslationPrefs.language(context)) }
     var pickAi by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var pickTranslate by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    // Lede (owner, 6 Dec): the lists show the preferred languages; "More languages…" opens the rest.
+    var allLanguages by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var reopen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    fun more(which: String) = me.ash.reader.ui.component.base.RadioDialogOption(text = "More languages…") { allLanguages = true; reopen = which }
 
     RYScaffold(
         containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
@@ -75,27 +79,27 @@ fun LanguagesPage(
             me.ash.reader.ui.component.base.RadioDialog(
                 visible = pickLanguage,
                 title = "App language",
-                options = LanguagesPreference.values.map {
+                options = (if (allLanguages) LanguagesPreference.values else LanguagesPreference.values.filter { it == languages || it == LanguagesPreference.UseDeviceLanguages || runCatching { it.toLocale()?.language in me.ash.reader.brief.ai.LedeLanguages.SHORT }.getOrDefault(false) }).map {
                     me.ash.reader.ui.component.base.RadioDialogOption(text = it.toDesc(), selected = it == languages) { it.put(context, scope) }
-                },
-            ) { pickLanguage = false }
+                } + listOfNotNull(more("app").takeIf { !allLanguages }),
+            ) { pickLanguage = reopen == "app"; reopen = ""; if (!pickLanguage) allLanguages = false }
             me.ash.reader.ui.component.base.RadioDialog( // Lede (6 Dec)
                 visible = pickAi,
                 title = "AI writing language",
-                options = (listOf("" to "Same as the article") + me.ash.reader.brief.ai.LedeLanguages.ALL.map { me.ash.reader.brief.ai.LedeLanguages.englishName(it) to me.ash.reader.brief.ai.LedeLanguages.label(it) })
-                    .map { (value, label) -> me.ash.reader.ui.component.base.RadioDialogOption(text = label, selected = aiLanguage == value) { summarizer.setSummaryLanguage(value) } },
-            ) { pickAi = false }
+                options = (listOf("" to "Same as the article") + (if (allLanguages) me.ash.reader.brief.ai.LedeLanguages.ALL else me.ash.reader.brief.ai.LedeLanguages.SHORT + me.ash.reader.brief.ai.LedeLanguages.ALL.filter { me.ash.reader.brief.ai.LedeLanguages.englishName(it) == aiLanguage }).distinct().map { me.ash.reader.brief.ai.LedeLanguages.englishName(it) to me.ash.reader.brief.ai.LedeLanguages.label(it) })
+                    .map { (value, label) -> me.ash.reader.ui.component.base.RadioDialogOption(text = label, selected = aiLanguage == value) { summarizer.setSummaryLanguage(value) } } + listOfNotNull(more("ai").takeIf { !allLanguages }),
+            ) { pickAi = reopen == "ai"; reopen = ""; if (!pickAi) allLanguages = false }
             me.ash.reader.ui.component.base.RadioDialog( // Lede (6 Dec)
                 visible = pickTranslate,
                 title = "Translation language",
-                options = (listOf(me.ash.reader.brief.ai.TranslationPrefs.phoneLanguage()) + me.ash.reader.brief.ai.LedeLanguages.ALL).distinct().map { tag ->
+                options = (listOf(me.ash.reader.brief.ai.TranslationPrefs.phoneLanguage()) + (if (allLanguages) me.ash.reader.brief.ai.LedeLanguages.ALL else me.ash.reader.brief.ai.LedeLanguages.SHORT + translateTo)).distinct().map { tag ->
                     me.ash.reader.ui.component.base.RadioDialogOption(
                         text = me.ash.reader.brief.ai.TranslationPrefs.ownName(tag),
                         desc = me.ash.reader.brief.ai.TranslationPrefs.displayName(tag).takeIf { it != me.ash.reader.brief.ai.TranslationPrefs.ownName(tag) },
                         selected = translateTo == tag,
                     ) { me.ash.reader.brief.ai.TranslationPrefs.setLanguage(context, tag); translateTo = tag }
-                },
-            ) { pickTranslate = false }
+                } + listOfNotNull(more("translate").takeIf { !allLanguages }),
+            ) { pickTranslate = reopen == "translate"; reopen = ""; if (!pickTranslate) allLanguages = false }
             LazyColumn {
                 item(key = languages.value) {
                     DisplayText(text = stringResource(R.string.languages), desc = "")

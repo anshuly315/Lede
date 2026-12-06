@@ -370,7 +370,7 @@ fun AddFeedsSearchBox(onPaste: (() -> Unit)? = null, onClick: () -> Unit) {
 @Composable
 private fun SectionTitle(text: String, action: String? = null, onAction: (() -> Unit)? = null) {
     Row(
-        Modifier.padding(top = 20.dp, bottom = 10.dp).clip(RoundedCornerShape(8.dp)).then(if (onAction != null) Modifier.clickable(onClick = onAction) else Modifier),
+        Modifier.padding(top = 14.dp, bottom = 8.dp).clip(RoundedCornerShape(8.dp)).then(if (onAction != null) Modifier.clickable(onClick = onAction) else Modifier),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -386,14 +386,14 @@ fun DiscoverHome(a: AddFeedsActions) {
     SectionTitle("Explore topics")
     val explore = listOf(FeedCatalogue.Category.World, FeedCatalogue.Category.Medicine, FeedCatalogue.Category.Science, FeedCatalogue.Category.Tech, FeedCatalogue.Category.Museums, FeedCatalogue.Category.Languages)
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(explore) { c -> ExploreTile(c, categoryName(c), "${FeedCatalogue.count(context, c)} feeds") { a.open(AddPage.Topic(c.id)) } }
+        items(explore) { c -> ExploreTile(c, categoryName(c), "") { a.open(AddPage.Topic(c.id)) } }
     }
     SectionTitle("More topics", "All topics") { a.open(AddPage.AllTopics) }
     val topics = remember(followed, AddFeedsPrefs.order, AddFeedsPrefs.tiles) { startTiles(context, followed) }
     val entries = remember { FeedCatalogue.all(context) }
     val followedTopics = remember(followed) { entries.filter { FollowKey.isFollowed(it.url, followed) }.map { it.category }.toSet() }
     TopicGrid(topics, followed = { it in followedTopics }) { a.open(AddPage.Topic(it.id)) }
-    Spacer(Modifier.height(16.dp)) // Lede (owner, 6 Dec): Trending moved to Discover
+    Spacer(Modifier.height(8.dp)) // Lede (owner, 6 Dec): Trending moved to Discover; the page fits one screen
 
 }
 
@@ -791,7 +791,7 @@ private fun PodcastResults(a: AddFeedsActions, picks: List<FeedCatalogue.Entry>)
     }
     androidx.compose.material3.OutlinedTextField(
         value = query, onValueChange = { query = it },
-        placeholder = { Text("Search podcasts by name, host or subject") },
+        placeholder = { Text("Search podcasts") },
         leadingIcon = { Icon(Icons.Outlined.Search, null) },
         singleLine = true, shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth().padding(top = 10.dp),

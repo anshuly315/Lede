@@ -71,6 +71,9 @@ fun TonalCircleButton(
     description: String,
     showBadge: Boolean = false,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    /** Lede: a long press (Translate: choose the language). */
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -89,7 +92,7 @@ fun TonalCircleButton(
         },
     ) {
         Segment(
-            action = TopBarAction(icon, description, onClick = onClick),
+            action = TopBarAction(icon, description, selected = selected, onLongClick = onLongClick, onClick = onClick),
             interaction = interaction,
             width = CircleSize,
             height = CircleSize,

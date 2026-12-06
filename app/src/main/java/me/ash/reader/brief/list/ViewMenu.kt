@@ -142,11 +142,14 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
     // Lede (owner, 6 Dec, after FeedMe's View sheet): a half-height sheet over a dimmed list, so the list
     // itself is the preview; "View" in the middle with a close button, Style / Layout, and FeedMe's names.
     val dark = !with(LedePaper) { MaterialTheme.colorScheme.isLight() }
-    val sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    // Lede (owner, 6 Dec): the sheet keeps one height (about half the screen) and its options scroll
+    // inside it, so scrolling to the lower settings never pushes the sheet up over the list.
+    val sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val optionsHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.34f).dp
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        scrimColor = Color.Black.copy(alpha = 0.32f),
+        scrimColor = Color.Black.copy(alpha = 0.12f), // light, so the list behind stays readable as the preview
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             Column(Modifier.padding(horizontal = 24.dp)) {
@@ -161,7 +164,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                 JoinedChoices(count = 2, selected = tab, onPick = { tab = it }, modifier = Modifier.height(48.dp)) { i, on -> JoinedLabel(if (i == 0) "Style" else "Layout", on) }
             }
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 14.dp, bottom = 16.dp),
+                Modifier.fillMaxWidth().height(optionsHeight).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 14.dp, bottom = 16.dp),
             ) {
             AnimatedContent(targetState = tab, label = "viewTab") { t ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
