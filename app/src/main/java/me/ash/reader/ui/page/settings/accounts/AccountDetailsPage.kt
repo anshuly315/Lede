@@ -145,6 +145,7 @@ fun AccountDetailsPage(
                 item {
                     DisplayText(text = selectedAccount?.type?.toDesc(context) ?: "", desc = "")
                     Spacer(modifier = Modifier.height(16.dp))
+                    me.ash.reader.brief.settings.SyncStatusCard() // Lede (round 7): from Troubleshooting
                 }
                 item {
                     Subtitle(
@@ -172,14 +173,7 @@ fun AccountDetailsPage(
                         text = "Sync",
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    selectedAccount?.let {
-                        SettingItem(
-                            title = stringResource(R.string.last_updated),
-                            desc = selectedAccount.updateAt.toString(),
-                            onClick = {},
-                            enabled = false,
-                        ) {}
-                    }
+                    // Lede (round 7): "Last updated" is in the status card above.
 
                     SettingItem(
                         title = stringResource(R.string.sync_interval),
@@ -250,9 +244,10 @@ fun AccountDetailsPage(
                 item {
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.advanced),
+                        text = "Backup", // Lede (round 7): settings backup moved here from Troubleshooting
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    me.ash.reader.brief.settings.SettingsBackupItems()
                     SettingItem(
                         title = stringResource(R.string.export_as_opml),
                         onClick = { exportOPMLModeDialogVisible = true },

@@ -27,6 +27,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Balance
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.CleaningServices
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material.icons.rounded.TouchApp // Brief You
 import androidx.compose.material.icons.rounded.VolunteerActivism
@@ -160,21 +164,13 @@ fun TipsAndSupportPage(
                 onClick = onBack
             )
         },
-        actions = {
-            FeedbackIconButton(
-                modifier = Modifier.size(20.dp),
-                imageVector = Icons.Rounded.Balance,
-                contentDescription = stringResource(R.string.open_source_licenses),
-                tint = MaterialTheme.colorScheme.onSurface,
-                onClick = navigateToLicenseList
-            )
-        },
         content = {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceAround,
             ) {
+                item { me.ash.reader.ui.component.base.DisplayText(text = "Help & about", desc = "") } // Lede (owner, 6 Dec): was Tips & support
                 item {
                     Column(
                         modifier = Modifier.pointerInput(Unit) {
@@ -249,83 +245,103 @@ fun TipsAndSupportPage(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 )
-                                Text(text = "Tap the icon area to check for updates", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(top = 8.dp))
+                                // Lede (round 7): a clear button; the whole card still checks when tapped.
+                                androidx.compose.material3.FilledTonalButton(onClick = {
+                                    updateViewModel.checkUpdate(
+                                        { context.showToast(context.getString(R.string.checking_updates)); context.dataStore.put(DataStoreKey.skipVersionNumber, "") },
+                                        { if (!it) context.showToast(context.getString(R.string.is_latest_version)) },
+                                    )
+                                }, modifier = Modifier.padding(top = 12.dp)) { Text("Check for updates") }
                             }
                         }
                     }
                 }
+                // Lede (owner, 6 Dec, round 7, after Smart RSS's Tips & Support): plain grouped lists
+                // instead of round buttons; Report a bug moved here from Troubleshooting.
                 item {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        // GitHub
-                        RoundIconButton(
-                            RoundIconButtonType.GitHub(
-                                backgroundColor = MaterialTheme.colorScheme.primaryContainer alwaysLight true,
-                            ) {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                view.playSoundEffect(SoundEffectConstants.CLICK)
-                                context.openURL(
-                                    context.getString(R.string.github_link),
-                                    OpenLinkPreference.AutoPreferCustomTabs
-                                )
-                            })
-                        Spacer(modifier = Modifier.width(16.dp))
-
-                        // Telegram (Brief You: hidden when there is no link)
-                        if (context.getString(R.string.telegram_link).isNotEmpty()) {
-                            RoundIconButton(
-                                RoundIconButtonType.Telegram(
-                                    backgroundColor = MaterialTheme.colorScheme.primaryContainer alwaysLight true,
-                                ) {
-                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                    view.playSoundEffect(SoundEffectConstants.CLICK)
-                                    context.openURL(
-                                        context.getString(R.string.telegram_link),
-                                        OpenLinkPreference.AutoPreferCustomTabs
-                                    )
-                                })
-                            Spacer(modifier = Modifier.width(16.dp))
+                    Column(Modifier.fillMaxWidth()) {
+                        Spacer(modifier = Modifier.height(20.dp))
+                        me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "About")
+                        me.ash.reader.brief.ui.SettingGroup {
+                            me.ash.reader.ui.page.settings.SettingItem(
+                                title = "What's new in Lede",
+                                desc = "The cards shown after the last update",
+                                icon = Icons.Outlined.NewReleases,
+                                onClick = { me.ash.reader.brief.tour.LedeTour.showWhatsNew() },
+                            ) {}
+                            me.ash.reader.ui.page.settings.SettingItem(
+                                title = "Take the tour",
+                                desc = "A short walk through Lede",
+                                icon = Icons.Rounded.TouchApp,
+                                onClick = { showTour = true },
+                            ) {}
+                            me.ash.reader.ui.page.settings.SettingItem(
+                                title = "Show hints again",
+                                desc = "The first-time tips on each page",
+                                icon = Icons.Rounded.TipsAndUpdates,
+                                onClick = {
+                                    me.ash.reader.brief.tour.BriefHints.reset(context)
+                                    context.showToast(context.getString(R.string.hint_reset_done))
+                                },
+                            ) {}
+                            me.ash.reader.ui.page.settings.SettingItem(
+                                title = "Report a bug",
+                                desc = "Opens the issues page of the project",
+                                icon = Icons.Outlined.BugReport,
+                                onClick = { context.openURL(context.getString(R.string.issue_tracer_url), OpenLinkPreference.AutoPreferCustomTabs) },
+                            ) {}
+                            me.ash.reader.ui.page.settings.SettingItem(
+                                title = "Source code",
+                                desc = "The project on GitHub",
+                                iconPainter = painterResource(R.drawable.ic_github),
+                                onClick = { context.openURL(context.getString(R.string.github_link), OpenLinkPreference.AutoPreferCustomTabs) },
+                            ) {}
+                            me.ash.reader.ui.page.settings.SettingItem(
+                                title = stringResource(R.string.open_source_licenses),
+                                desc = "Open-source parts Lede uses",
+                                icon = Icons.Rounded.Balance,
+                                onClick = navigateToLicenseList,
+                            ) {}
                         }
-
-                        // Brief You: the tour again
-                        RoundIconButton(
-                            RoundIconButtonType.Tour(
-                                backgroundColor = MaterialTheme.colorScheme.primaryContainer alwaysLight true,
-                            ) {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                view.playSoundEffect(SoundEffectConstants.CLICK)
-                                showTour = true
-                            })
-                        Spacer(modifier = Modifier.width(16.dp)) // Brief You
-
-                        // Help
-                        RoundIconButton(
-                            RoundIconButtonType.Help(
-                                backgroundColor = MaterialTheme.colorScheme.secondaryContainer alwaysLight true,
-                            ) {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                view.playSoundEffect(SoundEffectConstants.CLICK)
-                                context.openURL(
-                                    context.getString(R.string.wiki_link),
-                                    OpenLinkPreference.AutoPreferCustomTabs
-                                )
-                            })
+                        if (me.ash.reader.ui.ext.isGitHub) {
+                            Spacer(modifier = Modifier.height(20.dp))
+                            me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Updates")
+                            me.ash.reader.brief.ui.SettingGroup { me.ash.reader.brief.update.UpdateCheckSetting() }
+                        }
+                        Spacer(modifier = Modifier.height(20.dp))
+                        me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Storage")
+                        me.ash.reader.brief.ui.SettingGroup {
+                            var cacheBytes by remember { mutableStateOf(context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }) }
+                            me.ash.reader.ui.page.settings.SettingItem(
+                                title = "Clear cache",
+                                desc = "Pictures and pages kept for speed · " + android.text.format.Formatter.formatShortFileSize(context, cacheBytes),
+                                icon = Icons.Outlined.CleaningServices,
+                                onClick = {
+                                    context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+                                    cacheBytes = context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+                                    context.showToast("Cache cleared")
+                                },
+                            ) {}
+                            var summaries by remember { mutableStateOf(me.ash.reader.brief.ai.SummaryCache.usage(context)) }
+                            me.ash.reader.ui.page.settings.SettingItem(
+                                title = "Saved AI summaries",
+                                desc = "${summaries.first} saved · ${android.text.format.Formatter.formatShortFileSize(context, summaries.second)}. Tap to clear; they are written again when you ask.",
+                                icon = Icons.Outlined.AutoAwesome,
+                                onClick = {
+                                    me.ash.reader.brief.ai.SummaryCache.clear(context)
+                                    summaries = me.ash.reader.brief.ai.SummaryCache.usage(context)
+                                    context.showToast("Saved summaries cleared")
+                                },
+                            ) {}
+                        }
+                        me.ash.reader.brief.perf.PerfLogButton() // Brief You: Nightly only
+                        Text(
+                            "Lede · GPL-3.0",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 24.dp),
+                        )
                     }
-                    Spacer(modifier = Modifier.height(12.dp)) // Brief You
-                    me.ash.reader.brief.tour.ShowHintsAgain() // Brief You
-                    me.ash.reader.ui.page.settings.SettingItem( // Lede: the what's-new cards again
-                        title = "What's new in Lede",
-                        desc = "The cards shown after the last update",
-                        onClick = { me.ash.reader.brief.tour.LedeTour.showWhatsNew() },
-                    ) {}
-                    me.ash.reader.brief.perf.PerfLogButton() // Brief You: Nightly only
-                    if (me.ash.reader.ui.ext.isGitHub) me.ash.reader.brief.update.UpdateCheckSetting() // Brief You: look for updates on start
-                    // Lede: Advanced settings live on the Settings page now (always shown)
-                    Spacer(modifier = Modifier.height(36.dp)) // Brief You: 48 with the line above
                 }
             }
         }

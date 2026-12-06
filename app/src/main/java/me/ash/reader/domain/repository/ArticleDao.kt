@@ -1024,6 +1024,16 @@ interface ArticleDao {
     )
     fun queryLatestUnreadArticlesFromGroup(groupId: String, limit: Int = 15): Flow<List<ArticleWithFeed>>
 
+    /** Lede (round 7): the widget header's unread count. */
+    @Query("SELECT COUNT(*) FROM article WHERE accountId = :accountId AND isUnread = 1")
+    suspend fun countUnreadInAccount(accountId: Int): Int
+
+    @Query("SELECT COUNT(*) FROM article WHERE feedId = :feedId AND isUnread = 1")
+    suspend fun countUnreadInFeed(feedId: String): Int
+
+    @Query("SELECT COUNT(*) FROM article AS a LEFT JOIN feed AS f ON a.feedId = f.id WHERE f.groupId = :groupId AND a.isUnread = 1")
+    suspend fun countUnreadInGroup(groupId: String): Int
+
 
     /**
      * query the latest unread articles from account with id, limit count

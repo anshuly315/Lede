@@ -37,6 +37,7 @@ import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
+import androidx.glance.layout.size
 import androidx.glance.layout.padding
 import androidx.glance.preview.ExperimentalGlancePreviewApi
 import androidx.glance.preview.Preview
@@ -94,7 +95,7 @@ class ArticleListWidget() : GlanceAppWidget() {
         provideContent {
             GlanceTheme {
                 WidgetContainer {
-                    ArticleList(data.title, data.articles, config.dataSource, config.theme)
+                    ArticleList(data.title, data.articles, config.dataSource, config.theme, unread = data.unread)
                 }
             }
         }
@@ -117,9 +118,7 @@ class ArticleListWidget() : GlanceAppWidget() {
                 remember(dataSource) { repository.getData(dataSource) }
                     .collectAsStateValue(initialData)
 
-            val (title, articles) = data
-
-            GlanceTheme { WidgetContainer { ArticleList(title, articles, dataSource, theme) } }
+            GlanceTheme { WidgetContainer { ArticleList(data.title, data.articles, dataSource, theme, unread = data.unread) } }
         }
     }
 }
@@ -196,6 +195,7 @@ fun ArticleList(
     dataSource: DataSource,
     theme: Theme,
     modifier: GlanceModifier = GlanceModifier,
+    unread: Int = items.size,
 ) {
     val context = LocalContext.current
 
@@ -208,7 +208,7 @@ fun ArticleList(
                         actionStartActivity<MainActivity>(makeActionParameters(null, dataSource))
                     )
         ) {
-            Header(title, theme)
+            ListHeader(title, 0, dataSource)
             Text(
                 text = context.getString(R.string.no_unread_articles),
                 style =
@@ -229,7 +229,7 @@ fun ArticleList(
                     actionStartActivity<MainActivity>(makeActionParameters(null, dataSource))
                 )
         ) {
-            Header(title, theme)
+            ListHeader(title, unread, dataSource) // Lede (round 7, after Smart RSS)
 
             LazyColumn() {
                 items(items) {
@@ -250,43 +250,91 @@ fun ArticleList(
     }
 }
 
+/** Lede (round 7, after Smart RSS): the app icon, the list's name with its unread count, and Refresh. */
+@GlanceComposable
+@Composable
+fun ListHeader(title: String, unread: Int, dataSource: DataSource) {
+    androidx.glance.layout.Row(
+        modifier = GlanceModifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            provider = ImageProvider(R.drawable.ic_launcher_pure),
+            contentDescription = null,
+            modifier = GlanceModifier.size(20.dp).cornerRadius(5.dp),
+        )
+        Text(
+            text = if (unread > 0) "$title · $unread" else title,
+            style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface),
+            maxLines = 1,
+            modifier = GlanceModifier.defaultWeight().padding(start = 8.dp),
+        )
+        Image(
+            provider = ImageProvider(R.drawable.ic_widget_refresh),
+            contentDescription = "Refresh",
+            colorFilter = androidx.glance.ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
+            modifier = GlanceModifier.size(36.dp).padding(8.dp).clickable(androidx.glance.appwidget.action.actionRunCallback<RefreshFeedsAction>()),
+        )
+    }
+}
+
+/** Lede: the widget's Refresh button refreshes the feeds, as pulling the list does. */
+class RefreshFeedsAction : androidx.glance.appwidget.action.ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: androidx.glance.action.ActionParameters) {
+        me.ash.reader.domain.service.SyncWorker.enqueueOneTimeWork(androidx.work.WorkManager.getInstance(context))
+    }
+}
+
 @GlanceComposable
 @Composable
 fun ArticleItem(article: Article, theme: Theme, modifier: GlanceModifier = GlanceModifier) {
-    Column(
-        modifier =
-            modifier.fillMaxWidth().padding(top = 3.dp, bottom = 6.dp).padding(horizontal = 12.dp)
+    val family = when (theme) {
+        Theme.Serif -> FontFamily.Serif
+        Theme.SansSerif -> FontFamily.SansSerif
+    }
+    // Lede (round 7, after Smart RSS): the feed's icon, the title, the feed and how old it is, and a small picture.
+    androidx.glance.layout.Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.Top,
     ) {
-        Text(
-            text = article.feedName,
-            style =
-                TextStyle(
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = GlanceTheme.colors.primary,
-                    fontFamily = FontFamily.SansSerif,
-                ),
-            maxLines = 1,
-        )
-        Text(
-            text = article.title,
-            style =
-                TextStyle(
-                    fontSize = 16.sp,
-                    fontWeight =
-                        when (theme) {
-                            Theme.Serif -> FontWeight.Bold
-                            Theme.SansSerif -> FontWeight.Bold
-                        },
-                    color = GlanceTheme.colors.onSurface,
-                    fontFamily =
-                        when (theme) {
-                            Theme.Serif -> FontFamily.Serif
-                            Theme.SansSerif -> FontFamily.SansSerif
-                        },
-                ),
-            maxLines = 2,
-        )
+        if (article.icon != null) {
+            Image(
+                provider = ImageProvider(article.icon),
+                contentDescription = null,
+                modifier = GlanceModifier.size(18.dp).cornerRadius(5.dp),
+            )
+        } else {
+            Box(GlanceModifier.size(18.dp).cornerRadius(5.dp).background(GlanceTheme.colors.primaryContainer)) {}
+        }
+        Column(GlanceModifier.defaultWeight().padding(start = 10.dp, end = 8.dp)) {
+            Text(
+                text = article.title,
+                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface, fontFamily = family),
+                maxLines = 2,
+            )
+            Text(
+                text = article.feedName + (if (article.date > 0) " · " + ageOf(article.date) else ""),
+                style = TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurfaceVariant),
+                maxLines = 1,
+            )
+        }
+        if (article.thumb != null) {
+            Image(
+                provider = ImageProvider(article.thumb),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = GlanceModifier.size(44.dp).cornerRadius(8.dp),
+            )
+        }
+    }
+}
+
+private fun ageOf(time: Long): String {
+    val m = ((System.currentTimeMillis() - time) / 60_000).coerceAtLeast(0)
+    return when {
+        m < 60 -> "${m}m"
+        m < 24 * 60 -> "${m / 60}h"
+        else -> "${m / (24 * 60)}d"
     }
 }
 

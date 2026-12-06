@@ -117,6 +117,8 @@ constructor(
                     imgUrl = FeedContent.listImage(article.img, article.link), // Brief You
                     feedName = feed.name,
                     id = article.id,
+                    date = article.date.time, // Lede (round 7)
+                    feedIcon = feed.icon,
                 )
             }
         }
@@ -133,11 +135,26 @@ constructor(
                         groupDao.queryById(dataSource.groupId)?.name
                             ?: context.getString(R.string.unread)
                 }
-            WidgetData(title, articles)
+            // Lede (round 7, after Smart RSS): the unread count, and small pictures for the first rows.
+            val unread = runCatching {
+                when (dataSource) {
+                    is DataSource.Account -> articleDao.countUnreadInAccount(dataSource.accountId)
+                    is DataSource.Feed -> articleDao.countUnreadInFeed(dataSource.feedId)
+                    is DataSource.Group -> articleDao.countUnreadInGroup(dataSource.groupId)
+                }
+            }.getOrDefault(articles.size)
+            val icons = HashMap<String, Bitmap?>()
+            val withPictures = articles.mapIndexed { i, a ->
+                a.copy(
+                    thumb = if (i < 6) runCatching { fetchBitmap(a.imgUrl, 160) }.getOrNull() else null,
+                    icon = a.feedIcon?.let { url -> icons.getOrPut(url) { runCatching { fetchBitmap(url, 48) }.getOrNull() } },
+                )
+            }
+            WidgetData(title, withPictures, unread)
         }
     }
 
-    suspend fun fetchBitmap(imgUrl: String?): Bitmap? {
+    suspend fun fetchBitmap(imgUrl: String?, px: Int = 600): Bitmap? {
         if (imgUrl == null) return null
         return withContext(Dispatchers.IO) {
             val link = imgUrl
@@ -146,7 +163,7 @@ constructor(
                 .execute(
                     ImageRequest.Builder(context)
                         .data(link)
-                        .size(width = Dimension.Pixels(600), height = Dimension.Undefined)
+                        .size(width = Dimension.Pixels(px), height = if (px < 600) Dimension.Pixels(px) else Dimension.Undefined)
                         .build()
                 )
                 .drawable
@@ -173,11 +190,15 @@ constructor(
 
 data class NamedDataSource(val name: String, val dataSource: DataSource)
 
-data class WidgetData(val title: String, val articles: List<Article>)
+data class WidgetData(val title: String, val articles: List<Article>, val unread: Int = articles.size)
 
 data class Article(
     val id: String,
     val title: String,
     val imgUrl: String? = null,
     val feedName: String,
+    val date: Long = 0L, // Lede (round 7)
+    val feedIcon: String? = null,
+    val thumb: Bitmap? = null,
+    val icon: Bitmap? = null,
 )

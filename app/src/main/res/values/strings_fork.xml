@@ -731,7 +731,7 @@
     <string name="opening_animation">Opening animation</string>
     <string name="look_section">Look</string>
     <string name="hidden_settings">Advanced settings</string>
-    <string name="hidden_settings_desc">Glass looks, opening animation, links and media, extras</string>
+    <string name="hidden_settings_desc">Animation, colours, lists, glass, reading and AI extras</string>
     <string name="hidden_settings_intro">These change small things; the defaults suit most people.</string>
     <string name="hidden_settings_taps_left">%1$d more taps for hidden settings</string>
     <string name="hidden_settings_unlocked">Hidden settings are on. Find them at the bottom of About.</string>

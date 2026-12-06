@@ -63,6 +63,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Newspaper
 import me.ash.reader.brief.ui.Button // Brief You
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import me.ash.reader.brief.ui.FilledTonalButton // Brief You
@@ -113,6 +115,7 @@ private const val AI = 2
 private const val CALM = 3
 private const val HOLD = 4
 private const val TOPICS = 5 // Lede: Personalize your feed
+private const val WELCOME = 6 // Lede (owner, 6 Dec): a welcome first, before any choices
 
 /**
  * The first run: restoring a settings backup (for someone coming from another phone), then four
@@ -160,7 +163,9 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     // The two pages with Later (bringing a backup over, setting up AI) come first, together.
-    val pages = remember { listOf(RESTORE, AI, TOPICS, TRIAGE, CALM, HOLD) } // Lede: topics after AI
+    // Lede (owner, 6 Dec): welcome first, then the three pages with Later (topics, a backup, AI), then
+    // what's different; the last page keeps the agreement.
+    val pages = remember { listOf(WELCOME, TOPICS, RESTORE, AI, TRIAGE, CALM, HOLD) }
     val pager = rememberPagerState { pages.size }
     val aiPage = pages.indexOf(AI)
     var setUpAi by rememberSaveable { mutableStateOf(false) }
@@ -224,6 +229,7 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
     val arts =
         pages.map { page ->
             when (page) {
+                WELCOME -> TourArt(MaterialShapes.VerySunny, scheme.primary, scheme.onPrimary, Icons.Outlined.Newspaper)
                 RESTORE -> TourArt(MaterialShapes.Sunny, scheme.secondaryContainer, scheme.onSecondaryContainer, Icons.Outlined.SettingsBackupRestore)
                 TRIAGE -> TourArt(MaterialShapes.Cookie4Sided, scheme.primary, scheme.onPrimary, Icons.Outlined.RssFeed) // Lede: your feeds
                 AI -> TourArt(MaterialShapes.Cookie9Sided, scheme.tertiaryContainer, scheme.onTertiaryContainer, Icons.Outlined.AutoAwesome)
@@ -260,6 +266,15 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                             .padding(horizontal = 28.dp),
                 ) {
                     when (pages[page]) {
+                        WELCOME -> { // Lede
+                            Title("Welcome to Lede")
+                            Body("Your own news reader. Your feeds stay on this phone, and the AI that sums them up runs here too.")
+                            Spacer(Modifier.height(16.dp))
+                            WelcomeRow(Icons.Outlined.RssFeed, "Sites, YouTube, Reddit, podcasts and newsletters, in one place", first = true, last = false)
+                            WelcomeRow(Icons.Outlined.AutoAwesome, "Short summaries, translation and read aloud, on your phone", first = false, last = false)
+                            WelcomeRow(Icons.Outlined.Lock, "No account, no ads, nothing tracked", first = false, last = true)
+                            Spacer(Modifier.height(24.dp))
+                        }
                         RESTORE -> {
                             Title(stringResource(R.string.tour_restore_title))
                             Body(stringResource(R.string.tour_restore_text))
@@ -637,6 +652,24 @@ private fun HoldRow(text: String, first: Boolean, last: Boolean) {
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
     )
+}
+
+/** Lede: one point on the welcome page, an icon and a line, in a connected list. */
+@Composable
+private fun WelcomeRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, first: Boolean, last: Boolean) {
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(vertical = Group.Gap / 2)
+                .clip(groupShape(if (first) 0 else if (last) 2 else 1, 3))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(14.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+    }
 }
 
 /** Page dots: the current one is a wider pill. */

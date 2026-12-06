@@ -85,8 +85,10 @@ you what matters.*
   list and the article marked *AI title*; tap the mark for the original.
 - **See fewer on this topic**: hold a story and stories like it sink to the bottom of the Front page
   and Discover (feed lists never hide anything). Undo in Filters.
-- **Personalize your feed**: a page in the first-run tour to pick topics; a few feeds of each are
-  ticked to follow, and Discover leans toward them.
+- **First run**: a welcome page (what Lede is, in three lines), then *Personalize your feed* to pick
+  topics (a few feeds of each are ticked to follow, and Discover leans toward them), bringing a backup
+  over from another phone, setting up the AI, and what's different. *Take the tour* in Help & about
+  shows it again.
 - **AI actions**: your own named actions (Keywords, Explain simply, Key facts, or anything you write),
   shown as buttons under a summary. Add, edit, delete, and drag to reorder.
 - **AI instructions** (Hidden settings): change how article summaries, group gists and Triage cards
@@ -191,6 +193,13 @@ you what matters.*
 ### Calm and private
 - **Your feeds stay on your phone**: one local account, no sign-in, no cloud service. Export your feeds
   as OPML whenever you like.
+- **Feeds & sync** starts with a plain status card (last refresh, the next one, any errors, a Refresh
+  button) and keeps backup together: settings backup and restore, OPML export and import.
+- **Help & about** (after Smart RSS's Tips & Support): the app card with *Check for updates*; What's
+  new, the tour, hints, *Report a bug*, source code and licences; storage (clear the cache, saved AI
+  summaries). Troubleshooting is gone, its parts split between these two pages.
+- **Home-screen widgets**: a list widget (after Smart RSS) with the app icon, the list's name and unread
+  count, a Refresh button, and each article's feed icon, age and a small picture; and a photo card widget.
 - **Triage**: swipe through a backlog card by card, group by group.
 - **Filters**: blocked words, watched words, and hiding duplicate stories across feeds; one calm
   digest notification.

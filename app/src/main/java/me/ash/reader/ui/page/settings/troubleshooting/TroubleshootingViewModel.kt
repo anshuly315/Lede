@@ -73,6 +73,12 @@ constructor(
     suspend fun getSyncLogs(): List<Log> = syncLogger.list()
 
     fun clearSyncLogs() = viewModelScope.launch { syncLogger.clear() }
+
+    /** Lede: the Refresh button on Feeds & sync's status card. */
+    fun refreshNow() = applicationScope.launch(ioDispatcher) { rssService.get().doSyncOneTime() }
+
+    /** Lede: when the feeds were last refreshed (the account's update time). */
+    fun lastRefresh(): java.util.Date? = runCatching { accountService.getCurrentAccount().updateAt }.getOrNull()
 }
 
 data class TroubleshootingUiState(
