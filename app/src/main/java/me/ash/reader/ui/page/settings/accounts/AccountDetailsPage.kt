@@ -143,45 +143,29 @@ fun AccountDetailsPage(
         content = {
             LazyColumn {
                 item {
-                    DisplayText(text = selectedAccount?.type?.toDesc(context) ?: "", desc = "")
+                    DisplayText(text = "Feeds & sync", desc = "") // Lede (round 8): was the account type ("Local")
                     Spacer(modifier = Modifier.height(16.dp))
                     me.ash.reader.brief.settings.SyncStatusCard() // Lede (round 7): from Troubleshooting
                 }
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.display),
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.name),
-                        desc = selectedAccount?.name ?: "",
-                        onClick = {
-                            nameValue = selectedAccount?.name
-                            nameDialogVisible = true
-                        },
-                    ) {}
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
+                // Lede (round 8): no Display / Name: Lede has one local account.
                 if (selectedAccount != null) {
                     item { AccountConnection(account = selectedAccount) }
                 }
                 item {
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
-                        text = "Sync",
+                        text = "Refresh",
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
                     // Lede (round 7): "Last updated" is in the status card above.
 
                     SettingItem(
-                        title = stringResource(R.string.sync_interval),
+                        title = "Refresh every",
                         desc = selectedAccount?.syncInterval?.toDesc(context),
                         onClick = { syncIntervalDialogVisible = true },
                     ) {}
                     SettingItem(
-                        title = stringResource(R.string.sync_once_on_start),
+                        title = "Refresh when the app opens",
                         onClick = {
                             selectedAccount?.id?.let {
                                 (!selectedAccount.syncOnStart).put(it, viewModel)
@@ -222,23 +206,18 @@ fun AccountDetailsPage(
                             }
                         }
                     }
-                    me.ash.reader.brief.offline.OfflineSettingsItem() // Brief You
-                    SettingItem(
-                        title = stringResource(R.string.keep_archived_articles),
-                        desc = selectedAccount?.keepArchived?.toDesc(context),
-                        onClick = { keepArchivedDialogVisible = true },
-                    ) {}
                     } // Brief You
-                    // SettingItem(
-                    //     title = stringResource(R.string.block_list),
-                    //     onClick = { blockListDialogVisible = true },
-                    // ) {}
-                    Tips(
-                        text =
-                            stringResource(R.string.synchronous_tips) +
-                                "\n\n" +
-                                stringResource(R.string.keep_archived_tips)
-                    )
+                    Spacer(modifier = Modifier.height(24.dp))
+                    // Lede (round 8): what is kept on the phone, in its own section; the long tips are gone.
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Articles")
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = "Keep read articles",
+                            desc = (selectedAccount?.keepArchived?.toDesc(context) ?: "") + " · older read, unstarred articles are removed",
+                            onClick = { keepArchivedDialogVisible = true },
+                        ) {}
+                        me.ash.reader.brief.offline.OfflineSettingsItem() // Brief You
+                    }
                     Spacer(modifier = Modifier.height(24.dp))
                 }
                 item {
@@ -247,12 +226,9 @@ fun AccountDetailsPage(
                         text = "Backup", // Lede (round 7): settings backup moved here from Troubleshooting
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    me.ash.reader.brief.settings.SettingsBackupItems()
-                    SettingItem(
-                        title = stringResource(R.string.export_as_opml),
-                        onClick = { exportOPMLModeDialogVisible = true },
-                    ) {}
-                    // Lede: import beside export (it was only in Add feeds)
+                    selectedAccount?.id?.let { me.ash.reader.brief.backup.BackupSettingItems(it) } // Brief You (round 8: one card)
+                    selectedAccount?.id?.let { me.ash.reader.brief.backup.AutoBackupSettingItems(it) } // Brief You
+                    // Lede: import beside export (it was only in Add feeds); round 8: one row, two buttons
                     val ledeImportContext = LocalContext.current
                     val ledeSubscribe: me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
                     val ledeImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -263,17 +239,22 @@ fun AccountDetailsPage(
                             }
                         }
                     }
-                    SettingItem(
-                        title = stringResource(R.string.import_from_opml),
-                        desc = "Add the feeds from an OPML file",
-                        onClick = { ledeImport.launch(arrayOf(me.ash.reader.ui.ext.MimeType.ANY)) },
-                    ) {}
-                    selectedAccount?.id?.let { me.ash.reader.brief.backup.BackupSettingItems(it) } // Brief You
-                    selectedAccount?.id?.let { me.ash.reader.brief.backup.AutoBackupSettingItems(it) } // Brief You
-                    SettingItem(
-                        title = stringResource(R.string.clear_all_articles),
-                        onClick = { viewModel.showClearDialog() },
-                    ) {}
+                    me.ash.reader.brief.settings.PillRow(
+                        title = "Feeds only (OPML)",
+                        desc = "To move your feeds to or from another reader",
+                        pills = listOf("Export" to { exportOPMLModeDialogVisible = true }, "Import" to { ledeImport.launch(arrayOf(me.ash.reader.ui.ext.MimeType.ANY)) }),
+                    )
+                    me.ash.reader.brief.settings.SettingsBackupItems()
+                    } // Brief You
+                    Spacer(modifier = Modifier.height(24.dp))
+                    // Lede (round 8): apart from the backups, in red.
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = stringResource(R.string.clear_all_articles),
+                            desc = "Keeps your feeds; removes every article",
+                            titleColor = MaterialTheme.colorScheme.error,
+                            onClick = { viewModel.showClearDialog() },
+                        ) {}
                     // Lede: no "Delete account": the local account is the only one, and deleting it would
                     // remove every feed with nothing to replace it.
                     } // Brief You

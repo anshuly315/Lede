@@ -130,21 +130,17 @@ fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewMode
             }
         }
 
-    SettingItem(
-        title = stringResource(R.string.backup_everything),
-        desc = stringResource(R.string.backup_everything_desc),
-        onClick = {
-            backupLauncher.launch(
-                "Lede-backup-" +
-                    "${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.zip"
-            )
-        },
-    ) {}
-    SettingItem(
-        title = stringResource(R.string.restore_from_backup),
-        desc = stringResource(R.string.restore_from_backup_desc),
-        onClick = { restoreLauncher.launch(arrayOf(MimeType.ANY)) },
-    ) {}
+    // Lede (owner, 6 Dec, round 8): one card, "Everything in one file", with Back up and Restore.
+    me.ash.reader.brief.settings.PillRow(
+        title = "Everything in one file",
+        desc = "Feeds, folders, starred articles, filters and settings",
+        big = true,
+        primaryFirst = true,
+        pills = listOf(
+            "Back up" to { backupLauncher.launch("Lede-backup-" + "${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.zip") },
+            "Restore" to { restoreLauncher.launch(arrayOf(MimeType.ANY)) },
+        ),
+    )
 
     RYDialog(
         visible = pendingRestore != null,

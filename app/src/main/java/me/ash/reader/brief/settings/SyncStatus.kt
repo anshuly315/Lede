@@ -141,18 +141,27 @@ fun SettingsBackupItems(viewModel: TroubleshootingViewModel = hiltViewModel()) {
             }
         }
     }
-    SettingItem(
-        title = "Back up settings",
-        desc = "Look, reading, AI and filters, to a file",
-        icon = Icons.Outlined.Save,
-        onClick = { launchSettingsFile(context, exportLauncher) },
-    ) {}
-    SettingItem(
-        title = "Restore settings",
-        desc = "From a backup file. This replaces your current settings.",
-        icon = Icons.Outlined.SettingsBackupRestore,
-        onClick = { importLauncher.launch(arrayOf(MimeType.ANY)) },
-    ) {}
+    // Lede (round 8): one row, two buttons.
+    PillRow(
+        title = "Settings only",
+        desc = "Look, reading, AI and filters. Load replaces your current settings.",
+        pills = listOf("Save" to { launchSettingsFile(context, exportLauncher) }, "Load" to { importLauncher.launch(arrayOf(MimeType.ANY)) }),
+    )
+}
+
+/** Lede (round 8): a setting row whose actions are small pill buttons on the right or underneath. */
+@Composable
+fun PillRow(title: String, desc: String, pills: List<Pair<String, () -> Unit>>, primaryFirst: Boolean = false, big: Boolean = false) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = if (big) 16.dp else 12.dp)) {
+        Text(title, style = if (big) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge, fontWeight = if (big) FontWeight.SemiBold else null)
+        Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            pills.forEachIndexed { i, (label, action) ->
+                if (primaryFirst && i == 0) androidx.compose.material3.Button(onClick = action) { Text(label) }
+                else androidx.compose.material3.FilledTonalButton(onClick = action) { Text(label) }
+            }
+        }
+    }
 }
 
 private fun launchSettingsFile(context: android.content.Context, launcher: ManagedActivityResultLauncher<String, Uri?>) {

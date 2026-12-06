@@ -225,7 +225,10 @@ you what matters.*
 - **Your feeds stay on your phone**: one local account, no sign-in, no cloud service. Export your feeds
   as OPML whenever you like.
 - **Feeds & sync** starts with a plain status card (last refresh, the next one, any errors, a Refresh
-  button) and keeps backup together: settings backup and restore, OPML export and import.
+  button), then Refresh (every…, when the app opens, Wi-Fi only, charging only), Articles (keep read
+  articles, offline copies of starred ones) and Backup: one "Everything in one file" card with Back up
+  and Restore, automatic backup, Feeds only (OPML) and Settings only, each with two buttons. Clear all
+  articles sits apart, in red.
 - **Help & about** (after Smart RSS's Tips & Support): the app card with *Check for updates*; What's
   new, the tour, hints, *Report a bug*, source code and licences; storage (clear the cache, saved AI
   summaries). Troubleshooting is gone, its parts split between these two pages.
