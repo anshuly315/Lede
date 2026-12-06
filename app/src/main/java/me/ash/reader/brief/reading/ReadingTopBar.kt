@@ -266,7 +266,7 @@ fun BriefTopBar(
                                     )
                                     if (onTranslateLong != null) DropdownMenuItem(
                                         text = { Text("Translate to another language…") },
-                                        leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Language, null) },
+                                        leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Translate, null) },
                                         onClick = { menu = false; onTranslateLong() },
                                     )
                                 }
