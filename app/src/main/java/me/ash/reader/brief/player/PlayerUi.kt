@@ -89,6 +89,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -853,9 +856,68 @@ fun NowPlayingPill(modifier: Modifier = Modifier) {
     val container by transition.animateColor(label = "container") { if (it) scheme.primaryContainer else scheme.surfaceContainerHighest }
     val onContainer by transition.animateColor(label = "content") { if (it) scheme.onPrimaryContainer else scheme.onSurface }
     val ring by animateFloatAsState(c.progress, label = "ring")
+    // Lede (from Brief You ab07398): swipe either way to close. A muted red "Close" is uncovered behind the
+    // sliding pill, and a buzz marks the point where letting go closes it (stops, as the X did).
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val dragScope = androidx.compose.runtime.rememberCoroutineScope()
+    val dragX = remember { androidx.compose.animation.core.Animatable(0f) }
+    var boxWidth by remember { mutableStateOf(0) }
+    var armed by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(live != null) { if (live != null) { dragX.snapTo(0f); armed = false } }
+    val dismissAt = boxWidth / 3f
+    Box(
+        modifier = modifier.widthIn(max = 360.dp).fillMaxWidth().padding(horizontal = 24.dp)
+            .onSizeChanged { boxWidth = it.width }
+            .pointerInput(live != null) {
+                if (live == null) return@pointerInput
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        val past = kotlin.math.abs(dragX.value) > dismissAt
+                        dragScope.launch {
+                            if (past) {
+                                val dir = if (dragX.value > 0) 1f else -1f
+                                if (c.episode) BriefPlayer.stop() else tts?.stop()
+                                dragX.animateTo(dir * boxWidth * 1.1f, androidx.compose.animation.core.tween(180))
+                            } else {
+                                dragX.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 500f))
+                            }
+                            armed = false
+                        }
+                    },
+                    onDragCancel = { dragScope.launch { dragX.animateTo(0f); armed = false } },
+                ) { change, delta ->
+                    change.consume()
+                    dragScope.launch { dragX.snapTo(dragX.value + delta) }
+                    val nowPast = kotlin.math.abs(dragX.value + delta) > dismissAt
+                    if (nowPast != armed) {
+                        armed = nowPast
+                        if (nowPast) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.GestureThresholdActivate)
+                    }
+                }
+            },
+    ) {
+    val toRight = dragX.value > 0f
+    Row(
+        modifier = Modifier.matchParentSize().clip(CircleShape)
+            .background(scheme.errorContainer.copy(alpha = if (dragX.value == 0f) 0f else 1f))
+            .padding(horizontal = 22.dp),
+        horizontalArrangement = if (toRight) Arrangement.Start else Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val fade = (kotlin.math.abs(dragX.value) / dismissAt.coerceAtLeast(1f)).coerceIn(0f, 1f)
+        Row(
+            Modifier.graphicsLayer { alpha = fade },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (!toRight) Text(stringResource(R.string.close), style = MaterialTheme.typography.titleSmall, color = scheme.onErrorContainer)
+            Icon(Icons.Outlined.Close, null, tint = scheme.onErrorContainer, modifier = Modifier.size(20.dp))
+            if (toRight) Text(stringResource(R.string.close), style = MaterialTheme.typography.titleSmall, color = scheme.onErrorContainer)
+        }
+    }
     Surface(
         onClick = { if (c.episode && live != null) sheet = true },
-        modifier = modifier.widthIn(max = 360.dp).fillMaxWidth().padding(horizontal = 24.dp),
+        modifier = Modifier.fillMaxWidth().offset { androidx.compose.ui.unit.IntOffset(dragX.value.toInt(), 0) },
         shape = CircleShape,
         color = container,
         contentColor = onContainer,
@@ -907,14 +969,9 @@ fun NowPlayingPill(modifier: Modifier = Modifier) {
                 // Always on screen: turns for a few seconds after play, then settles.
                 spinFor = 4_000,
             )
-            IconButton(
-                onClick = { if (c.episode) BriefPlayer.stop() else tts?.stop() },
-                modifier = Modifier.size(40.dp),
-            ) {
-                Icon(Icons.Outlined.Close, stringResource(R.string.player_stop), modifier = Modifier.size(20.dp))
-            }
         }
     }
+    } // Lede: the swipe-to-close box
     if (sheet && now != null) NowPlayingSheet(onDismiss = { sheet = false })
 }
 

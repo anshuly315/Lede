@@ -140,12 +140,16 @@ object AddFeedsPrefs {
     /** The start page's tiles chosen in All topics; null: picked by [order]. */
     var tiles by mutableStateOf<List<FeedCatalogue.Category>?>(null)
         private set
+    /** Lede (owner, 6 Dec): suggested sites under More topics on the start page (Advanced settings; off). */
+    var suggested by mutableStateOf(false)
+        private set
 
     fun init(context: Context) {
         if (ready) return
         val p = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         order = TopicOrder.entries.firstOrNull { it.name == p.getString("order", null) } ?: TopicOrder.Popular
         cards = p.getBoolean("cards", true)
+        suggested = p.getBoolean("suggested", false)
         trending = TrendingSource.entries.firstOrNull { it.name == p.getString("trending", null) } ?: TrendingSource.Catalogue
         tiles = p.getString("tiles", null)?.split(',')?.mapNotNull { id -> FeedCatalogue.Category.entries.firstOrNull { it.id == id } }
         ready = true
@@ -164,6 +168,11 @@ object AddFeedsPrefs {
     fun setTiles(context: Context, value: List<FeedCatalogue.Category>?) {
         tiles = value
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { if (value == null) remove("tiles") else putString("tiles", value.joinToString(",") { it.id }) }
+    }
+
+    fun setSuggested(context: Context, value: Boolean) {
+        suggested = value
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("suggested", value) }
     }
 
     fun setCards(context: Context, value: Boolean) {

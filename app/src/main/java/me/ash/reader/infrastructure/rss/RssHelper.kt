@@ -32,8 +32,7 @@ import me.ash.reader.ui.ext.isFuture
 import me.ash.reader.ui.ext.spacerDollar
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.executeAsync
-import okhttp3.internal.commonIsSuccessful
+import okhttp3.coroutines.executeAsync // Brief You: its package in OkHttp 5
 import okio.IOException
 import org.jsoup.Jsoup
 
@@ -59,14 +58,14 @@ constructor(
         return withContext(ioDispatcher) {
             if (me.ash.reader.brief.feeds.WebFeed.isWeb(feedLink)) { // Lede (6 Dec): a page without RSS, read as a feed
                 val page = response(okHttpClient, me.ash.reader.brief.feeds.WebFeed.pageOf(feedLink))
-                if (!page.commonIsSuccessful) throw IOException(page.message)
+                if (!page.isSuccessful) throw IOException(page.message) // Brief You
                 val feed = me.ash.reader.brief.feeds.WebFeed.build(feedLink, page.body.string())
                 if (feed.entries.isEmpty()) throw IOException("No list of stories found on that page")
                 feed.icon = SyndImageImpl().apply { link = queryRssIconLink(me.ash.reader.brief.feeds.WebFeed.pageOf(feedLink)); url = link }
                 return@withContext SearchFeedResult(feed = feed, feedLink = feedLink)
             }
             val directResponse = response(okHttpClient, feedLink)
-            if (!directResponse.commonIsSuccessful) throw IOException(directResponse.message)
+            if (!directResponse.isSuccessful) throw IOException(directResponse.message) // Brief You
             val directBody = directResponse.body.bytes()
             val directHttpContentType = toHttpContentType(directResponse.header("Content-Type"))
 
@@ -80,7 +79,7 @@ constructor(
 
             val feed = parsedDirectFeed ?: run {
                 val discoveredResponse = response(okHttpClient, resolvedFeedLink)
-                if (!discoveredResponse.commonIsSuccessful) {
+                if (!discoveredResponse.isSuccessful) { // Brief You
                     throw IOException(discoveredResponse.message)
                 }
                 parseFeed(
@@ -128,7 +127,7 @@ constructor(
     suspend fun parseFullContent(link: String, title: String): String {
         return withContext(ioDispatcher) {
             val response = response(okHttpClient, link)
-            if (response.commonIsSuccessful) {
+            if (response.isSuccessful) { // Brief You
                 val responseBody = response.body
                 val charset = responseBody.contentType()?.charset()
                 val content =
@@ -237,6 +236,9 @@ constructor(
         //                    "desc: ${desc}\n" +
         //                    "content: ${content}\n"
         //        )
+        // Lede (from Brief You 151a237): some feeds give the item link and files as paths with no domain;
+        // they are completed with the feed's own address.
+        val itemLink = FeedContent.absoluteUrl(syndEntry.link, feed.url) ?: syndEntry.link
         return Article(
             id = accountId.spacerDollar(UUID.randomUUID().toString()),
             accountId = accountId,
@@ -247,17 +249,17 @@ constructor(
             title = syndEntry.title.decodeHTML() ?: feed.name,
             author = syndEntry.author,
             rawDescription = content ?: desc ?: "",
-            shortDescription = Readability.parseToText(desc ?: content, syndEntry.link).take(280),
+            shortDescription = Readability.parseToText(desc ?: content, itemLink).take(280), // Brief You
             //            fullContent = content,
             img = // Brief You
                 FeedContent.listImage(
                     findThumbnail(syndEntry) ?: findThumbnail(content ?: desc),
-                    syndEntry.link,
+                    itemLink, // Brief You
                 ),
-            link = syndEntry.link ?: "",
+            link = itemLink ?: "", // Brief You
             updateAt = preDate,
         ).let { me.ash.reader.brief.reading.EmailContent.adjust(it) } // Brief You: newsletters read as feeds
-            .also { me.ash.reader.brief.media.ArticleMedia.found(listOf(me.ash.reader.brief.media.FeedMedia.fromSyndEntry(it.id, syndEntry))) } // Brief You: its episode, video and comments
+            .also { me.ash.reader.brief.media.ArticleMedia.found(listOf(me.ash.reader.brief.media.FeedMedia.fromSyndEntry(it.id, syndEntry, itemLink))) } // Brief You: its episode, video and comments
     }
 
     fun findThumbnail(syndEntry: SyndEntry): String? {

@@ -176,11 +176,11 @@ fun TipsAndSupportPage(
                         modifier = Modifier.pointerInput(Unit) {
                             detectTapGestures(
                                 onPress = {
-                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
                                     scope.launch { morphProgress.animateTo(1f, morphSpec) }
                                     tryAwaitRelease()
                                     scope.launch { morphProgress.animateTo(0f, morphSpec) }
-                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
                                     view.playSoundEffect(SoundEffectConstants.CLICK)
                                 },
                                 onTap = {

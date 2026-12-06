@@ -155,7 +155,8 @@ object SettingsIndex {
         Extra("Group similar stories", Route.FlowPageStyle, "Color and style › Lists page", "duplicates cluster"),
         Extra("Pinch to resize the list", Route.FlowPageStyle, "Color and style › Lists page", "zoom gesture size"),
         // Interaction
-        Extra("Haptic feedback", Route.HiddenSettings, "Advanced settings", "vibration vibrate"),
+        Extra("Haptics", Route.Interaction, "Gestures", "vibration vibrate haptic feedback strong light"),
+        Extra("Notifications", Route.Notifications, "Notifications", "feeds notify alerts digest android"),
         Extra("Mark as read button", Route.Interaction, "Interaction", "fab"),
         Extra("Play YouTube in Lede", Route.Interaction, "Interaction › YouTube", "video player"),
         Extra("Videos as cards", Route.Interaction, "Interaction › YouTube", "video thumbnail"),
@@ -173,7 +174,7 @@ object SettingsIndex {
         // Read aloud
         Extra("Voice", Route.ReadAloud, "Read aloud", "speech tts accent"),
         Extra("Engine", Route.ReadAloud, "Read aloud", "speech engine tts google"),
-        Extra("Lede voice", Route.ReadAloud, "Read aloud", "piper kokoro kitten studio quick narrators natural offline"),
+        Extra("Lede's voices", Route.ReadAloud, "Read aloud", "piper kokoro kitten studio quick narrators natural light classic offline"),
         Extra("Start page", Route.Interaction, "Gestures", "open first discover front page start"),
         Extra("Pronunciation", Route.ReadAloud, "Read aloud", "say word name pronounce"),
         Extra("Equalizer", Route.ReadAloud, "Read aloud", "bass treble vocal warm sound"),

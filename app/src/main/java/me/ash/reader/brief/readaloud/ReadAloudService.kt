@@ -1,25 +1,36 @@
 package me.ash.reader.brief.readaloud
+// Lede: from Brief You (c5531b6, 82a5e66, 3e8555a, 7fa8383): read aloud as a Media3 session service, like the podcast player.
 
 import me.ash.reader.brief.readaloud.TextToSpeechManager // Brief You
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
-import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
-import android.os.IBinder
 import android.os.SystemClock
-import android.support.v4.media.MediaMetadataCompat
-import android.support.v4.media.session.MediaSessionCompat
-import android.support.v4.media.session.PlaybackStateCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import androidx.media.app.NotificationCompat.MediaStyle
+import android.os.Bundle
+import android.os.Looper
+import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.media3.common.SimpleBasePlayer
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.CommandButton
+import androidx.media3.session.MediaSession
+import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -31,81 +42,125 @@ import me.ash.reader.R
 
 /**
  * Read aloud in the system's media notification and controls, like a music app: the title, a
- * progress bar with the time (follows the words being spoken; drag it to jump), play/pause and
- * Stop, also on the lock screen and in Quick Settings. It keeps reading going when you leave the
+ * progress bar with the time (follows the words being spoken; drag it to jump), play/pause, and
+ * Speed and Stop on the right, the same as the podcast player's, also on the lock screen and in Quick Settings. A media session
+ * service like the podcast player's, so Android shows both the same way. It keeps reading going when you leave the
  * article or the app, and goes away when reading stops or finishes.
  */
+@OptIn(UnstableApi::class)
 @AndroidEntryPoint
-class ReadAloudService : Service() {
+class ReadAloudService : MediaSessionService() {
 
     @Inject lateinit var tts: TextToSpeechManager
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var started = false
-    private lateinit var session: MediaSessionCompat
+    private lateinit var player: ReadAloudPlayer
+    private lateinit var session: MediaSession
 
     /** The last time and kind of state given to the system, to avoid updating on every word. */
     private var lastUpdate = 0L
     private var lastKind: Class<*>? = null
     private var lastDuration = -1L
 
+    @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        player = ReadAloudPlayer()
         session =
-            MediaSessionCompat(this, "BriefYouReadAloud").apply {
-                setCallback(
-                    object : MediaSessionCompat.Callback() {
-                        override fun onPlay() = tts.resume()
+            MediaSession.Builder(this, player)
+                .setId("LedeReadAloud")
+                .setCallback(
+                    object : MediaSession.Callback {
+                        // Like the podcast player: only Lede, its notification and Android's
+                        // own controls (lock screen, Quick Settings, Bluetooth, cars, watches).
+                        override fun onConnect(
+                            session: MediaSession,
+                            controller: MediaSession.ControllerInfo,
+                        ): MediaSession.ConnectionResult {
+                            val allowed =
+                                controller.packageName == packageName ||
+                                    controller.isTrusted ||
+                                    session.isMediaNotificationController(controller) ||
+                                    session.isAutomotiveController(controller) ||
+                                    session.isAutoCompanionController(controller)
+                            if (!allowed) return MediaSession.ConnectionResult.reject()
+                            return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+                                // Read aloud is one article: no previous or next, so Android leaves
+                                // those slots empty and the progress bar runs edge to edge.
+                                .setAvailablePlayerCommands(
+                                    MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
+                                        .removeAll(
+                                            Player.COMMAND_SEEK_TO_PREVIOUS,
+                                            Player.COMMAND_SEEK_TO_NEXT,
+                                            Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+                                            Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                                        )
+                                        .build()
+                                )
+                                .setAvailableSessionCommands(
+                                    MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                                        .add(SessionCommand(ACTION_SPEED, Bundle.EMPTY))
+                                        .add(SessionCommand(ACTION_STOP, Bundle.EMPTY))
+                                        .build()
+                                )
+                                .build()
+                        }
 
-                        override fun onPause() = tts.pause()
-
-                        override fun onStop() = tts.stop()
-
-                        override fun onSeekTo(pos: Long) = tts.seekTo(pos)
-
-                        override fun onCustomAction(action: String?, extras: android.os.Bundle?) {
-                            when (action) {
+                        override fun onCustomCommand(
+                            session: MediaSession,
+                            controller: MediaSession.ControllerInfo,
+                            customCommand: SessionCommand,
+                            args: Bundle,
+                        ): ListenableFuture<SessionResult> {
+                            when (customCommand.customAction) {
                                 ACTION_STOP -> tts.stop()
                                 ACTION_SPEED -> tts.cycleSpeed()
                             }
+                            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                         }
                     }
                 )
-                packageManager.getLaunchIntentForPackage(packageName)?.let {
-                    setSessionActivity(
-                        PendingIntent.getActivity(
-                            this@ReadAloudService,
-                            0,
-                            it.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                        )
-                    )
-                }
-                isActive = true
-            }
+                .setMediaButtonPreferences(buttons())
+                .build()
+        // The same media notification as the podcast player's (Media3 builds it from the session),
+        // so Android lays the buttons out the same way: play/pause, then Speed and Stop.
+        ensureChannel(this)
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider.Builder(this)
+                .setChannelId(CHANNEL_ID)
+                .setNotificationId(NOTIFICATION_ID)
+                .build()
+                .apply { setSmallIcon(R.drawable.ic_notification) }
+        )
+        addSession(session)
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
+
+    /** Swiping the app away from recent apps doesn't stop reading (as before). */
+    override fun onTaskRemoved(rootIntent: Intent?) {}
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> tts.stop()
-            ACTION_PAUSE -> tts.pause()
-            ACTION_PLAY -> tts.resume()
             ACTION_SPEED -> tts.cycleSpeed()
         }
         ensureChannel(this)
         updateSession(tts.state, force = true)
-        startInForeground(build(tts.state))
         if (!started) {
             started = true
+            // Only the first start, to be in time: Media3 replaces it with the media notification
+            // straight away, and starts this service again itself; a placeholder then would cover
+            // the media notification.
+            startInForeground(placeholder())
             scope.launch {
                 tts.stateFlow.collect { state ->
                     when (state) {
                         is TextToSpeechManager.State.Reading,
                         is TextToSpeechManager.State.Paused,
                         TextToSpeechManager.State.Preparing -> {
-                            if (updateSession(state, force = false)) post(state)
+                            updateSession(state, force = false)
                         }
                         else -> finish()
                     }
@@ -117,11 +172,11 @@ class ReadAloudService : Service() {
                     val state = tts.state
                     if (state is TextToSpeechManager.State.Reading || state is TextToSpeechManager.State.Paused) {
                         updateSession(state, force = true)
-                        post(state)
                     }
                 }
             }
         }
+        super.onStartCommand(intent, flags, startId)
         return START_NOT_STICKY
     }
 
@@ -136,60 +191,13 @@ class ReadAloudService : Service() {
         val duration = tts.durationMs
         if (force || kindChanged || kotlin.math.abs(duration - lastDuration) > 3_000) {
             lastDuration = duration
-            session.setMetadata(
-                MediaMetadataCompat.Builder()
-                    .putString(
-                        MediaMetadataCompat.METADATA_KEY_TITLE,
-                        tts.title ?: getString(R.string.read_aloud),
-                    )
-                    .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, subtitle())
-                    .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, duration)
-                    .putBitmap(MediaMetadataCompat.METADATA_KEY_ART, artwork)
-                    .build()
-            )
         }
-        val playing = state !is TextToSpeechManager.State.Paused
         // The media controls (Quick Settings, lock screen) open the article being read too.
         session.setSessionActivity(
             me.ash.reader.brief.player.PlayerIntents.open(this, me.ash.reader.brief.player.PlayerIntents.articleOf(tts.sourceKey), readAloud = true)
         )
-        session.setPlaybackState(
-            PlaybackStateCompat.Builder()
-                .setActions(
-                    PlaybackStateCompat.ACTION_PLAY or
-                        PlaybackStateCompat.ACTION_PAUSE or
-                        PlaybackStateCompat.ACTION_PLAY_PAUSE or
-                        PlaybackStateCompat.ACTION_STOP or
-                        PlaybackStateCompat.ACTION_SEEK_TO
-                )
-                .addCustomAction(
-                    PlaybackStateCompat.CustomAction.Builder(
-                            ACTION_SPEED,
-                            getString(
-                                R.string.read_aloud_speed,
-                                TextToSpeechManager.speedLabel(tts.speed.value),
-                            ),
-                            // The speed as a number (see SpeedIcons).
-                            me.ash.reader.brief.player.SpeedIcons.of(tts.speed.value),
-                        )
-                        .build()
-                )
-                .addCustomAction(
-                    PlaybackStateCompat.CustomAction.Builder(
-                            ACTION_STOP,
-                            getString(R.string.ai_stop_reading),
-                            R.drawable.ic_read_aloud_stop,
-                        )
-                        .build()
-                )
-                .setState(
-                    if (playing) PlaybackStateCompat.STATE_PLAYING
-                    else PlaybackStateCompat.STATE_PAUSED,
-                    tts.positionMs,
-                    if (playing) 1f else 0f,
-                )
-                .build()
-        )
+        if (force) session.setMediaButtonPreferences(buttons())
+        player.update()
         return true
     }
 
@@ -244,10 +252,114 @@ class ReadAloudService : Service() {
             return made
         }
 
-    private fun post(state: TextToSpeechManager.State) {
-        val manager = NotificationManagerCompat.from(this)
-        if (manager.areNotificationsEnabled()) {
-            runCatching { manager.notify(NOTIFICATION_ID, build(state)) }
+    private var artworkBytesFor: android.graphics.Bitmap? = null
+    private var artworkBytes: ByteArray? = null
+
+    /** The artwork as PNG bytes for the media session (made again only with the artwork). */
+    private val artworkData: ByteArray?
+        get() {
+            val bitmap = artwork ?: return null
+            if (artworkBytesFor !== bitmap) {
+                artworkBytes =
+                    runCatching {
+                            java.io.ByteArrayOutputStream().also {
+                                bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                            }.toByteArray()
+                        }
+                        .getOrNull()
+                artworkBytesFor = bitmap
+            }
+            return artworkBytes
+        }
+
+    /**
+     * Speed (as a number) at the start of the progress bar and Stop at its end, in the slots the
+     * podcast player uses for back and forward 30: no empty gaps, and the bar gets the rest.
+     */
+    private fun buttons(): ImmutableList<CommandButton> =
+        ImmutableList.of(
+            CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+                .setCustomIconResId(me.ash.reader.brief.player.SpeedIcons.of(tts.speed.value))
+                .setDisplayName(getString(R.string.read_aloud_speed, TextToSpeechManager.speedLabel(tts.speed.value)))
+                .setSessionCommand(SessionCommand(ACTION_SPEED, Bundle.EMPTY))
+                .setSlots(CommandButton.SLOT_BACK)
+                .build(),
+            CommandButton.Builder(CommandButton.ICON_STOP)
+                .setDisplayName(getString(R.string.player_stop))
+                .setSessionCommand(SessionCommand(ACTION_STOP, Bundle.EMPTY))
+                .setSlots(CommandButton.SLOT_FORWARD)
+                .build(),
+        )
+
+    /**
+     * Read aloud as a Media3 player, so Android's media controls show and drive it: the title,
+     * the length and position (the bar follows the words; drag it to jump), play/pause and stop.
+     * It only reports what read aloud does; the speaking itself stays in TextToSpeechManager.
+     */
+    @OptIn(UnstableApi::class)
+    private inner class ReadAloudPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
+        fun update() = invalidateState()
+
+        override fun getState(): State {
+            val state = tts.state
+            val reading =
+                state is TextToSpeechManager.State.Reading ||
+                    state is TextToSpeechManager.State.Paused ||
+                    state == TextToSpeechManager.State.Preparing
+            val builder =
+                State.Builder()
+                    .setAvailableCommands(
+                        Player.Commands.Builder()
+                            .addAll(
+                                Player.COMMAND_PLAY_PAUSE,
+                                Player.COMMAND_STOP,
+                                Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
+                                Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
+                                Player.COMMAND_GET_METADATA,
+                            )
+                            .build()
+                    )
+                    .setPlayWhenReady(
+                        state !is TextToSpeechManager.State.Paused,
+                        Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST,
+                    )
+            if (!reading) return builder.setPlaybackState(Player.STATE_IDLE).build()
+            val metadata =
+                MediaMetadata.Builder()
+                    .setTitle(tts.title ?: getString(R.string.read_aloud))
+                    .setArtist(subtitle())
+                    .setArtworkData(artworkData, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+                    .build()
+            return builder
+                .setPlaybackState(
+                    if (state == TextToSpeechManager.State.Preparing) Player.STATE_BUFFERING else Player.STATE_READY
+                )
+                .setPlaylist(
+                    listOf(
+                        MediaItemData.Builder("read-aloud")
+                            .setMediaItem(MediaItem.Builder().setMediaId("read-aloud").setMediaMetadata(metadata).build())
+                            .setDurationUs(lastDuration.coerceAtLeast(0) * 1_000)
+                            .setIsSeekable(true)
+                            .build()
+                    )
+                )
+                .setContentPositionMs { tts.positionMs }
+                .build()
+        }
+
+        override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
+            if (playWhenReady) tts.resume() else tts.pause()
+            return Futures.immediateVoidFuture()
+        }
+
+        override fun handleStop(): ListenableFuture<*> {
+            tts.stop()
+            return Futures.immediateVoidFuture()
+        }
+
+        override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
+            tts.seekTo(positionMs)
+            return Futures.immediateVoidFuture()
         }
     }
 
@@ -265,7 +377,7 @@ class ReadAloudService : Service() {
     }
 
     private fun finish() {
-        session.isActive = false
+        player.update()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -273,67 +385,25 @@ class ReadAloudService : Service() {
     override fun onDestroy() {
         scope.cancel()
         session.release()
+        player.release()
         super.onDestroy()
     }
 
     /** "Read aloud" (the speed shows on its own button now, as a number). */
     private fun subtitle(): String = getString(R.string.read_aloud)
 
-    private fun action(name: String, code: Int): PendingIntent =
-        PendingIntent.getService(
-            this,
-            code,
-            Intent(this, ReadAloudService::class.java).setAction(name),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-
-    private fun build(state: TextToSpeechManager.State): Notification {
-        val paused = state is TextToSpeechManager.State.Paused
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+    /** The notification shown for a moment while the media notification takes over. */
+    private fun placeholder(): Notification =
+        NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(tts.title ?: getString(R.string.read_aloud))
-            .setContentText(subtitle())
-            .setLargeIcon(artwork)
-            // The whole notification in the accent colour (where Android colours notifications).
-            .setColor(accent)
-            .setColorized(true)
-            .setOngoing(!paused)
-            .setOnlyAlertOnce(true)
             .setSilent(true)
-            .setShowWhen(false)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            // Opens the article being read (see PlayerIntents).
-            .setContentIntent(me.ash.reader.brief.player.PlayerIntents.open(this, me.ash.reader.brief.player.PlayerIntents.articleOf(tts.sourceKey), readAloud = true))
-            .setDeleteIntent(action(ACTION_STOP, 1))
-            .addAction(
-                if (paused) R.drawable.ic_read_aloud_play else R.drawable.ic_read_aloud_pause,
-                getString(if (paused) R.string.read_aloud_play else R.string.read_aloud_pause),
-                action(if (paused) ACTION_PLAY else ACTION_PAUSE, 2),
-            )
-            .addAction(
-                R.drawable.ic_read_aloud_stop,
-                getString(R.string.ai_stop_reading),
-                action(ACTION_STOP, 3),
-            )
-            .addAction(
-                me.ash.reader.brief.player.SpeedIcons.of(tts.speed.value),
-                getString(R.string.read_aloud_speed, TextToSpeechManager.speedLabel(tts.speed.value)),
-                action(ACTION_SPEED, 4),
-            )
-            .setStyle(
-                MediaStyle()
-                    .setMediaSession(session.sessionToken)
-                    .setShowActionsInCompactView(0, 1, 2)
-            )
             .build()
-    }
 
     companion object {
         private const val CHANNEL_ID = "read_aloud"
         private const val NOTIFICATION_ID = 4201
         private const val ACTION_STOP = "me.ash.reader.READ_ALOUD_STOP"
-        private const val ACTION_PAUSE = "me.ash.reader.READ_ALOUD_PAUSE"
-        private const val ACTION_PLAY = "me.ash.reader.READ_ALOUD_PLAY"
         private const val ACTION_SPEED = "me.ash.reader.READ_ALOUD_SPEED"
         private const val UPDATE_EVERY_MS = 1_000L
 

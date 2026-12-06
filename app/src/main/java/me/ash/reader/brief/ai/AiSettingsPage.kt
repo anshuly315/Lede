@@ -161,6 +161,23 @@ fun AiSettingsPage(
                     )
                     Spacer(modifier = Modifier.height(28.dp))
                 }
+                if (only == null) item { // Lede (from Brief You): load the on-phone model at start, or when first used
+                    val switchCtx = androidx.compose.ui.platform.LocalContext.current
+                    me.ash.reader.brief.ui.LedeSwitches.init(switchCtx)
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "At start")
+                    me.ash.reader.brief.ui.SettingGroup {
+                        me.ash.reader.ui.page.settings.SettingItem(
+                            title = "Prepare the model at start",
+                            desc = "Loads the model when the app opens, so the first summary is quick. Off, it loads when first used and saves memory.",
+                            onClick = { me.ash.reader.brief.ui.LedeSwitches.setPrepareAi(switchCtx, !me.ash.reader.brief.ui.LedeSwitches.prepareAi) },
+                        ) {
+                            me.ash.reader.ui.component.base.RYSwitch(activated = me.ash.reader.brief.ui.LedeSwitches.prepareAi) {
+                                me.ash.reader.brief.ui.LedeSwitches.setPrepareAi(switchCtx, !me.ash.reader.brief.ui.LedeSwitches.prepareAi)
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(20.dp))
+                }
                 if (only == null) item { OnlineAiCard(viewModel.online) } // Lede: optional online providers
                 // Lede: AI actions and Briefing prompts each have their own page.
                 if (only == null) item {

@@ -87,14 +87,14 @@ object PiperVoices {
 
     val packs = listOf(
         Pack(
-            KITTEN, Engine.Kitten, "Quick narrators",
+            KITTEN, Engine.Kitten, "Light voices",
             "Eight American English narrators in one small, fast download that keeps up on older phones.",
             24, "https://huggingface.co/csukuangfj/$KITTEN/resolve/main/",
             listOf("tokens.txt" to 1_064L, "voices.bin" to 8_192L, "model.fp16.onnx" to 23_804_897L),
             "model.fp16.onnx", "Kitten TTS, Apache-2.0",
         ),
         Pack(
-            KOKORO, Engine.Kokoro, "Studio voices",
+            KOKORO, Engine.Kokoro, "Natural voices",
             "The most natural voices: 41 narrators in English, Hindi, Spanish, French, Italian and Portuguese. A big download; best on newer phones.",
             155, "https://huggingface.co/csukuangfj/$KOKORO/resolve/main/",
             listOf(
@@ -165,10 +165,10 @@ object PiperVoices {
         kokoro(25, "Fable", "British", "Male", "A storyteller", "en", "gb"),
         kokoro(27, "Lewis", "British", "Male", "Deep and measured", "en", "gb"),
         kokoro(24, "Daniel", "British", "Male", "Calm and even", "en", "gb"),
-        kokoro(31, "Alpha", "Hindi", "Female", "Clear and warm", "hi", "hi"),
-        kokoro(32, "Beta", "Hindi", "Female", "Soft and steady", "hi", "hi"),
-        kokoro(33, "Omega", "Hindi", "Male", "Deep and calm", "hi", "hi"),
-        kokoro(34, "Psi", "Hindi", "Male", "Bright and even", "hi", "hi"),
+        kokoro(31, "Ananya", "Hindi", "Female", "Clear and warm", "hi", "hi"),
+        kokoro(32, "Meera", "Hindi", "Female", "Soft and steady", "hi", "hi"),
+        kokoro(33, "Kabir", "Hindi", "Male", "Deep and calm", "hi", "hi"),
+        kokoro(34, "Arjun", "Hindi", "Male", "Bright and even", "hi", "hi"),
         kokoro(28, "Dora", "Spanish", "Female", "Warm and clear", "es", "es"),
         kokoro(29, "Alex", "Spanish", "Male", "Easy and even", "es", "es"),
         kokoro(53, "Santa", "Spanish", "Male", "Jolly and round", "es", "es"),
@@ -274,10 +274,10 @@ object PiperVoices {
             val mine = if (whole) kokoroVoices else kokoroVoices.filter { it.speaker in studioVoices(context) }
             // voices.bin is sparse when voices come one by one: count only the slices really there.
             val bytes = size(studio) - (if (!whole) File(studio, "voices.bin").length() - mine.size * STUDIO_SLICE else 0L).coerceAtLeast(0L)
-            out += Downloaded("Studio voices", if (whole) "All ${kokoroVoices.size} voices" else mine.joinToString(", ") { it.name }.ifBlank { "Shared part only" }, bytes) { deletePack(it, KOKORO) }
+            out += Downloaded("Natural voices", if (whole) "All ${kokoroVoices.size} voices" else mine.joinToString(", ") { it.name }.ifBlank { "Shared part only" }, bytes) { deletePack(it, KOKORO) }
         }
         val quick = packDir(context, KITTEN)
-        if (quick.exists()) out += Downloaded("Quick narrators", "All ${kittenVoices.size} narrators", size(quick)) { deletePack(it, KITTEN) }
+        if (quick.exists()) out += Downloaded("Light voices", "All ${kittenVoices.size} narrators", size(quick)) { deletePack(it, KITTEN) }
         piperVoices.filter { isDownloaded(context, it) }.forEach { v ->
             out += Downloaded(v.name, "Lede voice · ${v.accent}", size(dir(context, v))) { delete(it, v); if (selected == v.id) select(it, null) }
         }

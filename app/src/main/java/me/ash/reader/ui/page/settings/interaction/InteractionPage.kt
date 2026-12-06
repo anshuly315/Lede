@@ -91,6 +91,7 @@ fun InteractionPage(
                     DisplayText(text = "Gestures", desc = "") // Lede: named as in Settings
                     Spacer(modifier = Modifier.height(16.dp))
                 }
+                item { me.ash.reader.brief.ui.HapticsSettingsSection() } // Brief You (Lede): Haptics, Off / Light / Strong
                 item {
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),

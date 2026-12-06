@@ -197,7 +197,7 @@ fun BriefFilterBar(
                 .then(if (compact) Modifier else Modifier.fillMaxWidth())
                 .then(if (sliding) Modifier.tabPillOrigin(pill).tabPillDrag(pill) { i ->
                 Filter.values.getOrNull(i)?.let { picked ->
-                    if (me.ash.reader.brief.ui.LedeGestures.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                    if (me.ash.reader.brief.ui.LedeGestures.haptics) me.ash.reader.brief.ui.LedeHaptics.tick()
                     pickNow(picked)
                 }
             } else Modifier),
@@ -246,7 +246,7 @@ fun BriefFilterBar(
                     pillShapeRadius = if (classic) 16.dp else 50.dp,
                 ) { i ->
                     view.playSoundEffect(SoundEffectConstants.CLICK)
-                    if (me.ash.reader.brief.ui.LedeGestures.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                    if (me.ash.reader.brief.ui.LedeGestures.haptics) me.ash.reader.brief.ui.LedeHaptics.tick()
                     pickNow(Filter.values[i])
                 }
             } else if (compact) {

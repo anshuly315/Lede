@@ -164,24 +164,6 @@ fun AddFeedPage(
         knownGroups = groups.map { it.id }.toSet()
     }
 
-    /** The options step (full content, notifications, group): opened by a long press. */
-    fun submit(text: String) {
-        if (fetching || resolving || text.isBlank()) return
-        error = null
-        focusManager.clearFocus()
-        scope.launch {
-            resolving = true
-            val link = runCatching { FeedSourceResolver.resolve(text) }
-            resolving = false
-            link.onFailure { error = it.message }
-            link.onSuccess {
-                AddFeedPrefs.pendingGroupId = groupId
-                linkState.edit { replace(0, length, it) }
-                viewModel.searchFeed()
-            }
-        }
-    }
-
     // Lede: Follow adds the feed straight into the chosen group, then offers Undo.
     var followingNow by remember { mutableStateOf(setOf<String>()) }
     var undo by remember { mutableStateOf<UndoBar?>(null) }
@@ -255,7 +237,9 @@ fun AddFeedPage(
     val page = pages.lastOrNull() ?: AddPage.Start
     var startTab by rememberSaveable { mutableStateOf(0) }
     val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(page) { if (page == AddPage.Search) runCatching { kotlinx.coroutines.delay(150); searchFocus.requestFocus() } }
+    // Lede (owner, 6 Dec): the box is on the start page; Medium, Mastodon and paste put text in it and focus it.
+    fun focusSearch() { scope.launch { kotlinx.coroutines.delay(120); runCatching { searchFocus.requestFocus() } } }
+    LaunchedEffect(page) { if (page == AddPage.Search) { pages.remove(AddPage.Search); focusSearch() } }
     var optionsFor by remember { mutableStateOf<String?>(null) }
     val actions = AddFeedsActions(
         follow = { url, title -> follow(url, title) },
@@ -307,33 +291,7 @@ fun AddFeedPage(
                 ) {
                     // Lede (Batch D): the start page and the other pages; the search page is the box below.
                     when (val p = page) {
-                        AddPage.Start -> {
-                            AddFeedsSearchBox(onPaste = { // Lede (6 Dec): paste a copied link straight in
-                                pasteFromClipboard(context)?.let { text -> error = null; linkState.edit { replace(0, length, text) }; pages.add(AddPage.Search) }
-                            }) { pages.add(AddPage.Search) }
-                            SourceButtons(startTab) { pick ->
-                                when (pick) { // Lede (6 Dec): Medium and Mastodon start a link in the box, as their chips did
-                                    8 -> { platformHint = "Type the writer's name after @, or paste a publication link."; error = null; linkState.edit { replace(0, length, "https://medium.com/@") }; pages.add(AddPage.Search) }
-                                    9 -> { platformHint = "Type the full handle, such as @name@mastodon.social."; error = null; linkState.edit { replace(0, length, "@") }; pages.add(AddPage.Search) }
-                                    else -> startTab = pick
-                                }
-                            }
-                            androidx.activity.compose.BackHandler(enabled = startTab != 0) { startTab = 0 }
-                            when (startTab) {
-                                0 -> DiscoverHome(actions)
-                                1 -> DescribePane(actions)
-                                7 -> WebFeedPane(actions) // Lede (6 Dec): follow a page without RSS
-                                else -> SourceTab(
-                                    listOf(FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Podcast, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.Bluesky)[startTab - 2],
-                                    actions,
-                                ) { prefix -> linkState.edit { replace(0, length, prefix) }; pages.add(AddPage.Search) }
-                            }
-                        }
-                        AddPage.AllTopics -> AllTopicsPage(actions)
-                        AddPage.Trending -> TrendingPage(actions)
-                        is AddPage.Topic -> TopicPage(p.id, actions)
-                        is AddPage.Site -> SitePage(p, actions)
-                        AddPage.Search -> {
+                        AddPage.Start, AddPage.Search -> { // Lede (owner, 6 Dec): one page; the search happens in place
                     // The box (search the list, or paste a link / r/name / @channel) and Add feed beside it.
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(
@@ -356,7 +314,7 @@ fun AddFeedPage(
                                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                         onKeyboardAction = KeyboardActionHandler { focusManager.clearFocus() },
-                                        modifier = Modifier.fillMaxWidth().focusRequester(searchFocus), // Lede (Batch D): focused when the search page opens
+                                        modifier = Modifier.fillMaxWidth().focusRequester(searchFocus), // Lede: typing here searches in place
                                     )
                                     if (query.isEmpty()) {
                                         Text(
@@ -397,7 +355,7 @@ fun AddFeedPage(
                             enabled = query.isNotBlank() && !fetching && !resolving,
                             busy = query.trim() in followingNow || fetching || resolving,
                             onClick = { addTyped() },
-                            onLongClick = { submit(query) },
+                            onLongClick = { if (query.isNotBlank()) optionsFor = query.trim() }, // Lede: the Options card on this page
                         )
                     }
                     if (fetching || resolving) {
@@ -422,20 +380,48 @@ fun AddFeedPage(
                             modifier = Modifier.padding(top = 8.dp, start = 4.dp),
                         )
                     }
-                    if (query.isBlank()) {
-                        if (false) Text( // Lede (Batch D): no "Browse" heading on the search page
-                            stringResource(R.string.add_page_browse),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 4.dp),
-                        )
-                        // Lede (Batch D): topics live on the start page now; the search page suggests sites.
-                        Suggested(followed = followed, onAdd = { e -> follow(e.url, e.title) }, onOptions = { submit(it) })
-                    } else {
-                        Spacer(Modifier.height(8.dp))
-                        Results(query = query, onAdd = { url, title -> follow(url, title) }, onOptions = { submit(it) })
+                    androidx.activity.compose.BackHandler(enabled = query.isNotEmpty()) { error = null; platformHint = null; linkState.edit { replace(0, length, "") } }
+                    Spacer(Modifier.height(10.dp))
+                    // Typing gently folds the source buttons and topics away; clearing the box brings them back.
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = query.isBlank(),
+                        enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260, delayMillis = 60)),
+                        exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)),
+                    ) {
+                        Column {
+                                SourceButtons(startTab) { pick ->
+                                    when (pick) { // Lede (6 Dec): Medium and Mastodon start a link in the box, as their chips did
+                                        8 -> { platformHint = "Type the writer's name after @, or paste a publication link."; error = null; linkState.edit { replace(0, length, "https://medium.com/@") }; focusSearch() }
+                                        9 -> { platformHint = "Type the full handle, such as @name@mastodon.social."; error = null; linkState.edit { replace(0, length, "@") }; focusSearch() }
+                                        else -> startTab = pick
+                                    }
+                                }
+                                androidx.activity.compose.BackHandler(enabled = startTab != 0) { startTab = 0 }
+                                when (startTab) {
+                                    0 -> DiscoverHome(actions)
+                                    1 -> DescribePane(actions)
+                                    7 -> WebFeedPane(actions) // Lede (6 Dec): follow a page without RSS
+                                    else -> SourceTab(
+                                        listOf(FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Podcast, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.Bluesky)[startTab - 2],
+                                        actions,
+                                    ) { prefix -> linkState.edit { replace(0, length, prefix) }; focusSearch() }
+                                }
+
+                            // Lede (owner, 6 Dec): suggested sites under More topics, only with the Advanced switch on.
+                            if (startTab == 0 && AddFeedsPrefs.suggested) {
+                                Suggested(followed = followed, onAdd = { e -> follow(e.url, e.title) }, onOptions = { optionsFor = it })
+                            }
+                        }
                     }
-                        } // Lede (Batch D): the search page
+                    if (query.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Results(query = query, onAdd = { url, title -> follow(url, title) }, onOptions = { optionsFor = it })
+                    }
+                        }
+                        AddPage.AllTopics -> AllTopicsPage(actions)
+                        AddPage.Trending -> TrendingPage(actions)
+                        is AddPage.Topic -> TopicPage(p.id, actions)
+                        is AddPage.Site -> SitePage(p, actions)
                     } // Lede (Batch D): pages
                     Spacer(Modifier.height(16.dp))
                 }

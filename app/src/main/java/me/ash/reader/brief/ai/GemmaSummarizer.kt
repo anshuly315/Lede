@@ -528,6 +528,7 @@ constructor(
         warmJob =
             appScope.launch(Dispatchers.Default) {
                 delay(WARM_UP_DELAY_MS)
+                if (!me.ash.reader.brief.ui.LedeSwitches.let { it.init(context); it.prepareAi }) return@launch // Lede: Prepare the AI at start off
                 if (engine != null || !hasModel() || !canAfford()) return@launch
                 try {
                     acquireEngine()

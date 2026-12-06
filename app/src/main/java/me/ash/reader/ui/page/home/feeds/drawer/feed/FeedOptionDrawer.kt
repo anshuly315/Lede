@@ -127,7 +127,7 @@ fun FeedOptionDrawer(
                         onClick = { context.openURL(feed?.url, openLink, openLinkSpecificBrowser) }, // Brief You
                         onLongClick = { // Brief You
                             if (feedOptionViewModel.rssService.get().updateSubscription) { // Brief You
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP) // Brief You
+                                me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You
                                 feedOptionViewModel.showFeedUrlDialog() // Brief You
                             } // Brief You
                         }, // Brief You

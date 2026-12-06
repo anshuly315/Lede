@@ -206,10 +206,13 @@ constructor(
                 if (rssService.get().isFeedExist(feedLink)) error(androidStringsHelper.getString(R.string.already_subscribed))
                 val found = rssHelper.searchFeed(feedLink)
                 if (rssService.get().isFeedExist(found.feedLink)) error(androidStringsHelper.getString(R.string.already_subscribed))
+                // Brief You (Lede, owner 6 Dec): YouTube channels and podcasts always go into their own folders.
+                val mediaKind = me.ash.reader.brief.feeds.MediaFolders.kindOf(found.feedLink, found.feed) // Brief You
+                val target = mediaKind?.let { me.ash.reader.brief.feeds.MediaFolders.folderId(rssService.get(), it) } ?: group // Brief You
                 rssService.get().subscribe(
                     searchedFeed = found.feed,
                     feedLink = found.feedLink,
-                    groupId = group,
+                    groupId = target, // Brief You
                     isNotification = notify, // Lede (6 Dec): from the Options sheet on a site page
                     isFullContent = fullContent,
                     isBrowser = false,
@@ -259,12 +262,14 @@ constructor(
 
         applicationScope.launch {
             val searchedFeed = state.searchedFeed
+            val mediaKind = me.ash.reader.brief.feeds.MediaFolders.kindOf(state.feedLink, searchedFeed) // Brief You (Lede): own folders
+            val target = mediaKind?.let { me.ash.reader.brief.feeds.MediaFolders.folderId(rssService.get(), it) } ?: state.selectedGroupId // Brief You
             rssService
                 .get()
                 .subscribe(
                     searchedFeed = searchedFeed,
                     feedLink = state.feedLink,
-                    groupId = state.selectedGroupId,
+                    groupId = target, // Brief You
                     isNotification = state.notification,
                     isFullContent = state.fullContent,
                     isBrowser = state.browser,

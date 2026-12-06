@@ -216,7 +216,15 @@ Other places worth knowing:
 | `brief/readaloud/ReadAloud.kt`, `ReadAloudSettings.kt` | Engine, language, voice, pitch, sleep timer; Settings → Read aloud. `openReadAloudSettings` sends speech-settings buttons there. |
 | `brief/ui/LedeGestures.kt` | Haptics on/off, reopen last article, swipe between articles (flick handled in `RYWebView`). |
 | `brief/ui/SettingsHome.kt` | Flat settings home (filled coloured icons); *Feeds & sync* opens the local account directly. |
-| `brief/splash/LedeSplash.kt` | Start-up splash with the Lede mark (replaced Brief You's card animation). |
+| `brief/splash/LedeSplash.kt` | Chooses the opening: `LedeOpening` (new) or `ClassicSignal` (the old Signal splash). |
+| `brief/splash/LedeOpening.kt` | **Opening "Signal + lens"** (6 Dec): L rises, orange ring sweeps round it and unwinds into the waves, "ede" and the swish, four ripples from the waves' point, final ring grows from there, then the lens or shapes reveal while "Lede" flies onto `LogoAnchor.bounds`. One clock (3.6 s); `OpeningPrefs` (prefs `lede_opening`: style, ring, reveal, background, `replay`), `OpeningApp.scale` (BriefRoot scales the app 0.84→1 under the reveal). Headline ticker rows are measured once; the old-newspaper collage is drawn once to a bitmap. Fonts `res/font/opening_*` are subsets (≈106 KB, OFL, licences in `assets/licenses`). |
+| `brief/ui/LedeHaptics.kt`, `LedeHapticsSettings.kt` | Lede's vibration engine (Off / Light / Strong, four switches, prefs `lede_haptics`): Vibrator primitives on Android 12+, predefined effects before. BriefRoot provides it as `LocalHapticFeedback`, so every Compose haptic goes through it; view calls use `LedeHaptics.tap/tick/hold`. Settings → Gestures. |
+| `brief/feeds/MediaFolders.kt`, `WatchListen.kt` | YouTube and Podcasts folders: new channels and shows go into them (`SubscribeViewModel`), existing ones moved once after a sync (`BriefSync`). The Feeds page draws them as the collapsible **Watch & listen** section (tinted rows, VIDEO/AUDIO pills, picture strip), Top or Bottom (hold the heading, or Advanced settings). |
+| `brief/readaloud/VoiceNames.kt` | Region names for phone voices; `VoiceGender.detect` works out woman/man from the voice's pitch (synthesised sample, autocorrelation) once per voice. |
+| `brief/notifications/NotificationsPage.kt` | Settings → Notifications (from Brief You): per-feed switches, Android's own settings. |
+| `brief/ui/LedeSwitches.kt` | Collect reading stats and Prepare the AI at start (prefs `lede_switches`). |
+| `brief/update/UpdateCard.kt` | GlassCast-style update card on the Feeds page and the update tray (GitHub build only). |
+| `brief/app/LocalNetwork.kt` | Android 17 local-network permission, asked once only if an account or feed is on a home address (from Brief You). |
 | `brief/ai/LedeLanguages.kt` | The short language list (English, Hindi, Spanish, Portuguese, French, German) used by Translate, Summary language, Read aloud, Learn and Add Feed; "All languages" opens the rest. |
 | `brief/ai/Learn.kt` | Learn a language (article ⋮): `LearnSession` (numbered paragraphs rewritten at a level, like Translate), `LearnSpeaker` (its own TextToSpeech), word sheet, saved words (prefs `lede_learn`, in the settings backup), `SavedWordsPage` (Settings → Languages). |
 | `brief/feeds/add/FeedSourceResolver.kt` | Reddit, YouTube, plus Substack, Medium, Mastodon, Bluesky links and Apple Podcasts (iTunes lookup) → feed addresses. |
@@ -488,6 +496,14 @@ You's warnings are left alone on purpose).
 - Older parts of this guide say "Brief You" for the app; read it as Lede.
 
 ### Lede pitfalls (December 2026)
+- **Dependencies moved to Brief You's step B/C versions (6 Dec)**: Coil 3 (`coil3.*`, painter
+  state is a StateFlow → `collectAsState()`, `.image?.toBitmap()`, `addHeader` from
+  `brief/ui/CoilExtras.kt`, `SingletonImageLoader.get(context)`), OkHttp 5 (`okhttp3.coroutines.executeAsync`,
+  `isSuccessful`, no `Platform`), AboutLibraries 15 (`.android` plugin), Compose 1.13
+  (`asFrameworkPaint()` → `nativePaint`). Read You's unused originals in `copies.txt`
+  (NotificationHelper, ReaderImagePage) had to change too, so the fork check lists them.
+- **The cloud session can compile but not assemble**: `assembleGithubDebug` kills the Gradle
+  daemon there (memory). Full builds happen on the laptop.
 - **`var x by mutableStateOf(...)` needs `import androidx.compose.runtime.getValue` and
   `setValue`** in that file. Missing them broke two CI builds (FeedSort, SettingsHeader).
 - **Extension functions can't be called fully qualified** (`androidx...calculateZoom(event)` fails);
@@ -668,3 +684,14 @@ Equalizer. `MODIFY_AUDIO_SETTINGS` added for the equalizer. Samples add about 0.
   switches in light mode; Languages in one card; Feeds & sync tidied (round 8). Mock-ups: canvas
   rounds 7–9.
 - Not yet checked on the phone: the afternoon batch (the owner tests and sends notes together).
+
+### 6 Dec 2026 evening (roadmap 0 + 0b, built on the laptop)
+New opening "Signal + lens" with its Advanced settings (style, final ring, reveal, background, Play
+opening); Brief You catch-up (Notifications page, Read aloud as a media session with a lock-screen
+card that keeps reading after the article closes, stats/AI switches, relative links, page height cap,
+crash handler, 64 icons); dependencies to Brief You's versions plus Compose BOM 2026.11.01 and
+LiteRT-LM 0.20, targetSdk 37 with the local-network permission; update card; simpler Read aloud page
+(Lede's voices / Phone's voices, Natural / Light / Classic, Indian names for Hindi voices, region names
+and detected woman/man for phone voices); Lede's own haptics; article bars (Read aloud in the top bar;
+Previous · Star · Full article · AI · Next, sideways article change); Add feeds search in place with the
+Options card on the same page; YouTube and Podcasts folders in a Watch & listen section.

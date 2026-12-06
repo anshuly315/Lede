@@ -88,7 +88,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
     val toast: (String) -> Unit = { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
     val scheme = MaterialTheme.colorScheme
     DisposableEffect(Unit) { onDispose { VoiceSample.stop() } }
-    val tabs = listOf("Studio", "Quick", "Lede")
+    val tabs = listOf("Natural", "Light", "Classic") // Lede (owner, 6 Dec): what each pack is for (was Studio / Quick / Lede)
     var tab by rememberSaveable {
         mutableStateOf(when (PiperVoices.all.firstOrNull { it.id == selected }?.engine) {
             PiperVoices.Engine.Kitten -> 1; PiperVoices.Engine.Piper -> 2; else -> 0
@@ -99,12 +99,18 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
             Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            me.ash.reader.brief.ui.SheetTitle("Lede voice", "Natural voices that run on your phone and work offline once downloaded. Tap ▶ to hear one first.")
+            me.ash.reader.brief.ui.SheetTitle("Lede's voices", "Voices that run on your phone and work offline once downloaded. Tap ▶ to hear one, tap a name to choose it.")
             if (tick < 0) return@Column // reading tick redraws the list after a download or delete
             me.ash.reader.brief.ui.JoinedChoices(count = tabs.size, selected = tab, onPick = { tab = it; VoiceSample.stop() }) { i, on ->
                 me.ash.reader.brief.ui.JoinedLabel(tabs[i], on)
             }
-            Spacer(Modifier.height(14.dp))
+            Text(
+                when (tab) { 0 -> "Most lifelike, in eight languages: download one voice or all of them"; 1 -> "Small and fast: one light pack, English"; else -> "Downloaded one voice at a time" },
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp, start = 4.dp),
+            )
+            Spacer(Modifier.height(10.dp))
 
             @Composable
             fun VoiceRows(list: List<PiperVoices.Voice>, packReady: Boolean) {

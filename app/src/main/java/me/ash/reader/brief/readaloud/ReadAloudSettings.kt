@@ -1,5 +1,6 @@
 package me.ash.reader.brief.readaloud
 
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -97,8 +98,13 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
     val secondVoices = remember(ready, refresh, dialog) { if (ready && tts.secondLanguage != null) tts.voices(tts.secondLanguage) else emptyList() }
     val engineName = engines.firstOrNull { it.first == tts.engine }?.second ?: "Phone default"
     fun languageName(tag: String?) = tag?.let { Locale.forLanguageTag(it).displayName } ?: "From each article"
+    VoiceGender.load(context)
     fun voiceLabel(list: List<android.speech.tts.Voice>, name: String?) =
-        list.indexOfFirst { it.name == name }.takeIf { it >= 0 }?.let { "${voiceName(it)} · " + if (list[it].isNetworkConnectionRequired) "online" else "offline" } ?: "Default"
+        list.indexOfFirst { it.name == name }.takeIf { it >= 0 }?.let { "${VoiceNames.namesOf(list)[it]} · " + VoiceNames.describe(list[it]).lowercase() } ?: "Default"
+    // Lede (owner, 6 Dec): listen once to the shown language's voices, so each gets a fitting name.
+    LaunchedEffect(ready, voices, secondVoices) {
+        if (ready && (voices.isNotEmpty() || secondVoices.isNotEmpty())) VoiceGender.detect(context, tts.engine, voices + secondVoices)
+    }
 
     RYScaffold(
         containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
@@ -109,9 +115,10 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
             androidx.compose.foundation.lazy.LazyColumn {
                 item { DisplayText(text = "Read aloud", desc = "") }
                 item {
+                    // Lede (owner, 6 Dec): the two buttons change the page: only the rows for the choice show.
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Who reads")
                     SettingGroup {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
                             androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                                 SegmentedButton(
                                     selected = lede != null,
@@ -120,51 +127,80 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                                         if (lede == null && have != null) PiperVoices.select(context, have.id) else if (lede == null) dialog = "lede"
                                     },
                                     shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(0, 2),
-                                ) { Text("Lede voice") }
+                                ) { Text("Lede's voices", maxLines = 1) }
                                 SegmentedButton(
                                     selected = lede == null,
                                     onClick = { PiperVoices.select(context, null) },
                                     shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(1, 2),
-                                ) { Text("Phone's engine") }
+                                ) { Text("Phone's voices", maxLines = 1) }
+                            }
+                            Text(
+                                if (lede != null) "Voices that come with Lede. They work offline, sound the same on every phone and download once."
+                                else "Your phone's own speech engine (Google, or your phone maker's). Many languages; some voices need internet.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 8.dp, start = 2.dp, end = 2.dp),
+                            )
+                        }
+                        androidx.compose.animation.AnimatedContent(
+                            targetState = lede != null,
+                            transitionSpec = {
+                                val dir = if (targetState) -1 else 1
+                                (androidx.compose.animation.slideInHorizontally { it * dir / 4 } + androidx.compose.animation.fadeIn()) togetherWith
+                                    (androidx.compose.animation.slideOutHorizontally { -it * dir / 4 } + androidx.compose.animation.fadeOut())
+                            },
+                            label = "who reads",
+                        ) { ledeOn ->
+                            Column {
+                                if (ledeOn) {
+                                    SettingItem(
+                                        title = "Voice",
+                                        desc = lede?.let { "${it.name} · ${it.line}" } ?: "Choose a voice",
+                                        icon = Icons.Outlined.RecordVoiceOver,
+                                        onClick = { dialog = "lede" },
+                                    ) {
+                                        androidx.compose.material3.IconButton(onClick = { tts.readPlainText(sample, title = "Read aloud test") }) {
+                                            Icon(Icons.Outlined.PlayArrow, contentDescription = "Hear it")
+                                        }
+                                    }
+                                    SettingItem( // Lede (owner, 5 Dec)
+                                        title = "Downloaded",
+                                        desc = "See how much space each pack takes, and delete them",
+                                        icon = Icons.Outlined.DeleteOutline,
+                                        onClick = { dialog = "downloaded" },
+                                    ) {}
+                                } else {
+                                    SettingItem(title = "Engine", desc = engineName, icon = Icons.Outlined.Memory, onClick = { dialog = "engine" }) {}
+                                    SettingItem(title = "Language", desc = languageName(tts.language), icon = Icons.Outlined.Language, onClick = { dialog = "language" }) {}
+                                    SettingItem(
+                                        title = "Voice",
+                                        desc = if (tts.language == null) "Choose a language first" else voiceLabel(voices, tts.voiceName),
+                                        icon = Icons.Outlined.Mic,
+                                        enabled = tts.language != null,
+                                        onClick = { dialog = "voice" },
+                                    ) {
+                                        if (tts.language != null) androidx.compose.material3.IconButton(onClick = { tts.readPlainText(sample, title = "Read aloud test") }) {
+                                            Icon(Icons.Outlined.PlayArrow, contentDescription = "Hear it")
+                                        }
+                                    }
+                                }
                             }
                         }
-                        SettingItem(
-                            title = "Lede voice",
-                            desc = lede?.let { "${it.name} · ${it.line}" } ?: "Natural voices that work offline: studio voices in six languages, quick narrators, Lede voices",
-                            icon = Icons.Outlined.RecordVoiceOver,
-                            onClick = { dialog = "lede" },
-                        ) {}
-                        SettingItem( // Lede (owner, 5 Dec)
-                            title = "Downloaded voices",
-                            desc = "See how much space each takes, and delete them",
-                            icon = Icons.Outlined.DeleteOutline,
-                            onClick = { dialog = "downloaded" },
-                        ) {}
                     }
                     Spacer(Modifier.height(20.dp))
                 }
                 item {
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = if (lede == null) "Phone's engine" else "Other languages")
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Articles in other languages")
                     SettingGroup {
-                        SettingItem(
-                            title = "Engine",
-                            desc = if (lede == null) engineName else "$engineName reads articles that aren't in English",
+                        if (lede != null) SettingItem(
+                            title = "Read them with",
+                            desc = "$engineName reads articles that aren't in the voice's language",
                             icon = Icons.Outlined.Memory,
                             onClick = { dialog = "engine" },
                         ) {}
-                        if (lede == null) {
-                            SettingItem(title = "Language", desc = languageName(tts.language), icon = Icons.Outlined.Language, onClick = { dialog = "language" }) {}
-                            SettingItem(
-                                title = "Voice",
-                                desc = if (tts.language == null) "Choose a language first" else voiceLabel(voices, tts.voiceName),
-                                icon = Icons.Outlined.Mic,
-                                enabled = tts.language != null,
-                                onClick = { dialog = "voice" },
-                            ) {}
-                        }
                         SettingItem(
-                            title = if (lede == null) "Second language" else "Your other language",
-                            desc = tts.secondLanguage?.let { "${languageName(it)}: articles in it use its own voice" } ?: if (lede == null) "Off" else "Off: each article's language is worked out",
+                            title = "Second language",
+                            desc = tts.secondLanguage?.let { "${languageName(it)}: articles in it use its own voice" } ?: "Off: each article's language is worked out",
                             icon = Icons.Outlined.Translate,
                             onClick = { dialog = "second" },
                         ) {}
@@ -213,7 +249,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                     }
                     Spacer(Modifier.height(20.dp))
                 }
-                item { // Lede: pronunciation rules and the equalizer, for every voice
+                item { // Lede: pronunciation rules, the equalizer and the phone's speech settings, for every voice
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Fine-tuning")
                     SettingGroup {
                         SettingItem(
@@ -228,15 +264,9 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                             icon = Icons.Outlined.GraphicEq,
                             onClick = { dialog = "eq" },
                         ) {}
-                    }
-                    Spacer(Modifier.height(20.dp))
-                }
-                item {
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Not working?")
-                    SettingGroup {
                         SettingItem(
                             title = "Phone's speech settings",
-                            desc = "No sound, or a language is missing? Install voices for the engine here",
+                            desc = "No sound, or a language missing? Install voices for the engine here",
                             icon = Icons.Outlined.Settings,
                             onClick = {
                                 runCatching { context.startActivity(android.content.Intent("com.android.settings.TTS_SETTINGS").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -317,7 +347,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                 if (lede == null && !second) tts.readPlainText(sample, title = "Read aloud test") // Lede: hear it straight away
             }
             listOf(RadioDialogOption(text = "Default", selected = current == null, desc = "The engine's usual voice for the language") { set(null) }) +
-                list.mapIndexed { i, v -> RadioDialogOption(text = voiceName(i), selected = current == v.name, desc = voiceDesc(v)) { set(v.name) } }
+                VoiceNames.namesOf(list).let { names -> list.mapIndexed { i, v -> RadioDialogOption(text = names[i], selected = current == v.name, desc = VoiceNames.describe(v)) { set(v.name) } } }
         },
     ) { dialog = null }
     RadioDialog(
@@ -327,28 +357,4 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
             RadioDialogOption(text = if (m == 0) "Off" else "$m minutes", selected = (m == 0 && sleepAt == null)) { tts.setSleepTimer(m) }
         },
     ) { dialog = null }
-}
-
-/**
- * Lede: a person's name for each of the engine's voices (which have only codes): one per letter,
- * then the letter list again with a number.
- */
-private val voiceNames = listOf(
-    "Ava", "Ben", "Cleo", "Dev", "Esme", "Finn", "Gwen", "Hugo", "Isla", "Jai", "Kira", "Luca", "Maya",
-    "Nico", "Opal", "Pierre", "Quinn", "Rosa", "Sami", "Tara", "Uma", "Vik", "Wren", "Xavi", "Yara", "Zane",
-)
-private fun voiceName(i: Int): String = voiceNames[i % voiceNames.size] + if (i >= voiceNames.size) " ${i / voiceNames.size + 1}" else ""
-
-
-/** What can be told about an engine voice in plain words: offline or not, and its quality. */
-private fun voiceDesc(v: android.speech.tts.Voice): String {
-    val where = if (v.isNetworkConnectionRequired) "Needs internet" else "Works offline"
-    val quality = when {
-        v.quality >= android.speech.tts.Voice.QUALITY_VERY_HIGH -> "very high quality"
-        v.quality >= android.speech.tts.Voice.QUALITY_HIGH -> "high quality"
-        v.quality >= android.speech.tts.Voice.QUALITY_NORMAL -> "normal quality"
-        else -> "basic quality"
-    }
-    val region = v.locale.displayCountry.takeIf { it.isNotBlank() }
-    return listOfNotNull(where, quality, region).joinToString(" · ")
 }

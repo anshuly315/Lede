@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.collectAsState // Brief You: Coil 3
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.DefaultAlpha
@@ -17,11 +18,15 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import coil.compose.rememberAsyncImagePainter
-import coil.request.ImageRequest
-import coil.size.Precision
-import coil.size.Scale
-import coil.size.Size
+import coil3.compose.rememberAsyncImagePainter // Brief You: Coil 3
+import me.ash.reader.brief.ui.addHeader // Brief You: Coil 3
+import coil3.request.crossfade // Brief You: Coil 3
+import coil3.request.ImageRequest // Brief You: Coil 3
+import coil3.request.placeholder // Brief You: Coil 3
+import coil3.request.error // Brief You: Coil 3
+import coil3.size.Precision // Brief You: Coil 3
+import coil3.size.Scale // Brief You: Coil 3
+import coil3.size.Size // Brief You: Coil 3
 import me.ash.reader.ui.ext.extractDomain
 
 val SIZE_1000 = Size(1000, 1000)
@@ -54,7 +59,7 @@ fun RYAsyncImage(
     data: Any? = null,
     size: Size = Size.ORIGINAL,
     scale: Scale = Scale.FIT,
-    precision: Precision = Precision.AUTOMATIC,
+    precision: Precision = Precision.INEXACT, // Brief You: Coil 3 has no AUTOMATIC
     contentScale: ContentScale = ContentScale.Fit,
     contentDescription: String? = null,
     @DrawableRes placeholder: Int? = null,
@@ -89,10 +94,10 @@ fun RYAsyncImage(
         contentScale = contentScale,
         // Lede: E-ink shows pictures in shades of grey, like a printed page.
         colorFilter = if (me.ash.reader.brief.ui.style.BriefStyle.paper && me.ash.reader.brief.ui.style.BriefStyle.paperGreyPictures) EinkGrey else null,
-        modifier = modifier.then(imageBackdrop(painter.state !is coil.compose.AsyncImagePainter.State.Success)),
+        modifier = modifier.then(imageBackdrop(painter.state.collectAsState().value !is coil3.compose.AsyncImagePainter.State.Success)), // Brief You: Coil 3
     )
 
-    //    coil.compose.AsyncImage(
+    //    coil3.compose.AsyncImage( // Brief You: Coil 3
     //        modifier = modifier,
     //        model = ImageRequest
     //            .Builder(LocalContext.current)

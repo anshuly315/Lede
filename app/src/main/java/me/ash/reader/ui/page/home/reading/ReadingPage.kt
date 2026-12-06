@@ -158,6 +158,7 @@ fun ReadingPage(
                         showTranslate = true, // Lede (owner, 6 Dec): Translate shows on every article; tap = your language, hold = English or another
                         onShareNewspaper = briefNewspaper(readingUiState.articleWithFeed, readerState.content.text), // Brief You
                         onLearn = { brief.showLearn = true }, // Lede
+                        readAloud = { me.ash.reader.brief.reading.BriefReadAloudButton(brief, viewModel, readerState) }, // Brief You (Lede): read aloud moved to the top bar
                     )
                 }
 
@@ -232,10 +233,15 @@ fun ReadingPage(
                                 // The bar's button and the card at the end (either way of switching): the page
                                 // stays still and fades out, and the next article fades in rising a little from
                                 // below.
+                                // Brief You (Lede, owner 6 Dec): the bar's ‹ and › and the card at the end slide the
+                                // articles sideways, the way the arrow points: Next comes in from the right while the
+                                // current one leaves to the left; Previous the other way.
                                 if (!pulled) {
-                                    return@AnimatedContent (fadeIn(tween(240, delayMillis = 80)) +
-                                        androidx.compose.animation.slideInVertically(tween(320, delayMillis = 80, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { it / 14 }) togetherWith
-                                        fadeOut(tween(140))
+                                    val back = initialState.previousArticle?.articleId == targetState.articleId // Brief You
+                                    val sign = if (back) -1 else 1 // Brief You
+                                    val slide = tween<IntOffset>(340, easing = androidx.compose.animation.core.FastOutSlowInEasing) // Brief You
+                                    return@AnimatedContent (androidx.compose.animation.slideInHorizontally(slide) { it * sign } + fadeIn(tween(200))) togetherWith // Brief You
+                                        (androidx.compose.animation.slideOutHorizontally(slide) { -it * sign / 3 } + fadeOut(tween(260))) // Brief You
                                 }
                             } else if (g.sidewaysArticle == targetState.articleId) {
                                 return@AnimatedContent fadeIn(tween(160)) togetherWith fadeOut(tween(90))

@@ -60,8 +60,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import me.ash.reader.brief.ui.FilledTonalButton // Brief You
 import androidx.compose.ui.unit.sp
-import coil.size.Precision
-import coil.size.Scale
+import coil3.size.Precision // Brief You: Coil 3
+import coil3.size.Scale // Brief You: Coil 3
 import kotlin.math.roundToInt
 import me.ash.reader.R
 import me.ash.reader.domain.model.article.ArticleWithFeed

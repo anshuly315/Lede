@@ -212,12 +212,12 @@ private fun Segment(
                     onLongClick =
                         action.onLongClick?.let { long ->
                             {
-                                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                me.ash.reader.brief.ui.LedeHaptics.hold()
                                 long()
                             }
                         },
                 ) {
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    me.ash.reader.brief.ui.LedeHaptics.tap()
                     view.playSoundEffect(SoundEffectConstants.CLICK)
                     action.onClick()
                 },

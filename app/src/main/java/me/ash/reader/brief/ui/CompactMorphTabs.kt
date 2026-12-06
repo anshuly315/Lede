@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui
 
+import androidx.compose.ui.graphics.nativePaint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.spring
@@ -128,7 +129,7 @@ fun CompactMorphTabs(
                 drawIntoCanvas { c ->
                     val paint = androidx.compose.ui.graphics.Paint().apply {
                         color = glowColor.copy(alpha = 0.55f + 0.4f * g)
-                        asFrameworkPaint().maskFilter = android.graphics.BlurMaskFilter(spread, android.graphics.BlurMaskFilter.Blur.NORMAL)
+                        nativePaint.maskFilter = android.graphics.BlurMaskFilter(spread, android.graphics.BlurMaskFilter.Blur.NORMAL)
                     }
                     c.drawRoundRect(pillLeft.dp.toPx() - spread * 0.3f, -spread * 0.3f, (pillLeft + pillWidth).dp.toPx() + spread * 0.3f, size.height + spread * 0.3f, r, r, paint)
                 }

@@ -76,7 +76,7 @@ fun Modifier.combinedFeedbackClickable(
                     onPress = { offset ->
                         onPressDown?.let {
                             it()
-                            if (isHaptic == true) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            if (isHaptic == true) me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
                             val press = PressInteraction.Press(offset)
                             interactionSource.emit(press)
                             tryAwaitRelease()
@@ -86,7 +86,7 @@ fun Modifier.combinedFeedbackClickable(
                     },
                     onTap = {
                         onTap?.let {
-                            if (isHaptic == true) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            if (isHaptic == true) me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
                             if (isSound == true) view.playSoundEffect(SoundEffectConstants.CLICK)
                             it()
                         }
@@ -97,21 +97,21 @@ fun Modifier.combinedFeedbackClickable(
         combinedClickable(
             onClick = {
                 onClick?.let {
-                    if (isHaptic == true) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    if (isHaptic == true) me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
                     if (isSound == true) view.playSoundEffect(SoundEffectConstants.CLICK)
                     it()
                 }
             },
             onLongClick = {
                 onLongClick?.let {
-                    if (isHaptic == true) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    if (isHaptic == true) me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
                     if (isSound == true) view.playSoundEffect(SoundEffectConstants.CLICK)
                     it()
                 }
             },
             onDoubleClick = {
                 onDoubleClick?.let {
-                    if (isHaptic == true) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    if (isHaptic == true) me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
                     if (isSound == true) view.playSoundEffect(SoundEffectConstants.CLICK)
                     it()
                 }

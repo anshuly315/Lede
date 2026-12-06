@@ -12,6 +12,7 @@ import android.util.Log
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope // Brief You: Android 17
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -25,7 +26,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.profileinstaller.ProfileInstallerInitializer
 import androidx.work.WorkManager
-import coil.ImageLoader
+import coil3.ImageLoader // Brief You: Coil 3
 import dagger.hilt.android.AndroidEntryPoint
 import java.lang.reflect.Field
 import javax.inject.Inject
@@ -100,6 +101,19 @@ class MainActivity : AppCompatActivity() {
         ) {
             requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+
+        // Brief You: Android 17: reaching a server or feed on the home network needs the user's say-so.
+        // Brief You: asked once, and only when an account or feed is on a local address.
+        val localNetworkLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {} // Brief You
+        val askedPrefs = getSharedPreferences("brief_migration", MODE_PRIVATE) // Brief You
+        if (me.ash.reader.brief.app.LocalNetwork.isAsked && !me.ash.reader.brief.app.LocalNetwork.isGranted(this) && !askedPrefs.getBoolean("local_network_asked", false)) { // Brief You
+            lifecycleScope.launch { // Brief You
+                if (accountService.usesLocalNetwork()) { // Brief You
+                    askedPrefs.edit().putBoolean("local_network_asked", true).apply() // Brief You
+                    localNetworkLauncher.launch(me.ash.reader.brief.app.LocalNetwork.PERMISSION) // Brief You
+                } // Brief You
+            } // Brief You
+        } // Brief You
 
         setContent {
             AccountSettingsProvider(accountService = accountService) {

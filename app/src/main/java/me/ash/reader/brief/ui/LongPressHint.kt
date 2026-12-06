@@ -52,7 +52,7 @@ fun LongPressHint(text: String?, content: @Composable () -> Unit) {
                 if (up == null) {
                     // Held long enough: show the name and keep the button from firing on release.
                     shown = true
-                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    me.ash.reader.brief.ui.LedeHaptics.hold()
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         event.changes.forEach { it.consume() }

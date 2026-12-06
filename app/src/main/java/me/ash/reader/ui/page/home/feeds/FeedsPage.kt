@@ -87,6 +87,7 @@ import androidx.work.WorkInfo
 import kotlin.collections.set
 import kotlinx.coroutines.launch
 import me.ash.reader.R
+import me.ash.reader.brief.feeds.watchAndListen // Brief You (Lede)
 import me.ash.reader.infrastructure.preference.LocalFeedsFilterBarPadding
 import me.ash.reader.infrastructure.preference.LocalFeedsFilterBarStyle
 import me.ash.reader.infrastructure.preference.LocalFeedsFilterBarTonalElevation
@@ -307,7 +308,10 @@ fun FeedsPage(
                 // Brief You (Lede): the Saved folder is its own card above the folders (owner's pick SV1).
                 val savedGroup = allGroupsWithFeeds.firstOrNull { me.ash.reader.brief.feeds.isSavedGroup(it.group) }
                 val savedFolder = savedGroup?.group ?: ledeSavedFolder // Lede: shown even when the filter hides an all-read Saved folder
-                val groupWithFeedList = if (savedGroup == null) allGroupsWithFeeds else allGroupsWithFeeds.filter { it !== savedGroup }
+                val allButSaved = if (savedGroup == null) allGroupsWithFeeds else allGroupsWithFeeds.filter { it !== savedGroup } // Brief You (Lede)
+                me.ash.reader.brief.feeds.MediaFolders.init(context) // Brief You (Lede): the YouTube and Podcasts folders sit apart, in Watch & listen
+                val mediaGroups = allButSaved.filter { me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) != null } // Brief You (Lede)
+                val groupWithFeedList = allButSaved.filter { me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) == null } // Brief You (Lede)
                 LazyColumn(modifier = Modifier.fillMaxSize().drawVerticalScrollIndicator(listState), state = listState) { // Brief You (Lede): the glass source is the pager around the three pages (BriefFeedsPages)
                     item {
                         if (me.ash.reader.brief.ui.style.BriefStyle.showLogo) {
@@ -320,6 +324,7 @@ fun FeedsPage(
                             }
                         }
                     }
+                    item(key = "lede-update-card") { me.ash.reader.brief.update.UpdateCard(newVersion, currentVersion, skipVersion) } // Brief You (Lede): "Lede … is out", after GlassCast
                     item {
                         FeedsBanner(
                             filter = filterState.filter,
@@ -383,6 +388,8 @@ fun FeedsPage(
                         groupOptions = { group -> ledeGroupOptions.fetchGroup(groupId = group.id); scope.launch { groupDrawerState.show() } },
                         feedOptions = { feed -> scope.launch { ledeFeedOptions.fetchFeed(feedId = feed.id) }; scope.launch { feedDrawerState.show() } },
                     )
+                    val ledeOpenMedia: (me.ash.reader.domain.model.group.Group, String) -> Unit = { g, id -> feedsViewModel.changeFilter(filterState.copy(group = g, feed = null)); navigateToArticle(id) } // Brief You (Lede)
+                    if (me.ash.reader.brief.feeds.MediaFolders.place == me.ash.reader.brief.feeds.WatchListenPlace.Top) watchAndListen(mediaGroups, feedsActions, ledeOpenMedia) // Brief You (Lede)
                     when (me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout) { // Brief You (Lede)
                     me.ash.reader.brief.feeds.FeedsLayout.CompactList -> compactFeedsList(groupWithFeedList, feedsActions) // Brief You (Lede)
                     me.ash.reader.brief.feeds.FeedsLayout.FolderTiles -> folderTiles(groupWithFeedList, feedsActions) // Brief You (Lede)
@@ -462,6 +469,7 @@ fun FeedsPage(
                     } // Brief You (Lede)
                     } // Brief You (Lede)
 
+                    if (me.ash.reader.brief.feeds.MediaFolders.place == me.ash.reader.brief.feeds.WatchListenPlace.Bottom) watchAndListen(mediaGroups, feedsActions, ledeOpenMedia) // Brief You (Lede)
                     if (savedFolder != null && filterState.filter.isStarred() && me.ash.reader.brief.feeds.SavedPrefs.style == me.ash.reader.brief.feeds.SavedStyle.Bookmark) item(key = "lede-saved-bookmark") { // Lede (owner, 6 Dec): Starred tab only // Brief You (Lede)
                         me.ash.reader.brief.feeds.SavedBookmarkCard(
                             group = savedFolder,

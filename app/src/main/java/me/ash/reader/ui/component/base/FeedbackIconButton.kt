@@ -44,7 +44,7 @@ fun FeedbackIconButton(
             icon = imageVector, // Brief You
             description = contentDescription.orEmpty(), // Brief You
         ) { // Brief You
-            if (isHaptic == true) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP) // Brief You
+            if (isHaptic == true) me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You
             if (isSound == true) view.playSoundEffect(SoundEffectConstants.CLICK) // Brief You
             onClick() // Brief You
         } // Brief You
@@ -68,7 +68,7 @@ fun FeedbackIconButton(
         IconButton(
             enabled = enabled,
             onClick = {
-                if (isHaptic == true) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                if (isHaptic == true) me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
                 if (isSound == true) view.playSoundEffect(SoundEffectConstants.CLICK)
                 onClick()
             },

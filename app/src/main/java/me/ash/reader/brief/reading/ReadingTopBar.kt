@@ -106,6 +106,8 @@ fun BriefTopBar(
     onShareNewspaper: (() -> Unit)? = null,
     /** Lede: Learn a language from this article. */
     onLearn: (() -> Unit)? = null,
+    /** Lede (owner, 6 Dec): the read aloud button, left of Translate (it was in the reading bar). */
+    readAloud: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val sharedContent = LocalSharedContent.current
@@ -205,6 +207,7 @@ fun BriefTopBar(
                                 }
                             }
                         )
+                        readAloud?.invoke() // Lede (owner, 6 Dec): read aloud sits left of Translate
                         // Lede (owner, 6 Dec): one Translate button, only for an article in another language.
                         // A tap translates into the language set in Languages; a long press offers English or another language.
                         if (onTranslate != null && (showTranslate || translateSelected)) Box {

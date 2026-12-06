@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Build
@@ -96,6 +97,7 @@ fun FlatSettingsHome(
         HomeSection("Reading & AI", listOf(
             HomeEntry(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_settings), "On-device model, online providers, AI actions", c(0xFFF4511E, 0xFFFFAB91), onAi),
             HomeEntry(Icons.Rounded.RecordVoiceOver, "Read aloud", "Engine, language, voice, speed, sleep timer", c(0xFFD81B60, 0xFFF48FB1)) { go(Route.ReadAloud) },
+            HomeEntry(Icons.Rounded.Notifications, "Notifications", "Feeds that notify, Android's settings", c(0xFFE53935, 0xFFEF9A9A)) { go(Route.Notifications) }, // Lede (from Brief You)
             HomeEntry(Icons.Rounded.FilterAlt, stringResource(R.string.filters_settings), stringResource(R.string.filters_settings_desc), c(0xFFF9A825, 0xFFFFE082), onFilters),
             HomeEntry(Icons.Rounded.Insights, stringResource(R.string.stats_title), stringResource(R.string.stats_settings_desc), c(0xFF43A047, 0xFFA5D6A7)) { go(Route.ReadingStats) },
         ))

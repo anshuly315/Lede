@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -163,8 +164,22 @@ fun BriefRoot(playSplash: Boolean, content: @Composable () -> Unit) {
     var showSplash by remember { mutableStateOf(playSplash) }
     Box(modifier = Modifier.fillMaxSize()) {
         // Video full screen and picture-in-picture are drawn over the app (see VideoHost).
+        // Lede (owner, 6 Dec): every haptic request in the app goes through Lede's own vibration engine.
+        val hapticCtx = androidx.compose.ui.platform.LocalContext.current
+        androidx.compose.runtime.remember { me.ash.reader.brief.ui.LedeHaptics.init(hapticCtx); me.ash.reader.brief.feeds.MediaFolders.init(hapticCtx) }
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalHapticFeedback provides me.ash.reader.brief.ui.LedeHaptics.feedback) {
+        // Lede (owner, 6 Dec): the app grows to full size while the opening reveals it.
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            val k = me.ash.reader.brief.splash.OpeningApp.scale
+            scaleX = k; scaleY = k
+        }) {
         me.ash.reader.brief.player.VideoHost { DialogHost { content() } }
-        if (showSplash) me.ash.reader.brief.splash.LedeSplash(onFinished = { showSplash = false }) // Lede: its own mark
+        }
+        }
+        // Lede: "Play opening" in Advanced settings plays it again.
+        val replay = me.ash.reader.brief.splash.OpeningPrefs.replay
+        androidx.compose.runtime.LaunchedEffect(replay) { if (replay > 0) showSplash = true }
+        if (showSplash) androidx.compose.runtime.key(replay) { me.ash.reader.brief.splash.LedeSplash(onFinished = { showSplash = false }) } // Lede: its own mark
         // Lede: the first-run tour / what's-new cards, once the opening animation is done (roadmap item 20).
         val ctx = androidx.compose.ui.platform.LocalContext.current
         androidx.compose.runtime.LaunchedEffect(showSplash) {

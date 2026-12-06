@@ -40,6 +40,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
     val context = LocalContext.current
     BriefStyle.init(context)
     var openingDialog by remember { mutableStateOf(false) }
+    var openingPick by remember { mutableStateOf<String?>(null) } // Lede (owner, 6 Dec): style, ring, reveal or background
     var motionDialog by remember { mutableStateOf(false) }
     var barMotionDialog by remember { mutableStateOf(false) }
     var boxDialog by remember { mutableStateOf(false) }
@@ -88,6 +89,20 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                             title = stringResource(R.string.opening_animation),
                             desc = stringResource(BriefStyle.opening.title),
                             onClick = { openingDialog = true },
+                        ) {}
+                        // Lede (owner, 6 Dec): the opening's own choices, and a button to watch it again.
+                        me.ash.reader.brief.splash.OpeningPrefs.init(context)
+                        val op = me.ash.reader.brief.splash.OpeningPrefs
+                        SettingItem(title = "Opening: style", desc = op.style.label, onClick = { openingPick = "style" }) {}
+                        if (op.style == me.ash.reader.brief.splash.OpeningStyle.New) {
+                            SettingItem(title = "Opening: final ring", desc = op.ring.label, onClick = { openingPick = "ring" }) {}
+                            SettingItem(title = "Opening: reveal", desc = op.reveal.label, onClick = { openingPick = "reveal" }) {}
+                            SettingItem(title = "Opening: background", desc = op.background.label, onClick = { openingPick = "background" }) {}
+                        }
+                        SettingItem(
+                            title = "Play opening",
+                            desc = "Watch the opening animation now",
+                            onClick = { op.replay++ },
                         ) {}
                         SettingItem( // Lede: moved here from Colour & style
                             title = stringResource(R.string.bar_motion),
@@ -146,10 +161,24 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                             desc = me.ash.reader.brief.feeds.add.AddFeedsPrefs.order.label + " · " + me.ash.reader.brief.feeds.add.AddFeedsPrefs.order.desc,
                             onClick = { topicOrderDialog = true },
                         ) {}
+                        SettingItem( // Lede (owner, 6 Dec): suggested sites under More topics
+                            title = "Add feeds: show suggested sites",
+                            desc = "A few sites under More topics on the start page",
+                            onClick = { me.ash.reader.brief.feeds.add.AddFeedsPrefs.setSuggested(context, !me.ash.reader.brief.feeds.add.AddFeedsPrefs.suggested) },
+                        ) { RYSwitch(activated = me.ash.reader.brief.feeds.add.AddFeedsPrefs.suggested) { me.ash.reader.brief.feeds.add.AddFeedsPrefs.setSuggested(context, !me.ash.reader.brief.feeds.add.AddFeedsPrefs.suggested) } }
                         SettingItem( // Lede (owner, 6 Dec): Discover → Trending
                             title = "Trending: where it looks",
                             desc = me.ash.reader.brief.feeds.add.AddFeedsPrefs.trending.label + " · " + me.ash.reader.brief.feeds.add.AddFeedsPrefs.trending.desc,
                             onClick = { trendingDialog = true },
+                        ) {}
+                        me.ash.reader.brief.feeds.MediaFolders.init(context)
+                        SettingItem( // Lede (owner, 6 Dec): Watch & listen above or below the folders
+                            title = "Watch & listen",
+                            desc = "YouTube and Podcasts at the " + (if (me.ash.reader.brief.feeds.MediaFolders.place == me.ash.reader.brief.feeds.WatchListenPlace.Top) "top" else "bottom") + " of the folders. Tap to switch",
+                            onClick = {
+                                me.ash.reader.brief.feeds.MediaFolders.setPlace(context,
+                                    if (me.ash.reader.brief.feeds.MediaFolders.place == me.ash.reader.brief.feeds.WatchListenPlace.Top) me.ash.reader.brief.feeds.WatchListenPlace.Bottom else me.ash.reader.brief.feeds.WatchListenPlace.Top)
+                            },
                         ) {}
                         SettingItem(
                             title = "Feeds page layout",
@@ -193,11 +222,6 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                             desc = "The next article's card at the end of each article",
                             onClick = { g.setShowUpNext(context, !g.showUpNext) },
                         ) { RYSwitch(activated = g.showUpNext) { g.setShowUpNext(context, !g.showUpNext) } }
-                        SettingItem(
-                            title = "Haptic feedback",
-                            desc = "A light vibration on taps, swipes and long presses",
-                            onClick = { g.setHaptics(context, !g.haptics) },
-                        ) { RYSwitch(activated = g.haptics) { g.setHaptics(context, !g.haptics) } }
                     }
                     Spacer(Modifier.height(24.dp))
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "AI")
@@ -247,6 +271,18 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
             }
         },
     )
+
+    run { // Lede (owner, 6 Dec): one dialog for the opening's four choices
+        val op = me.ash.reader.brief.splash.OpeningPrefs
+        val (title, options) = when (openingPick) {
+            "style" -> "Opening style" to me.ash.reader.brief.splash.OpeningStyle.entries.map { RadioDialogOption(text = it.label, selected = it == op.style) { op.setStyle(context, it) } }
+            "ring" -> "Final ring" to me.ash.reader.brief.splash.OpeningRing.entries.map { RadioDialogOption(text = it.label, selected = it == op.ring) { op.setRing(context, it) } }
+            "reveal" -> "Reveal" to me.ash.reader.brief.splash.OpeningReveal.entries.map { RadioDialogOption(text = it.label, selected = it == op.reveal) { op.setReveal(context, it) } }
+            "background" -> "Background" to me.ash.reader.brief.splash.OpeningBackground.entries.map { RadioDialogOption(text = it.label, selected = it == op.background) { op.setBackground(context, it) } }
+            else -> "" to emptyList()
+        }
+        RadioDialog(visible = openingPick != null, title = title, options = options) { openingPick = null }
+    }
 
     RadioDialog(
         visible = topicOrderDialog,

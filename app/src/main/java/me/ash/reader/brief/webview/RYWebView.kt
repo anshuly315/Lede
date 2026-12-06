@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -337,7 +338,13 @@ fun RYWebView(
         val cover = MaterialTheme.colorScheme.surface
         androidx.compose.foundation.layout.Box(modifier = modifier, propagateMinConstraints = true) {
         AndroidView(
-            modifier = Modifier,
+            // Lede (from Brief You 2b94e13): a page can report a height no layout can hold (one article
+            // made 706,221 px and Compose crashed; its limit is about 262,000 px); it is cut at 200,000.
+            modifier =
+                Modifier.layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints)
+                    layout(placeable.width, placeable.height.coerceAtMost(MaxPageHeightPx)) { placeable.place(0, 0) }
+                },
             factory = { webView },
             // Freed after the closing animation, so closing the article doesn't stutter.
             onRelease = { WebViewPool.release(it) },
@@ -407,3 +414,6 @@ private const val PERF_SCRIPT = """
   requestAnimationFrame(function () { n('first frame'); });
 })();
 """
+
+/** Lede: the tallest an article page is laid out (pixels); see the web view's layout. */
+private const val MaxPageHeightPx = 200_000

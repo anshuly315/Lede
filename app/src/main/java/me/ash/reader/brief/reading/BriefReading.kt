@@ -6,6 +6,11 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -170,12 +175,8 @@ fun rememberBriefReadingState(
     val state = remember { BriefReadingState() }
     val tts = viewModel.textToSpeechManager
     val articleId = readerState.articleId
-    DisposableEffect(articleId) {
-        onDispose {
-            val changing = context.findActivity()?.isChangingConfigurations == true
-            if (!changing && articleId != null && tts.sourceKey == articleId) tts.stop()
-        }
-    }
+    // Lede (from Brief You 50b7750): read aloud carries on after the article is closed; the now playing
+    // pill and the notification control it, and swiping the pill away stops it.
     // Full content on or off changes the text under a translation: start over from the original.
     LaunchedEffect(readerState.content.text) {
         val made = state.translation.source
@@ -351,7 +352,41 @@ fun BriefReadingBar(
         onBoldCharacters = { (!boldCharacters).put(context, coroutineScope) },
         onSummarize = { if (!me.ash.reader.brief.ai.SummaryBox.toggle(context, readerState.articleId)) state.showSummary = true }, // Lede: the box under the headline, like Smart RSS
         onReadAloud = startReadAloud,
-        ttsButton = {
+    )
+}
+
+/**
+ * Lede (owner, 6 Dec): the article's read aloud button, now in the top bar left of Translate (it was in
+ * the reading bar). Tap reads or pauses; while reading, a ring shows how far it has read and a long press
+ * opens the speed; paused, a long press stops.
+ */
+@Composable
+fun BriefReadAloudButton(
+    state: BriefReadingState,
+    viewModel: ArticleListReaderViewModel,
+    readerState: ReaderState,
+) {
+    val context = LocalContext.current
+    val tts = viewModel.textToSpeechManager
+    val pageAccent = (LocalWebViewColorScheme.current ?: MaterialTheme.colorScheme).primary.toArgb()
+    val startReadAloud: () -> Unit = {
+        readerState.content.text?.let { html ->
+            tts.readHtml(html, readerState.title, readerState.articleId, pageAccent)
+        }
+    }
+    androidx.compose.foundation.layout.Box(
+        modifier = androidx.compose.ui.Modifier
+            .padding(horizontal = 8.dp)
+            .size(40.dp)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+            me.ash.reader.brief.readaloud.LocalReadAloudActiveColor provides MaterialTheme.colorScheme.primary,
+            me.ash.reader.brief.readaloud.LocalReadAloudButtonSize provides 40.dp,
+        ) {
             // Only this article's reading: a summary being read aloud shows as not reading here,
             // and tapping starts the article instead.
             val ttsAny = tts.stateFlow.collectAsStateValue()
@@ -376,8 +411,8 @@ fun BriefReadingBar(
                 onStop = { tts.stop() },
                 onSpeed = { state.showSpeedSheet = true },
             )
-        },
-    )
+                }
+    }
 }
 
 /** The reading page's sheets: AI summary, read aloud speed and the quick text settings. */
@@ -447,14 +482,6 @@ fun BriefReadingSheets(
     }
 }
 
-private fun Context.findActivity(): Activity? {
-    var c: Context? = this
-    while (c is ContextWrapper) {
-        if (c is Activity) return c
-        c = c.baseContext
-    }
-    return null
-}
 
 /**
  * Read You's reading page in the picture's colours ([BriefReadingTheme]); same arguments as

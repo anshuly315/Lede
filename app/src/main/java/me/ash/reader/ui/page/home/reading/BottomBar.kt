@@ -109,7 +109,7 @@ fun BottomBar(
                                 MaterialTheme.colorScheme.outline
                             },
                         ) {
-                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
                             onUnread(!isUnread)
                         }
                         CanBeDisabledIconButton(
@@ -127,7 +127,7 @@ fun BottomBar(
                                 MaterialTheme.colorScheme.outline
                             },
                         ) {
-                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
                             onStarred(!isStarred)
                         }
                         CanBeDisabledIconButton(
@@ -137,7 +137,7 @@ fun BottomBar(
                             contentDescription = "Next Article",
                             tint = MaterialTheme.colorScheme.outline,
                         ) {
-                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
                             onNextArticle()
                         }
                         ttsButton()
@@ -156,7 +156,7 @@ fun BottomBar(
                                 MaterialTheme.colorScheme.outline
                             },
                         ) {
-                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
                             onFullContent(!isFullContent)
                         }
                     }

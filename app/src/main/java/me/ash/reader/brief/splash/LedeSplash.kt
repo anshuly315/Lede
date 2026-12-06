@@ -59,6 +59,15 @@ private fun pop(t: Float): Float { val c = 1.7f; val x = t - 1f; return 1f + (c 
  */
 @Composable
 fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
+    // Lede (owner, 6 Dec): the new opening ("Signal + lens") or today's, as chosen in Advanced settings.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    OpeningPrefs.init(context)
+    if (OpeningPrefs.style == OpeningStyle.New) LedeOpening(onFinished, modifier) else ClassicSignal(onFinished, modifier)
+}
+
+/** Lede: the earlier opening, "Signal" (28 Nov), kept as Advanced settings → Opening animation → Classic Signal. */
+@Composable
+private fun ClassicSignal(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     val ms = remember { Animatable(0f) }
     DisposableEffect(Unit) {
         LogoAnchor.splashShowing = true

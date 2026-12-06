@@ -245,7 +245,7 @@ object ForYouFetcher {
     suspend fun warmPicture(context: android.content.Context) {
         val pic = pictureOfTheDay() ?: return
         runCatching {
-            coil.Coil.imageLoader(context).execute(coil.request.ImageRequest.Builder(context).data(pic.url).build())
+            coil3.SingletonImageLoader.get(context).execute(coil3.request.ImageRequest.Builder(context).data(pic.url).build()) // Brief You: Coil 3
         }
     }
 
@@ -463,7 +463,7 @@ private fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?,
         pictureScope.launch {
             val next = ForYouFetcher.pictureForDay(b) ?: return@launch
             if (next.url == picture.url) return@launch
-            runCatching { coil.Coil.imageLoader(context).execute(coil.request.ImageRequest.Builder(context).data(next.url).build()) }
+            runCatching { coil3.SingletonImageLoader.get(context).execute(coil3.request.ImageRequest.Builder(context).data(next.url).build()) } // Brief You: Coil 3
             previous = picture
             picture = next
             onPictureShown(next)

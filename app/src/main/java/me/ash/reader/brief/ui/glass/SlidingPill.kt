@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui.glass
 
+import androidx.compose.ui.graphics.nativePaint
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 
@@ -149,7 +150,7 @@ private fun Modifier.pillGlow(color: Color, lift: Float): Modifier = drawBehind 
     drawIntoCanvas { canvas ->
         val paint = androidx.compose.ui.graphics.Paint().apply {
             this.color = color.copy(alpha = alpha)
-            asFrameworkPaint().maskFilter = android.graphics.BlurMaskFilter(spread, android.graphics.BlurMaskFilter.Blur.NORMAL)
+            nativePaint.maskFilter = android.graphics.BlurMaskFilter(spread, android.graphics.BlurMaskFilter.Blur.NORMAL)
         }
         val r = size.height / 2f
         canvas.drawRoundRect(-spread * 0.3f, -spread * 0.3f, size.width + spread * 0.3f, size.height + spread * 0.3f, r, r, paint)

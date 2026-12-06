@@ -40,6 +40,8 @@ import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ExpandCircleDown
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -84,7 +86,6 @@ fun BottomBar(
     isPreviousArticleAvailable: Boolean = false,
     isFullContent: Boolean,
     isBoldCharacters: Boolean,
-    ttsButton: @Composable () -> Unit,
     onUnread: (isUnread: Boolean) -> Unit = {},
     onStarred: (isStarred: Boolean) -> Unit = {},
     onNextArticle: () -> Unit = {},
@@ -142,6 +143,16 @@ fun BottomBar(
                     horizontalArrangement = if (classic) Arrangement.SpaceAround else Arrangement.spacedBy((me.ash.reader.brief.ui.style.BriefLook.readingBarPadding * 0.6f).dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // Lede (owner, 6 Dec): ‹ Previous · Star · Full article (centre) · AI · Next ›. Read aloud moved to
+                    // the top bar, left of Translate.
+                    PillButton(
+                        icon = Icons.Rounded.ChevronLeft,
+                        description = "Previous article",
+                        enabled = isPreviousArticleAvailable,
+                    ) {
+                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        onPreviousArticle()
+                    }
                     PillButton(
                         icon = if (isStarred) Icons.Rounded.Star else Icons.Outlined.StarOutline,
                         tint = if (isStarred) StarGold else null, // Lede: a gold star
@@ -158,6 +169,20 @@ fun BottomBar(
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         onStarred(!isStarred)
+                    }
+                    PillButton(
+                        icon =
+                            if (isFullContent) Icons.AutoMirrored.Rounded.Article
+                            else Icons.AutoMirrored.Outlined.Article,
+                        description = stringResource(R.string.parse_full_content),
+                        hint = "Opening in browser",
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onOpenInBrowser()
+                        },
+                    ) {
+                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        onFullContent(!isFullContent)
                     }
                     // Lede: like the star, coloured only while it is on: filled blue while this article's
                     // summary is showing.
@@ -185,50 +210,12 @@ fun BottomBar(
                     )
                     }
                     PillButton(
-                        icon = Icons.Outlined.ExpandCircleDown, // Lede: like Smart RSS
+                        icon = Icons.Rounded.ChevronRight,
                         description = stringResource(R.string.next_article),
                         enabled = isNextArticleAvailable,
-                        hint = "Previous article",
-                        // Long press: the previous article (works even at the end of the list).
-                        onLongClick =
-                            if (isPreviousArticleAvailable) {
-                                {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onPreviousArticle()
-                                }
-                            } else null,
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         onNextArticle()
-                    }
-                    // Read aloud keeps its own button, which shows the progress while reading.
-                    // (It grows to the left with the speed chip while reading.)
-                    Box(
-                        modifier = Modifier.height(LocalPillSize.current).widthIn(min = LocalPillSize.current).animateContentSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CompositionLocalProvider(
-                            // Lede: the bar's own icon colour, like the buttons beside it (the pill colour
-                            // was white on Classic's light bar, so the button vanished).
-                            LocalContentColor provides LocalContentColor.current,
-                            // Lede: blue only while it reads (or is paused), like the gold star
-                            me.ash.reader.brief.readaloud.LocalReadAloudActiveColor provides barAccent(0xFF1565C0, 0xFF64B5F6),
-                            me.ash.reader.brief.readaloud.LocalReadAloudButtonSize provides LocalPillSize.current,
-                        ) { ttsButton() }
-                    }
-                    PillButton(
-                        icon =
-                            if (isFullContent) Icons.AutoMirrored.Rounded.Article
-                            else Icons.AutoMirrored.Outlined.Article,
-                        description = stringResource(R.string.parse_full_content),
-                        hint = "Opening in browser",
-                        onLongClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onOpenInBrowser()
-                        },
-                    ) {
-                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                        onFullContent(!isFullContent)
                     }
                 }
             }
@@ -375,11 +362,11 @@ fun ArticleBarPreview(modifier: Modifier = Modifier) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     listOf(
+                        Icons.Rounded.ChevronLeft,
                         Icons.Outlined.StarOutline,
-                        Icons.Outlined.AutoAwesome,
-                        Icons.Outlined.ExpandMore,
-                        Icons.Outlined.Headphones,
                         Icons.AutoMirrored.Outlined.Article,
+                        Icons.Outlined.AutoAwesome,
+                        Icons.Rounded.ChevronRight,
                     ).forEach { icon ->
                         Box(Modifier.size(LocalPillSize.current), contentAlignment = Alignment.Center) {
                             Icon(icon, contentDescription = null, tint = content)

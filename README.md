@@ -122,6 +122,12 @@ you what matters.*
   are written.
 
 ### Read your way
+- **Opening**: the Lede mark builds itself and opens onto your feeds like a lens. Choose the ring
+  colour, Lens or Shapes, and a background (none, a headline ticker or an old newspaper) in Advanced
+  settings, or keep the Classic Signal opening.
+- **Article bars**: Read aloud and Translate at the top; Previous · Star · Full article · AI · Next at
+  the bottom, and articles slide sideways the way the arrow points. Hold the star to mark read or unread.
+- **Haptics** of Lede's own, Off / Light / Strong, with Try it (Settings → Gestures).
 - **Two designs**: *Classic Material 3* (flat rows, a plain bar) or *Material 3 Expressive* (rounded
   cards, a floating pill). Swipe the big preview in *Color & style* to switch.
 - **Eight layouts**: Headlines, Text, Magazine, Social, Audio (▶ plays an episode without opening it),
@@ -175,15 +181,15 @@ you what matters.*
   picture or copy) and ⋮; a single **Translate** button joins them on every article:
   a tap translates into the language set in Languages, a long press offers *Translate to English* or
   *Translate to another language*.
-- **Read aloud**: choose the speech engine, language (or from each article), voice, speed and pitch,
-  with a sleep timer and a sentence to try. **Voices that run on your phone**, offline once downloaded,
-  each with a person's name, its accent and voice, and a sample to hear before downloading:
-  *Studio voices* (Kokoro: 41 voices in English, Hindi, Spanish, French, Italian and Portuguese;
-  download only the ones you want, about 120 MB for the first and half a megabyte for each after it),
-  *Quick narrators* (Kitten: eight American voices in a small, fast download) and *Lede voices*
-  (Piper). **Pronunciation** rules teach every voice how to say a name or a word, and an
-  **equalizer** (presets or five bands) shapes how it sounds. *Downloaded voices* lists what is on the
-  phone with its size, to delete. Podcasts and videos play inside the article.
+- **Read aloud**: one switch at the top, *Lede's voices* or *Phone's voices*, and the page changes to
+  match. **Lede's voices** run on your phone, offline once downloaded, each with a person's name, its
+  accent and a sample to hear first, in three kinds: *Natural* (Kokoro: 41 voices in English, Hindi
+  with Indian names, Spanish, French, Italian and Portuguese; about 120 MB for the first and half a
+  megabyte for each after it), *Light* (Kitten: eight small, fast American voices) and *Classic*
+  (Piper). **Phone's voices** get names from their region, and Lede works out from the pitch whether
+  each sounds like a woman or a man. Speed, pitch, sleep timer, **pronunciation** rules and an
+  **equalizer**. It keeps reading after you close the article, with a card on the lock screen; swipe
+  the small player away to stop. Podcasts and videos play inside the article.
 - **Gestures**: swipe between articles (optional), swipe actions in lists, pull to the next article.
   A pull leaves the article still: a small disc slides in from just under the bar with what letting
   go does; it takes a deliberate pull (11% of the screen), and a swipe between articles a quarter of the screen.
@@ -203,7 +209,7 @@ you what matters.*
   More topics list) (**Choose tiles** in the More topics list picks them). A **topic page** shows each site with a round **+** and its newest
   stories in a row that scrolls sideways. A **site page** shows how often it posts and its stories in
   Lede's own list rows, so **pinching** and the **View menu** (⋮) change them like any feed; *Options…*
-  opens a sheet on the same page (folder, full article, notifications, then Follow), with
+  opens a sheet on the same page (folder, full article, notifications, then Follow); holding any site does the same. Typing in the search box folds the buttons and topics away and shows results in place (suggested sites appear under More topics when Advanced settings turns them on), with
   **Follow** fixed at the bottom.
   **Holding** a site lifts it in the hold menu: Follow (or Unfollow), follow into a folder, preview or
   open the website. Every catalogue site shows its own icon, packed into the app.
@@ -234,6 +240,10 @@ you what matters.*
   summaries). Troubleshooting is gone, its parts split between these two pages.
 - **Home-screen widgets**: a list widget (after Smart RSS) with the app icon, the list's name and unread
   count, a Refresh button, and each article's feed icon, age and a small picture; and a photo card widget.
+- **YouTube and Podcasts folders**: channels and shows go into their own folders, shown on the Feeds
+  page as a **Watch & listen** section you can fold, with the newest pictures in a strip; put it at the
+  top or bottom by holding its heading.
+- **Notifications** page: choose which feeds notify you.
 - **Triage**: swipe through a backlog card by card, group by group.
 - **Filters**: blocked words, watched words, and hiding duplicate stories across feeds; one calm
   digest notification.

@@ -225,6 +225,9 @@ internal fun ledeLettersVector(ink: Color): ImageVector = wordmarkVector(ink, tr
 internal fun ledeSwishVector(): ImageVector = wordmarkVector(Color.White, true, setOf(Part.Swish))
 
 /** Lede: the drawn area of the mark with the swish, in the artboard's units (for placing the waves). */
+/** Lede: the mark's path data, for the opening animation (which draws the L, "ede" and the swish apart). */
+internal val LEDE_LETTERS_PATH: String get() = LETTERS
+internal val LEDE_SWISH_PATH: String get() = SWISH
 internal const val MARK_X = CROP_X
 internal const val MARK_Y = CROP_Y
 internal const val MARK_W = CROP_W

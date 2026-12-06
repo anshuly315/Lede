@@ -338,6 +338,28 @@ fun ReadingStatsPage(onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(28.dp))
                     PastMonths(data)
+                    // Lede (from Brief You): counting on or off (what is kept stays; Reset below clears it).
+                    me.ash.reader.brief.ui.LedeSwitches.init(context)
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .clickable { me.ash.reader.brief.ui.LedeSwitches.setCollectStats(context, !me.ash.reader.brief.ui.LedeSwitches.collectStats) }
+                                .padding(horizontal = 24.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f).padding(end = 16.dp)) {
+                            Text(text = "Collect reading stats", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Count what you read. Off, nothing new is counted and the recap stops",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        me.ash.reader.ui.component.base.RYSwitch(
+                            activated = me.ash.reader.brief.ui.LedeSwitches.collectStats,
+                            onClick = { me.ash.reader.brief.ui.LedeSwitches.setCollectStats(context, !me.ash.reader.brief.ui.LedeSwitches.collectStats) },
+                        )
+                    }
                     // Last month's recap on home too (the first week of a month).
                     Row(
                         modifier =

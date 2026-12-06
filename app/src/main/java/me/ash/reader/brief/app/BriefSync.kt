@@ -25,6 +25,7 @@ constructor(
     private val cleanup: BriefCleanup,
     private val picks: me.ash.reader.brief.intel.FeaturedPicks, // Lede
     private val articleDao: me.ash.reader.brief.data.BriefArticleDao, // Lede
+    private val rssService: me.ash.reader.domain.service.RssService, // Lede: Watch & listen folders
 ) {
     /** Runs a sync; the new-articles notification is posted once, when it's all done. */
     suspend fun <T> duringSync(block: suspend () -> T): T {
@@ -70,6 +71,8 @@ constructor(
         me.ash.reader.brief.media.PictureFinder.afterRefresh(context, articleDao, accountId)
         // Lede: the AI's picks from today (only when switched on).
         picks.afterRefresh(accountId)
+        // Lede (owner, 6 Dec): YouTube channels and podcasts followed before move into their folders, once.
+        runCatching { me.ash.reader.brief.feeds.MediaFolders.moveOnce(context, rssService.get()) { id -> articleDao.latestOfFeed(id, 6) } }
     }
 }
 

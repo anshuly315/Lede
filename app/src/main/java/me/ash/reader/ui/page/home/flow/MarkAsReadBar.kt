@@ -82,7 +82,7 @@ fun MarkAsReadBarItem(
             .height(56.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
                 view.playSoundEffect(SoundEffectConstants.CLICK)
                 onClick()
             },
