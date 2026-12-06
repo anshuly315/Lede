@@ -219,7 +219,7 @@ fun BriefTopBar(
                         // Lede (owner, 5 Dec): Share has its own button and menu; the rest is under the dots.
                         if (!link.isNullOrBlank() || onShareNewspaper != null) Box {
                             TonalCircleButton(icon = Icons.Outlined.IosShare, description = "Share") { shareMenu = true }
-                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = shareMenu, onDismissRequest = { shareMenu = false }) // Lede: the jelly menu {
+                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = shareMenu, onDismissRequest = { shareMenu = false }) { // Lede: the jelly menu
                                 if (!link.isNullOrBlank()) DropdownMenuItem(
                                     text = { Text("Share link") },
                                     leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Link, null) },
@@ -243,7 +243,7 @@ fun BriefTopBar(
                         }
                         Box {
                             TonalCircleButton(icon = Icons.Outlined.MoreVert, description = "More") { menu = true }
-                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) // Lede: the jelly menu {
+                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { // Lede: the jelly menu
                                 // Lede: open in the browser, first in ⋮.
                                 if (!link.isNullOrBlank()) DropdownMenuItem(
                                     text = { Text("Open in browser") },

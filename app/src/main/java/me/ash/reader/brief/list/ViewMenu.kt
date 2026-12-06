@@ -141,6 +141,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
 
     // Lede (owner, 6 Dec, after FeedMe's View sheet): a half-height sheet over a dimmed list, so the list
     // itself is the preview; "View" in the middle with a close button, Style / Layout, and FeedMe's names.
+    val dark = !with(LedePaper) { MaterialTheme.colorScheme.isLight() }
     val sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = false)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
