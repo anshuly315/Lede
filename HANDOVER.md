@@ -499,8 +499,9 @@ You's warnings are left alone on purpose).
 - **Dependencies moved to Brief You's step B/C versions (6 Dec)**: Coil 3 (`coil3.*`, painter
   state is a StateFlow → `collectAsState()`, `.image?.toBitmap()`, `addHeader` from
   `brief/ui/CoilExtras.kt`, `SingletonImageLoader.get(context)`), OkHttp 5 (`okhttp3.coroutines.executeAsync`,
-  `isSuccessful`, no `Platform`), AboutLibraries 15 (`.android` plugin), Compose 1.13
-  (`asFrameworkPaint()` → `nativePaint`). Read You's unused originals in `copies.txt`
+  `isSuccessful`, no `Platform`), AboutLibraries 15 (`.android` plugin); `nativePaint` in place of the deprecated
+  `asFrameworkPaint()`. **Compose BOM stays 2026.09.00 (Compose 1.12)**: 2026.11.01 brings
+  Compose 1.13, whose libraries need compileSdk 37.1 (checkAarMetadata fails on 37.0). Read You's unused originals in `copies.txt`
   (NotificationHelper, ReaderImagePage) had to change too, so the fork check lists them.
 - **The cloud session can compile but not assemble**: `assembleGithubDebug` kills the Gradle
   daemon there (memory). Full builds happen on the laptop.
@@ -689,8 +690,8 @@ Equalizer. `MODIFY_AUDIO_SETTINGS` added for the equalizer. Samples add about 0.
 New opening "Signal + lens" with its Advanced settings (style, final ring, reveal, background, Play
 opening); Brief You catch-up (Notifications page, Read aloud as a media session with a lock-screen
 card that keeps reading after the article closes, stats/AI switches, relative links, page height cap,
-crash handler, 64 icons); dependencies to Brief You's versions plus Compose BOM 2026.11.01 and
-LiteRT-LM 0.20, targetSdk 37 with the local-network permission; update card; simpler Read aloud page
+crash handler, 64 icons); dependencies to Brief You's versions plus LiteRT-LM 0.20 (Compose BOM
+kept at 2026.09.00), targetSdk 37 with the local-network permission; update card; simpler Read aloud page
 (Lede's voices / Phone's voices, Natural / Light / Classic, Indian names for Hindi voices, region names
 and detected woman/man for phone voices); Lede's own haptics; article bars (Read aloud in the top bar;
 Previous · Star · Full article · AI · Next, sideways article change); Add feeds search in place with the

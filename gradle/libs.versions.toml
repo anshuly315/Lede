@@ -66,7 +66,7 @@ navigationevent = "1.2.0" # Brief You
 materialKolor = "5.0.1" # Brief You
 kyantBackdrop = "2.0.1" # Brief You: the glass effect (SimpMusic uses the same library)
 # Brief You: Compose 1.11.1 (the newest that works with AGP 8.x and compileSdk 36; 1.12 needs AGP 9.1 and SDK 37)
-composeBomStable = "2026.11.01" # Lede (6 Dec): Brief You's Dependabot
+composeBomStable = "2026.09.00" # Brief You: Compose 1.12 (2026.11.01 = Compose 1.13 needs compileSdk 37.1)
 composeBomAlpha = "2025.10.01" # Brief You: no longer used for the app (see composeBomStable)
 # Brief You: Material 3 from its 1.5 line (Expressive), for Compose 1.12
 material3 = "1.5.0-rc01" # Brief You
