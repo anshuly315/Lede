@@ -143,9 +143,9 @@ private fun HomeGroup(title: String, content: @Composable androidx.compose.found
             title.uppercase(),
             style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.4.sp),
             color = if (style.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 28.dp, end = 24.dp, top = 12.dp, bottom = 6.dp),
+            modifier = Modifier.padding(start = 28.dp, end = 24.dp, top = 8.dp, bottom = 4.dp),
         )
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp), content = content)
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp), content = content)
     }
 }
 
@@ -165,20 +165,20 @@ private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modi
     ) {
         val badge: @Composable () -> Unit = {
             Box(
-                Modifier.size(if (size == HomeTileSize.Third) 36.dp else 40.dp).clip(
+                Modifier.size(if (size == HomeTileSize.Third) 32.dp else 36.dp).clip(
                     if (expressive) RoundedCornerShape(13.dp) else androidx.compose.foundation.shape.CircleShape
                 ).background(if (style.paper) Color.Transparent else e.tint.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center,
             ) { Icon(e.icon, null, tint = if (style.paper) MaterialTheme.colorScheme.onSurface else e.tint, modifier = Modifier.size(22.dp)) }
         }
         if (size == HomeTileSize.Third) {
-            Column(Modifier.padding(vertical = 12.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.padding(vertical = 8.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 badge()
-                Spacer(Modifier.size(6.dp))
+                Spacer(Modifier.size(4.dp))
                 Text(e.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         } else {
-            Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 badge()
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
