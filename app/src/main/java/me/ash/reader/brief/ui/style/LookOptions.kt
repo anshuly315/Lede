@@ -230,7 +230,7 @@ internal fun LookSlider(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         // Lede: a small gap between rows, so cards don't touch
-        modifier = Modifier.padding(vertical = 3.dp).fillMaxWidth().then(frame).padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+        modifier = Modifier.padding(vertical = 5.dp).fillMaxWidth().then(frame).padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), // Lede (owner, 7 Dec): roomier
     ) {
         if (paper) {
             Icon(icon, contentDescription = null, tint = colours.onSurface, modifier = Modifier.size(18.dp))
@@ -578,13 +578,13 @@ fun GlassLookSlider() {
                     }
                 }
             }
-            androidx.compose.material3.Slider(
+            me.ash.reader.brief.ui.BriefSlider( // Lede (7 Dec): the app's own slider, per design
                 value = pos,
                 onValueChange = { pos = it; dragged = true },
                 onValueChangeFinished = { g.apply(context, looks[pos.roundToInt().coerceIn(0, looks.lastIndex)]) },
                 valueRange = 0f..looks.lastIndex.toFloat(),
                 steps = looks.size - 2,
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             )
             Text(
                 if (current == null && !dragged) "Custom · your own Fine-tune settings. Slide to a look to start again from it."

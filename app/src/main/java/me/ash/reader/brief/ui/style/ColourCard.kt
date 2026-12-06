@@ -273,7 +273,7 @@ fun CustomColourSheet(start: Color, onDismiss: () -> Unit, onUse: (String) -> Un
             }
             Spacer(Modifier.height(8.dp))
             Text("Brightness", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.Start))
-            Slider(value = value, onValueChange = { value = it; hexText = hexOf(colour()) }, valueRange = 0.15f..1f)
+            me.ash.reader.brief.ui.BriefSlider(value = value, onValueChange = { value = it; hexText = hexOf(colour()) }, valueRange = 0.15f..1f, modifier = Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Box(Modifier.size(44.dp).clip(CircleShape).background(colour()))
                 OutlinedTextField(

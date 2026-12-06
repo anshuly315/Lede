@@ -54,8 +54,9 @@ fun ReadingTitlePage(
                     DisplayText(text = stringResource(R.string.title), desc = "")
                 }
 
-                // Preview
-                item {
+                // Brief You (Lede, owner, 7 Dec): the preview pinned at the top while the settings scroll
+                stickyHeader {
+                    androidx.compose.foundation.layout.Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -71,7 +72,8 @@ fun ReadingTitlePage(
                     ) {
                         TitleAndTextPreview()
                     }
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
+                    }
                 }
 
                 // Title

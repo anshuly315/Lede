@@ -1,6 +1,7 @@
 package me.ash.reader.ui.page.settings.color.reading
 
 import kotlin.math.roundToInt // Brief You: the number sheet
+import androidx.compose.foundation.background // Brief You
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
@@ -78,10 +79,12 @@ fun ReadingImagePage(
                     DisplayText(text = stringResource(R.string.images), desc = "")
                 }
 
-                // Lede: a live sample of an image in an article
-                item {
-                    me.ash.reader.brief.ui.style.MediaPreview(roundedCorners, horizontalPadding, maximize.value, video = false)
-                    Spacer(modifier = Modifier.height(24.dp))
+                // Lede: a live sample of an image in an article, pinned at the top (owner, 7 Dec)
+                stickyHeader {
+                    androidx.compose.foundation.layout.Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
+                        me.ash.reader.brief.ui.style.MediaPreview(roundedCorners, horizontalPadding, maximize.value, video = false)
+                        Spacer(modifier = Modifier.height(16.dp)) // Brief You
+                    }
                 }
 
                 // Images

@@ -104,9 +104,32 @@ fun ReadingTextPage(
                     DisplayText(text = stringResource(R.string.text), desc = "")
                 }
 
+                // Brief You (Lede, owner, 7 Dec): the preview pinned at the top
+                stickyHeader {
+                    androidx.compose.foundation.layout.Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp)
+                            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
+                            .background(
+                                MaterialTheme.colorScheme.inverseOnSurface
+                                        onLight MaterialTheme.colorScheme.surface.copy(0.7f)
+                            )
+                            .clickable { },
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TitleAndTextPreview()
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    }
+                }
+
+
                 // Lede: the sliders, in the same design as the glass settings
                 item {
-                    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { // Brief You (Lede, 7 Dec): roomier
                         me.ash.reader.brief.ui.style.StepSliderRow(
                             icon = Icons.Outlined.FormatSize,
                             label = stringResource(R.string.font_size), value = fontSize.toFloat(), range = 12f..28f, step = 1f,
@@ -161,26 +184,6 @@ fun ReadingTextPage(
                         }
                     }
                     Spacer(modifier = Modifier.height(16.dp))
-                }
-
-                // Preview
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp)
-                            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
-                            .background(
-                                MaterialTheme.colorScheme.inverseOnSurface
-                                        onLight MaterialTheme.colorScheme.surface.copy(0.7f)
-                            )
-                            .clickable { },
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TitleAndTextPreview()
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
                 }
 
                 item {

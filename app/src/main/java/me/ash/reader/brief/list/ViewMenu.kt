@@ -588,7 +588,7 @@ private fun MarginsPicture(side: Float, gap: Float, padH: Float, padV: Float, on
                 FilterChip(selected = pick == i, onClick = { pick = i }, label = { Text("$n ${values[i].toInt()}", maxLines = 1) }, modifier = Modifier.weight(1f))
             }
         }
-        androidx.compose.material3.Slider(
+        me.ash.reader.brief.ui.BriefSlider( // Lede (7 Dec): the app's own slider, per design
             value = values[pick].coerceIn(0f, maxes[pick]),
             onValueChange = { sets[pick](kotlin.math.round(it)) },
             valueRange = 0f..maxes[pick],
