@@ -125,7 +125,7 @@
     <string name="indonesian" translatable="false">Bahasa Indonesia</string>
     <string name="chinese_traditional" translatable="false">繁體中文</string>
     <string name="tips_and_support">Help &amp; about</string>
-    <string name="tips_and_support_desc">Report a bug, what's new, the tour, storage, licences</string>
+    <string name="tips_and_support_desc">Report a bug, what\'s new, the tour, storage, licences</string>
     <string name="welcome">Welcome</string>
     <string name="tos_tips">Please read and agree to Lede\'s terms of service and privacy policy to continue.</string>
     <string name="browse_tos_tips">Browse the <i><u>terms of service and privacy policy</u></i></string>
