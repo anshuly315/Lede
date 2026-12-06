@@ -575,6 +575,17 @@ private fun FollowPill(e: FeedCatalogue.Entry, a: AddFeedsActions) {
     }
 }
 
+/** Lede (owner, 6 Dec): the entry's picture: its own, or one looked up once and kept (see SourceDirectory.artwork). */
+@Composable
+private fun rememberArtwork(e: FeedCatalogue.Entry): String? {
+    if (e.image != null) return e.image
+    if (e.kind == FeedCatalogue.Kind.Site) return null // sites have their icons
+    val context = LocalContext.current
+    var art by remember(e.url) { mutableStateOf<String?>(null) }
+    LaunchedEffect(e.url) { art = SourceDirectory.artwork(context, e) }
+    return art
+}
+
 @Composable
 private fun Avatar(title: String, size: Int = 40, url: String? = null, image: String? = null) {
     val context = LocalContext.current
@@ -680,7 +691,7 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
                     ).padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Avatar(e.title, size = if (sideways) 46 else 40, url = e.url, image = e.image)
+                Avatar(e.title, size = if (sideways) 46 else 40, url = e.url, image = rememberArtwork(e))
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(e.title, style = if (sideways) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge, fontWeight = if (sideways) FontWeight.Bold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (card && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (sideways) 2 else 1, overflow = TextOverflow.Ellipsis)
@@ -900,7 +911,7 @@ fun SitePage(page: AddPage.Site, a: AddFeedsActions) {
         ViewButton()
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Avatar(entry.title, 96, url = entry.url, image = entry.image)
+        Avatar(entry.title, 96, url = entry.url, image = rememberArtwork(entry))
         Text(preview?.title?.ifBlank { null } ?: entry.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         val facts = listOf(
             preview?.perWeek?.takeIf { it > 0 }?.let { "$it articles/week" } ?: "",
@@ -948,77 +959,111 @@ fun SiteFollowBar(page: AddPage.Site, a: AddFeedsActions) {
 /** Describe it: the AI suggests sites for what you describe; each is checked before it's shown. */
 @Composable
 fun DescribePane(a: AddFeedsActions) {
+    // Lede (owner, 6 Dec): two steps. "Find feeds" looks in Lede's own list at once. "Search further"
+    // is a button: the AI's picks (each home page searched for its feed) and the sources' own searches
+    // (YouTube, Reddit, newsletters, Bluesky). No podcasts here; they have their own tab.
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val text = remember { androidx.compose.foundation.text.input.TextFieldState() }
+    var asked by remember { mutableStateOf("") }
+    var fromLede by remember { mutableStateOf<List<FeedCatalogue.Entry>?>(null) }
+    var further by remember { mutableStateOf<List<Pair<String, List<FeedCatalogue.Entry>>>?>(null) }
     var working by remember { mutableStateOf(false) }
-    var results by remember { mutableStateOf<List<Pair<FeedCatalogue.Entry, String>>>(emptyList()) }
     var note by remember { mutableStateOf<String?>(null) }
-    fun run() {
+    fun findInLede() {
         val wanted = text.text.toString().trim()
-        if (wanted.isBlank() || working) return
+        if (wanted.isBlank()) return
+        asked = wanted; further = null; note = null
+        val words = wanted.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 && it !in DESCRIBE_STOP }
+        fromLede = FeedCatalogue.all(context).map { e ->
+            val lang = runCatching { java.util.Locale(e.language).getDisplayLanguage(java.util.Locale.ENGLISH) + " " + java.util.Locale(e.language).getDisplayLanguage(java.util.Locale(e.language)) }.getOrDefault("")
+            val hay = (e.title + " " + e.desc + " " + lang + " " + e.region + " " + context.getString(e.category.title)).lowercase()
+            e to words.count { it in hay }
+        }.filter { it.second > 0 }.sortedByDescending { it.second }.take(10).map { it.first }
+    }
+    fun searchFurther() {
+        val wanted = asked.ifBlank { return }
+        if (working) return
         val summarizer = me.ash.reader.brief.ai.summarizerOf(context)
-        val aiReady = summarizer.canGenerate() // without AI: Lede's catalogue and podcasts only
-        working = true; note = null; results = emptyList()
+        val aiReady = summarizer.canGenerate()
+        working = true; note = null; further = emptyList()
         scope.launch {
-            // Lede (owner, 6 Dec): Describe found too little. Now: Lede's own catalogue first, then the AI's picks
-            // (each home page searched for its feed, not only taken as it is), a second AI round when few work,
-            // and podcasts from Apple's directory.
-            val words = wanted.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 && it !in DESCRIBE_STOP }
-            val fromCatalogue = FeedCatalogue.all(context).map { e ->
-                val lang = runCatching { java.util.Locale(e.language).getDisplayLanguage(java.util.Locale.ENGLISH) + " " + java.util.Locale(e.language).getDisplayLanguage(java.util.Locale(e.language)) }.getOrDefault("")
-                val hay = (e.title + " " + e.desc + " " + lang + " " + e.region + " " + context.getString(e.category.title)).lowercase()
-                e to words.count { it in hay }
-            }.filter { it.second > 0 }.sortedByDescending { it.second }.take(8).map { it.first to it.first.desc }
-            results = fromCatalogue
-            suspend fun ask(prompt: String): List<Triple<String, String, String>> {
-                var answer = ""
-                summarizer.runAction(prompt, "Find feeds", wanted).catch { }.collect { answer = it }
-                return answer.lines().mapNotNull { line ->
-                    val parts = line.trim().trimStart('-', '*', '•', ' ').split("|").map { it.trim() }
-                    if (parts.size >= 2 && parts[1].contains('.')) Triple(parts[0], parts[1], parts.getOrElse(2) { "" }) else null
-                }.take(12)
-            }
-            suspend fun check(picks: List<Triple<String, String, String>>) = coroutineScope {
-                picks.map { (name, url, why) ->
-                    async {
-                        FeedSourceResolver.candidates(url).take(6).firstNotNullOfOrNull { feed ->
-                            FeedPreview.load(context, feed)?.let { FeedCatalogue.Entry(name, feed, why, FeedCatalogue.Category.World, "", "") to why }
+            val groups = mutableListOf<Pair<String, List<FeedCatalogue.Entry>>>()
+            if (aiReady) {
+                suspend fun ask(prompt: String): List<Triple<String, String, String>> {
+                    var answer = ""
+                    summarizer.runAction(prompt, "Find feeds", wanted).catch { }.collect { answer = it }
+                    return answer.lines().mapNotNull { line ->
+                        val parts = line.trim().trimStart('-', '*', '•', ' ').split("|").map { it.trim() }
+                        if (parts.size >= 2 && parts[1].contains('.')) Triple(parts[0], parts[1], parts.getOrElse(2) { "" }) else null
+                    }.take(12)
+                }
+                suspend fun check(picks: List<Triple<String, String, String>>) = coroutineScope {
+                    picks.map { (name, url, why) ->
+                        async {
+                            FeedSourceResolver.candidates(url).take(6).firstNotNullOfOrNull { feed ->
+                                FeedPreview.load(context, feed)?.let { FeedCatalogue.Entry(name, feed, why, FeedCatalogue.Category.World, "", "") }
+                            }
                         }
-                    }
-                }.awaitAll().filterNotNull()
+                    }.awaitAll().filterNotNull()
+                }
+                val first = ask(DESCRIBE_PROMPT)
+                var sites = check(first)
+                if (sites.size < 4) sites = sites + check(ask(DESCRIBE_PROMPT_MORE + " Already tried: " + first.joinToString { it.second }))
+                if (sites.isNotEmpty()) groups += "Sites the AI suggests" to sites.distinctBy { FollowKey.of(it.url) }
+                further = groups.toList()
             }
-            val first = if (aiReady) ask(DESCRIBE_PROMPT) else emptyList()
-            var checked = check(first)
-            if (aiReady && checked.size < 4) checked = checked + check(ask(DESCRIBE_PROMPT_MORE + " Already tried: " + first.joinToString { it.second }))
-            val podcasts = runCatching { PodcastDirectory.search(wanted).take(4).map { PodcastDirectory.entryOf(it) to "" } }.getOrDefault(emptyList())
-            checked = (fromCatalogue + checked + podcasts).distinctBy { FollowKey.of(it.first.url) }
-            results = checked
+            val live = coroutineScope {
+                listOf(FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.Bluesky)
+                    .map { k -> async { k to SourceDirectory.search(k, wanted).take(4) } }.awaitAll()
+            }
+            live.filter { it.second.isNotEmpty() }.forEach { (k, list) -> groups += "On ${k.label}" to list }
+            further = groups.toList()
             working = false
-            if (checked.isEmpty()) note = if (aiReady) "No working feeds found for that. Try other words." else "Nothing in Lede's list for that. Set up AI (Settings → AI) to search further."
-            else if (!aiReady) note = "From Lede's list only. Set up AI (Settings → AI) to search further."
+            note = when {
+                groups.isEmpty() -> "Nothing more found. Try other words."
+                !aiReady -> "Set up AI (Settings → AI) to also get sites suggested."
+                else -> null
+            }
         }
     }
-    Text("Describe what you want to read, and the AI suggests sites. Each feed is checked before it's shown.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+    Text("Describe what you want to read. Lede looks in its own list first; you can then search further.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
         Box(Modifier.padding(14.dp).heightIn(min = 56.dp)) {
             BasicTextField(state = text, textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), modifier = Modifier.fillMaxWidth())
-            if (text.text.isEmpty()) Text("e.g. child psychiatry in India, and teaching material for students", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (text.text.isEmpty()) Text("e.g. child psychiatry in India, or news in Spanish", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Uses your AI (Settings → AI).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { run() }) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
+        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { findInLede() }) {
             Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary); Spacer(Modifier.width(6.dp))
+                Icon(Icons.Outlined.Search, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary); Spacer(Modifier.width(6.dp))
                 Text("Find feeds", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
             }
         }
     }
+    fromLede?.let { list ->
+        SectionTitle("In Lede's list")
+        if (list.isEmpty()) Text("Nothing in Lede's list for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        list.forEach { SourceItem(it, a, card = false) }
+        if (further == null) {
+            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).clip(RoundedCornerShape(16.dp)).clickable { searchFurther() }) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.AutoAwesome, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text("Search further", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Text("Sites your AI suggests, and YouTube, Reddit, newsletters and Bluesky", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    }
+                }
+            }
+        }
+    }
     if (working) me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
+    further?.forEach { (title, list) ->
+        SectionTitle(title)
+        list.forEach { SourceItem(it, a, card = false) }
+    }
     note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp)) }
-    if (results.isNotEmpty()) SectionTitle("Suggested")
-    results.forEach { (e, _) -> SourceItem(e, a, card = false) }
 }
 
 private const val DESCRIBE_PROMPT =

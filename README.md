@@ -74,11 +74,13 @@ you what matters.*
   Layout (Order, Layout, and pills for what each story shows: author, summary, thumbnail, feed icon,
   feed name, time).
 - **Languages** (after Smart RSS): the app's language, the language the AI writes in, and the language
-  articles are translated into, on one page. Each list shows your preferred languages (English, Hindi,
+  articles are translated into, in one card that fits the screen. Each list shows your preferred languages (English, Hindi,
   Spanish, Portuguese, French, German); **More languages…** opens the rest.
 - **Search inside each source**: Podcasts (Apple's directory, as GlassCast does, GPL-3.0, with each
   show's artwork and your country's top podcasts), YouTube channels, subreddits, Substack newsletters
   and Bluesky accounts, each through the service's own public search; or paste a link or handle there.
+  Lede's own picks get their pictures too (channel and account avatars, subreddit icons, show artwork),
+  looked up once and kept on the phone.
 - **Similar stories**: in the All and Unread lists, the first of a group of alike stories is a picture
   card and the others sit in a sideways strip under it. Each keeps its own read state.
 
@@ -193,8 +195,8 @@ you what matters.*
 ### Follow anything
 - **Add feeds** (laid out after Inoreader's Discover, with NewsBlur's source cards): a search box with
   a paste button; a row of one-colour buttons that scrolls sideways: **Describe** (tell it what you want
-  to read: Lede's own list first, then the AI's picks, each home page searched for its feed, a second
-  round when few work, and matching podcasts), **YouTube**, **Reddit**, **Podcasts**, **Letters**,
+  to read: Lede's own list at once, then *Search further* for the AI's picks, each home page searched
+  for its feed, and matches on YouTube, Reddit, newsletters and Bluesky), **YouTube**, **Reddit**, **Podcasts**, **Letters**,
   **Bluesky**, **Web page** (after NewsBlur's Web Feed: follow a page that has no RSS; the phone reads
   the page, finds its list of stories and checks it at every refresh), **Medium** and **Mastodon**; **Explore topics** as photo tiles; **More topics** as twelve compact boxes in rows of
   three with Fluent 3D icons, so the start page fits one screen without scrolling (feed counts are on the

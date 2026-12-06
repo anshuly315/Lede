@@ -124,4 +124,39 @@ object SourceDirectory {
     }
 
     private fun unescape(s: String) = runCatching { JSONObject("{\"v\":\"$s\"}").getString("v") }.getOrDefault(s)
+
+    // ---- Lede (owner, 6 Dec): pictures for Lede's own picks too, as podcasts have ----
+
+    private val OG_IMAGE = Regex("<meta[^>]+property=\"og:image\"[^>]+content=\"([^\"]+)\"", RegexOption.IGNORE_CASE)
+    private val memory = HashMap<String, String>()
+
+    /** The picture for [e] (channel or account avatar, subreddit icon, show artwork), or null. Kept on the phone. */
+    suspend fun artwork(context: android.content.Context, e: FeedCatalogue.Entry): String? = withContext(Dispatchers.IO) {
+        e.image?.let { return@withContext it }
+        val prefs = context.getSharedPreferences("lede_artwork", android.content.Context.MODE_PRIVATE)
+        (memory[e.url] ?: prefs.getString(e.url, null))?.let { return@withContext it.ifBlank { null } }
+        val found = runCatching {
+            when (e.kind) {
+                FeedCatalogue.Kind.Podcast -> PodcastDirectory.search(e.title).firstOrNull()?.artwork
+                FeedCatalogue.Kind.Reddit -> Regex("/r/([^/]+)").find(e.url)?.groupValues?.get(1)?.let { name ->
+                    get("https://www.reddit.com/r/$name/about.json")?.let { body ->
+                        JSONObject(body).optJSONObject("data")?.let { d -> d.optString("community_icon").substringBefore('?').ifBlank { d.optString("icon_img").substringBefore('?') } }
+                    }
+                }
+                FeedCatalogue.Kind.Bluesky -> Regex("profile/([^/]+)").find(e.url)?.groupValues?.get(1)?.let { handle ->
+                    get("https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=${q(handle)}")?.let { JSONObject(it).optString("avatar") }
+                }
+                FeedCatalogue.Kind.YouTube -> {
+                    val page = Regex("channel_id=(UC[\\w-]{22})").find(e.url)?.groupValues?.get(1)?.let { "https://www.youtube.com/channel/$it" }
+                        ?: Regex("youtube\\.com/(@[^/?]+)").find(e.url)?.groupValues?.get(1)?.let { "https://www.youtube.com/$it" }
+                    page?.let { get(it, browser = true) }?.let { OG_IMAGE.find(it)?.groupValues?.get(1) }
+                }
+                FeedCatalogue.Kind.Newsletter -> get(e.url.removeSuffix("/feed").removeSuffix("/rss"), browser = true)?.let { OG_IMAGE.find(it)?.groupValues?.get(1) }
+                else -> null
+            }
+        }.getOrNull()?.replace("&amp;", "&")?.takeIf { it.startsWith("http") }
+        memory[e.url] = found.orEmpty()
+        prefs.edit().putString(e.url, found.orEmpty()).apply()
+        found
+    }
 }

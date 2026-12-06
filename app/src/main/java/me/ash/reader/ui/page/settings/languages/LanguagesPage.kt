@@ -109,50 +109,34 @@ fun LanguagesPage(
                     // then learning.
                     // Lede (owner, 6 Dec, after Smart RSS's Language settings): the app's language, the
                     // language the AI writes in, and the language articles are translated into.
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "App language")
+                    // Lede (owner, 6 Dec): one card with the three languages, each named in the row and its
+                    // choice underneath, so the page fits one screen (no headings above single rows, no note card).
                     me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(
-                            title = languages.toDesc(),
-                            desc = "Language used for the app's menus and buttons",
+                            title = "App language",
+                            desc = languages.toDesc(),
                             icon = Icons.Outlined.Language,
                             onClick = { pickLanguage = true },
                         ) {}
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "AI writing language")
-                    me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(
-                            title = aiLanguage.ifBlank { "Same as the article" },
-                            desc = "Language for summaries, gists and answers",
+                            title = "AI writes in",
+                            desc = aiLanguage.ifBlank { "Same as the article" } + " · summaries, gists and answers",
                             icon = Icons.Outlined.AutoAwesome,
                             onClick = { pickAi = true },
                         ) {}
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Translation language")
-                    me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(
-                            title = me.ash.reader.brief.ai.TranslationPrefs.displayName(translateTo),
-                            desc = "Articles are translated into this; the article menu also offers English and others",
+                            title = "Translate into",
+                            desc = me.ash.reader.brief.ai.TranslationPrefs.displayName(translateTo) + " · a tap on Translate; hold it for English or another",
                             icon = Icons.Outlined.Translate,
                             onClick = { pickTranslate = true },
                         ) {}
                     }
-                    androidx.compose.material3.Surface(
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp).fillMaxWidth(),
-                    ) {
-                        androidx.compose.foundation.layout.Row(Modifier.padding(16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            androidx.compose.material3.Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            androidx.compose.material3.Text(
-                                "Which languages work well depends on the AI model and the translation engine.",
-                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 14.dp),
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
+                    androidx.compose.material3.Text(
+                        "How well a language works depends on the AI model.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
                     me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Learning")
                     me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(
