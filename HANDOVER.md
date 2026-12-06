@@ -239,12 +239,27 @@ Other places worth knowing:
 | `brief/motion/HoldMenu.kt` | Batch E hold menu (from Zenith `HeldContextMenu`/`PopupJelly`, GPL-3.0): `rememberHoldCapture` + `Modifier.holdCapture` on a row, `openHoldMenu(capture, onTap) { close -> items }`; `HoldMenuHost` wraps `AppEntry` (blurs the app's layer with `HoldMenu.depth`, draws plate + menu). Off (old menus) when `LedeMotion.factor == 0`. `HoldCapture.noteOrigin()` sets `ArticleOrigin.y` for the grow-from-row transition (`PaneTransitions.briefEnterTransition`). Used by `SwipeableArticleItem`, Discover `StoryCard`, Feeds group/feed rows (`FeedsHoldItems`). |
 | `brief/feeds/add/AddFeedsDiscover.kt` | Batch D Add feeds pages, shown inside `AddFeedPage`'s dialog by a page stack (`AddPage`: Start, Search = the old box and results, AllTopics, Trending, Topic, Site). `AddFeedsActions` (follow / followInto / options / open), `FeedPreview` (a feed's newest items via `RssHelper.searchFeed`, cached, 4 at a time), trending = `StoryClusters.tokens/similar` over ~28 catalogue feeds, `DescribePane` (AI via `summarizerOf(...).runAction`, results checked with `FeedPreview`), `AddFeedsPrefs` (prefs `lede_add_feeds`: topic order, cards). |
 | `brief/feeds/SavedCard.kt` | The Saved folder as a card above the folders (`isSavedGroup`, `ArticleDao.flowLatestInGroup`). |
+| `brief/feeds/add/AddFeedsTopics.kt`, `TopicPhotos.kt` | Add feeds start page parts: `SourceButtons` (nine one-colour buttons in a sideways row: Describe, YouTube, Reddit, Podcasts, Letters, Bluesky, Web page, Medium, Mastodon), `TopicGrid` (More topics boxes, Fluent 3D emoji, no counts), `ExploreTile` (six CC0 photos), `AllTopicsPage` (with counts), `TopicEmoji`. |
+| `brief/feeds/add/SourceDirectory.kt` | Live search in the source tabs (6 Dec 2026): Reddit (`subreddits/search.json`), Bluesky (`public.api.bsky.app`), Substack (`/api/v1/publication/search`, unofficial), YouTube (channel results read from `youtube.com/results`, unofficial), podcasts via `PodcastDirectory`. `artwork()` finds pictures for Lede's own picks (prefs `lede_artwork`, looked up once). |
+| `brief/feeds/add/PodcastDirectory.kt` | Apple iTunes Search / lookup / top charts in the phone's country store (after GlassCast, GPL-3.0); `entryOf` carries the artwork. |
+| `brief/feeds/WebFeed.kt`, `brief/feeds/add/AddFeedsWeb.kt` | **Web page feeds** (after NewsBlur's Web Feed, done on the phone): stored as the page address + `#lede-web` (`=words` or a CSS selector for which stories). `WebFeed.build` finds the largest group of similar headline links with Jsoup and makes a `SyndFeed`; `RssHelper.searchFeed` and `queryRssXml` call it for such addresses. `WebFeedPane` is the tab (Find stories → preview → Follow this page). |
+| `brief/feeds/add/AddFeedsOptions.kt` | `FollowOptionsSheet`: Options… on a site page (folder, full article, notify, Follow) over the same page; `SubscribeViewModel.quickFollow` takes `fullContent` and `notify`. |
+| `brief/feeds/add/AddFeedsRefresh.kt` | Daily background refresh of remembered previews (Wi-Fi, charging, battery not low); with the packed snapshot (`assets/feed_snapshot.json.gz`, made by `feed-snapshot.yaml` once on `main`) it makes Add feeds open fast. |
+| `brief/settings/SyncStatus.kt` | Feeds & sync parts (round 7–8): `SyncStatusCard` (last / next refresh from WorkManager, errors from the sync log, Refresh), `SettingsBackupItems` (Settings only: Save / Load), `PillRow` (a row with pill buttons, also used by the Everything backup card and OPML). |
+| `ui/page/settings/tips/TipsAndSupportPage.kt` | **Help & about** (was Tips & support; after Smart RSS's page): app card with Check for updates, About (What's new, Take the tour, Show hints again, Report a bug, Source code, Licences), Updates, Storage (cache, saved AI summaries). Troubleshooting is no longer on the settings home. |
+| `ui/widget/ArticleListWidget.kt`, `WidgetRepository.kt` | List widget after Smart RSS: `ListHeader` (icon, list name and unread count, Refresh via `RefreshFeedsAction`), rows with feed icon, age and a small picture (`ArticleDao.countUnreadIn…`). |
+| `brief/motion/MenuJelly.kt` | `Modifier.menuJelly`: spring grow and squash for every dropdown menu (BriefDropdownMenu, AnimatedDropdownMenu); menus are solid `surfaceContainerHigh`. |
 | `brief/tour/TopicPicker.kt` | Personalize your feed: tour page `TOPICS` after AI; ticks 3 English catalogue feeds per topic, follows through `SubscribeViewModel.quickFollow` (retries while the first-run account has no group), adds Discover topics. |
 
 ## 5. Builds, versions and releases
 
 There is **no local build in the assistant's environment**: GitHub Actions is the compiler
 (about 16 minutes for a Nightly).
+
+**Test builds run on the owner's laptop only (owner, 6 Dec 2026).** Commit messages carry `[skip ci]` so
+GitHub doesn't build every push; GitHub builds are for the Nightly or a release. A full rebuild takes
+about 6½ minutes, small changes 1–2 minutes. If computer use isn't reachable, the owner builds himself:
+branch widget → Update Project → OK, then ▶ Run.
 
 **Faster test builds on the owner's laptop (Dec 2026, about 2½ minutes):** Android Studio on the
 owner's Windows laptop has the repo at `D:\Repos\Lede` (project name "Reader", branch
@@ -257,6 +272,15 @@ full tier; resolve it by that path, it isn't in the app list) mirrors the phone 
 can tap, scroll and drag (left_mouse_down / mouse_move / left_mouse_up with zooms mid-drag shows a
 gesture frame by frame). scrcpy keys: alt+h home, alt+s recents, alt+b back. Don't drive the phone
 while the owner is using it to chat.
+**What works through computer use (6 Dec 2026):** scrcpy is granted as **"scrcpy - Shortcut"** (full
+tier); `open_application("scrcpy - Shortcut")` brings it forward. In scrcpy a **right-click is Back**,
+a **middle-click is Home**, the scroll wheel scrolls, a long press is left_mouse_down + wait 1.5 s +
+left_mouse_up. **Sideways swipes don't register** and **typed text doesn't reach the phone** (tap the
+on-screen keys). Maximise the scrcpy window and zoom on the phone area for README screenshots (the zoom
+images land in the session's tool-results folder). Android Studio (click tier) in a 1456×819 frame:
+branch widget about (207,14) → Update Project about (215,77); ▶ Run about (1001,15). Keep each batch
+wait at 50 s or less (the bridge times out at 60 s). Update Project shows "Fetching…" at the bottom and
+a "N files updated" notice when done.
 (On a computer with Android Studio you can build normally: `./gradlew assembleGithubRelease`,
 or `assembleGithubNightly`.)
 
@@ -443,7 +467,7 @@ You's warnings are left alone on purpose).
   in `FlowPage`).
 - **Don't build `Regex(...)` or Coil `ImageRequest`s per row per recomposition** — build once
   (`extractDomain`) / `remember` them (`RYAsyncImage`).
-- **Nightly stutter log:** Tips & support → *Copy stutter log* (`brief/perf/PerfLog.kt`): slow
+- **Nightly stutter log:** Help & about (was Tips & support) → *Copy stutter log* (`brief/perf/PerfLog.kt`): slow
   frames split by part, plus main-thread samples while stuck, plus "what happened" markers
   (`PerfLog.note`: new pager, list rows, row built, slide done, feed colour ready). On Android
   "draw" includes Compose measure/layout and building lazy rows; "wait before" = main thread busy
@@ -479,6 +503,21 @@ You's warnings are left alone on purpose).
   English uses its lexicon (`lexicon-us-en.txt` / `lexicon-gb-en.txt`, lang ""); other languages
   use espeak with `lang` = es, fr, hi, it, pt-br. Voice samples were made on a PC with the pip
   `sherpa-onnx` package and encoded with ffmpeg (Opus 20 kbps, ≤ 9 s).
+- **An apostrophe in `strings.xml` must be escaped** (`what\'s new`): an unescaped one fails the
+  resource merge ("Invalid unicode escape sequence") even though Kotlin compiled.
+- **A function with an expression body (`fun f() = try { … }`) can't `return`**: make the branch an
+  `if … else` expression instead (hit in `RssHelper.queryRssXml`).
+- **`Icons.Outlined.Language` isn't in the core icon set** Lede uses; check an icon is already used
+  somewhere in the app before using it.
+- **A regex edit that puts a comment before `{` swallows the brace** (`BriefDropdownMenu(...) // x {`).
+  Put comments after the brace.
+- **`RadioDialog` runs an option's click before its dismiss**: a "More languages…" option can set a
+  flag that the dismiss reads to reopen the dialog with the full list.
+- **Glance widgets**: use a PNG drawable (`ic_launcher_pure`) for `ImageProvider`, not the adaptive
+  `mipmap/ic_launcher`; keep widget bitmaps small (thumbnails 160 px, icons 48 px, only the first rows).
+- **`workflow_dispatch` and cron only work once a workflow is on `main`** (feed-snapshot.yaml returns
+  404 from `lede-test`).
+- **Don't run `tools/settings_index.py`**: it damaged `SettingsIndex.kt` once. Edit entries by hand.
 - **Artifact's AI summary styles were server-side** (`TLDRConfig` from its API); the prompts are not
   in the APK. Rebuild such features with Lede's own AI instead of looking for them.
 
@@ -530,8 +569,8 @@ You's warnings are left alone on purpose).
 
 ## 9. Pending work
 
-The live list is **`claude/lede-roadmap-dec.md`** in the claude.ai project (batches A–E, waiting
-decisions, the uncommitted pull fix). The older `claude/lede-roadmap.md` keeps the history and the
+The live list is **`claude/lede-roadmap-dec.md`** in the claude.ai project (state, what waits on the
+owner, the release polish pass). The older `claude/lede-roadmap.md` keeps the history and the
 1 Dec list. The list below is older and kept for reference only.
 
 **Older items still open (Nov 2026)**
@@ -616,3 +655,16 @@ page; pinch Discover stories (compact / standard / large, `ForYouStore.cardLevel
 Settings banner/icons follow the app colour and header style choice; voices (Studio = Kokoro,
 Quick = Kitten, Lede = Piper) with names and samples, phone-engine voices named, Pronunciation,
 Equalizer. `MODIFY_AUDIO_SETTINGS` added for the equalizer. Samples add about 0.8 MB.
+
+### 6 Dec 2026 (lede-test 842ac20, built by the owner)
+- Morning (installed and checked through scrcpy): Help & about; Troubleshooting split into Feeds & sync
+  (status card, Backup) and Help & about (Report a bug, storage); list widget after Smart RSS; welcome
+  page first in the tour; Add feeds start page fits one screen; one Translate button; steady View
+  sheet; short language lists; README gallery of 16 screenshots (article text and pictures blurred).
+- Afternoon (built by the owner 13:56): Translate on every article (tap = Languages' choice, hold =
+  English or another); Web page feeds; live search with pictures in the source tabs and pictures for
+  Lede's picks; Describe in two steps (Lede's list, then Search further); all sources in one row;
+  site page Options… sheet; View menu pills; glow switch (Advanced, off; Glide default); visible off
+  switches in light mode; Languages in one card; Feeds & sync tidied (round 8). Mock-ups: canvas
+  rounds 7–9.
+- Not yet checked on the phone: the afternoon batch (the owner tests and sends notes together).

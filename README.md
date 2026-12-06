@@ -252,8 +252,9 @@ you what matters.*
 Android 8.0 or newer, 64-bit ARM phones.
 
 ## Building
-Builds run on GitHub Actions: a push to `lede-test` makes a *Lede Nightly* test build, which installs
-next to Lede. Signing needs the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` and
+Test builds are made in Android Studio (`./gradlew assembleGithubDebug`, installs as *Lede Dev*); commits
+to `lede-test` carry `[skip ci]`. GitHub Actions makes the *Lede Nightly* test build (installs next to
+Lede) and releases. Signing needs the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` and
 `KEY_ALIAS`. Developers and AI assistants: read [HANDOVER.md](HANDOVER.md) first.
 
 ## Brand
@@ -277,6 +278,10 @@ Batch E's motion is adapted from [Zenith](https://github.com/rezapranata089-bit/
 the article growing from its row, the dock; GPL-3.0) and [GlassCast](https://github.com/anixitea/GlassCast-for-Android)
 (the hold menu's look; GPL-3.0), with the bottom bar's spring pill, its glow and Discover's picture
 colours after [SolCube](https://github.com/HerrKaizer/SolCube) (ideas only, no code copied).
+Podcast search and charts follow [GlassCast](https://github.com/anixitea/GlassCast-for-Android)'s use of
+Apple's iTunes Search API (GPL-3.0). Layouts studied by looking at other apps, with no code copied:
+Inoreader (Discover and Add feeds), NewsBlur (source cards, Web Feed), Smart RSS (Help & about,
+Languages, the list widget) and FeedMe (the View menu).
 
 Lede grew out of [Brief You](https://github.com/Humorist2601/BriefYou), itself a fork of
 [Read You](https://github.com/ReadYouApp/ReadYou) by Ashinch and contributors. Thanks to them, and to
