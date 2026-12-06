@@ -108,7 +108,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
             val add = me.ash.reader.brief.feeds.add.AddFeedsPrefs
             val scopeX = androidx.compose.runtime.rememberCoroutineScope()
             val expand = me.ash.reader.infrastructure.preference.LocalFeedsGroupListExpand.current
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 8.dp) {
+            me.ash.reader.brief.ui.LedeSettingsPage(gap = 12.dp) { // Lede (owner, 7 Dec): a little more room
                 item { DisplayText(text = stringResource(R.string.hidden_settings), desc = "") }
                 item {
                     me.ash.reader.brief.ui.LedeFold(

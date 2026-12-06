@@ -108,7 +108,7 @@ fun FlatSettingsHome(
     // Feeds & sync, Help & about and Advanced each a full row; Gestures and Languages side by side;
     // Notifications, Filters and Reading stats three in a row. The spare height goes between the groups.
     // Advanced shows only once it is unlocked (seven taps on the version in Help & about).
-    LedeFillColumn(modifier, gap = 0.dp, maxExtraGap = 40.dp) {
+    LedeFillColumn(modifier, gap = 6.dp, maxExtraGap = 16.dp) { // Lede (owner, 7 Dec): relaxed; a little scrolling is fine
         HomeGroup("Look & feel") {
             HomeTile(colorStyle, HomeTileSize.Full)
             Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
@@ -143,9 +143,9 @@ private fun HomeGroup(title: String, content: @Composable androidx.compose.found
             title.uppercase(),
             style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.4.sp),
             color = if (style.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 28.dp, end = 24.dp, top = 8.dp, bottom = 4.dp),
+            modifier = Modifier.padding(start = 28.dp, end = 24.dp, top = 14.dp, bottom = 8.dp),
         )
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp), content = content)
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp), content = content)
     }
 }
 
@@ -154,8 +154,11 @@ private fun HomeGroup(title: String, content: @Composable androidx.compose.found
 private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modifier) {
     val style = me.ash.reader.brief.ui.style.BriefStyle
     val expressive = style.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive
-    val (fill, border) = lookCardFill()
-    val shape = RoundedCornerShape(if (style.paper) 4.dp else if (expressive) 20.dp else 12.dp)
+    val (fill0, border0) = lookCardFill()
+    // Lede (owner, 7 Dec): Expressive as before: soft tonal tiles with big corners, no outline.
+    val fill = if (expressive && !style.glass) MaterialTheme.colorScheme.surfaceContainer else fill0
+    val border = if (expressive && !style.glass) null else border0
+    val shape = RoundedCornerShape(if (style.paper) 4.dp else if (expressive) 24.dp else 12.dp)
     androidx.compose.material3.Surface(
         onClick = e.onClick,
         color = fill,
@@ -165,25 +168,25 @@ private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modi
     ) {
         val badge: @Composable () -> Unit = {
             Box(
-                Modifier.size(if (size == HomeTileSize.Third) 32.dp else 36.dp).clip(
+                Modifier.size(40.dp).clip(
                     if (expressive) RoundedCornerShape(13.dp) else androidx.compose.foundation.shape.CircleShape
                 ).background(if (style.paper) Color.Transparent else e.tint.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center,
             ) { Icon(e.icon, null, tint = if (style.paper) MaterialTheme.colorScheme.onSurface else e.tint, modifier = Modifier.size(22.dp)) }
         }
         if (size == HomeTileSize.Third) {
-            Column(Modifier.padding(vertical = 8.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.padding(vertical = 14.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 badge()
-                Spacer(Modifier.size(4.dp))
+                Spacer(Modifier.size(8.dp))
                 Text(e.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         } else {
-            Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 badge()
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(e.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (size == HomeTileSize.Full) 1 else 2, overflow = TextOverflow.Ellipsis)
+                    if (size == HomeTileSize.Full && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) // Lede (owner, 7 Dec): a line only on full rows
                 }
                 if (size == HomeTileSize.Full) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
             }

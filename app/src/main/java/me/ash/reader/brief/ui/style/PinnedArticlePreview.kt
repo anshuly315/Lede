@@ -19,33 +19,43 @@ import me.ash.reader.ui.page.home.flow.ArticleItem
 import me.ash.reader.ui.page.settings.color.flow.generateArticleWithFeedPreview
 
 /**
- * Lede: List defaults' preview, one article drawn with the current choices. It stays pinned at the
- * top while the settings under it scroll, so every change shows at once.
+ * Lede: List defaults' preview: two articles drawn with the current choices (owner, 7 Dec: one
+ * wasn't enough to show Social, Audio, Video and Pictures), side by side for Pictures. It stays pinned
+ * at the top while the settings under it scroll, so every change shows at once.
  */
 @Composable
 fun PinnedArticlePreview(behind: Color) {
     val preview = generateArticleWithFeedPreview()
     val article = preview.article
+    val pictures = BriefLook.mode == ListMode.Pictures
+    @Composable
+    fun one(i: Int, modifier: Modifier) {
+        ArticleItem(
+            modifier = modifier,
+            feedName = preview.feed.name,
+            feedIconUrl = preview.feed.icon,
+            title = if (i == 0) article.title else "A second story, to show how the list runs on",
+            shortDescription = if (i == 0) article.shortDescription else "Two rows show the spacing between stories and how each layout repeats.",
+            timeString = article.dateString,
+            imgData = R.drawable.animation,
+            isStarred = i == 0 && article.isStarred,
+            isUnread = i == 1,
+            onClick = {},
+            onLongClick = null,
+        )
+    }
     Box(Modifier.fillMaxWidth().background(behind).padding(horizontal = 16.dp, vertical = 8.dp)) {
         Box(
-            Modifier.fillMaxWidth().heightIn(min = 72.dp, max = 190.dp) // Lede (6 Dec evening): as tall as the chosen layout needs (Social was cut off)
+            Modifier.fillMaxWidth().heightIn(max = 300.dp)
                 .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
                 .background(MaterialTheme.colorScheme.surface)
                 .clipToBounds(),
         ) {
-            ArticleItem(
-                modifier = Modifier,
-                feedName = preview.feed.name,
-                feedIconUrl = preview.feed.icon,
-                title = article.title,
-                shortDescription = article.shortDescription,
-                timeString = article.dateString,
-                imgData = R.drawable.animation,
-                isStarred = article.isStarred,
-                isUnread = article.isUnread,
-                onClick = {},
-                onLongClick = null,
-            )
+            if (pictures) androidx.compose.foundation.layout.Row {
+                one(0, Modifier.weight(1f)); one(1, Modifier.weight(1f))
+            } else androidx.compose.foundation.layout.Column {
+                one(0, Modifier); one(1, Modifier)
+            }
         }
     }
 }

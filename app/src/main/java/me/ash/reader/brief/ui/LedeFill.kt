@@ -173,7 +173,7 @@ fun LedeFold(
         Column {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 14.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 16.dp, vertical = 16.dp), // Lede (7 Dec): relaxed
             ) {
                 Box(
                     contentAlignment = Alignment.Center,

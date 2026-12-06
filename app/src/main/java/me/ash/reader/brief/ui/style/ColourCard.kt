@@ -88,7 +88,7 @@ internal val LedeNamedColours = listOf(
 
 /**
  * Lede (owner, 6 Dec evening): all the colours in one card (a card behind them in Expressive, none in
- * Classic). Closed: Lede, Wallpaper 1–3 (each a mix of its wallpaper palette's three colours, like the
+ * Classic). Closed: Lede, Blend 1–3 (from the wallpaper) (each a mix of its wallpaper palette's three colours, like the
  * Lede tile) and More. Open: 3 rows of 5: the first row with Custom in More's place, then the ten
  * fixed colours. Without wallpaper colours (Android 11 and older), Indigo, Blue and Purple take
  * their places.
@@ -123,7 +123,7 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
                 }
                 if (walls.isNotEmpty()) {
                     walls.forEachIndexed { i, p ->
-                        Swatch("Wallpaper ${i + 1}", themeIndex == 5 + i, Modifier.weight(1f), mix = listOf(p primary 40, p secondary 70, p tertiary 60)) {
+                        Swatch("Blend ${i + 1}" /* Lede (owner, 7 Dec): one name for the three wallpaper mixes */, themeIndex == 5 + i, Modifier.weight(1f), mix = listOf(p primary 40, p secondary 70, p tertiary 60)) {
                             ThemeIndexPreference.put(context, scope, 5 + i)
                         }
                     }

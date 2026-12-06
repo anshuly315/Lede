@@ -116,7 +116,7 @@ fun BriefFlowFab(
     FlowActionsFab(
         // [FloatingBarGap] above the bottom bar instead of the standard 16 dp above its 8 dp top
         // padding.
-        modifier = Modifier.offset(y = 16.dp + 8.dp - FloatingBarGap),
+        modifier = Modifier.offset(y = 16.dp - FloatingBarGap), // Lede (owner, 7 Dec): a clear gap above the bar while not scrolling
         // Only in Unread, and not while searching.
         visible = filterUiState.filter.isUnread() && !searching && !empty && (!state.fabHiddenByFinger || me.ash.reader.brief.motion.HoldMenu.enabled), // Lede: nothing to gist or triage on an empty list
         docked = state.fabHiddenByFinger, // Lede (Batch E): docks onto the bar while scrolling down (hides instead when motion is off)

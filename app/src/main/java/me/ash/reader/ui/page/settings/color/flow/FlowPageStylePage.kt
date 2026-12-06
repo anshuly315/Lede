@@ -83,7 +83,7 @@ fun FlowPageStylePage(
             )
         },
         content = {
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, owner, 6 Dec evening): fills the page; scrolls only if it must
+            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = "List defaults", desc = "") // Brief You: Lists (Lede: "List defaults" in Advanced settings; the View menu changes one list)
                 }
@@ -95,29 +95,127 @@ fun FlowPageStylePage(
                     )
                 }
 
-                // Brief You (Lede, owner, 6 Dec evening): one page with no scrolling: the layout tiles, spacing,
-                // the sliders that apply to the chosen layout, then every switch as a tile with its icon and a
-                // few words. (Always expand moved to Advanced settings → Lists and Feeds page.)
-                item { me.ash.reader.brief.ui.style.DisplayModeTiles() }
-                item { me.ash.reader.brief.ui.style.ListSpacingAndSliders() }
+                // Article List
                 item {
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "On each story")
-                    me.ash.reader.brief.ui.LedeTileGrid(columns = 3, tiles = listOf(
-                        me.ash.reader.brief.ui.LedeTile(Icons.Outlined.RssFeed, "Feed icon", "The site's logo", articleListFeedIcon.value) { (!articleListFeedIcon).put(context, scope) },
-                        me.ash.reader.brief.ui.LedeTile(Icons.Outlined.Sell, "Feed name", "The site's name", articleListFeedName.value) { (!articleListFeedName).put(context, scope) },
-                        me.ash.reader.brief.ui.LedeTile(Icons.Outlined.CalendarToday, "Time", "When it was posted", articleListTime.value) { (!articleListTime).put(context, scope) },
-                        me.ash.reader.brief.ui.LedeTile(Icons.Outlined.Notes, "Summary", articleListDesc.description(), articleListDesc != FlowArticleListDescPreference.NONE) { showArticleListDescDialog = true },
-                        me.ash.reader.brief.ui.LedeTile(Icons.Outlined.Image, "Picture", "The story's picture", articleListImage.value) { (!articleListImage).put(context, scope) },
-                    ))
-                }
-                item {
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "List")
-                    me.ash.reader.brief.ui.ListBehaviourTiles(
-                        stickyDate = articleListStickyDate.value, onStickyDate = { (!articleListStickyDate).put(context, scope) },
-                        greyOut = articleListReadIndicator != FlowArticleReadIndicatorPreference.None, greyOutDesc = articleListReadIndicator.description, onGreyOut = { articleListReadIndicatorDialogVisible = true },
-                        oldestFirst = sortUnreadArticles == SortUnreadArticlesPreference.Earliest, onOldestFirst = { showSortUnreadArticlesDialog = true },
-                        pullUp = pullToSwitchFeed != PullToLoadNextFeedPreference.None, pullUpDesc = pullToSwitchFeed.description(), onPullUp = { showPullToLoadDialog = true },
+                    Subtitle(
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        text = stringResource(R.string.article_list)
                     )
+                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    SettingItem(
+                        title = stringResource(R.string.feed_favicons),
+                        icon = Icons.Outlined.RssFeed, // Brief You
+                        onClick = {
+                            (!articleListFeedIcon).put(context, scope)
+                        },
+                    ) {
+                        RYSwitch(activated = articleListFeedIcon.value) {
+                            (!articleListFeedIcon).put(context, scope)
+                        }
+                    }
+                    SettingItem(
+                        title = stringResource(R.string.feed_names),
+                        icon = Icons.Outlined.Sell, // Brief You
+                        onClick = {
+                            (!articleListFeedName).put(context, scope)
+                        },
+                    ) {
+                        RYSwitch(activated = articleListFeedName.value) {
+                            (!articleListFeedName).put(context, scope)
+                        }
+                    }
+                    SettingItem(
+                        title = stringResource(R.string.article_images),
+                        icon = Icons.Outlined.Image, // Brief You
+                        onClick = {
+                            (!articleListImage).put(context, scope)
+                        },
+                    ) {
+                        RYSwitch(activated = articleListImage.value) {
+                            (!articleListImage).put(context, scope)
+                        }
+                    }
+                    SettingItem(
+                        title = stringResource(R.string.article_desc),
+                        icon = Icons.Outlined.Notes, // Brief You
+                        desc = articleListDesc.description(),
+                        onClick = {
+                            showArticleListDescDialog = true
+                        },
+                    )
+                    SettingItem(
+                        title = stringResource(R.string.article_date),
+                        icon = Icons.Outlined.CalendarToday, // Brief You
+                        onClick = {
+                            (!articleListTime).put(context, scope)
+                        },
+                    ) {
+                        RYSwitch(activated = articleListTime.value) {
+                            (!articleListTime).put(context, scope)
+                        }
+                    }
+                    SettingItem(
+                        title = stringResource(R.string.article_date_sticky_header),
+                        icon = Icons.Outlined.VerticalAlignTop, // Brief You
+                        onClick = {
+                            (!articleListStickyDate).put(context, scope)
+                        },
+                    ) {
+                        RYSwitch(activated = articleListStickyDate.value) {
+                            (!articleListStickyDate).put(context, scope)
+                        }
+                    }
+                    SettingItem(
+                        title = stringResource(R.string.grey_out_articles),
+                        icon = Icons.Outlined.VisibilityOff, // Brief You
+                        desc = articleListReadIndicator.description,
+                        onClick = {
+                            articleListReadIndicatorDialogVisible = true
+                        }
+                    )
+                    SettingItem(
+                        title = stringResource(R.string.sort_unread_articles),
+                        icon = Icons.Outlined.SwapVert, // Brief You
+                        onClick = {
+                            showSortUnreadArticlesDialog = true
+                        },
+                        desc = sortUnreadArticles.description()
+                    ) {
+                    }
+
+                    SettingItem(
+                        title = stringResource(R.string.pull_from_bottom),
+                        icon = Icons.Outlined.SwipeUp, // Brief You
+                        desc = pullToSwitchFeed.description(),
+                        onClick = {
+                            showPullToLoadDialog = true
+                        },
+                    )
+
+                    } // Brief You
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+
+                // Brief You: the Feeds page's one list setting lives here too; the bottom bar has its own page
+                item {
+                    Subtitle(
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        text = stringResource(R.string.feeds_page),
+                    )
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = stringResource(R.string.always_expand),
+                            icon = Icons.Outlined.UnfoldMore, // Brief You
+                            onClick = { (!groupListExpand).put(context, scope) },
+                        ) {
+                            RYSwitch(activated = groupListExpand.value) { (!groupListExpand).put(context, scope) }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+                item { // Brief You: view mode, density, picture size and corners
+                    Spacer(modifier = Modifier.height(24.dp))
+                    me.ash.reader.brief.ui.style.ListLookSections()
                 }
                 item {
                     Spacer(modifier = Modifier.height(24.dp))

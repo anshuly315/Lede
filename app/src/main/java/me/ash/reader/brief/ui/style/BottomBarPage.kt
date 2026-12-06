@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui.style
 
+import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material.icons.outlined.SettingsEthernet
 import androidx.compose.material.icons.outlined.ViewDay
 import androidx.compose.material.icons.outlined.Height
@@ -119,16 +120,28 @@ fun BottomBarPage(onBack: () -> Unit) {
                         SettingItem(
                             title = "Bar style",
                             desc = if (BriefLook.compactBar) "Compact" else style.toDesc(context),
-                            icon = androidx.compose.material.icons.Icons.Outlined.ViewDay,
+                            icon = Icons.Outlined.ViewDay,
                             onClick = { styleDialog = true },
                         ) {}
                     }
+                    // Lede (owner, 7 Dec): the size and spacing sliders show only when asked for.
+                    var showSizes by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                    SettingGroup {
+                        SettingItem(
+                            title = "Size and spacing",
+                            desc = "Thickness, distance from the edges, gaps",
+                            icon = Icons.Outlined.Straighten,
+                            onClick = { showSizes = !showSizes },
+                        ) { me.ash.reader.ui.component.base.RYSwitch(activated = showSizes) { showSizes = !showSizes } }
+                    }
                     Spacer(Modifier.height(16.dp))
+                    androidx.compose.animation.AnimatedVisibility(visible = showSizes) {
+                    Column {
                     // Lede: the bar's padding and label gap belong with its other measures, under Bottom bar.
                     BottomBarSections {
                         // Lede: the compact bar sizes itself, so it has no side padding.
                         if (!BriefLook.compactBar) LookSlider(
-                            icon = androidx.compose.material.icons.Icons.Outlined.SpaceBar,
+                            icon = Icons.Outlined.SpaceBar,
                             label = stringResource(R.string.horizontal_padding),
                             value = padding.toFloat().coerceAtMost(me.ash.reader.brief.ui.MAX_BAR_PADDING.toFloat()),
                             range = 0f..me.ash.reader.brief.ui.MAX_BAR_PADDING.toFloat(),
@@ -140,13 +153,15 @@ fun BottomBarPage(onBack: () -> Unit) {
                         )
                         // Lede: how close a tab's name sits to its icon (hidden when the bar shows icons only).
                         if (BriefLook.compactBar || style != FlowFilterBarStylePreference.Icon) LookSlider(
-                            icon = androidx.compose.material.icons.Icons.Outlined.Height,
+                            icon = Icons.Outlined.Height,
                             label = "Icon to label gap",
                             value = BriefLook.labelGap,
                             range = 0f..12f,
                             steps = 11,
                             onChange = { BriefLook.setLabelGap(context, it) },
                         )
+                    }
+                    }
                     }
                     // Lede: the article page's bar has its own height.
                     Spacer(Modifier.height(16.dp))
@@ -155,7 +170,7 @@ fun BottomBarPage(onBack: () -> Unit) {
                         // Lede: a sample bar that changes as the slider moves.
                         me.ash.reader.brief.reading.ArticleBarPreview(Modifier.padding(bottom = 8.dp))
                         LookSlider(
-                            icon = androidx.compose.material.icons.Icons.Outlined.Height,
+                            icon = Icons.Outlined.Height,
                             label = if (BriefStyle.design == DesignStyle.Classic) "Bar height" else "Pill thickness",
                             value = BriefLook.readingBar,
                             range = 44f..72f,
@@ -163,7 +178,7 @@ fun BottomBarPage(onBack: () -> Unit) {
                             onChange = { BriefLook.setReadingBar(context, it) },
                         )
                         if (BriefStyle.design != DesignStyle.Classic) LookSlider( // Lede: roadmap item 5
-                            icon = androidx.compose.material.icons.Icons.Outlined.SettingsEthernet,
+                            icon = Icons.Outlined.SettingsEthernet,
                             label = "Pill side padding",
                             value = BriefLook.readingBarPadding,
                             range = 2f..28f,

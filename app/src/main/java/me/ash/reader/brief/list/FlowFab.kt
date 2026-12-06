@@ -89,7 +89,7 @@ fun FlowActionsFab(
         val content = MaterialTheme.colorScheme.onPrimaryContainer
         Box(Modifier.graphicsLayer {
             // Lede (5 Dec feedback): docked, it rests just above the bar (a 4 dp gap), never over or under its icons.
-            translationY = dock * (me.ash.reader.brief.ui.FloatingBarGap - 4.dp).toPx()
+            translationY = dock * (me.ash.reader.brief.ui.FloatingBarGap + 4.dp).toPx() // Lede (7 Dec): same docked spot as before; the resting spot moved up
         }) {
         // The first Unread list: what Triage is (once).
         BriefHint(

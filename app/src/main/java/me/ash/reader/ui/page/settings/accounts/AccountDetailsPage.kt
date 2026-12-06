@@ -1,8 +1,5 @@
 package me.ash.reader.ui.page.settings.accounts
 
-import androidx.compose.material.icons.outlined.Backup
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Sync
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
@@ -144,7 +141,7 @@ fun AccountDetailsPage(
             }
         },
         content = {
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 8.dp) { // Brief You (Lede, 6 Dec evening): fills the page
+            LazyColumn {
                 item {
                     DisplayText(text = "Feeds & sync", desc = "") // Lede (round 8): was the account type ("Local")
                     Spacer(modifier = Modifier.height(16.dp))
@@ -155,12 +152,10 @@ fun AccountDetailsPage(
                     item { AccountConnection(account = selectedAccount) }
                 }
                 item {
-                    // Brief You (Lede, owner, 6 Dec evening): Refresh, Articles and Backup as folds with icons.
-                    me.ash.reader.brief.ui.LedeFold(
-                        icon = Icons.Outlined.Sync, title = "Refresh",
-                        summary = "Every " + (selectedAccount?.syncInterval?.toDesc(context) ?: "") + (if (selectedAccount?.syncOnStart?.value == true) " · when the app opens" else "") + (if (selectedAccount?.syncOnlyOnWiFi?.value == true) " · Wi-Fi only" else ""),
-                        keys = listOf("Refresh every", "Refresh when the app opens", stringResource(R.string.only_on_wifi), stringResource(R.string.only_when_charging)),
-                    ) {
+                    Subtitle(
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        text = "Refresh",
+                    )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
                     // Lede (round 7): "Last updated" is in the status card above.
 
@@ -212,15 +207,9 @@ fun AccountDetailsPage(
                         }
                     }
                     } // Brief You
-                    } // Brief You: the Refresh fold
-                }
-                item {
+                    Spacer(modifier = Modifier.height(24.dp))
                     // Lede (round 8): what is kept on the phone, in its own section; the long tips are gone.
-                    me.ash.reader.brief.ui.LedeFold(
-                        icon = Icons.Outlined.Inventory2, title = "Articles",
-                        summary = "Keep read articles " + (selectedAccount?.keepArchived?.toDesc(context) ?: "") + " · saved for offline",
-                        keys = listOf("Keep read articles"),
-                    ) {
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Articles")
                     me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(
                             title = "Keep read articles",
@@ -229,14 +218,13 @@ fun AccountDetailsPage(
                         ) {}
                         me.ash.reader.brief.offline.OfflineSettingsItem() // Brief You
                     }
-                    } // Brief You: the Articles fold
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
                 item {
-                    me.ash.reader.brief.ui.LedeFold( // Brief You (Lede, round 7): settings backup moved here from Troubleshooting
-                        icon = Icons.Outlined.Backup, title = "Backup",
-                        summary = "Everything, automatic backups, feeds (OPML) and settings",
-                        keys = listOf("Feeds only (OPML)", "Back up everything", "Automatic backup"),
-                    ) {
+                    Subtitle(
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        text = "Backup", // Lede (round 7): settings backup moved here from Troubleshooting
+                    )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
                     selectedAccount?.id?.let { me.ash.reader.brief.backup.BackupSettingItems(it) } // Brief You (round 8: one card)
                     selectedAccount?.id?.let { me.ash.reader.brief.backup.AutoBackupSettingItems(it) } // Brief You
@@ -258,9 +246,7 @@ fun AccountDetailsPage(
                     )
                     me.ash.reader.brief.settings.SettingsBackupItems()
                     } // Brief You
-                    } // Brief You: the Backup fold
-                }
-                item {
+                    Spacer(modifier = Modifier.height(24.dp))
                     // Lede (round 8): apart from the backups, in red.
                     me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(

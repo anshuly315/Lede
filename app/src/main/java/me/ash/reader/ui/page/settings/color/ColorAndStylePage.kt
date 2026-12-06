@@ -135,14 +135,15 @@ fun ColorAndStylePage(
         },
         content = {
             androidx.compose.foundation.layout.Box(Modifier.designChangeFade()) { // Lede: fade when the design changes
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, owner, 6 Dec evening): fills the page; scrolls only if it must
+            me.ash.reader.brief.search.SettingsLazyColumn(state = ledeList) { // Brief You: scrolls to a setting picked in the settings search (Lede, 7 Dec: relaxed again)
                 item {
                     DisplayText(text = stringResource(R.string.color_and_style), desc = "")
                 }
                 // Brief You: the preview stays on screen while you scroll, so every change shows at once.
                 stickyHeader {
                     Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
-                        me.ash.reader.brief.ui.style.DesignPreviewPager(slim = false) // Brief You (Lede): the preview is the design style picker
+                        val slim by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { ledeList.firstVisibleItemIndex >= 3 } }
+                        me.ash.reader.brief.ui.style.DesignPreviewPager(slim = slim) // Lede: the preview is the design style picker; slim once you scroll
                         Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
@@ -180,9 +181,13 @@ fun ColorAndStylePage(
                         ) {
                             RYSwitch(activated = glassOn && !style.paper, enable = !style.paper) { me.ash.reader.brief.ui.style.BriefStyle.setGlass(ctx, !glassOn) }
                         }
-                        // Brief You (Lede): with glass on, its four looks as small tiles in the same card.
-                        me.ash.reader.brief.ui.style.GlassLookPager(visible = glassOn && !style.paper)
-                        if (style.paper) SettingItem( // Lede: E-ink's pictures
+                    }
+                    // Brief You (Lede, owner, 7 Dec): with glass on, the four looks as one slider, as on the Glass page.
+                    androidx.compose.animation.AnimatedVisibility(visible = glassOn && !style.paper) {
+                        androidx.compose.foundation.layout.Column { Spacer(Modifier.height(8.dp)); me.ash.reader.brief.ui.style.GlassLookSlider() }
+                    }
+                    if (style.paper) me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem( // Lede: E-ink's pictures
                             title = "Grey pictures",
                             desc = "Show pictures in shades of grey, like a printed page",
                             onClick = { style.setPaperGreyPictures(ctx, !style.paperGreyPictures) },
@@ -192,16 +197,27 @@ fun ColorAndStylePage(
                     }
                 }
                 item { Spacer(modifier = Modifier.height(24.dp)) }
-                item { // Brief You (Lede, owner, 6 Dec evening): the pages with their own settings, as three tiles with icons
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Pages and text")
-                    me.ash.reader.brief.ui.LedeTileGrid(
-                        columns = 3,
-                        tiles = listOf(
-                            me.ash.reader.brief.ui.LedeTile(Icons.Outlined.TextFields, stringResource(R.string.basic_fonts), fonts.toDesc(context)) { fontsDialogVisible = true },
-                            me.ash.reader.brief.ui.LedeTile(Icons.Outlined.ViewDay, stringResource(R.string.bottom_bar), "Style, thickness, spacing", onClick = navigateToBottomBar),
-                            me.ash.reader.brief.ui.LedeTile(Icons.Outlined.ChromeReaderMode, stringResource(R.string.reading_page), "Text, pictures, layout", onClick = navigateToReadingPageStyle),
-                        ),
-                    )
+                item {
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Pages and text") // Lede: the pages with their own settings, last (owner, 7 Dec: rows again)
+                    me.ash.reader.brief.ui.SettingGroup {
+                        SettingItem(
+                            title = stringResource(R.string.basic_fonts),
+                            desc = fonts.toDesc(context),
+                            icon = Icons.Outlined.TextFields,
+                            onClick = { fontsDialogVisible = true },
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.bottom_bar),
+                            icon = Icons.Outlined.ViewDay,
+                            onClick = navigateToBottomBar,
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.reading_page),
+                            icon = Icons.Outlined.ChromeReaderMode,
+                            onClick = navigateToReadingPageStyle,
+                        ) {}
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
                 item {
                     Spacer(modifier = Modifier.height(24.dp))

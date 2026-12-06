@@ -173,8 +173,7 @@ fun TipsAndSupportPage(
             var cacheBytes by remember { mutableStateOf(context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }) }
             var summaries by remember { mutableStateOf(me.ash.reader.brief.ai.SummaryCache.usage(context)) }
             me.ash.reader.brief.ui.LedeAdvanced.init(context)
-            val growAt = if (me.ash.reader.ui.ext.isGitHub) 4 else 3
-            me.ash.reader.brief.ui.LedeFillColumn(Modifier.fillMaxSize().navigationBarsPadding(), gap = 10.dp, grow = growAt, growMin = 120.dp) {
+            me.ash.reader.brief.ui.LedeFillColumn(Modifier.fillMaxSize().navigationBarsPadding(), gap = 14.dp) { // Brief You (Lede, owner, 7 Dec): relaxed, nothing cut off; scrolls a little if needed
                 me.ash.reader.ui.component.base.DisplayText(text = "Help & about", desc = "")
                 Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
                     androidx.compose.material3.Surface(
@@ -260,9 +259,9 @@ fun TipsAndSupportPage(
                     me.ash.reader.brief.ui.LedeTileGrid(
                         columns = 3,
                         tiles = listOf(
-                            me.ash.reader.brief.ui.LedeTile(Icons.Outlined.NewReleases, "What's new", "What changed in this version, with pictures") { me.ash.reader.brief.tour.LedeTour.showWhatsNew() },
-                            me.ash.reader.brief.ui.LedeTile(Icons.Rounded.TouchApp, "Take the tour", "Lede's main features in a few short steps") { showTour = true },
-                            me.ash.reader.brief.ui.LedeTile(Icons.Rounded.TipsAndUpdates, "Hints again", "Bring back the first-time tips on each page") {
+                            me.ash.reader.brief.ui.LedeTile(Icons.Outlined.NewReleases, "What's new") { me.ash.reader.brief.tour.LedeTour.showWhatsNew() },
+                            me.ash.reader.brief.ui.LedeTile(Icons.Rounded.TouchApp, "Take the tour") { showTour = true },
+                            me.ash.reader.brief.ui.LedeTile(Icons.Rounded.TipsAndUpdates, "Hints again") {
                                 me.ash.reader.brief.tour.BriefHints.reset(context)
                                 context.showToast(context.getString(R.string.hint_reset_done))
                             },
@@ -284,7 +283,7 @@ fun TipsAndSupportPage(
                 }
                 Column(Modifier.fillMaxWidth()) {
                     me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Storage")
-                    Row(Modifier.weight(1f).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StorageTile(
                             icon = Icons.Outlined.CleaningServices,
                             title = "Cache · " + android.text.format.Formatter.formatShortFileSize(context, cacheBytes),
@@ -307,7 +306,7 @@ fun TipsAndSupportPage(
                         }
                     }
                 }
-                Column(Modifier.fillMaxWidth()) { me.ash.reader.brief.perf.PerfLogButton() } // Brief You: Nightly only
+                Column(Modifier.fillMaxWidth()) { me.ash.reader.brief.perf.PerfLogButton(); Spacer(Modifier.height(16.dp)) } // Brief You: Nightly only
             }
         }
     )

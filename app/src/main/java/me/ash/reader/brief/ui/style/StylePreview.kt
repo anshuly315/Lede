@@ -25,6 +25,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
+import me.ash.reader.brief.ui.glass.glass
+import com.kyant.backdrop.backdrops.layerBackdrop
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -44,16 +48,21 @@ fun StylePreview(modifier: Modifier = Modifier, design: DesignStyle = BriefStyle
     val dark = c.surface.luminance() < 0.5f
     val classic = design == DesignStyle.Classic
     val compact = BriefLook.compactBar
-    val barHeight = ((if (compact) 56f else BriefLook.barHeightDp(true)) * (if (glassOn) 0.5f else 0.4f)).dp // Lede: a little bigger with glass, so it shows
+    val barHeight = ((if (compact) 56f else BriefLook.barHeightDp(true)) * 0.4f).dp
     val side = (BriefLook.barSideDp() * 0.4f).dp
     val bottom = (BriefLook.barBottom * 0.4f).dp
     val classicFlat = classic && !compact // Lede: Classic's bar is a plain full-width bar
+    // Lede (owner, 7 Dec): with glass on, the bar becomes real glass over bright tiles (as on the Glass
+    // page), fading and settling in when glass is switched on.
+    val glassIn by androidx.compose.animation.core.animateFloatAsState(if (glassOn) 1f else 0f, androidx.compose.animation.core.tween(450), label = "glassIn")
+    val backdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
     val barShape = if (classicFlat) RoundedCornerShape(0.dp) else if (classic) RoundedCornerShape((BriefLook.classicBarCorner() * 12f / 32f).dp) else if (compact) CircleShape else RoundedCornerShape(12.dp)
     Box(modifier = modifier.fillMaxSize()) {
         // The page behind the bar. With glass on it gets colourful stripes, so the glass has something to show.
         Column(
             modifier =
                 Modifier.fillMaxSize()
+                    .then(if (glassOn) Modifier.layerBackdrop(backdrop) else Modifier)
                     .then(
                         if (glassOn) Modifier.drawBehind {
                             // A soft colourful wallpaper, so the glass has something to show.
@@ -110,15 +119,11 @@ fun StylePreview(modifier: Modifier = Modifier, design: DesignStyle = BriefStyle
                 Chip(c.tertiaryContainer, classic)
                 Chip(c.surfaceContainerHigh, classic)
             }
-            Spacer(Modifier.height(barHeight))
-        }
-        // Lede (owner, 6 Dec evening): with glass on, bright picture tiles sit right under the bar, so the
-        // chosen glass (Soft, Frosted, Crystal, Liquid) is easy to see in both cards.
-        if (glassOn) Row(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(barHeight + bottom + 18.dp).clip(RoundedCornerShape(if (classic) 4.dp else 12.dp)),
-        ) {
-            listOf(Color(0xFFD77456), Color(0xFFE6A46A), Color(0xFF4E9A8C), Color(0xFF2D4552), Color(0xFF8D7DB9)).forEach { tone ->
-                Box(Modifier.weight(1f).fillMaxHeight().background(tone))
+            // Lede: bright tiles under the bar for the glass to show (they fade in with it).
+            Row(Modifier.fillMaxWidth().height(barHeight + bottom).graphicsLayer { alpha = glassIn }.clip(RoundedCornerShape(if (classic) 4.dp else 12.dp))) {
+                if (glassIn > 0f) listOf(Color(0xFFE76F51), Color(0xFFF4A261), Color(0xFF2A9D8F), Color(0xFF264653), Color(0xFF8E7DBE)).forEach { tone ->
+                    Box(Modifier.weight(1f).fillMaxHeight().background(tone))
+                }
             }
         }
         // The bottom bar, drawn from the real bar settings: thickness, distance from the sides and from the bottom.
@@ -160,15 +165,10 @@ fun StylePreview(modifier: Modifier = Modifier, design: DesignStyle = BriefStyle
                 // and the theme tint are drawn over the stripes. Blur and refraction show on the real screens.
                 val g = me.ash.reader.brief.ui.glass.BriefGlass
                 val veil = (if (dark) Color.Black else Color.White).copy(alpha = (g.frostPct() / 100f * 1.6f).coerceIn(0f, 0.9f))
-                val rim = (g.rimPct() / 100f).coerceIn(0f, 1f)
-                val shine = (g.shinePct() / 100f * 2f).coerceIn(0f, 0.8f)
                 Box(
-                    (if (compact) Modifier else Modifier.fillMaxSize()).clip(barShape)
-                        .background(veil)
-                        .background(c.primaryContainer.copy(alpha = (g.tintPct() / 100f).coerceIn(0f, 0.9f)))
-                        // Lede: the shine across the top and the bright rim, as the looks set them.
-                        .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = shine), Color.Transparent)))
-                        .then(if (rim > 0.05f) Modifier.border(androidx.compose.foundation.BorderStroke((0.6f + rim * 1.4f).dp, Color.White.copy(alpha = 0.35f + rim * 0.55f)), barShape) else Modifier)
+                    (if (compact) Modifier else Modifier.fillMaxSize())
+                        .graphicsLayer { val k = 0.9f + 0.1f * glassIn; scaleX = k; scaleY = k }
+                        .then(if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) Modifier.glass(backdrop, barShape) else Modifier.clip(barShape).background(veil).background(c.primaryContainer.copy(alpha = (g.tintPct() / 100f).coerceIn(0f, 0.9f))))
                 ) { barContent() }
             } else {
                 Box((if (compact) Modifier else Modifier.fillMaxSize()).clip(barShape).background(c.secondaryContainer)) { barContent() }

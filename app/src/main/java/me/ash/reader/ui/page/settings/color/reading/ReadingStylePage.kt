@@ -199,30 +199,7 @@ fun ReadingStylePage(
                         desc = fonts.toDesc(context),
                         onClick = { fontsDialogVisible = true },
                     ) {}
-                    // Lede: the fonts as chips, each written in its own font; the last one picks a font file.
-                    androidx.compose.foundation.layout.Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(androidx.compose.foundation.rememberScrollState())
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-                    ) {
-                        ReadingFontsPreference.values.forEach { f ->
-                            androidx.compose.material3.FilterChip(
-                                selected = f == fonts,
-                                onClick = {
-                                    if (f.value == ReadingFontsPreference.External.value) launcher.launch(arrayOf(MimeType.FONT))
-                                    else f.put(context, scope)
-                                },
-                                label = {
-                                    androidx.compose.material3.Text(
-                                        if (f.value == ReadingFontsPreference.External.value) "Your font\u2026" else f.toDesc(context),
-                                        style = TextStyle(fontFamily = if (f.value == ReadingFontsPreference.External.value) null else f.asFontFamily(context)),
-                                    )
-                                },
-                            )
-                        }
-                    }
+                    // Brief You (Lede, owner, 7 Dec): the font chips are gone; the row above opens the list.
                     SettingItem(
                         title = stringResource(R.string.auto_hide_toolbars),
                         onClick = {
