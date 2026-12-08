@@ -118,7 +118,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                     me.ash.reader.brief.ui.LedeFold(
                         icon = Icons.Outlined.Animation, title = "Motion",
                         summary = stringResource(LedeMotion.level.title) + " · opening " + me.ash.reader.brief.splash.OpeningPrefs.style.label + " · " + stringResource(BriefStyle.barMotion.title),
-                        keys = listOf("Opening animation", "Sliding tabs", "Glow around the bar's pill"),
+                        keys = listOf("Opening animation", "Sliding tabs", "Glow around the bar's pill", "Similar stories", "Pull to sync", "Confetti when all caught up"),
                     ) {
                         SettingItem(title = stringResource(R.string.motion_level), desc = stringResource(LedeMotion.level.title), icon = Icons.Outlined.Speed, onClick = { motionDialog = true }) {}
                         SettingItem(title = "Opening animation", desc = stringResource(BriefStyle.opening.title) + " · " + me.ash.reader.brief.splash.OpeningPrefs.style.label + ". Style, ring, reveal, background and a preview", icon = Icons.Outlined.Slideshow, onClick = { go(me.ash.reader.ui.page.nav3.key.Route.Opening) }) {}
@@ -130,6 +130,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                         SettingItem(title = "Glow around the bar's pill", desc = "A soft halo in your colour, brighter while you drag it", icon = Icons.Outlined.LightMode, onClick = { BriefStyle.setPillGlow(context, !BriefStyle.pillGlow) }) {
                             RYSwitch(activated = BriefStyle.pillGlow) { BriefStyle.setPillGlow(context, !BriefStyle.pillGlow) }
                         }
+                        me.ash.reader.brief.motion.MotionExtrasRows() // Lede (8 Dec motion batch): similar stories, pull to sync, confetti
                     }
                 }
                 item {

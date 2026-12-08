@@ -148,6 +148,7 @@ fun PodcastExtrasRow(articleId: String, positionMs: Long, onSeek: (Long) -> Unit
         }
     }
     if (open == 0) return
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = { open = 0 }) {
         val lines by produceState<List<Pair<Long?, String>>?>(null, articleId, open) {
             value = if (open == 1) PodcastExtras.chapters(context, articleId).map { it.startMs to it.title }

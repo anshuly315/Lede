@@ -276,6 +276,7 @@ private fun StoryAskSheet(
 ) {
     var q by remember(story) { mutableStateOf("") }
     var asked by remember(story) { mutableStateOf(false) }
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)

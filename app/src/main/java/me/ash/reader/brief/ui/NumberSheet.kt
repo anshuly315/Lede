@@ -79,6 +79,7 @@ fun NumberSheet(
     val focus = remember { FocusRequester() }
     LaunchedEffect(typing) { if (typing) focus.requestFocus() }
 
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = me.ash.reader.brief.ui.rememberFullSheetState(),

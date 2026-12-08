@@ -1,5 +1,7 @@
 package me.ash.reader.brief.app
 
+import me.ash.reader.brief.motion.noteTaps
+import me.ash.reader.brief.motion.sheetDepth
 import android.app.UiModeManager
 import android.content.Context
 import android.os.Build
@@ -168,15 +170,17 @@ fun BriefRoot(playSplash: Boolean, content: @Composable () -> Unit) {
         // Video full screen and picture-in-picture are drawn over the app (see VideoHost).
         // Lede (owner, 6 Dec): every haptic request in the app goes through Lede's own vibration engine.
         val hapticCtx = androidx.compose.ui.platform.LocalContext.current
-        androidx.compose.runtime.remember { me.ash.reader.brief.ui.LedeHaptics.init(hapticCtx); me.ash.reader.brief.feeds.MediaFolders.init(hapticCtx) }
+        androidx.compose.runtime.remember { me.ash.reader.brief.ui.LedeHaptics.init(hapticCtx); me.ash.reader.brief.feeds.MediaFolders.init(hapticCtx); me.ash.reader.brief.motion.MotionExtras.init(hapticCtx) }
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalHapticFeedback provides me.ash.reader.brief.ui.LedeHaptics.feedback) {
         // Lede (owner, 6 Dec): the app grows to full size while the opening reveals it.
-        Box(Modifier.fillMaxSize().graphicsLayer {
+        Box(Modifier.fillMaxSize().noteTaps().graphicsLayer {
             val k = me.ash.reader.brief.splash.OpeningApp.scale
             scaleX = k; scaleY = k
-        }) {
+        }.sheetDepth()) { // Lede (8 Dec motion batch): touches noted for sheets that grow from a button; the page steps back behind sheets
         me.ash.reader.brief.player.VideoHost { DialogHost { content() } }
         }
+        me.ash.reader.brief.motion.PictureFlightHost() // Lede (8 Dec motion batch): the story's picture grows into the article
+        me.ash.reader.brief.motion.LedeToastHost() // Lede (8 Dec motion batch): messages drop in from the top
         }
         // Lede: "Play opening" in Advanced settings plays it again.
         val replay = me.ash.reader.brief.splash.OpeningPrefs.replay

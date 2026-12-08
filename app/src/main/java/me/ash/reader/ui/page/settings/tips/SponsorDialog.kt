@@ -35,6 +35,7 @@ import me.ash.reader.ui.ext.openURL
 @Composable
 fun SponsorDialog(modifier: Modifier = Modifier, onDismissRequest: () -> Unit) {
     // Brief You: the app's sheet design (title with a muted line, divider, a joined group), opening fully.
+    me.ash.reader.brief.motion.SheetDepth.Track() // Brief You (Lede, 8 Dec motion batch): the page steps back
     ModalBottomSheet(
         modifier = modifier,
         onDismissRequest = onDismissRequest,

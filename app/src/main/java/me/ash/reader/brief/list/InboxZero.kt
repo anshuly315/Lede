@@ -74,7 +74,7 @@ fun InboxZeroCelebration(visible: Boolean, onFinished: () -> Unit, modifier: Mod
             launch { badge.animateTo(1f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = 380f)) }
             launch { burst.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
         }
-        delay(700)
+        delay(if (me.ash.reader.brief.motion.MotionExtras.confetti) 1900 else 700) // Lede (8 Dec motion batch): longer with confetti
         fade.animateTo(0f, tween(300, easing = LinearEasing))
         onFinished()
     }
@@ -83,6 +83,10 @@ fun InboxZeroCelebration(visible: Boolean, onFinished: () -> Unit, modifier: Mod
         modifier = modifier.size(280.dp).graphicsLayer { alpha = fade.value },
         contentAlignment = Alignment.Center,
     ) {
+        // Lede (8 Dec motion batch): confetti over the whole screen, if chosen in Advanced settings (SAConfettiView).
+        if (me.ash.reader.brief.motion.MotionExtras.confetti) me.ash.reader.brief.motion.ConfettiFall(
+            listOf(Color(0xFF2D7FF9), Color(0xFFF25200), Color(0xFFFFC107), MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)
+        )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
           // The burst comes out of the tick itself.
           val cookie = MaterialShapes.Cookie9Sided.toShape()

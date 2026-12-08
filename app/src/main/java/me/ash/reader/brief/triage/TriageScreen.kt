@@ -1467,6 +1467,25 @@ private fun TriageStack(
             Column(modifier = Modifier.fillMaxSize()) {
                 // Above the buttons below it, so a card dragged down passes over them, not under.
                 Box(modifier = Modifier.weight(1f).fillMaxWidth().zIndex(1f)) {
+                    // Lede (9 Dec, Yalantis Koloda): the Deck look in Advanced settings → Motion.
+                    val deck = me.ash.reader.brief.motion.MotionExtras.deck == me.ash.reader.brief.motion.TriageDeck.Deck
+                    if (deck && next != null) {
+                        // Two blank cards further down the deck; each moves up one place as you drag.
+                        for (k in 2 downTo 1) {
+                            Surface(
+                                shape = RoundedCornerShape(CARD_CORNER),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                shadowElevation = 2.dp,
+                                modifier = Modifier.fillMaxSize().graphicsLayer {
+                                    val s = 0.93f - 0.07f * k + 0.07f * progress
+                                    scaleX = s
+                                    scaleY = s
+                                    translationY = (k + 1 - progress) * 16.dp.toPx()
+                                    alpha = 1f - 0.25f * k + 0.25f * progress
+                                },
+                            ) {}
+                        }
+                    }
                     val backModifier =
                         Modifier.fillMaxSize().graphicsLayer {
                             // The next card waits behind and grows as you drag.
@@ -1481,6 +1500,8 @@ private fun TriageStack(
                                 translationX = dragX.value
                                 translationY = dragY.value
                                 rotationZ = (dragX.value / widthPx) * 12f
+                                // Lede (Koloda): in the Deck look the card tilts from a point below it, like a card in hand.
+                                if (deck) transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1.4f)
                                 // Sinks a little while held for a summary.
                                 val press = 1f - 0.04f * charge.value
                                 scaleX = press

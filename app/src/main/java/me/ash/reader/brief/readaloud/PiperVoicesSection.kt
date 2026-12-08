@@ -94,6 +94,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
             PiperVoices.Engine.Kitten -> 1; PiperVoices.Engine.Piper -> 2; else -> 0
         })
     }
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
         Column(
             Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)
@@ -313,6 +314,7 @@ fun DownloadedVoicesSheet(onDismiss: () -> Unit) {
     val list = remember(tick) { PiperVoices.downloaded(context) }
     val scheme = MaterialTheme.colorScheme
     fun mb(b: Long) = if (b >= 10_000_000) "${b / 1_000_000} MB" else String.format(java.util.Locale.US, "%.1f MB", b / 1_000_000.0)
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp).verticalScroll(rememberScrollState())) {
             me.ash.reader.brief.ui.SheetTitle(

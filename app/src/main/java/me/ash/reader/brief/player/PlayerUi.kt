@@ -708,6 +708,7 @@ fun SleepTimerSheet(onDismiss: () -> Unit) {
     LaunchedEffect(VideoWindow.inPip) { if (VideoWindow.inPip) onDismiss() }
     val haptic = LocalHapticFeedback.current
     val s by BriefPlayer.state.collectAsState()
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
         // The app's sheet design: title, divider, then the choices.
         Column(
@@ -993,6 +994,7 @@ fun NowPlayingSheet(onDismiss: () -> Unit) {
         VideoWindow.inSheet = now.isVideo
         onDispose { VideoWindow.inSheet = false }
     }
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp),

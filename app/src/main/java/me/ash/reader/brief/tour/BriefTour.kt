@@ -360,7 +360,14 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 10.dp),
                 )
             }
-            Dots(pager.currentPage, pages.size)
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) { // Lede (8 Dec motion batch): rubber dots that follow the finger
+                me.ash.reader.brief.motion.RubberDots(
+                    position = { pager.currentPage + pager.currentPageOffsetFraction },
+                    count = pages.size,
+                    active = MaterialTheme.colorScheme.primary,
+                    idle = MaterialTheme.colorScheme.outlineVariant,
+                )
+            }
             // Two buttons, Skip (or Later) and Next; on the last page Skip shrinks away and Next
             // grows to fill the row, its words changing as it does.
             val split by

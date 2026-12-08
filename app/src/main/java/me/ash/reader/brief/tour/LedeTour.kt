@@ -1,5 +1,6 @@
 package me.ash.reader.brief.tour
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Cloud
@@ -154,12 +155,19 @@ fun LedeTourHost() {
                 // Story-style bars.
                 Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     repeat(shown.size) { i ->
+                        // Lede (8 Dec motion batch): the bars fill as the card moves, following the finger
+                        // (the rubber feel of TKRubberIndicator, as the tour's dots).
                         Box(
                             Modifier
                                 .weight(1f)
                                 .height(3.dp)
                                 .clip(RoundedCornerShape(3.dp))
-                                .background(if (i <= pager.currentPage) Orange else onBg.copy(alpha = 0.15f)),
+                                .background(onBg.copy(alpha = 0.15f))
+                                .drawBehind {
+                                    val p = pager.currentPage + pager.currentPageOffsetFraction
+                                    val fill = if (me.ash.reader.brief.ui.style.LedeMotion.factor == 0f) (if (i <= pager.currentPage) 1f else 0f) else (p + 1f - i).coerceIn(0f, 1f)
+                                    if (fill > 0f) drawRect(Orange, size = size.copy(width = size.width * fill))
+                                },
                         )
                     }
                 }
