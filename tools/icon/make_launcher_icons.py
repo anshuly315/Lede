@@ -9,8 +9,9 @@ On a launcher the badge is fitted to the icon: it fills the adaptive icon's 72dp
 (768-unit, 108dp canvas) and the launcher's mask takes the place of the badge's own rim, so no
 pale ring shows around the icon. The badge's glass and sheen become the background layer (its
 outer colour runs on to the canvas edge for parallax), and everything on the glass (pages, RSS,
-ribbon, stars) is the foreground. The widget tile (ic_launcher_pure) and the 512 Play Store icon
-are the fitted badge too (Play rounds the corners itself). The themed icon (drawable/ic_launcher_monochrome.xml) uses
+ribbon, stars) is the foreground. The widget tile (ic_launcher_pure) is the fitted badge too.
+The 512 Play Store icon is not made here: it is Anshul's "full sparkle" PNG
+(playstore_full_sparkle_512.png), copied as is to app/src/main and app/src/googlePlay. The themed icon (drawable/ic_launcher_monochrome.xml) uses
 the same fitting, by hand.
 """
 import io
@@ -93,11 +94,4 @@ for src, res, name in SETS:
         png(front, size).save(os.path.join(folder, f"{name}_foreground.png"), optimize=True)
         if src == "ic_lede_glass_light.svg":
             tile(back, front, size).save(os.path.join(folder, "ic_launcher_pure.png"), optimize=True)
-    if src == "ic_lede_glass_light.svg":
-        # Play masks the icon itself, so it gets the fitted badge too: a full square, no transparency
-        store = png(back, 768)
-        store.alpha_composite(png(front, 768))
-        store = store.crop((128, 128, 640, 640)).convert("RGB")
-        for path in ("app/src/main/ic_launcher-playstore.png", "app/src/googlePlay/ic_launcher-playstore.png"):
-            store.save(path, optimize=True)
 print("done")
