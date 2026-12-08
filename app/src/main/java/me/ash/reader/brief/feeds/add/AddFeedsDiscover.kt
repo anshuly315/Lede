@@ -139,6 +139,9 @@ object AddFeedsPrefs {
     /** Lede (owner, 6 Dec): where Trending (in Discover) looks. */
     var trending by mutableStateOf(TrendingSource.Catalogue)
         private set
+    /** Lede (owner, 8 Dec): the Trending line on the Front page (Advanced settings; on). */
+    var frontTrending by mutableStateOf(true)
+        private set
     /** The start page's tiles chosen in All topics; null: picked by [order]. */
     var tiles by mutableStateOf<List<FeedCatalogue.Category>?>(null)
         private set
@@ -152,6 +155,7 @@ object AddFeedsPrefs {
         order = TopicOrder.entries.firstOrNull { it.name == p.getString("order", null) } ?: TopicOrder.Popular
         cards = p.getBoolean("cards", true)
         suggested = p.getBoolean("suggested", false)
+        frontTrending = p.getBoolean("front_trending", true)
         trending = TrendingSource.entries.firstOrNull { it.name == p.getString("trending", null) } ?: TrendingSource.Catalogue
         tiles = p.getString("tiles", null)?.split(',')?.mapNotNull { id -> FeedCatalogue.Category.entries.firstOrNull { it.id == id } }
         ready = true
@@ -160,6 +164,11 @@ object AddFeedsPrefs {
     fun setOrder(context: Context, value: TopicOrder) {
         order = value
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("order", value.name) }
+    }
+
+    fun setFrontTrending(context: Context, on: Boolean) {
+        frontTrending = on
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("front_trending", on) }
     }
 
     fun setTrending(context: Context, value: TrendingSource) {
@@ -328,6 +337,8 @@ object FeedPreview {
         else -> "~${p.perWeek} a week"
     }
 }
+
+internal fun openTrendLink(context: Context, link: String) = openLink(context, link)
 
 private fun openLink(context: Context, link: String) {
     if (link.isBlank()) return

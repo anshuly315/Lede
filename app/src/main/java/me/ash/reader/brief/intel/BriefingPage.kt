@@ -44,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import kotlinx.coroutines.launch
 import me.ash.reader.R
 import me.ash.reader.brief.ui.BriefLoading
 import me.ash.reader.domain.model.article.ArticleWithFeed
@@ -111,6 +112,24 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             BriefingRange.entries.forEach {
                                 FilterChip(selected = range == it, onClick = { viewModel.setRange(it) }, label = { Text(it.label) })
+                            }
+                        }
+                    }
+                }
+                item { // Lede (owner, 8 Dec): Trending, one line that opens (it was a tab in Discover)
+                    val mine = remember(stories) { stories.flatMap { st -> st.articles.map { me.ash.reader.brief.feeds.add.FollowKey.of(it.feed.url) } }.toSet() }
+                    // Stories open in Lede as Discover's do: the article itself if a feed of yours has it, else it is brought in (Saved Articles).
+                    val bring: me.ash.reader.brief.foryou.ForYouViewModel = hiltViewModel()
+                    val scope = androidx.compose.runtime.rememberCoroutineScope()
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    var opening by remember { mutableStateOf(false) }
+                    me.ash.reader.brief.feeds.add.FrontTrending(mine) { t ->
+                        if (!opening) {
+                            opening = true
+                            scope.launch {
+                                val saved = bring.bringIn(me.ash.reader.brief.foryou.ForYouItem(t.item.title, t.item.link, t.source, t.item.date, "Trending"))
+                                opening = false
+                                if (saved != null) onOpenArticle(saved.articleId) else me.ash.reader.brief.feeds.add.openTrendLink(ctx, t.item.link)
                             }
                         }
                     }

@@ -209,7 +209,10 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                         SettingItem(title = "Add feeds: show suggested sites", desc = "A few sites under More topics on the start page", icon = Icons.Outlined.Recommend, onClick = { add.setSuggested(context, !add.suggested) }) {
                             RYSwitch(activated = add.suggested) { add.setSuggested(context, !add.suggested) }
                         }
-                        SettingItem(title = "Trending: where it looks", desc = add.trending.label + " · " + add.trending.desc, icon = Icons.AutoMirrored.Outlined.TrendingUp, onClick = { trendingDialog = true }) {}
+                        SettingItem(title = "Trending on the Front page", desc = "One line with the story most sites are covering; opens into a list", icon = Icons.AutoMirrored.Outlined.TrendingUp, onClick = { add.setFrontTrending(context, !add.frontTrending) }) {
+                            RYSwitch(activated = add.frontTrending) { add.setFrontTrending(context, !add.frontTrending) }
+                        }
+                        if (add.frontTrending) SettingItem(title = "Trending: where it looks", desc = add.trending.label + " · " + add.trending.desc, icon = Icons.AutoMirrored.Outlined.TrendingUp, onClick = { trendingDialog = true }) {}
                         SettingItem(title = "Hide Discover", desc = "No swipe and no icon on Feeds", icon = Icons.Outlined.VisibilityOff, onClick = { g.setHideForYou(context, !g.hideForYou) }) {
                             RYSwitch(activated = g.hideForYou) { g.setHideForYou(context, !g.hideForYou) }
                         }

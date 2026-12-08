@@ -797,4 +797,7 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
   - **The feed snapshot had never been made**: `feed-snapshot.yaml` and `site-icons.yaml` exist only on
     `lede-test`, so the daily schedule (default branch only) never ran; only a push touching the script or the
     catalogue starts them, and `[skip ci]` in the message stops that. Merge to `main` fixes the schedule.
+  - **Trending moved to the Front page** (owner, 15:32, mock-up B): `FrontTrending` (`brief/feeds/add/FrontTrending.kt`)
+    is an item under the header in `BriefingPage` (stories open through `ForYouViewModel.bringIn`; switch `AddFeedsPrefs.frontTrending` in Advanced); Discover has no tabs (`trendingMode` is a constant false, the
+    Trending branches in `ForYou.kt` are dead code to clear out).
 - Still open: the Colour & style sticky preview can overlap the theme card's text while scrolling.

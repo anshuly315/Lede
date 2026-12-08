@@ -57,6 +57,9 @@ you what matters.*
   grouped together, under a time-of-day picture with a greeting (and, in Classic, a newspaper masthead with Lede's quarter mark). Pull down from the top to put it away. A story covered by two or more outlets is marked *Developing story · N sources*,
   with a timeline of who reported it and when. Pinch the stories into one-line headlines, compact,
   standard, large (with the lead picture) or a two-column picture grid.
+- **Trending** on the Front page: one line with the story most sites are covering; the arrow opens the
+  list (Today | This week). It can look beyond your feeds (Advanced settings), and marks a story none of
+  your feeds carried. Its stories open inside Lede; it can be switched off in Advanced settings.
 - **Where sources differ**: one tap and the AI compares how the outlets cover the story: what they
   agree on, and where facts, numbers or framing differ.
 - **Ask AI with cited sources**: ask about all your sources, one story or this week. The answer cites
@@ -66,11 +69,10 @@ you what matters.*
   Wikimedia's picture of the day (tap the picture to see it clearly, hold it for full screen). Pinch the
   stories through headlines, compact, standard, large and a two-column picture grid. Back from a story returns to Discover.
   Drag it back to the right to close it. Discover or the Front page can be the start page (Gestures → Start page).
-  **For you / Trending** share one thin line: the two tabs, and on the right a small menu to switch For you
-  between your topics and Google News' own **sections** (Top stories, India, World, Business, Technology,
-  Science, Health, Entertainment, Sports), with an options button (**edition**, **Top** or **Newest**, your
-  topics, *Follow as a feed*). Trending shows the stories covered by the most sites, **Today | This week**.
-  The ⋮ menu on any story follows its site. In the full-screen picture, swipe to other days' pictures with the same fluid melt as the header.
+  Under the header is one thin line: a small menu to switch between your topics and Google News' own
+  **sections** (Top stories, India, World, Business, Technology, Science, Health, Entertainment, Sports), and
+  an options button (**edition**, **Top** or **Newest**, your topics, *Follow as a feed*). The ⋮ menu on any
+  story follows its site. In the full-screen picture, swipe to other days' pictures with the same fluid melt as the header.
 - **Menus**: every dropdown menu opens with the hold menu's jelly wobble (after Zenith), a little larger
   than Material's. The **View menu** (after FeedMe) opens at a fixed half height over a lightly dimmed list, which is
   its preview; its options scroll inside the sheet, so the sheet never climbs over the list: Style (Font, Size, Margin / Padding Horizontal and Vertical, Line-height, Theme) and

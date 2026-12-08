@@ -755,7 +755,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     var shownPicture by remember { mutableStateOf<ForYouFetcher.Picture?>(null) } // Lede (Batch E): the picture swiped to
     val images = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() } // story link -> picture ("" = none)
     // Lede (owner, 6 Dec): For you / Trending (Trending moved here from Add feeds).
-    var trendingMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val trendingMode = false // Lede (owner, 8 Dec): Trending is on the Front page now (FrontTrending)
     val followMode = false // Lede (owner, 8 Dec, later): the Follow tab was tried and taken out the same day
     var optionsVisible by remember { mutableStateOf(false) }
     var trendingWindow by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(1) }
@@ -1012,28 +1012,20 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                         }
                     }
                     Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp, top = 4.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        word(stringResource(R.string.for_you), !trendingMode) { trendingMode = false }
-                        Spacer(Modifier.width(20.dp))
-                        word("Trending", trendingMode) { trendingMode = true }
+                        // Lede (owner, 8 Dec): Trending moved to the Front page, so there are no tabs here.
+                        Text(stringResource(R.string.for_you), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.weight(1f))
-                        if (trendingMode) {
-                            word("Today", trendingWindow != 2, small = true) { trendingWindow = 1 }
-                            Text("|", color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 10.dp))
-                            word("This week", trendingWindow == 2, small = true) { trendingWindow = 2 }
-                            Spacer(Modifier.width(16.dp))
-                        } else {
-                            Box {
-                                Row(Modifier.clickable { sectionOpen = true }.padding(vertical = 10.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(GoogleNews.Section.entries.firstOrNull { it.name == section }?.let { nameOf(it) } ?: "Your topics", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Icon(Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                                }
-                                me.ash.reader.brief.ui.BriefDropdownMenu(expanded = sectionOpen, onDismissRequest = { sectionOpen = false }) {
-                                    androidx.compose.material3.DropdownMenuItem(text = { Text("Your topics") }, onClick = { section = null; sectionOpen = false })
-                                    GoogleNews.Section.entries.forEach { sec -> androidx.compose.material3.DropdownMenuItem(text = { Text(nameOf(sec)) }, onClick = { section = sec.name; sectionOpen = false }) }
-                                }
+                        Box {
+                            Row(Modifier.clickable { sectionOpen = true }.padding(vertical = 10.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(GoogleNews.Section.entries.firstOrNull { it.name == section }?.let { nameOf(it) } ?: "Your topics", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                             }
-                            IconButton(onClick = { optionsVisible = true }) { Icon(Icons.Outlined.Tune, contentDescription = "For you options", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp)) }
+                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = sectionOpen, onDismissRequest = { sectionOpen = false }) {
+                                androidx.compose.material3.DropdownMenuItem(text = { Text("Your topics") }, onClick = { section = null; sectionOpen = false })
+                                GoogleNews.Section.entries.forEach { sec -> androidx.compose.material3.DropdownMenuItem(text = { Text(nameOf(sec)) }, onClick = { section = sec.name; sectionOpen = false }) }
+                            }
                         }
+                        IconButton(onClick = { optionsVisible = true }) { Icon(Icons.Outlined.Tune, contentDescription = "For you options", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp)) }
                     }
                     androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                 }
