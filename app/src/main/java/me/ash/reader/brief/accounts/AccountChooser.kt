@@ -169,10 +169,11 @@ fun AccountChooser(
                     } else Spacer(Modifier.height(28.dp))
                     Text(
                         "Where do your\nfeeds live?",
-                        style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = if (tab == 0) 34.sp else 28.sp, lineHeight = if (tab == 0) 38.sp else 32.sp),
+                        style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 38.sp),
                         color = title, modifier = Modifier.padding(top = 12.dp),
                     )
-                    if (tab == 0) Text("Lede reads your feeds wherever they are kept.", style = MaterialTheme.typography.bodyMedium, color = title.copy(alpha = 0.88f), modifier = Modifier.padding(top = 8.dp))
+                    // Lede (owner, 8 Dec 21:56): the banner is the same on all three tabs; it used to shrink on Self host and Service.
+                    Text("Lede reads your feeds wherever they are kept.", style = MaterialTheme.typography.bodyMedium, color = title.copy(alpha = 0.88f), modifier = Modifier.padding(top = 8.dp))
                 }
             }
             // The three tabs.
@@ -208,6 +209,12 @@ fun AccountChooser(
                 }
                 else -> Column(box.padding(vertical = 6.dp)) {
                     val list = if (tab == 1) selfHosted else services
+                    // The same heading the Local card has, so the three tabs read as one page.
+                    Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Tile(if (tab == 1) Icons.Outlined.Dns else Icons.Outlined.Cloud, scheme.primary, scheme.onPrimary)
+                        Text(if (tab == 1) "Use your own server" else "Use a reader service", style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f).padding(start = 12.dp))
+                    }
+                    HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = scheme.outlineVariant.copy(alpha = 0.6f))
                     list.forEachIndexed { i, c ->
                         if (i > 0) HorizontalDivider(Modifier.padding(start = 72.dp, end = 14.dp), color = scheme.outlineVariant.copy(alpha = 0.6f))
                         val later = c.api == AccountApi.Later

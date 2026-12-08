@@ -858,6 +858,9 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
       **Adding a server or service that speaks Fever or Google Reader is one line in those lists.** Rows with
       `AccountApi.Later` (Inoreader, Feedbin, Feedly, NewsBlur) are shown greyed: each needs its own API code,
       and Inoreader and Feedly need a developer key.
+    - Owner (21:56, on the phone): Local looked like a different page from Self host and Service. The banner used to
+      shrink on those two (smaller title, no second line) and only Local's card had a heading. Now the banner is the
+      same on all three and each card starts with the same kind of heading (icon tile + serif title).
     - `AccountPreset` (same file) carries the picked row's name, address and hint into the restored dialogs.
       `AccountChooserHost` is the page plus the three dialogs.
     - Shown in two places: `Route.Startup` in `AppEntry` (chooser first, then the tour; a server account is signed in
