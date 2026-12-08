@@ -231,7 +231,7 @@ object FeedPreview {
         val app = context.applicationContext
         io.launch {
             runCatching {
-                val text = java.util.zip.GZIPInputStream(app.assets.open("feed_snapshot.json.gz")).bufferedReader().use { it.readText() }
+                val text = packedAsset(app, "feed_snapshot.json") // Lede (8 Dec): the build drops the .gz ending
                 val feeds = org.json.JSONObject(text).getJSONObject("feeds")
                 feeds.keys().forEach { k -> known.putIfAbsent(k, previewOf(feeds.getJSONObject(k))) }
             }

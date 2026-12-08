@@ -782,4 +782,7 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
   - **YouTube** (`brief/webview/YouTubePlayer.kt`): `LedeYouTube.isTall` asks youtube.com/shorts/<id> (200 = a
     Short, a redirect = not) and the frame is 9:16 at 72% of the screen height; `FullScreenChrome` handles the
     player's full screen button (adds YouTube's view to the window, turns sideways unless tall).
+  - **Pitfall: assets ending in .gz.** Android's build unpacks them and drops the ending, so
+    `assets.open("x.json.gz")` fails on the phone (the NewsBlur lists were empty in the first 8 Dec build).
+    Read them with `packedAsset(context, "x.json")` (`NewsBlurCatalogue.kt`).
 - Still open: the Colour & style sticky preview can overlap the theme card's text while scrolling.

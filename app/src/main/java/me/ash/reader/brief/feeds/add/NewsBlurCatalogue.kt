@@ -12,6 +12,17 @@ import java.util.zip.GZIPInputStream
  * 1,700 YouTube channels and 17,600 sites, each with NewsBlur's category and reader count. Packed by
  * tools (see HANDOVER) into assets/newsblur_catalogue.json.gz; read once, on demand, off the main thread.
  */
+/**
+ * Lede (8 Dec): the text of a gzipped asset. Android's build unpacks assets ending in .gz and drops the
+ * ending (name.json.gz is packed as name.json), so opening the .gz name found nothing and the NewsBlur
+ * lists came up empty. Reads [name] as packed, or [name].gz if a build ever keeps it.
+ */
+internal fun packedAsset(context: Context, name: String): String {
+    val assets = context.applicationContext.assets
+    return runCatching { assets.open(name).bufferedReader().use { it.readText() } }
+        .getOrElse { GZIPInputStream(assets.open("$name.gz")).bufferedReader().use { it.readText() } }
+}
+
 object NewsBlurCatalogue {
     @Volatile private var cache: List<FeedCatalogue.Entry>? = null
 
@@ -20,7 +31,7 @@ object NewsBlurCatalogue {
 
     suspend fun all(context: Context): List<FeedCatalogue.Entry> = cache ?: withContext(Dispatchers.IO) {
         cache ?: runCatching {
-            val text = GZIPInputStream(context.applicationContext.assets.open("newsblur_catalogue.json.gz")).bufferedReader().use { it.readText() }
+            val text = packedAsset(context, "newsblur_catalogue.json")
             val arr = JSONObject(text).getJSONArray("feeds")
             List(arr.length()) { i ->
                 val a = arr.getJSONArray(i)
