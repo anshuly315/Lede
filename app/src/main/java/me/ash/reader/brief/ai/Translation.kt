@@ -206,7 +206,7 @@ class TranslationState {
                 val dimmed = mutableMapOf<Element, String?>() // block -> its own style, to put back
                 try {
                     val name = TranslationPrefs.englishName(tag)
-                    val parsed = withContext(Dispatchers.Default) { Jsoup.parseBodyFragment(source) }
+                    val parsed = withContext(Dispatchers.Default) { Jsoup.parseBodyFragment(source).also { wrapLooseText(it.body()) } }
                     doc = parsed
                     // The text blocks that hold text directly (not a list item that holds paragraphs).
                     val blocks =
@@ -327,6 +327,40 @@ class TranslationState {
 }
 
 private val INLINE = setOf("a", "b", "strong", "i", "em")
+
+/** Lede (8 Dec): tags that sit inside a line of text. */
+private val INLINE_FLOW = setOf("a", "b", "strong", "i", "em", "span", "u", "small", "sup", "sub", "mark", "abbr", "cite", "q", "time", "font", "code")
+private val TEXT_BLOCKS = setOf("p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "figcaption", "blockquote", "td", "th", "pre", "script", "style", "figure", "img", "video", "iframe", "table", "ul", "ol")
+
+/**
+ * Lede (8 Dec): text that isn't in paragraphs (many Hindi news sites write the article as lines
+ * in one box, split by line breaks) is put into paragraphs, so the translation finds it; before,
+ * only the title was translated on such pages.
+ */
+private fun wrapLooseText(root: Element) {
+    for (box in root.select("div, section, article, main, center").reversed() + root) {
+        if (box.parents().any { it.tagName() in TEXT_BLOCKS }) continue
+        val run = mutableListOf<org.jsoup.nodes.Node>()
+        fun flush() {
+            val text = run.joinToString("") { (it as? org.jsoup.nodes.TextNode)?.text() ?: (it as? Element)?.text().orEmpty() }
+            if (text.isNotBlank() && text.trim().length > 1) {
+                val p = Element("p")
+                run.first().before(p)
+                run.forEach { p.appendChild(it) }
+            }
+            run.clear()
+        }
+        for (child in box.childNodes().toList()) {
+            when {
+                child is org.jsoup.nodes.TextNode -> run += child
+                child is Element && child.tagName() == "br" -> { flush(); child.remove() }
+                child is Element && child.tagName() in INLINE_FLOW && child.select(TEXT_BLOCKS.joinToString(",")).isEmpty() -> run += child
+                else -> flush()
+            }
+        }
+        flush()
+    }
+}
 private val TAG = Regex("""<(/?)(\d+)>""")
 private val SPACES = Regex("\\s+")
 

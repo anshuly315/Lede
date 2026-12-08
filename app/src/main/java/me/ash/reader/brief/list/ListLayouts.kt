@@ -178,7 +178,7 @@ fun SocialRow(
             }
             if (picture != null && look.showImage) {
                 RYAsyncImage(
-                    modifier = Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(16.dp)),
+                    modifier = Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(socialRatio(look)).clip(RoundedCornerShape(me.ash.reader.brief.ui.style.BriefLook.corner.dp)), // Lede (8 Dec): follows picture size and corners
                     data = picture,
                     contentScale = ContentScale.Crop,
                 )
@@ -209,9 +209,9 @@ fun AudioRow(
     ) {
         val art = extras?.image ?: picture
         if (art != null && look.showImage) {
-            RYAsyncImage(modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)), data = art, contentScale = ContentScale.Crop)
+            RYAsyncImage(modifier = Modifier.size(audioArt()).clip(RoundedCornerShape(me.ash.reader.brief.ui.style.BriefLook.corner.dp)), data = art, contentScale = ContentScale.Crop) // Lede (8 Dec): follows picture size and corners
         } else {
-            FeedIcon(feedName = feedName, iconUrl = feedIconUrl, size = 56.dp)
+            FeedIcon(feedName = feedName, iconUrl = feedIconUrl, size = audioArt())
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -286,7 +286,7 @@ fun PictureTile(
             .padding(4.dp),
     ) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            Modifier.fillMaxWidth().aspectRatio(pictureRatio()).clip(RoundedCornerShape(me.ash.reader.brief.ui.style.BriefLook.corner.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), // Lede (8 Dec)
             contentAlignment = Alignment.Center,
         ) {
             if (picture != null) {
@@ -331,3 +331,11 @@ fun PictureRow(look: Look, left: @Composable (Modifier) -> Unit, right: (@Compos
         if (right != null) right(Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
     }
 }
+
+
+// Lede (8 Dec): Picture size and Corners now change the Social, Audio and Pictures layouts too
+// (they had fixed sizes, so the List defaults sliders did nothing there). Size runs 48..140.
+private fun sizeShare(): Float = ((me.ash.reader.brief.ui.style.BriefLook.imageSize - 48f) / 92f).coerceIn(0f, 1f)
+private fun audioArt() = (44f + 44f * sizeShare()).dp
+private fun pictureRatio(): Float = 1.25f - 0.5f * sizeShare() // small: wide tiles; large: tall tiles
+@Suppress("UNUSED_PARAMETER") private fun socialRatio(look: Look): Float = 2f - 0.8f * sizeShare() // small: a strip; large: 6:5

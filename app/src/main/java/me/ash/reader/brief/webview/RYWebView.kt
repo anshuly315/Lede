@@ -369,6 +369,7 @@ fun RYWebView(
                             script,
                             // Lets justified English text be hyphenated (see ReadingText).
                             english = ReadingText.looksEnglish(content),
+                            joined = ReadingText.joinedScript(content), // Lede (8 Dec): Hindi etc.
                         ),
                         "text/HTML",
                         "UTF-8",

@@ -21,11 +21,11 @@ object BriefWebViewHtml {
         return Base64.encodeToString(bytes, Base64.NO_WRAP or Base64.NO_PADDING or Base64.URL_SAFE)
     }
 
-    fun page(css: String, baseUrl: String, content: String, script: String, english: Boolean = false): String {
+    fun page(css: String, baseUrl: String, content: String, script: String, english: Boolean = false, joined: Boolean = false): String {
         val key = newKey()
         return """
 <!DOCTYPE html>
-<html dir="auto"${if (english) " lang=\"en\"" else ""}>
+<html dir="auto"${if (english) " lang=\"en\"" else ""}${if (joined) " data-joined" else ""}>
 <head>
     <meta http-equiv="Content-Security-Policy" content="script-src 'nonce-$key'; object-src 'none'" />
     <meta name="viewport" content="initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, width=device-width, viewport-fit=cover" />

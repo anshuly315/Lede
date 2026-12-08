@@ -7,7 +7,12 @@ const BR_WORD_STEM_PERCENTAGE = 0.7;
 const MAX_FIXATION_PARTS = 4;
 const FIXATION_LOWER_BOUND = 0
 function highlightText(sentenceText) {
-	return sentenceText.replace(/\p{L}+/gu, (word) => {
+	// Lede (8 Dec): words include their marks (Hindi vowel signs are marks, not letters; matching
+	// letters alone tore every vowel sign off its letter and showed dotted circles). Scripts whose
+	// letters join into clusters (Indian scripts, Arabic, Thai...) are left whole: half-bolding
+	// them breaks the clusters. Only Latin, Greek and Cyrillic words get the bold start.
+	return sentenceText.replace(/[\p{L}\p{M}]+/gu, (word) => {
+		if (/[^\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]/u.test(word)) return word;
 		const { length } = word;
 
 		const brWordStemWidth = length > 3 ? Math.round(length * BR_WORD_STEM_PERCENTAGE) : length;

@@ -38,6 +38,7 @@ fun PinnedArticlePreview(behind: Color) {
             shortDescription = if (i == 0) article.shortDescription else "Two rows show the spacing between stories and how each layout repeats.",
             timeString = article.dateString,
             imgData = R.drawable.animation,
+            articleId = "lede-preview-$i", // Lede (8 Dec): so the Audio layout draws its row here too
             isStarred = i == 0 && article.isStarred,
             isUnread = i == 1,
             onClick = {},

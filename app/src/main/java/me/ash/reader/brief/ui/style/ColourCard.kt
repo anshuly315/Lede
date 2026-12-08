@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui.style
 
+import androidx.compose.foundation.verticalScroll
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -152,7 +153,7 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
             }
         }
     }
-    if (customSheet) CustomColourSheet(start = if (customSelected) hexColour(custom) ?: Color(0xFF2E7D6E) else Color(0xFF2E7D6E), onDismiss = { customSheet = false }) { hex ->
+    if (customSheet) CustomColourSheet(start = if (customSelected) hexColour(custom) ?: Color(0xFF2E7D6E) else Color(0xFF2E7D6E), onDismiss = { customSheet = false }, onTry = { pickNamed(it) }) { hex ->
         pickNamed(hex)
         LedeRecentColours.add(context, hex)
         customSheet = false
@@ -222,7 +223,7 @@ object LedeRecentColours {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CustomColourSheet(start: Color, onDismiss: () -> Unit, onUse: (String) -> Unit) {
+fun CustomColourSheet(start: Color, onDismiss: () -> Unit, onTry: (String) -> Unit = {}, onUse: (String) -> Unit) {
     val context = LocalContext.current
     val hsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(start.toArgb(), it) } }
     var hue by remember { mutableFloatStateOf(hsv[0]) }
@@ -245,8 +246,14 @@ fun CustomColourSheet(start: Color, onDismiss: () -> Unit, onUse: (String) -> Un
         }.getOrNull()
     }
     val recent = remember { LedeRecentColours.get(context) }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    // Lede (8 Dec): picking applied nothing until Use, and Use sat below the half-open sheet. The
+    // sheet now opens fully and scrolls, and each colour you pick is tried on the app at once.
+    androidx.compose.runtime.LaunchedEffect(hue, sat, value) {
+        kotlinx.coroutines.delay(300)
+        if (hexOf(colour()) != hexOf(start)) onTry(hexOf(colour())) // not on opening, only once you pick
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 24.dp).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Custom colour", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(12.dp))
             val bmp = photo

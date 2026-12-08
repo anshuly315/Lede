@@ -25,6 +25,15 @@ article a {
 }
 """
         )
+        // Lede (8 Dec): no extra letter spacing in scripts whose letters join (Indian scripts,
+        // Arabic, Thai...): spacing pulls the vowel signs away from their letters.
+        append(
+            """
+article :is(p, li, td, th, blockquote, figcaption, div, span):lang(hi), html[data-joined] article * {
+    letter-spacing: 0 !important;
+}
+"""
+        )
         if (justified) {
             append(
                 """
@@ -39,6 +48,13 @@ html[lang="en"] article {
     }
 
     private val TAG = Regex("<[^>]*>")
+    private val JOINED = Regex("[\\u0600-\\u06FF\\u0900-\\u0DFF\\u0E00-\\u0E7F\\u1000-\\u109F]")
+
+    /** Lede (8 Dec): whether the article is written in a script whose letters join (see [css]). */
+    fun joinedScript(html: String): Boolean {
+        val text = TAG.replace(html.take(12_000), " ")
+        return JOINED.findAll(text).take(20).count() >= 20
+    }
     private val WORD = Regex("[A-Za-z']+")
 
     /** Words common in English and rare as words in other languages written in Latin letters. */

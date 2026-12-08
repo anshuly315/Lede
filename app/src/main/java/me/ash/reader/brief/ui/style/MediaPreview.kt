@@ -53,10 +53,10 @@ fun MediaPreview(corners: Int, padding: Int, maximize: Boolean, video: Boolean, 
             Box(Modifier.padding(horizontal = textPad, vertical = 3.dp).fillMaxWidth(w).height(6.dp).clip(CircleShape).background(scheme.onSurfaceVariant.copy(alpha = 0.35f)))
         }
         Spacer(Modifier.height(12.dp))
-        val shape = RoundedCornerShape((if (maximize) 0 else corners).dp)
+        val shape = RoundedCornerShape(corners.dp) // Lede (8 Dec): Maximise keeps the corners, as in the article
         Box(
             Modifier
-                .padding(horizontal = if (maximize) 0.dp else (textPad + padding.dp))
+                .padding(horizontal = if (maximize) padding.dp else (textPad + padding.dp))
                 .fillMaxWidth()
                 .aspectRatio(if (video) 16f / 9f else 3f / 2f)
                 .clip(shape),
