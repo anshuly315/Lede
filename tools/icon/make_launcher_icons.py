@@ -1,13 +1,17 @@
-"""Makes Lede's launcher icons from the glass icon art ("bright stars", Dec 2026), used as sent.
+"""Makes Lede's launcher icons from the glass icon art ("soft sparkles, soft stars", Dec 2026).
 
 Run from the repo root: python3 tools/icon/make_launcher_icons.py
-Needs cairosvg and Pillow. Sources (512 full-bleed art): ic_lede_glass_light.svg (Lede),
-ic_lede_glass_dark.svg (Lede Nightly) and ic_lede_glass_round_minimal.svg (Lede's round icon).
-The 512 art fills the adaptive icon's 72dp visible area (a 768-unit, 108dp canvas, art at +128);
-only the backdrop is stretched to the canvas edge, so the launcher's mask and parallax never show a
-seam. Writes ic_launcher_background_art / ic_launcher_foreground (and the _round_ pair), the
-widget's ic_launcher_pure tile and the 512 Play Store icon. The themed icon
-(drawable/ic_launcher_monochrome.xml) is edited by hand to match.
+Needs cairosvg and Pillow. Sources (512 Play Store art, a glass badge on a pale backdrop):
+ic_lede_glass_light.svg (Lede), ic_lede_glass_dark.svg (Lede Nightly) and
+ic_lede_glass_round_minimal.svg (Lede's round icon).
+
+On a launcher the badge is fitted to the icon: it fills the adaptive icon's 72dp visible area
+(768-unit, 108dp canvas) and the launcher's mask takes the place of the badge's own rim, so no
+pale ring shows around the icon. The badge's glass and sheen become the background layer (its
+outer colour runs on to the canvas edge for parallax), and everything on the glass (pages, RSS,
+ribbon, stars) is the foreground. The widget tile (ic_launcher_pure) and the 512 Play Store icon
+are the fitted badge too (Play rounds the corners itself). The themed icon (drawable/ic_launcher_monochrome.xml) uses
+the same fitting, by hand.
 """
 import io
 import os
@@ -26,14 +30,35 @@ SETS = [
 ]
 
 
-def layers(svg):
+def parse(svg):
     defs = re.search(r"<defs>.*?</defs>", svg, re.S).group(0)
-    lines = [s.strip() for s in svg.split("</defs>", 1)[1].rsplit("</svg>", 1)[0].splitlines() if s.strip()]
-    back = [s for s in lines if s.startswith('<rect x="0"') and 'width="512" height="512"' in s]
-    front = [s for s in lines if s not in back]
+    body = svg.split("</defs>", 1)[1].split("Crisp Glass Rim")[0]
+    inner = body.split('<g clip-path="url(#badgeClip)">', 1)[1]
+    inner = inner[: inner.rindex("</g>")]  # the badge group's own end
+    lines = [s for s in inner.splitlines() if s.strip()]
+    badge = next(s for s in lines if 'fill="url(#glassGrad)"' in s)
+    sheen = next(s for s in lines if 'fill="url(#diagSheen)"' in s)
+    content = [s for s in lines if s not in (badge, sheen)]
+    if "<circle" in badge:  # round art: badge is a circle
+        cx, cy, r = (float(re.search(f'{k}="([\\d.]+)"', badge)[1]) for k in ("cx", "cy", "r"))
+        box = (cx - r, cy - r, 2 * r)
+    else:
+        x, y, w = (float(re.search(f' {k}="([\\d.]+)"', badge)[1]) for k in ("x", "y", "width"))
+        box = (x, y, w)
+    stops = re.search(r'id="glassGrad".*?</radialGradient>', defs, re.S).group(0)
+    outer = re.findall(r'stop-color="(#[0-9A-Fa-f]{6})"', stops)[-1]
+    return defs, box, sheen, content, outer
+
+
+def layers(svg):
+    defs, (bx, by, bw), sheen, content, outer = parse(svg)
+    k = 512 / bw
+    t = f"translate({128 - bx * k:.3f} {128 - by * k:.3f}) scale({k:.5f})"
     head = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 768">' + defs
-    return (head + '<g transform="scale(1.5)">' + "".join(back) + "</g></svg>",
-            head + '<g transform="translate(128 128)">' + "\n".join(front) + "</g></svg>")
+    back = (head + f'<rect width="768" height="768" fill="{outer}"/>' + f'<g transform="{t}">'
+            + f'<rect x="{bx}" y="{by}" width="{bw}" height="{bw}" fill="url(#glassGrad)"/>' + sheen + "</g></svg>")
+    front = head + f'<g transform="{t}">' + "\n".join(content) + "</g></svg>"
+    return back, front
 
 
 def png(svg, size):
@@ -41,13 +66,17 @@ def png(svg, size):
     return Image.open(io.BytesIO(data)).convert("RGBA")
 
 
-def tile(svg, size):
-    """The whole icon as a rounded tile with a small margin (the widget's icon)."""
+def tile(back, front, size):
+    """The fitted badge as a rounded tile with a small margin (the widget's icon)."""
     margin = round(size * 13 / 432)
     inner = size - 2 * margin
-    art = png(svg, inner)
+    big = round(inner * 1.5)  # render the 108dp canvas, keep its 72dp middle
+    art = png(back, big)
+    art.alpha_composite(png(front, big))
+    c = (big - inner) // 2
+    art = art.crop((c, c, c + inner, c + inner))
     mask = Image.new("L", (inner * 4, inner * 4), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, inner * 4 - 1, inner * 4 - 1), radius=inner * 4 * 0.1875, fill=255)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, inner * 4 - 1, inner * 4 - 1), radius=inner * 4 * 0.23, fill=255)
     art.putalpha(mask.resize((inner, inner), Image.LANCZOS))
     out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     out.paste(art, (margin, margin), art)
@@ -63,9 +92,12 @@ for src, res, name in SETS:
         png(back, size).save(os.path.join(folder, f"{name}_background_art.png"), optimize=True)
         png(front, size).save(os.path.join(folder, f"{name}_foreground.png"), optimize=True)
         if src == "ic_lede_glass_light.svg":
-            tile(svg, size).save(os.path.join(folder, "ic_launcher_pure.png"), optimize=True)
+            tile(back, front, size).save(os.path.join(folder, "ic_launcher_pure.png"), optimize=True)
     if src == "ic_lede_glass_light.svg":
-        store = png(svg, 512).convert("RGB")  # Play wants a full square with no transparency
+        # Play masks the icon itself, so it gets the fitted badge too: a full square, no transparency
+        store = png(back, 768)
+        store.alpha_composite(png(front, 768))
+        store = store.crop((128, 128, 640, 640)).convert("RGB")
         for path in ("app/src/main/ic_launcher-playstore.png", "app/src/googlePlay/ic_launcher-playstore.png"):
             store.save(path, optimize=True)
 print("done")
