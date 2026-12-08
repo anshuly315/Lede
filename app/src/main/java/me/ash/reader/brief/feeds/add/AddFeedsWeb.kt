@@ -86,6 +86,11 @@ fun WebFeedPane(a: AddFeedsActions) {
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         FilledTonalButton(onClick = { analyze() }, enabled = url.isNotBlank() && !working) { Text(if (working) "Reading the page…" else "Find stories") }
     }
+    // Lede (owner, 8 Dec): or just watch the page and be told when it changes (a notice board, a results page).
+    if (url.isNotBlank()) androidx.compose.material3.OutlinedButton(
+        onClick = { a.follow(WebFeed.addressOf(url.trim().let { if (it.startsWith("http")) it else "https://$it" }, WebFeed.WATCH), "Watching: " + url.trim().removePrefix("https://").removePrefix("http://").substringBefore('/')) },
+        modifier = Modifier.padding(top = 8.dp),
+    ) { Text("Watch this page for changes") }
     if (working) me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
     note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp)) }
     // Lede (owner, 8 Dec, from the RSS toolbox): when Lede can't find the stories, RSS-Bridge often
@@ -96,16 +101,24 @@ fun WebFeedPane(a: AddFeedsActions) {
         Text("RSS-Bridge is a free service that makes feeds for sites without them. It works only for the sites it knows.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
     }
     found?.let { (title, stories) ->
+        // Lede (owner, 8 Dec): untick the ones that aren't stories; Lede then keeps only links like the ticked ones.
+        val shownStories = stories.take(8)
+        var off by remember(stories) { mutableStateOf(setOf<Int>()) }
         Spacer(Modifier.height(14.dp))
         Text(title, style = MaterialTheme.typography.titleMedium)
-        Text("${stories.size} stories found. The newest few:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("${stories.size} stories found. Untick any that aren't stories:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Column(Modifier.padding(vertical = 6.dp)) {
-            stories.take(6).forEachIndexed { i, (t, _) ->
+            shownStories.forEachIndexed { i, (t, _) ->
                 if (i > 0) HorizontalDivider()
-                Text(t, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    androidx.compose.material3.Checkbox(checked = i !in off, onCheckedChange = { on -> off = if (on) off - i else off + i })
+                    Text(t, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 8.dp))
+                }
             }
         }
-        Button(onClick = { a.follow(WebFeed.addressOf(url, which), title) }, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Follow this page") }
+        val keep = if (off.isEmpty()) which else WebFeed.hintFrom(shownStories.filterIndexed { i, _ -> i !in off }.map { it.second }, shownStories.filterIndexed { i, _ -> i in off }.map { it.second }) ?: which
+        if (off.isNotEmpty() && keep.isNotBlank() && keep != which) Text("Keeping links with \"$keep\" in them.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
+        Button(onClick = { a.follow(WebFeed.addressOf(url, keep), title) }, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Follow this page") }
         Text("Wrong stories? Add words that their links share (like news/2026) above and find again.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
     }
 }

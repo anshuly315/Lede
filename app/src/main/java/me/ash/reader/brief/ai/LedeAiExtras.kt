@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ai
 
+import kotlinx.coroutines.sync.withLock
 import android.content.Context
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -104,6 +105,7 @@ object AiTitles {
         if (ready) return
         ready = true
         prefs(context).all.forEach { (k, v) -> if (v is String) titles[k] = v }
+        loadPlain(context)
     }
 
     /** The AI title of [articleId], unless its original is being shown. */
@@ -145,6 +147,44 @@ object AiTitles {
                 prefs(context).edit { putString(id, clean) }
             } else {
                 android.widget.Toast.makeText(context, "The AI couldn't rewrite this title.", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    // Lede (owner, 8 Dec, toolbox idea after Pintxos): Plain headlines. With the switch on (Advanced →
+    // Reading and AI), titles that look like clickbait are rewritten by themselves as they show in a
+    // list, one at a time, quietly (no toasts); the "AI title" mark still shows the original on tap.
+    var plain by androidx.compose.runtime.mutableStateOf(false); private set
+    private val tried = HashSet<String>()
+    private val queue = kotlinx.coroutines.sync.Mutex()
+    fun loadPlain(context: Context) { plain = prefs(context).getBoolean("__plain", false) }
+    fun setPlain(context: Context, on: Boolean) { plain = on; prefs(context).edit { putBoolean("__plain", on) } }
+
+    private val BAIT = Regex(
+        "\\?$|^(this|these|here'?s|why|how|what|you|watch|meet)\\b|you won'?t|will (shock|blow)|can'?t believe|the reason|what happened next|secret|everything you need|number \\d+|\\bthis is\\b|!{1,}$",
+        RegexOption.IGNORE_CASE,
+    )
+    fun looksLikeBait(title: String): Boolean = BAIT.containsMatchIn(title.trim()) || title.count { it.isUpperCase() } > title.length * 0.6 && title.length > 12
+
+    fun auto(context: Context, article: ArticleWithFeed) {
+        if (!plain) return
+        val id = article.article.id
+        if (titles.containsKey(id) || id in tried || !looksLikeBait(article.article.title)) return
+        tried += id
+        val summarizer = summarizerOf(context)
+        if (!summarizer.canGenerate()) return
+        kotlinx.coroutines.MainScope().launch {
+            queue.withLock {
+                working[id] = true
+                var latest = ""
+                val text = buildString {
+                    append(article.article.shortDescription)
+                    article.article.fullContent?.let { append("\n\n").append(it) }
+                }.ifBlank { article.article.title }
+                runCatching { summarizer.runAction(PROMPT, article.article.title, text).catch { latest = "" }.collect { latest = it } }
+                working.remove(id)
+                val clean = latest.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.trim('"', '“', '”', '*', '#', ' ')
+                if (!clean.isNullOrBlank() && clean.length < 160) { titles[id] = clean; prefs(context).edit { putString(id, clean) } }
             }
         }
     }

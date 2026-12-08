@@ -70,7 +70,7 @@ fun SettingsPage(
     var searchQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") } // Brief You
 
     // Lede: the Settings header from the owner's placeholders: no top bar, the banner runs under the status bar.
-    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface) {
+    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface) { // Lede (owner, 8 Dec): the page colour of the other settings pages; inverseOnSurface came out a muddy grey with some app colours
         run {
             // Brief You: swiping right (from the Feeds page's Starred tab you came in the same way) goes back to the Feeds page.
             var swiped by remember { mutableStateOf(0f) }

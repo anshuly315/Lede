@@ -142,7 +142,21 @@ fun ThemeModeCard() {
               // look for each shows here: Normal, Warm or Gray by day, Dark or AMOLED black at night.
               val showDay = system || darkTheme == DarkThemePreference.OFF
               val showNight = system || darkTheme != DarkThemePreference.OFF
-              DayNightChoices(showDay, showNight)
+              // Lede (owner, 8 Dec): hidden until asked for: one row with the current looks, tap to choose.
+              var looksOpen by remember { mutableStateOf(false) }
+              me.ash.reader.brief.list.ListLook.init(context)
+              @Suppress("UNUSED_VARIABLE") val looksVersion = me.ash.reader.brief.list.ListLook.version
+              val dayName = me.ash.reader.brief.list.ListLook.theme(null).label
+              val nightName = if (amoled.value) "AMOLED black" else "Dark"
+              SettingItem(
+                  title = "Day and night looks",
+                  desc = listOfNotNull(dayName.takeIf { showDay }?.let { "By day: $it" }, nightName.takeIf { showNight }?.let { "At night: $it" }).joinToString(" · "),
+                  icon = Icons.Outlined.Palette,
+                  onClick = { looksOpen = !looksOpen },
+              ) {
+                  Icon(if (looksOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = if (looksOpen) "Hide" else "Show")
+              }
+              androidx.compose.animation.AnimatedVisibility(visible = looksOpen) { DayNightChoices(showDay, showNight) }
             }
         }
     }

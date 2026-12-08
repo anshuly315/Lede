@@ -396,19 +396,15 @@ fun AddFeedPage(
                     ) {
                         Column {
                                 SourceButtons(startTab) { pick ->
-                                    when (pick) {
-                                        9 -> actions.open(AddPage.Trending) // Lede (8 Dec): Trending opens its page
-                                        else -> startTab = pick
-                                    }
+                                    startTab = pick
                                 }
                                 androidx.activity.compose.BackHandler(enabled = startTab != 0) { startTab = 0 }
                                 when (startTab) {
                                     0 -> DiscoverHome(actions)
                                     1 -> DescribePane(actions)
                                     7 -> WebFeedPane(actions) // Lede (6 Dec): follow a page without RSS
-                                    10 -> GoogleNewsPane(actions) // Lede (8 Dec)
                                     else -> SourceTab(
-                                        listOf(FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Podcast, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.Telegram, FeedCatalogue.Kind.Site, FeedCatalogue.Kind.Site, FeedCatalogue.Kind.Site)[startTab - 2],
+                                        listOf(FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Podcast, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.Telegram)[startTab - 2],
                                         actions,
                                     ) { prefix -> linkState.edit { replace(0, length, prefix) }; focusSearch() }
                                 }

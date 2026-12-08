@@ -53,6 +53,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -412,6 +413,22 @@ class ForYouViewModel @javax.inject.Inject constructor(
         return if (saved.alreadySaved) "Already saved \u2726" else "Saved \u2726 (in Saved on the Feeds page)"
     }
 
+    /** Lede (8 Dec): follows a feed address as given (Discover → Follow). Returns a short message for a toast. */
+    suspend fun followFeed(url: String, name: String): String = runCatching {
+        val result = rssHelper.searchFeed(url)
+        if (rssService.get().isFeedExist(result.feedLink)) return@runCatching "Already following $name"
+        val groupId = rssService.get().pullGroups().first().firstOrNull()?.id ?: return@runCatching "Couldn't add it"
+        rssService.get().subscribe(
+            searchedFeed = result.feed.apply { if (name.isNotBlank()) title = name },
+            feedLink = result.feedLink,
+            groupId = groupId,
+            isNotification = false,
+            isFullContent = false,
+            isBrowser = false,
+        )
+        "Now following $name"
+    }.getOrElse { "Couldn't follow $name" }
+
     /** Lede: follows the story's website (finds its feed from the address). Returns a short message for a toast. */
     suspend fun follow(item: ForYouItem): String {
         val real = ForYouFetcher.resolve(item.link) ?: return "Couldn't find that website"
@@ -734,6 +751,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     val images = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() } // story link -> picture ("" = none)
     // Lede (owner, 6 Dec): For you / Trending (Trending moved here from Add feeds).
     var trendingMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var followMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) } // Lede (owner, 8 Dec): Popular, Rising sites and Google News, from Add feeds
     var trendingWindow by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(1) }
     // Lede (owner, 8 Dec, after NewsBlur's and Inoreader's Google News): edition, Top or Newest, and Google's sections.
     var edition by remember { mutableStateOf(GoogleNews.edition(context)) }
@@ -978,10 +996,11 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                 }
                 item { // Lede (owner, 6 Dec): For you / Trending
                     me.ash.reader.brief.ui.JoinedChoices(
-                        count = 2, selected = if (trendingMode) 1 else 0, onPick = { trendingMode = it == 1 },
+                        count = 3, selected = if (followMode) 2 else if (trendingMode) 1 else 0, onPick = { trendingMode = it == 1; followMode = it == 2 },
                         modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 14.dp),
-                    ) { i, on -> me.ash.reader.brief.ui.JoinedLabel(if (i == 0) "For you" else "Trending", on) }
-                    if (trendingMode) {
+                    ) { i, on -> me.ash.reader.brief.ui.JoinedLabel(listOf("For you", "Trending", "Follow")[i], on) }
+                    if (followMode) FollowPane(edition, onEdition = { edition = it; GoogleNews.setEdition(context, it) }) { url, name -> scope.launch { toast(viewModel.followFeed(url, name)) } }
+                    if (trendingMode && !followMode) {
                         Row(Modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf("Hot", "Today", "This week").forEachIndexed { i, t ->
                                 androidx.compose.material3.FilterChip(selected = trendingWindow == i, onClick = { trendingWindow = i }, label = { Text(t) })
@@ -998,7 +1017,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                         )
                     }
                 }
-                if (!trendingMode) item { // Lede (owner, 8 Dec): edition, Top / Newest, sections
+                if (!trendingMode && !followMode) item { // Lede (owner, 8 Dec): edition, Top / Newest, sections
                     var editionOpen by remember { mutableStateOf(false) }
                     Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Box(Modifier.weight(1f)) {
@@ -1025,8 +1044,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                         }
                     }
                 }
-                if (trendingMode) item { SitesToFollow { site -> scope.launch { toast(viewModel.follow(site)) } } } // Lede (owner, 8 Dec)
-                if (!trendingMode && section == null) item {
+                if (!trendingMode && !followMode && section == null) item {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1066,6 +1084,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                         }
                     }
                 }
+                if (followMode) item { Spacer(Modifier.height(24.dp)) } else run {
                 val listed = if (trendingMode) trendItems.orEmpty() else shown // Lede
                 if (if (trendingMode) trendItems == null else loading) {
                     item {
@@ -1111,6 +1130,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                         }
                     }
                 }
+                } // Lede: end of the story list (not on Follow)
                 item { Spacer(Modifier.height(48.dp)) }
             }
         
@@ -1246,37 +1266,90 @@ private fun DiscoverPictureTheme(picture: ForYouFetcher.Picture?, content: @Comp
  * readers follow (Popular), or well-liked smaller ones (Hidden gems). NewsBlur's own live trending is
  * worked out on its server from its readers, so Lede uses the catalogue's reader counts instead.
  */
+/**
+ * Lede (owner, 8 Dec): Discover → Follow. Popular and Rising sites (NewsBlur's open catalogue, by category)
+ * and Google News (an edition, a search to follow, and its sections as feeds). These were buttons in Add feeds.
+ */
 @Composable
-private fun SitesToFollow(onFollow: (ForYouItem) -> Unit) {
+private fun FollowPane(edition: GoogleNews.Edition, onEdition: (GoogleNews.Edition) -> Unit, onFollow: (url: String, name: String) -> Unit) {
     val context = LocalContext.current
-    val all by androidx.compose.runtime.produceState(me.ash.reader.brief.feeds.add.NewsBlurCatalogue.loaded()) { value = me.ash.reader.brief.feeds.add.NewsBlurCatalogue.all(context) }
-    var gems by remember { mutableStateOf(false) }
-    var open by remember { mutableStateOf(false) }
-    val list = remember(all, gems) {
-        all.orEmpty().filter { it.kind == me.ash.reader.brief.feeds.add.FeedCatalogue.Kind.Site }
-            .let { l -> if (gems) l.filter { it.readers in 800..20_000 }.shuffled(java.util.Random(java.time.LocalDate.now().toEpochDay())) else l }
-            .take(30)
+    val nb = me.ash.reader.brief.feeds.add.NewsBlurCatalogue
+    val all by androidx.compose.runtime.produceState(nb.loaded()) { value = nb.all(context) }
+    var mode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) } // 0 Popular, 1 Rising, 2 Google News
+    var category by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var catOpen by remember { mutableStateOf(false) }
+    var editionOpen by remember { mutableStateOf(false) }
+    var term by remember { mutableStateOf("") }
+    var shown by remember { mutableStateOf(12) }
+    val sites = remember(all) { all.orEmpty().filter { it.kind == me.ash.reader.brief.feeds.add.FeedCatalogue.Kind.Site } }
+    val categories = remember(sites) { sites.map { it.nbCategory }.filter { it.isNotBlank() }.distinct().sortedBy { nb.label(it) } }
+    val list = remember(sites, mode, category) {
+        sites.filter { category.isBlank() || it.nbCategory == category }
+            .let { l -> if (mode == 1) l.filter { it.readers in 300..20_000 }.shuffled(java.util.Random(java.time.LocalDate.now().toEpochDay())) else l.sortedByDescending { it.readers } }
     }
     Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Sites to follow", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            androidx.compose.material3.TextButton(onClick = { open = !open }) { Text(if (open) "Hide" else "Show") }
-        }
-        if (open) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.FilterChip(selected = !gems, onClick = { gems = false }, label = { Text("Popular") })
-                androidx.compose.material3.FilterChip(selected = gems, onClick = { gems = true }, label = { Text("Hidden gems") })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Popular", "Rising sites", "Google News").forEachIndexed { i, t ->
+                androidx.compose.material3.FilterChip(selected = mode == i, onClick = { mode = i; shown = 12 }, label = { Text(t) })
             }
-            list.take(8).forEach { e ->
+        }
+        if (mode < 2) {
+            Box(Modifier.padding(top = 8.dp)) {
+                androidx.compose.material3.OutlinedButton(onClick = { catOpen = true }) {
+                    Text(if (category.isBlank()) "All categories" else nb.label(category))
+                    Icon(androidx.compose.material.icons.Icons.Filled.ArrowDropDown, null)
+                }
+                androidx.compose.material3.DropdownMenu(expanded = catOpen, onDismissRequest = { catOpen = false }) {
+                    androidx.compose.material3.DropdownMenuItem(text = { Text("All categories") }, onClick = { category = ""; catOpen = false; shown = 12 })
+                    categories.forEach { c ->
+                        androidx.compose.material3.DropdownMenuItem(text = { Text(nb.label(c)) }, onClick = { category = c; catOpen = false; shown = 12 })
+                    }
+                }
+            }
+            if (all == null) Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { BriefLoading() }
+            list.take(shown).forEach { e ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(e.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        Text(listOf(me.ash.reader.brief.feeds.add.NewsBlurCatalogue.label(e.nbCategory), "${e.readers} NewsBlur readers").filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        Text(listOf(nb.label(e.nbCategory), "${e.readers} NewsBlur readers").filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
-                    androidx.compose.material3.FilledTonalButton(onClick = { onFollow(ForYouItem(e.title, e.url, e.title, 0L, "Sites")) }) { Text("Follow") }
+                    androidx.compose.material3.FilledTonalButton(onClick = { onFollow(e.url, e.title) }) { Text("Follow") }
                 }
             }
-            Text("From NewsBlur's open catalogue.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (list.size > shown) TextButton(onClick = { shown += 12 }) { Text("Show more") }
+            Text(if (mode == 1) "Smaller sites with a loyal following; a new mix each day. From NewsBlur's open catalogue." else "The most followed sites on NewsBlur, from its open catalogue.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            Box(Modifier.padding(top = 8.dp)) {
+                androidx.compose.material3.OutlinedButton(onClick = { editionOpen = true }) {
+                    Text(edition.label); Icon(androidx.compose.material.icons.Icons.Filled.ArrowDropDown, null)
+                }
+                androidx.compose.material3.DropdownMenu(expanded = editionOpen, onDismissRequest = { editionOpen = false }) {
+                    GoogleNews.Edition.entries.forEach { ed ->
+                        androidx.compose.material3.DropdownMenuItem(text = { Text(ed.label) }, onClick = { onEdition(ed); editionOpen = false })
+                    }
+                }
+            }
+            OutlinedTextField(
+                value = term, onValueChange = { term = it },
+                placeholder = { Text("Follow a search, e.g. \"medical education\"") },
+                singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            )
+            if (term.isNotBlank()) androidx.compose.material3.Button(
+                onClick = { onFollow(GoogleNews.searchFeed(term.trim(), edition), "Google News: " + term.trim()) },
+                modifier = Modifier.padding(top = 8.dp),
+            ) { Text("Follow this search") }
+            Text("Sections as feeds", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+            GoogleNews.Section.entries.forEach { sec ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(sec.label, style = MaterialTheme.typography.bodyLarge)
+                        Text(sec.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    }
+                    androidx.compose.material3.FilledTonalButton(onClick = { onFollow(GoogleNews.sectionFeed(sec, edition), "Google News: " + sec.label) }) { Text("Follow") }
+                }
+            }
+            Text("Google News feeds for ${edition.label}. They become ordinary feeds on the Feeds page.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

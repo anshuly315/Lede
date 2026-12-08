@@ -431,10 +431,11 @@ fun readableOn(fg: Color, bg: Color, min: Float): Color {
  */
 fun ColorScheme.readable(): ColorScheme = copy(
     // First the accent colours used as text on the page …
-    primary = readableOn(primary, surface, 3f),
-    secondary = readableOn(secondary, surface, 3f),
-    tertiary = readableOn(tertiary, surface, 3f),
-    error = readableOn(error, surface, 3f),
+    // Lede (owner, 8 Dec): 4.5 : 1, since these colour small words too (section names, links, counts).
+    primary = readableOn(primary, surface, 4.5f),
+    secondary = readableOn(secondary, surface, 4.5f),
+    tertiary = readableOn(tertiary, surface, 4.5f),
+    error = readableOn(error, surface, 4.5f),
     outline = readableOn(outline, surface, 2f),
 ).run {
     // … then the text on every filled part, against the final fills.
@@ -449,8 +450,12 @@ fun ColorScheme.readable(): ColorScheme = copy(
         onErrorContainer = readableOn(onErrorContainer, errorContainer, 3f),
         onBackground = readableOn(onBackground, background, 4.5f),
         onSurface = readableOn(onSurface, surface, 4.5f),
-        onSurfaceVariant = readableOn(onSurfaceVariant, surfaceContainerHigh, 3.5f),
-        inverseOnSurface = readableOn(inverseOnSurface, inverseSurface, 4.5f),
+        onSurfaceVariant = readableOn(onSurfaceVariant, surfaceContainerHighest, 4.5f), // Lede (8 Dec): small grey lines on the darkest card
+        // Lede (owner, 8 Dec): many settings pages use this role as their page colour by day. Material's
+        // 2025 colours made it a mid grey-brown with Tonal spot, Neutral, Vibrant and Expressive (the muddy
+        // Settings page with a colour other than Lede's); by day it is a light page colour again.
+        inverseOnSurface = if (surface.luminance() > 0.5f && inverseOnSurface.luminance() < 0.75f) readableOn(surfaceContainerLow, inverseSurface, 4.5f)
+            else readableOn(inverseOnSurface, inverseSurface, 4.5f),
         inversePrimary = readableOn(inversePrimary, inverseSurface, 3f),
     )
 }

@@ -66,12 +66,13 @@ you what matters.*
   Wikimedia's picture of the day (tap the picture to see it clearly, hold it for full screen). Pinch the
   stories through headlines, compact, standard, large and a two-column picture grid. Back from a story returns to Discover.
   Drag it back to the right to close it. Discover or the Front page can be the start page (Gestures → Start page).
-  **For you / Trending**: For you has an **edition** (India · English, India · हिन्दी, US, UK, World),
+  **For you / Trending / Follow**: For you has an **edition** (India · English, India · हिन्दी, US, UK, World),
   **Top** (Google's own order) or **Newest**, and Google News' own **sections** (Top stories, India, World,
   Business, Technology, Science, Health, Entertainment, Sports) next to your topics. Trending shows the
   stories covered by the most sites (Hot, Today, This week), from Lede's catalogue, your own feeds or both
-  (Advanced settings), and **Sites to follow** (Popular or Hidden gems, from NewsBlur's catalogue). In the
-  full-screen picture, swipe to other days' pictures with the same fluid melt as the header.
+  (Advanced settings). **Follow** is where you pick up new feeds: **Popular** and **Rising sites** (NewsBlur's
+  catalogue, with a category menu) and **Google News** (choose an edition, follow any search, or follow a
+  section as a feed). In the full-screen picture, swipe to other days' pictures with the same fluid melt as the header.
 - **Menus**: every dropdown menu opens with the hold menu's jelly wobble (after Zenith), a little larger
   than Material's. The **View menu** (after FeedMe) opens at a fixed half height over a lightly dimmed list, which is
   its preview; its options scroll inside the sheet, so the sheet never climbs over the list: Style (Font, Size, Margin / Padding Horizontal and Vertical, Line-height, Theme) and
@@ -229,8 +230,9 @@ you what matters.*
   (with "Get any newsletter by email" through Kill the Newsletter), **Telegram** (public channels, read
   from their public page, no login), **Web page** (after NewsBlur's Web Feed: follow a page that has no
   RSS; the phone reads the page, finds its list of stories and checks it at every refresh; if it finds
-  none, *Try RSS-Bridge instead*), **Popular**, **Trending** and **Google News** (sections and searches as
-  feeds). The search box searches the whole catalogue, NewsBlur's 65,000 feeds included. A pasted
+  none, *Try RSS-Bridge instead*; **Watch this page for changes** makes one story whenever the page's text
+  changes, and you can untick found stories you don't want kept). Popular sites, Trending and Google News
+  are on Discover's **Follow** tab. The search box searches the whole catalogue, NewsBlur's 65,000 feeds included. A pasted
   Mastodon, Bluesky or Medium link still works; **Explore topics** as photo tiles; **More topics** as twelve compact boxes in rows of
   three with Fluent 3D icons, so the start page fits one screen without scrolling (feed counts are on the
   More topics list) (**Choose tiles** in the More topics list picks them). A **topic page** shows each site with a round **+** and its newest
@@ -252,7 +254,8 @@ you what matters.*
 - **Platforms**: shortcuts for blogs, podcasts (Apple Podcasts links), **YouTube** (@handle, channel,
   video or playlist), **Reddit** (r/name, u/name), Substack, Medium, Mastodon and Bluesky.
 - **YouTube feeds**: videos show as picture cards and play inside the article with YouTube's own
-  player, with *Open in YouTube* always there (both can be switched off in Gestures).
+  player, with *Open in YouTube* always there (both can be switched off in Gestures). Upright videos
+  (Shorts) get an upright frame; the player's full screen button works (wide videos turn sideways).
 
 ### Calm and private
 - **Your feeds stay on your phone**: one local account, no sign-in, no cloud service. Export your feeds

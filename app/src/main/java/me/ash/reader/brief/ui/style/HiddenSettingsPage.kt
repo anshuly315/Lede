@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.Podcasts
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Subject
@@ -240,6 +241,13 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                                 pa.setLook(context, if (pa.look == me.ash.reader.brief.ai.PocketAiLook.Glow) me.ash.reader.brief.ai.PocketAiLook.LedeColours else me.ash.reader.brief.ai.PocketAiLook.Glow)
                             }) {
                                 me.ash.reader.brief.ai.PocketAiIcon(size = 36.dp, progress = null, ready = true, tappable = false)
+                            }
+                        }
+                        run { // Lede (owner, 8 Dec): Plain headlines
+                            val at = me.ash.reader.brief.ai.AiTitles
+                            at.init(context)
+                            SettingItem(title = "Plain headlines", desc = "Pocket AI rewrites titles that look like clickbait as they show in a list. Tap the AI title mark for the original", icon = Icons.Outlined.AutoFixHigh, onClick = { at.setPlain(context, !at.plain) }) {
+                                RYSwitch(activated = at.plain) { at.setPlain(context, !at.plain) }
                             }
                         }
                         SettingItem(title = stringResource(R.string.ai_settings_instructions), desc = "How article summaries, group gists and Triage cards are written", icon = Icons.Outlined.EditNote, onClick = { go(me.ash.reader.ui.page.nav3.key.Route.BriefingPrompts) }) {}

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -188,7 +189,7 @@ private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modi
                     if (expressive) RoundedCornerShape(13.dp) else androidx.compose.foundation.shape.CircleShape
                 ).background(if (style.paper) Color.Transparent else e.tint.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center,
-            ) { Icon(e.icon, null, tint = if (style.paper) MaterialTheme.colorScheme.onSurface else e.tint, modifier = Modifier.size(22.dp)) }
+            ) { Icon(e.icon, null, tint = if (style.paper) MaterialTheme.colorScheme.onSurface else readableOn(e.tint, MaterialTheme.colorScheme.surfaceContainer, 3f), modifier = Modifier.size(22.dp)) } // Lede (8 Dec): yellow and green icons were faint on tinted cards
         }
         if (size == HomeTileSize.Third) {
             Column(Modifier.padding(vertical = 14.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -197,11 +198,13 @@ private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modi
                 Text(e.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         } else {
-            Row(Modifier.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            val half = size == HomeTileSize.Half
+            Row(Modifier.heightIn(min = 68.dp).padding(horizontal = if (half) 12.dp else 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 badge()
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(if (half) 10.dp else 12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(e.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // Lede (owner, 8 Dec): a half tile's name wraps to a second line ("Reading stats" was cut off).
+                    Text(e.title, style = if (half) MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 18.sp) else MaterialTheme.typography.titleMedium, maxLines = if (half) 2 else 1, overflow = TextOverflow.Ellipsis)
                     if (size == HomeTileSize.Full && e.desc.isNotBlank() && LedeAdvanced.descriptions) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) // Lede (owner, 7 Dec): a line only on full rows
                 }
                 if (size == HomeTileSize.Full) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
@@ -305,7 +308,7 @@ private fun HomeRow(e: HomeEntry, badge: Boolean) {
                     if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive) RoundedCornerShape(14.dp) else androidx.compose.foundation.shape.CircleShape
                 ).background(e.tint.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center,
-            ) { Icon(e.icon, null, tint = e.tint, modifier = Modifier.size(22.dp)) }
+            ) { Icon(e.icon, null, tint = readableOn(e.tint, MaterialTheme.colorScheme.surfaceContainer, 3f), modifier = Modifier.size(22.dp)) }
         } else {
             Icon(e.icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp).padding(1.dp))
         }

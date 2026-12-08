@@ -116,6 +116,8 @@ fun ArticleItem(
 ) {
     val feed = articleWithFeed.feed
     val article = articleWithFeed.article
+    val plainContext = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(article.id, me.ash.reader.brief.ai.AiTitles.plain) { me.ash.reader.brief.ai.AiTitles.auto(plainContext, articleWithFeed) } // Lede (8 Dec): Plain headlines
 
     ArticleItem(
         modifier = modifier,

@@ -760,6 +760,26 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
 - Discover: `GoogleNews` (editions, sections, search feeds); For you has edition, Top/Newest, sections;
   Trending has `SitesToFollow`. `PictureFullScreen` swipes days with `FluidMorph`.
 - `FeedHealth` records feeds that fail; `BrokenFeedsNote` on the Feeds page after a week.
-- Not done (next round): "Watching" pages for changes, Plain headlines (AI rewritten titles), Pocket AI
-  topic matching in podcast search, ticking which stories a web page feed keeps, Calm/Tonal dark settings
-  (needs a screenshot to see what's dark).
+- Second round, same day (the leftovers plus the owner's 14:07–14:24 notes):
+  - **Plain headlines** (`AiTitles` in `brief/ai/LedeAiExtras.kt`; switch in Advanced): headlines that look like
+    bait (`looksLikeBait`) are rewritten one at a time by the AI and remembered.
+  - **Watching a page** (`WebFeed.WATCH`, `watch()`): one entry whose link carries a fingerprint of the page's
+    text (digits ignored), so a change makes a new story. **Ticking stories** in Web page: `WebFeed.hintFrom(kept, dropped)`.
+  - Podcast search also matches NewsBlur podcasts by topic words (`SourceDirectory.topicMatches`).
+  - **The muddy Settings page with colours other than Lede's**: Material's 2025 colours make `inverseOnSurface`
+    a mid grey-brown by day with Tonal spot, Neutral, Vibrant and Expressive, and ~29 Read You pages use
+    `surface onLight inverseOnSurface` as the page colour. `ColorScheme.readable()` now turns it back into a
+    light page colour by day, raises primary/secondary/tertiary/error to 4.5 : 1 on the page and
+    `onSurfaceVariant` to 4.5 : 1 on the darkest card. Settings home icons go through `readableOn`. A scratch unit
+    test over 8 seeds x 9 styles x light/dark x contrast found no other failing text pair at standard contrast
+    (to repeat it: build each scheme with `dynamicColorScheme(...).readable()` and print `contrastRatio` pairs).
+  - Colour & style: By day / At night sit under a "Day and night looks" row that opens them (`ThemeModeCard`).
+  - Settings tiles look: half tiles wrap to two lines ("Reading stats" was cut off).
+  - **Discover → Follow** (`FollowPane` in `ForYou.kt`): Popular, Rising sites, Google News (edition, follow a
+    search, sections as feeds), followed with `ForYouViewModel.followFeed(url, name)`. Popular, Trending and Google
+    News buttons are gone from Add feeds; `GoogleNewsPane` and `AddPage.Trending` are left unused.
+  - More topics tiles are 44 dp rows, icon beside the name (`TopicGrid`).
+  - **YouTube** (`brief/webview/YouTubePlayer.kt`): `LedeYouTube.isTall` asks youtube.com/shorts/<id> (200 = a
+    Short, a redirect = not) and the frame is 9:16 at 72% of the screen height; `FullScreenChrome` handles the
+    player's full screen button (adds YouTube's view to the window, turns sideways unless tall).
+- Still open: the Colour & style sticky preview can overlap the theme card's text while scrolling.

@@ -72,6 +72,42 @@ object WebFeed {
             }
         }.reversed()
 
+    /**
+     * Lede (owner, 8 Dec): from the stories the reader kept and the ones they unticked, a part of the
+     * address that every kept link has and no unticked one has (like "news" or "2026"), or null.
+     */
+    fun hintFrom(kept: List<String>, dropped: List<String>): String? {
+        fun parts(u: String) = runCatching { URI(u).path }.getOrDefault("").split('/', '-', '_').filter { it.length >= 3 }.map { it.lowercase() }.toSet()
+        if (kept.isEmpty()) return null
+        val common = kept.map(::parts).reduce { a, b -> a intersect b }
+        return common.firstOrNull { c -> dropped.none { c in parts(it) } }
+    }
+
+    /** Lede (owner, 8 Dec): the "which stories" word that means: watch the whole page for changes. */
+    const val WATCH = "@watch"
+
+    /**
+     * Lede (owner, 8 Dec, toolbox idea after changedetection.io): a watched page is one story whose
+     * address carries a fingerprint of the page's main text; when the text changes, the fingerprint
+     * does, so a new story ("Changed: …") arrives with the start of the new text.
+     */
+    private fun watch(doc: Document, page: String): List<SyndEntry> {
+        val body = doc.body()?.clone() ?: return emptyList()
+        body.select("script, style, noscript, nav, header, footer, aside, form, iframe").remove()
+        val main = (body.selectFirst("main, article, [role=main], #content, .content") ?: body).text().replace(Regex("\\s+"), " ").trim()
+        if (main.isBlank()) return emptyList()
+        // Numbers that tick on every visit (times, counters) would look like changes: leave digits out.
+        val print = main.replace(Regex("\\d+"), "#").hashCode().toUInt().toString(16)
+        val title = doc.title().ifBlank { page }
+        return listOf(SyndEntryImpl().apply {
+            this.title = "Changed: $title"
+            link = "$page#lede-v=$print"
+            uri = link
+            publishedDate = Date()
+            description = SyndContentImpl().apply { type = "text/plain"; value = main.take(800) }
+        })
+    }
+
     /** What [build] would list, for the preview before following. */
     fun preview(url: String, html: String): List<Pair<String, String>> = build(url, html).entries.map { it.title to it.link }
 
@@ -80,6 +116,7 @@ object WebFeed {
     private fun stories(doc: Document, page: String, hint: String): List<SyndEntry> {
         val host = runCatching { URI(page).host.removePrefix("www.") }.getOrDefault("")
         if (host == "t.me") return telegram(doc) // Lede (owner, 8 Dec): a public Telegram channel
+        if (hint == WATCH) return watch(doc, page) // Lede (owner, 8 Dec): watch a page for changes
         val selector = hint.takeIf { it.startsWith(".") || it.startsWith("#") || it.contains(" ") && it.any { c -> c in ".#>[" } }
         val anchors: List<Element> =
             if (selector != null) runCatching { doc.select(selector).flatMap { if (it.tagName() == "a") listOf(it) else it.select("a[href]") } }.getOrDefault(emptyList())

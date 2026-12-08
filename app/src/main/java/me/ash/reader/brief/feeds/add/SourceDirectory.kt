@@ -56,7 +56,7 @@ object SourceDirectory {
         if (term.isBlank()) return@withContext emptyList()
         runCatching {
             when (kind) {
-                FeedCatalogue.Kind.Podcast -> PodcastDirectory.search(term).map(PodcastDirectory::entryOf)
+                FeedCatalogue.Kind.Podcast -> PodcastDirectory.search(term).map(PodcastDirectory::entryOf).let { found -> found + topicMatches(term).filter { t -> found.none { it.url == t.url } } }
                 FeedCatalogue.Kind.Reddit -> reddit(term)
                 FeedCatalogue.Kind.Bluesky -> bluesky(term)
                 FeedCatalogue.Kind.Newsletter -> substack(term)
@@ -64,6 +64,24 @@ object SourceDirectory {
                 else -> emptyList()
             }
         }.getOrDefault(emptyList())
+    }
+
+    /**
+     * Lede (owner, 8 Dec): search by topic. For a phrase of two or more words, shows from NewsBlur's
+     * 32,000-podcast list whose name, description or category share most of its words (plain word
+     * matching on the phone; no AI), most followed first.
+     */
+    private val STOP = setOf("the", "and", "for", "with", "about", "from", "that", "this", "into", "podcast", "podcasts", "show", "shows")
+    private fun topicMatches(term: String): List<FeedCatalogue.Entry> {
+        val words = term.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 3 && it !in STOP }
+        if (words.size < 2) return emptyList()
+        val need = (words.size * 2 + 2) / 3
+        return NewsBlurCatalogue.loaded().orEmpty().asSequence()
+            .filter { it.kind == FeedCatalogue.Kind.Podcast }
+            .map { e -> e to "${e.title} ${e.desc} ${e.nbCategory}".lowercase().let { hay -> words.count { it in hay } } }
+            .filter { it.second >= need }
+            .sortedWith(compareByDescending<Pair<FeedCatalogue.Entry, Int>> { it.second }.thenByDescending { it.first.readers })
+            .take(15).map { it.first.copy(desc = "Matches your topic · " + it.first.desc) }.toList()
     }
 
     private fun reddit(term: String): List<FeedCatalogue.Entry> {

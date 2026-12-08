@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -90,6 +91,66 @@ object LedeYouTube {
         """.trimIndent()
 
     const val ORIGIN = "https://com.ay.lede"
+
+    private val tallSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+    /**
+     * Lede (owner, 8 Dec): whether the video is an upright one (a Short). YouTube answers its
+     * /shorts/ address directly for Shorts and sends every other video on to the watch page.
+     * Remembered while the app is open; false when it can't be told.
+     */
+    suspend fun isTall(link: String?): Boolean {
+        val id = videoId(link) ?: return false
+        if (link != null && link.contains("/shorts/", ignoreCase = true)) return true
+        tallSeen[id]?.let { return it }
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val c = java.net.URL("https://www.youtube.com/shorts/$id").openConnection() as java.net.HttpURLConnection
+                c.instanceFollowRedirects = false
+                c.requestMethod = "HEAD"
+                c.connectTimeout = 6000; c.readTimeout = 6000
+                val code = c.responseCode
+                c.disconnect()
+                (code == 200).also { tallSeen[id] = it }
+            }.getOrDefault(false)
+        }
+    }
+}
+
+/**
+ * Lede (owner, 8 Dec): YouTube's full screen button. The player's own view is laid over the whole
+ * screen; wide videos turn the phone sideways, upright ones stay upright. Back (or the button again) closes it.
+ */
+private class FullScreenChrome(private val activity: android.app.Activity?, private val tall: () -> Boolean) : WebChromeClient() {
+    private var shown: android.view.View? = null
+    private var callback: CustomViewCallback? = null
+    private var before: Int? = null
+
+    override fun onShowCustomView(view: android.view.View, cb: CustomViewCallback) {
+        val a = activity ?: return cb.onCustomViewHidden()
+        if (shown != null) { cb.onCustomViewHidden(); return }
+        shown = view; callback = cb; before = a.requestedOrientation
+        view.setBackgroundColor(android.graphics.Color.BLACK)
+        (a.window.decorView as ViewGroup).addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        a.requestedOrientation =
+            if (tall()) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        androidx.core.view.WindowCompat.getInsetsController(a.window, view).apply {
+            systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    override fun onHideCustomView() {
+        val a = activity ?: return
+        val v = shown ?: return
+        (a.window.decorView as ViewGroup).removeView(v)
+        androidx.core.view.WindowCompat.getInsetsController(a.window, a.window.decorView).show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        before?.let { a.requestedOrientation = it }
+        callback?.onCustomViewHidden()
+        shown = null; callback = null
+    }
+
+    val isFull get() = shown != null
 }
 
 /**
@@ -104,10 +165,23 @@ fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var playing by rememberSaveable(id) { mutableStateOf(false) }
     val inApp = remember { LedeYouTube.player(context) }
+    // Lede (owner, 8 Dec): upright videos (Shorts) get an upright frame, as tall as fits the screen, instead of a small picture in a wide one.
+    val tall by androidx.compose.runtime.produceState(link?.contains("/shorts/", ignoreCase = true) == true, id) { value = LedeYouTube.isTall(link) }
+    val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+    val activity = remember(context) {
+        var c = context
+        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        c as? android.app.Activity
+    }
+    val isTall = androidx.compose.runtime.rememberUpdatedState(tall)
+    val chrome = remember(activity) { FullScreenChrome(activity) { isTall.value } }
+    androidx.activity.compose.BackHandler(enabled = playing) { if (chrome.isFull) chrome.onHideCustomView() else playing = false }
+    DisposableEffect(chrome) { onDispose { if (chrome.isFull) chrome.onHideCustomView() } }
 
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)).background(Color.Black),
+            (if (tall) Modifier.height(screenHeight * 0.72f).aspectRatio(9f / 16f, matchHeightConstraintsFirst = true) else Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)).background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {
             if (playing) {
@@ -129,7 +203,7 @@ fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier) {
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.mediaPlaybackRequiresUserGesture = false
-                            webChromeClient = WebChromeClient()
+                            webChromeClient = chrome // Lede (8 Dec): full screen
                             webViewClient =
                                 object : WebViewClient() {
                                     // Links inside the player (the YouTube logo, "Watch on YouTube") open outside.

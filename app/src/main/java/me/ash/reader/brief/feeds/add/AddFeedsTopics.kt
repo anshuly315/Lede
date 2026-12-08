@@ -127,21 +127,20 @@ internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, 
         topics.chunked(3).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { c ->
-                    Column(
-                        Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(16.dp)).background(box).clickable { onOpen(c) }.padding(horizontal = 6.dp, vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+                    // Lede (owner, 8 Dec): thin rows, the icon beside the name (was a tall box, icon over name).
+                    Row(
+                        Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp)).background(box).clickable { onOpen(c) }.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Image(painterResource(TopicEmoji.of(c)), null, Modifier.size(30.dp))
+                        Image(painterResource(TopicEmoji.of(c)), null, Modifier.size(22.dp))
                         Text(
                             tileName(c) + if (followed(c)) " ✓" else "",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 4.dp),
+                            modifier = Modifier.padding(start = 6.dp),
                         )
-                        // Lede (owner, 6 Dec): no feed counts on the start page; More topics keeps them.
                     }
                 }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -174,12 +173,10 @@ private val sourceButtons = listOf(
     SourceButton("Podcasts", "mic", Color(0xFF8E3CC8)),
     SourceButton("Letters", "news", Color(0xFFE8730C)),
     // Lede (owner, 8 Dec): Bluesky, Medium and Mastodon buttons are gone (a pasted link still works);
-    // Telegram, Popular, Trending and Google News are new, after NewsBlur's Add site sheet.
+    // Telegram is new, after NewsBlur's Add site sheet.
     SourceButton("Telegram", "comment", Color(0xFF229ED9)),
     SourceButton("Web page", "earth", Color(0xFF1E8E6E)),
-    SourceButton("Popular", "star", Color(0xFFD99A00)),
-    SourceButton("Trending", "trending", Color(0xFFE0453A)),
-    SourceButton("Google News", "news", Color(0xFF1A73E8)),
+    // Lede (owner, 8 Dec, later): Popular, Trending and Google News moved to Discover → Follow.
 )
 
 /** One-colour buttons; the one pressed takes its own colour. Pressing it again goes back to the topics. */
