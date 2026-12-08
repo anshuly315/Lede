@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,6 +35,7 @@ import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.HistoryEdu
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Palette
@@ -50,6 +53,7 @@ import androidx.compose.material.icons.outlined.SportsSoccer
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -59,6 +63,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -100,7 +105,7 @@ object Interests {
     const val MIX = "mix"
     private const val MIX_NAME = "A little of everything"
     /** How many pills show before "N more". */
-    const val FIRST = 14
+    const val FIRST = 8 // four rows: what fits under the tour's big shape and title with the count card showing
 
     @Volatile private var cache: List<Interest>? = null
 
@@ -219,38 +224,57 @@ object Interests {
     }
 }
 
-/** The pills (the part of the page that scrolls). */
-@OptIn(ExperimentalLayoutApi::class)
+/** One interest as a pill. */
+@Composable
+private fun InterestPill(interest: Interests.Interest, index: Int, on: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = BriefStyle.paper
+    val classic = !paper && BriefStyle.design == DesignStyle.Classic
+    val pill = RoundedCornerShape(if (paper) 4.dp else if (classic) 10.dp else 20.dp)
+    val tint = if (paper) scheme.onSurface else Interests.colour(interest, index)
+    Row(
+        Modifier.heightIn(min = 38.dp).clip(pill).background(if (on) scheme.primary else if (paper || classic) Color.Transparent else scheme.surfaceContainerHigh)
+            .border(1.dp, if (on) scheme.primary else if (paper) scheme.onSurface.copy(alpha = 0.55f) else scheme.outlineVariant, pill)
+            .clickable(onClick = onClick).padding(start = 8.dp, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(24.dp).clip(RoundedCornerShape(if (paper) 3.dp else 8.dp)).background(if (on) scheme.onPrimary.copy(alpha = 0.22f) else tint), contentAlignment = Alignment.Center) {
+            Icon(if (on) Icons.Rounded.Check else Interests.icon(interest.key), contentDescription = null, tint = if (on) scheme.onPrimary else if (paper) scheme.surface else Color.White, modifier = Modifier.size(15.dp))
+        }
+        Text(interest.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = if (on) scheme.onPrimary else scheme.onSurface, modifier = Modifier.padding(start = 7.dp))
+    }
+}
+
+/**
+ * The pills on the tour page: the first few, any others already picked, and "N more", which opens all
+ * fifty in a sheet. Few enough that the page keeps the tour's big shape and title without scrolling.
+ */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun InterestPills(chosen: Set<String>, onToggle: (String) -> Unit) {
     val context = LocalContext.current
     val all = remember { Interests.all(context) }
     var showAll by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
-    val paper = BriefStyle.paper
-    val classic = !paper && BriefStyle.design == DesignStyle.Classic
-    val pill = RoundedCornerShape(if (paper) 4.dp else if (classic) 10.dp else 20.dp)
-    val shown = if (showAll) all else (all.take(Interests.FIRST) + all.drop(Interests.FIRST).filter { it.key in chosen })
+    val shown = all.take(Interests.FIRST) + all.drop(Interests.FIRST).filter { it.key in chosen }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        shown.forEach { interest ->
-            val on = interest.key in chosen
-            val tint = if (paper) scheme.onSurface else Interests.colour(interest, all.indexOf(interest))
-            Row(
-                Modifier.heightIn(min = 38.dp).clip(pill).background(if (on) scheme.primary else if (paper || classic) Color.Transparent else scheme.surfaceContainerHigh)
-                    .border(1.dp, if (on) scheme.primary else if (paper) scheme.onSurface.copy(alpha = 0.55f) else scheme.outlineVariant, pill)
-                    .clickable { onToggle(interest.key) }.padding(start = 8.dp, end = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(24.dp).clip(RoundedCornerShape(if (paper) 3.dp else 8.dp)).background(if (on) scheme.onPrimary.copy(alpha = 0.22f) else tint), contentAlignment = Alignment.Center) {
-                    Icon(if (on) Icons.Rounded.Check else Interests.icon(interest.key), contentDescription = null, tint = if (on) scheme.onPrimary else if (paper) scheme.surface else Color.White, modifier = Modifier.size(15.dp))
-                }
-                Text(interest.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = if (on) scheme.onPrimary else scheme.onSurface, modifier = Modifier.padding(start = 7.dp))
+        shown.forEach { interest -> InterestPill(interest, all.indexOf(interest), interest.key in chosen) { onToggle(interest.key) } }
+        if (all.size > shown.size) {
+            Row(Modifier.heightIn(min = 38.dp).clip(RoundedCornerShape(20.dp)).clickable { showAll = true }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${all.size - shown.size} more", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = scheme.primary)
             }
         }
-        if (all.size > Interests.FIRST) {
-            Row(Modifier.heightIn(min = 38.dp).clip(pill).clickable { showAll = !showAll }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (showAll) "Show fewer" else "${all.size - Interests.FIRST} more", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = scheme.primary)
+    }
+    if (showAll) {
+        ModalBottomSheet(onDismissRequest = { showAll = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Text("All interests", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp))
+            Text("Tap the ones you read about.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 2.dp, bottom = 12.dp))
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    all.forEachIndexed { i, interest -> InterestPill(interest, i, interest.key in chosen) { onToggle(interest.key) } }
+                }
             }
+            Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) { TextButton(onClick = { showAll = false }) { Text("Done") } }
         }
     }
 }
@@ -315,8 +339,9 @@ fun InterestSummary(chosen: Set<String>, flipped: Set<String>, onFlip: (String) 
                                 interest.feeds.forEach { feed ->
                                     val mark = Interests.mark(interest, feed)
                                     val on = Interests.tickedByDefault(feed) != (mark in flipped)
-                                    Row(Modifier.fillMaxWidth().clickable { onFlip(mark) }.padding(start = 68.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                                    Row(Modifier.fillMaxWidth().clickable { onFlip(mark) }.padding(start = 22.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        FeedIcon(feed)
+                                        Column(Modifier.weight(1f).padding(start = 14.dp, top = 6.dp, bottom = 6.dp)) {
                                             Text(feed.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             Text(Interests.kindLabel(feed.kind), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                                         }
@@ -329,6 +354,57 @@ fun InterestSummary(chosen: Set<String>, flipped: Set<String>, onFlip: (String) 
                     }
                 }
                 item { Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) { TextButton(onClick = { review = false }) { Text("Done") } } }
+            }
+        }
+    }
+}
+
+/** Feed addresses on these hosts belong to a hosting company, not to the feed's own site: no site icon to fetch. */
+private val hostingHosts = listOf(
+    "feedburner.com", "megaphone.fm", "simplecast.com", "libsyn.com", "art19.com", "buzzsprout.com", "anchor.fm", "podbean.com",
+    "transistor.fm", "acast.com", "omnycontent.com", "omny.fm", "audioboom.com", "soundcloud.com", "spreaker.com", "captivate.fm",
+    "redcircle.com", "blubrry.com", "pinecast.com", "fireside.fm", "rss.com", "podtrac.com", "feedpress.me", "feedpress.com",
+    "pippa.io", "whooshkaa.com", "squarespace.com", "wordpress.com", "blogspot.com", "apple.com", "spotify.com", "googleusercontent.com",
+)
+
+/** The site a feed address belongs to ("feeds.arstechnica.com/…" → "arstechnica.com"), or null when it only names a hosting company. */
+private fun siteOf(url: String): String? {
+    val host = runCatching { android.net.Uri.parse(url).host.orEmpty().lowercase() }.getOrDefault("")
+    val site = listOf("www.", "feeds.", "feed.", "rss.", "api.").fold(host) { h, p -> h.removePrefix(p) }
+    return site.takeIf { it.contains('.') && hostingHosts.none { h -> it == h || it.endsWith(".$h") } }
+}
+
+/**
+ * Lede (owner, 8 Dec: "icons were not present"): a feed's icon in Review. YouTube and Reddit get their own
+ * mark; everything else its site's icon, fetched by the site's name, over a tile with the feed's first letter
+ * (a microphone for podcasts) that stays when there is none.
+ */
+@Composable
+private fun FeedIcon(feed: Interests.Feed) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = BriefStyle.paper
+    val shape = RoundedCornerShape(if (paper) 3.dp else 9.dp)
+    val box = Modifier.size(34.dp).clip(shape)
+    when (feed.kind) {
+        "youtube" -> Box(box.background(if (paper) scheme.onSurface else Color(0xFFE53935)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = if (paper) scheme.surface else Color.White, modifier = Modifier.size(22.dp))
+        }
+        "reddit" -> Box(box.background(if (paper) scheme.onSurface else Color(0xFFFF4500)), contentAlignment = Alignment.Center) {
+            Text("r/", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = if (paper) scheme.surface else Color.White)
+        }
+        else -> {
+            val site = remember(feed.url) { siteOf(feed.url) }
+            val painter = coil3.compose.rememberAsyncImagePainter(model = site?.let { "https://icons.duckduckgo.com/ip3/$it.ico" })
+            val got = site != null && painter.state.collectAsState().value is coil3.compose.AsyncImagePainter.State.Success
+            Box(box.background(if (got) Color.White else scheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                if (!got) {
+                    if (feed.kind == "podcast") Icon(Icons.Outlined.Mic, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(18.dp))
+                    else Text(feed.title.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "•", style = MaterialTheme.typography.titleSmall, color = scheme.onSecondaryContainer)
+                }
+                if (site != null) androidx.compose.foundation.Image(
+                    painter, contentDescription = null, modifier = Modifier.size(if (got) 26.dp else 1.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                    colorFilter = if (paper) androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) else null,
+                )
             }
         }
     }

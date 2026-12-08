@@ -269,6 +269,10 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                         NavEntry(key) {
                             // Lede (8 Dec): first, where the feeds are kept (this phone, your own server, a
                             // service); then the tour. A server account is signed in before the tour starts.
+                            androidx.compose.runtime.DisposableEffect(Unit) {
+                                me.ash.reader.brief.brand.LogoAnchor.away = true // the opening's mark has no logo to land on here
+                                onDispose { me.ash.reader.brief.brand.LogoAnchor.away = false }
+                            }
                             val placeChosen = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
                             if (!placeChosen.value) me.ash.reader.brief.accounts.AccountChooserHost(
                                 firstRun = true,

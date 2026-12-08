@@ -245,14 +245,12 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
 
     Surface(color = scheme.surface, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
-            // Lede (owner, 8 Dec 22:02): on "What do you read about?" the pills need the room, so the shape
-            // shrinks to a small mark as that page comes in (0 = full size, 1 = small).
-            val topicsAt = pages.indexOf(TOPICS)
-            val small = { if (topicsAt < 0) 0f else (1f - kotlin.math.abs(pager.currentPage + pager.currentPageOffsetFraction - topicsAt)).coerceIn(0f, 1f) }
-            Spacer(Modifier.height(androidx.compose.ui.unit.lerp(40.dp, 8.dp, small())))
+            // Lede (owner, 8 Dec 22:26): "What do you read about?" is laid out like the pages before and after it
+            // (the big shape, the big title). It fits because only a few pills show; the rest open in a sheet.
+            Spacer(Modifier.height(40.dp))
             // One shape for the whole tour: as you swipe it morphs into the next page's shape,
             // its colour and icon following your finger.
-            MorphingArt(arts, position = { pager.currentPage + pager.currentPageOffsetFraction }, small = small)
+            MorphingArt(arts, position = { pager.currentPage + pager.currentPageOffsetFraction })
             HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
                 // Scrolls only if the page is taller than the screen; otherwise dragging up or
                 // down does nothing (no stretch).
@@ -276,7 +274,7 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                             Spacer(Modifier.height(16.dp))
                             WelcomeRow(Icons.Outlined.RssFeed, "Sites, YouTube, Reddit, podcasts and newsletters, in one place", first = true, last = false)
                             WelcomeRow(Icons.Outlined.AutoAwesome, "Short summaries, translation and read aloud, on your phone", first = false, last = false)
-                            WelcomeRow(Icons.Outlined.Lock, "No account, no ads, nothing tracked", first = false, last = true)
+                            WelcomeRow(Icons.Outlined.Lock, "No account needed, no ads, nothing tracked", first = false, last = true)
                             Spacer(Modifier.height(24.dp))
                         }
                         RESTORE -> {
@@ -294,7 +292,7 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                             }
                         }
                         TOPICS -> { // Lede (8 Dec: interests as pills, with Review; was TopicPicker)
-                            Title("What do you read about?", compact = true)
+                            Title("What do you read about?")
                             Body("Pick a few. You can change this later.")
                             Spacer(Modifier.height(14.dp))
                             InterestPills(chosen = topicsChosen, onToggle = { k -> topicsChosen = if (k in topicsChosen) topicsChosen - k else topicsChosen + k })

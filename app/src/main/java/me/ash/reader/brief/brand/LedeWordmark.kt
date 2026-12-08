@@ -241,4 +241,10 @@ internal const val MARK_H = CROP_H_SWISH
 object LogoAnchor {
     var bounds by androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
     var splashShowing by androidx.compose.runtime.mutableStateOf(false)
+    /**
+     * Lede (owner, 8 Dec): true while a page without the Feeds logo covers the app (first run: the account page
+     * and the tour). The opening then lets its mark fade where it stands instead of flying to a corner where
+     * no logo waits (the place the Feeds page left behind in [bounds]).
+     */
+    var away by androidx.compose.runtime.mutableStateOf(false)
 }

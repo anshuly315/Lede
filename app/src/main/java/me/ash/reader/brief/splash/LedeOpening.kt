@@ -274,7 +274,7 @@ fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
             val rh = rw * MARK_H / MARK_W
             val rx = (w - rw) / 2f
             val ry = (h - rh) / 2f - rh * .15f
-            val anchor = if (preview) null else LogoAnchor.bounds
+            val anchor = if (preview || LogoAnchor.away) null else LogoAnchor.bounds
             val glow = ease(span(t, 0f, 450f))
 
             // Where the final ring and the reveal start: the waves' point at rest.

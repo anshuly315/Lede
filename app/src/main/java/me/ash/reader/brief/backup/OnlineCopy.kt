@@ -183,7 +183,7 @@ fun OnlineCopyItems(accountId: Int, viewModel: BackupViewModel = hiltViewModel()
     }
     SettingItem(
         title = "Phone's Google backup",
-        desc = "No sign-in. Android keeps the newest backup with your Google account, and Lede offers it when you install on a new phone.",
+        desc = "No sign-in. Kept with your Google account and offered on a new phone.", // short: the row cuts a longer line off
         icon = Icons.Outlined.PhoneAndroid,
         onClick = { on = !on; OnlineCopy.setEnabled(context, on); if (on) copyNow() else last = null },
     ) {

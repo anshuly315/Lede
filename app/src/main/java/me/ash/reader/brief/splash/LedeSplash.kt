@@ -98,7 +98,7 @@ private fun ClassicSignal(onFinished: () -> Unit, modifier: Modifier = Modifier)
     val tag = ease(seg(t, 1150f, 1550f))
     val fly = easeInOut(seg(t, 2050f, TOTAL_MS))
     val fade = ease(seg(t, 2150f, 2750f))
-    val anchor = LogoAnchor.bounds
+    val anchor = if (LogoAnchor.away) null else LogoAnchor.bounds
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val density = LocalDensity.current

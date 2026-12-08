@@ -159,10 +159,13 @@ fun PillRow(title: String, desc: String, pills: List<Pair<String, () -> Unit>>, 
     Column(Modifier.weight(1f)) {
         Text(title, style = if (big) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge, fontWeight = if (big) FontWeight.SemiBold else null)
         Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
-        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Lede (8 Dec, seen on the phone): three pills did not fit and "JSON" broke into two lines. Pills now move to
+        // a second line whole, and their words never break.
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             pills.forEachIndexed { i, (label, action) ->
-                if (primaryFirst && i == 0) androidx.compose.material3.Button(onClick = action) { Text(label) }
-                else androidx.compose.material3.FilledTonalButton(onClick = action) { Text(label) }
+                if (primaryFirst && i == 0) androidx.compose.material3.Button(onClick = action) { Text(label, maxLines = 1, softWrap = false) }
+                else androidx.compose.material3.FilledTonalButton(onClick = action) { Text(label, maxLines = 1, softWrap = false) }
             }
         }
     }

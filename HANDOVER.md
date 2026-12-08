@@ -863,10 +863,19 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
       same on all three and each card starts with the same kind of heading (icon tile + serif title).
       The banner's title is one line (26 sp) and the rows are a little tighter, so Self host's eight rows need little or
       no scrolling.
-    - Owner (22:02): "What do you read about?" needed scrolling. Now the tour's big shape shrinks to a small mark on
-      that page (`MorphingArt(small = …)`, following the swipe), the title is smaller and the text one line, 14 pills
-      show before "N more" (`Interests.FIRST`), and the count card with Review (`InterestSummary`) is pinned above the
-      tour's buttons instead of scrolling with the pills (`InterestPills`).
+    - "What do you read about?" went through two arrangements on 8 Dec. 22:02: it needed scrolling, so the tour's
+      shape was shrunk on that page. 22:26 (owner, after seeing it): it then looked unlike the pages before and after
+      it. **Now:** the same big shape and title as every tour page; eight pills (`Interests.FIRST`) plus any others
+      already picked, and "N more" opens all fifty in a sheet (`InterestPills`); the count card with Review
+      (`InterestSummary`) is pinned above the tour's buttons. Review rows have icons (`FeedIcon`): YouTube and Reddit
+      marks, otherwise the site's icon fetched from `icons.duckduckgo.com` by the site's name (`siteOf` drops
+      "feeds." and the like, and gives up on podcast and feed hosting companies), over a letter or microphone tile.
+    - **Opening animation on first run** (owner, 22:26): the mark flew to the top-left corner, where the Feeds logo
+      had been for a moment before the first-run page covered it. `LogoAnchor.away` is true while `Route.Startup`
+      shows; both openings then treat the landing spot as missing, so the mark fades where it stands.
+    - **What's new** (`LedeTour.whatsNew`, id `1.1-c`) brought up to date at 22:27: Sync, Add feeds, Front page
+      (Trending), Discover, the three looks, Backup; four new pictures at the end of `LedeTour.kt`. The first-run
+      tour's words say the same things (`tour_restore_text`, `tour_triage_*`, `tour_ai_text`, `tour_calm_text`).
     - `AccountPreset` (same file) carries the picked row's name, address and hint into the restored dialogs.
       `AccountChooserHost` is the page plus the three dialogs.
     - Shown in two places: `Route.Startup` in `AppEntry` (chooser first, then the tour; a server account is signed in
@@ -911,6 +920,10 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
         on, waiting for a Google backup (or `adb shell bmgr backupnow com.ay.lede.nightly`), reinstalling.
         Drive, when it comes, needs the owner to make a Google Cloud project (OAuth client for `com.ay.lede` and the
         signing key; FeedMe uses the `drive.appdata` scope through Google Play services).
+      - Seen on the phone at 22:20 (build `18ac2768`): account page fits on all three tabs with every icon; interests
+        page fits with room to spare (so 20 pills now show before "N more"); Review opens and lists the feeds. Two
+        defects fixed after that look, not yet on the phone: the "JSON" button broke into two lines (`PillRow` is a
+        `FlowRow` now, words never break) and the Google backup row's text was cut off (shortened).
       - `brief/backup/StarredExport.kt` + `StarredExportItem` (`BackupSettings.kt`): titles, links, feed, author, date
         and short summary; CSV cells that start with = + - @ get an apostrophe. Test: `StarredExportTest`.
     - **Startup interests** (owner, 18:41, from NewsBlur's "Explore interests"): NewsBlur's Android app (MIT) packs

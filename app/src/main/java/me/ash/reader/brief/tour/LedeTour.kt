@@ -1,5 +1,11 @@
 package me.ash.reader.brief.tour
 
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
@@ -70,19 +76,23 @@ import kotlinx.coroutines.launch
  * in Lede" shows it again. The first-run tour is BriefTour.
  */
 object LedeTour {
-    private const val WHATS_NEW_ID = "1.1-b"
+    private const val WHATS_NEW_ID = "1.1-c"
 
-    enum class Art { ForYou, Briefing, Summary, Voices }
+    enum class Art { ForYou, Briefing, Summary, Voices, Accounts, Topics, Looks, Backup }
     /** Where "Show me" goes (the Feeds page picks it up). */
     enum class Target { ForYou, Briefing }
 
     data class Card(val art: Art, val kicker: String, val title: String, val text: String, val target: Target? = null)
 
+    // Lede (owner, 8 Dec): brought up to date with what the December builds added. Change WHATS_NEW_ID with it,
+    // so people who saw the last set see this one once.
     val whatsNew = listOf(
-        Card(Art.ForYou, "New page", "Discover", "Stories on topics you choose, under Wikimedia’s picture of the day. Swipe past All to open it.", Target.ForYou),
-        Card(Art.Briefing, "Gesture", "Swipe up for the Front page", "At the end of your feeds, keep swiping up. Today’s stories, who covers them, and Ask AI.", Target.Briefing),
-        Card(Art.Summary, "Reading", "A summary when you ask", "Tap ✦ in an article: a summary, key takeaways, timeline and background appear under the headline."),
-        Card(Art.Voices, "Listen", "Lede voices", "Natural voices that read articles aloud, offline once downloaded. Pick one in Settings → Read aloud."),
+        Card(Art.Accounts, "Sync", "Your feeds, wherever they live", "Keep them on this phone, or sign in to your own server (FreshRSS, Miniflux and others) or a reader service. Settings → Feeds & sync → Add an account."),
+        Card(Art.Topics, "Add feeds", "Topics, countries, interests", "Add feeds has topic pages and feeds by country. Take the tour again in Help & about to pick from fifty interests, each a folder of feeds you can untick."),
+        Card(Art.Briefing, "Front page", "Trending across your sites", "Swipe up at the end of your feeds: today’s stories, who covers them, what is trending today and this week, and Ask AI.", Target.Briefing),
+        Card(Art.ForYou, "Discover", "A quieter Discover", "One line for your topics and an options sheet for edition, order and following a search as a feed. Swipe past All to open it.", Target.ForYou),
+        Card(Art.Looks, "Look", "Expressive, Classic, E-ink", "Each look now carries through shapes, motion, menus and fonts. Pick one in Settings → Colour & style; ten more reading fonts are there too."),
+        Card(Art.Backup, "Backup", "An online copy, and your stars", "Turn on Online copy and your phone’s Google backup keeps the newest Lede backup. Starred articles export as Markdown, CSV or JSON."),
     )
 
     var cards by mutableStateOf<List<Card>>(emptyList())
@@ -200,6 +210,10 @@ private fun TourArt(art: LedeTour.Art, dark: Boolean) {
         LedeTour.Art.Briefing -> BriefingArt()
         LedeTour.Art.Summary -> SummaryArt()
         LedeTour.Art.Voices -> VoicesArt(dark)
+        LedeTour.Art.Accounts -> AccountsArt()
+        LedeTour.Art.Topics -> TopicsArt(dark)
+        LedeTour.Art.Looks -> LooksArt()
+        LedeTour.Art.Backup -> BackupArt(dark)
     }
 }
 
@@ -322,4 +336,109 @@ private fun VoicesArt(dark: Boolean) {
 
 private fun DrawScope.arc(o: Offset, r: Float, c: Color, st: Stroke) {
     drawArc(c, -90f, 90f, false, topLeft = Offset(o.x - r, o.y - r), size = Size(r * 2, r * 2), style = st)
+}
+
+// ---- Pictures for the December cards (8 Dec) ----
+
+@Composable
+private fun ArtTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, on: Boolean, modifier: Modifier = Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(18.dp)).background(if (on) Color.White else Color.White.copy(alpha = 0.14f)).padding(vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        androidx.compose.material3.Icon(icon, contentDescription = null, tint = if (on) Navy else Color.White, modifier = Modifier.size(30.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (on) Navy else Color.White, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+/** Local, Self host, Service: the three places feeds can live. */
+@Composable
+private fun AccountsArt() {
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Navy, Color(0xFF2350C0))))) {
+        Canvas(Modifier.fillMaxSize()) {
+            val o = Offset(size.width * 1.02f, -size.height * 0.05f)
+            for (r in listOf(0.42f, 0.62f, 0.84f)) drawCircle(Color.White.copy(alpha = 0.10f), radius = size.width * r, center = o, style = Stroke(1.2.dp.toPx()))
+        }
+        Column(Modifier.align(Alignment.Center).padding(horizontal = 18.dp)) {
+            Text("Where do your feeds live?", style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), color = Color.White)
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                ArtTile(androidx.compose.material.icons.Icons.Outlined.PhoneAndroid, "Local", true, Modifier.weight(1f))
+                ArtTile(androidx.compose.material.icons.Icons.Outlined.Dns, "Self host", false, Modifier.weight(1f))
+                ArtTile(androidx.compose.material.icons.Icons.Outlined.Cloud, "Service", false, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ArtPill(label: String, colour: Color, on: Boolean) {
+    Row(
+        Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) Blue else Color.White).padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).background(if (on) Color.White.copy(alpha = 0.25f) else colour))
+        Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (on) Color.White else Navy, modifier = Modifier.padding(start = 7.dp))
+    }
+}
+
+/** A handful of interest pills, two of them picked. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun TopicsArt(dark: Boolean) {
+    Box(Modifier.fillMaxSize().background(if (dark) Color(0xFF12203F) else Color(0xFFE8F0FF)), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.padding(horizontal = 20.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        ) {
+            ArtPill("Technology", Blue, true); ArtPill("Science", Color(0xFF1F8A4C), false); ArtPill("Psychology", Color(0xFFD9363E), true)
+            ArtPill("Finance", Color(0xFFB7791F), false); ArtPill("Food", Color(0xFFD9662B), false); ArtPill("Travel", Color(0xFF0E8FA8), false)
+            ArtPill("India", Color(0xFF6D4BD8), false); ArtPill("Books", Color(0xFF5D4037), false); ArtPill("Space", Color(0xFF283593), false)
+        }
+    }
+}
+
+/** Three small pages side by side: round and coloured, squarer and outlined, black on white. */
+@Composable
+private fun LooksArt() {
+    Row(Modifier.fillMaxSize().background(Color(0xFFF1F3F8)).padding(18.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+        @Composable
+        fun page(name: String, bg: Color, ink: Color, corner: Int, fill: Color?, edge: Color?) {
+            Column(Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(16.dp)).background(bg).padding(12.dp)) {
+                Text(name, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = ink)
+                Spacer(Modifier.height(10.dp))
+                for (w in listOf(1f, 0.8f, 0.9f)) {
+                    Box(
+                        Modifier.fillMaxWidth(w).height(34.dp).clip(RoundedCornerShape(corner.dp)).background(fill ?: Color.Transparent)
+                            .then(if (edge != null) Modifier.border(1.5.dp, edge, RoundedCornerShape(corner.dp)) else Modifier),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                Box(Modifier.fillMaxWidth().height(30.dp).clip(RoundedCornerShape((corner * 1.4f).dp)).background(ink))
+            }
+        }
+        page("Expressive", Color(0xFFE3ECFF), Blue, 17, Color.White, null)
+        page("Classic", Color.White, Navy, 8, null, Color(0xFFC3CBDB))
+        page("E-ink", Color(0xFFFAFAF7), Color(0xFF111111), 2, null, Color(0xFF111111))
+    }
+}
+
+/** A cloud with the backup going up, and the three formats for starred articles. */
+@Composable
+private fun BackupArt(dark: Boolean) {
+    Box(Modifier.fillMaxSize().background(if (dark) Color(0xFF10261A) else Color(0xFFE9F7EE)), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.CloudUpload, contentDescription = null, tint = Color(0xFF1F8A4C), modifier = Modifier.size(96.dp))
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                for (f in listOf("Markdown", "CSV", "JSON")) {
+                    Surface(shape = RoundedCornerShape(50), color = if (dark) Color(0xFF1D3B2A) else Color.White) {
+                        Text(f, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (dark) Color(0xFFBFE8CD) else Color(0xFF17663A), modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+                    }
+                }
+            }
+        }
+    }
 }
