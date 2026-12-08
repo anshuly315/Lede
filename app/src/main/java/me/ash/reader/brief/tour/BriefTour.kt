@@ -680,7 +680,7 @@ private fun Dots(current: Int, count: Int) {
             val width by
                 animateDpAsState(
                     if (i == current) 24.dp else 8.dp,
-                    spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow),
+                    spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow),
                     label = "dot",
                 )
             Box(

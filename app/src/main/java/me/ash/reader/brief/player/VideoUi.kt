@@ -147,7 +147,7 @@ internal fun VideoFrame(
         androidx.compose.animation.AnimatedVisibility(
             visible = !current && duration > 0,
             modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
-            enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) + scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow), initialScale = 0.6f),
+            enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) + scaleIn(spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessLow), initialScale = 0.6f),
             exit = fadeOut(spring(stiffness = Spring.StiffnessMedium)) + scaleOut(spring(stiffness = Spring.StiffnessMedium), targetScale = 0.6f),
         ) {
             Surface(

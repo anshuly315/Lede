@@ -1358,7 +1358,7 @@ private fun TriageStack(
 
             suspend fun settle(action: TriageAction?, feedback: Boolean = true) {
                 if (action == null) {
-                    val spec = spring<Float>(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium)
+                    val spec = spring<Float>(me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), Spring.StiffnessMedium)
                     coroutineScope {
                         launch { dragX.animateTo(0f, spec) }
                         launch { dragY.animateTo(0f, spec) }
@@ -1420,7 +1420,7 @@ private fun TriageStack(
                         tween((longPressMs - CHARGE_DELAY_MS.toInt()).coerceAtLeast(120), easing = LinearEasing),
                     )
                 } else {
-                    charge.animateTo(0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
+                    charge.animateTo(0f, spring(me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), Spring.StiffnessMedium))
                 }
             }
             LaunchedEffect(touching, autoSeconds) { onHeldChange(touching && autoSeconds > 0) }
@@ -1634,7 +1634,7 @@ private fun ActionButton(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val size = if (big) 68.dp else 56.dp
-    val bounce = spring<Float>(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow)
+    val bounce = spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow)
     val roundness by animateFloatAsState(if (pressed) 0.55f else 1f, bounce, label = "press shape")
     val squeeze by animateFloatAsState(if (pressed) 0.94f else 1f, bounce, label = "press size")
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -2010,7 +2010,7 @@ private fun TriageDone(
         if (celebrate) {
             LaunchedEffect(Unit) {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                launch { pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 380f)) }
+                launch { pop.animateTo(1f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = 380f)) }
                 burst.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
             }
         }
@@ -2262,9 +2262,9 @@ private fun NextCard(
     // springs back a little past its size when let go. The cookie turns by one of its bumps.
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val bounce = spring<Float>(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow)
+    val bounce = spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow)
     val squeeze by animateFloatAsState(if (pressed) 0.96f else 1f, bounce, label = "next press size")
-    val corner by animateDpAsState(if (pressed) 18.dp else 28.dp, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow), label = "next press corner")
+    val corner by animateDpAsState(if (pressed) 18.dp else 28.dp, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow), label = "next press corner")
     val turn by animateFloatAsState(if (pressed) 360f / 7 else 0f, bounce, label = "next press turn")
     Surface(
         onClick = onClick,

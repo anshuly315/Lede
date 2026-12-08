@@ -55,11 +55,17 @@ object LedeMotion {
     /** The factor every animation's duration is multiplied by now. */
     val factor: Float
         get() = when (level) {
-            MotionLevel.System -> systemScale()
+            MotionLevel.System -> if (BriefStyle.paper) 0f else systemScale() // Lede (owner, 8 Dec): E-ink is still, unless a speed is chosen
             MotionLevel.Full -> 1f
             MotionLevel.Fast -> 0.55f
             MotionLevel.Off -> 0f
         }
+
+    /** Lede (owner, 8 Dec): bounce and wobble belong to Expressive; Classic settles without overshoot and E-ink does not move. */
+    val bouncy: Boolean get() = factor > 0f && !BriefStyle.paper && BriefStyle.design == DesignStyle.Expressive
+
+    /** [expressive] (a spring's damping ratio below 1) in Expressive; no bounce (1) in Classic and E-ink. */
+    fun bounce(expressive: Float): Float = if (bouncy) expressive else 1f
 
     private fun systemScale(): Float =
         app?.let { runCatching { Settings.Global.getFloat(it.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) }.getOrNull() } ?: 1f

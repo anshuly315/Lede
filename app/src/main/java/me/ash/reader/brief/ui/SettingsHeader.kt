@@ -46,6 +46,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import me.ash.reader.R
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
 
@@ -141,11 +144,14 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
         val before = controller?.isAppearanceLightStatusBars
         // Lede: E-ink is paper all the way up, so its icons follow the paper (dark ink on white).
-        controller?.isAppearanceLightStatusBars = look == HeaderLook.Eink && scheme.surface.luminance() > 0.5f
+        controller?.isAppearanceLightStatusBars = false // Lede (owner, 8 Dec): E-ink's banner is an ink block now, so its icons are light too
         onDispose { if (before != null) controller.isAppearanceLightStatusBars = before }
     }
     val page = scheme.surface
     val ink = scheme.onSurface
+    // Lede (owner, 8 Dec, mock-up C): E-ink is a solid ink block with the title in paper white and the logo's orange along its edge.
+    val einkBlock = if (page.luminance() > 0.5f) ink else Color(0xFF2B2B2B)
+    val einkTitle = if (page.luminance() > 0.5f) page else ink
     Box(Modifier.fillMaxWidth()) {
         Canvas(Modifier.matchParentSize()) {
             val w = size.width
@@ -181,9 +187,7 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
             // The banner (Glass: it carries on under the search bar too).
             clipPath(if (look == HeaderLook.Glass) whole else above) {
                 if (look == HeaderLook.Eink) {
-                    // Lede: E-ink is the paper itself, with an ink halftone along the edge.
-                    drawRect(page)
-                    halftone(w, h, y0, y1, ink.copy(alpha = 0.55f))
+                    drawRect(einkBlock)
                 } else {
                     drawRect(Brush.linearGradient(listOf(c0, c1), start = Offset(0f, 0f), end = Offset(w, size.height)))
                     val gc = Offset(w * 0.85f, h * 0.62f)
@@ -231,12 +235,12 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                     drawPath(edge, line, alpha = 0.35f, style = Stroke(10.dp.toPx(), cap = StrokeCap.Round))
                     drawPath(edge, line, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
                 }
-                HeaderLook.Eink -> drawPath(edge, ink, style = Stroke(1.5.dp.toPx()))
+                HeaderLook.Eink -> drawPath(edge, Color(0xFFF25200), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
             }
         }
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
             IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = if (look == HeaderLook.Eink) ink else Color.White)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = if (look == HeaderLook.Eink) einkTitle else Color.White)
             }
             Text(
                 title,
@@ -246,10 +250,54 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                     fontSize = if (classic) 40.sp else 50.sp,
                     shadow = if (look == HeaderLook.Eink) null else Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 3f), 10f),
                 ),
-                color = if (look == HeaderLook.Eink) ink else Color.White,
+                color = if (look == HeaderLook.Eink) einkTitle else Color.White,
                 modifier = Modifier.padding(start = 24.dp, top = if (classic) 20.dp else 24.dp, bottom = if (classic) 34.dp else 40.dp), // Lede (owner, 6 Dec evening): slimmer, so Settings fits one page
             )
             HeaderSearch(query, onQueryChange, look, classic)
+        }
+    }
+}
+
+/**
+ * Lede (owner, 8 Dec): the search box stays where it is under the banner, and once the banner has scrolled
+ * away a copy of it is pinned at the top of the page (with the status bar's icons turned dark on a light page).
+ * Laid over the list by SettingsPage; only with the banner header.
+ */
+@Composable
+fun SettingsStickySearch(listState: androidx.compose.foundation.lazy.LazyListState, query: String, onQueryChange: (String) -> Unit) {
+    val context = LocalContext.current
+    SettingsHeaderPrefs.init(context)
+    if (SettingsHeaderPrefs.style != SettingsHeaderStyle.Banner) return
+    val scheme = MaterialTheme.colorScheme
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val top = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density)
+    val band = with(density) { 80.dp.toPx() } // the search box and its padding, at the bottom of the header
+    val pinned by remember(listState, top) {
+        androidx.compose.runtime.derivedStateOf {
+            val first = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
+            first == null || listState.firstVisibleItemScrollOffset >= first.size - band - top
+        }
+    }
+    val view = LocalView.current
+    // Also when the banner comes back into the list while the box is still pinned (the banner turns the icons white as it appears).
+    val bannerShown by remember(listState) { androidx.compose.runtime.derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.index == 0 } } }
+    androidx.compose.runtime.LaunchedEffect(pinned, bannerShown) {
+        var c = context
+        while (c is ContextWrapper && c !is Activity) c = c.baseContext
+        val window = (c as? Activity)?.window ?: return@LaunchedEffect
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = pinned && scheme.surface.luminance() > 0.5f
+    }
+    if (!pinned) return
+    val look = when {
+        BriefStyle.paper -> HeaderLook.Eink
+        scheme.surface == Color.Black -> HeaderLook.Amoled
+        scheme.surface.luminance() < 0.5f -> HeaderLook.Dark
+        else -> HeaderLook.Light
+    }
+    androidx.compose.material3.Surface(color = scheme.surface, shadowElevation = if (BriefStyle.paper) 0.dp else 3.dp, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.statusBarsPadding()) {
+            HeaderSearch(query, onQueryChange, look, BriefStyle.design == DesignStyle.Classic)
+            if (BriefStyle.paper) androidx.compose.material3.HorizontalDivider(color = scheme.onSurface.copy(alpha = 0.55f))
         }
     }
 }

@@ -377,7 +377,7 @@ private fun androidx.compose.foundation.layout.RowScope.Extra(visible: Boolean, 
             visible = visible,
             enter =
                 fadeIn(spring(stiffness = Spring.StiffnessLow)) +
-                    scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow), initialScale = 0.4f),
+                    scaleIn(spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessLow), initialScale = 0.4f),
             exit = fadeOut(spring(stiffness = Spring.StiffnessMedium)) + scaleOut(spring(stiffness = Spring.StiffnessMedium), targetScale = 0.4f),
         ) {
             content()
@@ -453,7 +453,7 @@ internal fun PlayButton(
     val shapeProgress by transition.animateFloat({ spring(stiffness = Spring.StiffnessMediumLow) }, label = "shape") { if (it) 1f else 0f }
     val shown by
         transition.animateDp(
-            { spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium) },
+            { spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessMedium) },
             label = "size",
         ) { if (it) size else size * 0.86f }
     val container by transition.animateColor(label = "colour") { if (it) scheme.primaryContainer else scheme.primary }
@@ -469,7 +469,7 @@ internal fun PlayButton(
             turn.snapTo(turn.value % 360f)
         }
         // Settles on one of the cookie's nine turns (it looks the same there), with a bounce.
-        turn.animateTo(turn.value + 40f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+        turn.animateTo(turn.value + 40f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessLow))
         turn.snapTo(turn.value % 360f)
     }
     val description = stringResource(if (playing) R.string.player_pause else R.string.player_play)
@@ -502,7 +502,7 @@ internal fun PlayButton(
                 targetState = playing,
                 transitionSpec = {
                     (fadeIn(spring(stiffness = Spring.StiffnessMedium)) +
-                        scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium), initialScale = 0.5f)) togetherWith
+                        scaleIn(spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessMedium), initialScale = 0.5f)) togetherWith
                         (fadeOut(spring(stiffness = Spring.StiffnessMedium)) + scaleOut(targetScale = 0.5f))
                 },
                 label = "play icon",
@@ -531,7 +531,7 @@ private fun SkipButton(forward: Boolean, enabled: Boolean) {
             BriefPlayer.seekBy(if (forward) PlayerService.SKIP_MS else -PlayerService.SKIP_MS)
             scope.launch {
                 swing.animateTo(if (forward) 40f else -40f, spring(stiffness = Spring.StiffnessHigh))
-                swing.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+                swing.animateTo(0f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessLow))
             }
         },
         enabled = enabled,
@@ -1011,7 +1011,7 @@ fun NowPlayingSheet(onDismiss: () -> Unit) {
                 // The picture grows a little while playing (with a bounce) and settles when paused.
                 val art by animateFloatAsState(
                     if (s.isPlaying) 1f else 0.9f,
-                    spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+                    spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessLow),
                     label = "artwork",
                 )
                 Artwork(now.artwork, Modifier.size(180.dp).graphicsLayer { scaleX = art; scaleY = art }, RoundedCornerShape(32.dp), now.feedName, now.feedIcon)

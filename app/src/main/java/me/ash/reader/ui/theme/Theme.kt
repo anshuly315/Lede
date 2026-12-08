@@ -83,14 +83,15 @@ fun AppTheme(
                     isAmoled = useDarkTheme && LocalAmoledDarkTheme.current.value,
                 )
             MaterialTheme(
-                motionScheme = MotionScheme.expressive(),
+                // Lede (owner, 8 Dec): Expressive's springy motion only in Expressive; Classic and E-ink use Material's standard motion.
+                motionScheme = if (me.ash.reader.brief.ui.style.LedeMotion.bouncy) MotionScheme.expressive() else MotionScheme.standard(),
                 colorScheme = colorScheme,
                 typography =
                     LocalBasicFonts.current
                         .asTypography(LocalContext.current)
                         .applyTextDirection(),
                 // Brief You: Classic Material 3 uses smaller shapes (Color & Style > Design style).
-                shapes = if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) ClassicShapes else Shapes,
+                shapes = if (me.ash.reader.brief.ui.style.BriefStyle.paper) PaperShapes else if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) ClassicShapes else Shapes,
                 content = content,
             )
         }

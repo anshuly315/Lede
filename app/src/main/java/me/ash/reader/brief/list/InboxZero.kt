@@ -71,7 +71,7 @@ fun InboxZeroCelebration(visible: Boolean, onFinished: () -> Unit, modifier: Mod
         }
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         coroutineScope {
-            launch { badge.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 380f)) }
+            launch { badge.animateTo(1f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = 380f)) }
             launch { burst.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
         }
         delay(700)

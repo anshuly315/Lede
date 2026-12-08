@@ -20,11 +20,11 @@ fun Modifier.menuJelly(expanded: Boolean, origin: TransformOrigin = TransformOri
     val grow = remember { Animatable(1f) }
     val squash = remember { Animatable(1f) }
     LaunchedEffect(expanded) {
-        if (!expanded || !HoldMenu.enabled) return@LaunchedEffect
+        if (!expanded || !HoldMenu.enabled || !me.ash.reader.brief.ui.style.LedeMotion.bouncy) return@LaunchedEffect // Lede (8 Dec): the wobble is Expressive's
         grow.snapTo(0.72f)
         squash.snapTo(0.9f)
-        launch { grow.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 340f)) }
-        launch { squash.animateTo(1f, spring(dampingRatio = 0.34f, stiffness = 260f)) }
+        launch { grow.animateTo(1f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.42f), stiffness = 340f)) }
+        launch { squash.animateTo(1f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.34f), stiffness = 260f)) }
     }
     return this.graphicsLayer {
         transformOrigin = origin

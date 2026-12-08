@@ -177,7 +177,7 @@ fun BriefFilterBar(
     val solCubeBar = sliding && me.ash.reader.brief.ui.style.BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.SolCube
     val barGrow by androidx.compose.animation.core.animateFloatAsState(
         if (solCubeBar && (pill.pressed || pill.dragCenter != null)) 1f else 0f,
-        androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 420f),
+        androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.62f), stiffness = 420f),
         label = "barGrow",
     )
     Box(Modifier.graphicsLayer {
@@ -440,7 +440,7 @@ private fun BarIndicator(
             wiggle.animateTo(
                 0f,
                 androidx.compose.animation.core.spring(
-                    dampingRatio = 0.6f, // Lede: settles quickly instead of wobbling
+                    dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.6f), // Lede: settles quickly instead of wobbling
                     stiffness = androidx.compose.animation.core.Spring.StiffnessMedium,
                 ),
             )
@@ -450,7 +450,7 @@ private fun BarIndicator(
     val swell by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (pressed) 1.22f else 1f,
         animationSpec = androidx.compose.animation.core.spring(
-            dampingRatio = 0.5f,
+            dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.5f),
             stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
         ),
         label = "swell",

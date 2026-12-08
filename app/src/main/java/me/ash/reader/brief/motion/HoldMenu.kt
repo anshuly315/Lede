@@ -174,14 +174,14 @@ private class Jelly(private val scope: CoroutineScope) {
         val ty = (dy * 0.07f).coerceIn(-18f, 18f)
         val ax = (abs(dx) / w.coerceAtLeast(1f) * 0.22f).coerceAtMost(0.06f)
         val ay = (abs(dy) / h.coerceAtLeast(1f) * 0.22f).coerceAtMost(0.06f)
-        val follow = spring<Float>(dampingRatio = 0.6f, stiffness = 500f)
+        val follow = spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.6f), stiffness = 500f)
         scope.launch { shiftX.animateTo(tx, follow) }
         scope.launch { shiftY.animateTo(ty, follow) }
         scope.launch { stretchX.animateTo(1f + ax - ay * 0.5f, follow) }
         scope.launch { stretchY.animateTo(1f + ay - ax * 0.5f, follow) }
     }
     fun finish() {
-        val wobble = spring<Float>(dampingRatio = 0.34f, stiffness = 260f)
+        val wobble = spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.34f), stiffness = 260f)
         scope.launch { shiftX.animateTo(0f, wobble) }
         scope.launch { shiftY.animateTo(0f, wobble) }
         scope.launch { stretchX.animateTo(1f, wobble) }

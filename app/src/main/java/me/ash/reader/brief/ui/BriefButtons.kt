@@ -294,10 +294,10 @@ fun BriefDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-        shape = RoundedCornerShape(if (classic) 4.dp else 20.dp),
+        shape = RoundedCornerShape(if (BriefStyle.paper) 2.dp else if (classic) 4.dp else 20.dp), // Lede (8 Dec): E-ink: square, an ink outline, no shadow
         containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh, // Lede (owner, 6 Dec): solid, always readable (glass made it see-through)
-        border = if (classic || glass) BorderStroke(0.5.dp, androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant) else null,
-        shadowElevation = if (classic) 0.dp else 6.dp,
+        border = if (BriefStyle.paper) BorderStroke(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.onSurface) else if (classic || glass) BorderStroke(0.5.dp, androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant) else null,
+        shadowElevation = if (classic || BriefStyle.paper) 0.dp else 6.dp,
     ) {
         // Lede (owner, 6 Dec): the hold menu's jelly on every dropdown menu; narrow (owner, 6 Dec evening:
         // the menus were too wide), Material's own item text.

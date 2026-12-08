@@ -22,6 +22,15 @@ val ClassicShapes = Shapes(
     extraLarge = RoundedCornerShape(12.0.dp)
 )
 
+// Lede (owner, 8 Dec): E-ink: nearly square, for dialogs, sheets, menus and buttons alike.
+val PaperShapes = Shapes(
+    extraSmall = RoundedCornerShape(2.0.dp),
+    small = RoundedCornerShape(2.0.dp),
+    medium = RoundedCornerShape(4.0.dp),
+    large = RoundedCornerShape(4.0.dp),
+    extraLarge = RoundedCornerShape(6.0.dp)
+)
+
 @Stable
 val Shape20 = RoundedCornerShape(20.0.dp)
 

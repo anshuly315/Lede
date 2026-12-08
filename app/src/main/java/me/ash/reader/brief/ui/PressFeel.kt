@@ -63,12 +63,12 @@ fun rememberPressFeel(rest: Dp, held: Dp, bumps: Int = 0, squeezeTo: Float = 0.9
     val held = if (classic) held * 0.35f else held
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val bounce = spring<Float>(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow)
+    val bounce = spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow)
     val scale = animateFloatAsState(if (pressed) squeezeTo else 1f, bounce, label = "press size")
     val corner =
         animateDpAsState(
             if (pressed) held else rest,
-            spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow),
+            spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow),
             label = "press corner",
         )
     val turn = animateFloatAsState(if (pressed && bumps > 0) 360f / bumps else 0f, bounce, label = "press turn")

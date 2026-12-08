@@ -204,6 +204,11 @@ you what matters.*
 - **Colours**: named colours or your own, wallpaper colours, nine colour scheme styles with
   previews, and three contrast levels. Theme follows the system, or Light or Dark; Dark or AMOLED black
   at night is chosen in Advanced settings → Day and night.
+- **Three looks, each itself throughout**: **Expressive** has springy motion, wobbling menus, big corners and
+  filled boxes; **Classic** settles without bounce, with small corners and thin outlines; **E-ink** does not
+  animate at all (unless you pick a speed), and its menus, dialogs and sheets are nearly square with ink
+  outlines and no shadow. In E-ink the Settings banner is a solid ink block with the logo's orange along its edge.
+- **Settings search stays in reach**: once the banner has scrolled away, the search box pins to the top.
 - **Fonts**: 21 packed fonts for reading and 13 for the app itself. Besides Google Sans Flex, Literata and the
   rest, there are the open fonts Inoreader, NewsBlur and FeedMe offer: Merriweather, Noto Serif, Noto Sans,
   Roboto, Ubuntu, Alegreya, PT Serif, Roboto Slab, IBM Plex Sans and Lato. Until you choose one, the font

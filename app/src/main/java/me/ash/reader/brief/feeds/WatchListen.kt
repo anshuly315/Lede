@@ -66,6 +66,8 @@ private data class MediaTint(val row: Color, val tile: Color, val ink: Color)
 @Composable
 private fun tintOf(kind: MediaFolders.Kind): MediaTint {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    // Lede (owner, 8 Dec): E-ink has no colour: the rows are paper greys with ink, like the other folders.
+    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return MaterialTheme.colorScheme.let { MediaTint(it.surfaceContainerHigh, it.surfaceContainerHighest, it.onSurface) }
     return when (kind) {
         MediaFolders.Kind.Video ->
             if (dark) MediaTint(Color(0xFF3A2620), Color(0xFF6B3A28), Color(0xFFFFC2A8))

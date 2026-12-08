@@ -730,7 +730,7 @@ private fun TopicTile(key: String, followed: Set<String>, isOpen: Boolean, tall:
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by androidx.compose.animation.core.animateFloatAsState(
-        if (pressed) 0.95f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 700f), label = "tilePress")
+        if (pressed) 0.95f else 1f, androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.6f), stiffness = 700f), label = "tilePress")
     val shape = RoundedCornerShape(Corner.Tile)
     Box(
         modifier = modifier
@@ -816,7 +816,7 @@ private fun TopicPill(key: String, followed: Set<String>, open: Boolean, onClick
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by androidx.compose.animation.core.animateFloatAsState(
-        if (pressed) 0.94f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 600f), label = "pillPress")
+        if (pressed) 0.94f else 1f, androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.55f), stiffness = 600f), label = "pillPress")
     val fg = if (open) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Surface(
         shape = AddLook.pill,

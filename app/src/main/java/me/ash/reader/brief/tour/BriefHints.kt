@@ -109,7 +109,7 @@ fun BriefHint(key: String, text: AnnotatedString, enabled: Boolean = true, place
     }
     if (!ready || !enabled || seen) return
     val pop = remember(key) { Animatable(0.85f) }
-    LaunchedEffect(key) { pop.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)) }
+    LaunchedEffect(key) { pop.animateTo(1f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.55f), stiffness = Spring.StiffnessMediumLow)) }
     val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 10.dp.roundToPx() }
     val provider =
         remember(placement, gap) {

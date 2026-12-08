@@ -49,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import me.ash.reader.R
 import me.ash.reader.brief.feeds.add.FeedCatalogue.Category
 
@@ -150,7 +151,7 @@ internal val GreyPhoto = androidx.compose.ui.graphics.ColorFilter.colorMatrix(an
 @Composable
 internal fun ExploreTile(c: Category, title: String, sub: String, onClick: () -> Unit) {
     val photo = TopicPhotos.of(c)
-    Box(Modifier.width(104.dp).height(124.dp).clip(AddLook.r(12)).background(Color(0xFF2E3A4E)).clickable(onClick = onClick)) {
+    Box(Modifier.width(124.dp).height(152.dp).clip(AddLook.r(12)).background(Color(0xFF2E3A4E)).clickable(onClick = onClick)) {
         if (photo != null) Image(painterResource(photo), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(), colorFilter = if (AddLook.paper) GreyPhoto else null)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
         Column(Modifier.align(Alignment.BottomStart).padding(start = 10.dp, end = 8.dp, bottom = 8.dp)) {
@@ -173,7 +174,7 @@ private val sourceButtons = listOf(
     // Telegram is new, after NewsBlur's Add site sheet.
     SourceButton("Telegram", "comment", Color(0xFF229ED9)),
     SourceButton("Web page", "earth", Color(0xFF1E8E6E)),
-    SourceButton("Countries", "flag", Color(0xFF2E7D32)), // Lede (owner, 8 Dec): news sources by country
+    SourceButton("Countries", "location", Color(0xFF2E7D32)), // Lede (owner, 8 Dec): news sources by country
     // Lede (owner, 8 Dec, later): Popular, Trending and Google News moved to Discover → Follow.
 )
 
@@ -181,23 +182,23 @@ private val sourceButtons = listOf(
 @Composable
 fun SourceButtons(selected: Int, onPick: (Int) -> Unit) {
     // Lede (6 Dec): nine buttons now, so the row scrolls sideways.
-    Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         sourceButtons.forEachIndexed { i, b ->
             val on = selected == i + 1
             Column(
                 // Lede (8 Dec): the chosen button by look: a soft tint of its colour in Expressive, an outline in Classic, an ink outline (no colour) in E-ink.
-                Modifier.width(68.dp).clip(AddLook.r(14))
+                Modifier.width(60.dp).clip(AddLook.r(12)) // Lede (owner, 8 Dec): a smaller row, so the photos below can be bigger
                     .then(when {
                         !on -> Modifier
-                        AddLook.paper -> Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, AddLook.r(14))
-                        AddLook.classic -> Modifier.border(1.dp, b.colour, AddLook.r(14))
+                        AddLook.paper -> Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, AddLook.r(12))
+                        AddLook.classic -> Modifier.border(1.dp, b.colour, AddLook.r(12))
                         else -> Modifier.background(b.colour.copy(alpha = 0.14f))
                     })
-                    .clickable { onPick(if (on) 0 else i + 1) }.padding(vertical = 8.dp),
+                    .clickable { onPick(if (on) 0 else i + 1) }.padding(vertical = 5.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(addIcon(b.icon), contentDescription = null, tint = if (AddLook.paper) MaterialTheme.colorScheme.onSurface else if (on) b.colour else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(26.dp))
-                Text(b.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.padding(top = 5.dp))
+                Icon(addIcon(b.icon), contentDescription = null, tint = if (AddLook.paper) MaterialTheme.colorScheme.onSurface else if (on) b.colour else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                Text(b.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
             }
         }
     }
@@ -277,8 +278,5 @@ fun AllTopicsPage(a: AddFeedsActions) {
             }
         }
     }
-    Text(
-        "From Lede's catalogue, ZetFeed's topics and its full-article list, RSS Aggregator's topics and ResearchBuzz's museum, library and archive feeds. Checked every month.",
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp, bottom = 16.dp),
-    )
+    Spacer(Modifier.height(16.dp)) // Lede (owner, 8 Dec): the note about where the list comes from is off this page (it is in the README's credits)
 }

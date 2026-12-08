@@ -65,7 +65,7 @@ fun FlowActionsFab(
     // springy sink onto the bar with the labels folding away; it lifts back when you scroll up.
     val dock by androidx.compose.animation.core.animateFloatAsState(
         if (docked) 1f else 0f,
-        androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f),
+        androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.62f), stiffness = 380f),
         label = "fabDock",
     )
     AnimatedVisibility(

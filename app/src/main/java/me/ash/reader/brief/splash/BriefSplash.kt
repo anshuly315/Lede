@@ -122,18 +122,18 @@ fun BriefSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
         // The first frame is the system splash's straight card; it tips to the right straight
         // away, and the two back cards fan out as it lands.
         coroutineScope {
-            launch { tilt.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 500f)) }
+            launch { tilt.animateTo(1f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.6f), stiffness = 500f)) }
             delay(TiltLeadMs)
-            launch { fan.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 260f)) }
+            launch { fan.animateTo(1f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.55f), stiffness = 260f)) }
             launch {
                 delay(LinesDelayMs)
                 lines.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
             }
             launch {
                 delay(SparkleDelayMs)
-                launch { twist.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 300f)) }
+                launch { twist.animateTo(0f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.5f), stiffness = 300f)) }
                 sparkle.animateTo(1.35f, tween(140, easing = FastOutSlowInEasing))
-                sparkle.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 400f))
+                sparkle.animateTo(1f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = 400f))
             }
             delay(GrowDelayMs)
             grow.animateTo(1f, tween(GrowDurationMs, easing = GrowEasing))

@@ -67,14 +67,14 @@ fun BoxScope.PullToSyncIndicator(
     val offsetSpec = remember {
         spring<Float>(
             stiffness = Spring.StiffnessMedium,
-            dampingRatio = Spring.DampingRatioMediumBouncy
+            dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy)
         )
     }
 
     val scaleSpec = remember {
         spring<Float>(
             stiffness = Spring.StiffnessMedium,
-            dampingRatio = Spring.DampingRatioMediumBouncy
+            dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy)
         )
     }
 

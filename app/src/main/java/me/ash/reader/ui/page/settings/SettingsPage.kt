@@ -75,7 +75,10 @@ fun SettingsPage(
         run {
             // Brief You: swiping right (from the Feeds page's Starred tab you came in the same way) goes back to the Feeds page.
             var swiped by remember { mutableStateOf(0f) }
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState() // Lede (8 Dec): for the pinned search box
+            androidx.compose.foundation.layout.Box {
             LazyColumn(
+                state = listState,
                 modifier = if (asPage) Modifier else Modifier.pointerInput(Unit) {
                     detectHorizontalDragGestures(
                         onDragStart = { swiped = 0f },
@@ -138,6 +141,8 @@ fun SettingsPage(
                     Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
                 }
             }
+            if (searchQuery.isBlank()) me.ash.reader.brief.ui.SettingsStickySearch(listState, searchQuery) { searchQuery = it }
+            } // Lede: end of the box holding the list and the pinned search
         }
     }
 

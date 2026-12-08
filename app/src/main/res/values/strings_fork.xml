@@ -741,7 +741,7 @@
     <string name="opening_animation_desc">The Lede logo draws itself when the app starts</string>
     <string name="motion_level">App animations</string>
     <string name="motion_system">Like the system</string>
-    <string name="motion_system_desc">Follows Android\'s animation speed</string>
+    <string name="motion_system_desc">Follows Android\'s animation speed; no motion in E-ink</string>
     <string name="motion_full">Full</string>
     <string name="motion_full_desc">Every animation, at normal speed</string>
     <string name="motion_fast">Fast</string>

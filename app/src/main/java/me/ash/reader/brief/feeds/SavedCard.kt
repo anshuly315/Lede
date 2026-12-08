@@ -131,21 +131,24 @@ fun SavedBookmarkCard(
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.luminance() < 0.5f
-    val ink = if (dark) Color(0xFFFFCFA8) else Color(0xFF7A3E0E)
-    val chip = if (dark) Color(0xFF3A2A1D) else Color(0xFFF6DCC4)
+    // Lede (owner, 8 Dec): no colour in E-ink: ink and paper greys.
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val rust = if (paper) scheme.onSurface else Rust
+    val ink = if (paper) scheme.onSurface else if (dark) Color(0xFFFFCFA8) else Color(0xFF7A3E0E)
+    val chip = if (paper) scheme.surfaceContainerHigh else if (dark) Color(0xFF3A2A1D) else Color(0xFFF6DCC4)
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
             .clip(shape)
-            .border(1.dp, Rust.copy(alpha = 0.55f), shape)
-            .drawBehind { drawRect(Rust, size = Size(6.dp.toPx(), size.height)) }
+            .border(1.dp, rust.copy(alpha = 0.55f), shape)
+            .drawBehind { drawRect(rust, size = Size(6.dp.toPx(), size.height)) }
             .combinedClickable(onClick = onOpen, onLongClick = onLongClick)
             .padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = Rust, modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = rust, modifier = Modifier.size(20.dp))
             Text(group.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = ink, modifier = Modifier.weight(1f).padding(start = 10.dp))
             val n = parts.sumOf { it.important }
             if (n > 0) Text("$n", style = MaterialTheme.typography.labelMedium, color = ink)
@@ -192,7 +195,7 @@ fun SavedSlimRow(
             Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = onLongClick).padding(start = 14.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = Rust, modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else Rust, modifier = Modifier.size(20.dp))
             Text(group.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 10.dp))
             if (unread > 0) Text("$unread", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             IconButton(onClick = { SavedPrefs.setOpen(context, !open) }) {
@@ -234,7 +237,7 @@ private fun SavedStrip(group: Group, onOpenArticle: (String) -> Unit) {
                     )
                 } else {
                     Box(Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(10.dp)).background(scheme.surface), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = Rust.copy(alpha = 0.6f))
+                        Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = (if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else Rust).copy(alpha = 0.6f))
                     }
                 }
                 Text(

@@ -833,4 +833,16 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
     (`AddLook.r(n)`, `AddLook.pill`, `addFill()`, `addBorder()`, `Modifier.addTile(shape)`); every fixed
     `RoundedCornerShape(n.dp)` and plain `surfaceContainer…` box in the Add feeds files now goes through them. New boxes
     there should too. More topics tiles are icon and name only.
+  - **17:33–17:52:** E-ink greys for the Watch & listen rows (`tintOf` in `WatchListen.kt`) and the Saved card;
+    Add feeds' source row is smaller (60 dp wide, 22 dp icons), Explore photos are 124 x 152, Countries uses the
+    "location" icon; the All topics list has no feed counts and no source note. Five E-ink settings banner
+    mock-ups (boards "E-ink banner A–E" on the 8 Dec canvas) are waiting for the owner's choice; `HeaderLook.Eink`
+    in `SettingsHeader.kt` is where the chosen one goes.
+  - **Looks pass (owner, 17:59):** `LedeMotion.bouncy` / `LedeMotion.bounce(ratio)`: every bouncy spring in the app
+    (14 files) goes through `bounce`, so only Expressive overshoots; `MotionLevel.System` is 0 in E-ink; the theme's
+    `motionScheme` is expressive only when `bouncy`; `PaperShapes` in `ui/theme/Shapes.kt` for E-ink (dialogs, sheets);
+    `BriefDropdownMenu` is square with an ink outline in E-ink and has no jelly outside Expressive. New springs
+    should use `LedeMotion.bounce`. E-ink banner C is in `SettingsHeader` (`einkBlock`, `einkTitle`; `halftone()` is unused).
+    `SettingsStickySearch` (same file) is laid over the list in `SettingsPage` and pins the search box once the
+    banner has scrolled away. The All topics list has its per-topic counts back; only the main page's tiles have none.
 - Still open: the Colour & style sticky preview can overlap the theme card's text while scrolling.
