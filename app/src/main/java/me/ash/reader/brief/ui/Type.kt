@@ -259,3 +259,17 @@ val NewsreaderFontFamily = variableFamily(R.font.newsreader)
 val LexendFontFamily = variableFamily(R.font.lexend)
 val ManropeFontFamily = variableFamily(R.font.manrope)
 val NunitoSansFontFamily = variableFamily(R.font.nunito_sans)
+
+// Lede (owner, 8 Dec): the open fonts Inoreader and NewsBlur offer (Merriweather, Roboto, Ubuntu; Noto Sans,
+// Noto Serif), trimmed the same way. Their others (Georgia, Chronicle, Whitney, Gotham) are not free to pack.
+val MerriweatherFontFamily = variableFamily(R.font.merriweather)
+val NotoSerifFontFamily = variableFamily(R.font.noto_serif)
+val NotoSansFontFamily = variableFamily(R.font.noto_sans)
+val RobotoFontFamily = variableFamily(R.font.roboto)
+val UbuntuFontFamily = variableFamily(R.font.ubuntu)
+// … and from FeedMe's list (it downloads Google Fonts; these are the ones Lede had nothing like).
+val AlegreyaFontFamily = variableFamily(R.font.alegreya)
+val RobotoSlabFontFamily = variableFamily(R.font.roboto_slab)
+val PlexSansFontFamily = variableFamily(R.font.ibm_plex_sans)
+val PtSerifFontFamily = singleFamily(R.font.pt_serif)
+val LatoFontFamily = singleFamily(R.font.lato)

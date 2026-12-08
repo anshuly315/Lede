@@ -199,6 +199,11 @@ you what matters.*
 - **Colours**: named colours or your own, wallpaper colours, nine colour scheme styles with
   previews, and three contrast levels. Theme follows the system, or Light or Dark; Dark or AMOLED black
   at night is chosen in Advanced settings → Day and night.
+- **Fonts**: 21 packed fonts for reading and 13 for the app itself. Besides Google Sans Flex, Literata and the
+  rest, there are the open fonts Inoreader, NewsBlur and FeedMe offer: Merriweather, Noto Serif, Noto Sans,
+  Roboto, Ubuntu, Alegreya, PT Serif, Roboto Slab, IBM Plex Sans and Lato. Until you choose one, the font
+  **matches the look**: Expressive uses Google Sans Flex, Classic uses Roboto with Merriweather for articles,
+  E-ink uses Noto Sans with Literata for articles.
 - **Reading page**: fonts, sizes and spacing as sliders, with a preview pinned at the top of the Text,
   Title, Images and Video pages; the text size also in the article's ⋮ menu; a gold star for starred articles; Open in
   browser; long-press any bar button for a hint of what it does. The top bar holds **Share** (link,
@@ -335,6 +340,8 @@ the projects Lede learnt from: [Kyant's Backdrop](https://github.com/Kyant0/Andr
 (glass), [Capy Reader](https://github.com/jocmp/capyreader) (compact bar) and
 [Lobe Icons](https://github.com/lobehub/lobe-icons) (AI provider logos, MIT).
 
+Merriweather, Noto, Alegreya, PT Serif, IBM Plex Sans and Lato are under the SIL Open Font License, Roboto and
+Roboto Slab under Apache 2.0, Ubuntu under the Ubuntu Font Licence (all from github.com/google/fonts).
 The topic icons in Add feeds are Microsoft's [Fluent Emoji](https://github.com/microsoft/fluentui-emoji)
 (3D, MIT) and the source buttons' icons its
 [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT; both licences in

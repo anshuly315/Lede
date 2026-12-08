@@ -58,7 +58,7 @@ fun RYWebView(
     val linkTextColor: Int = MaterialTheme.colorScheme.primary.toArgb()
     val subheadBold: Boolean = LocalReadingSubheadBold.current.value
     val subheadUpperCase: Boolean = LocalReadingSubheadUpperCase.current.value
-    val readingFonts = LocalReadingFonts.current
+    val readingFonts = LocalReadingFonts.current.resolved() // Lede (8 Dec): "Matches the look" worked out
     val fontSize: Int = LocalReadingTextFontSize.current
     val letterSpacing: Float = LocalReadingTextLetterSpacing.current
     val lineHeight: Float = LocalReadingTextLineHeight.current

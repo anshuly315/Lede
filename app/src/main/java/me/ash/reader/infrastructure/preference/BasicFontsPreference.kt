@@ -36,6 +36,25 @@ sealed class BasicFontsPreference(val value: Int) : Preference() {
     object Manrope : BasicFontsPreference(13)
     object NunitoSans : BasicFontsPreference(14)
 
+    // Lede (owner, 8 Dec): from Inoreader's and NewsBlur's lists (open licences).
+    object Roboto : BasicFontsPreference(15)
+    object NotoSans : BasicFontsPreference(16)
+    object Ubuntu : BasicFontsPreference(17)
+    object PlexSans : BasicFontsPreference(18)
+    object Lato : BasicFontsPreference(19)
+
+    /** Lede (owner, 8 Dec): the look's own font, until one is chosen: Expressive Google Sans, Classic Roboto, E-ink Noto Sans. */
+    object ByLook : BasicFontsPreference(20)
+
+    fun resolved(): BasicFontsPreference =
+        if (this != ByLook) this else me.ash.reader.brief.ui.style.BriefStyle.let {
+            when {
+                it.paper -> NotoSans
+                it.design == me.ash.reader.brief.ui.style.DesignStyle.Classic -> Roboto
+                else -> GoogleSans
+            }
+        }
+
     override fun put(context: Context, scope: CoroutineScope) {
         scope.launch {
             context.dataStore.put(DataStoreKey.basicFonts, value)
@@ -57,6 +76,12 @@ sealed class BasicFontsPreference(val value: Int) : Preference() {
             Vollkorn -> "Vollkorn" // Brief You
             Manrope -> "Manrope" // Brief You
             NunitoSans -> "Nunito Sans" // Brief You
+            Roboto -> "Roboto"
+            NotoSans -> "Noto Sans"
+            Ubuntu -> "Ubuntu"
+            PlexSans -> "IBM Plex Sans"
+            Lato -> "Lato"
+            ByLook -> "Matches the look (" + resolved().toDesc(context) + ")"
         }
 
     // Brief You: a few words about each font, shown under its name in the font list.
@@ -65,6 +90,12 @@ sealed class BasicFontsPreference(val value: Int) : Preference() {
             GoogleSans -> "Round and friendly, the app's own look"
             Manrope -> "Modern and neat"
             NunitoSans -> "Soft and rounded"
+            Roboto -> "Android's classic font"
+            NotoSans -> "Plain and even"
+            Ubuntu -> "Friendly, with a little character"
+            PlexSans -> "Technical and tidy"
+            Lato -> "Warm and open"
+            ByLook -> "Expressive: Google Sans · Classic: Roboto · E-ink: Noto Sans"
             Atkinson -> "Very clear letters, good for low vision"
             Inter -> "Neutral and crisp"
             Jost -> "Geometric and elegant"
@@ -88,6 +119,12 @@ sealed class BasicFontsPreference(val value: Int) : Preference() {
             Vollkorn -> me.ash.reader.brief.ui.VollkornFontFamily // Brief You
             Manrope -> me.ash.reader.brief.ui.ManropeFontFamily // Brief You
             NunitoSans -> me.ash.reader.brief.ui.NunitoSansFontFamily // Brief You
+            Roboto -> me.ash.reader.brief.ui.RobotoFontFamily
+            NotoSans -> me.ash.reader.brief.ui.NotoSansFontFamily
+            Ubuntu -> me.ash.reader.brief.ui.UbuntuFontFamily
+            PlexSans -> me.ash.reader.brief.ui.PlexSansFontFamily
+            Lato -> me.ash.reader.brief.ui.LatoFontFamily
+            ByLook -> resolved().asFontFamily(context)
         }
 
     // Brief You: titles and headings a step heavier, as in Material 3 Expressive.
@@ -96,13 +133,14 @@ sealed class BasicFontsPreference(val value: Int) : Preference() {
             System -> SystemTypography
             GoogleSans -> SystemTypography.applyFontFamily(GoogleSansFontFamily)
             External -> ExternalFonts.loadBasicTypography(context)
+            ByLook -> return resolved().asTypography(context)
             else -> SystemTypography.applyFontFamily(asFontFamily(context)) // Brief You: the extra fonts
         }.emphasizeHeadings() // Brief You
 
     companion object {
 
-        val default = GoogleSans
-        val values = listOf(GoogleSans, Manrope, NunitoSans, Atkinson, Inter, Jost, Poppins, Vollkorn, System, External) // Brief You
+        val default: BasicFontsPreference = ByLook // Lede (8 Dec): was Google Sans in every look
+        val values = listOf(ByLook, GoogleSans, Manrope, NunitoSans, Roboto, NotoSans, PlexSans, Lato, Ubuntu, Atkinson, Inter, Jost, Poppins, Vollkorn, System, External) // Brief You
 
         fun fromPreferences(preferences: Preferences): BasicFontsPreference =
             when (preferences[DataStoreKey.keys[basicFonts]?.key as Preferences.Key<Int>]) {
@@ -116,6 +154,12 @@ sealed class BasicFontsPreference(val value: Int) : Preference() {
                 12 -> Vollkorn // Brief You
                 13 -> Manrope // Brief You
                 14 -> NunitoSans // Brief You
+                15 -> Roboto
+                16 -> NotoSans
+                17 -> Ubuntu
+                18 -> PlexSans
+                19 -> Lato
+                20 -> ByLook
                 else -> default
             }
     }

@@ -48,6 +48,32 @@ sealed class ReadingFontsPreference(val value: Int) : Preference() {
     object Newsreader : ReadingFontsPreference(15)
     object Lexend : ReadingFontsPreference(16)
 
+    // Lede (owner, 8 Dec): from Inoreader's and NewsBlur's lists (open licences).
+    object Merriweather : ReadingFontsPreference(17)
+    object NotoSerif : ReadingFontsPreference(18)
+    object NotoSans : ReadingFontsPreference(19)
+    object Roboto : ReadingFontsPreference(20)
+    object Ubuntu : ReadingFontsPreference(21)
+    // From FeedMe's list.
+    object Alegreya : ReadingFontsPreference(23)
+    object PtSerif : ReadingFontsPreference(24)
+    object RobotoSlab : ReadingFontsPreference(25)
+    object PlexSans : ReadingFontsPreference(26)
+    object Lato : ReadingFontsPreference(27)
+
+    /** Lede (owner, 8 Dec): the look's own font, until one is chosen: Expressive Google Sans, Classic Merriweather, E-ink Literata. */
+    object ByLook : ReadingFontsPreference(22)
+
+    /** The font actually used ([ByLook] worked out from the look in use). */
+    fun resolved(): ReadingFontsPreference =
+        if (this != ByLook) this else me.ash.reader.brief.ui.style.BriefStyle.let {
+            when {
+                it.paper -> Literata
+                it.design == me.ash.reader.brief.ui.style.DesignStyle.Classic -> Merriweather
+                else -> GoogleSans
+            }
+        }
+
     override fun put(context: Context, scope: CoroutineScope) {
         scope.launch {
             context.dataStore.put(DataStoreKey.readingFonts, value)
@@ -76,6 +102,17 @@ sealed class ReadingFontsPreference(val value: Int) : Preference() {
             SourceSerif -> "Source Serif 4" // Brief You
             Newsreader -> "Newsreader" // Brief You
             Lexend -> "Lexend" // Brief You
+            Merriweather -> "Merriweather"
+            NotoSerif -> "Noto Serif"
+            NotoSans -> "Noto Sans"
+            Roboto -> "Roboto"
+            Ubuntu -> "Ubuntu"
+            Alegreya -> "Alegreya"
+            PtSerif -> "PT Serif"
+            RobotoSlab -> "Roboto Slab"
+            PlexSans -> "IBM Plex Sans"
+            Lato -> "Lato"
+            ByLook -> "Matches the look (" + resolved().toDesc(context) + ")"
         }
 
     // Brief You: a few words about each font, shown under its name in the font list.
@@ -88,6 +125,17 @@ sealed class ReadingFontsPreference(val value: Int) : Preference() {
             Newsreader -> "A serif made for reading news"
             Vollkorn -> "A sturdy, bookish serif"
             Lexend -> "Designed to make reading easier"
+            Merriweather -> "A sturdy serif, pleasant on screens"
+            NotoSerif -> "A plain, even serif"
+            NotoSans -> "Plain and even"
+            Roboto -> "Android's classic font"
+            Ubuntu -> "Friendly, with a little character"
+            Alegreya -> "A lively, bookish serif"
+            PtSerif -> "A calm newspaper serif"
+            RobotoSlab -> "Roboto with slab serifs"
+            PlexSans -> "Technical and tidy"
+            Lato -> "Warm and open"
+            ByLook -> "Expressive: Google Sans · Classic: Merriweather · E-ink: Literata"
             Atkinson -> "Very clear letters, good for low vision"
             Inter -> "Neutral and crisp"
             Jost -> "Geometric and elegant"
@@ -110,6 +158,17 @@ sealed class ReadingFontsPreference(val value: Int) : Preference() {
             SourceSerif -> me.ash.reader.brief.ui.SourceSerifFontFamily // Brief You
             Newsreader -> me.ash.reader.brief.ui.NewsreaderFontFamily // Brief You
             Lexend -> me.ash.reader.brief.ui.LexendFontFamily // Brief You
+            Merriweather -> me.ash.reader.brief.ui.MerriweatherFontFamily
+            NotoSerif -> me.ash.reader.brief.ui.NotoSerifFontFamily
+            NotoSans -> me.ash.reader.brief.ui.NotoSansFontFamily
+            Roboto -> me.ash.reader.brief.ui.RobotoFontFamily
+            Ubuntu -> me.ash.reader.brief.ui.UbuntuFontFamily
+            Alegreya -> me.ash.reader.brief.ui.AlegreyaFontFamily
+            PtSerif -> me.ash.reader.brief.ui.PtSerifFontFamily
+            RobotoSlab -> me.ash.reader.brief.ui.RobotoSlabFontFamily
+            PlexSans -> me.ash.reader.brief.ui.PlexSansFontFamily
+            Lato -> me.ash.reader.brief.ui.LatoFontFamily
+            ByLook -> resolved().asFontFamily(context)
             System -> FontFamily.Default
             Serif -> FontFamily.Serif
             SansSerif -> FontFamily.SansSerif
@@ -122,9 +181,9 @@ sealed class ReadingFontsPreference(val value: Int) : Preference() {
 
     companion object {
 
-        val default = GoogleSans
+        val default: ReadingFontsPreference = ByLook // Lede (8 Dec): was Google Sans in every look
         // Brief You: offers Google Sans Flex, Literata, Capy Reader's fonts, the system font and your own font.
-        val values = listOf(GoogleSans, Literata, Lora, SourceSerif, Newsreader, Vollkorn, Lexend, Atkinson, Inter, Jost, Poppins, System, External)
+        val values = listOf(ByLook, GoogleSans, Literata, Merriweather, Lora, SourceSerif, Newsreader, NotoSerif, Alegreya, PtSerif, Vollkorn, RobotoSlab, Lexend, Atkinson, Inter, Roboto, NotoSans, PlexSans, Lato, Ubuntu, Jost, Poppins, System, External)
 
         fun fromPreferences(preferences: Preferences): ReadingFontsPreference =
             when (preferences[DataStoreKey.keys[readingFonts]?.key as Preferences.Key<Int>]) {
@@ -145,6 +204,17 @@ sealed class ReadingFontsPreference(val value: Int) : Preference() {
                 14 -> SourceSerif // Brief You
                 15 -> Newsreader // Brief You
                 16 -> Lexend // Brief You
+                17 -> Merriweather
+                18 -> NotoSerif
+                19 -> NotoSans
+                20 -> Roboto
+                21 -> Ubuntu
+                22 -> ByLook
+                23 -> Alegreya
+                24 -> PtSerif
+                25 -> RobotoSlab
+                26 -> PlexSans
+                27 -> Lato
                 else -> default
             }
     }

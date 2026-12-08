@@ -45,7 +45,8 @@ object WebViewLayout {
                     when (readingFontsPreference) {
                         ReadingFontsPreference.Literata, ReadingFontsPreference.Vollkorn,
                         ReadingFontsPreference.Lora, ReadingFontsPreference.SourceSerif,
-                        ReadingFontsPreference.Newsreader -> "serif"
+                        ReadingFontsPreference.Newsreader, ReadingFontsPreference.Merriweather, ReadingFontsPreference.NotoSerif,
+                        ReadingFontsPreference.Alegreya, ReadingFontsPreference.PtSerif, ReadingFontsPreference.RobotoSlab -> "serif"
                         ReadingFontsPreference.GoogleSans -> {
                             "sans-serif"
                         }

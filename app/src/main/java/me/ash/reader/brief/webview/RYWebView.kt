@@ -84,7 +84,7 @@ fun RYWebView(
     val linkTextColor: Int = colorScheme.primary.toArgb()
     val subheadBold: Boolean = LocalReadingSubheadBold.current.value
     val subheadUpperCase: Boolean = LocalReadingSubheadUpperCase.current.value
-    val readingFonts = LocalReadingFonts.current
+    val readingFonts = LocalReadingFonts.current.resolved() // Lede (8 Dec): "Matches the look" worked out
     val fontSize: Int = LocalReadingTextFontSize.current
     val letterSpacing: Float = LocalReadingTextLetterSpacing.current
     val lineHeight: Float = LocalReadingTextLineHeight.current
@@ -125,6 +125,26 @@ fun RYWebView(
             "/android_res/font/newsreader.ttf"
         } else if (readingFonts is ReadingFontsPreference.Lexend) {
             "/android_res/font/lexend.ttf"
+        } else if (readingFonts is ReadingFontsPreference.Merriweather) {
+            "/android_res/font/merriweather.ttf"
+        } else if (readingFonts is ReadingFontsPreference.NotoSerif) {
+            "/android_res/font/noto_serif.ttf"
+        } else if (readingFonts is ReadingFontsPreference.NotoSans) {
+            "/android_res/font/noto_sans.ttf"
+        } else if (readingFonts is ReadingFontsPreference.Roboto) {
+            "/android_res/font/roboto.ttf"
+        } else if (readingFonts is ReadingFontsPreference.Ubuntu) {
+            "/android_res/font/ubuntu.ttf"
+        } else if (readingFonts is ReadingFontsPreference.Alegreya) {
+            "/android_res/font/alegreya.ttf"
+        } else if (readingFonts is ReadingFontsPreference.PtSerif) {
+            "/android_res/font/pt_serif.ttf"
+        } else if (readingFonts is ReadingFontsPreference.RobotoSlab) {
+            "/android_res/font/roboto_slab.ttf"
+        } else if (readingFonts is ReadingFontsPreference.PlexSans) {
+            "/android_res/font/ibm_plex_sans.ttf"
+        } else if (readingFonts is ReadingFontsPreference.Lato) {
+            "/android_res/font/lato.ttf"
         } else null
 
     // Made again only when a setting or colour changes, not on every redraw while the article

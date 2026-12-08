@@ -800,4 +800,13 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
   - **Trending moved to the Front page** (owner, 15:32, mock-up B): `FrontTrending` (`brief/feeds/add/FrontTrending.kt`)
     is an item under the header in `BriefingPage` (stories open through `ForYouViewModel.bringIn`; switch `AddFeedsPrefs.frontTrending` in Advanced); Discover has no tabs (`trendingMode` is a constant false, the
     Trending branches in `ForYou.kt` are dead code to clear out).
+  - **Fonts (owner, 15:46–15:53):** ten more packed fonts, from the lists in Inoreader (Merriweather, Lora, Roboto,
+    Ubuntu; Georgia is not free), NewsBlur (Noto Sans/Serif, Roboto; Chronicle, Whitney, Gotham are not free;
+    Anonymous Pro and Open Sans Condensed left out) and FeedMe 4.13.1 (its list is in its string resources; it
+    downloads Google Fonts). Files come from github.com/google/fonts, trimmed with fontTools to Latin and weights
+    400–700 (instancer for the other axes, then subset; save and reload between the two or subset fails).
+    New `ByLook` choice in `ReadingFontsPreference` and `BasicFontsPreference` is the default ("Matches the look");
+    `resolved()` works it out from `BriefStyle`. A font added later needs: the file, a family in `brief/ui/Type.kt`,
+    the preference object (value, name, tagline, family, `values`, `fromPreferences`), and for reading fonts the
+    path in `brief/webview/RYWebView.kt` and serif/sans in `WebViewLayout.kt`.
 - Still open: the Colour & style sticky preview can overlap the theme card's text while scrolling.
