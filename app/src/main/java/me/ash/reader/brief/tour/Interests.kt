@@ -365,7 +365,7 @@ private val hostingHosts = listOf(
     "feedburner.com", "megaphone.fm", "simplecast.com", "libsyn.com", "art19.com", "buzzsprout.com", "anchor.fm", "podbean.com",
     "transistor.fm", "acast.com", "omnycontent.com", "omny.fm", "audioboom.com", "soundcloud.com", "spreaker.com", "captivate.fm",
     "redcircle.com", "blubrry.com", "pinecast.com", "fireside.fm", "rss.com", "podtrac.com", "feedpress.me", "feedpress.com",
-    "pippa.io", "whooshkaa.com", "squarespace.com", "wordpress.com", "blogspot.com", "apple.com", "spotify.com", "googleusercontent.com",
+    "pippa.io", "whooshkaa.com", "apple.com", "spotify.com", "googleusercontent.com",
 )
 
 /** The site a feed address belongs to ("feeds.arstechnica.com/…" → "arstechnica.com"), or null when it only names a hosting company. */
@@ -413,6 +413,33 @@ private fun FeedIcon(feed: Interests.Feed) {
             colorFilter = if (paper) androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) else null,
         )
         return
+    }
+    // Not packed (Reddit and Substack refuse GitHub's computers): the phone asks for the picture itself, the way
+    // Add feeds does for its own picks (SourceDirectory.artwork: the community's icon, the newsletter's picture,
+    // the channel's avatar), and remembers the answer.
+    val grey = if (paper) androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) else null
+    val looked by androidx.compose.runtime.produceState<String?>(null, feed.url) {
+        val kind = when (feed.kind) {
+            "youtube" -> FeedCatalogue.Kind.YouTube
+            "reddit" -> FeedCatalogue.Kind.Reddit
+            "newsletter" -> FeedCatalogue.Kind.Newsletter
+            else -> null
+        }
+        value = kind?.let {
+            runCatching {
+                me.ash.reader.brief.feeds.add.SourceDirectory.artwork(
+                    context, FeedCatalogue.Entry(title = feed.title, url = feed.url, desc = "", category = FeedCatalogue.Category.World, region = "", language = "", kind = it),
+                )
+            }.getOrNull()
+        }
+    }
+    if (looked != null) {
+        val shown = coil3.compose.rememberAsyncImagePainter(model = looked)
+        if (shown.state.collectAsState().value is coil3.compose.AsyncImagePainter.State.Success) {
+            androidx.compose.foundation.Image(shown, contentDescription = null, modifier = box, contentScale = androidx.compose.ui.layout.ContentScale.Crop, colorFilter = grey)
+            return
+        }
+        androidx.compose.foundation.Image(shown, contentDescription = null, modifier = Modifier.size(1.dp)) // keeps the fetch going
     }
     when (feed.kind) {
         "youtube" -> Box(box.background(if (paper) scheme.onSurface else Color(0xFFE53935)), contentAlignment = Alignment.Center) {

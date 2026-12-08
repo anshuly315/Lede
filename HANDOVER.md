@@ -878,8 +878,12 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
       (`.github/workflows/interest-icons.yaml`: when `interests.json`, the script or the job file change, or by hand),
       because the cloud sandbox cannot reach the sites, and commits the icons back to the branch: **pull before the
       next push.** The push that starts it must not say `[skip ci]`. `FeedIcon` (`Interests.kt`) shows the packed
-      icon first and falls back to the fetched site icon, then the letter tile. Reddit often refuses GitHub's
-      computers, so some communities may keep the "r/" mark.
+      icon first. First run (22:52): 497 of 720 packed, 452 KB; every YouTube channel but one and the podcasts came
+      through, but **Reddit (161) and Substack (39) refuse GitHub's computers**. For feeds with no packed icon the phone
+      looks the picture up itself with `SourceDirectory.artwork` (community icon, newsletter picture; remembered in
+      `lede_artwork` prefs), then the site icon by name, then the mark or letter tile. The script also tries Google's
+      and DuckDuckGo's icon services last, and no longer treats blogspot / wordpress.com / squarespace addresses as
+      hosting companies.
     - Ten pills now show on the tour page (`Interests.FIRST = 10`, owner 22:45), a little smaller.
     - **Add feeds' source buttons** (owner, 22:45): two rows of four instead of a sliding row; icon only, the name
       shows under the icon on the chosen one (`SourceButtons`, `AddFeedsTopics.kt`). All tiles keep one height.

@@ -26,8 +26,8 @@ SIZE = 56
 HOSTING = ("feedburner.com", "megaphone.fm", "simplecast.com", "libsyn.com", "art19.com", "buzzsprout.com", "anchor.fm",
            "podbean.com", "transistor.fm", "acast.com", "omnycontent.com", "omny.fm", "audioboom.com", "soundcloud.com",
            "spreaker.com", "captivate.fm", "redcircle.com", "blubrry.com", "pinecast.com", "fireside.fm", "rss.com",
-           "podtrac.com", "feedpress.me", "feedpress.com", "pippa.io", "whooshkaa.com", "squarespace.com", "wordpress.com",
-           "blogspot.com", "apple.com", "spotify.com", "googleusercontent.com")
+           "podtrac.com", "feedpress.me", "feedpress.com", "pippa.io", "whooshkaa.com", "apple.com", "spotify.com",
+           "googleusercontent.com")
 
 
 def key(url):
@@ -159,8 +159,12 @@ def find(feed):
         im = site_icon(candidate)
         if im:
             return im
+    # Sites that refuse GitHub's computers (Substack does): the icon services fetch the site's icon themselves.
     name = (urllib.parse.urlparse(site).hostname if site else None) or site_of(url)
-    return image_at("https://icons.duckduckgo.com/ip3/" + name + ".ico") if name else None
+    if not name:
+        return None
+    return (image_at("https://www.google.com/s2/favicons?sz=128&domain=" + name)
+            or image_at("https://icons.duckduckgo.com/ip3/" + name + ".ico"))
 
 
 def save(feed):
