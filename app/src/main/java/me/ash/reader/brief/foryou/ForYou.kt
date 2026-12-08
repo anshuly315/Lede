@@ -1013,11 +1013,10 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                     }
                     Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp, top = 4.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                         // Lede (owner, 8 Dec): Trending moved to the Front page, so there are no tabs here.
-                        Text(stringResource(R.string.for_you), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.weight(1f))
+                        // Lede (owner, 8 Dec): no second "Discover" under the header; the section menu is the line's own label.
                         Box {
-                            Row(Modifier.clickable { sectionOpen = true }.padding(vertical = 10.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(GoogleNews.Section.entries.firstOrNull { it.name == section }?.let { nameOf(it) } ?: "Your topics", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(Modifier.clickable { sectionOpen = true }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(GoogleNews.Section.entries.firstOrNull { it.name == section }?.let { nameOf(it) } ?: "Your topics", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                                 Icon(Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                             }
                             me.ash.reader.brief.ui.BriefDropdownMenu(expanded = sectionOpen, onDismissRequest = { sectionOpen = false }) {
@@ -1025,7 +1024,8 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                                 GoogleNews.Section.entries.forEach { sec -> androidx.compose.material3.DropdownMenuItem(text = { Text(nameOf(sec)) }, onClick = { section = sec.name; sectionOpen = false }) }
                             }
                         }
-                        IconButton(onClick = { optionsVisible = true }) { Icon(Icons.Outlined.Tune, contentDescription = "For you options", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp)) }
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = { optionsVisible = true }) { Icon(Icons.Outlined.Tune, contentDescription = "Discover options", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp)) }
                     }
                     androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                 }
@@ -1110,7 +1110,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
         var editionOpen by remember { mutableStateOf(false) }
         androidx.compose.material3.ModalBottomSheet(onDismissRequest = { optionsVisible = false }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
-                Text("For you options", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
+                Text("Discover options", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
                 Box {
                     Row(Modifier.fillMaxWidth().clickable { editionOpen = true }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Edition", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
