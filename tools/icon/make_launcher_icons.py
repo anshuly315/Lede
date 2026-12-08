@@ -12,7 +12,7 @@ outer colour runs on to the canvas edge for parallax), and everything on the gla
 ribbon, stars) is the foreground. The widget tile (ic_launcher_pure) is the fitted badge too.
 The 512 Play Store icon is not made here: it is Anshul's "full sparkle" PNG
 (playstore_full_sparkle_512.png), copied as is to app/src/main and app/src/googlePlay. The themed icon uses
-the same fitting, made from ic_lede_glass_monochrome.svg (drawable-*/ic_launcher_monochrome.png).
+the same fitting, made from the high-contrast ic_lede_glass_monochrome.svg (drawable-*/ic_launcher_monochrome.png).
 """
 import io
 import os
@@ -94,16 +94,20 @@ for src, res, name in SETS:
         png(front, size).save(os.path.join(folder, f"{name}_foreground.png"), optimize=True)
         if src == "ic_lede_glass_light.svg":
             tile(back, front, size).save(os.path.join(folder, "ic_launcher_pure.png"), optimize=True)
-# The themed icon: the monochrome art's pages and stars, fitted like the launcher icon. The system
-# tints by alpha, so the light parts become the glyph and its dark page outlines become gaps.
+# The themed icon: the high-contrast monochrome art (ink lines on paper), fitted like the launcher
+# icon. The system tints by alpha, so the dark ink (outlines, text, RSS, ribbon, stars) becomes the
+# glyph and the white paper is left clear; its pale grey leaves keep a faint tone.
 mono = open(os.path.join(HERE, "ic_lede_glass_monochrome.svg")).read()
-_, mono_front = layers(mono)
+mono_lines = [s for s in mono.split("\n")[1:] if s.strip() and "</svg>" not in s]
+frame = ('<rect x="0" y="0" width="512"', '<rect x="64" y="64"', '<rect x="75" y="75"')  # backdrop and frame
+mono_body = "\n".join(s for s in mono_lines if not s.strip().startswith(frame))
+k = 512 / 384
+mono_svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 768"><rect width="768" height="768" fill="#FFFFFF"/>'
+            f'<g transform="translate({128 - 64 * k:.3f} {128 - 64 * k:.3f}) scale({k:.5f})">{mono_body}</g></svg>')
 for density, k in DENSITIES.items():
     size = round(108 * k)
-    art = png(mono_front, size)
-    lum = Image.new("RGBA", (size, size), (0, 0, 0, 255))
-    lum.alpha_composite(art)
-    alpha = lum.convert("L").point(lambda v: max(0, min(255, (v - 40) * 255 // 175)))
+    ink = png(mono_svg, size).convert("L")
+    alpha = ink.point(lambda v: max(0, min(255, (235 - v) * 255 // 200)))
     glyph = Image.new("RGBA", (size, size), (255, 255, 255, 0))
     glyph.putalpha(alpha)
     glyph.save(os.path.join("app/src/main/res", f"drawable-{density}", "ic_launcher_monochrome.png"), optimize=True)
