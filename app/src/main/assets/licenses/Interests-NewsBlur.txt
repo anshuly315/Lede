@@ -1,0 +1,8 @@
+First-run interests ("What do you read about?")
+
+assets/interests.json is made by tools/make_interests.py from NewsBlur's Android app:
+clients/android/NewsBlur/app/src/main/assets/onboarding_catalog.json and onboarding_exclusions.json
+(github.com/samuelclay/NewsBlur, taken 8 Dec 2026). Fifty interests, up to fifteen feeds each.
+The names of some interests are shortened; the feeds and their order are NewsBlur's.
+
+NewsBlur is released under the MIT License: see NewsBlur-catalogue-MIT.txt in this folder.
