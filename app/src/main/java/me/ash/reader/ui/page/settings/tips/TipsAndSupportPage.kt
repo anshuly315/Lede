@@ -193,17 +193,12 @@ fun TipsAndSupportPage(
                     ) {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(modifier = Modifier.size(72.dp).clip(bgShape), contentAlignment = Alignment.Center) {
+                                // Lede: the full sparkle glass picture (the Play Store art), cut to its badge.
                                 Image(
                                     modifier = Modifier.matchParentSize(),
-                                    painter = painterResource(R.drawable.ic_launcher_background_art),
-                                    contentDescription = null,
-                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                )
-                                Image(
-                                    // An adaptive icon's foreground is 108 units with the art in the middle 72.
-                                    modifier = Modifier.requiredSize(108.dp),
-                                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                                    painter = painterResource(R.drawable.lede_hero_art),
                                     contentDescription = "Lede",
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))

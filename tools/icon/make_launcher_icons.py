@@ -11,8 +11,8 @@ pale ring shows around the icon. The badge's glass and sheen become the backgrou
 outer colour runs on to the canvas edge for parallax), and everything on the glass (pages, RSS,
 ribbon, stars) is the foreground. The widget tile (ic_launcher_pure) is the fitted badge too.
 The 512 Play Store icon is not made here: it is Anshul's "full sparkle" PNG
-(playstore_full_sparkle_512.png), copied as is to app/src/main and app/src/googlePlay. The themed icon (drawable/ic_launcher_monochrome.xml) uses
-the same fitting, by hand.
+(playstore_full_sparkle_512.png), copied as is to app/src/main and app/src/googlePlay. The themed icon uses
+the same fitting, made from ic_lede_glass_monochrome.svg (drawable-*/ic_launcher_monochrome.png).
 """
 import io
 import os
@@ -94,4 +94,17 @@ for src, res, name in SETS:
         png(front, size).save(os.path.join(folder, f"{name}_foreground.png"), optimize=True)
         if src == "ic_lede_glass_light.svg":
             tile(back, front, size).save(os.path.join(folder, "ic_launcher_pure.png"), optimize=True)
+# The themed icon: the monochrome art's pages and stars, fitted like the launcher icon. The system
+# tints by alpha, so the light parts become the glyph and its dark page outlines become gaps.
+mono = open(os.path.join(HERE, "ic_lede_glass_monochrome.svg")).read()
+_, mono_front = layers(mono)
+for density, k in DENSITIES.items():
+    size = round(108 * k)
+    art = png(mono_front, size)
+    lum = Image.new("RGBA", (size, size), (0, 0, 0, 255))
+    lum.alpha_composite(art)
+    alpha = lum.convert("L").point(lambda v: max(0, min(255, (v - 40) * 255 // 175)))
+    glyph = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    glyph.putalpha(alpha)
+    glyph.save(os.path.join("app/src/main/res", f"drawable-{density}", "ic_launcher_monochrome.png"), optimize=True)
 print("done")

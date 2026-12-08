@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="outerBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7F7F5"/>
+      <stop offset="100%" stop-color="#ECECE9"/>
+    </linearGradient>
+    <radialGradient id="glassGrad" cx="38%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#181E26"/>
+      <stop offset="58%" stop-color="#10141A"/>
+      <stop offset="100%" stop-color="#080B0E"/>
+    </radialGradient>
+    <linearGradient id="rimGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#181E26"/>
+      <stop offset="50%" stop-color="#080B0E"/>
+      <stop offset="100%" stop-color="#181E26"/>
+    </linearGradient>
+    <linearGradient id="diagSheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+    <radialGradient id="centerBurst" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45"/>
+      <stop offset="45%" stop-color="#E2E8F0" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#E2E8F0" stop-opacity="0.0"/>
+    </radialGradient>
+    <radialGradient id="starGlowWarm" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.65"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </radialGradient>
+    <radialGradient id="starGlowCool" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E2E8F0" stop-opacity="0.65"/>
+      <stop offset="55%" stop-color="#E2E8F0" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#E2E8F0" stop-opacity="0.0"/>
+    </radialGradient>
+    <linearGradient id="pageBack1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E5E7EB"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="pageBack2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F3F4F6"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="pageOrange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E5E7EB"/>
+    </linearGradient>
+    <linearGradient id="ribbonGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#10141A"/>
+      <stop offset="100%" stop-color="#050709"/>
+    </linearGradient>
+    <linearGradient id="paperGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F8FAFC"/>
+    </linearGradient>
+    <linearGradient id="rssGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F141A"/>
+      <stop offset="100%" stop-color="#050709"/>
+    </linearGradient>
+    <clipPath id="badgeClip"><rect x="64" y="64" width="384" height="384" rx="88"/></clipPath>
+  </defs>
+
+  <!-- Full-Bleed Play Store Release Background -->
+  <rect x="0" y="0" width="512" height="512" fill="url(#outerBg)"/>
+
+  <!-- Glass Badge Container -->
+  <g clip-path="url(#badgeClip)">
+    <rect x="64" y="64" width="384" height="384" rx="88" fill="url(#glassGrad)"/>
+    <path d="M 64 64 L 312 64 L 185 245 L 64 245 Z" fill="url(#diagSheen)"/>
+
+    <!-- Layer 1: Fanned Back Pages -->
+    <path d="M 182 368 C 154 316 138 258 122 204 C 146 208 168 216 186 226 L 194 364 Z" fill="url(#pageBack1)" stroke="#0F141A" stroke-width="2.5"/>
+    <path d="M 184 366 C 166 306 154 242 144 176 C 168 182 188 190 204 202 L 198 364 Z" fill="url(#pageBack2)" stroke="#0F141A" stroke-width="2.5"/>
+
+    <!-- Layer 2: Third Editorial Leaf -->
+    <path d="M 186 364 C 176 296 172 224 170 156 C 194 162 214 172 230 184 L 204 362 Z" fill="url(#pageOrange)" stroke="#0F141A" stroke-width="2.5"/>
+    <path d="M 188 364 C 244 352 308 354 374 364 L 392 342 C 322 332 252 334 194 352 Z" fill="url(#pageOrange)" stroke="#0F141A" stroke-width="1.5"/>
+    <path d="M 188 364 C 242 364 302 366 360 374 L 374 364 C 308 354 244 352 188 364 Z" fill="url(#pageBack2)" stroke="#0F141A" stroke-width="1.5"/>
+
+    <!-- Layer 3: Lower Horizontal Open Editorial Page -->
+    <path d="M 192 354 C 228 308 264 294 310 296 C 344 298 378 302 406 296 C 394 320 382 336 372 346 C 314 338 248 340 192 354 Z" fill="url(#paperGrad)" stroke="#0F141A" stroke-width="2"/>
+    <rect x="242" y="312" width="32" height="18" rx="3" fill="#1E2631" opacity="0.85" transform="skewX(-18)"/>
+    <g fill="#1E2631" opacity="0.92">
+      <rect x="284" y="308" width="68" height="4" rx="2" transform="skewX(-18)"/>
+      <rect x="284" y="316" width="64" height="4" rx="2" transform="skewX(-18)"/>
+      <rect x="284" y="324" width="60" height="4" rx="2" transform="skewX(-18)"/>
+      <rect x="284" y="332" width="52" height="4" rx="2" transform="skewX(-18)"/>
+    </g>
+
+    <!-- Layer 4: Hero Upright Curved Front Page with RSS & Editorial Layout -->
+    <path d="M 192 352 C 204 282 204 206 194 138 C 234 148 266 164 286 184 C 294 234 288 286 266 322 C 236 328 210 338 192 352 Z" fill="url(#paperGrad)" stroke="#0F141A" stroke-width="2.5"/>
+
+    <!-- RSS Symbol on Top-Left of Upright Page -->
+    <g transform="translate(208, 156) skewY(12)">
+      <circle cx="6" cy="24" r="4.5" fill="url(#rssGrad)"/>
+      <path d="M 3 14 A 13 13 0 0 1 16 27" fill="none" stroke="url(#rssGrad)" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M 3 5 A 22 22 0 0 1 25 27" fill="none" stroke="url(#rssGrad)" stroke-width="4.5" stroke-linecap="round"/>
+      <rect x="32" y="6" width="16" height="11" rx="2" fill="#0F141A"/>
+      <rect x="52" y="7" width="22" height="4" rx="2" fill="#1E2631"/>
+      <rect x="52" y="13" width="18" height="4" rx="2" fill="#1E2631"/>
+      <rect x="32" y="21" width="42" height="4" rx="2" fill="#1E2631"/>
+      <rect x="32" y="27" width="38" height="4" rx="2" fill="#1E2631"/>
+      <rect x="4" y="37" width="30" height="32" rx="3" fill="#1E2631" opacity="0.88"/>
+      <rect x="40" y="38" width="34" height="4" rx="2" fill="#1E2631"/>
+      <rect x="40" y="45" width="34" height="4" rx="2" fill="#1E2631"/>
+      <rect x="40" y="52" width="32" height="4" rx="2" fill="#1E2631"/>
+      <rect x="40" y="59" width="34" height="4" rx="2" fill="#1E2631"/>
+      <rect x="40" y="66" width="30" height="4" rx="2" fill="#1E2631"/>
+      <rect x="4" y="76" width="68" height="4" rx="2" fill="#1E2631"/>
+      <rect x="4" y="83" width="66" height="4" rx="2" fill="#1E2631"/>
+      <rect x="4" y="90" width="64" height="4" rx="2" fill="#1E2631"/>
+      <rect x="4" y="97" width="60" height="4" rx="2" fill="#1E2631"/>
+      <rect x="4" y="104" width="54" height="4" rx="2" fill="#1E2631"/>
+      <rect x="4" y="111" width="46" height="4" rx="2" fill="#1E2631"/>
+    </g>
+
+    <!-- Layer 5: Sweeping Bookmark Ribbon Across the Open Spine -->
+    <path d="M 184 366 C 194 316 232 284 274 264 C 292 254 298 238 292 222 C 304 238 302 262 282 276 C 242 302 204 330 190 368 Z" fill="url(#ribbonGrad)" stroke="#FFFFFF" stroke-width="1.8"/>
+
+    
+    <!-- Delicate Subtle Dust -->
+    <circle cx="316" cy="242" r="1.3" fill="#FFFFFF" opacity="0.32"/>
+    <circle cx="346" cy="226" r="1.5" fill="#FFFFFF" opacity="0.36"/>
+    <circle cx="378" cy="210" r="1.2" fill="#FFFFFF" opacity="0.28"/>
+    <circle cx="118" cy="302" r="1.2" fill="#FFFFFF" opacity="0.28"/>
+    <circle cx="142" cy="290" r="1.4" fill="#FFFFFF" opacity="0.32"/>
+    <!-- Clean, Clearly Visible Soft Monochrome Stars -->
+    <path d="M 374.0 134.0 L 378.0 148.0 L 392.0 152.0 L 378.0 156.0 L 374.0 170.0 L 370.0 156.0 L 356.0 152.0 L 370.0 148.0 Z" fill="#FFFFFF" stroke="#0F141A" stroke-width="0.8" stroke-linejoin="round" opacity="0.78"/>
+    <path d="M 410.0 103.0 L 412.4 111.6 L 421.0 114.0 L 412.4 116.4 L 410.0 125.0 L 407.6 116.4 L 399.0 114.0 L 407.6 111.6 Z" fill="#FFFFFF" opacity="0.62"/>
+    <path d="M 114.0 129.0 L 116.8 139.2 L 127.0 142.0 L 116.8 144.8 L 114.0 155.0 L 111.2 144.8 L 101.0 142.0 L 111.2 139.2 Z" fill="#FFFFFF" opacity="0.65"/>
+    <path d="M 114.0 342.0 L 117.0 353.0 L 128.0 356.0 L 117.0 359.0 L 114.0 370.0 L 111.0 359.0 L 100.0 356.0 L 111.0 353.0 Z" fill="#FFFFFF" opacity="0.68"/>
+    <path d="M 384.0 344.0 L 386.6 353.4 L 396.0 356.0 L 386.6 358.6 L 384.0 368.0 L 381.4 358.6 L 372.0 356.0 L 381.4 353.4 Z" fill="#FFFFFF" opacity="0.62"/>
+    <g opacity="0.42">
+    <circle cx="194" cy="138" r="14.4" fill="url(#starGlowWarm)"/>
+    <path d="M 194 126 Q 194 138 206 138 Q 194 138 194 150 Q 194 138 182 138 Q 194 138 194 126 Z" fill="#FFFFFF"/>
+    <path d="M 188 132 Q 194 138 200 132 Q 194 138 200 144 Q 194 138 188 144 Q 194 138 188 132 Z" fill="#FFFFFF" opacity="0.6"/>
+    <circle cx="194" cy="138" r="1.6" fill="#FFFFFF"/>
+  </g>
+
+  </g>
+
+  <!-- Crisp Glass Rim -->
+  <rect x="64" y="64" width="384" height="384" rx="88" fill="none" stroke="#10141A" stroke-width="7"/>
+  <rect x="73" y="73" width="366" height="366" rx="80" fill="none" stroke="#FFFFFF" stroke-opacity="0.88" stroke-width="3"/>
+</svg>

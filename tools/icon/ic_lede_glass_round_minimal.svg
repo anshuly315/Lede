@@ -68,19 +68,19 @@
     <circle cx="256" cy="256" r="204" fill="url(#glassGrad)"/>
     <path d="M 52 52 L 460 52 L 320 230 L 52 230 Z" fill="url(#diagSheen)"/>
 
-    <!-- Layer 1: Fanned Translucent Blue Back Pages -->
-    <path d="M 182 368 C 154 316 138 258 122 204 C 146 208 168 216 186 226 L 194 364 Z" fill="url(#pageBack1)" opacity="0.88" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5"/>
-    <path d="M 184 366 C 166 306 154 242 144 176 C 168 182 188 190 204 202 L 198 364 Z" fill="url(#pageBack2)" opacity="0.92" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.5"/>
+    <!-- Layer 1: Fanned Back Pages -->
+    <path d="M 182 368 C 154 316 138 258 122 204 C 146 208 168 216 186 226 L 194 364 Z" fill="url(#pageBack1)" stroke="#FFFFFF" stroke-width="1.5"/>
+    <path d="M 184 366 C 166 306 154 242 144 176 C 168 182 188 190 204 202 L 198 364 Z" fill="url(#pageBack2)" stroke="#FFFFFF" stroke-width="1.5"/>
 
-    <!-- Layer 2: Warm Orange Editorial Page -->
-    <path d="M 186 364 C 176 296 172 224 170 156 C 194 162 214 172 230 184 L 204 362 Z" fill="url(#pageOrange)" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1.5"/>
-    <path d="M 188 364 C 244 352 308 354 374 364 L 392 342 C 322 332 252 334 194 352 Z" fill="url(#pageOrange)"/>
-    <path d="M 188 364 C 242 364 302 366 360 374 L 374 364 C 308 354 244 352 188 364 Z" fill="url(#pageBack2)"/>
+    <!-- Layer 2: Third Editorial Leaf -->
+    <path d="M 186 364 C 176 296 172 224 170 156 C 194 162 214 172 230 184 L 204 362 Z" fill="url(#pageOrange)" stroke="#FFFFFF" stroke-width="1.5"/>
+    <path d="M 188 364 C 244 352 308 354 374 364 L 392 342 C 322 332 252 334 194 352 Z" fill="url(#pageOrange)" stroke="#FFFFFF" stroke-width="1.5"/>
+    <path d="M 188 364 C 242 364 302 366 360 374 L 374 364 C 308 354 244 352 188 364 Z" fill="url(#pageBack2)" stroke="#FFFFFF" stroke-width="1.5"/>
 
     <!-- Layer 3: Lower Horizontal Open Editorial Page -->
-    <path d="M 192 354 C 228 308 264 294 310 296 C 344 298 378 302 406 296 C 394 320 382 336 372 346 C 314 338 248 340 192 354 Z" fill="url(#paperGrad)" stroke="#CBD5E1" stroke-width="1.5"/>
-    <rect x="242" y="312" width="32" height="18" rx="3" fill="#A9BCE0" opacity="0.65" transform="skewX(-18)"/>
-    <g fill="#A9BCE0" opacity="0.75">
+    <path d="M 192 354 C 228 308 264 294 310 296 C 344 298 378 302 406 296 C 394 320 382 336 372 346 C 314 338 248 340 192 354 Z" fill="url(#paperGrad)" stroke="#CBD5E1" stroke-width="2"/>
+    <rect x="242" y="312" width="32" height="18" rx="3" fill="#A9BCE0" opacity="0.85" transform="skewX(-18)"/>
+    <g fill="#A9BCE0" opacity="0.92">
       <rect x="284" y="308" width="68" height="4" rx="2" transform="skewX(-18)"/>
       <rect x="284" y="316" width="64" height="4" rx="2" transform="skewX(-18)"/>
       <rect x="284" y="324" width="60" height="4" rx="2" transform="skewX(-18)"/>
@@ -88,19 +88,19 @@
     </g>
 
     <!-- Layer 4: Hero Upright Curved Front Page with RSS & Editorial Layout -->
-    <path d="M 192 352 C 204 282 204 206 194 138 C 234 148 266 164 286 184 C 294 234 288 286 266 322 C 236 328 210 338 192 352 Z" fill="url(#paperGrad)" stroke="#FFFFFF" stroke-width="2"/>
+    <path d="M 192 352 C 204 282 204 206 194 138 C 234 148 266 164 286 184 C 294 234 288 286 266 322 C 236 328 210 338 192 352 Z" fill="url(#paperGrad)" stroke="#FFFFFF" stroke-width="2.5"/>
 
     <!-- RSS Symbol on Top-Left of Upright Page -->
     <g transform="translate(208, 156) skewY(12)">
-      <circle cx="6" cy="24" r="4.2" fill="url(#rssGrad)"/>
-      <path d="M 3 14 A 13 13 0 0 1 16 27" fill="none" stroke="url(#rssGrad)" stroke-width="4.2" stroke-linecap="round"/>
-      <path d="M 3 5 A 22 22 0 0 1 25 27" fill="none" stroke="url(#rssGrad)" stroke-width="4.2" stroke-linecap="round"/>
+      <circle cx="6" cy="24" r="4.5" fill="url(#rssGrad)"/>
+      <path d="M 3 14 A 13 13 0 0 1 16 27" fill="none" stroke="url(#rssGrad)" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M 3 5 A 22 22 0 0 1 25 27" fill="none" stroke="url(#rssGrad)" stroke-width="4.5" stroke-linecap="round"/>
       <rect x="32" y="6" width="16" height="11" rx="2" fill="#8BA3CC"/>
       <rect x="52" y="7" width="22" height="4" rx="2" fill="#A9BCE0"/>
       <rect x="52" y="13" width="18" height="4" rx="2" fill="#A9BCE0"/>
       <rect x="32" y="21" width="42" height="4" rx="2" fill="#A9BCE0"/>
       <rect x="32" y="27" width="38" height="4" rx="2" fill="#A9BCE0"/>
-      <rect x="4" y="37" width="30" height="32" rx="3" fill="#A9BCE0" opacity="0.65"/>
+      <rect x="4" y="37" width="30" height="32" rx="3" fill="#A9BCE0" opacity="0.88"/>
       <rect x="40" y="38" width="34" height="4" rx="2" fill="#A9BCE0"/>
       <rect x="40" y="45" width="34" height="4" rx="2" fill="#A9BCE0"/>
       <rect x="40" y="52" width="32" height="4" rx="2" fill="#A9BCE0"/>
@@ -114,16 +114,16 @@
       <rect x="4" y="111" width="46" height="4" rx="2" fill="#A9BCE0"/>
     </g>
 
-    <!-- Layer 5: Sweeping Orange Bookmark Ribbon Across the Open Spine -->
+    <!-- Layer 5: Sweeping Bookmark Ribbon Across the Open Spine -->
     <path d="M 184 366 C 194 316 232 284 274 264 C 292 254 298 238 292 222 C 304 238 302 262 282 276 C 242 302 204 330 190 368 Z" fill="url(#ribbonGrad)"/>
 
     
     <!-- Delicate Subtle Stardust -->
-    <circle cx="316" cy="242" r="1.3" fill="#FFFBEB" opacity="0.28"/>
-    <circle cx="346" cy="226" r="1.5" fill="#FFFBEB" opacity="0.32"/>
-    <circle cx="378" cy="210" r="1.2" fill="#FFFBEB" opacity="0.25"/>
-    <circle cx="118" cy="302" r="1.2" fill="#FFFBEB" opacity="0.25"/>
-    <circle cx="142" cy="290" r="1.4" fill="#FFFBEB" opacity="0.28"/>
+    <circle cx="316" cy="242" r="1.3" fill="#FFFBEB" opacity="0.32"/>
+    <circle cx="346" cy="226" r="1.5" fill="#FFFBEB" opacity="0.36"/>
+    <circle cx="378" cy="210" r="1.2" fill="#FFFBEB" opacity="0.28"/>
+    <circle cx="118" cy="302" r="1.2" fill="#FFFBEB" opacity="0.28"/>
+    <circle cx="142" cy="290" r="1.4" fill="#FFFBEB" opacity="0.32"/>
     <circle cx="272" cy="242" r="56" fill="url(#centerBurst)" opacity="0.35"/>
     <!-- Soft, Gentler 4-Point Stars with Diffused Halos -->
     <circle cx="374" cy="152" r="26" fill="url(#starGlowWarm)" opacity="0.45"/>
