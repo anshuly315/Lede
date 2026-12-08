@@ -141,34 +141,39 @@ fun AiMarkdown(
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     color: Color = Color.Unspecified,
+    /** Lede (8 Dec motion batch): letters shine in as they arrive (RQShineLabel). */
+    shine: Boolean = false,
 ) {
     val blocks = remember(text) { parse(text) }
     val colours = MaterialTheme.colorScheme
     val ink = if (color == Color.Unspecified) colours.onSurface else color
     val code = colours.primary
+    val shineState = if (shine) me.ash.reader.brief.motion.rememberShine() else null
+    shineState?.begin()
+    fun lit(a: androidx.compose.ui.text.AnnotatedString, c: Color = ink) = shineState?.apply(a, c) ?: a
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         blocks.forEachIndexed { i, b ->
             val cursor = if (streaming && i == blocks.lastIndex) " ▍" else ""
             when (b) {
                 is Block.Heading -> Text(
-                    inlineMarkdown(b.text + cursor, code),
+                    lit(inlineMarkdown(b.text + cursor, code)),
                     style = MaterialTheme.typography.titleSmall, color = ink,
                     modifier = Modifier.padding(top = if (i > 0) 6.dp else 0.dp),
                 )
                 is Block.Bullet -> Row(Modifier.padding(start = (b.depth * 14).dp)) {
                     Text(if (b.depth == 0) "•" else "◦", style = style, color = ink, modifier = Modifier.width(18.dp).padding(start = 4.dp))
-                    Text(inlineMarkdown(b.text + cursor, code), style = style, color = ink)
+                    Text(lit(inlineMarkdown(b.text + cursor, code)), style = style, color = ink)
                 }
                 is Block.Numbered -> Row(Modifier.padding(start = (b.depth * 14).dp)) {
                     Text("${b.number}.", style = style.copy(fontWeight = FontWeight.SemiBold), color = ink, modifier = Modifier.width(24.dp))
-                    Text(inlineMarkdown(b.text + cursor, code), style = style, color = ink)
+                    Text(lit(inlineMarkdown(b.text + cursor, code)), style = style, color = ink)
                 }
                 is Block.Quote -> Text(
-                    inlineMarkdown(b.text + cursor, code), style = style.copy(fontStyle = FontStyle.Italic),
+                    lit(inlineMarkdown(b.text + cursor, code), colours.onSurfaceVariant), style = style.copy(fontStyle = FontStyle.Italic),
                     color = colours.onSurfaceVariant, modifier = Modifier.padding(start = 10.dp),
                 )
                 is Block.Para -> Text(
-                    inlineMarkdown((b.lead?.let { "**$it** " } ?: "") + b.text + cursor, code),
+                    lit(inlineMarkdown((b.lead?.let { "**$it** " } ?: "") + b.text + cursor, code)),
                     style = style, color = ink,
                     modifier = Modifier.padding(top = if (b.lead != null && i > 0) 6.dp else 0.dp),
                 )

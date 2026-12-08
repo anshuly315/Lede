@@ -106,6 +106,9 @@ object SummaryBox {
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("mode", value.name) }
     }
 
+    /** Lede (9 Dec): a style picked from the AI button's fan-out, written as soon as the box is up. */
+    var pendingStyle by mutableStateOf<SummaryStyle?>(null)
+
     /** Lede: a pull on the article opens the box (never closes it). False when the box is off (use the sheet). */
     fun open(context: Context, articleId: String?): Boolean {
         init(context)
@@ -149,6 +152,14 @@ fun ArticleSummaryBox(
     val boxStyle by viewModel.boxStyle.collectAsState()
     LaunchedEffect(articleId, visible) {
         if (visible) viewModel.startBox(SummaryRequest.Article(articleId = articleId, title = title, html = html), length)
+    }
+    // Lede (9 Dec): a style picked from the AI button's fan-out.
+    val pending = SummaryBox.pendingStyle
+    LaunchedEffect(pending, visible) {
+        if (pending != null && visible) {
+            SummaryBox.pendingStyle = null
+            viewModel.runBox(length, pending, if (pending == SummaryStyle.Normal) null else SummaryStyle.promptOf(context, pending))
+        }
     }
     val result by viewModel.action.collectAsState()
     val text = result?.second.orEmpty()
@@ -282,7 +293,7 @@ fun ArticleSummaryBox(
 
 /** Lede: the box's text, read as Markdown (see AiText.kt). */
 @Composable
-private fun BoxText(text: String, streaming: Boolean) = AiMarkdown(text, streaming)
+private fun BoxText(text: String, streaming: Boolean) = AiMarkdown(text, streaming, shine = true) // Lede (8 Dec motion batch): shines in
 
 private fun copyText(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ai
 
+import me.ash.reader.brief.motion.bubbleReveal
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Pause
@@ -622,7 +623,8 @@ private fun GistContainer(
     content: @Composable () -> Unit,
 ) {
     if (!fullPage) {
-        ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState) { content() }
+        me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+        ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState, modifier = androidx.compose.ui.Modifier.bubbleReveal()) { content() } // Lede (8 Dec motion batch): grows from the button
         return
     }
     androidx.compose.ui.window.Dialog(

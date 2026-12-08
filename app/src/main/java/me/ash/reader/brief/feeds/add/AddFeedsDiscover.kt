@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds.add
 
+import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.outlined.ExpandMore
 import android.content.Context
 import android.content.Intent
@@ -597,14 +598,21 @@ private fun PageTitle(text: String, sub: String? = null) {
 private fun FollowPill(e: FeedCatalogue.Entry, a: AddFeedsActions) {
     val followed = FollowKey.isFollowed(e.url, LocalFollowed.current)
     val busy = e.url in LocalFollowing.current
-    when {
-        busy -> me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.padding(6.dp).size(24.dp), strokeWidth = 2.5.dp)
-        followed -> Box(Modifier.size(36.dp).clip(CircleShape).border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape), contentAlignment = Alignment.Center) {
+    // Lede (8 Dec motion batch): + turns into the spinner and then the tick with a small pop (TKSubmitTransition's feel).
+    androidx.compose.animation.AnimatedContent(
+        targetState = when { busy -> 1; followed -> 2; else -> 0 },
+        transitionSpec = { (androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.6f)) togetherWith androidx.compose.animation.fadeOut() },
+        label = "followPill",
+    ) { state ->
+    when (state) {
+        1 -> me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.padding(6.dp).size(24.dp), strokeWidth = 2.5.dp)
+        2 -> Box(Modifier.size(36.dp).clip(CircleShape).border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape), contentAlignment = Alignment.Center) {
             Icon(Icons.Outlined.Check, contentDescription = "Following", modifier = Modifier.size(18.dp))
         }
         else -> Box(Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable { a.follow(e.url, e.title) }, contentAlignment = Alignment.Center) {
             Icon(Icons.Outlined.Add, contentDescription = "Follow", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
         }
+    }
     }
 }
 
@@ -1054,11 +1062,14 @@ fun SiteFollowBar(page: AddPage.Site, a: AddFeedsActions) {
         confirmButton = { TextButton(onClick = { confirm = false; unfollow(entry.url) }) { Text("Unfollow") } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(android.R.string.cancel)) } },
     )
-    if (followed) androidx.compose.material3.OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(48.dp)) {
-        Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Following")
-    } else androidx.compose.material3.Button(onClick = { a.follow(entry.url, entry.title) }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(48.dp)) {
-        if (busy) me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) else Text("Follow", fontWeight = FontWeight.SemiBold)
-    }
+    // Lede (8 Dec motion batch): Follow shrinks into a spinner, then opens out as Following (TKSubmitTransition).
+    me.ash.reader.brief.motion.FollowMorphButton(
+        followed = followed,
+        busy = busy,
+        onFollow = { a.follow(entry.url, entry.title) },
+        onFollowedClick = { confirm = true },
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    )
 }
 
 /** Describe it: the AI suggests sites for what you describe; each is checked before it's shown. */

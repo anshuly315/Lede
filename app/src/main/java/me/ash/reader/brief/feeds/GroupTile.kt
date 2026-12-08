@@ -63,20 +63,23 @@ fun GroupIconTile(groupId: String, modifier: Modifier = Modifier, size: Dp = 36.
 /** A count in a small pill (a group's unread count on the feeds page). */
 @Composable
 fun CountPill(count: Int, modifier: Modifier = Modifier) {
-    Text(
-        text = count.toString(),
-        style = MaterialTheme.typography.labelMedium,
-        // Lede: on AMOLED black the count is a light pill with dark figures (clear, like Smart RSS);
-        // elsewhere a soft tonal pill.
-        // Lede: the counts carry the accent (the Lede colour's orange), so the brand shows on Feeds.
-        color = if (amoledBlack()) Color.Black else MaterialTheme.colorScheme.onTertiaryContainer,
-        fontWeight = if (amoledBlack()) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
-        modifier =
-            modifier
-                .clip(RoundedCornerShape(50))
-                .background(if (amoledBlack()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer)
-                .padding(horizontal = 10.dp, vertical = 3.dp),
-    )
+    // Lede (8 Dec motion batch): the figures roll to the new number after a sync (RollingNumber).
+    // Lede: on AMOLED black the count is a light pill with dark figures (clear, like Smart RSS);
+    // elsewhere a soft tonal pill.
+    // Lede: the counts carry the accent (the Lede colour's orange), so the brand shows on Feeds.
+    androidx.compose.foundation.layout.Box(
+        modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (amoledBlack()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer)
+            .padding(horizontal = 10.dp, vertical = 3.dp),
+    ) {
+        me.ash.reader.brief.motion.RollingNumber(
+            value = count,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (amoledBlack()) Color.Black else MaterialTheme.colorScheme.onTertiaryContainer,
+            fontWeight = if (amoledBlack()) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
+        )
+    }
 }
 
 /** Lede: whether the page is AMOLED black (dark theme with "AMOLED" on). */

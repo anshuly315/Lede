@@ -43,6 +43,7 @@ fun FollowOptionsSheet(
     var group by remember { mutableStateOf(groupId) }
     var full by remember { mutableStateOf(false) }
     var notify by remember { mutableStateOf(false) }
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding()) {
             Text("Follow options", style = MaterialTheme.typography.titleLarge)

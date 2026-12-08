@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui
 
+import me.ash.reader.brief.motion.bubbleReveal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -28,7 +29,8 @@ class Choice(val text: String, val selected: Boolean, val style: TextStyle? = nu
 fun ChoiceSheet(title: String, hint: String?, choices: List<Choice>, onDismiss: () -> Unit) {
     val state = me.ash.reader.brief.ui.rememberFullSheetState()
     val scope = rememberCoroutineScope()
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state) {
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, modifier = Modifier.bubbleReveal()) { // Lede (8 Dec motion batch): grows from the tapped row
         Column(modifier = Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
             SheetTitle(title, hint)
             Column(

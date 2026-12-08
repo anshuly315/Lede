@@ -65,6 +65,7 @@ fun Context.installLatestApk() {
 private var toast: Toast? = null
 
 fun Context.showToast(message: String?, duration: Int = Toast.LENGTH_SHORT) {
+    if (me.ash.reader.brief.motion.LedeToast.show(message, duration == Toast.LENGTH_LONG)) return // Brief You (Lede, 8 Dec motion batch): a card that drops in while Lede is on screen
     toast?.cancel()
     toast = Toast.makeText(this, message, duration)
     toast?.show()
@@ -72,9 +73,11 @@ fun Context.showToast(message: String?, duration: Int = Toast.LENGTH_SHORT) {
 
 suspend fun Context.showToastSuspend(message: String?, duration: Int = Toast.LENGTH_SHORT) {
     withContext(Dispatchers.Main) {
+        if (!me.ash.reader.brief.motion.LedeToast.show(message, duration == Toast.LENGTH_LONG)) { // Brief You (Lede, 8 Dec motion batch)
         toast?.cancel()
         toast = Toast.makeText(this@showToastSuspend, message, duration)
         toast?.show()
+        } // Brief You
     }
 }
 

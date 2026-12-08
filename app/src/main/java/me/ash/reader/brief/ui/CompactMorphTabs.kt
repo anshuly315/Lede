@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui
 
+import me.ash.reader.brief.motion.tabIconMotion
 import androidx.compose.ui.graphics.nativePaint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import kotlinx.coroutines.launch
@@ -165,6 +166,7 @@ fun CompactMorphTabs(
                         if (o > 0.5f) tab.iconSelected else tab.icon,
                         contentDescription = tab.name,
                         tint = lerp(content, selectedContent, o),
+                        modifier = Modifier.tabIconMotion(me.ash.reader.brief.motion.tabMoveAt(i), i == selected), // Lede (8 Dec motion batch)
                     )
                 }
                 if (o > 0.01f) {

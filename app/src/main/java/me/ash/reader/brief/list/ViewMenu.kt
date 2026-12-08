@@ -1,5 +1,6 @@
 package me.ash.reader.brief.list
 
+import me.ash.reader.brief.motion.bubbleReveal
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -150,10 +151,12 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
     // inside it, so scrolling to the lower settings never pushes the sheet up over the list.
     val sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val optionsHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.34f).dp
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         scrimColor = Color.Black.copy(alpha = 0.12f), // light, so the list behind stays readable as the preview
+        modifier = Modifier.bubbleReveal(), // Lede (8 Dec motion batch): grows from the ⋮ button
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             Column(Modifier.padding(horizontal = 24.dp)) {

@@ -267,6 +267,7 @@ fun InterestPills(chosen: Set<String>, onToggle: (String) -> Unit) {
         }
     }
     if (showAll) {
+        me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
         ModalBottomSheet(onDismissRequest = { showAll = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Text("All interests", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp))
             Text("Tap the ones you read about.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 2.dp, bottom = 12.dp))
@@ -317,6 +318,7 @@ fun InterestSummary(chosen: Set<String>, flipped: Set<String>, onFlip: (String) 
         }
     }
     if (review) {
+        me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
         ModalBottomSheet(onDismissRequest = { review = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             var open by remember { mutableStateOf(picked.firstOrNull()?.key) }
             Text("Review your feeds", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp))

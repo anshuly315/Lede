@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds.add
 
+import me.ash.reader.brief.motion.popIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -194,7 +195,7 @@ fun SourceButtons(selected: Int, onPick: (Int) -> Unit) {
                     val on = selected == i + 1
                     Column(
                         // The chosen button by look: a soft tint of its colour in Expressive, an outline in Classic, an ink outline (no colour) in E-ink.
-                        Modifier.weight(1f).height(40.dp).clip(AddLook.r(12)) // owner, 8 Dec 23:18: a little smaller
+                        Modifier.weight(1f).popIn(i).height(40.dp).clip(AddLook.r(12)) // owner, 8 Dec 23:18: a little smaller. Lede (9 Dec): tiles pop up one by one (PopMenu)
                             .then(when {
                                 !on -> Modifier
                                 AddLook.paper -> Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, AddLook.r(12))

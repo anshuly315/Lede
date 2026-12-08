@@ -2,6 +2,7 @@
 
 package me.ash.reader.brief.reading
 
+import me.ash.reader.brief.motion.starBurst
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.StarOutline
@@ -34,6 +35,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.Balance
+import androidx.compose.material.icons.rounded.ChildCare
+import androidx.compose.material.icons.rounded.EmojiEmotions
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.rounded.Article
@@ -157,6 +163,7 @@ fun BottomBar(
                     // summary is showing.
                     val here = me.ash.reader.brief.ui.LedeGestures.currentArticle
                     val aiOn = here != null && me.ash.reader.brief.ai.SummaryBox.shownFor == here
+                    var aiFan by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) } // Lede (9 Dec)
                     Box {
                     PillButton(
                         icon = if (aiOn) Icons.Rounded.AutoAwesome else Icons.Outlined.AutoAwesome,
@@ -165,11 +172,34 @@ fun BottomBar(
                         hint = "AI settings",
                         onLongClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onOpenAiSettings()
+                            // Lede (9 Dec, AwesomeMenu): Pocket AI's styles fan out; off, it opens AI settings.
+                            if (me.ash.reader.brief.motion.MotionExtras.fan && here != null) aiFan = true else onOpenAiSettings()
                         },
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         onSummarize()
+                    }
+                    if (aiFan) {
+                        val fanContext = androidx.compose.ui.platform.LocalContext.current
+                        fun pick(st: me.ash.reader.brief.ai.SummaryStyle) {
+                            me.ash.reader.brief.ai.SummaryBox.pendingStyle = st
+                            if (!me.ash.reader.brief.ai.SummaryBox.open(fanContext, here)) {
+                                me.ash.reader.brief.ai.SummaryBox.pendingStyle = null
+                                onSummarize()
+                            }
+                        }
+                        me.ash.reader.brief.motion.FanOut(
+                            items = listOf(
+                                me.ash.reader.brief.motion.FanItem(Icons.AutoMirrored.Rounded.FormatListBulleted, "Bullets") { pick(me.ash.reader.brief.ai.SummaryStyle.Bullets) },
+                                me.ash.reader.brief.motion.FanItem(Icons.Rounded.ChildCare, "Like I'm 5") { pick(me.ash.reader.brief.ai.SummaryStyle.Simple) },
+                                me.ash.reader.brief.motion.FanItem(Icons.Rounded.EmojiEmotions, "Emoji") { pick(me.ash.reader.brief.ai.SummaryStyle.Emoji) },
+                                me.ash.reader.brief.motion.FanItem(Icons.Rounded.Balance, "Other side") { pick(me.ash.reader.brief.ai.SummaryStyle.OtherSide) },
+                                me.ash.reader.brief.motion.FanItem(Icons.Rounded.Tune, "AI settings") { onOpenAiSettings() },
+                            ),
+                            onDismiss = { aiFan = false },
+                            // The AI pill sits near the left edge: lean the arc right so nothing leaves the screen.
+                            startDegrees = 238.0, sweepDegrees = 112.0, radiusDp = 100,
+                        )
                     }
                     // The first article with the AI ready: what this button does (once).
                     BriefHint(
@@ -195,6 +225,7 @@ fun BottomBar(
                     PillButton(
                         icon = if (isStarred) Icons.Rounded.Star else Icons.Outlined.StarOutline,
                         tint = if (isStarred) StarGold else null, // Lede: a gold star
+                        burst = isStarred, // Lede (8 Dec motion batch): a star burst when starred
                         hint = if (isUnread) "Marked as read" else "Marked as unread",
                         description =
                             stringResource(
@@ -255,6 +286,8 @@ private fun PillButton(
     hint: String? = null,
     /** Lede: the icon turns and breathes while its job runs (the AI writing). */
     working: Boolean = false,
+    /** Lede (8 Dec motion batch): bursts like DOFavoriteButton when this turns true (the star). */
+    burst: Boolean? = null,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
@@ -281,7 +314,8 @@ private fun PillButton(
         Icon(
             icon,
             contentDescription = description,
-            modifier = Modifier.size(24.dp).then(if (working) workingMotion() else Modifier),
+            modifier = Modifier.size(24.dp).then(if (working) workingMotion() else Modifier)
+                .then(if (burst != null) Modifier.starBurst(burst, circle = StarGold, sparks = androidx.compose.ui.graphics.Color(0xFFF25200)) else Modifier),
             tint = tint ?: if (enabled) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.38f),
         )
         label?.let { HintLabel(it) }
