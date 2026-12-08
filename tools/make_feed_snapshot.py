@@ -4,6 +4,8 @@ Fetches each catalogue feed and keeps its newest 10 stories (title, link, pictur
 lines, date), its title, description and posts per week, in
 app/src/main/assets/feed_snapshot.json.gz. Add feeds shows these at once, then refreshes the sites on
 screen in the background. Run by .github/workflows/feed-snapshot.yaml.
+
+Android's build unpacks the .gz and packs it as feed_snapshot.json; the app reads that name.
 """
 import concurrent.futures, gzip, html, json, os, re, time
 
