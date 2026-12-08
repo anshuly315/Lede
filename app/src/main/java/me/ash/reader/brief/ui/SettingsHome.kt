@@ -173,8 +173,10 @@ private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modi
     val expressive = style.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive
     val (fill0, border0) = lookCardFill()
     // Lede (owner, 7 Dec): Expressive as before: soft tonal tiles with big corners, no outline.
-    val fill = if (expressive && !style.glass) MaterialTheme.colorScheme.surfaceContainer else fill0
-    val border = if (expressive && !style.glass) null else border0
+    // Lede (owner, 8 Dec): Classic is not cards too: a thin outline and no fill, so the two looks differ.
+    val classicPlain = !expressive && !style.glass && !style.paper
+    val fill = if (expressive && !style.glass) MaterialTheme.colorScheme.surfaceContainer else if (classicPlain) Color.Transparent else fill0
+    val border = if (expressive && !style.glass) null else if (classicPlain) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else border0
     val shape = RoundedCornerShape(if (style.paper) 4.dp else if (expressive) 24.dp else 12.dp)
     androidx.compose.material3.Surface(
         onClick = e.onClick,

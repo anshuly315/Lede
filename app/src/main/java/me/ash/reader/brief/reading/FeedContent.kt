@@ -112,6 +112,7 @@ object FeedContent {
         if (html.isBlank()) return html
         return runCatching {
                 val doc = Jsoup.parseBodyFragment(html, link ?: "")
+                runCatching { repairLikeFeedsweep(doc, title) } // Lede (8 Dec): before addresses are completed, so revived pictures get theirs
                 makeAddressesComplete(doc, link)
                 // A newsletter read as a feed: the whole email, made a plain article first.
                 val email = EmailContent.isEmail(html, link)
@@ -214,6 +215,80 @@ object FeedContent {
         for (table in doc.select("table")) {
             if (table.parent()?.hasClass("brief-table") == true) continue
             table.wrap("<div class=\"brief-table\"></div>")
+        }
+    }
+
+    /**
+     * Lede (owner, 8 Dec): repairs that the Feedsweep library makes to feed HTML (github.com/macieklamberski/feedsweep,
+     * written again here for Jsoup): pictures and videos that only load with the site's scripts are made
+     * to show, a heading that repeats the title goes, hidden blocks, sign-up boxes, adverts and author
+     * boxes go, dead links become plain text, and tracking tags come off links.
+     */
+    internal fun repairLikeFeedsweep(doc: Document, title: String?) {
+        // Lazy pictures: the real address sits in a data attribute until a script moves it.
+        val lazy = listOf("data-src", "data-original", "data-lazy-src", "data-orig-file", "data-large-file", "data-full-url", "data-echo")
+        for (img in doc.select("img")) {
+            val src = img.attr("src")
+            val placeholder = src.isBlank() || src.startsWith("data:") || Regex("(?i)(placeholder|blank\\.gif|spacer|1x1|lazy)").containsMatchIn(src.substringAfterLast('/'))
+            if (placeholder) {
+                val real = lazy.firstNotNullOfOrNull { a -> img.attr(a).takeIf { it.isNotBlank() && !it.startsWith("data:") } }
+                if (real != null) img.attr("src", real)
+            }
+            if (!img.hasAttr("srcset")) img.attr("data-srcset").takeIf { it.isNotBlank() }?.let { img.attr("srcset", it) }
+            img.removeAttr("loading")
+        }
+        // <picture>: one picture, with an address.
+        for (pic in doc.select("picture")) {
+            val img = pic.selectFirst("img") ?: continue
+            if (img.attr("src").isBlank()) {
+                val set = pic.select("source[srcset]").firstOrNull()?.attr("srcset").orEmpty()
+                parseSrcset(set).lastOrNull()?.first?.let { img.attr("src", it) }
+            }
+            pic.replaceWith(img)
+        }
+        // Lazy and click-to-load videos.
+        for (frame in doc.select("iframe")) {
+            val src = frame.attr("src")
+            if (src.isBlank() || src == "about:blank") {
+                listOf("data-src", "data-lazy-src", "data-litespeed-src").firstNotNullOfOrNull { a -> frame.attr(a).takeIf { it.isNotBlank() } }?.let { frame.attr("src", it) }
+            }
+        }
+        for (v in doc.select("video, audio")) {
+            if (v.attr("src").isBlank() && v.select("source[src]").isEmpty()) v.attr("data-src").takeIf { it.isNotBlank() }?.let { v.attr("src", it) }
+            if (v.attr("poster").isBlank()) v.attr("data-poster").takeIf { it.isNotBlank() }?.let { v.attr("poster", it) }
+        }
+        for (lite in doc.select("lite-youtube[videoid], .rll-youtube-player[data-id], [data-youtube-id]")) {
+            val id = lite.attr("videoid").ifBlank { lite.attr("data-id") }.ifBlank { lite.attr("data-youtube-id") }
+            if (Regex("[\\w-]{11}").matches(id)) lite.after("<iframe src=\"https://www.youtube.com/embed/$id\" allowfullscreen></iframe>").also { lite.remove() }
+        }
+        for (ns in doc.select("noscript")) {
+            val inner = Jsoup.parseBodyFragment(ns.html().ifBlank { ns.text() }.replace("&lt;", "<").replace("&gt;", ">")).body()
+            val frame = inner.selectFirst("iframe[src*=youtube], iframe[src*=vimeo], iframe[src*=dailymotion]")
+            if (frame != null) ns.replaceWith(frame) else ns.remove() // the rest is a copy of a picture already shown, or a tracker
+        }
+        // A first heading that only repeats the title.
+        fun plain(t: String) = t.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+        if (!title.isNullOrBlank()) {
+            doc.body().children().firstOrNull { it.hasText() || it.select("img").isNotEmpty() }
+                ?.takeIf { it.tagName().matches(Regex("h[1-3]")) && plain(it.text()) == plain(title) }?.remove()
+        }
+        // Blocks hidden from view, sign-up boxes, adverts, author boxes.
+        doc.select("[hidden], [aria-hidden=true]:not(svg):not(img)").filter { it.select("img, iframe, video").isEmpty() }.forEach { it.remove() }
+        doc.select("[style]").filter { e -> e.tagName() != "img" && e.attr("style").replace(" ", "").lowercase().let { it.contains("display:none") || it.contains("visibility:hidden") } }.forEach { it.remove() }
+        doc.select(
+            ".wp-block-jetpack-subscriptions, .jetpack-subscribe, .newsletter-signup, .newsletter-form, .subscribe-widget, " +
+                ".related-posts, .yarpp-related, .author-bio, .post-author-bio, .about-author, ins.adsbygoogle, .adsbygoogle, " +
+                "form[action*=subscribe], form[action*=list-manage], form[action*=mailchimp]"
+        ).remove()
+        // Links: dead ones become text; tracking tags come off.
+        val tags = Regex("(?i)([?&])(utm_[a-z]+|fbclid|gclid|mc_cid|mc_eid|igshid|ref_src)=[^&#]*")
+        for (a in doc.select("a")) {
+            val href = a.attr("href").trim()
+            if (href.isEmpty() || href == "#" || href.startsWith("javascript:", ignoreCase = true)) { if (a.select("img").isEmpty()) a.unwrap(); continue }
+            if (tags.containsMatchIn(href)) {
+                val clean = tags.replace(href) { m -> if (m.groupValues[1] == "?") "?" else "" }
+                a.attr("href", clean.replace("?&", "?").replace(Regex("\\?(?=#|$)"), ""))
+            }
         }
     }
 

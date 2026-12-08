@@ -51,6 +51,7 @@ import java.util.Locale
 
 @Composable
 fun SettingsPage(
+    asPage: Boolean = false, // Lede (8 Dec): laid over Feeds from the left; the overlay handles the swipe that closes it
     updateViewModel: UpdateViewModel = hiltViewModel(),
     onBack: () -> Unit,
     navigateToAccounts: () -> Unit,
@@ -75,7 +76,7 @@ fun SettingsPage(
             // Brief You: swiping right (from the Feeds page's Starred tab you came in the same way) goes back to the Feeds page.
             var swiped by remember { mutableStateOf(0f) }
             LazyColumn(
-                modifier = Modifier.pointerInput(Unit) {
+                modifier = if (asPage) Modifier else Modifier.pointerInput(Unit) {
                     detectHorizontalDragGestures(
                         onDragStart = { swiped = 0f },
                         onDragEnd = { if (swiped > 72.dp.toPx()) onBack(); swiped = 0f },

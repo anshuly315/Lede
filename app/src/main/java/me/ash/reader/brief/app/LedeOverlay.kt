@@ -25,13 +25,13 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 /**
  * Lede: Discover and the Front page as pages laid over Feeds, like Google Discover: they follow the
  * finger while you drag (left past All for Discover, up past the end of the list for the Front
- * page), and on letting go either settle open or slide back. Feeds stays underneath, shrinking a
+ * page, right past the first tab for Settings), and on letting go either settle open or slide back. Feeds stays underneath, shrinking a
  * little and dimming as the page comes over it. Back (or a tap on the page's own back arrow) slides
  * the page out the way it came. The page is drawn only while Feeds is the top screen, so an article
  * opened from it covers it and Back returns to it.
  */
 object LedeOverlay {
-    enum class Page { Discover, Front }
+    enum class Page { Discover, Front, Settings } // Lede (owner, 8 Dec): Settings comes in from the left, past the first tab
 
     /** The page being shown or dragged in, or null. */
     var page by mutableStateOf<Page?>(null)
@@ -129,6 +129,7 @@ fun LedeOverlayHost(
     isFeedsOnTop: Boolean,
     discover: @Composable (onClose: () -> Unit) -> Unit,
     front: @Composable (onClose: () -> Unit) -> Unit,
+    settings: @Composable (onClose: () -> Unit) -> Unit,
     content: @Composable () -> Unit,
 ) {
     val o = LedeOverlay
@@ -170,7 +171,11 @@ fun LedeOverlayHost(
                 Modifier.fillMaxSize()
                     .graphicsLayer {
                         val p = o.progress
-                        if (page == LedeOverlay.Page.Discover) translationX = w * (1f - p) else translationY = h * (1f - p)
+                        when (page) {
+                            LedeOverlay.Page.Discover -> translationX = w * (1f - p)
+                            LedeOverlay.Page.Settings -> translationX = -w * (1f - p) // from the left
+                            else -> translationY = h * (1f - p)
+                        }
                         shadowElevation = 24.dp.toPx() * p
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(((1f - p) * 28f).dp)
                         clip = true
@@ -185,11 +190,22 @@ fun LedeOverlayHost(
                         orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
                         onDragStopped = { v -> o.releaseClosing(flungClosed = v > 1500f, flungOpen = v < -1500f) },
                     )
+                } else if (page == LedeOverlay.Page.Settings) {
+                    // Settings came from the left, so it is pushed back to the left.
+                    Modifier.draggable(
+                        state = androidx.compose.foundation.gestures.rememberDraggableState { dx -> o.dragClosing(-dx / w) },
+                        orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
+                        onDragStopped = { v -> o.releaseClosing(flungClosed = v < -1500f, flungOpen = v > 1500f) },
+                    )
                 } else {
                     Modifier.nestedScroll(remember(h) { frontCloseConnection(h) })
                 }
                 Box(Modifier.fillMaxSize().then(closeDrag)) {
-                    if (page == LedeOverlay.Page.Discover) discover(close) else front(close)
+                    when (page) {
+                        LedeOverlay.Page.Discover -> discover(close)
+                        LedeOverlay.Page.Settings -> settings(close)
+                        else -> front(close)
+                    }
                 }
             }
         }

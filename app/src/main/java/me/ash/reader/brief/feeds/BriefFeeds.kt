@@ -237,6 +237,12 @@ fun BriefFeedsPages(
                     source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
                 ): androidx.compose.ui.geometry.Offset {
                     if (source != androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput) return androidx.compose.ui.geometry.Offset.Zero
+                    if (pulled > 0f && available.x < 0f) { // Lede (8 Dec): Settings being dragged in from the left goes back out
+                        val take = minOf(-available.x, pulled)
+                        pulled -= take
+                        me.ash.reader.brief.app.LedeOverlay.drag(me.ash.reader.brief.app.LedeOverlay.Page.Settings, pulled / screenW)
+                        return androidx.compose.ui.geometry.Offset(-take, 0f)
+                    }
                     if (pulledEnd > 0f && available.x > 0f) {
                         val take = minOf(available.x, pulledEnd)
                         pulledEnd -= take
@@ -260,9 +266,9 @@ fun BriefFeedsPages(
                     if (pagerState.currentPage == 0 && available.x > 0f &&
                         source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput
                     ) {
+                        // Lede (owner, 8 Dec): Settings follows the finger in from the left, as Discover does from the right.
                         pulled += available.x
-                    } else if (available.x < 0f || pagerState.currentPage != 0) {
-                        pulled = 0f
+                        me.ash.reader.brief.app.LedeOverlay.drag(me.ash.reader.brief.app.LedeOverlay.Page.Settings, pulled / screenW)
                     }
                     // Lede: dragging left past All brings Discover in over Feeds, following the finger.
                     if (forYouSwipe() && pagerState.currentPage == filters.lastIndex && available.x < 0f &&
@@ -280,21 +286,16 @@ fun BriefFeedsPages(
                 }
 
                 override suspend fun onPostFling(consumed: androidx.compose.ui.unit.Velocity, available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
-                    val enough = pulled > with(density) { 72.dp.toPx() }
-                    pulled = 0f
                     // Lede: letting go: the page settles open (far enough, or flung its way) or slides back.
-                    val dragged = pulledEnd > 0f || upPull > 0f
-                    val flungOpen = (pulledEnd > 0f && available.x < -1500f) || (upPull > 0f && available.y < -1500f)
+                    val dragged = pulledEnd > 0f || upPull > 0f || pulled > 0f
+                    val flungOpen = (pulledEnd > 0f && available.x < -1500f) || (upPull > 0f && available.y < -1500f) || (pulled > 0f && available.x > 1500f)
+                    pulled = 0f
                     pulledEnd = 0f
                     upPull = 0f
                     if (dragged) {
                         if (flungOpen) me.ash.reader.brief.app.LedeOverlay.open(me.ash.reader.brief.app.LedeOverlay.page ?: me.ash.reader.brief.app.LedeOverlay.Page.Discover)
                         else me.ash.reader.brief.app.LedeOverlay.release()
                         if (me.ash.reader.brief.app.LedeOverlay.target == 1f) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                    }
-                    if (enough && pagerState.currentPage == 0) {
-                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        latestSwipePast()
                     }
                     return androidx.compose.ui.unit.Velocity.Zero
                 }
@@ -407,7 +408,7 @@ fun BriefFeedSortSheet(visible: Boolean, onDismiss: () -> Unit) {
     var arranging by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     val groups = sortViewModel.groups.collectAsStateValue()
     FeedSortSheet(
-        visible = visible && arranging == null,
+        visible = visible && arranging == null && FeedArrange.groupId == null,
         settings = settings,
         onDismiss = onDismiss,
         onGroupMode = sortViewModel::setGroupMode,
@@ -415,6 +416,18 @@ fun BriefFeedSortSheet(visible: Boolean, onDismiss: () -> Unit) {
         onArrangeGroups = { arranging = "" },
         onArrangeFeeds = { arranging = groups.firstOrNull()?.group?.id },
     )
+    // Lede (owner, 8 Dec): holding a folder's arrow on the Feeds page comes straight here, for that folder's feeds.
+    val asked = FeedArrange.groupId
+    if (arranging == null && asked != null) {
+        val group = groups.firstOrNull { it.group.id == asked }
+        ArrangeSheet(
+            title = group?.group?.name ?: androidx.compose.ui.res.stringResource(me.ash.reader.R.string.sort_feeds),
+            names = group?.feeds?.map { it.name }.orEmpty(),
+            onMove = { from, to -> group?.let { sortViewModel.moveFeed(it.group.id, from, to) } },
+            onDismiss = { FeedArrange.groupId = null },
+        )
+        return
+    }
     val a = arranging ?: return
     if (a.isEmpty()) {
         ArrangeSheet(

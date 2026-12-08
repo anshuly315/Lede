@@ -33,6 +33,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -137,6 +138,15 @@ private enum class SortKind(val icon: ImageVector, val label: Int) {
  * direction. Changes apply to the list behind the sheet right away. Default is the order the groups
  * and feeds were added in.
  */
+/** Lede (owner, 8 Dec): asks the Feeds page to open the arranging list for one group's feeds (hold a folder's arrow). */
+object FeedArrange {
+    var groupId by androidx.compose.runtime.mutableStateOf<String?>(null)
+}
+
+/**
+ * Lede (owner, 8 Dec): a small sheet, two lines: Groups and Feeds inside groups, each with a drop-down
+ * menu of orders (it was a tall sheet of tiles). Custom shows Arrange beside it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeedSortSheet(
@@ -149,30 +159,59 @@ fun FeedSortSheet(
     onArrangeFeeds: (() -> Unit)? = null,
 ) {
     if (!visible) return
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = me.ash.reader.brief.ui.rememberFullSheetState(),
-    ) {
-        Column(
-            modifier =
-                Modifier.padding(horizontal = 24.dp)
-                    .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
-        ) {
-            Text(
-                text = stringResource(R.string.sort_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.height(12.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Spacer(Modifier.height(14.dp))
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 12.dp)) {
+            Text(stringResource(R.string.sort_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            SortLine(stringResource(R.string.sort_groups), settings.groupMode, feeds = false, onGroupMode, onArrangeGroups)
+            SortLine(stringResource(R.string.sort_feeds), settings.feedMode, feeds = true, onFeedMode, onArrangeFeeds)
+        }
+    }
+}
 
-            SortSection(stringResource(R.string.sort_groups), settings.groupMode, onGroupMode, onArrangeGroups)
-            Spacer(Modifier.height(18.dp))
-            SortSection(stringResource(R.string.sort_feeds), settings.feedMode, onFeedMode, onArrangeFeeds)
+private fun sortName(mode: SortMode) = when (mode.normalized) {
+    SortMode.NameAsc -> "Name, A–Z"
+    SortMode.NameDesc -> "Name, Z–A"
+    SortMode.MostUnread -> "Most unread first"
+    SortMode.FewestUnread -> "Fewest unread first"
+    SortMode.Custom -> "Custom order"
+    SortMode.Quiet -> "Rarely posts first"
+    else -> "As added"
+}
 
-            Spacer(Modifier.height(24.dp))
+@Composable
+private fun SortLine(title: String, selected: SortMode, feeds: Boolean, onSelect: (SortMode) -> Unit, onArrange: (() -> Unit)?) {
+    val haptic = LocalHapticFeedback.current
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(48.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        if (selected.normalized == SortMode.Custom && onArrange != null) {
+            androidx.compose.material3.TextButton(onClick = onArrange) {
+                Icon(Icons.Outlined.DragIndicator, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.sort_arrange), modifier = Modifier.padding(start = 4.dp))
+            }
+        }
+        Box {
+            Row(
+                Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).clickable { open = true }.padding(start = 12.dp, end = 6.dp).height(36.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                Text(sortName(selected), style = MaterialTheme.typography.labelLarge)
+                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(20.dp))
+            }
+            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                val modes = listOf(SortMode.Default, SortMode.NameAsc, SortMode.NameDesc, SortMode.MostUnread, SortMode.FewestUnread) +
+                    (if (feeds) listOf(SortMode.Quiet) else emptyList()) + SortMode.Custom
+                modes.forEach { m ->
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(sortName(m), fontWeight = if (m == selected.normalized) androidx.compose.ui.text.font.FontWeight.SemiBold else null) },
+                        onClick = {
+                            open = false
+                            if (m != selected.normalized) { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); onSelect(m) }
+                            if (m == SortMode.Custom) onArrange?.invoke()
+                        },
+                    )
+                }
+            }
         }
     }
 }

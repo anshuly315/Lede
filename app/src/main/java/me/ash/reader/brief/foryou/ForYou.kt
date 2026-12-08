@@ -763,6 +763,8 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     var edition by remember { mutableStateOf(GoogleNews.edition(context)) }
     var topOrder by remember { mutableStateOf(context.getSharedPreferences("brief_foryou", Context.MODE_PRIVATE).getBoolean("top", true)) }
     var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) } // null: your topics
+    // Lede (owner, 8 Dec): with no topics the page was empty; it shows Google News' Top stories until you add one.
+    LaunchedEffect(topics.isEmpty()) { if (topics.isEmpty() && section == null) section = GoogleNews.Section.Top.name }
     val trends = if (trendingMode) me.ash.reader.brief.feeds.add.rememberTrending(listOf(12, 24, 24 * 7)[trendingWindow]) else null
     LaunchedEffect(trends) { trends?.forEach { t -> if (images[t.item.link].isNullOrEmpty()) images[t.item.link] = t.item.image.orEmpty() } }
     val trendItems = remember(trends) {

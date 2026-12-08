@@ -105,7 +105,8 @@ constructor(
         } ?: "text/xml; charset=UTF-8"
 
     private fun parseFeed(body: ByteArray, httpContentType: String): SyndFeed =
-        ByteArrayInputStream(body).use { inputStream ->
+        if (me.ash.reader.brief.feeds.JsonFeed.looksLike(body, httpContentType)) me.ash.reader.brief.feeds.JsonFeed.build(String(body, Charsets.UTF_8)) // Lede (8 Dec): JSON Feed
+        else ByteArrayInputStream(body).use { inputStream ->
             SyndFeedInput().build(XmlReader(inputStream, httpContentType))
         }
 
@@ -117,7 +118,8 @@ constructor(
                 val type = it.attr("type").lowercase(Locale.ROOT)
                 type == "application/rss+xml" ||
                     type == "application/atom+xml" ||
-                    type == "application/rdf+xml"
+                    type == "application/rdf+xml" ||
+                    type == "application/feed+json" || type == "application/json" // Lede (8 Dec): JSON Feed
             }
         val fallback = links.firstOrNull()
         return (preferred ?: fallback)?.absUrl("href")?.takeIf { it.isNotBlank() }
@@ -197,10 +199,12 @@ constructor(
                     else "$it; charset=UTF-8"
                 } ?: "text/xml; charset=UTF-8"
 
-            response.body.byteStream().use { inputStream ->
-                SyndFeedInput()
+            val bytes = response.body.bytes()
+            java.io.ByteArrayInputStream(bytes).use { inputStream ->
+                (if (me.ash.reader.brief.feeds.JsonFeed.looksLike(bytes, contentType)) me.ash.reader.brief.feeds.JsonFeed.build(String(bytes, Charsets.UTF_8)) // Lede (8 Dec): JSON Feed
+                else SyndFeedInput()
                     .apply { isPreserveWireFeed = true }
-                    .build(XmlReader(inputStream, httpContentType))
+                    .build(XmlReader(inputStream, httpContentType)))
                     .also { me.ash.reader.brief.feeds.FeedPictures.found(context, feed.url, it) } // Brief You: its own picture
                     .entries
                     .asSequence()
@@ -261,7 +265,8 @@ constructor(
             link = itemLink ?: "", // Brief You
             updateAt = preDate,
         ).let { me.ash.reader.brief.reading.EmailContent.adjust(it) } // Brief You: newsletters read as feeds
-            .also { me.ash.reader.brief.media.ArticleMedia.found(listOf(me.ash.reader.brief.media.FeedMedia.fromSyndEntry(it.id, syndEntry, itemLink))) } // Brief You: its episode, video and comments
+            .also { me.ash.reader.brief.media.ArticleMedia.found(listOf(me.ash.reader.brief.media.FeedMedia.fromSyndEntry(it.id, syndEntry, itemLink))) }
+            .also { me.ash.reader.brief.media.PodcastExtras.found(context, it.id, syndEntry) } // Lede (8 Dec): chapters and transcript // Brief You: its episode, video and comments
     }
 
     fun findThumbnail(syndEntry: SyndEntry): String? {

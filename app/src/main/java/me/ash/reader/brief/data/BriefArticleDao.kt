@@ -17,8 +17,15 @@ import me.ash.reader.infrastructure.db.AndroidDatabase
  * one line (AndroidDatabase.briefArticleDao). Queries only: no new tables, so the database schema
  * is Read You's.
  */
+/** A feed's id and how many of its articles fall in a period. */
+data class FeedPosts(val feedId: String, val n: Int)
+
 @Dao
 interface BriefArticleDao {
+
+    /** Lede (8 Dec): how many articles each feed brought since [since], for the "Rarely posts first" sort. */
+    @Query("SELECT feedId AS feedId, COUNT(*) AS n FROM article WHERE accountId = :accountId AND date > :since GROUP BY feedId")
+    suspend fun postsPerFeed(accountId: Int, since: Date): List<FeedPosts>
 
     /** Starred articles of an account, newest first, for their offline copies. */
     @Transaction

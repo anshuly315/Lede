@@ -113,37 +113,45 @@ internal fun tileName(c: Category): String = stringResource(
 /** The start page's tiles when none are chosen and the order is "Popular". */
 internal val DEFAULT_TILES = listOf(
     Category.Health, Category.Money, Category.Tech, Category.Focus, Category.Science, Category.Planet,
-    Category.Books, Category.Arts, Category.Museums, Category.Sport, Category.Food, Category.LongReads,
+    Category.Books, Category.Arts, Category.Sport, Category.Food, Category.Museums, Category.LongReads,
 )
 
-internal const val TILE_COUNT = 12
+internal const val TILE_COUNT = 10 // Lede (owner, 8 Dec): five rows of two (was twelve)
 
 
-/** Lede (owner, 6 Dec): More topics as boxes, 3 across, roomy enough to fill the page now Trending lives in Discover: a Fluent 3D icon over the name. */
+/**
+ * Lede (owner, 8 Dec): More topics as Inoreader lays them out: ten roomy tiles, two across and five down,
+ * each with its icon, name and how many feeds it has (Lede's picks plus NewsBlur's for the topic, once read).
+ */
 @Composable
 internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, onOpen: (Category) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val box = MaterialTheme.colorScheme.surfaceContainerHigh
+    val nb by androidx.compose.runtime.produceState(NewsBlurCatalogue.loaded()) { value = NewsBlurCatalogue.all(context) }
+    val counts = androidx.compose.runtime.remember(nb, topics) {
+        val more = nb.orEmpty().filter { it.kind == FeedCatalogue.Kind.Site }.groupingBy { it.category }.eachCount()
+        topics.associateWith { FeedCatalogue.count(context, it) + (more[it] ?: 0) }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        topics.chunked(3).forEach { row ->
+        topics.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { c ->
-                    // Lede (owner, 8 Dec): thin rows, the icon beside the name (was a tall box, icon over name).
                     Row(
-                        Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp)).background(box).clickable { onOpen(c) }.padding(horizontal = 8.dp),
+                        Modifier.weight(1f).height(60.dp).clip(RoundedCornerShape(14.dp)).background(box).clickable { onOpen(c) }.padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Image(painterResource(TopicEmoji.of(c)), null, Modifier.size(22.dp))
-                        Text(
-                            tileName(c) + if (followed(c)) " ✓" else "",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(start = 6.dp),
-                        )
+                        Image(painterResource(TopicEmoji.of(c)), null, Modifier.size(28.dp))
+                        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                            Text(tileName(c), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            val n = counts[c] ?: 0
+                            Text(
+                                (if (n >= 1000) "%.1fk feeds".format(n / 1000f).replace(".0k", "k") else "$n feeds") + if (followed(c)) " · following" else "",
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -176,6 +184,7 @@ private val sourceButtons = listOf(
     // Telegram is new, after NewsBlur's Add site sheet.
     SourceButton("Telegram", "comment", Color(0xFF229ED9)),
     SourceButton("Web page", "earth", Color(0xFF1E8E6E)),
+    SourceButton("Countries", "flag", Color(0xFF2E7D32)), // Lede (owner, 8 Dec): news sources by country
     // Lede (owner, 8 Dec, later): Popular, Trending and Google News moved to Discover → Follow.
 )
 

@@ -146,6 +146,21 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
         isFeedsOnTop = backStack.lastOrNull() == Route.Feeds,
         discover = { close -> me.ash.reader.brief.foryou.ForYouPage(onBack = close, onOpenArticle = { me.ash.reader.brief.app.LedeOverlay.articleFromPage = true; backStack.add(Route.Reading(it)) }) }, // Brief You (Lede): Back returns to Discover
         front = { close -> me.ash.reader.brief.intel.BriefingPage(onBack = close, onOpenArticle = { me.ash.reader.brief.app.LedeOverlay.articleFromPage = true; backStack.add(Route.Reading(it)) }) }, // Brief You (Lede)
+        settings = { close -> // Lede (owner, 8 Dec): Settings as a page from the left
+            SettingsPage(
+                asPage = true,
+                onBack = close,
+                navigateToAccounts = { backStack.add(Route.Accounts) },
+                navigateToColorAndStyle = { backStack.add(Route.ColorAndStyle) },
+                navigateToInteraction = { backStack.add(Route.Interaction) },
+                navigateToLanguages = { backStack.add(Route.Languages) },
+                navigateToAiModel = { backStack.add(Route.AiModel) },
+                navigateToFilters = { backStack.add(Route.Filters) },
+                navigateToRoute = { backStack.add(it) },
+                navigateToTroubleshooting = { backStack.add(Route.Troubleshooting) },
+                navigateToTipsAndSupport = { backStack.add(Route.TipsAndSupport) },
+            )
+        },
     ) {
     SharedTransitionLayout {
         NavDisplay(
@@ -189,7 +204,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                 subscribeViewModel = subscribeViewModel,
                                 sharedTransitionScope = this@SharedTransitionLayout,
                                 animatedVisibilityScope = LocalNavAnimatedContentScope.current,
-                                navigateToSettings = { backStack.add(Route.Settings) },
+                                navigateToSettings = { me.ash.reader.brief.app.LedeOverlay.open(me.ash.reader.brief.app.LedeOverlay.Page.Settings) }, // Lede (8 Dec): the same page, from the left
                                 navigateToForYou = { me.ash.reader.brief.app.LedeOverlay.open(me.ash.reader.brief.app.LedeOverlay.Page.Discover) }, // Lede: over Feeds
                                 navigateToBriefing = { me.ash.reader.brief.app.LedeOverlay.open(me.ash.reader.brief.app.LedeOverlay.Page.Front) }, // Lede: over Feeds
                                 navigationToFlow = { backStack.add(Route.Reading(null)) },

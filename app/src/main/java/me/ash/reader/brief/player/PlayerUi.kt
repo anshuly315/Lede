@@ -1034,6 +1034,7 @@ fun NowPlayingSheet(onDismiss: () -> Unit) {
                 sleep = s.sleep,
                 onPlay = { BriefPlayer.toggle(context) },
             )
+            me.ash.reader.brief.media.PodcastExtrasRow(now.articleId, s.positionMs) { BriefPlayer.seekTo(it) } // Lede (8 Dec): chapters and transcript
         }
     }
 }

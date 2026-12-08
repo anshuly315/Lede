@@ -64,6 +64,10 @@ object TopicPicker {
             val now = me.ash.reader.brief.foryou.ForYouStore.topics(app)
             val add = chosen.mapNotNull { discoverWords[it] }.filter { it !in now }
             me.ash.reader.brief.foryou.ForYouStore.setTopics(app, (now + add).distinct())
+            // Lede (owner, 8 Dec): the topics picked here lead More topics in Add feeds (the rest follow in the usual order).
+            me.ash.reader.brief.feeds.add.AddFeedsPrefs.init(app)
+            val tiles = (chosen.toList() + me.ash.reader.brief.feeds.add.AddFeedsPrefs.tiles.orEmpty()).distinct()
+            me.ash.reader.brief.feeds.add.AddFeedsPrefs.setTiles(app, tiles)
         }
         val scope = kotlinx.coroutines.MainScope()
         entries.forEach { e ->

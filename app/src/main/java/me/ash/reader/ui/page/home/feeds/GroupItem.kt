@@ -79,13 +79,15 @@ fun GroupItem(
             // Lede: Smart RSS's layout: the expand arrow in a dark round button first, then the
             // folder, the name, and the count in a pill on the right (no arrow on the right).
             val turn by androidx.compose.animation.core.animateFloatAsState(if (isExpanded()) 90f else 0f, label = "groupArrow")
+            val arrowHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
             Box(
                 modifier = Modifier
                     .padding(start = 12.dp)
                     .size(30.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .clickable { onExpanded() },
+                    // Lede (owner, 8 Dec): hold the arrow to arrange this folder's feeds by dragging, without the sort sheet.
+                    .combinedClickable(onClick = { onExpanded() }, onLongClick = { arrowHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); me.ash.reader.brief.feeds.FeedArrange.groupId = group.id }),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

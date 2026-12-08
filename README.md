@@ -57,6 +57,11 @@ you what matters.*
   grouped together, under a time-of-day picture with a greeting (and, in Classic, a newspaper masthead with Lede's quarter mark). Pull down from the top to put it away. A story covered by two or more outlets is marked *Developing story · N sources*,
   with a timeline of who reported it and when. Pinch the stories into one-line headlines, compact,
   standard, large (with the lead picture) or a two-column picture grid.
+- **Settings as a page**: drag right past the first tab (or tap the gear) and Settings slides in from the left,
+  following your finger, the way Discover comes in from the right. Push it back left, or Back, to close it.
+- **Sort feeds**: a small sheet with one menu for groups and one for feeds (as added, name, unread, your own
+  order, or **Rarely posts first** so a monthly blog isn't buried). **Hold a folder's arrow** to drag its feeds
+  into your own order straight away.
 - **Trending** on the Front page: one line with the story most sites are covering; the arrow opens the
   list (Today | This week). It can look beyond your feeds (Advanced settings), and marks a story none of
   your feeds carried. Its stories open inside Lede; it can be switched off in Advanced settings.
@@ -72,7 +77,7 @@ you what matters.*
   Under the header is one thin line: a small menu to switch between your topics and Google News' own
   **sections** (Top stories, India, World, Business, Technology, Science, Health, Entertainment, Sports), and
   an options button (**edition**, **Top** or **Newest**, your topics, *Follow as a feed*). The ⋮ menu on any
-  story follows its site. In the full-screen picture, swipe to other days' pictures with the same fluid melt as the header.
+  story follows its site. With no topics yet, Discover opens on Top stories, so it is never empty. In the full-screen picture, swipe to other days' pictures with the same fluid melt as the header.
 - **Menus**: every dropdown menu opens with the hold menu's jelly wobble (after Zenith), a little larger
   than Material's. The **View menu** (after FeedMe) opens at a fixed half height over a lightly dimmed list, which is
   its preview; its options scroll inside the sheet, so the sheet never climbs over the list: Style (Font, Size, Margin / Padding Horizontal and Vertical, Line-height, Theme) and
@@ -120,7 +125,7 @@ you what matters.*
 - **See fewer on this topic**: hold a story and stories like it sink to the bottom of the Front page
   and Discover (feed lists never hide anything). Undo in Filters.
 - **First run**: a welcome page (what Lede is, in three lines), then *Personalize your feed* to pick
-  topics (a few feeds of each are ticked to follow, and Discover leans toward them), bringing a backup
+  topics (a few feeds of each are ticked to follow, Discover leans toward them, and they lead More topics in Add feeds), bringing a backup
   over from another phone, setting up the AI, and what's different. *Take the tour* in Help & about
   shows it again.
 - **AI actions**: your own named actions (Keywords, Explain simply, Key facts, or anything you write),
@@ -238,10 +243,8 @@ you what matters.*
   none, *Try RSS-Bridge instead*; **Watch this page for changes** makes one story whenever the page's text
   changes, and you can untick found stories you don't want kept). Each topic page lists Lede's own picks with their
   newest stories, then **More in this topic**: the topic's sites from NewsBlur's catalogue, most followed
-  first. Sites without a packed icon show their own icon. The search box searches the whole catalogue, NewsBlur's 65,000 feeds included. A pasted
-  Mastodon, Bluesky or Medium link still works; **Explore topics** as photo tiles; **More topics** as twelve compact boxes in rows of
-  three with Fluent 3D icons, so the start page fits one screen without scrolling (feed counts are on the
-  More topics list) (**Choose tiles** in the More topics list picks them). A **topic page** shows each site with a round **+** and its newest
+  first. Sites without a packed icon show their own icon. **Countries** lists news sources for 25 countries (India has English, Hindi, Gujarati and Marathi papers), starting with your phone's own. The search box searches the whole catalogue, NewsBlur's 65,000 feeds included. A pasted
+  Mastodon, Bluesky or Medium link still works; **Explore topics** as photo tiles; **More topics** as ten tiles, two across and five down, each with its Fluent 3D icon, name and feed count; the topics picked on first run come first (**Choose tiles** in the More topics list picks them). A **topic page** shows each site with a round **+** and its newest
   stories in a row that scrolls sideways. A **site page** shows how often it posts and its stories in
   Lede's own list rows, so **pinching** and the **View menu** (⋮) change them like any feed; *Options…*
   opens a sheet on the same page (folder, full article, notifications, then Follow); holding any site does the same. Typing in the search box folds the buttons and topics away and shows results in place (suggested sites appear under More topics when Advanced settings turns them on), with
@@ -259,6 +262,12 @@ you what matters.*
   library and archive feeds (GLAM). Checked every month; feeds that are gone are removed.
 - **Platforms**: shortcuts for blogs, podcasts (Apple Podcasts links), **YouTube** (@handle, channel,
   video or playlist), **Reddit** (r/name, u/name), Substack, Medium, Mastodon and Bluesky.
+- **Cleaner articles**: pictures and videos that normally need the site's scripts are made to show, a heading
+  that repeats the title is dropped, hidden blocks, sign-up boxes, adverts and author boxes go, and tracking
+  tags come off links (the repairs of the Feedsweep library, written again for Lede).
+- **JSON Feed**: feeds in the JSON Feed format (jsonfeed.org) are read like RSS.
+- **Podcast chapters and transcripts**: when a podcast's feed gives them (Podcasting 2.0), the player shows
+  Chapters and Transcript; tap a line to jump there.
 - **YouTube feeds**: videos show as picture cards and play inside the article with YouTube's own
   player, with *Open in YouTube* always there (both can be switched off in Gestures). Upright videos
   (Shorts) get an upright frame; the player's full screen button works (wide videos turn sideways).
@@ -342,6 +351,7 @@ the projects Lede learnt from: [Kyant's Backdrop](https://github.com/Kyant0/Andr
 
 Merriweather, Noto, Alegreya, PT Serif, IBM Plex Sans and Lato are under the SIL Open Font License, Roboto and
 Roboto Slab under Apache 2.0, Ubuntu under the Ubuntu Font Licence (all from github.com/google/fonts).
+The country lists are from the Plenary app's [awesome-rss-feeds](https://github.com/plenaryapp/awesome-rss-feeds) (CC0). The article repairs follow [Feedsweep](https://github.com/macieklamberski/feedsweep).
 The topic icons in Add feeds are Microsoft's [Fluent Emoji](https://github.com/microsoft/fluentui-emoji)
 (3D, MIT) and the source buttons' icons its
 [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT; both licences in

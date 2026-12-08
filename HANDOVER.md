@@ -809,4 +809,23 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
     `resolved()` works it out from `BriefStyle`. A font added later needs: the file, a family in `brief/ui/Type.kt`,
     the preference object (value, name, tagline, family, `values`, `fromPreferences`), and for reading fonts the
     path in `brief/webview/RYWebView.kt` and serif/sans in `WebViewLayout.kt`.
+  - **16:32 notes:** Discover starts on Top stories when there are no topics (`LaunchedEffect(topics.isEmpty())` in
+    `ForYouPage`). First-run topics lead Add feeds' More topics (`TopicPicker.apply` sets `AddFeedsPrefs.tiles`).
+    More topics is ten tiles, two across (`TopicGrid`, `TILE_COUNT = 10`), with feed counts including NewsBlur's.
+    Settings Tiles look in Classic is outlined with no fill (`HomeTile`, `classicPlain`).
+  - **Toolbox ideas built (owner, 16:42):**
+    - Countries: `assets/country_feeds.json` (25 countries, CC0, from raw.githubusercontent.com/spians/awesome-RSS-feeds
+      `countries/with_category/<Country>.opml`; the OPML is not well-formed XML, so it is read with regular
+      expressions; names tidied by host). `CountryFeeds.kt`, Add feeds button 8.
+    - Article repairs: `FeedContent.repairLikeFeedsweep` (lazy pictures and frames, `<picture>`, lite-youtube,
+      noscript embeds, duplicate title heading, hidden blocks, sign-up/advert/author boxes, dead links, utm tags).
+    - JSON Feed: `brief/feeds/JsonFeed.kt`, used in `RssHelper.parseFeed` and `queryRssXml`.
+    - Podcast chapters and transcripts: `brief/media/PodcastExtras.kt`; addresses noted in prefs
+      `lede_podcast_extras` as feeds are read (so only for episodes fetched from now on), shown under the player's buttons.
+    - Rarely posts first: `SortMode.Quiet`, `BriefArticleDao.postsPerFeed` (30 days), `FeedOrdering.loadPosts`.
+  - **Feeds page (owner, 16:42–16:45):** the sort sheet is two lines with drop-down menus (`FeedSortSheet`, `SortLine`;
+    the old tiles `SortSection`/`SortTile` are unused). Holding a folder's arrow sets `FeedArrange.groupId`, which
+    opens `ArrangeSheet` for that folder (`BriefFeedSortSheet`). **Settings is an overlay page from the left**
+    (`LedeOverlay.Page.Settings`; `SettingsPage(asPage = true)` has no swipe of its own); `Route.Settings` remains
+    for other entries. The old "pull right, let go, Settings opens" (`onSwipePastStart`) is no longer called.
 - Still open: the Colour & style sticky preview can overlap the theme card's text while scrolling.

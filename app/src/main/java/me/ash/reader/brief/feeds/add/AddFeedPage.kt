@@ -403,6 +403,7 @@ fun AddFeedPage(
                                     0 -> DiscoverHome(actions)
                                     1 -> DescribePane(actions)
                                     7 -> WebFeedPane(actions) // Lede (6 Dec): follow a page without RSS
+                                    8 -> CountriesPane(actions) // Lede (8 Dec)
                                     else -> SourceTab(
                                         listOf(FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Podcast, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.Telegram)[startTab - 2],
                                         actions,

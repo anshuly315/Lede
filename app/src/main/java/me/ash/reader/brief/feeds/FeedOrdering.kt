@@ -34,6 +34,8 @@ enum class SortMode {
     FewestUnread,
     /** Lede: the user's own order, arranged by dragging in the sort sheet. */
     Custom,
+    /** Lede (8 Dec): feeds that post least often first (the last 30 days), so a monthly blog isn't buried; silent ones last. */
+    Quiet,
     /** From older versions, which had a manual order. Shown and handled as [Default]. */
     Manual;
 
@@ -79,7 +81,21 @@ class FeedOrdering
 constructor(
     @ApplicationContext context: Context,
     private val accountService: AccountService,
+    private val briefArticles: dagger.Lazy<me.ash.reader.brief.data.BriefArticleDao>, // Lede: posts per feed, for Quiet
 ) {
+    /** Lede: articles per feed in the last 30 days (read when the Quiet sort is on, at most every 30 minutes). */
+    @Volatile private var posts: Map<String, Int> = emptyMap()
+    @Volatile private var postsAt = 0L
+
+    private suspend fun loadPosts() {
+        if (settings().feedMode != SortMode.Quiet || System.currentTimeMillis() - postsAt < 30 * 60_000L) return
+        runCatching {
+            val since = java.util.Date(System.currentTimeMillis() - 30L * 86_400_000L)
+            posts = briefArticles.get().postsPerFeed(accountService.getCurrentAccountId(), since).associate { it.feedId to it.n }
+            postsAt = System.currentTimeMillis()
+        }
+    }
+
     private val prefs = context.getSharedPreferences("feed_order", Context.MODE_PRIVATE)
     private val json = Json {
         ignoreUnknownKeys = true
@@ -120,7 +136,7 @@ constructor(
         dispatcher: CoroutineDispatcher,
         started: SharingStarted = SharingStarted.Eagerly,
     ): StateFlow<List<GroupWithFeed>> =
-        combine(source, version) { groups, _ -> sort(groups) }
+        combine(source, version) { groups, _ -> loadPosts(); sort(groups) }
             .flowOn(dispatcher)
             .stateIn(scope, started, emptyList())
 
@@ -143,6 +159,7 @@ constructor(
                                 count = { it.important },
                                 id = { it.id },
                                 custom = settings.feedOrder[item.group.id].orEmpty(),
+                                quiet = { posts[it.id] ?: 0 },
                             )
                             .toMutableList()
                 )
@@ -171,6 +188,7 @@ constructor(
         count: (T) -> Int,
         id: (T) -> String,
         custom: List<String>,
+        quiet: ((T) -> Int)? = null,
     ): List<T> =
         // The sorts are stable, so ties keep the order they were added in.
         when (mode.normalized) {
@@ -185,6 +203,8 @@ constructor(
                 val at = custom.withIndex().associate { (i, v) -> v to i }
                 items.sortedBy { at[id(it)] ?: Int.MAX_VALUE }
             }
+            // Lede: fewest posts in 30 days first; feeds with none at all go last.
+            SortMode.Quiet -> if (quiet == null) items else items.sortedBy { quiet(it).let { n -> if (n == 0) Int.MAX_VALUE else n } }
             else -> items
         }
 
