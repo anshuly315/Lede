@@ -104,7 +104,7 @@ fun AiActionsSection() {
                     onDelete = { AiActions.delete(context, action) },
                     handle = Modifier.pointerInput(actions.size) {
                         detectDragGestures(
-                            onDragStart = { dragging = index; dragY = 0f },
+                            onDragStart = { dragging = index; dragY = 0f; me.ash.reader.brief.ui.LedeHaptics.threshold() }, // Lede (9 Dec): a buzz as the row lifts
                             onDragEnd = { dragging = -1; dragY = 0f },
                             onDragCancel = { dragging = -1; dragY = 0f },
                         ) { change, amount ->

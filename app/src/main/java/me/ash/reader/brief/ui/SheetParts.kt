@@ -105,9 +105,19 @@ fun BriefSlider(
     val trackHeight = when { paper -> 2.dp; classic -> 2.dp; glass -> 10.dp; else -> 8.dp }
     val trackShape = if (classic || paper) androidx.compose.ui.graphics.RectangleShape else CircleShape
     val rim = if (glass) androidx.compose.ui.graphics.Color.White.copy(alpha = if (dark) 0.35f else 0.8f) else null
+    // Lede (9 Dec): a light tick at each stop of a stepped slider, and at the two ends of a smooth one.
+    val lastStop = androidx.compose.runtime.remember(steps, valueRange) { intArrayOf(Int.MIN_VALUE) }
+    val ticking: (Float) -> Unit = { v ->
+        val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f)
+        val stop = if (steps > 0) Math.round((v - valueRange.start) / span * (steps + 1))
+            else when { v <= valueRange.start -> -1; v >= valueRange.endInclusive -> 1; else -> 0 }
+        if (lastStop[0] != Int.MIN_VALUE && stop != lastStop[0] && (steps > 0 || stop != 0)) me.ash.reader.brief.ui.LedeHaptics.tick()
+        lastStop[0] = stop
+        onValueChange(v)
+    }
     androidx.compose.material3.Slider(
         state = state,
-        onValueChange = onValueChange,
+        onValueChange = ticking,
         modifier = modifier,
         onValueChangeFinished = onValueChangeFinished,
         thumb = { _: androidx.compose.material3.SliderState ->

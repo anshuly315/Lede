@@ -216,6 +216,8 @@ fun TipsAndSupportPage(
                                     }
                                     versionTaps++
                                     val left = 7 - versionTaps
+                                    // Lede (9 Dec): a tick per counted tap, a reveal when Advanced opens
+                                    if (left <= 0) me.ash.reader.brief.ui.LedeHaptics.reveal() else if (left <= 4) me.ash.reader.brief.ui.LedeHaptics.tick()
                                     versionToast = when {
                                         left <= 0 -> { me.ash.reader.brief.ui.LedeAdvanced.set(context, true); versionTaps = 0
                                             android.widget.Toast.makeText(context, "Advanced settings are now in Settings → Help", android.widget.Toast.LENGTH_SHORT) }

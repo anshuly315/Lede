@@ -9,6 +9,7 @@
 package me.ash.reader.ui.page.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,6 +56,8 @@ fun SettingItem(
     descMaxLines: Int = 3,
     /** Brief You: an icon is picked from the title when none is given (not for tick-mark choice rows). */
     autoIcon: Boolean = true,
+    /** Lede (9 Dec): a long press, for rows that show hidden options when held. Buzzes with [LedeHaptics.reveal]. */
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
     action: (@Composable () -> Unit)? = null,
 ) {
@@ -67,7 +70,15 @@ fun SettingItem(
     Surface(
         modifier = modifier
             .searchHighlight(title) // Brief You: the setting picked in the settings search blinks
-            .clickable(enabled = enabled, interactionSource = interactionSource) { onClick() }
+            .then(
+                if (onLongClick == null) Modifier.clickable(enabled = enabled, interactionSource = interactionSource) { onClick() }
+                else Modifier.combinedClickable(
+                    enabled = enabled,
+                    hapticFeedbackEnabled = false, // Lede: its own buzz below
+                    interactionSource = interactionSource,
+                    onLongClick = { me.ash.reader.brief.ui.LedeHaptics.reveal(); onLongClick() },
+                ) { onClick() }
+            )
             .alpha(if (enabled) 1f else 0.5f),
         color = Color.Unspecified
     ) {

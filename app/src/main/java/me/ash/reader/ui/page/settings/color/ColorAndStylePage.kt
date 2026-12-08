@@ -113,7 +113,7 @@ fun ColorAndStylePage(
     var fontsDialogVisible by remember { mutableStateOf(false) }
     var customColorDialog by remember { mutableStateOf(false) } // Lede
     val ledeBackStack = me.ash.reader.brief.ui.LocalBackStack.current // Lede
-    val ledeList = androidx.compose.foundation.lazy.rememberLazyListState() // Lede: the preview shrinks as you scroll
+    val ledeList = androidx.compose.foundation.lazy.rememberLazyListState() // Lede: a slim preview is pinned once you scroll
     var customColorText by remember { mutableStateOf(customPrimaryColor) } // Lede
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -139,11 +139,14 @@ fun ColorAndStylePage(
                 item {
                     DisplayText(text = stringResource(R.string.color_and_style), desc = "")
                 }
-                // Brief You: the preview stays on screen while you scroll, so every change shows at once.
-                stickyHeader {
-                    Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
-                        val slim by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { ledeList.firstVisibleItemIndex >= 3 } }
-                        me.ash.reader.brief.ui.style.DesignPreviewPager(slim = slim) // Lede: the preview is the design style picker; slim once you scroll
+                // Lede (9 Dec): the big preview is an ordinary item of a fixed height that scrolls with the page;
+                // once it is half gone, a slim strip of it is pinned over the page (below). It used to be a
+                // sticky header that folded itself: its own height changed the list's length, so near the end
+                // (the colour grid opened) folding shortened the list, the list scrolled back, the preview
+                // unfolded, and it ended up half-folded over the colours you had just opened.
+                item {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        me.ash.reader.brief.ui.style.DesignPreviewPager() // Lede: the preview is the design style picker
                         Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
@@ -222,6 +225,23 @@ fun ColorAndStylePage(
                 item {
                     Spacer(modifier = Modifier.height(24.dp))
                     Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+                }
+            }
+            // Lede: the slim strip, pinned over the page while the big preview is scrolled away.
+            val previewGone by remember {
+                androidx.compose.runtime.derivedStateOf {
+                    val first = ledeList.firstVisibleItemIndex
+                    first >= 2 || (first == 1 && ledeList.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 1 }
+                        ?.let { ledeList.firstVisibleItemScrollOffset > it.size / 2 } == true)
+                }
+            }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = previewGone,
+                enter = fadeIn() + androidx.compose.animation.slideInVertically { -it / 2 },
+                exit = fadeOut() + androidx.compose.animation.slideOutVertically { -it / 2 },
+            ) {
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface).padding(bottom = 8.dp)) {
+                    me.ash.reader.brief.ui.style.DesignSlimStrip()
                 }
             }
             } // Lede: the fading box

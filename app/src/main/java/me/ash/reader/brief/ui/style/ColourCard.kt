@@ -103,7 +103,7 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
     val chosenNamed = LedeNamedColours.firstOrNull { themeIndex == 4 && custom.equals(it.second, ignoreCase = true) }
     val ledeSelected = themeIndex == 4 && custom.isLedeColour()
     val customSelected = themeIndex == 4 && chosenNamed == null && !ledeSelected
-    var open by remember { mutableStateOf(chosenNamed != null || customSelected) }
+    var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(chosenNamed != null || customSelected) } // Lede (9 Dec): kept when the card scrolls out of the list
     var customSheet by remember { mutableStateOf(false) }
     val walls = wallpaper.take(3)
     fun pickNamed(hex: String) { CustomPrimaryColorPreference.put(context, scope, hex); ThemeIndexPreference.put(context, scope, 4) }

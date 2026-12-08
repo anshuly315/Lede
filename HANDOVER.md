@@ -927,8 +927,8 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
       (Folders, Feeds in folders), each showing its order; tapping a line opens its orders as pills in place (the
       chosen one filled); Custom order goes to arranging. While open the button is filled and "Done" shows beside
       it; Done, holding again or Back closes it (Back first closes an open line). In the other Feeds layouts the
-      small sort icon beside "Feeds" opens the same panel with a tap. The top-bar Sort button still opens the
-      sheet (`FeedSortSheet`, with its drop-downs). **Not tried on a phone yet.**
+      small sort icon beside "Feeds" opens the same panel with a tap. (9 Dec: the top-bar Sort button and
+      `FeedSortSheet` are gone.) **Not tried on a phone yet.**
     - Add feeds' source buttons made a little smaller at 23:18 (40 dp tiles, 20 dp icons).
     - **Opening animation on first run** (owner, 22:26): the mark flew to the top-left corner, where the Feeds logo
       had been for a moment before the first-run page covered it. `LogoAnchor.away` is true while `Route.Startup`
@@ -998,4 +998,34 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
       feeds from the phone (the API has no call for it), so Add feeds and the first-run topics do nothing useful
       on a Fever account; self-signed certificates are still refused (see Security notes). Lede's own pages
       (Discover follow, Add feeds, Saved) have not been tried on a server account.
-- Still open: the Colour & style sticky preview can overlap the theme card's text while scrolling.
+- Fixed 9 Dec (see below): the Colour & style sticky preview overlapping the page while scrolling.
+
+### 9 Dec 2026 (lede-test, not built yet: the owner builds after approving)
+- **Feeds: no Sort button in the top bar.** `BriefFeedSortSheet`, `FeedSortSheet` and `SortLine` are deleted, and with
+  them Advanced → "Hide the sort button on Feeds" (`LedeGestures.hideSortButton`; the old pref key is simply ignored).
+  Holding the expand-all button beside "Feeds" turns it into a filled sort icon (Crossfade) and opens `FeedSortPanel`;
+  tapping it while open (or Done) closes the panel instead of folding the folders. `ArrangeSheet`/`DragList`/
+  `SortSection`/`SortTile` in `FeedSort.kt` were already unused and are left as they were.
+- **Color & style theme card** (`ThemeModeCard` in `ColorStyleParts.kt`): system theme off shows three tiles,
+  Light / Dark / AMOLED black (`ThemeTiles`; Dark and AMOLED also set `AmoledDarkThemePreference`). The "Day and
+  night looks" row (`DayNightLooksRow`) is hidden; holding the "Use system theme" row shows or hides it (state kept
+  with `rememberSaveable` while the page is open). `SettingItem` got `onLongClick` for this (combinedClickable,
+  its own `LedeHaptics.reveal()` buzz). The View menus and Advanced → Day and night are unchanged.
+- **Preview bug** (seen on the phone, nightly 1.1.0.218, screenshots in `build/bugshots/`, not committed): the big
+  preview was a `stickyHeader` that folded itself into the slim strip when `firstVisibleItemIndex >= 3`. A sticky
+  header's height is part of the list, so near the end of the page (only reachable with the colour grid open)
+  folding shortened the list by ~560 px, the list clamped its scroll back, the index dropped below 3 and the preview
+  unfolded again; it was left full-size and pinned over the opened colours (only "Less" visible), or caught
+  half-way. Now the preview is an ordinary item of fixed height, and `DesignSlimStrip` (split out of
+  `DesignPreviewPager`) is drawn over the list in an `AnimatedVisibility` once half the preview has scrolled away;
+  nothing about the strip changes the list's length. Also: `ColourCard`'s `open` is `rememberSaveable`, so More
+  stays open when the card scrolls out and back.
+- **Haptics** (`LedeHaptics.kt`): reads Android's `HAPTIC_FEEDBACK_ENABLED` (cached 2 s) and stays silent when it is
+  off; the same kind twice within 80 ms buzzes once (Compose's long-press haptic plus a handler's own call); new
+  `reveal()` (tick, tick, click; follows the Holds switch) for hidden options (long-press reveals, the seventh tap
+  that unlocks Advanced, opening the Feeds sort panel) and `edge()`. `ScrollEdgeTicks(state)` ticks once when a list
+  scrolled by a finger or fling reaches its top or bottom (every `SettingsLazyColumn` page and the Feeds list; not
+  the article list, which has its own pull feedback); `PagerTicks(pager)` ticks as a pager passes a page (the
+  Color & style design preview). `BriefSlider` ticks at each stop of a stepped slider and at both ends of a smooth one.
+  Long presses through `combinedClickable` already buzz through `LocalHapticFeedback` (`LedeHaptics.feedback`).
+  AI actions' drag handle buzzes as a row lifts. **Not built or tried on a phone yet.**

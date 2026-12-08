@@ -181,30 +181,8 @@ object FeedArrange {
     var target by androidx.compose.runtime.mutableStateOf<String?>(null)
 }
 
-/**
- * Lede (owner, 8 Dec): a small sheet, two lines: Groups and Feeds inside groups, each with a drop-down
- * menu of orders (it was a tall sheet of tiles). Custom shows Arrange beside it.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun FeedSortSheet(
-    visible: Boolean,
-    settings: OrderSettings,
-    onDismiss: () -> Unit,
-    onGroupMode: (SortMode) -> Unit,
-    onFeedMode: (SortMode) -> Unit,
-    onArrangeGroups: (() -> Unit)? = null,
-    onArrangeFeeds: (() -> Unit)? = null,
-) {
-    if (!visible) return
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 12.dp)) {
-            Text(stringResource(R.string.sort_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            SortLine(stringResource(R.string.sort_groups), settings.groupMode, feeds = false, onGroupMode, onArrangeGroups)
-            SortLine(stringResource(R.string.sort_feeds), settings.feedMode, feeds = true, onFeedMode, onArrangeFeeds)
-        }
-    }
-}
+// Lede (9 Dec): the sort sheet (FeedSortSheet) and its top-bar button are gone; sorting is set in the Feeds
+// page itself (FeedSortPanel in FeedArrangeInPage.kt), opened by holding the expand-all button.
 
 /** The name of an order, as the sort menu and sheet show it. */
 fun feedSortName(mode: SortMode) = sortName(mode)
@@ -219,45 +197,6 @@ private fun sortName(mode: SortMode) = when (mode.normalized) {
     else -> "As added"
 }
 
-@Composable
-private fun SortLine(title: String, selected: SortMode, feeds: Boolean, onSelect: (SortMode) -> Unit, onArrange: (() -> Unit)?) {
-    val haptic = LocalHapticFeedback.current
-    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(48.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        if (selected.normalized == SortMode.Custom && onArrange != null) {
-            androidx.compose.material3.TextButton(onClick = onArrange) {
-                Icon(Icons.Outlined.DragIndicator, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.sort_arrange), modifier = Modifier.padding(start = 4.dp))
-            }
-        }
-        Box {
-            Row(
-                Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).clickable { open = true }.padding(start = 12.dp, end = 6.dp).height(36.dp),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            ) {
-                Text(sortName(selected), style = MaterialTheme.typography.labelLarge)
-                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(20.dp))
-            }
-            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                val modes = listOf(SortMode.Default, SortMode.NameAsc, SortMode.NameDesc, SortMode.MostUnread, SortMode.FewestUnread) +
-                    (if (feeds) listOf(SortMode.Quiet) else emptyList()) + SortMode.Custom
-                modes.forEach { m ->
-                    androidx.compose.material3.DropdownMenuItem(
-                        text = { Text(sortName(m), fontWeight = if (m == selected.normalized) androidx.compose.ui.text.font.FontWeight.SemiBold else null) },
-                        onClick = {
-                            open = false
-                            if (m != selected.normalized) { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); onSelect(m) }
-                            if (m == SortMode.Custom) onArrange?.invoke()
-                        },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SortSection(title: String, selected: SortMode, onSelect: (SortMode) -> Unit, onArrange: (() -> Unit)? = null) {
     val haptic = LocalHapticFeedback.current

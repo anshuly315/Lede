@@ -217,9 +217,6 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                         SettingItem(title = "Hide Discover", desc = "No swipe and no icon on Feeds", icon = Icons.Outlined.VisibilityOff, onClick = { g.setHideForYou(context, !g.hideForYou) }) {
                             RYSwitch(activated = g.hideForYou) { g.setHideForYou(context, !g.hideForYou) }
                         }
-                        SettingItem(title = "Hide the sort button on Feeds", desc = "Hold the expand-all button beside \"Feeds\" for the sort menu instead", icon = Icons.AutoMirrored.Outlined.Sort, onClick = { g.setHideSortButton(context, !g.hideSortButton) }) {
-                            RYSwitch(activated = g.hideSortButton) { g.setHideSortButton(context, !g.hideSortButton) }
-                        }
                         SettingItem(title = "Hide Front page", desc = "No swipe, no button and no icon on Feeds", icon = Icons.Outlined.VisibilityOff, onClick = { g.setHideBriefing(context, !g.hideBriefing) }) {
                             RYSwitch(activated = g.hideBriefing) { g.setHideBriefing(context, !g.hideBriefing) }
                         }

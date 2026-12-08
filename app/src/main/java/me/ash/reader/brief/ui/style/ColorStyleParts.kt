@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Brightness1
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Palette
@@ -93,7 +94,12 @@ fun StyleSliders() {
     Spacer(Modifier.height(24.dp))
 }
 
-/** Theme mode in one card: "Use system theme" (on by default); turn it off to pick Light, Dark or Amoled. */
+/**
+ * Theme mode in one card: "Use system theme" (on by default); turn it off to pick Light, Dark or AMOLED
+ * black. Lede (owner, 9 Dec): the day and night looks (Normal / Warm / Gray by day, Dark / AMOLED at
+ * night) are a hidden option: hold the "Use system theme" row to show or hide them. The View menus keep
+ * their own copies of these choices.
+ */
 @Composable
 fun ThemeModeCard() {
     val context = LocalContext.current
@@ -102,17 +108,19 @@ fun ThemeModeCard() {
     val amoled = LocalAmoledDarkTheme.current
     val system = darkTheme == DarkThemePreference.UseDeviceTheme
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    var scheduleShown by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = if (BriefStyle.paper) "Paper" else "Theme mode")
     Surface(
         modifier = Modifier.padding(horizontal = 16.dp),
         shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
         color = lookCardColor(),
     ) {
-        Column(Modifier.padding(bottom = 14.dp)) { // Lede (owner, 8 Dec): the day and night looks are here again, one choice each
+        Column(Modifier.padding(bottom = if (!system || scheduleShown || BriefStyle.paper) 16.dp else 4.dp)) {
             SettingItem(
                 title = "Use system theme",
                 desc = if (system) "Follows your phone's light or dark setting" else "Off: choose below",
                 icon = Icons.Outlined.PhoneAndroid,
+                onLongClick = if (BriefStyle.paper) null else ({ scheduleShown = !scheduleShown }),
                 onClick = { toggleSystem(context, scope, system, systemDark) },
             ) {
                 RYSwitch(activated = system) { toggleSystem(context, scope, system, systemDark) }
@@ -121,46 +129,88 @@ fun ThemeModeCard() {
                 // Lede: E-ink's four papers. With the system theme on, one for the day and one for the night.
                 PaperChoices(system, darkTheme == DarkThemePreference.ON, amoled.value)
             } else {
-              if (!system) {
-                val selected = if (darkTheme == DarkThemePreference.OFF) 0 else 1
-                Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Light" to Icons.Outlined.LightMode, "Dark" to Icons.Outlined.DarkMode).forEachIndexed { i, (label, icon) ->
-                        androidx.compose.material3.FilterChip(
-                            selected = selected == i,
-                            onClick = {
-                                if (i == 0) DarkThemePreference.OFF.put(context, scope)
-                                else DarkThemePreference.ON.put(context, scope) // Dark or AMOLED black: Advanced settings
-                            },
-                            label = { Text(label) },
-                            leadingIcon = { Icon(icon, null, modifier = Modifier.size(18.dp)) },
-                            modifier = Modifier.weight(1f),
-                        )
+                // Lede (owner, 9 Dec): system theme off: the simple choice again, Light, Dark or AMOLED black.
+                androidx.compose.animation.AnimatedVisibility(visible = !system) {
+                    ThemeTiles(
+                        selected = when { darkTheme == DarkThemePreference.OFF -> 0; amoled.value -> 2; else -> 1 },
+                    ) { i ->
+                        when (i) {
+                            0 -> DarkThemePreference.OFF.put(context, scope)
+                            1 -> { DarkThemePreference.ON.put(context, scope); me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.OFF.put(context, scope) }
+                            else -> { DarkThemePreference.ON.put(context, scope); me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.ON.put(context, scope) }
+                        }
                     }
                 }
-              }
-              // Lede (owner, 8 Dec): with the system theme there was only light and dark; now the
-              // look for each shows here: Normal, Warm or Gray by day, Dark or AMOLED black at night.
-              val showDay = system || darkTheme == DarkThemePreference.OFF
-              val showNight = system || darkTheme != DarkThemePreference.OFF
-              // Lede (owner, 8 Dec): hidden until asked for: one row with the current looks, tap to choose.
-              var looksOpen by remember { mutableStateOf(false) }
-              me.ash.reader.brief.list.ListLook.init(context)
-              @Suppress("UNUSED_VARIABLE") val looksVersion = me.ash.reader.brief.list.ListLook.version
-              val dayName = me.ash.reader.brief.list.ListLook.theme(null).label
-              val nightName = if (amoled.value) "AMOLED black" else "Dark"
-              SettingItem(
-                  title = "Day and night looks",
-                  desc = listOfNotNull(dayName.takeIf { showDay }?.let { "By day: $it" }, nightName.takeIf { showNight }?.let { "At night: $it" }).joinToString(" · "),
-                  icon = Icons.Outlined.Palette,
-                  onClick = { looksOpen = !looksOpen },
-              ) {
-                  Icon(if (looksOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = if (looksOpen) "Hide" else "Show")
-              }
-              androidx.compose.animation.AnimatedVisibility(visible = looksOpen) { DayNightChoices(showDay, showNight) }
+                // Hidden until the row above is held: the look for the day and for the night.
+                androidx.compose.animation.AnimatedVisibility(visible = scheduleShown) {
+                    Column {
+                        if (!system) Spacer(Modifier.height(8.dp))
+                        DayNightLooksRow(system, darkTheme, amoled.value)
+                    }
+                }
             }
         }
     }
     Spacer(Modifier.height(24.dp))
+}
+
+/** Lede (9 Dec): Light, Dark and AMOLED black as three tiles, an icon over each name. */
+@Composable
+private fun ThemeTiles(selected: Int, onPick: (Int) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val options = listOf(
+        "Light" to Icons.Outlined.LightMode,
+        "Dark" to Icons.Outlined.DarkMode,
+        "AMOLED black" to Icons.Outlined.Brightness1,
+    )
+    Row(Modifier.padding(horizontal = 16.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEachIndexed { i, (label, icon) ->
+            val on = i == selected
+            Surface(
+                onClick = { me.ash.reader.brief.ui.LedeHaptics.tap(); onPick(i) },
+                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small),
+                color = if (on) scheme.primaryContainer else scheme.surfaceContainerHighest,
+                contentColor = if (on) scheme.onPrimaryContainer else scheme.onSurface,
+                modifier = Modifier.weight(1f).height(84.dp),
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                ) {
+                    Icon(if (on) Icons.Outlined.CheckCircle else icon, contentDescription = null, modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+                }
+            }
+        }
+    }
+}
+
+/** Lede: the hidden "Day and night looks" row with its choices (shown by holding "Use system theme"). */
+@Composable
+private fun DayNightLooksRow(system: Boolean, darkTheme: DarkThemePreference, amoledOn: Boolean) {
+    val context = LocalContext.current
+    // Lede (owner, 8 Dec): with the system theme there was only light and dark; the look for each
+    // shows here: Normal, Warm or Gray by day, Dark or AMOLED black at night.
+    val showDay = system || darkTheme == DarkThemePreference.OFF
+    val showNight = system || darkTheme != DarkThemePreference.OFF
+    var looksOpen by remember { mutableStateOf(true) }
+    me.ash.reader.brief.list.ListLook.init(context)
+    @Suppress("UNUSED_VARIABLE") val looksVersion = me.ash.reader.brief.list.ListLook.version
+    val dayName = me.ash.reader.brief.list.ListLook.theme(null).label
+    val nightName = if (amoledOn) "AMOLED black" else "Dark"
+    Column {
+        SettingItem(
+            title = "Day and night looks",
+            desc = listOfNotNull(dayName.takeIf { showDay }?.let { "By day: $it" }, nightName.takeIf { showNight }?.let { "At night: $it" }).joinToString(" · "),
+            icon = Icons.Outlined.Palette,
+            onClick = { looksOpen = !looksOpen },
+        ) {
+            Icon(if (looksOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = if (looksOpen) "Hide" else "Show")
+        }
+        androidx.compose.animation.AnimatedVisibility(visible = looksOpen) { DayNightChoices(showDay, showNight) }
+    }
 }
 
 @Composable

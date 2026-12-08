@@ -75,7 +75,7 @@ object LedeHaptics {
     fun setSwipes(context: Context, on: Boolean) { init(context); swipes = on; prefs(context).edit { putBoolean("swipes", on) }; if (on) threshold() }
     fun setHolds(context: Context, on: Boolean) { init(context); holds = on; prefs(context).edit { putBoolean("holds", on) }; if (on) hold() }
 
-    private enum class Kind { Tap, Tick, Threshold, Hold, Confirm, Reject }
+    private enum class Kind { Tap, Tick, Threshold, Hold, Confirm, Reject, Reveal }
 
     fun tap() = play(Kind.Tap)
     fun tick() = play(Kind.Tick)
@@ -83,17 +83,48 @@ object LedeHaptics {
     fun hold() = play(Kind.Hold)
     fun confirm() = play(Kind.Confirm)
     fun reject() = play(Kind.Reject)
+    /** Lede (9 Dec): a hidden setting or page opens (a long press that shows more, Advanced unlocked). */
+    fun reveal() = play(Kind.Reveal)
+    /** Lede (9 Dec): a list scrolled into its top or bottom edge; a light tick (follows the Ticks switch). */
+    fun edge() = play(Kind.Tick)
 
     private fun allowed(kind: Kind): Boolean =
         strength != HapticStrength.Off && when (kind) {
             Kind.Tap, Kind.Confirm, Kind.Reject -> taps
             Kind.Tick -> ticks
             Kind.Threshold -> swipes
-            Kind.Hold -> holds
+            Kind.Hold, Kind.Reveal -> holds
         }
+
+    private var lastKind: Kind? = null
+    private var lastAt = 0L
+    private var systemCheckedAt = 0L
+    private var systemOn = true
+
+    /**
+     * Lede (9 Dec): Android's own "Touch feedback" / "Vibration & haptics" switch. Lede drives the motor
+     * itself, so it reads that setting (at most every two seconds) and stays quiet when it is off.
+     */
+    private fun systemAllows(): Boolean {
+        val c = app ?: return true
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - systemCheckedAt > 2000) {
+            systemCheckedAt = now
+            systemOn = runCatching {
+                android.provider.Settings.System.getInt(c.contentResolver, android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0
+            }.getOrDefault(true)
+        }
+        return systemOn
+    }
 
     private fun play(kind: Kind) {
         if (!ready || !allowed(kind)) return
+        if (!systemAllows()) return
+        // Lede (9 Dec): one buzz when a press is reported twice (a long press both by Compose's own
+        // haptics and by the code that handles it).
+        val now = android.os.SystemClock.uptimeMillis()
+        if (kind == lastKind && now - lastAt < 80) return
+        lastKind = kind; lastAt = now
         val v = vibrator ?: return
         if (!v.hasVibrator()) return
         val strong = strength == HapticStrength.Strong
@@ -113,6 +144,7 @@ object LedeHaptics {
                 Kind.Threshold -> intArrayOf(click, low)
                 Kind.Hold -> intArrayOf(thud, click)
                 Kind.Reject -> intArrayOf(low, tick)
+                Kind.Reveal -> intArrayOf(tick, click)
             }
             if (v.areAllPrimitivesSupported(*needed)) {
                 val c = VibrationEffect.startComposition()
@@ -123,6 +155,7 @@ object LedeHaptics {
                     Kind.Hold -> c.addPrimitive(thud, 0.8f * k).addPrimitive(click, 0.6f * k, 30)
                     Kind.Confirm -> c.addPrimitive(click, 0.7f * k).addPrimitive(click, 0.9f * k, 80)
                     Kind.Reject -> c.addPrimitive(low, 1f * k).addPrimitive(tick, 0.8f * k, 60).addPrimitive(low, 1f * k, 60)
+                    Kind.Reveal -> c.addPrimitive(tick, 0.5f * k).addPrimitive(tick, 0.7f * k, 50).addPrimitive(click, 0.9f * k, 50)
                 }
                 return c.compose()
             }
@@ -132,11 +165,11 @@ object LedeHaptics {
                 Kind.Tap -> if (strong) VibrationEffect.EFFECT_CLICK else VibrationEffect.EFFECT_TICK
                 Kind.Tick -> VibrationEffect.EFFECT_TICK
                 Kind.Threshold, Kind.Hold -> if (strong) VibrationEffect.EFFECT_HEAVY_CLICK else VibrationEffect.EFFECT_CLICK
-                Kind.Confirm, Kind.Reject -> VibrationEffect.EFFECT_DOUBLE_CLICK
+                Kind.Confirm, Kind.Reject, Kind.Reveal -> VibrationEffect.EFFECT_DOUBLE_CLICK
             }
             return VibrationEffect.createPredefined(id)
         }
-        val ms = when (kind) { Kind.Tick -> 8L; Kind.Tap -> 14L; Kind.Threshold, Kind.Confirm, Kind.Reject -> 22L; Kind.Hold -> 30L }
+        val ms = when (kind) { Kind.Tick -> 8L; Kind.Tap -> 14L; Kind.Threshold, Kind.Confirm, Kind.Reject -> 22L; Kind.Hold, Kind.Reveal -> 30L }
         val amp = if (strong) 255 else 120
         return VibrationEffect.createOneShot(ms, if (v.hasAmplitudeControl()) amp else VibrationEffect.DEFAULT_AMPLITUDE)
     }
@@ -152,6 +185,39 @@ object LedeHaptics {
                 HapticFeedbackType.Reject -> reject()
                 else -> tap() // ContextClick, KeyboardTap, VirtualKey, ToggleOn / ToggleOff
             }
+        }
+    }
+}
+
+/**
+ * Lede (9 Dec): a light tick when a list, scrolled by a finger or a fling, runs into its top or bottom
+ * edge: once per arrival, never while it simply sits there. Put it next to any LazyColumn/LazyRow.
+ */
+@androidx.compose.runtime.Composable
+fun ScrollEdgeTicks(state: androidx.compose.foundation.gestures.ScrollableState) {
+    androidx.compose.runtime.LaunchedEffect(state) {
+        var wasBack = state.canScrollBackward
+        var wasForward = state.canScrollForward
+        androidx.compose.runtime.snapshotFlow { Triple(state.canScrollBackward, state.canScrollForward, state.isScrollInProgress) }
+            .collect { (back, forward, moving) ->
+                if (moving && ((wasBack && !back) || (wasForward && !forward))) LedeHaptics.edge()
+                wasBack = back
+                wasForward = forward
+            }
+    }
+}
+
+/**
+ * Lede (9 Dec): a tick each time a picker (a pager of choices, a row you swipe through) settles on a new
+ * item while it is being moved; nothing when the page is set from code without a finger.
+ */
+@androidx.compose.runtime.Composable
+fun PagerTicks(state: androidx.compose.foundation.pager.PagerState) {
+    androidx.compose.runtime.LaunchedEffect(state) {
+        var last = state.currentPage
+        androidx.compose.runtime.snapshotFlow { state.currentPage to state.isScrollInProgress }.collect { (page, moving) ->
+            if (page != last && moving) LedeHaptics.tick()
+            last = page
         }
     }
 }

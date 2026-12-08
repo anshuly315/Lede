@@ -85,6 +85,7 @@ fun SettingsLazyColumn(
         }
     }
     DisposableEffect(Unit) { onDispose { SettingsSearch.found = false } }
+    me.ash.reader.brief.ui.ScrollEdgeTicks(state) // Lede (9 Dec): a light tick at the top and bottom of every settings page
     LazyColumn(state = state, content = content)
 }
 

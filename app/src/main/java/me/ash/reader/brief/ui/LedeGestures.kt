@@ -100,9 +100,6 @@ object LedeGestures {
     /** Lede (Hidden settings): no Briefing at all from Feeds (no swipe, no pill, no top-bar icon). */
     var hideBriefing by mutableStateOf(false)
         private set
-    /** Lede (owner, 8 Dec): no sort button in the Feeds top bar; holding the expand-all button still opens the sort menu. */
-    var hideSortButton by mutableStateOf(false)
-        private set
     /** Lede (Hidden settings): no For You at all from Feeds (no swipe, no top-bar icon). */
     var hideForYou by mutableStateOf(false)
         private set
@@ -125,7 +122,6 @@ object LedeGestures {
         briefingFromFeeds = runCatching { BriefingFromFeeds.valueOf(p.getString("briefingFromFeeds", null)!!) }.getOrDefault(BriefingFromFeeds.Swipe)
         forYouFromFeeds = runCatching { ForYouFromFeeds.valueOf(p.getString("forYouFromFeeds", null)!!) }.getOrDefault(ForYouFromFeeds.Swipe)
         // Lede: "Neither" used to be a Gestures choice; it is now "Hide Briefing" in Hidden settings.
-        hideSortButton = p.getBoolean("hideSortButton", false)
         hideBriefing = p.getBoolean("hideBriefing", p.getString("briefingFromFeeds", null) == "Off")
         hideForYou = p.getBoolean("hideForYou", false)
         startPage = runCatching { StartPage.valueOf(p.getString("startPage", null)!!) }.getOrDefault(StartPage.Feeds)
@@ -138,7 +134,6 @@ object LedeGestures {
     fun setPullUp(context: Context, a: PullAction) { pullUp = a; prefs(context).edit { putString("pullUp", a.name) } }
     fun setBriefingFromFeeds(context: Context, b: BriefingFromFeeds) { briefingFromFeeds = b; prefs(context).edit { putString("briefingFromFeeds", b.name) } }
     fun setForYouFromFeeds(context: Context, b: ForYouFromFeeds) { forYouFromFeeds = b; prefs(context).edit { putString("forYouFromFeeds", b.name) } }
-    fun setHideSortButton(context: Context, on: Boolean) { hideSortButton = on; prefs(context).edit { putBoolean("hideSortButton", on) } }
     fun setHideBriefing(context: Context, on: Boolean) { hideBriefing = on; prefs(context).edit { putBoolean("hideBriefing", on) } }
     fun setHideForYou(context: Context, on: Boolean) { hideForYou = on; prefs(context).edit { putBoolean("hideForYou", on) } }
     fun setMarkReadFab(context: Context, f: MarkReadFab) { markReadFab = f; prefs(context).edit { putString("markReadFab", f.name) } }

@@ -13,7 +13,6 @@ import me.ash.reader.brief.motion.holdCapture // Brief You (Lede)
 import android.os.Build
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.FilterAlt
-import me.ash.reader.brief.feeds.BriefFeedSortSheet
 import me.ash.reader.brief.feeds.BriefFeedsPages
 import me.ash.reader.brief.feeds.rememberBriefFeedsPager
 import me.ash.reader.brief.ui.SharedFilterBarSlot
@@ -136,7 +135,6 @@ fun FeedsPage(
     navigateToArticle: (String) -> Unit = {}, // Brief You (Lede): a story from the Saved card
 ) {
     var accountTabVisible by remember { mutableStateOf(false) }
-    var sortSheetVisible by remember { mutableStateOf(false) } // Brief You
 
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -270,7 +268,7 @@ fun FeedsPage(
                     }
                 },
                 // Brief You: Material 3 Expressive tonal buttons, the actions connected into one
-                // pill, with Sort and Filters added.
+                // pill, with Filters added (Lede, 9 Dec: Sort lives in the page, under "Feeds").
                 navigationIcon = {
                     TonalCircleButton(
                         icon = Icons.Outlined.Settings,
@@ -286,7 +284,6 @@ fun FeedsPage(
                         actions = buildList {
                             if (!me.ash.reader.brief.ui.LedeGestures.hideForYou && me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds == me.ash.reader.brief.ui.ForYouFromFeeds.Button) add(TopBarAction(Icons.Outlined.Explore, stringResource(R.string.for_you)) { navigateToForYou() }) // Lede: Hidden settings can hide it
                             if (!me.ash.reader.brief.ui.LedeGestures.hideBriefing && me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds != me.ash.reader.brief.ui.BriefingFromFeeds.Swipe) add(TopBarAction(Icons.Outlined.AutoAwesome, "Front page") { navigateToBriefing() }) // Lede
-                            if (!me.ash.reader.brief.ui.LedeGestures.hideSortButton) add(TopBarAction(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort_title)) { sortSheetVisible = true }) // Lede (8 Dec): can be hidden in Advanced settings
                             add(TopBarAction(Icons.Outlined.FilterAlt, stringResource(R.string.filters_settings)) { navigateToFilters() })
                             if (subscribeViewModel.rssService.get().addSubscription) {
                                 add(TopBarAction(Icons.Outlined.Add, stringResource(R.string.subscribe)) { subscribeViewModel.showDrawer() })
@@ -315,6 +312,7 @@ fun FeedsPage(
                 me.ash.reader.brief.feeds.MediaFolders.init(context) // Brief You (Lede): the YouTube and Podcasts folders sit apart, in Watch & listen
                 val mediaGroups = allButSaved.filter { me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) != null } // Brief You (Lede)
                 val groupWithFeedList = allButSaved.filter { me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) == null } // Brief You (Lede)
+                me.ash.reader.brief.ui.ScrollEdgeTicks(listState) // Lede (9 Dec): a light tick at the list's ends
                 LazyColumn(modifier = Modifier.fillMaxSize().drawVerticalScrollIndicator(listState), state = listState) { // Brief You (Lede): the glass source is the pager around the three pages (BriefFeedsPages)
                     item {
                         if (me.ash.reader.brief.ui.style.BriefStyle.showLogo) {
@@ -381,6 +379,8 @@ fun FeedsPage(
                                 Modifier.padding(end = 8.dp).size(28.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { sortOpen = !sortOpen },
                                 contentAlignment = Alignment.Center,
                             ) { Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = stringResource(R.string.sort_title), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) }
+                            // Lede (owner, 9 Dec): the top bar's Sort button is gone. Holding expand-all turns it into a
+                            // sort icon and opens the sort settings below; a tap on it (or Done) closes them again.
                             if (me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout == me.ash.reader.brief.feeds.FeedsLayout.Standard) androidx.compose.foundation.layout.Box( // Brief You (Lede): only folders that open and close need this
                                 modifier = Modifier
                                     .padding(end = 8.dp)
@@ -388,18 +388,30 @@ fun FeedsPage(
                                     .clip(androidx.compose.foundation.shape.CircleShape)
                                     .background(if (sortOpen) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent)
                                     .combinedClickable(
-                                        onClick = { if (hasGroupVisible) collapseAllGroups() else expandAllGroups() },
-                                        onLongClick = { hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress); sortOpen = !sortOpen },
+                                        hapticFeedbackEnabled = false, // Lede: its own buzz below
+                                        onClick = {
+                                            if (sortOpen) sortOpen = false
+                                            else if (hasGroupVisible) collapseAllGroups() else expandAllGroups()
+                                        },
+                                        onLongClick = {
+                                            if (sortOpen) me.ash.reader.brief.ui.LedeHaptics.hold() else me.ash.reader.brief.ui.LedeHaptics.reveal()
+                                            sortOpen = !sortOpen
+                                        },
                                     ),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(
-                                    imageVector =
-                                        if (hasGroupVisible) Icons.Outlined.UnfoldLess
-                                        else Icons.Outlined.UnfoldMore,
-                                    contentDescription = stringResource(R.string.unfold_less),
-                                    tint = if (sortOpen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
-                                )
+                                androidx.compose.animation.Crossfade(targetState = sortOpen, label = "expandOrSort") { sorting ->
+                                    Icon(
+                                        imageVector = when {
+                                            sorting -> Icons.AutoMirrored.Outlined.Sort
+                                            hasGroupVisible -> Icons.Outlined.UnfoldLess
+                                            else -> Icons.Outlined.UnfoldMore
+                                        },
+                                        contentDescription = if (sorting) stringResource(R.string.sort_title) else stringResource(R.string.unfold_less),
+                                        tint = if (sorting) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                                        modifier = if (sorting) Modifier.size(20.dp) else Modifier,
+                                    )
+                                }
                             }
                             }
                         }
@@ -544,7 +556,6 @@ fun FeedsPage(
 
     SubscribeDialog(subscribeViewModel = subscribeViewModel)
 
-    BriefFeedSortSheet(sortSheetVisible) { sortSheetVisible = false } // Brief You
 
     GroupOptionDrawer(drawerState = groupDrawerState)
     FeedOptionDrawer(drawerState = feedDrawerState)

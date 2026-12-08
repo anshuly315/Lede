@@ -59,13 +59,13 @@ you what matters.*
   standard, large (with the lead picture) or a two-column picture grid.
 - **Settings as a page**: drag right past the first tab (or tap the gear) and Settings slides in from the left,
   following your finger, the way Discover comes in from the right. Push it back left, or Back, to close it.
-- **Sort feeds**: a small sheet with one menu for groups and one for feeds (as added, name, unread, your own
+- **Sort feeds** in the Feeds page itself: one line for folders and one for feeds (as added, name, unread, your own
   order, or **Rarely posts first** so a monthly blog isn't buried). **Hold a folder's arrow** to arrange by hand on
   the page itself: an open folder's feeds, or the folders when it is closed. Drag ⋮⋮ to move a row; swipe a
   row left to unfollow the feed or delete the folder (it asks first, and a folder's feeds can be kept).
-  Holding the expand-all button beside "Feeds" opens the sort settings in the page itself (two lines, Folders and
-  Feeds in folders; tap one to see its orders as pills), and the top sort button can be hidden in
-  Advanced settings.
+  **Hold the expand-all button** beside "Feeds": it turns into a sort icon and the sort settings open under it
+  (Folders and Feeds in folders; tap one to see its orders as pills). Tap the icon or Done to close them.
+  There is no sort button in the top bar any more.
 - **Trending** on the Front page: one line with the story most sites are covering; the arrow opens the
   list (Today | This week). It can look beyond your feeds (Advanced settings), and marks a story none of
   your feeds carried. Its stories open inside Lede; it can be switched off in Advanced settings.
@@ -157,7 +157,9 @@ you what matters.*
   settings, or keep the Classic Signal opening.
 - **Article bars**: Read aloud and Translate at the top; Previous · Star · Full article · AI · Next at
   the bottom, and articles slide sideways the way the arrow points. Hold the star to mark read or unread.
-- **Haptics** of Lede's own, Off / Light / Strong, with Try it (Settings → Gestures).
+- **Haptics** of Lede's own, Off / Light / Strong, with Try it (Settings → Gestures): long presses, a light
+  tick when a list reaches its top or bottom and at each stop of a slider or picker, and a small rising buzz
+  when a hidden option opens. Nothing buzzes when Android's own touch feedback is off.
 - **Settings**: short groups with an icon, a name and one short line each (Advanced → *Descriptions*
   hides every such line app-wide). *Start & notifications* holds what Lede opens on, the Feeds page,
   Triage and the feeds that notify; *Gestures* keeps swipes, pulls and haptics. Help & about shows
@@ -175,7 +177,8 @@ you what matters.*
 - **Colours** in one card: Lede, three mixes from your wallpaper (Blend 1, 2 and 3), ten fixed colours
   and Custom (a colour wheel, the hex code, or a colour picked from one of your photos).
 - **Two designs**: *Classic Material 3* (flat rows, a plain bar) or *Material 3 Expressive* (rounded
-  cards, a floating pill). Swipe the big preview in *Color & style* to switch.
+  cards, a floating pill). Swipe the big preview in *Color & style* to switch; scroll on and a slim strip
+  of it stays pinned at the top.
 - **Eight layouts**: Headlines, Text, Magazine, Social, Audio (▶ plays an episode without opening it),
   Cards, Video (wide pictures with the length) and Pictures (two to a row; hold one to see it large).
   **Pinch the list** with two fingers to step through them (all but Audio). Podcast and video feeds
@@ -220,8 +223,9 @@ you what matters.*
 - **The Lede colour** (the default): the logo's exact blue for the main colour and filled cards, its
   orange for accents and counts, navy surfaces in dark mode, so the whole app matches the brand.
 - **Colours**: named colours or your own, wallpaper colours, nine colour scheme styles with
-  previews, and three contrast levels. Theme follows the system, or Light or Dark; Dark or AMOLED black
-  at night is chosen in Advanced settings → Day and night.
+  previews, and three contrast levels. Theme follows the system, or Light, Dark or AMOLED black (three tiles).
+  The day and night looks (Normal, Warm or Gray by day; Dark or AMOLED black at night) stay hidden: hold
+  *Use system theme* to show them (they are also in the View menus and Advanced settings → Day and night).
 - **Three looks, each itself throughout**: **Expressive** has springy motion, wobbling menus, big corners and
   filled boxes; **Classic** settles without bounce, with small corners and thin outlines; **E-ink** does not
   animate at all (unless you pick a speed), and its menus, dialogs and sheets are nearly square with ink

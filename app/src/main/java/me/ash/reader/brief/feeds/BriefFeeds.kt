@@ -398,22 +398,3 @@ fun BriefFeedsPages(
 
 /** How long after the Feeds screen appears its other two pages are built. */
 private const val NEIGHBOURS_AFTER_MS = 600L
-
-/** The sheet to sort groups and feeds (opened from the sort button on the Feeds screen). */
-@Composable
-fun BriefFeedSortSheet(visible: Boolean, onDismiss: () -> Unit) {
-    val sortViewModel: FeedSortViewModel = hiltViewModel()
-    val settings = sortViewModel.settings.collectAsStateValue()
-    val groups = sortViewModel.groups.collectAsStateValue()
-    // Lede (owner, 8 Dec 23:09): Custom order no longer opens a second sheet; the Feeds page itself turns into
-    // the arranging list (FeedArrangeInPage.kt) and this sheet closes.
-    FeedSortSheet(
-        visible = visible && FeedArrange.target == null,
-        settings = settings,
-        onDismiss = onDismiss,
-        onGroupMode = sortViewModel::setGroupMode,
-        onFeedMode = sortViewModel::setFeedMode,
-        onArrangeGroups = { FeedArrange.target = ""; onDismiss() },
-        onArrangeFeeds = { FeedArrange.target = groups.firstOrNull()?.group?.id; onDismiss() },
-    )
-}
