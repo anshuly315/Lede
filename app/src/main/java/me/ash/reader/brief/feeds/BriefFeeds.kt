@@ -404,61 +404,16 @@ private const val NEIGHBOURS_AFTER_MS = 600L
 fun BriefFeedSortSheet(visible: Boolean, onDismiss: () -> Unit) {
     val sortViewModel: FeedSortViewModel = hiltViewModel()
     val settings = sortViewModel.settings.collectAsStateValue()
-    // Lede: arranging a custom order: null, the groups ("" ), or one group's feeds (its id).
-    var arranging by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     val groups = sortViewModel.groups.collectAsStateValue()
+    // Lede (owner, 8 Dec 23:09): Custom order no longer opens a second sheet; the Feeds page itself turns into
+    // the arranging list (FeedArrangeInPage.kt) and this sheet closes.
     FeedSortSheet(
-        visible = visible && arranging == null && FeedArrange.groupId == null,
+        visible = visible && FeedArrange.target == null,
         settings = settings,
         onDismiss = onDismiss,
         onGroupMode = sortViewModel::setGroupMode,
         onFeedMode = sortViewModel::setFeedMode,
-        onArrangeGroups = { arranging = "" },
-        onArrangeFeeds = { arranging = groups.firstOrNull()?.group?.id },
+        onArrangeGroups = { FeedArrange.target = ""; onDismiss() },
+        onArrangeFeeds = { FeedArrange.target = groups.firstOrNull()?.group?.id; onDismiss() },
     )
-    // Lede (owner, 8 Dec): holding a folder's arrow on the Feeds page comes straight here, for that folder's feeds.
-    val asked = FeedArrange.groupId
-    if (arranging == null && asked != null) {
-        val group = groups.firstOrNull { it.group.id == asked }
-        ArrangeSheet(
-            title = group?.group?.name ?: androidx.compose.ui.res.stringResource(me.ash.reader.R.string.sort_feeds),
-            names = group?.feeds?.map { it.name }.orEmpty(),
-            onMove = { from, to -> group?.let { sortViewModel.moveFeed(it.group.id, from, to) } },
-            onDismiss = { FeedArrange.groupId = null },
-        )
-        return
-    }
-    val a = arranging ?: return
-    if (a.isEmpty()) {
-        ArrangeSheet(
-            title = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.sort_groups),
-            names = groups.map { it.group.name },
-            onMove = sortViewModel::moveGroup,
-            onDismiss = { arranging = null },
-        )
-    } else {
-        val group = groups.firstOrNull { it.group.id == a } ?: groups.firstOrNull()
-        ArrangeSheet(
-            title = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.sort_feeds),
-            names = group?.feeds?.map { it.name }.orEmpty(),
-            onMove = { from, to -> group?.let { sortViewModel.moveFeed(it.group.id, from, to) } },
-            onDismiss = { arranging = null },
-            header = {
-                // Which group's feeds: one chip per group.
-                androidx.compose.foundation.lazy.LazyRow(
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-                    modifier = androidx.compose.ui.Modifier.padding(bottom = 8.dp),
-                ) {
-                    items(groups.size) { i ->
-                        val g = groups[i]
-                        androidx.compose.material3.FilterChip(
-                            selected = g.group.id == group?.group?.id,
-                            onClick = { arranging = g.group.id },
-                            label = { androidx.compose.material3.Text(g.group.name, maxLines = 1) },
-                        )
-                    }
-                }
-            },
-        )
-    }
 }

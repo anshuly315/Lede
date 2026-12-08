@@ -86,8 +86,8 @@ fun GroupItem(
                     .size(30.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    // Lede (owner, 8 Dec): hold the arrow to arrange this folder's feeds by dragging, without the sort sheet.
-                    .combinedClickable(onClick = { onExpanded() }, onLongClick = { arrowHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); me.ash.reader.brief.feeds.FeedArrange.groupId = group.id }),
+                    // Lede (owner, 8 Dec): hold the arrow to arrange by dragging, on the page: this folder's feeds while it is open, the folders while it is closed.
+                    .combinedClickable(onClick = { onExpanded() }, onLongClick = { arrowHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); me.ash.reader.brief.feeds.FeedArrange.target = if (isExpanded()) group.id else "" }),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

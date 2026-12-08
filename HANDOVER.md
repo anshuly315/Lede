@@ -887,6 +887,20 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
     - Ten pills now show on the tour page (`Interests.FIRST = 10`, owner 22:45), a little smaller.
     - **Add feeds' source buttons** (owner, 22:45): two rows of four instead of a sliding row; icon only, the name
       shows under the icon on the chosen one (`SourceButtons`, `AddFeedsTopics.kt`). All tiles keep one height.
+    - **Arranging on the Feeds page** (owner, 23:09 and "build" at 23:12; no mock-up, by the owner's word).
+      `brief/feeds/FeedArrangeInPage.kt`: while `FeedArrange.target` is set ("" = the folders, otherwise a folder's id)
+      the Feeds list is replaced by `FeedArrangeSection`: rows with a ⋮⋮ handle to drag, Done (Back also leaves), and
+      for feeds a row of chips to change folder. Swiping a row left asks to unfollow the feed or delete the folder;
+      the folder question offers "Keep the feeds (move to the default folder)" or "Unfollow all and delete" (owner's
+      choice 3). The default folder cannot be deleted; no swipe at all where the account cannot remove feeds (Fever).
+      Holding a folder's arrow: open folder → its feeds, closed → the folders. Holding the expand-all button beside
+      "Feeds" opens `FeedSortMenu` (Folders / Feeds in folders, each a list of orders; Custom order goes to arranging).
+      Advanced settings → "Hide the sort button on Feeds" (`LedeGestures.hideSortButton`). The sort sheet stays for
+      the top-bar button, but its Custom no longer opens a second sheet. `ArrangeSheet` and `DragList` in
+      `FeedSort.kt` are now unused (dead code, with `SortSection` / `SortTile`). **Not tried on a phone yet.**
+    - What's new no longer shows over or after the first-run pages (`LedeTourHost` hides it while `LogoAnchor.away`;
+      leaving `Route.Startup` dismisses it). Seen on the phone when the app's data had been cleared.
+    - Add feeds' source buttons made a little smaller at 23:18 (40 dp tiles, 20 dp icons).
     - **Opening animation on first run** (owner, 22:26): the mark flew to the top-left corner, where the Feeds logo
       had been for a moment before the first-run page covered it. `LogoAnchor.away` is true while `Route.Startup`
       shows; both openings then treat the landing spot as missing, so the mark fades where it stands.

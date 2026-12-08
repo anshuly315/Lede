@@ -194,7 +194,7 @@ fun SourceButtons(selected: Int, onPick: (Int) -> Unit) {
                     val on = selected == i + 1
                     Column(
                         // The chosen button by look: a soft tint of its colour in Expressive, an outline in Classic, an ink outline (no colour) in E-ink.
-                        Modifier.weight(1f).height(46.dp).clip(AddLook.r(12))
+                        Modifier.weight(1f).height(40.dp).clip(AddLook.r(12)) // owner, 8 Dec 23:18: a little smaller
                             .then(when {
                                 !on -> Modifier
                                 AddLook.paper -> Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, AddLook.r(12))
@@ -205,8 +205,8 @@ fun SourceButtons(selected: Int, onPick: (Int) -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Icon(addIcon(b.icon), contentDescription = b.label, tint = if (AddLook.paper) MaterialTheme.colorScheme.onSurface else if (on) b.colour else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(if (on) 20.dp else 24.dp))
-                        if (on) Text(b.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.padding(top = 1.dp))
+                        Icon(addIcon(b.icon), contentDescription = b.label, tint = if (AddLook.paper) MaterialTheme.colorScheme.onSurface else if (on) b.colour else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(if (on) 17.dp else 20.dp))
+                        if (on) Text(b.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                     }
                 }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }

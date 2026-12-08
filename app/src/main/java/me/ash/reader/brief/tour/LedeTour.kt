@@ -129,7 +129,8 @@ private val Blue = Color(0xFF2D7FF9)
 /** Draws the tour over the app while it has pages. */
 @Composable
 fun LedeTourHost() {
-    val cards = LedeTour.cards
+    // Lede (8 Dec, seen on the phone): not over the first-run pages (an install whose data was cleared counted as an update).
+    val cards = if (me.ash.reader.brief.brand.LogoAnchor.away) emptyList() else LedeTour.cards
     AnimatedVisibility(
         visible = cards.isNotEmpty(),
         enter = fadeIn() + slideInVertically { it / 12 },

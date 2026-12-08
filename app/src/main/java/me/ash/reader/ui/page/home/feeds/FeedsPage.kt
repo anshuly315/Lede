@@ -27,6 +27,8 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -283,7 +285,7 @@ fun FeedsPage(
                         actions = buildList {
                             if (!me.ash.reader.brief.ui.LedeGestures.hideForYou && me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds == me.ash.reader.brief.ui.ForYouFromFeeds.Button) add(TopBarAction(Icons.Outlined.Explore, stringResource(R.string.for_you)) { navigateToForYou() }) // Lede: Hidden settings can hide it
                             if (!me.ash.reader.brief.ui.LedeGestures.hideBriefing && me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds != me.ash.reader.brief.ui.BriefingFromFeeds.Swipe) add(TopBarAction(Icons.Outlined.AutoAwesome, "Front page") { navigateToBriefing() }) // Lede
-                            add(TopBarAction(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort_title)) { sortSheetVisible = true })
+                            if (!me.ash.reader.brief.ui.LedeGestures.hideSortButton) add(TopBarAction(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort_title)) { sortSheetVisible = true }) // Lede (8 Dec): can be hidden in Advanced settings
                             add(TopBarAction(Icons.Outlined.FilterAlt, stringResource(R.string.filters_settings)) { navigateToFilters() })
                             if (subscribeViewModel.rssService.get().addSubscription) {
                                 add(TopBarAction(Icons.Outlined.Add, stringResource(R.string.subscribe)) { subscribeViewModel.showDrawer() })
@@ -348,6 +350,10 @@ fun FeedsPage(
                         )
                     }
 
+                    // Lede (owner, 8 Dec 23:09): arranging by hand happens here, on the page, in place of the list.
+                    if (me.ash.reader.brief.feeds.FeedArrange.target != null) item(key = "lede-arrange") {
+                        me.ash.reader.brief.feeds.FeedArrangeSection(groupWithFeedList)
+                    } else {
                     item {
                         Spacer(modifier = Modifier.height(24.dp))
                         Row(
@@ -362,13 +368,24 @@ fun FeedsPage(
                                 color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.labelLarge,
                             )
-                            if (me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout == me.ash.reader.brief.feeds.FeedsLayout.Standard) IconButton( // Brief You (Lede): only folders that open and close need it
-                                onClick = {
-                                    if (hasGroupVisible) collapseAllGroups() else expandAllGroups()
-                                },
+                            // Lede (owner, 8 Dec 23:09): holding this button opens the sort settings as a drop-down.
+                            var sortMenu by remember { mutableStateOf(false) }
+                            androidx.compose.foundation.layout.Box {
+                            me.ash.reader.brief.feeds.FeedSortMenu(expanded = sortMenu, onDismiss = { sortMenu = false }, groups = groupWithFeedList)
+                            if (me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout != me.ash.reader.brief.feeds.FeedsLayout.Standard) androidx.compose.foundation.layout.Box(
+                                Modifier.padding(end = 8.dp).size(28.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { sortMenu = true },
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = stringResource(R.string.sort_title), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) }
+                            if (me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout == me.ash.reader.brief.feeds.FeedsLayout.Standard) androidx.compose.foundation.layout.Box( // Brief You (Lede): only folders that open and close need this
                                 modifier = Modifier
                                     .padding(end = 8.dp)
-                                    .size(28.dp),
+                                    .size(28.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .combinedClickable(
+                                        onClick = { if (hasGroupVisible) collapseAllGroups() else expandAllGroups() },
+                                        onLongClick = { hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress); sortMenu = true },
+                                    ),
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     imageVector =
@@ -377,6 +394,7 @@ fun FeedsPage(
                                     contentDescription = stringResource(R.string.unfold_less),
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
+                            }
                             }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
@@ -481,6 +499,8 @@ fun FeedsPage(
                             modifier = Modifier.padding(top = 14.dp),
                         )
                     }
+
+                    } // Lede: end of "not arranging"
 
                     item {
                         Spacer(modifier = Modifier.height(128.dp))

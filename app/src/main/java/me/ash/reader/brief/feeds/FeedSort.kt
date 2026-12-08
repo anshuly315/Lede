@@ -70,6 +70,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import me.ash.reader.R
+import me.ash.reader.ui.ext.getDefaultGroupId
+import kotlinx.coroutines.launch
 import me.ash.reader.brief.feeds.FeedOrdering
 import me.ash.reader.brief.feeds.OrderSettings
 import me.ash.reader.brief.feeds.SortMode
@@ -79,7 +81,40 @@ import me.ash.reader.brief.feeds.SortMode
 class FeedSortViewModel @Inject constructor(
     private val feedOrdering: FeedOrdering,
     groupsUseCase: me.ash.reader.domain.data.GroupWithFeedsListUseCase, // Lede: for arranging a custom order
+    private val rssService: me.ash.reader.domain.service.RssService, // Lede (8 Dec): unfollowing and deleting while arranging
+    private val accountService: me.ash.reader.domain.service.AccountService,
+    @me.ash.reader.infrastructure.di.ApplicationScope private val applicationScope: kotlinx.coroutines.CoroutineScope,
 ) : ViewModel() {
+
+    // ---- Lede (owner, 8 Dec 23:09): arranging on the Feeds page (FeedArrangeInPage.kt) ----
+
+    /** False on accounts whose server cannot remove feeds from the phone (Fever). */
+    val canRemove: Boolean get() = rssService.get().deleteSubscription
+
+    fun defaultGroupId(): String = accountService.getCurrentAccountId().getDefaultGroupId()
+
+    /** The default folder, for "keep the feeds", when the list on screen does not show it. */
+    fun defaultGroup(): me.ash.reader.domain.model.group.Group? = groups.value.firstOrNull { it.group.id == defaultGroupId() }?.group
+
+    /** The order of the folders as dragged ([ids] as shown; anything not shown keeps its place after them). */
+    fun orderGroups(ids: List<String>) = feedOrdering.setGroupOrder(merge(ids, feedOrdering.settings().groupOrder))
+
+    fun orderFeeds(groupId: String, ids: List<String>) =
+        feedOrdering.setFeedOrder(groupId, merge(ids, feedOrdering.settings().feedOrder[groupId].orEmpty()))
+
+    fun unfollow(feed: me.ash.reader.domain.model.feed.Feed) {
+        applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { rssService.get().deleteFeed(feed) } }
+    }
+
+    /** Deletes [group]; with [keepFeedsIn] its feeds move there first, otherwise they are unfollowed with it. */
+    fun deleteGroup(group: me.ash.reader.domain.model.group.Group, keepFeedsIn: me.ash.reader.domain.model.group.Group?) {
+        applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                if (keepFeedsIn != null) rssService.get().groupMoveToTargetGroup(group, keepFeedsIn)
+                rssService.get().deleteGroup(group)
+            }
+        }
+    }
 
     /** Lede: the groups and feeds as the Feeds page shows them. */
     val groups: StateFlow<List<me.ash.reader.domain.model.group.GroupWithFeed>> = groupsUseCase.groupWithFeedListFlow
@@ -138,9 +173,12 @@ private enum class SortKind(val icon: ImageVector, val label: Int) {
  * direction. Changes apply to the list behind the sheet right away. Default is the order the groups
  * and feeds were added in.
  */
-/** Lede (owner, 8 Dec): asks the Feeds page to open the arranging list for one group's feeds (hold a folder's arrow). */
+/**
+ * Lede (owner, 8 Dec): the Feeds page arranges by hand while this is set: "" for the folders, otherwise that
+ * folder's feeds (its id). Set by holding a folder's arrow and by choosing Custom order; see FeedArrangeInPage.kt.
+ */
 object FeedArrange {
-    var groupId by androidx.compose.runtime.mutableStateOf<String?>(null)
+    var target by androidx.compose.runtime.mutableStateOf<String?>(null)
 }
 
 /**
@@ -167,6 +205,9 @@ fun FeedSortSheet(
         }
     }
 }
+
+/** The name of an order, as the sort menu and sheet show it. */
+fun feedSortName(mode: SortMode) = sortName(mode)
 
 private fun sortName(mode: SortMode) = when (mode.normalized) {
     SortMode.NameAsc -> "Name, A–Z"

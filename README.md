@@ -60,8 +60,11 @@ you what matters.*
 - **Settings as a page**: drag right past the first tab (or tap the gear) and Settings slides in from the left,
   following your finger, the way Discover comes in from the right. Push it back left, or Back, to close it.
 - **Sort feeds**: a small sheet with one menu for groups and one for feeds (as added, name, unread, your own
-  order, or **Rarely posts first** so a monthly blog isn't buried). **Hold a folder's arrow** to drag its feeds
-  into your own order straight away.
+  order, or **Rarely posts first** so a monthly blog isn't buried). **Hold a folder's arrow** to arrange by hand on
+  the page itself: an open folder's feeds, or the folders when it is closed. Drag ⋮⋮ to move a row; swipe a
+  row left to unfollow the feed or delete the folder (it asks first, and a folder's feeds can be kept).
+  Holding the expand-all button beside "Feeds" opens the sort menu, and the top sort button can be hidden in
+  Advanced settings.
 - **Trending** on the Front page: one line with the story most sites are covering; the arrow opens the
   list (Today | This week). It can look beyond your feeds (Advanced settings), and marks a story none of
   your feeds carried. Its stories open inside Lede; it can be switched off in Advanced settings.
