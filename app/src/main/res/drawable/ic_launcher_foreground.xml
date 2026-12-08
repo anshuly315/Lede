@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Centered & Scaled to Android 66dp Adaptive Safe Zone -->
+    <group
+        android:translateX="11.76"
+        android:translateY="11.76"
+        android:scaleX="0.165"
+        android:scaleY="0.165">
+
+        <!-- Layer 1: Fanned Translucent Royal Blue Back Pages -->
+        <path
+            android:fillAlpha="0.90"
+            android:strokeColor="#59FFFFFF"
+            android:strokeWidth="1.5"
+            android:pathData="M 182,368 C 154,316 138,258 122,204 C 146,208 168,216 186,226 L 194,364 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="122" android:startY="204" android:endX="194" android:endY="368">
+                    <item android:offset="0.0" android:color="#3B82F6" />
+                    <item android:offset="1.0" android:color="#1D4ED8" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <path
+            android:fillAlpha="0.94"
+            android:strokeColor="#73FFFFFF"
+            android:strokeWidth="1.5"
+            android:pathData="M 184,366 C 166,306 154,242 144,176 C 168,182 188,190 204,202 L 198,364 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="144" android:startY="176" android:endX="204" android:endY="366">
+                    <item android:offset="0.0" android:color="#60A5FA" />
+                    <item android:offset="1.0" android:color="#2563EB" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Layer 2: Warm Amber-Orange Editorial Leaves -->
+        <path
+            android:strokeColor="#66FFFFFF"
+            android:strokeWidth="1.5"
+            android:pathData="M 186,364 C 176,296 172,224 170,156 C 194,162 214,172 230,184 L 204,362 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="170" android:startY="156" android:endX="230" android:endY="364">
+                    <item android:offset="0.0" android:color="#FFB74D" />
+                    <item android:offset="1.0" android:color="#EA580C" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <path android:pathData="M 188,364 C 244,352 308,354 374,364 L 392,342 C 322,332 252,334 194,352 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="188" android:startY="342" android:endX="392" android:endY="364">
+                    <item android:offset="0.0" android:color="#FFB74D" />
+                    <item android:offset="1.0" android:color="#EA580C" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <path android:pathData="M 188,364 C 242,364 302,366 360,374 L 374,364 C 308,354 244,352 188,364 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="188" android:startY="354" android:endX="374" android:endY="374">
+                    <item android:offset="0.0" android:color="#60A5FA" />
+                    <item android:offset="1.0" android:color="#2563EB" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Layer 3: Lower Horizontal Open Editorial Page -->
+        <path
+            android:strokeColor="#CBD5E1"
+            android:strokeWidth="1.5"
+            android:pathData="M 192,354 C 228,308 264,294 310,296 C 344,298 378,302 406,296 C 394,320 382,336 372,346 C 314,338 248,340 192,354 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="192" android:startY="296" android:endX="406" android:endY="354">
+                    <item android:offset="0.0" android:color="#FFFFFF" />
+                    <item android:offset="1.0" android:color="#DCE7FA" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Lower Page Thumbnail & Article Lines -->
+        <path android:fillColor="#A9BCE0" android:pathData="M242,312 h32 v18 h-32 z" />
+        <path android:fillColor="#A9BCE0" android:pathData="M284,308 h68 v4 h-68 z M284,316 h64 v4 h-64 z M284,324 h60 v4 h-60 z M284,332 h52 v4 h-52 z" />
+
+        <!-- Layer 4: Hero Upright Curved Front Page -->
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="2.0"
+            android:pathData="M 192,352 C 204,282 204,206 194,138 C 234,148 266,164 286,184 C 294,234 288,286 266,322 C 236,328 210,338 192,352 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="192" android:startY="138" android:endX="294" android:endY="352">
+                    <item android:offset="0.0" android:color="#FFFFFF" />
+                    <item android:offset="1.0" android:color="#DCE7FA" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- RSS Emblem & Editorial Columns on Front Page -->
+        <group android:translateX="208" android:translateY="156">
+            <path
+                android:fillColor="#FF8C1A"
+                android:pathData="M 10.5,24 A 4.5,4.5 0 1,1 1.5,24 A 4.5,4.5 0 1,1 10.5,24 Z" />
+            <path
+                android:strokeColor="#FF8C1A"
+                android:strokeWidth="4.5"
+                android:strokeLineCap="round"
+                android:pathData="M 3,14 A 13,13 0 0,1 16,27" />
+            <path
+                android:strokeColor="#E64A00"
+                android:strokeWidth="4.5"
+                android:strokeLineCap="round"
+                android:pathData="M 3,5 A 22,22 0 0,1 25,27" />
+
+            <!-- Editorial Headline & Body Blocks -->
+            <path android:fillColor="#8BA3CC" android:pathData="M32,6 h16 v11 h-16 z" />
+            <path android:fillColor="#A9BCE0" android:pathData="M52,7 h22 v4 h-22 z M52,13 h18 v4 h-18 z M32,21 h42 v4 h-42 z M32,27 h38 v4 h-38 z" />
+            <path android:fillColor="#B8CCF0" android:pathData="M4,37 h30 v32 h-30 z" />
+            <path android:fillColor="#A9BCE0" android:pathData="M40,38 h34 v4 h-34 z M40,45 h34 v4 h-34 z M40,52 h32 v4 h-32 z M40,59 h34 v4 h-34 z M40,66 h30 v4 h-30 z" />
+            <path android:fillColor="#A9BCE0" android:pathData="M4,76 h68 v4 h-68 z M4,83 h66 v4 h-66 z M4,90 h64 v4 h-64 z M4,97 h60 v4 h-60 z M4,104 h54 v4 h-54 z M4,111 h46 v4 h-46 z" />
+        </group>
+
+        <!-- Layer 5: Sweeping Orange Bookmark Ribbon Across the Spine -->
+        <path android:pathData="M 184,366 C 194,316 232,284 274,264 C 292,254 298,238 292,222 C 304,238 302,262 282,276 C 242,302 204,330 190,368 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="184" android:startY="222" android:endX="304" android:endY="368">
+                    <item android:offset="0.0" android:color="#FF9E2C" />
+                    <item android:offset="1.0" android:color="#D9480F" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Layer 6: Ambient Sparkles & 4-Point Stars -->
+        <path
+            android:fillColor="#FFFBEB"
+            android:fillAlpha="0.38"
+            android:pathData="M316,242 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 M346,226 m-2.2,0 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0 M378,210 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0 M118,302 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0 M142,290 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+
+        <path
+            android:fillColor="#FDE68A"
+            android:fillAlpha="0.72"
+            android:pathData="M374,134 L378.2,147.8 L392,152 L378.2,156.2 L374,170 L369.8,156.2 L356,152 L369.8,147.8 Z" />
+        <path
+            android:fillColor="#BAE6FD"
+            android:fillAlpha="0.72"
+            android:pathData="M410,103 L412.6,111.4 L421,114 L412.6,116.6 L410,125 L407.4,116.6 L399,114 L407.4,111.4 Z" />
+        <path
+            android:fillColor="#FDE68A"
+            android:fillAlpha="0.72"
+            android:pathData="M114,129 L117,139 L127,142 L117,145 L114,155 L111,145 L101,142 L111,139 Z" />
+        <path
+            android:fillColor="#FDE68A"
+            android:fillAlpha="0.72"
+            android:pathData="M114,343 L117,353 L127,356 L117,359 L114,369 L111,359 L101,356 L111,353 Z" />
+        <path
+            android:fillColor="#BAE6FD"
+            android:fillAlpha="0.72"
+            android:pathData="M386,346 L388.8,355.2 L398,358 L388.8,360.8 L386,370 L383.2,360.8 L374,358 L383.2,355.2 Z" />
+    </group>
+</vector>

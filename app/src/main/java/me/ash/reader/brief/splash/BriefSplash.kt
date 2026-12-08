@@ -22,8 +22,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -32,7 +34,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.exp
 import kotlin.math.ln
@@ -55,6 +60,8 @@ import me.ash.reader.R
  * 4. the front card straightens and grows until it fills the screen, its corners meeting the
  *    display's corners: the card is a window, and through it you see the app, which is already
  *    live underneath. The rest of the stack fades away.
+ * Lede: between 3 and 4, the full sparkle glass picture (lede_hero_art) fades in over the stack
+ * for a moment and fades away as the card starts to grow.
  *
  * Everything is one Canvas in an offscreen layer (the window clears pixels), so each frame is one
  * draw pass with no recomposition.
@@ -71,7 +78,12 @@ private val SystemSplashIconSize = 288.dp
 private const val TiltLeadMs = 120L
 private const val LinesDelayMs = 150L
 private const val SparkleDelayMs = 430L
-private const val GrowDelayMs = 680L
+// Lede: after the sparkle, the full sparkle glass picture fades in over the stack for a moment,
+// then fades away as the card grows into the app.
+private const val HeroDelayMs = 600L
+private const val HeroInMs = 240
+private const val HeroHoldMs = 280L
+private val HeroSize = 156.dp
 private const val GrowDurationMs = 520
 
 // The card (icon units) and where it turns around (as in the launcher icon).
@@ -99,6 +111,8 @@ fun BriefSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     val currentOnFinished by rememberUpdatedState(onFinished)
     val displayCorner = displayCornerRadius()
     val iconPx = with(LocalDensity.current) { SystemSplashIconSize.toPx() }
+    val heroPx = with(LocalDensity.current) { HeroSize.toPx() }
+    val heroArt = ImageBitmap.imageResource(R.drawable.lede_hero_art)
 
     val tilt = remember { Animatable(0f) }
     val fan = remember { Animatable(0f) }
@@ -106,6 +120,7 @@ fun BriefSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     val sparkle = remember { Animatable(0f) }
     val twist = remember { Animatable(25f) }
     val grow = remember { Animatable(0f) }
+    val hero = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
         // With animations switched off in the system settings, go straight to the app.
@@ -135,7 +150,9 @@ fun BriefSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
                 sparkle.animateTo(1.35f, tween(140, easing = FastOutSlowInEasing))
                 sparkle.animateTo(1f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = 400f))
             }
-            delay(GrowDelayMs)
+            delay(HeroDelayMs)
+            hero.animateTo(1f, tween(HeroInMs, easing = FastOutSlowInEasing))
+            delay(HeroHoldMs)
             grow.animateTo(1f, tween(GrowDurationMs, easing = GrowEasing))
         }
         currentOnFinished()
@@ -219,6 +236,33 @@ fun BriefSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
         }
+
+        val heroAlpha = hero.value * (1f - g / 0.25f).coerceIn(0f, 1f)
+        if (heroAlpha > 0f) drawHero(heroArt, heroPx * (0.82f + 0.18f * hero.value), heroAlpha)
+    }
+}
+
+/** The full sparkle glass picture, [sizePx] square in the middle, as a rounded glass tile. */
+private fun DrawScope.drawHero(art: ImageBitmap, sizePx: Float, alpha: Float) {
+    val topLeft = Offset(center.x - sizePx / 2f, center.y - sizePx / 2f)
+    val tile =
+        Path().apply {
+            addRoundRect(
+                androidx.compose.ui.geometry.RoundRect(
+                    topLeft.x, topLeft.y, topLeft.x + sizePx, topLeft.y + sizePx,
+                    CornerRadius(sizePx * 0.23f),
+                )
+            )
+        }
+    clipPath(tile) {
+        drawImage(
+            image = art,
+            srcOffset = IntOffset.Zero,
+            srcSize = IntSize(art.width, art.height),
+            dstOffset = IntOffset(topLeft.x.toInt(), topLeft.y.toInt()),
+            dstSize = IntSize(sizePx.toInt(), sizePx.toInt()),
+            alpha = alpha,
+        )
     }
 }
 
