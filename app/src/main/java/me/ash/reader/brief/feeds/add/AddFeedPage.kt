@@ -386,6 +386,8 @@ fun AddFeedPage(
                     Spacer(Modifier.height(10.dp))
                     // Typing gently folds the source buttons and topics away; clearing the box brings them back.
                     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+                    val nbContext = androidx.compose.ui.platform.LocalContext.current
+                    androidx.compose.runtime.LaunchedEffect(Unit) { NewsBlurCatalogue.all(nbContext) } // Lede (8 Dec): so the search covers it
                     androidx.activity.compose.BackHandler(enabled = searchFocused && query.isEmpty()) { focusManager.clearFocus() }
                     androidx.compose.animation.AnimatedVisibility(
                         visible = query.isBlank() && !searchFocused,
@@ -394,9 +396,8 @@ fun AddFeedPage(
                     ) {
                         Column {
                                 SourceButtons(startTab) { pick ->
-                                    when (pick) { // Lede (6 Dec): Medium and Mastodon start a link in the box, as their chips did
-                                        8 -> { platformHint = "Type the writer's name after @, or paste a publication link."; error = null; linkState.edit { replace(0, length, "https://medium.com/@") }; focusSearch() }
-                                        9 -> { platformHint = "Type the full handle, such as @name@mastodon.social."; error = null; linkState.edit { replace(0, length, "@") }; focusSearch() }
+                                    when (pick) {
+                                        9 -> actions.open(AddPage.Trending) // Lede (8 Dec): Trending opens its page
                                         else -> startTab = pick
                                     }
                                 }
@@ -405,8 +406,9 @@ fun AddFeedPage(
                                     0 -> DiscoverHome(actions)
                                     1 -> DescribePane(actions)
                                     7 -> WebFeedPane(actions) // Lede (6 Dec): follow a page without RSS
+                                    10 -> GoogleNewsPane(actions) // Lede (8 Dec)
                                     else -> SourceTab(
-                                        listOf(FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Podcast, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.Bluesky)[startTab - 2],
+                                        listOf(FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Podcast, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.Telegram, FeedCatalogue.Kind.Site, FeedCatalogue.Kind.Site, FeedCatalogue.Kind.Site)[startTab - 2],
                                         actions,
                                     ) { prefix -> linkState.edit { replace(0, length, prefix) }; focusSearch() }
                                 }

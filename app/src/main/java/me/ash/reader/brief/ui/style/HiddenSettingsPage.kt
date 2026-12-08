@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.Podcasts
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Subject
 import androidx.compose.material.icons.outlined.WebAsset
@@ -180,6 +181,29 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                         summary = "Topics " + add.order.label + " · Trending " + add.trending.label + (if (g.hideForYou) " · Discover hidden" else "") + (if (g.hideBriefing) " · Front page hidden" else ""),
                         keys = listOf("Add feeds: order of More topics", "Add feeds: show suggested sites", "Trending: where it looks", "Hide Discover", "Hide Front page"),
                     ) {
+                        run { // Lede (owner, 8 Dec): Podcast Index key
+                            val pi = me.ash.reader.brief.feeds.add.PodcastIndex
+                            pi.init(context)
+                            var piDialog by remember { mutableStateOf(false) }
+                            SettingItem(title = "Podcast Index key", desc = if (pi.configured) "Added: podcast search includes indie shows" else "Optional: adds indie shows to podcast search. Free at podcastindex.org", icon = Icons.Outlined.Podcasts, onClick = { piDialog = true }) {}
+                            if (piDialog) {
+                                var k by remember { mutableStateOf(pi.key) }
+                                var sec by remember { mutableStateOf(pi.secret) }
+                                androidx.compose.material3.AlertDialog(
+                                    onDismissRequest = { piDialog = false },
+                                    title = { Text("Podcast Index key") },
+                                    text = {
+                                        androidx.compose.foundation.layout.Column {
+                                            Text("Sign up free at podcastindex.org, then paste the API key and secret here.", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+                                            androidx.compose.material3.OutlinedTextField(value = k, onValueChange = { k = it }, label = { Text("API key") }, singleLine = true, modifier = Modifier.padding(top = 8.dp))
+                                            androidx.compose.material3.OutlinedTextField(value = sec, onValueChange = { sec = it }, label = { Text("API secret") }, singleLine = true, modifier = Modifier.padding(top = 8.dp))
+                                        }
+                                    },
+                                    confirmButton = { androidx.compose.material3.TextButton(onClick = { pi.set(context, k, sec); piDialog = false }) { Text("Save") } },
+                                    dismissButton = { androidx.compose.material3.TextButton(onClick = { piDialog = false }) { Text("Cancel") } },
+                                )
+                            }
+                        }
                         SettingItem(title = "Add feeds: order of More topics", desc = add.order.label + " · " + add.order.desc, icon = Icons.AutoMirrored.Outlined.Sort, onClick = { topicOrderDialog = true }) {}
                         SettingItem(title = "Add feeds: show suggested sites", desc = "A few sites under More topics on the start page", icon = Icons.Outlined.Recommend, onClick = { add.setSuggested(context, !add.suggested) }) {
                             RYSwitch(activated = add.suggested) { add.setSuggested(context, !add.suggested) }

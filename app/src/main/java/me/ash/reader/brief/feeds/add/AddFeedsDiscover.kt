@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds.add
 
+import androidx.compose.material.icons.outlined.ExpandMore
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -803,6 +804,47 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
         }
     }
     if (live && query.isNotBlank()) return LiveResults(kind, query, a)
+    if (kind == FeedCatalogue.Kind.Telegram) return TelegramPane(a) // Lede (8 Dec)
+    // Lede (owner, 8 Dec): NewsBlur's catalogue, by its categories, in a drop-down (not pills).
+    val nb by androidx.compose.runtime.produceState(NewsBlurCatalogue.loaded()) { value = NewsBlurCatalogue.all(context) }
+    val nbList = nb
+    if (nbList != null && nbList.any { it.kind == kind }) {
+        var cat by remember(kind) { mutableStateOf<String?>(null) }
+        var platform by remember(kind) { mutableStateOf<String?>(null) }
+        var catOpen by remember { mutableStateOf(false) }
+        val cats = remember(nbList, kind) { NewsBlurCatalogue.categories(nbList, kind) }
+        Box(Modifier.padding(top = 10.dp).fillMaxWidth()) {
+            Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp)).clickable { catOpen = true }) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp)) {
+                    Text("Category", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(10.dp))
+                    Text(cat?.let { NewsBlurCatalogue.label(it) } ?: "All", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Icon(Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = catOpen, onDismissRequest = { catOpen = false }) {
+                DropdownMenuItem(text = { Text("All") }, onClick = { cat = null; catOpen = false })
+                cats.forEach { c -> DropdownMenuItem(text = { Text(NewsBlurCatalogue.label(c)) }, onClick = { cat = c; catOpen = false }) }
+            }
+        }
+        if (kind == FeedCatalogue.Kind.Newsletter) {
+            Row(Modifier.padding(top = 10.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(null to "All", "substack" to "Substack", "medium" to "Medium", "ghost" to "Ghost").forEach { (key, label) ->
+                    androidx.compose.material3.FilterChip(selected = platform == key, onClick = { platform = key }, label = { Text(label) })
+                }
+            }
+            NewsletterByEmail()
+        }
+        val shown = remember(nbList, kind, cat, platform) { NewsBlurCatalogue.of(nbList, kind, cat, platform).take(40) }
+        SectionTitle((if (kind == FeedCatalogue.Kind.Site) "Popular sites" else "Popular " + kind.label) + (cat?.let { " · " + NewsBlurCatalogue.label(it) } ?: ""))
+        shown.forEach { e ->
+            val readers = when { e.readers >= 1_000_000 -> "%.1fM".format(e.readers / 1_000_000f); e.readers >= 1000 -> "${e.readers / 1000}k"; else -> e.readers.toString() }
+            SourceItem(e.copy(desc = listOf(e.desc, "$readers readers").filter { it.isNotBlank() }.joinToString(" · ")), a, card = AddFeedsPrefs.cards)
+        }
+        if (kind == FeedCatalogue.Kind.Podcast) PodcastResults(a, list)
+        Text("Lists from NewsBlur's open catalogue.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+        return
+    }
     val topics = remember(kind) { FeedCatalogue.ofKind(context, kind).map { it.category }.distinct() }
     Box(Modifier.padding(top = 8.dp)) {
         Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { topicsOpen = true }) {
@@ -1086,3 +1128,78 @@ private const val DESCRIBE_PROMPT_MORE =
         "Include smaller blogs, university or public broadcaster pages, Substack newsletters and subreddits. No other text."
 
 private val DESCRIBE_STOP = setOf("the", "and", "for", "with", "about", "news", "want", "read", "like", "some", "from", "that", "this", "language", "articles", "stuff")
+
+
+/**
+ * Lede (owner, 8 Dec): any newsletter by email. Kill the Newsletter (kill-the-newsletter.com) gives a
+ * private email address and a feed for it; subscribe with the address and the emails arrive as a feed.
+ */
+@Composable
+private fun NewsletterByEmail() {
+    val context = LocalContext.current
+    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
+        Column(Modifier.padding(14.dp)) {
+            Text("Get any newsletter by email", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            Text(
+                "Make a private address at Kill the Newsletter, subscribe to the newsletter with it, then paste the feed link it gives you in the box above.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.padding(top = 4.dp),
+            )
+            androidx.compose.material3.FilledTonalButton(onClick = { openLink(context, "https://kill-the-newsletter.com/") }, modifier = Modifier.padding(top = 8.dp)) { Text("Make an address") }
+        }
+    }
+}
+
+/** Lede (owner, 8 Dec): public Telegram channels, read from their public page (t.me/s/name); no login. */
+@Composable
+private fun TelegramPane(a: AddFeedsActions) {
+    var name by remember { mutableStateOf("") }
+    val channel = name.trim().removePrefix("https://").removePrefix("http://").removePrefix("t.me/s/").removePrefix("t.me/").removePrefix("@").substringBefore('/').substringBefore('?')
+    Column(Modifier.padding(top = 12.dp)) {
+        androidx.compose.material3.OutlinedTextField(
+            value = name, onValueChange = { name = it },
+            placeholder = { Text("Channel name or t.me link") },
+            leadingIcon = { Icon(Icons.Outlined.Search, null) },
+            singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
+        )
+        if (channel.isNotBlank()) {
+            androidx.compose.material3.Button(
+                onClick = { a.follow(me.ash.reader.brief.feeds.WebFeed.addressOf("https://t.me/s/$channel"), "@$channel") },
+                modifier = Modifier.padding(top = 10.dp),
+            ) { Text("Follow @$channel") }
+        }
+        Text(
+            "Public channels only. Lede reads the channel's public page from your phone, so no Telegram account is needed. Private groups can't be followed.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp),
+        )
+    }
+}
+
+/**
+ * Lede (owner, 8 Dec, after NewsBlur and Inoreader): Google News as feeds: its sections (World, India,
+ * Business...) or any search, in a chosen edition (language and region).
+ */
+@Composable
+fun GoogleNewsPane(a: AddFeedsActions) {
+    val context = LocalContext.current
+    var term by remember { mutableStateOf("") }
+    val edition = me.ash.reader.brief.foryou.GoogleNews.edition(context)
+    Column(Modifier.padding(top = 12.dp)) {
+        androidx.compose.material3.OutlinedTextField(
+            value = term, onValueChange = { term = it },
+            placeholder = { Text("Follow a search, e.g. \"medical education\"") },
+            leadingIcon = { Icon(Icons.Outlined.Search, null) },
+            singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
+        )
+        if (term.isNotBlank()) androidx.compose.material3.Button(
+            onClick = { a.follow(me.ash.reader.brief.foryou.GoogleNews.searchFeed(term.trim(), edition), "Google News: " + term.trim()) },
+            modifier = Modifier.padding(top = 10.dp),
+        ) { Text("Follow this search") }
+        SectionTitle("Sections · " + edition.label)
+        me.ash.reader.brief.foryou.GoogleNews.Section.entries.forEach { sec ->
+            SourceItem(
+                FeedCatalogue.Entry(title = "Google News: " + sec.label, url = me.ash.reader.brief.foryou.GoogleNews.sectionFeed(sec, edition), desc = sec.desc, category = FeedCatalogue.Category.World, region = "", language = edition.lang),
+                a, card = false,
+            )
+        }
+    }
+}

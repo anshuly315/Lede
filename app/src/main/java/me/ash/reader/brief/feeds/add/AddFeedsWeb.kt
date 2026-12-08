@@ -88,6 +88,13 @@ fun WebFeedPane(a: AddFeedsActions) {
     }
     if (working) me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
     note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp)) }
+    // Lede (owner, 8 Dec, from the RSS toolbox): when Lede can't find the stories, RSS-Bridge often
+    // knows the site (it has bridges for hundreds of them); its "detect" link turns into the feed.
+    if (note != null && url.isNotBlank()) {
+        val bridge = "https://rss-bridge.org/bridge01/?action=detect&format=Atom&url=" + java.net.URLEncoder.encode(url.trim().let { if (it.startsWith("http")) it else "https://$it" }, "UTF-8")
+        androidx.compose.material3.OutlinedButton(onClick = { a.follow(bridge, url.trim()) }, modifier = Modifier.fillMaxWidth()) { Text("Try RSS-Bridge instead") }
+        Text("RSS-Bridge is a free service that makes feeds for sites without them. It works only for the sites it knows.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
+    }
     found?.let { (title, stories) ->
         Spacer(Modifier.height(14.dp))
         Text(title, style = MaterialTheme.typography.titleMedium)

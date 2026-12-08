@@ -173,11 +173,13 @@ private val sourceButtons = listOf(
     SourceButton("Reddit", "brand_reddit", Color(0xFFFF4500)),
     SourceButton("Podcasts", "mic", Color(0xFF8E3CC8)),
     SourceButton("Letters", "news", Color(0xFFE8730C)),
-    SourceButton("Bluesky", "brand_bluesky", Color(0xFF0A7AFF)),
-    // Lede (owner, 6 Dec): every way in, in this one row (the search page's chips are gone).
+    // Lede (owner, 8 Dec): Bluesky, Medium and Mastodon buttons are gone (a pasted link still works);
+    // Telegram, Popular, Trending and Google News are new, after NewsBlur's Add site sheet.
+    SourceButton("Telegram", "comment", Color(0xFF229ED9)),
     SourceButton("Web page", "earth", Color(0xFF1E8E6E)),
-    SourceButton("Medium", "book_open", Color(0xFF444444)),
-    SourceButton("Mastodon", "comment", Color(0xFF6364FF)),
+    SourceButton("Popular", "star", Color(0xFFD99A00)),
+    SourceButton("Trending", "trending", Color(0xFFE0453A)),
+    SourceButton("Google News", "news", Color(0xFF1A73E8)),
 )
 
 /** One-colour buttons; the one pressed takes its own colour. Pressing it again goes back to the topics. */

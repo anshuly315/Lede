@@ -59,7 +59,7 @@ object FeedCatalogue {
     /** Lede (Batch D): what kind of source an entry is: a site, or one of the source tabs. */
     enum class Kind(val id: String, val label: String) {
         Site("site", "Sites"), YouTube("youtube", "YouTube"), Reddit("reddit", "Reddit"), Podcast("podcast", "Podcasts"),
-        Newsletter("newsletter", "Newsletters"), Bluesky("bluesky", "Bluesky");
+        Newsletter("newsletter", "Newsletters"), Bluesky("bluesky", "Bluesky"), Telegram("telegram", "Telegram");
         companion object { fun of(id: String?) = entries.firstOrNull { it.id == id } ?: Site }
     }
 
@@ -77,6 +77,10 @@ object FeedCatalogue {
         val full: Boolean = false,
         /** Lede (6 Dec): a picture from a live search (podcast artwork, channel or account avatar). */
         val image: String? = null,
+        /** Lede (8 Dec): from NewsBlur's catalogue: its category name, reader count and platform. */
+        val nbCategory: String = "",
+        val readers: Int = 0,
+        val platform: String = "",
     ) {
         /** The address without its scheme. */
         val shortUrl: String get() = url.removePrefix("https://").removePrefix("http://")
@@ -129,14 +133,22 @@ object FeedCatalogue {
         return popularTitles.mapNotNull { byTitle[it] }
     }
 
-    /** Every word typed must appear in the name, address, description or region. Empty query gives nothing. */
+    /**
+     * Every word typed must appear in the name, address, description or region. Empty query gives nothing.
+     * Lede (owner, 8 Dec): the whole catalogue is searched, NewsBlur's 65,000 too (once it has loaded),
+     * Lede's own picks first, then by how many NewsBlur readers follow each.
+     */
     fun find(context: Context, query: String): List<Entry> {
         val words = query.trim().lowercase().split(' ').filter { it.isNotEmpty() }
         if (words.isEmpty()) return emptyList()
-        return all(context).filter { e ->
-            val hay = "${e.title} ${e.url} ${e.desc} ${e.region}".lowercase()
-            words.all { it in hay }
+        fun hit(e: Entry): Boolean {
+            val hay = "${e.title} ${e.url} ${e.desc} ${e.region} ${e.nbCategory}".lowercase()
+            return words.all { it in hay }
         }
+        val own = all(context).filter(::hit)
+        val ownUrls = own.mapTo(HashSet()) { it.url }
+        val more = NewsBlurCatalogue.loaded()?.asSequence()?.filter { it.url !in ownUrls && hit(it) }?.take(60)?.toList().orEmpty()
+        return own + more
     }
 }
 
