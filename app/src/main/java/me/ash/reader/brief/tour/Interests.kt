@@ -72,6 +72,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -105,7 +106,7 @@ object Interests {
     const val MIX = "mix"
     private const val MIX_NAME = "A little of everything"
     /** How many pills show before "N more". */
-    const val FIRST = 8 // four rows: what fits under the tour's big shape and title with the count card showing
+    const val FIRST = 10 // owner, 8 Dec 22:45: at least ten on the page
 
     @Volatile private var cache: List<Interest>? = null
 
@@ -233,7 +234,7 @@ private fun InterestPill(interest: Interests.Interest, index: Int, on: Boolean, 
     val pill = RoundedCornerShape(if (paper) 4.dp else if (classic) 10.dp else 20.dp)
     val tint = if (paper) scheme.onSurface else Interests.colour(interest, index)
     Row(
-        Modifier.heightIn(min = 38.dp).clip(pill).background(if (on) scheme.primary else if (paper || classic) Color.Transparent else scheme.surfaceContainerHigh)
+        Modifier.heightIn(min = 36.dp).clip(pill).background(if (on) scheme.primary else if (paper || classic) Color.Transparent else scheme.surfaceContainerHigh)
             .border(1.dp, if (on) scheme.primary else if (paper) scheme.onSurface.copy(alpha = 0.55f) else scheme.outlineVariant, pill)
             .clickable(onClick = onClick).padding(start = 8.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -257,10 +258,10 @@ fun InterestPills(chosen: Set<String>, onToggle: (String) -> Unit) {
     var showAll by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val shown = all.take(Interests.FIRST) + all.drop(Interests.FIRST).filter { it.key in chosen }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
         shown.forEach { interest -> InterestPill(interest, all.indexOf(interest), interest.key in chosen) { onToggle(interest.key) } }
         if (all.size > shown.size) {
-            Row(Modifier.heightIn(min = 38.dp).clip(RoundedCornerShape(20.dp)).clickable { showAll = true }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(20.dp)).clickable { showAll = true }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${all.size - shown.size} more", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = scheme.primary)
             }
         }
@@ -374,10 +375,29 @@ private fun siteOf(url: String): String? {
     return site.takeIf { it.contains('.') && hostingHosts.none { h -> it == h || it.endsWith(".$h") } }
 }
 
+/** The icons packed for these feeds (assets/interest_icons, made by tools/fetch_interest_icons.py on GitHub), read once each. */
+private object InterestIcons {
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, androidx.compose.ui.graphics.ImageBitmap>()
+    private var have: Set<String>? = null
+
+    /** The same name the script gives: the first 12 hex characters of the SHA-1 of the feed's address. */
+    private fun name(url: String) =
+        java.security.MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }.take(12) + ".webp"
+
+    fun get(context: Context, url: String): androidx.compose.ui.graphics.ImageBitmap? {
+        val file = name(url)
+        cache[file]?.let { return it }
+        val names = have ?: (runCatching { context.assets.list("interest_icons")?.toSet() }.getOrNull() ?: emptySet()).also { have = it }
+        if (file !in names) return null
+        return runCatching { context.assets.open("interest_icons/$file").use { android.graphics.BitmapFactory.decodeStream(it) }?.asImageBitmap() }.getOrNull()?.also { cache[file] = it }
+    }
+}
+
 /**
- * Lede (owner, 8 Dec: "icons were not present"): a feed's icon in Review. YouTube and Reddit get their own
- * mark; everything else its site's icon, fetched by the site's name, over a tile with the feed's first letter
- * (a microphone for podcasts) that stays when there is none.
+ * Lede (owner, 8 Dec: "icons were not present", then "get icons for all"): a feed's icon in Review. First
+ * the one packed with the app (the channel's avatar, the podcast's artwork, the site's icon). Where none
+ * was found: YouTube and Reddit get their own mark; everything else its site's icon, fetched by the site's
+ * name, over a tile with the feed's first letter (a microphone for podcasts).
  */
 @Composable
 private fun FeedIcon(feed: Interests.Feed) {
@@ -385,6 +405,15 @@ private fun FeedIcon(feed: Interests.Feed) {
     val paper = BriefStyle.paper
     val shape = RoundedCornerShape(if (paper) 3.dp else 9.dp)
     val box = Modifier.size(34.dp).clip(shape)
+    val context = LocalContext.current
+    val packed = remember(feed.url) { InterestIcons.get(context, feed.url) }
+    if (packed != null) {
+        androidx.compose.foundation.Image(
+            packed, contentDescription = null, modifier = box, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            colorFilter = if (paper) androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) else null,
+        )
+        return
+    }
     when (feed.kind) {
         "youtube" -> Box(box.background(if (paper) scheme.onSurface else Color(0xFFE53935)), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = if (paper) scheme.surface else Color.White, modifier = Modifier.size(22.dp))

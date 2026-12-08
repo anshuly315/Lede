@@ -178,27 +178,38 @@ private val sourceButtons = listOf(
     // Lede (owner, 8 Dec, later): Popular, Trending and Google News moved to Discover → Follow.
 )
 
-/** One-colour buttons; the one pressed takes its own colour. Pressing it again goes back to the topics. */
+/**
+ * One-colour buttons; the one pressed takes its own colour. Pressing it again goes back to the topics.
+ * Lede (owner, 8 Dec 22:45): two rows of four, so all eight show without sliding the row; only the icon
+ * shows, and the name appears under it on the chosen one. Every tile keeps the same height, so nothing
+ * below moves when one is chosen.
+ */
 @Composable
 fun SourceButtons(selected: Int, onPick: (Int) -> Unit) {
-    // Lede (6 Dec): nine buttons now, so the row scrolls sideways.
-    Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        sourceButtons.forEachIndexed { i, b ->
-            val on = selected == i + 1
-            Column(
-                // Lede (8 Dec): the chosen button by look: a soft tint of its colour in Expressive, an outline in Classic, an ink outline (no colour) in E-ink.
-                Modifier.width(60.dp).clip(AddLook.r(12)) // Lede (owner, 8 Dec): a smaller row, so the photos below can be bigger
-                    .then(when {
-                        !on -> Modifier
-                        AddLook.paper -> Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, AddLook.r(12))
-                        AddLook.classic -> Modifier.border(1.dp, b.colour, AddLook.r(12))
-                        else -> Modifier.background(b.colour.copy(alpha = 0.14f))
-                    })
-                    .clickable { onPick(if (on) 0 else i + 1) }.padding(vertical = 5.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(addIcon(b.icon), contentDescription = null, tint = if (AddLook.paper) MaterialTheme.colorScheme.onSurface else if (on) b.colour else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
-                Text(b.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        sourceButtons.chunked(4).forEachIndexed { rowAt, row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                row.forEachIndexed { at, b ->
+                    val i = rowAt * 4 + at
+                    val on = selected == i + 1
+                    Column(
+                        // The chosen button by look: a soft tint of its colour in Expressive, an outline in Classic, an ink outline (no colour) in E-ink.
+                        Modifier.weight(1f).height(46.dp).clip(AddLook.r(12))
+                            .then(when {
+                                !on -> Modifier
+                                AddLook.paper -> Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, AddLook.r(12))
+                                AddLook.classic -> Modifier.border(1.dp, b.colour, AddLook.r(12))
+                                else -> Modifier.background(b.colour.copy(alpha = 0.14f))
+                            })
+                            .clickable(onClickLabel = b.label) { onPick(if (on) 0 else i + 1) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(addIcon(b.icon), contentDescription = b.label, tint = if (AddLook.paper) MaterialTheme.colorScheme.onSurface else if (on) b.colour else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(if (on) 20.dp else 24.dp))
+                        if (on) Text(b.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.padding(top = 1.dp))
+                    }
+                }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

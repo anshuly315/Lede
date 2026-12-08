@@ -1,0 +1,45 @@
+name: "Pack interest icons"
+
+# Lede (owner, 8 Dec): an icon for every feed offered on the first-run "What do you read about?"
+# page (channel avatars, podcast artwork, site icons), packed into the app so Review shows them at
+# once and offline. Runs when the list or the script changes, and by hand; only missing icons are
+# fetched. The icons are committed back to the same branch. Nothing here builds the app.
+
+on:
+    workflow_dispatch:
+    push:
+        paths:
+            - "app/src/main/assets/interests.json"
+            - "tools/fetch_interest_icons.py"
+            - ".github/workflows/interest-icons.yaml"
+
+jobs:
+    icons:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-python@v5
+              with:
+                  python-version: "3.12"
+
+            - name: Fetch the icons
+              run: |
+                  pip install pillow
+                  python tools/fetch_interest_icons.py | tee icons.log
+                  tail -1 icons.log >> "$GITHUB_STEP_SUMMARY"
+
+            - name: Commit them
+              run: |
+                  git add app/src/main/assets/interest_icons
+                  if git diff --cached --quiet; then
+                      echo "No new icons."
+                      exit 0
+                  fi
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git commit -m "Interest icons for the first-run page (packed)"
+                  git pull --rebase
+                  git push

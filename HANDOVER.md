@@ -300,6 +300,7 @@ or `assembleGithubNightly`.)
 | --- | --- | --- |
 | `build.yaml` "Build" | push to `main` (not when a push only changes documents: `.md` files, the README's pictures in `.github/assets` and `.github/readme`, issue templates, FUNDING or LICENSE) | Builds `githubRelease` and publishes a **GitHub release "Lede 1.0.0 (build N)"** (tag `1.0.0.N`), marked latest. N = this workflow's run number (also the versionCode). Release notes = the **last commit message on main** (so a merge commit with a full changelog becomes the release notes). |
 | `test.yaml` "Test build" | push to **any other branch** (not `read-you-sync`; not documents-only pushes, same list as build.yaml) | Reuses build.yaml with `nightly: true`: builds **Lede Nightly** and replaces the single **"nightly" prerelease** (its notes = that commit's message). |
+| `interest-icons.yaml` | push that changes `interests.json`, `tools/fetch_interest_icons.py` or the job file (lede-test only for now); by hand | Fetches an icon for every first-run interest feed and commits them to `assets/interest_icons` on the same branch. Builds nothing. |
 | `sync.yaml` | daily | Read You update pull request (see §3). |
 | `clean.yaml` | by hand only | Keeps only the latest of everything: the newest release (and the Nightly), the newest run of each workflow (none of removed workflows), the kept releases' tags, and branches with work not yet in main (merged branches are deleted; never `main` or `read-you-sync`). Starts as a dry run. |
 
@@ -870,6 +871,18 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
       (`InterestSummary`) is pinned above the tour's buttons. Review rows have icons (`FeedIcon`): YouTube and Reddit
       marks, otherwise the site's icon fetched from `icons.duckduckgo.com` by the site's name (`siteOf` drops
       "feeds." and the like, and gives up on podcast and feed hosting companies), over a letter or microphone tile.
+    - **Icons for every feed in Review** (owner, 22:45: "many look empty"). `tools/fetch_interest_icons.py` finds each
+      feed's own picture (YouTube: the channel's avatar; Reddit: the community's icon; others: the picture the feed
+      names, such as podcast artwork, then the linked site's icons) and saves a 56 px WebP per feed in
+      `assets/interest_icons/<first 12 hex of SHA-1 of the feed's address>.webp`. It runs on GitHub
+      (`.github/workflows/interest-icons.yaml`: when `interests.json`, the script or the job file change, or by hand),
+      because the cloud sandbox cannot reach the sites, and commits the icons back to the branch: **pull before the
+      next push.** The push that starts it must not say `[skip ci]`. `FeedIcon` (`Interests.kt`) shows the packed
+      icon first and falls back to the fetched site icon, then the letter tile. Reddit often refuses GitHub's
+      computers, so some communities may keep the "r/" mark.
+    - Ten pills now show on the tour page (`Interests.FIRST = 10`, owner 22:45), a little smaller.
+    - **Add feeds' source buttons** (owner, 22:45): two rows of four instead of a sliding row; icon only, the name
+      shows under the icon on the chosen one (`SourceButtons`, `AddFeedsTopics.kt`). All tiles keep one height.
     - **Opening animation on first run** (owner, 22:26): the mark flew to the top-left corner, where the Feeds logo
       had been for a moment before the first-run page covered it. `LogoAnchor.away` is true while `Route.Startup`
       shows; both openings then treat the landing spot as missing, so the mark fades where it stands.
