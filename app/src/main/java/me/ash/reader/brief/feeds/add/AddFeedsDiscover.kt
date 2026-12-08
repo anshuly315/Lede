@@ -380,13 +380,13 @@ private fun categoryName(c: FeedCatalogue.Category) = stringResource(c.title)
 /** The box on the start page: tapping it opens the search page; the small button pastes a copied link. */
 @Composable
 fun AddFeedsSearchBox(onPaste: (() -> Unit)? = null, onClick: () -> Unit) {
-    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick)) {
+    Surface(shape = AddLook.r(14), color = addFill(), border = addBorder(), modifier = Modifier.fillMaxWidth().height(50.dp).clip(AddLook.r(14)).clickable(onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp, end = 6.dp)) {
             Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Text("Search sites, or paste a link", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (onPaste != null) Box(
-                Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).clickable(onClick = onPaste),
+                Modifier.size(36.dp).addTile(AddLook.r(10)).clickable(onClick = onPaste),
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Outlined.ContentPaste, contentDescription = "Paste a link", modifier = Modifier.size(18.dp)) }
         }
@@ -396,7 +396,7 @@ fun AddFeedsSearchBox(onPaste: (() -> Unit)? = null, onClick: () -> Unit) {
 @Composable
 private fun SectionTitle(text: String, action: String? = null, onAction: (() -> Unit)? = null) {
     Row(
-        Modifier.padding(top = 14.dp, bottom = 8.dp).clip(RoundedCornerShape(8.dp)).then(if (onAction != null) Modifier.clickable(onClick = onAction) else Modifier),
+        Modifier.padding(top = 14.dp, bottom = 8.dp).clip(AddLook.r(8)).then(if (onAction != null) Modifier.clickable(onClick = onAction) else Modifier),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -508,7 +508,7 @@ private fun TrendingRow(t: Trend, a: AddFeedsActions, divider: Boolean = true) {
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth().clickable { openLink(context, t.item.link) }.padding(vertical = 10.dp)) {
         if (t.item.image != null) {
-            me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)), data = t.item.image, contentScale = ContentScale.Crop)
+            me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.size(64.dp).clip(AddLook.r(8)), data = t.item.image, contentScale = ContentScale.Crop)
             Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
@@ -562,7 +562,7 @@ fun TrendingPage(a: AddFeedsActions) {
     }
     Row(Modifier.padding(top = 4.dp)) {
         listOf("Hot", "Top today", "Top this week").forEachIndexed { i, t ->
-            Column(Modifier.clip(RoundedCornerShape(8.dp)).clickable { tab = i }.padding(end = 18.dp)) {
+            Column(Modifier.clip(AddLook.r(8)).clickable { tab = i }.padding(end = 18.dp)) {
                 Text(t, style = MaterialTheme.typography.titleSmall, color = if (i == tab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
                 Box(Modifier.width(28.dp).height(2.dp).background(if (i == tab) MaterialTheme.colorScheme.primary else Color.Transparent))
             }
@@ -741,7 +741,7 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
                 Row(Modifier.padding(top = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     repeat(3) {
                         Column(Modifier.width(150.dp)) {
-                            Box(Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(10.dp)).background(grey))
+                            Box(Modifier.fillMaxWidth().height(92.dp).clip(AddLook.r(10)).background(grey))
                             Box(Modifier.padding(top = 8.dp).fillMaxWidth(0.9f).height(12.dp).clip(RoundedCornerShape(4.dp)).background(grey))
                             Box(Modifier.padding(top = 6.dp).fillMaxWidth(0.6f).height(12.dp).clip(RoundedCornerShape(4.dp)).background(grey))
                         }
@@ -758,7 +758,7 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
         }
     }
     if (card && !sideways) {
-        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Surface(shape = AddLook.r(18), color = addFill(), border = addBorder(), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { body() }
         }
     } else Column { body() }
@@ -767,13 +767,13 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
 @Composable
 private fun StoryCard(it: FeedPreview.Item) {
     val context = LocalContext.current
-    Column(Modifier.width(150.dp).clip(RoundedCornerShape(10.dp)).clickable { openLink(context, it.link) }) {
+    Column(Modifier.width(150.dp).clip(AddLook.r(10)).clickable { openLink(context, it.link) }) {
         if (it.image != null) {
-            me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(10.dp)), data = it.image, contentScale = ContentScale.Crop)
+            me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.fillMaxWidth().height(92.dp).clip(AddLook.r(10)), data = it.image, contentScale = ContentScale.Crop)
             Text(it.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         } else {
             // No picture: the headline itself on a soft card, the same height as a picture and its title.
-            Box(Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(10.dp)) {
+            Box(Modifier.fillMaxWidth().height(92.dp).addTile(AddLook.r(10)).padding(10.dp)) {
                 Text(it.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 4, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -784,14 +784,14 @@ private fun StoryCard(it: FeedPreview.Item) {
 @Composable
 private fun StoryLine(it: FeedPreview.Item) {
     val context = LocalContext.current
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { openLink(context, it.link) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(AddLook.r(10)).clickable { openLink(context, it.link) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(it.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(FeedPreview.ago(it.date), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (it.image != null) {
             Spacer(Modifier.width(10.dp))
-            me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.width(64.dp).height(46.dp).clip(RoundedCornerShape(8.dp)), data = it.image, contentScale = ContentScale.Crop)
+            me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.width(64.dp).height(46.dp).clip(AddLook.r(8)), data = it.image, contentScale = ContentScale.Crop)
         }
     }
 }
@@ -824,10 +824,10 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
                 placeholder = { Text("Search ${kind.label}, or paste $hint", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
                 trailingIcon = if (query.isNotEmpty()) ({ IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, "Clear") } }) else null,
-                singleLine = true, shape = RoundedCornerShape(14.dp),
+                singleLine = true, shape = AddLook.r(14),
                 modifier = Modifier.weight(1f),
             )
-        } else Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(14.dp)).clickable { onSearch("") }) {
+        } else Surface(shape = AddLook.r(14), color = addFill(), border = addBorder(), modifier = Modifier.weight(1f).height(46.dp).clip(AddLook.r(14)).clickable { onSearch("") }) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp)) {
                 Icon(Icons.Outlined.Search, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant); Spacer(Modifier.width(8.dp))
                 Text("Add $hint", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -848,7 +848,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
         var catOpen by remember { mutableStateOf(false) }
         val cats = remember(nbList, kind) { NewsBlurCatalogue.categories(nbList, kind) }
         Box(Modifier.padding(top = 10.dp).fillMaxWidth()) {
-            Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp)).clickable { catOpen = true }) {
+            Surface(shape = AddLook.r(14), color = addFill(), border = addBorder(), modifier = Modifier.fillMaxWidth().height(50.dp).clip(AddLook.r(14)).clickable { catOpen = true }) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp)) {
                     Text("Category", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(10.dp))
@@ -881,7 +881,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
     }
     val topics = remember(kind) { FeedCatalogue.ofKind(context, kind).map { it.category }.distinct() }
     Box(Modifier.padding(top = 8.dp)) {
-        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { topicsOpen = true }) {
+        Surface(shape = AddLook.pill, color = addFill(), border = addBorder(), modifier = Modifier.clip(AddLook.pill).clickable { topicsOpen = true }) {
             Text("Topic: " + (topic?.let { categoryName(it) } ?: "All") + " ▾", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
         }
         me.ash.reader.brief.ui.BriefDropdownMenu(expanded = topicsOpen, onDismissRequest = { topicsOpen = false }) {
@@ -973,7 +973,7 @@ fun TopicPage(id: String, a: AddFeedsActions) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (listOf<String?>(null) + groups).forEach { g ->
                 val on = g == sub
-                Surface(shape = RoundedCornerShape(50), color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { sub = g }) {
+                Surface(shape = AddLook.pill, color = if (on) MaterialTheme.colorScheme.primary else addFill(), border = if (on) null else addBorder(), modifier = Modifier.clip(AddLook.pill).clickable { sub = g }) {
                     Text(g ?: "All", style = MaterialTheme.typography.labelLarge, color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
                 }
             }
@@ -1126,14 +1126,14 @@ fun DescribePane(a: AddFeedsActions) {
         }
     }
     Text("Describe what you want to read. Lede looks in its own list first; you can then search further.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+    Surface(shape = AddLook.r(16), color = addFill(), border = addBorder(), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
         Box(Modifier.padding(14.dp).heightIn(min = 56.dp)) {
             BasicTextField(state = text, textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), modifier = Modifier.fillMaxWidth())
             if (text.text.isEmpty()) Text("e.g. child psychiatry in India, or news in Spanish", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
-        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { findInLede() }) {
+        Surface(shape = AddLook.pill, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clip(AddLook.pill).clickable { findInLede() }) {
             Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Search, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary); Spacer(Modifier.width(6.dp))
                 Text("Find feeds", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
@@ -1145,7 +1145,7 @@ fun DescribePane(a: AddFeedsActions) {
         if (list.isEmpty()) Text("Nothing in Lede's list for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         list.forEach { SourceItem(it, a, card = false) }
         if (further == null) {
-            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).clip(RoundedCornerShape(16.dp)).clickable { searchFurther() }) {
+            Surface(shape = AddLook.r(16), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).clip(AddLook.r(16)).clickable { searchFurther() }) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.AutoAwesome, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -1184,7 +1184,7 @@ private val DESCRIBE_STOP = setOf("the", "and", "for", "with", "about", "news", 
 @Composable
 private fun NewsletterByEmail() {
     val context = LocalContext.current
-    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
+    Surface(shape = AddLook.r(18), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
             Text("Get any newsletter by email", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
             Text(
@@ -1206,7 +1206,7 @@ private fun TelegramPane(a: AddFeedsActions) {
             value = name, onValueChange = { name = it },
             placeholder = { Text("Channel name or t.me link") },
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
-            singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
+            singleLine = true, shape = AddLook.r(14), modifier = Modifier.fillMaxWidth(),
         )
         if (channel.isNotBlank()) {
             androidx.compose.material3.Button(
@@ -1235,7 +1235,7 @@ fun GoogleNewsPane(a: AddFeedsActions) {
             value = term, onValueChange = { term = it },
             placeholder = { Text("Follow a search, e.g. \"medical education\"") },
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
-            singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
+            singleLine = true, shape = AddLook.r(14), modifier = Modifier.fillMaxWidth(),
         )
         if (term.isNotBlank()) androidx.compose.material3.Button(
             onClick = { a.follow(me.ash.reader.brief.foryou.GoogleNews.searchFeed(term.trim(), edition), "Google News: " + term.trim()) },

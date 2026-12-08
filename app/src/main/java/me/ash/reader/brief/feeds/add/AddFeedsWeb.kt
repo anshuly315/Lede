@@ -75,12 +75,12 @@ fun WebFeedPane(a: AddFeedsActions) {
     )
     OutlinedTextField(
         value = url, onValueChange = { url = it; found = null },
-        placeholder = { Text("Web page address") }, singleLine = true, shape = RoundedCornerShape(14.dp),
+        placeholder = { Text("Web page address") }, singleLine = true, shape = AddLook.r(14),
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
     )
     OutlinedTextField(
         value = which, onValueChange = { which = it; found = null },
-        placeholder = { Text("Which stories? (optional: words in their links or titles)") }, singleLine = true, shape = RoundedCornerShape(14.dp),
+        placeholder = { Text("Which stories? (optional: words in their links or titles)") }, singleLine = true, shape = AddLook.r(14),
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
     )
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {

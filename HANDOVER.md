@@ -829,4 +829,8 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
     opens `ArrangeSheet` for that folder (`BriefFeedSortSheet`). **Settings is an overlay page from the left**
     (`LedeOverlay.Page.Settings`; `SettingsPage(asPage = true)` has no swipe of its own); `Route.Settings` remains
     for other entries. The old "pull right, let go, Settings opens" (`onSwipePastStart`) is no longer called.
+  - **Add feeds by look (owner, 17:21):** `brief/feeds/add/AddLook.kt` holds the pages' shapes and fills
+    (`AddLook.r(n)`, `AddLook.pill`, `addFill()`, `addBorder()`, `Modifier.addTile(shape)`); every fixed
+    `RoundedCornerShape(n.dp)` and plain `surfaceContainer…` box in the Add feeds files now goes through them. New boxes
+    there should too. More topics tiles are icon and name only.
 - Still open: the Colour & style sticky preview can overlap the theme card's text while scrolling.

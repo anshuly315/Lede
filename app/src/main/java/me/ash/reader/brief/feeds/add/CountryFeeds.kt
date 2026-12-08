@@ -85,7 +85,7 @@ fun CountriesPane(a: AddFeedsActions) {
     Column(Modifier.padding(top = 12.dp)) {
         Box {
             Row(
-                Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable { open = true }.padding(start = 14.dp, end = 8.dp).height(40.dp),
+                Modifier.addTile(AddLook.r(12)).clickable { open = true }.padding(start = 14.dp, end = 8.dp).height(40.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(country.name, style = MaterialTheme.typography.labelLarge)

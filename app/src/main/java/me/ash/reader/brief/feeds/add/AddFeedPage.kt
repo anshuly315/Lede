@@ -297,8 +297,8 @@ fun AddFeedPage(
                     // The box (search the list, or paste a link / r/name / @channel) and Add feed beside it.
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shape = AddLook.pill,
+                            color = addFill(), border = addBorder(), // Lede (8 Dec): by look
                             modifier = Modifier.weight(1f).height(52.dp),
                         ) {
                             Row(
@@ -532,9 +532,9 @@ private fun AddFeedButton(enabled: Boolean, busy: Boolean, onClick: () -> Unit, 
         if (enabled) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
         androidx.compose.animation.core.tween(200), label = "addFg")
     Surface(
-        shape = RoundedCornerShape(50),
+        shape = AddLook.pill,
         color = bg,
-        modifier = Modifier.height(52.dp).clip(RoundedCornerShape(50))
+        modifier = Modifier.height(52.dp).clip(AddLook.pill)
             .combinedClickable(enabled = enabled && !busy, onLongClick = onLongClick, onClick = onClick),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -819,13 +819,13 @@ private fun TopicPill(key: String, followed: Set<String>, open: Boolean, onClick
         if (pressed) 0.94f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 600f), label = "pillPress")
     val fg = if (open) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Surface(
-        shape = RoundedCornerShape(50),
+        shape = AddLook.pill,
         color = if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
         border = if (open) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier
             .height(40.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(50))
+            .clip(AddLook.pill)
             .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick),
     ) {
         Row(
@@ -905,9 +905,9 @@ private fun TopicCard(
                         val label = if (isLanguages) me.ash.reader.brief.ai.LedeLanguages.englishName(g) else g
                         val on = g == sub
                         Surface(
-                            shape = RoundedCornerShape(50),
+                            shape = AddLook.pill,
                             color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                            modifier = Modifier.clip(RoundedCornerShape(50)).clickable { sub = g },
+                            modifier = Modifier.clip(AddLook.pill).clickable { sub = g },
                         ) {
                             Text(
                                 label,
@@ -986,7 +986,7 @@ private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onOpti
         Spacer(Modifier.width(8.dp))
         if (isFollowed) {
             Surface(
-                shape = RoundedCornerShape(50),
+                shape = AddLook.pill,
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
@@ -1000,9 +1000,9 @@ private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onOpti
             me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.padding(end = 18.dp).size(22.dp), strokeWidth = 2.5.dp)
         } else
         Surface(
-            shape = RoundedCornerShape(50),
+            shape = AddLook.pill,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clip(RoundedCornerShape(50)).combinedClickable(onLongClick = onOptions, onClick = onFollow),
+            modifier = Modifier.clip(AddLook.pill).combinedClickable(onLongClick = onOptions, onClick = onFollow),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)) {
                 Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
@@ -1124,9 +1124,9 @@ private fun GroupLine(
         )
         Box {
             Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.height(38.dp).clip(RoundedCornerShape(50)).clickable { open = true },
+                shape = AddLook.pill,
+                color = addFill(), border = addBorder(),
+                modifier = Modifier.height(38.dp).clip(AddLook.pill).clickable { open = true },
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp, end = 8.dp)) {
                     Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))

@@ -120,35 +120,21 @@ internal const val TILE_COUNT = 10 // Lede (owner, 8 Dec): five rows of two (was
 
 
 /**
- * Lede (owner, 8 Dec): More topics as Inoreader lays them out: ten roomy tiles, two across and five down,
- * each with its icon, name and how many feeds it has (Lede's picks plus NewsBlur's for the topic, once read).
+ * Lede (owner, 8 Dec): More topics: ten tiles, two across and five down, each just its icon and name
+ * (no feed counts or "following"; the owner asked for them off). Drawn by the look in use (see [AddLook]).
  */
 @Composable
 internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, onOpen: (Category) -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val box = MaterialTheme.colorScheme.surfaceContainerHigh
-    val nb by androidx.compose.runtime.produceState(NewsBlurCatalogue.loaded()) { value = NewsBlurCatalogue.all(context) }
-    val counts = androidx.compose.runtime.remember(nb, topics) {
-        val more = nb.orEmpty().filter { it.kind == FeedCatalogue.Kind.Site }.groupingBy { it.category }.eachCount()
-        topics.associateWith { FeedCatalogue.count(context, it) + (more[it] ?: 0) }
-    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         topics.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { c ->
                     Row(
-                        Modifier.weight(1f).height(60.dp).clip(RoundedCornerShape(14.dp)).background(box).clickable { onOpen(c) }.padding(horizontal = 12.dp),
+                        Modifier.weight(1f).height(52.dp).addTile(AddLook.r(14)).clickable { onOpen(c) }.padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Image(painterResource(TopicEmoji.of(c)), null, Modifier.size(28.dp))
-                        Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                            Text(tileName(c), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val n = counts[c] ?: 0
-                            Text(
-                                (if (n >= 1000) "%.1fk feeds".format(n / 1000f).replace(".0k", "k") else "$n feeds") + if (followed(c)) " · following" else "",
-                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        Image(painterResource(TopicEmoji.of(c)), null, Modifier.size(26.dp), colorFilter = if (AddLook.paper) GreyPhoto else null)
+                        Text(tileName(c), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp))
                     }
                 }
                 repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -157,12 +143,15 @@ internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, 
     }
 }
 
+/** E-ink shows pictures and icons in greys, like the rest of that look. */
+internal val GreyPhoto = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) })
+
 /** A photo tile of Explore topics: no icon, the name over a dark foot. */
 @Composable
 internal fun ExploreTile(c: Category, title: String, sub: String, onClick: () -> Unit) {
     val photo = TopicPhotos.of(c)
-    Box(Modifier.width(104.dp).height(124.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF2E3A4E)).clickable(onClick = onClick)) {
-        if (photo != null) Image(painterResource(photo), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+    Box(Modifier.width(104.dp).height(124.dp).clip(AddLook.r(12)).background(Color(0xFF2E3A4E)).clickable(onClick = onClick)) {
+        if (photo != null) Image(painterResource(photo), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(), colorFilter = if (AddLook.paper) GreyPhoto else null)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
         Column(Modifier.align(Alignment.BottomStart).padding(start = 10.dp, end = 8.dp, bottom = 8.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -196,11 +185,18 @@ fun SourceButtons(selected: Int, onPick: (Int) -> Unit) {
         sourceButtons.forEachIndexed { i, b ->
             val on = selected == i + 1
             Column(
-                Modifier.width(68.dp).clip(RoundedCornerShape(14.dp)).background(if (on) b.colour.copy(alpha = 0.14f) else Color.Transparent)
+                // Lede (8 Dec): the chosen button by look: a soft tint of its colour in Expressive, an outline in Classic, an ink outline (no colour) in E-ink.
+                Modifier.width(68.dp).clip(AddLook.r(14))
+                    .then(when {
+                        !on -> Modifier
+                        AddLook.paper -> Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, AddLook.r(14))
+                        AddLook.classic -> Modifier.border(1.dp, b.colour, AddLook.r(14))
+                        else -> Modifier.background(b.colour.copy(alpha = 0.14f))
+                    })
                     .clickable { onPick(if (on) 0 else i + 1) }.padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(addIcon(b.icon), contentDescription = null, tint = if (on) b.colour else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(26.dp))
+                Icon(addIcon(b.icon), contentDescription = null, tint = if (AddLook.paper) MaterialTheme.colorScheme.onSurface else if (on) b.colour else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(26.dp))
                 Text(b.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.padding(top = 5.dp))
             }
         }
@@ -243,7 +239,7 @@ fun AllTopicsPage(a: AddFeedsActions) {
         if (AddFeedsPrefs.tiles != null) Text(
             "Back to automatic",
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { AddFeedsPrefs.setTiles(context, null); choosing = null }.padding(vertical = 8.dp),
+            modifier = Modifier.clip(AddLook.r(8)).clickable { AddFeedsPrefs.setTiles(context, null); choosing = null }.padding(vertical = 8.dp),
         )
     }
     // Lede (6 Dec, after Inoreader's More topics): one list, each topic its own rounded row.
@@ -253,7 +249,7 @@ fun AllTopicsPage(a: AddFeedsActions) {
             val f = entries.count { it.category == c && FollowKey.isFollowed(it.url, followed) }
             val ticked = picked != null && c in picked
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable {
+                Modifier.fillMaxWidth().addTile(AddLook.r(12)).clickable {
                     val now = choosing
                     if (now == null) a.open(AddPage.Topic(c.id))
                     else if (c in now) choosing = now - c
