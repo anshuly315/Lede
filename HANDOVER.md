@@ -785,4 +785,16 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
   - **Pitfall: assets ending in .gz.** Android's build unpacks them and drops the ending, so
     `assets.open("x.json.gz")` fails on the phone (the NewsBlur lists were empty in the first 8 Dec build).
     Read them with `packedAsset(context, "x.json")` (`NewsBlurCatalogue.kt`).
+  - **Later the same day (owner, 14:46–14:59):** the Follow tab was removed again (`FollowPane` deleted,
+    `followMode` is a constant false). Discover's controls are one thin line (tabs + section menu + Tune button,
+    or Today | This week for Trending; "Hot" is gone); edition, Top/Newest, topics, refresh and info are in the
+    options sheet (`optionsVisible` in `ForYouPage`), which can also follow the section or your topics as Google
+    News feeds. Mock-up boards "NEW · Discover…" on the 8 Dec canvas.
+  - Full-screen picture of the day: `transformable(zoom, canPan = { scale > 1f })`; the pinch was eating the swipe.
+  - Add feeds topic pages: grey placeholders while a site loads; **More in this topic** from NewsBlur
+    (`TopicPage`); `Avatar` falls back to `icons.duckduckgo.com/ip3/<host>.ico` when no icon is packed;
+    `FeedPreview.load` uses `RssHelper.findThumbnail` (media:thumbnail was missed, so many cards had no picture).
+  - **The feed snapshot had never been made**: `feed-snapshot.yaml` and `site-icons.yaml` exist only on
+    `lede-test`, so the daily schedule (default branch only) never ran; only a push touching the script or the
+    catalogue starts them, and `[skip ci]` in the message stops that. Merge to `main` fixes the schedule.
 - Still open: the Colour & style sticky preview can overlap the theme card's text while scrolling.

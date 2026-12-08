@@ -57,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -284,9 +285,13 @@ object FeedPreview {
                     val feed = helper.searchFeed(link).feed
                     val items = feed.entries.take(12).map { e ->
                         val html = (e.contents.firstOrNull()?.value ?: "") + (e.description?.value ?: "")
-                        val image = e.enclosures.firstOrNull { it.type?.startsWith("image") == true }?.url
+                        // Lede (owner, 8 Dec): the feed's own picture (media:thumbnail and the like, as the article
+                        // lists read it) was missed here, so many sites showed no pictures; addresses are unescaped.
+                        val image = (e.enclosures.firstOrNull { it.type?.startsWith("image") == true }?.url
+                            ?: runCatching { helper.findThumbnail(e) }.getOrNull()
                             ?: e.foreignMarkup.firstOrNull { it.name == "thumbnail" || it.name == "content" }?.getAttributeValue("url")
-                            ?: img.find(html)?.groupValues?.get(1)
+                            ?: img.find(html)?.groupValues?.get(1))
+                            ?.replace("&amp;", "&")?.let { if (it.startsWith("//")) "https:$it" else it }
                         Item(
                             title = e.title?.trim().orEmpty().ifBlank { "(no title)" },
                             link = e.link ?: e.uri ?: "",
@@ -612,8 +617,14 @@ private fun Avatar(title: String, size: Int = 40, url: String? = null, image: St
         androidx.compose.foundation.Image(icon, contentDescription = null, modifier = Modifier.size(size.dp).clip(RoundedCornerShape((size / 4).dp)))
         return
     }
-    Box(Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
-        Text(title.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "•", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+    // Lede (owner, 8 Dec): no packed icon (the 65,000 NewsBlur feeds, newer sites): the site's own icon is
+    // fetched by its address, over the letter, which stays if there is none.
+    val host = remember(url) { url?.let { u -> runCatching { Uri.parse(if ("://" in u) u else "https://$u").host.orEmpty().lowercase().removePrefix("www.") }.getOrDefault("") }.orEmpty() }
+    val painter = coil3.compose.rememberAsyncImagePainter(model = if (host.isNotEmpty()) "https://icons.duckduckgo.com/ip3/$host.ico" else null)
+    val got = painter.state.collectAsState().value is coil3.compose.AsyncImagePainter.State.Success
+    Box(Modifier.size(size.dp).clip(if (got) RoundedCornerShape((size / 4).dp) else CircleShape).background(if (got) Color.White else MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
+        if (!got) Text(title.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "•", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+        androidx.compose.foundation.Image(painter, contentDescription = null, modifier = Modifier.size((size * 0.8f).dp), contentScale = ContentScale.Fit)
     }
 }
 
@@ -713,7 +724,19 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
         }
         if (card) {
             val stories = preview?.items.orEmpty()
-            if (preview == null) me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+            if (preview == null && sideways) {
+                // Lede (owner, 8 Dec): grey boxes the size of the stories while a site loads, so the page doesn't jump.
+                val grey = MaterialTheme.colorScheme.surfaceContainerHigh
+                Row(Modifier.padding(top = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    repeat(3) {
+                        Column(Modifier.width(150.dp)) {
+                            Box(Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(10.dp)).background(grey))
+                            Box(Modifier.padding(top = 8.dp).fillMaxWidth(0.9f).height(12.dp).clip(RoundedCornerShape(4.dp)).background(grey))
+                            Box(Modifier.padding(top = 6.dp).fillMaxWidth(0.6f).height(12.dp).clip(RoundedCornerShape(4.dp)).background(grey))
+                        }
+                    }
+                }
+            } else if (preview == null) me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 8.dp))
             else if (sideways) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp)) {
                     items(stories.take(3)) { story -> StoryCard(story) } // Lede (owner, 6 Dec): three here; the site page has the rest
@@ -927,7 +950,14 @@ fun TopicPage(id: String, a: AddFeedsActions) {
     val followed = LocalFollowed.current
     val list = remember(id, sub) { all.filter { sub == null || it.group == sub } }
     Text(categoryName(c), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-    Text("${all.size} feeds", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // Lede (owner, 8 Dec): the topic's sites from NewsBlur's catalogue too, most followed first, under Lede's own picks.
+    val nbAll by androidx.compose.runtime.produceState(NewsBlurCatalogue.loaded()) { value = NewsBlurCatalogue.all(context) }
+    val more = remember(id, nbAll) {
+        val have = all.map { FollowKey.of(it.url) }.toSet()
+        nbAll.orEmpty().filter { it.kind == FeedCatalogue.Kind.Site && it.category == c && FollowKey.of(it.url) !in have }.sortedByDescending { it.readers }
+    }
+    var moreShown by remember(id) { mutableIntStateOf(20) }
+    Text("%,d feeds".format(all.size + more.size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (groups.size > 1) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (listOf<String?>(null) + groups).forEach { g ->
@@ -945,6 +975,12 @@ fun TopicPage(id: String, a: AddFeedsActions) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     }
     if (list.size > shown) TextButton(onClick = { shown += 20 }) { Text("Show more (${list.size - shown})") }
+    if (sub == null && more.isNotEmpty()) {
+        SectionTitle("More in this topic")
+        more.take(moreShown).forEach { e -> SourceItem(e.copy(desc = if (e.readers > 0) "%,d NewsBlur readers".format(e.readers) else e.desc), a, card = false) }
+        if (more.size > moreShown) TextButton(onClick = { moreShown += 40 }) { Text("Show more (%,d)".format(more.size - moreShown)) }
+        Text("From NewsBlur's open catalogue.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+    }
 }
 
 /** A site before following (Inoreader's site page): a big icon, how often it posts, its stories in Lede's rows. */
