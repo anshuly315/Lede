@@ -40,15 +40,13 @@ object AddFeedsRefresh {
 
     /** The sites to refresh: the first cards of each start-page and Explore topic, and Trending's pool. */
     fun sites(context: Context): List<String> {
-        val topics = startTiles(context, emptySet()) + listOf(
-            FeedCatalogue.Category.World, FeedCatalogue.Category.Medicine, FeedCatalogue.Category.Science,
-            FeedCatalogue.Category.Tech, FeedCatalogue.Category.Museums, FeedCatalogue.Category.Languages,
-        )
+        val topics = startTiles(context, emptySet()) + ExploreTrending.order(context)
         val fromTopics = topics.distinct().flatMap { FeedCatalogue.inCategory(context, it).take(8) }
         return (FeedCatalogue.popular(context) + fromTopics).map { it.url }.distinct().take(200)
     }
 
     suspend fun run(context: Context) = coroutineScope {
+        runCatching { ExploreTrending.refresh(context, force = true) } // first, so the ten topics refreshed below are today's
         sites(context).map { url -> async { FeedPreview.load(context, url) } }.awaitAll()
         FeedPreview.saveNow(context)
     }

@@ -63,7 +63,8 @@ you what matters.*
   order, or **Rarely posts first** so a monthly blog isn't buried). **Hold a folder's arrow** to arrange by hand on
   the page itself: an open folder's feeds, or the folders when it is closed. Drag ⋮⋮ to move a row; swipe a
   row left to unfollow the feed or delete the folder (it asks first, and a folder's feeds can be kept).
-  Holding the expand-all button beside "Feeds" opens the sort menu, and the top sort button can be hidden in
+  Holding the expand-all button beside "Feeds" opens the sort settings in the page itself (two lines, Folders and
+  Feeds in folders; tap one to see its orders as pills), and the top sort button can be hidden in
   Advanced settings.
 - **Trending** on the Front page: one line with the story most sites are covering; the arrow opens the
   list (Today | This week). It can look beyond your feeds (Advanced settings), and marks a story none of
@@ -255,7 +256,7 @@ you what matters.*
   changes, and you can untick found stories you don't want kept). Each topic page lists Lede's own picks with their
   newest stories, then **More in this topic**: the topic's sites from NewsBlur's catalogue, most followed
   first. Sites without a packed icon show their own icon. **Countries** lists news sources for 25 countries (India has English, Hindi, Gujarati and Marathi papers), starting with your phone's own. The search box searches the whole catalogue, NewsBlur's 65,000 feeds included. A pasted
-  Mastodon, Bluesky or Medium link still works; **Explore topics** as photo tiles; **More topics** as ten tiles, two across and five down, each with its Fluent 3D icon and name; the topics picked on first run come first. The page is drawn by the look in use: soft filled boxes in Expressive, thin outlines in Classic, ink outlines without colour in E-ink (**Choose tiles** in the More topics list picks them). A **topic page** shows each site with a round **+** and its newest
+  Mastodon, Bluesky or Medium link still works; **Explore topics** as ten illustrated cards, the topics most in the news in the world right now, the busiest first (judged on the phone from Google News' top stories; the last order is kept for when there is no connection); **More topics** as ten tiles, two across and five down, each with its Fluent 3D icon and name; the topics picked on first run come first. The page is drawn by the look in use: soft filled boxes in Expressive, thin outlines in Classic, ink outlines without colour in E-ink (**Choose tiles** in the More topics list picks them). A **topic page** shows each site with a round **+** and its newest
   stories in a row that scrolls sideways. A **site page** shows how often it posts and its stories in
   Lede's own list rows, so **pinching** and the **View menu** (⋮) change them like any feed; *Options…*
   opens a sheet on the same page (folder, full article, notifications, then Follow); holding any site does the same. Typing in the search box folds the buttons and topics away and shows results in place (suggested sites appear under More topics when Advanced settings turns them on), with
@@ -376,7 +377,6 @@ The topic icons in Add feeds are Microsoft's [Fluent Emoji](https://github.com/m
 [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT; both licences in
 `app/src/main/assets/licenses`); the YouTube, Reddit and Bluesky marks are from
 [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0) and belong to their owners. The Explore topics
-photos are CC0 or public domain pictures from Wikimedia Commons, listed in
-[docs/photo-credits.md](docs/photo-credits.md).
+covers are drawn for Lede ([docs/photo-credits.md](docs/photo-credits.md)).
 
 Lede is free software under the [GNU GPL 3.0](LICENSE).

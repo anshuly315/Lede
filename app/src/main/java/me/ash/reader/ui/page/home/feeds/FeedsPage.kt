@@ -26,6 +26,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.clip
@@ -355,6 +356,9 @@ fun FeedsPage(
                         me.ash.reader.brief.feeds.FeedArrangeSection(groupWithFeedList)
                     } else {
                     item {
+                        // Lede (owner, 8 Dec 23:57): holding the button on the right opens the sort settings here, in the
+                        // page, under this heading (FeedSortPanel); it was a drop-down.
+                        var sortOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
                         Spacer(modifier = Modifier.height(24.dp))
                         Row(
                             modifier = Modifier
@@ -368,12 +372,13 @@ fun FeedsPage(
                                 color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.labelLarge,
                             )
-                            // Lede (owner, 8 Dec 23:09): holding this button opens the sort settings as a drop-down.
-                            var sortMenu by remember { mutableStateOf(false) }
-                            androidx.compose.foundation.layout.Box {
-                            me.ash.reader.brief.feeds.FeedSortMenu(expanded = sortMenu, onDismiss = { sortMenu = false }, groups = groupWithFeedList)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (sortOpen) Text(
+                                "Done", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(end = 6.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { sortOpen = false }.padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
                             if (me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout != me.ash.reader.brief.feeds.FeedsLayout.Standard) androidx.compose.foundation.layout.Box(
-                                Modifier.padding(end = 8.dp).size(28.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { sortMenu = true },
+                                Modifier.padding(end = 8.dp).size(28.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { sortOpen = !sortOpen },
                                 contentAlignment = Alignment.Center,
                             ) { Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = stringResource(R.string.sort_title), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) }
                             if (me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout == me.ash.reader.brief.feeds.FeedsLayout.Standard) androidx.compose.foundation.layout.Box( // Brief You (Lede): only folders that open and close need this
@@ -381,9 +386,10 @@ fun FeedsPage(
                                     .padding(end = 8.dp)
                                     .size(28.dp)
                                     .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(if (sortOpen) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent)
                                     .combinedClickable(
                                         onClick = { if (hasGroupVisible) collapseAllGroups() else expandAllGroups() },
-                                        onLongClick = { hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress); sortMenu = true },
+                                        onLongClick = { hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress); sortOpen = !sortOpen },
                                     ),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -392,11 +398,12 @@ fun FeedsPage(
                                         if (hasGroupVisible) Icons.Outlined.UnfoldLess
                                         else Icons.Outlined.UnfoldMore,
                                     contentDescription = stringResource(R.string.unfold_less),
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = if (sortOpen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
                                 )
                             }
                             }
                         }
+                        me.ash.reader.brief.feeds.FeedSortPanel(visible = sortOpen, groups = groupWithFeedList, onClose = { sortOpen = false })
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 

@@ -2,15 +2,26 @@ package me.ash.reader.brief.feeds.add
 
 import me.ash.reader.R
 
-/** Lede: the fixed photo of each Explore topics tile (CC0 / public domain, credits in docs/photo-credits.md); null: colour and icon only. */
+/**
+ * Lede (owner, 8 Dec): the cover of each Explore topics tile. They are drawn for Lede (tools/covers), not
+ * photos, so nothing is owed to anyone; null: colour only.
+ */
 object TopicPhotos {
     private val photos = mapOf(
         "world" to R.drawable.topic_world,
-        "medicine" to R.drawable.topic_medicine,
-        "science" to R.drawable.topic_science,
         "tech" to R.drawable.topic_tech,
-        "museums" to R.drawable.topic_museums,
-        "languages" to R.drawable.topic_languages,
+        "sport" to R.drawable.topic_sport,
+        "movies" to R.drawable.topic_movies,
+        "money" to R.drawable.topic_money,
+        "health" to R.drawable.topic_health,
+        "science" to R.drawable.topic_science,
+        "ai" to R.drawable.topic_ai,
+        "gaming" to R.drawable.topic_gaming,
+        "music" to R.drawable.topic_music,
+        "food" to R.drawable.topic_food,
+        "travel" to R.drawable.topic_travel,
+        "space" to R.drawable.topic_space,
+        "books" to R.drawable.topic_books,
     )
 
     fun of(c: FeedCatalogue.Category): Int? = photos[c.id]

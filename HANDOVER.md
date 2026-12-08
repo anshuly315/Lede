@@ -251,7 +251,7 @@ Other places worth knowing:
 | `brief/motion/HoldMenu.kt` | Batch E hold menu (from Zenith `HeldContextMenu`/`PopupJelly`, GPL-3.0): `rememberHoldCapture` + `Modifier.holdCapture` on a row, `openHoldMenu(capture, onTap) { close -> items }`; `HoldMenuHost` wraps `AppEntry` (blurs the app's layer with `HoldMenu.depth`, draws plate + menu). Off (old menus) when `LedeMotion.factor == 0`. `HoldCapture.noteOrigin()` sets `ArticleOrigin.y` for the grow-from-row transition (`PaneTransitions.briefEnterTransition`). Used by `SwipeableArticleItem`, Discover `StoryCard`, Feeds group/feed rows (`FeedsHoldItems`). |
 | `brief/feeds/add/AddFeedsDiscover.kt` | Batch D Add feeds pages, shown inside `AddFeedPage`'s dialog by a page stack (`AddPage`: Start, Search = the old box and results, AllTopics, Trending, Topic, Site). `AddFeedsActions` (follow / followInto / options / open), `FeedPreview` (a feed's newest items via `RssHelper.searchFeed`, cached, 4 at a time), trending = `StoryClusters.tokens/similar` over ~28 catalogue feeds, `DescribePane` (AI via `summarizerOf(...).runAction`, results checked with `FeedPreview`), `AddFeedsPrefs` (prefs `lede_add_feeds`: topic order, cards). |
 | `brief/feeds/SavedCard.kt` | The Saved folder as a card above the folders (`isSavedGroup`, `ArticleDao.flowLatestInGroup`). |
-| `brief/feeds/add/AddFeedsTopics.kt`, `TopicPhotos.kt` | Add feeds start page parts: `SourceButtons` (nine one-colour buttons in a sideways row: Describe, YouTube, Reddit, Podcasts, Letters, Bluesky, Web page, Medium, Mastodon), `TopicGrid` (More topics boxes, Fluent 3D emoji, no counts), `ExploreTile` (six CC0 photos), `AllTopicsPage` (with counts), `TopicEmoji`. |
+| `brief/feeds/add/AddFeedsTopics.kt`, `TopicPhotos.kt` | Add feeds start page parts: `SourceButtons` (eight one-colour buttons in two rows of four), `TopicGrid` (More topics boxes, Fluent 3D emoji, no counts), `ExploreTile` (a drawn cover from `TopicPhotos`; which ten show is `ExploreTrending.kt`), `AllTopicsPage` (with counts), `TopicEmoji`. |
 | `brief/feeds/add/SourceDirectory.kt` | Live search in the source tabs (6 Dec 2026): Reddit (`subreddits/search.json`), Bluesky (`public.api.bsky.app`), Substack (`/api/v1/publication/search`, unofficial), YouTube (channel results read from `youtube.com/results`, unofficial), podcasts via `PodcastDirectory`. `artwork()` finds pictures for Lede's own picks (prefs `lede_artwork`, looked up once). |
 | `brief/feeds/add/PodcastDirectory.kt` | Apple iTunes Search / lookup / top charts in the phone's country store (after GlassCast, GPL-3.0); `entryOf` carries the artwork. |
 | `brief/feeds/WebFeed.kt`, `brief/feeds/add/AddFeedsWeb.kt` | **Web page feeds** (after NewsBlur's Web Feed, done on the phone): stored as the page address + `#lede-web` (`=words` or a CSS selector for which stories). `WebFeed.build` finds the largest group of similar headline links with Jsoup and makes a `SyndFeed`; `RssHelper.searchFeed` and `queryRssXml` call it for such addresses. `WebFeedPane` is the tab (Find stories → preview → Follow this page). |
@@ -894,12 +894,38 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
       the folder question offers "Keep the feeds (move to the default folder)" or "Unfollow all and delete" (owner's
       choice 3). The default folder cannot be deleted; no swipe at all where the account cannot remove feeds (Fever).
       Holding a folder's arrow: open folder → its feeds, closed → the folders. Holding the expand-all button beside
-      "Feeds" opens `FeedSortMenu` (Folders / Feeds in folders, each a list of orders; Custom order goes to arranging).
+      "Feeds" opened `FeedSortMenu`, a two-level drop-down (replaced the same night by `FeedSortPanel`, see below).
       Advanced settings → "Hide the sort button on Feeds" (`LedeGestures.hideSortButton`). The sort sheet stays for
       the top-bar button, but its Custom no longer opens a second sheet. `ArrangeSheet` and `DragList` in
       `FeedSort.kt` are now unused (dead code, with `SortSection` / `SortTile`). **Not tried on a phone yet.**
     - What's new no longer shows over or after the first-run pages (`LedeTourHost` hides it while `LogoAnchor.away`;
       leaving `Route.Startup` dismisses it). Seen on the phone when the app's data had been cleared.
+    - **Explore topics: ten cards, the most trending topics in the world** (owner, 23:20 and 23:34).
+      `brief/feeds/add/ExploreTrending.kt`: 14 topics have a cover (World, Tech, Sport, Movies & TV, Money, Health,
+      Science, AI, Gaming, Music, Food, Travel, Space, Books); the ten busiest show, busiest first. Judged on the
+      phone, no server: Google News' Top stories in three English editions (US, UK, India) plus its seven sections
+      (ten small feeds). A top story counts for the section Google lists it in and for the topics whose words are in
+      its headline (`words`, whole words only); one that fits nothing counts as World; a story leading in three
+      editions counts three times. Order: top stories held, then mentions in the other sections' headlines, then
+      the fixed order (`topics`). Looked up when Add feeds opens (at most every three hours) and first thing in the
+      daily Wi-Fi refresh (`AddFeedsRefresh.run`); kept in the `lede_add_feeds` prefs (`explore_order`,
+      `explore_at`); offline or before the first answer the fixed order shows. The row only takes a newer order
+      while it rests at its start. Test: `ExploreTrendingTest` (`rank` is plain Kotlin). **Limits**: "the world" is
+      three English editions; the word lists are English and hand-picked, so a headline can be misfiled; World
+      nearly always leads because it is also the rest. The sandbox cannot reach Google, so the look-up itself has
+      **not been run against the real feeds, nor seen on a phone**.
+      The covers are drawn for Lede as SVG (`tools/covers/art.py`, `art2.py`; `export_covers.py` renders them to
+      372 x 456 WebP without the name and dark foot, which `ExploreTile` draws). The six Wikimedia photos are gone
+      (three were replaced, Medicine / Museums / Languages left the row); `docs/photo-credits.md` says so. The app
+      icon ideas in the same scripts were set aside by the owner ("forget about the icons for now").
+    - **Holding the expand-all button** (owner, 23:50: "use something else unlike the drop down menu"; mock-ups on
+      the canvas at y = 14952, A and B; owner 23:57: "this is better, go ahead with the build" → **A built**).
+      `FeedSortPanel` (`FeedArrangeInPage.kt`) replaces `FeedSortMenu`: two lines open in the page under "Feeds"
+      (Folders, Feeds in folders), each showing its order; tapping a line opens its orders as pills in place (the
+      chosen one filled); Custom order goes to arranging. While open the button is filled and "Done" shows beside
+      it; Done, holding again or Back closes it (Back first closes an open line). In the other Feeds layouts the
+      small sort icon beside "Feeds" opens the same panel with a tap. The top-bar Sort button still opens the
+      sheet (`FeedSortSheet`, with its drop-downs). **Not tried on a phone yet.**
     - Add feeds' source buttons made a little smaller at 23:18 (40 dp tiles, 20 dp icons).
     - **Opening animation on first run** (owner, 22:26): the mark flew to the top-left corner, where the Feeds logo
       had been for a moment before the first-run page covered it. `LogoAnchor.away` is true while `Route.Startup`

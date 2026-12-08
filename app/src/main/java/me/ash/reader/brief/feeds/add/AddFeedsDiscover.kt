@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -410,8 +411,14 @@ fun DiscoverHome(a: AddFeedsActions) {
     val context = LocalContext.current
     val followed = LocalFollowed.current
     SectionTitle("Explore topics")
-    val explore = listOf(FeedCatalogue.Category.World, FeedCatalogue.Category.Medicine, FeedCatalogue.Category.Science, FeedCatalogue.Category.Tech, FeedCatalogue.Category.Museums, FeedCatalogue.Category.Languages)
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Lede (owner, 8 Dec 23:34): ten cards, the topics most in the news in the world now (ExploreTrending).
+    // A newer order replaces the row only while it still rests at its start, so it never moves under a finger.
+    val live = ExploreTrending.order(context)
+    val row = rememberLazyListState()
+    var explore by remember { mutableStateOf(live) }
+    LaunchedEffect(live) { if (!row.isScrollInProgress && row.firstVisibleItemIndex == 0) explore = live }
+    LaunchedEffect(Unit) { ExploreTrending.refresh(context) }
+    LazyRow(state = row, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(explore) { c -> ExploreTile(c, categoryName(c), "") { a.open(AddPage.Topic(c.id)) } }
     }
     SectionTitle("More topics", "All topics") { a.open(AddPage.AllTopics) }

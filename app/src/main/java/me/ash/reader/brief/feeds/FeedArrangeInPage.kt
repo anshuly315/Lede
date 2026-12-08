@@ -1,6 +1,19 @@
 package me.ash.reader.brief.feeds
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material3.HorizontalDivider
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -242,44 +255,81 @@ private fun ArrangeRows(rows: List<ArrangeRow>, deleteLabel: String, onOrder: (L
 }
 
 /**
- * Lede (owner, 8 Dec 23:09): the sort settings as a drop-down (hold the Feeds page's expand-all button).
- * Two lines, Folders and Feeds, each opening its list of orders in the same menu; Custom order goes
- * straight to arranging on the page.
+ * Lede (owner, 8 Dec 23:57, mock-up A): the sort settings open in the Feeds page itself, under the
+ * "Feeds" heading (hold the expand-all button); it was a two-level drop-down for an hour. Two lines,
+ * Folders and Feeds in folders, each showing its order; tapping a line opens its orders as pills in
+ * place. Custom order goes straight to arranging on the page. Back closes an open line, then the panel.
  */
 @Composable
-fun FeedSortMenu(expanded: Boolean, onDismiss: () -> Unit, groups: List<GroupWithFeed>, viewModel: FeedSortViewModel = hiltViewModel()) {
+fun FeedSortPanel(visible: Boolean, groups: List<GroupWithFeed>, onClose: () -> Unit, viewModel: FeedSortViewModel = hiltViewModel()) {
     val settings = viewModel.settings.collectAsStateValue()
-    var level by remember(expanded) { mutableStateOf<Boolean?>(null) } // null: the two lines; false: folders; true: feeds
-    me.ash.reader.brief.ui.BriefDropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        val feeds = level
-        if (feeds == null) {
-            Text("Sort", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-            androidx.compose.material3.DropdownMenuItem(
-                text = { Column { Text("Folders"); Text(feedSortName(settings.groupMode), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
-                onClick = { level = false },
-            )
-            androidx.compose.material3.DropdownMenuItem(
-                text = { Column { Text("Feeds in folders"); Text(feedSortName(settings.feedMode), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
-                onClick = { level = true },
-            )
-        } else {
-            val selected = (if (feeds) settings.feedMode else settings.groupMode).normalized
-            Text(
-                if (feeds) "‹  Feeds in folders" else "‹  Folders",
-                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.fillMaxWidth().clickable { level = null }.padding(horizontal = 16.dp, vertical = 10.dp),
-            )
-            val modes = listOf(SortMode.Default, SortMode.NameAsc, SortMode.NameDesc, SortMode.MostUnread, SortMode.FewestUnread) +
-                (if (feeds) listOf(SortMode.Quiet) else emptyList()) + SortMode.Custom
+    var opened by remember(visible) { mutableStateOf<Boolean?>(null) } // null: both lines closed; false: Folders; true: Feeds
+    BackHandler(enabled = visible) { if (opened != null) opened = null else onClose() }
+    AnimatedVisibility(visible, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        val scheme = MaterialTheme.colorScheme
+        val paper = BriefStyle.paper
+        val classic = !paper && BriefStyle.design == DesignStyle.Classic
+        val shape = RoundedCornerShape(if (paper) 6.dp else if (classic) 12.dp else 18.dp)
+        Column(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().clip(shape)
+                .background(if (paper || classic) Color.Transparent else scheme.surfaceContainerLow)
+                .border(1.dp, if (paper) scheme.onSurface else scheme.primary, shape),
+        ) {
+            listOf(false, true).forEach { feeds ->
+                if (feeds) HorizontalDivider(color = if (paper) scheme.onSurface.copy(alpha = 0.4f) else scheme.outlineVariant)
+                SortPanelLine(
+                    title = if (feeds) "Feeds in folders" else "Folders",
+                    selected = (if (feeds) settings.feedMode else settings.groupMode).normalized,
+                    feeds = feeds,
+                    open = opened == feeds,
+                    onToggle = { opened = if (opened == feeds) null else feeds },
+                ) { m ->
+                    if (feeds) viewModel.setFeedMode(m) else viewModel.setGroupMode(m)
+                    if (m == SortMode.Custom) {
+                        FeedArrange.target = if (feeds) groups.firstOrNull()?.group?.id else ""
+                        onClose()
+                    } else opened = null
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SortPanelLine(title: String, selected: SortMode, feeds: Boolean, open: Boolean, onToggle: () -> Unit, onPick: (SortMode) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = BriefStyle.paper
+    val classic = !paper && BriefStyle.design == DesignStyle.Classic
+    val haptic = LocalHapticFeedback.current
+    val accent = if (paper) scheme.onSurface else scheme.primary
+    Row(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(start = 16.dp, end = 12.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(feedSortName(selected), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = accent, maxLines = 1)
+        Icon(if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = accent, modifier = Modifier.padding(start = 4.dp).size(20.dp))
+    }
+    AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        val modes = listOf(SortMode.Default, SortMode.NameAsc, SortMode.NameDesc, SortMode.MostUnread, SortMode.FewestUnread) +
+            (if (feeds) listOf(SortMode.Quiet) else emptyList()) + SortMode.Custom
+        val pill = RoundedCornerShape(if (paper) 4.dp else if (classic) 10.dp else 17.dp)
+        FlowRow(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, bottom = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             modes.forEach { m ->
-                androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(feedSortName(m), fontWeight = if (m == selected) FontWeight.SemiBold else null, color = if (m == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) },
-                    onClick = {
-                        if (feeds) viewModel.setFeedMode(m) else viewModel.setGroupMode(m)
-                        if (m == SortMode.Custom) FeedArrange.target = if (feeds) groups.firstOrNull()?.group?.id else ""
-                        onDismiss()
-                    },
-                )
+                val on = m == selected
+                Row(
+                    Modifier.height(34.dp).clip(pill).background(if (on) accent else Color.Transparent)
+                        .border(1.dp, if (on) accent else if (paper) scheme.onSurface.copy(alpha = 0.55f) else scheme.outlineVariant, pill)
+                        .clickable {
+                            if (!on || m == SortMode.Custom) { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); onPick(m) } else onToggle()
+                        }.padding(horizontal = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val ink = if (on) (if (paper) scheme.surface else scheme.onPrimary) else scheme.onSurface
+                    if (m == SortMode.Custom) Icon(Icons.Outlined.DragIndicator, contentDescription = null, tint = ink, modifier = Modifier.padding(end = 4.dp).size(16.dp))
+                    Text(feedSortName(m), style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = ink, maxLines = 1, softWrap = false)
+                }
             }
         }
     }
