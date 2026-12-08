@@ -87,6 +87,17 @@ you what matters.*
   its preview; its options scroll inside the sheet, so the sheet never climbs over the list: Style (Font, Size, Margin / Padding Horizontal and Vertical, Line-height, Theme) and
   Layout (Order, Layout, and pills for what each story shows: author, summary, thumbnail, feed icon,
   feed name, time).
+- **Motion** (9 Dec, from the fantastic-ios-animation list, all following *App animations*): rows **wave in** when a
+  list opens; the Feeds counts **roll** to their new number; changing the layout **morphs** each row into its new shape;
+  a story's **picture grows into the article**; the AI summary **shines in** letter by letter; starring **bursts**;
+  sheets **grow out of the button** you tapped while the page behind **steps back**; short messages **drop in** from
+  the top as a card in the app's look; each bottom-bar icon **moves its own way**; the tour's dots and What's new
+  bars **stretch** with your finger; **Follow** shrinks into a spinner and opens out as *Following ✓*. In Advanced
+  settings → Motion: similar stories can **unfold** under their lead story, pull to sync can be **elastic**, and
+  **confetti** when you're all caught up (off by default). Also: list titles **morph** from one to the next; holding
+  the AI button **fans out** Pocket AI's styles (Bullets, Like I'm 5, Emoji, Other side, AI settings); the Add feeds
+  source buttons **pop up** one by one; and in Advanced settings the hold menu can **flip in** row by row and Triage
+  can show its cards as a **deck**.
 - **Languages** (after Smart RSS): the app's language, the language the AI writes in, and the language
   articles are translated into, in one card that fits the screen. Each list shows your preferred languages (English, Hindi,
   Spanish, Portuguese, French, German); **More languages…** opens the rest.
@@ -255,7 +266,7 @@ you what matters.*
   none, *Try RSS-Bridge instead*; **Watch this page for changes** makes one story whenever the page's text
   changes, and you can untick found stories you don't want kept). Each topic page lists Lede's own picks with their
   newest stories, then **More in this topic**: the topic's sites from NewsBlur's catalogue, most followed
-  first. Sites without a packed icon show their own icon. **Countries** lists news sources for 25 countries (India has English, Hindi, Gujarati and Marathi papers), starting with your phone's own. The search box searches the whole catalogue, NewsBlur's 65,000 feeds included. A pasted
+  first. Sites without a packed icon show their own icon, taken from the site itself (its sharpest home-screen icon or favicon), not from an icon service. **Countries** lists news sources for 25 countries (India has English, Hindi, Gujarati and Marathi papers), starting with your phone's own. The search box searches the whole catalogue, NewsBlur's 65,000 feeds included. A pasted
   Mastodon, Bluesky or Medium link still works; **Explore topics** as ten illustrated cards, the topics most in the news in the world right now, the busiest first (judged on the phone from Google News' top stories; the last order is kept for when there is no connection); **More topics** as ten tiles, two across and five down, each with its Fluent 3D icon and name; the topics picked on first run come first. The page is drawn by the look in use: soft filled boxes in Expressive, thin outlines in Classic, ink outlines without colour in E-ink (**Choose tiles** in the More topics list picks them). A **topic page** shows each site with a round **+** and its newest
   stories in a row that scrolls sideways. A **site page** shows how often it posts and its stories in
   Lede's own list rows, so **pinching** and the **View menu** (⋮) change them like any feed; *Options…*
@@ -290,7 +301,7 @@ you what matters.*
   server (FreshRSS, Miniflux, Tiny Tiny RSS with its Fever plugin, CommaFeed, FeedFerret, Fusion, or any
   server that speaks Fever or the Google Reader API). **Service** signs in to BazQux, The Old Reader or
   CommaFeed. Inoreader, Feedbin, Feedly and NewsBlur are listed as "Later": they are not available yet.
-  More accounts can be added in Settings → Feeds & sync → Add an account; tap the logo on Feeds to switch.
+  More accounts can be added in Settings → Feeds & sync → Add an account; tap the logo on Feeds to switch. Each service shows the icon from its own website.
   Export your feeds as OPML whenever you like.
 - **Feeds & sync** starts with a plain status card (last refresh, the next one, any errors, a Refresh
   button), then Refresh (every…, when the app opens, Wi-Fi only, charging only), Articles (keep read
@@ -353,6 +364,16 @@ Batch E's motion is adapted from [Zenith](https://github.com/rezapranata089-bit/
 the article growing from its row, the dock; GPL-3.0) and [GlassCast](https://github.com/anixitea/GlassCast-for-Android)
 (the hold menu's look; GPL-3.0), with the bottom bar's spring pill, its glow and Discover's picture
 colours after [SolCube](https://github.com/HerrKaizer/SolCube) (ideas only, no code copied).
+The 9 Dec motion is ported from iOS libraries in the
+[fantastic-ios-animation](https://github.com/roberthein/fantastic-ios-animation) list, all MIT-licensed:
+AMWaveTransition and BubbleTransition (Andrea Mazzini), JTNumberScrollAnimatedView (Jonathan Tribouharet),
+DisplaySwitcher and Koloda (Yalantis), folding-cell, preview-transition and animated-tab-bar (Ramotion),
+RQShineLabel (gk), DOFavoriteButton (Daiki Okumura), ZFDragableModalTransition (Amornchai Kanokpullwad),
+SwiftMessages (SwiftKick Mobile), DGElasticPullToRefresh (Danil Gontovnik), TKRubberIndicator (TBXark),
+TKSubmitTransition (Takuya Okamoto), SAConfettiView (Sudeep Agarwal), AwesomeMenu (levey), PopMenu (Cali Castle),
+and TOMSMorphingLabel (Tom König) with LTMorphingLabel (Lex Tang); the flip-in hold menu follows Yalantis'
+Context-Menu.iOS (Apache-2.0). Their timings, curves and keyframes were rewritten in Compose, with no iOS code
+shipped (licences in `assets/licenses/MotionLibraries-MIT.txt`).
 Podcast search and charts follow [GlassCast](https://github.com/anixitea/GlassCast-for-Android)'s use of
 Apple's iTunes Search API (GPL-3.0). Layouts studied by looking at other apps, with no code copied:
 Inoreader (Discover and Add feeds), NewsBlur (source cards, Web Feed, Google News), Smart RSS (Help & about,

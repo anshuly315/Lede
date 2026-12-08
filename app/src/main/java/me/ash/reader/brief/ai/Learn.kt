@@ -640,6 +640,7 @@ private fun WordSheet(
             ).collect { meaning = it }
         }.onFailure { if (it is CancellationException) throw it; meaning = "Couldn't get the meaning: ${it.message}" }
     }
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

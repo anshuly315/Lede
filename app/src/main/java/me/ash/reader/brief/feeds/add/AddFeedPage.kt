@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds.add
 
+import me.ash.reader.brief.motion.bubbleReveal
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDropDown
@@ -257,7 +258,7 @@ fun AddFeedPage(
         onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(modifier = Modifier.fillMaxSize().bubbleReveal(), color = MaterialTheme.colorScheme.background) { // Lede (8 Dec motion batch): grows out of the + button
             me.ash.reader.brief.motion.HoldMenuHost { // Lede: the hold menu inside this window too (a dialog is a window of its own)
             Column(modifier = Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
                 // Top bar, with Import OPML in the corner.

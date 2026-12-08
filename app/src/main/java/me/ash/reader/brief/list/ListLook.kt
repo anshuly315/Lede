@@ -232,6 +232,7 @@ object ListLook {
 
     /** Sets the layout of [key] (null: All lists, which is the Lists setting itself). */
     fun setMode(context: Context, key: String?, mode: ListMode) {
+        if (mode != mode(key)) me.ash.reader.brief.motion.ListMotion.layoutChanged() // Lede (8 Dec motion batch): rows morph to the new layout
         if (key == null || key == ALL) BriefLook.setMode(context, mode)
         else update(context, key) { it.copy(mode = mode) }
     }

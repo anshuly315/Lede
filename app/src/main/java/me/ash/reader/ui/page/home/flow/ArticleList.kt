@@ -14,6 +14,7 @@ import me.ash.reader.domain.data.Diff
 import me.ash.reader.domain.model.article.ArticleFlowItem
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.brief.list.passes // Brief You (Lede)
+import me.ash.reader.brief.motion.ledeRowMotion // Brief You (Lede): wave in, layout morph
 
 @Suppress("FunctionName")
 @OptIn(ExperimentalFoundationApi::class)
@@ -53,7 +54,7 @@ fun LazyListScope.ArticleList(
                     val article = articleWithFeed.article // Brief You
                     if (groups != null && article.id in groups.hidden) return@items // Lede: shown in a strip
                     if (!ledeListRow(pagingItems, index, articleWithFeed, diffMap) { a, i -> onClick(a, i) }) return@items // Brief You (Lede): Show filter / Pictures pairs
-                    androidx.compose.foundation.layout.Column { // Lede
+                    androidx.compose.foundation.layout.Column(ledeRowMotion(pagingItems, index)) { // Brief You (Lede): wave in, layout morph
                     if (me.ash.reader.brief.eink.PaperList.on && index == 1) { // Lede: E-ink hero for the first story
                         me.ash.reader.brief.eink.PaperHero(articleWithFeed) { onClick(articleWithFeed, index) }
                     } else
@@ -75,7 +76,7 @@ fun LazyListScope.ArticleList(
                         onShare = onShare,
                     )
                     } // Lede: lead card
-                    groups?.members?.get(article.id)?.let { me.ash.reader.brief.list.SimilarStrip(it, onClick) } // Lede
+                    groups?.members?.get(article.id)?.let { me.ash.reader.brief.motion.SimilarStories(it, onClick) } // Brief You (Lede, 8 Dec motion batch): strip or unfold
                     if (me.ash.reader.brief.eink.PaperList.on && index != 1) me.ash.reader.brief.eink.PaperRule() // Lede: hairline rules
                     } // Lede
                 }
@@ -99,7 +100,7 @@ fun LazyListScope.ArticleList(
                         val articleWithFeed = remember(item.articleWithFeed) { item.articleWithFeed } // Brief You: see above
                         val article = articleWithFeed.article // Brief You
                         if (!ledeListRow(pagingItems, index, articleWithFeed, diffMap) { a, i -> onClick(a, i) }) return@item // Brief You (Lede): Show filter / Pictures pairs
-                        androidx.compose.foundation.layout.Column { // Lede
+                        androidx.compose.foundation.layout.Column(ledeRowMotion(pagingItems, index)) { // Brief You (Lede): wave in, layout morph
                         if (me.ash.reader.brief.eink.PaperList.on && index == 1) { // Lede: E-ink hero for the first story
                             me.ash.reader.brief.eink.PaperHero(articleWithFeed) { onClick(articleWithFeed, index) }
                         } else
@@ -121,7 +122,7 @@ fun LazyListScope.ArticleList(
                             onShare = onShare,
                         )
                         } // Lede: lead card
-                        groups?.members?.get(article.id)?.let { me.ash.reader.brief.list.SimilarStrip(it, onClick) } // Lede
+                        groups?.members?.get(article.id)?.let { me.ash.reader.brief.motion.SimilarStories(it, onClick) } // Brief You (Lede, 8 Dec motion batch): strip or unfold
                     if (me.ash.reader.brief.eink.PaperList.on && index != 1) me.ash.reader.brief.eink.PaperRule() // Lede: hairline rules
                         } // Lede
                     }

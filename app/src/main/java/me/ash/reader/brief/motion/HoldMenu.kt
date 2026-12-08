@@ -230,6 +230,7 @@ private fun HoldMenuLayer() {
     val insets = WindowInsets.safeDrawing
     var origin by remember { mutableStateOf(Offset.Zero) }
     val close = { HoldMenu.close() }
+    var flipFromEnd by remember { mutableStateOf(true) } // Lede (9 Dec): which edge Flip in hinges on
 
     Layout(
         modifier = Modifier
@@ -280,7 +281,13 @@ private fun HoldMenuLayer() {
                     .border(0.5.dp, hairline, RoundedCornerShape(18.dp))
                     .verticalScroll(rememberScrollState())
                     .padding(vertical = 6.dp),
-            ) { shown.content(this, close) }
+            ) {
+                // Lede (9 Dec): Flip in (Context-Menu.iOS) turns the rows in one by one; Jelly is the menu's own wobble.
+                if (MotionExtras.hold == HoldStyle.Flip) {
+                    val column = this
+                    FlipInColumn(progress = { progress.value.coerceIn(0f, 1f) }, fromEnd = flipFromEnd) { shown.content(column, close) }
+                } else shown.content(this, close)
+            }
         },
     ) { m, constraints ->
         val width = constraints.maxWidth
@@ -316,6 +323,7 @@ private fun HoldMenuLayer() {
         val alignEnd = cx > width / 2f
         val menuX = (if (alignEnd) left + vw - menuW else left).roundToInt().coerceIn(margin, (width - margin - menuW).coerceAtLeast(margin))
         val menuY = if (below) (vTop + vh + gap).roundToInt() else (vTop - gap - menu.height).roundToInt()
+        if (flipFromEnd != alignEnd) flipFromEnd = alignEnd
         val fromDx = item.center.x - cx
         val fromDy = item.center.y - cy
         layout(width, height) {
@@ -332,7 +340,7 @@ private fun HoldMenuLayer() {
                 val t = progress.value
                 alpha = ((t - 0.1f) / 0.9f).coerceIn(0f, 1f)
                 transformOrigin = TransformOrigin(if (alignEnd) 1f else 0f, if (below) 0f else 1f)
-                val s = lerp(0.55f, 1f, t)
+                val s = if (MotionExtras.hold == HoldStyle.Flip) 1f else lerp(0.55f, 1f, t) // Lede (9 Dec): Flip in doesn't grow the card
                 val jx = jelly.stretchX.value
                 val jy = jelly.stretchY.value
                 scaleX = s * jx; scaleY = s * jy

@@ -221,6 +221,7 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
     val families = remember(fonts) { fonts.map { runCatching { it.asFontFamily(context) }.getOrNull() } }
     val family = families.getOrNull(fonts.indexOf(font))
 
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = me.ash.reader.brief.ui.rememberFullSheetState(),

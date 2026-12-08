@@ -731,6 +731,7 @@ fun PastMonths(data: ReadingStatsData, modifier: Modifier = Modifier) {
     }
     val chosen = past.firstOrNull { it.month.toString() == open }
     if (chosen != null || (open == "year" && lastYear != null)) {
+        me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
         ModalBottomSheet(
             onDismissRequest = { open = null },
             sheetState = me.ash.reader.brief.ui.rememberFullSheetState(),

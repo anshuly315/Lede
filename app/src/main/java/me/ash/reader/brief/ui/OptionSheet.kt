@@ -82,6 +82,7 @@ fun OptionSheet(switch: SheetSwitch, content: @Composable ColumnScope.() -> Unit
     }
     // Not lifted by the keyboard: a sheet has no text box, and a rename dialog's keyboard
     // shouldn't push the sheet up behind it.
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(
         onDismissRequest = { switch.gone() },
         sheetState = state,

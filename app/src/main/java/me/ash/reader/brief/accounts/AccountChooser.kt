@@ -118,11 +118,11 @@ internal val selfHosted = listOf(
 internal val services = listOf(
     AccountChoice("BazQux", "Your \"Mobile login\" name and password", AccountApi.GoogleReader, server = "https://www.bazqux.com/", site = "bazqux.com", icon = Icons.Outlined.Cloud),
     AccountChoice("The Old Reader", "E-mail and password", AccountApi.GoogleReader, server = "https://theoldreader.com/", site = "theoldreader.com", icon = Icons.Outlined.Cloud),
-    AccountChoice("CommaFeed", "commafeed.com account", AccountApi.GoogleReader, hint = "The Google Reader address shown in CommaFeed's settings", logo = R.drawable.logo_commafeed, icon = Icons.Outlined.Cloud),
-    AccountChoice("Inoreader", "Needs its own code", AccountApi.Later, drawable = R.drawable.ic_inoreader, brand = 0xFF1875F3, icon = Icons.Outlined.Cloud),
-    AccountChoice("Feedbin", "Needs its own code", AccountApi.Later, logo = R.drawable.logo_feedbin, icon = Icons.Outlined.Cloud),
-    AccountChoice("Feedly", "Needs its own code", AccountApi.Later, drawable = R.drawable.ic_feedly, brand = 0xFF2BB24C, icon = Icons.Outlined.Cloud),
-    AccountChoice("NewsBlur", "Needs its own code", AccountApi.Later, logo = R.drawable.logo_newsblur, icon = Icons.Outlined.Cloud),
+    AccountChoice("CommaFeed", "commafeed.com account", AccountApi.GoogleReader, hint = "The Google Reader address shown in CommaFeed's settings", logo = R.drawable.logo_commafeed, site = "commafeed.com", icon = Icons.Outlined.Cloud),
+    AccountChoice("Inoreader", "Needs its own code", AccountApi.Later, drawable = R.drawable.ic_inoreader, brand = 0xFF1875F3, site = "inoreader.com", icon = Icons.Outlined.Cloud),
+    AccountChoice("Feedbin", "Needs its own code", AccountApi.Later, logo = R.drawable.logo_feedbin, site = "feedbin.com", icon = Icons.Outlined.Cloud),
+    AccountChoice("Feedly", "Needs its own code", AccountApi.Later, drawable = R.drawable.ic_feedly, brand = 0xFF2BB24C, site = "feedly.com", icon = Icons.Outlined.Cloud),
+    AccountChoice("NewsBlur", "Needs its own code", AccountApi.Later, logo = R.drawable.logo_newsblur, site = "newsblur.com", icon = Icons.Outlined.Cloud),
 )
 
 @Composable
@@ -265,9 +265,9 @@ private fun Benefit(icon: ImageVector, text: String) {
 }
 
 /**
- * A row's icon: the project's own app icon packed with the app, or a packed one-colour mark in white on the
- * service's colour, or (BazQux, The Old Reader: no open source to take one from) the site's own icon fetched
- * when the tab opens, over a plain server or cloud mark. Grey in E-ink.
+ * A row's icon: for a service, its own site's icon fetched when the tab opens (Lede, 9 Dec); otherwise, and
+ * until it arrives, the project's own app icon packed with the app, a packed one-colour mark in white on the
+ * service's colour, or a plain server or cloud mark. Grey in E-ink.
  */
 @Composable
 private fun ChoiceIcon(c: AccountChoice) {
@@ -275,24 +275,24 @@ private fun ChoiceIcon(c: AccountChoice) {
     val paper = BriefStyle.paper
     val shape = RoundedCornerShape(if (paper) 4.dp else 12.dp)
     val grey = if (paper) androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) else null
-    val fetch = c.site?.takeIf { c.logo == null && c.drawable == null }
-    val painter = coil3.compose.rememberAsyncImagePainter(model = fetch?.let { "https://icons.duckduckgo.com/ip3/$it.ico" })
+    // Lede (owner, 9 Dec): a service's icon comes from the service's own site (as other readers show it), not
+    // DuckDuckGo; the packed logo or mark shows until it arrives and stays when the site gives none.
+    val fetch = c.site
+    val painter = coil3.compose.rememberAsyncImagePainter(model = me.ash.reader.brief.feeds.rememberDirectSiteIcon(fetch))
     val got = fetch != null && painter.state.collectAsState().value is coil3.compose.AsyncImagePainter.State.Success
     val fill = when {
+        got -> Color.White
         c.logo != null -> Color.Transparent
         c.drawable != null -> if (paper) scheme.onSurface else Color(c.brand)
-        got -> Color.White
         else -> scheme.secondaryContainer
     }
     Box(Modifier.size(44.dp).clip(shape).background(fill), contentAlignment = Alignment.Center) {
+        if (fetch != null && !got) androidx.compose.foundation.Image(painter, contentDescription = null, modifier = Modifier.size(1.dp)) // keeps the fetch going until it arrives
         when {
+            got -> androidx.compose.foundation.Image(painter, contentDescription = null, modifier = Modifier.size(32.dp), contentScale = ContentScale.Fit, colorFilter = grey)
             c.logo != null -> androidx.compose.foundation.Image(painterResource(c.logo), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = grey)
             c.drawable != null -> Icon(painterResource(c.drawable), contentDescription = null, tint = if (paper) scheme.surface else Color.White, modifier = Modifier.size(24.dp))
-            got -> androidx.compose.foundation.Image(painter, contentDescription = null, modifier = Modifier.size(28.dp), contentScale = ContentScale.Fit, colorFilter = grey)
-            else -> {
-                Icon(c.icon, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
-                if (fetch != null) androidx.compose.foundation.Image(painter, contentDescription = null, modifier = Modifier.size(1.dp)) // keeps the fetch going until it arrives
-            }
+            else -> Icon(c.icon, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
         }
     }
 }

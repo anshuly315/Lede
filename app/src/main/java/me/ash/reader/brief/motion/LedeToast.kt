@@ -1,0 +1,110 @@
+package me.ash.reader.brief.motion
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.LedeMotion
+
+/**
+ * Lede (8 Dec motion batch): short messages ("Copied", "Already followed"…) drop in from the top as
+ * a card in the app's look (glass when glass is on) instead of Android's grey toast, after
+ * SwiftMessages by SwiftKick Mobile (MIT): shown on a spring with damping 0.8 in 0.4 s, hidden
+ * upward in 0.2 s, tap to dismiss. While Lede is not on screen, Android's toast is used as before.
+ */
+object LedeToast {
+    internal class Message(val text: String, val long: Boolean, val id: Long)
+
+    internal var current by mutableStateOf<Message?>(null)
+    private var active = false
+    private var next = 0L
+
+    /** Shows [text] in the app; false when the app isn't on screen (use a toast then). */
+    fun show(text: String?, long: Boolean): Boolean {
+        if (!active || text.isNullOrBlank()) return false
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) return false
+        current = Message(text, long, ++next)
+        return true
+    }
+
+    internal fun setActive(on: Boolean) { active = on }
+}
+
+/** Draws the message over the app (in BriefRoot). */
+@Composable
+fun LedeToastHost() {
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e ->
+            when (e) {
+                Lifecycle.Event.ON_RESUME -> LedeToast.setActive(true)
+                Lifecycle.Event.ON_PAUSE -> LedeToast.setActive(false)
+                else -> {}
+            }
+        }
+        owner.lifecycle.addObserver(obs)
+        if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) LedeToast.setActive(true)
+        onDispose { owner.lifecycle.removeObserver(obs); LedeToast.setActive(false) }
+    }
+    val m = LedeToast.current ?: return
+    val drop = remember(m.id) { Animatable(0f) }
+    var leaving by remember(m.id) { mutableStateOf(false) }
+    LaunchedEffect(m.id, leaving) {
+        if (!leaving) {
+            drop.animateTo(1f, spring(dampingRatio = LedeMotion.bounce(0.8f), stiffness = 420f))
+            kotlinx.coroutines.delay(if (m.long) 3500 else 2000)
+        }
+        drop.animateTo(0f, tween(200, easing = FastOutLinearInEasing))
+        if (LedeToast.current?.id == m.id) LedeToast.current = null
+    }
+    Box(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
+        val colours = MaterialTheme.colorScheme
+        val glass = BriefStyle.glass && !BriefStyle.paper
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = if (glass) colours.surfaceContainerHigh.copy(alpha = 0.82f) else colours.inverseSurface,
+            contentColor = if (glass) colours.onSurface else colours.inverseOnSurface,
+            border = if (glass) BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)) else if (BriefStyle.paper) BorderStroke(1.5.dp, colours.onSurface) else null,
+            shadowElevation = if (BriefStyle.paper) 0.dp else 6.dp,
+            modifier = Modifier
+                .widthIn(max = 520.dp)
+                .fillMaxWidth()
+                .graphicsLayer {
+                    val d = drop.value
+                    translationY = -(size.height + 24.dp.toPx()) * (1f - d)
+                    alpha = if (BriefStyle.paper) (if (d > 0.5f) 1f else 0f) else d.coerceIn(0f, 1f)
+                }
+                .clickable { leaving = true },
+        ) {
+            Text(m.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp))
+        }
+    }
+}

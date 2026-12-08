@@ -408,6 +408,7 @@ fun FlowPage(
                         title = {
                             val textStyle = LocalTextStyle.current
                             val color = LocalContentColor.current
+                            me.ash.reader.brief.motion.MorphingText(titleText) { titleText -> // Brief You (Lede, 9 Dec): the title melts into the next one
                             if (textStyle.fontSize.value > 18f) {
                                 // One word (like "Entertainment") never breaks in the middle: it // Brief You
                                 // stays on one line and shrinks further. Several words may wrap
@@ -443,6 +444,7 @@ fun FlowPage(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
+                            } // Brief You (Lede): MorphingText
                         },
                         expandedHeight = 172.dp,
                         scrollBehavior = scrollBehavior,

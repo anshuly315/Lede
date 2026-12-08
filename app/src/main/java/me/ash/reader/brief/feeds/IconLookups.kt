@@ -43,7 +43,7 @@ object IconLookups {
         if (gone.isNotEmpty()) prefs.edit { gone.forEach { remove(it) } }
     }
 
-    private fun online(context: Context): Boolean =
+    internal fun online(context: Context): Boolean =
         runCatching {
                 val cm = context.getSystemService(ConnectivityManager::class.java)
                 val caps = cm?.getNetworkCapabilities(cm.activeNetwork)

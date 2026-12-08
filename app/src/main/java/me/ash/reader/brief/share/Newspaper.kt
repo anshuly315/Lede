@@ -391,6 +391,7 @@ fun NewspaperHost(maker: NewspaperMaker) {
     }
     val run = maker.run ?: return
     if (!run.visible) return
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(
         onDismissRequest = maker::cancel,
         sheetState = me.ash.reader.brief.ui.rememberFullSheetState(),

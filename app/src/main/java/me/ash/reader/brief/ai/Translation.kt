@@ -589,6 +589,7 @@ fun TranslateLanguageSheet(controller: TranslateController, onDismiss: () -> Uni
     // Lede: the short list (English, Hindi, Spanish, Portuguese, French, German); the rest on request.
     var showAll by remember { mutableStateOf(!LedeLanguages.isShort(selected) && selected != phone) }
     val others = remember(phone, showAll) { (if (showAll) LedeLanguages.ALL else LedeLanguages.SHORT).filter { it != phone } }
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
             me.ash.reader.brief.ui.SheetTitle(

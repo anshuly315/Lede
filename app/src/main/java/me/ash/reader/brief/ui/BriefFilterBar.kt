@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui
 
+import me.ash.reader.brief.motion.tabIconMotion
 import me.ash.reader.brief.ui.glass.tabPillDrag
 import me.ash.reader.brief.ui.glass.tabPillOrigin
 import me.ash.reader.brief.ui.glass.tabPillSlot
@@ -292,6 +293,7 @@ fun BriefFilterBar(
                         Icon(
                             imageVector = if (selected && filterBarFilled) item.iconFilled else item.iconOutline,
                             contentDescription = item.toName(),
+                            modifier = Modifier.tabIconMotion(me.ash.reader.brief.motion.tabMoveAt(Filter.values.indexOf(item)), selected), // Lede (8 Dec motion batch)
                             tint = if (selected) {
                                 if (glassBar) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.contentColorFor(indicatorColor)
                             } else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -351,7 +353,8 @@ fun BriefFilterBar(
                                 } else {
                                     item.iconOutline
                                 },
-                                contentDescription = item.toName()
+                                contentDescription = item.toName(),
+                                modifier = Modifier.tabIconMotion(me.ash.reader.brief.motion.tabMoveAt(Filter.values.indexOf(item)), lit(item)), // Lede (8 Dec motion batch)
                             )
                         }
                         // Lede: the pill is measured around the icon and the name together (with room around

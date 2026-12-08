@@ -47,6 +47,7 @@ fun PronunciationSheet(onTry: (String) -> Unit, onDismiss: () -> Unit) {
     var adding by remember { mutableStateOf(false) }
     var word by remember { mutableStateOf("") }
     var sayAs by remember { mutableStateOf("") }
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp).verticalScroll(rememberScrollState())) {
             me.ash.reader.brief.ui.SheetTitle(
@@ -123,6 +124,7 @@ fun VoiceEqSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     VoiceEq.init(context)
     val scheme = MaterialTheme.colorScheme
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp).verticalScroll(rememberScrollState())) {
             me.ash.reader.brief.ui.SheetTitle("Equalizer", "Shapes how read aloud sounds, for every voice. Off, voices play unchanged.")

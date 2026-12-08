@@ -165,6 +165,7 @@ private fun UpdateTray(version: String, onDismiss: () -> Unit) {
     val blocks = remember(notes) { noteBlocks(notes) }
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     val releasePage = "${context.getString(me.ash.reader.R.string.github_link)}/releases/latest"
+    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
             me.ash.reader.brief.ui.SheetTitle("Lede $version", listOf(size.takeIf { it.isNotBlank() }, "you have ${context.getCurrentVersion()}").filterNotNull().joinToString(" · "))

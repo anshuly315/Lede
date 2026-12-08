@@ -1110,6 +1110,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     if (optionsVisible) {
         // Lede (owner, 8 Dec, later): what used to sit above the stories (edition, Top / Newest, topics) lives here.
         var editionOpen by remember { mutableStateOf(false) }
+        me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
         androidx.compose.material3.ModalBottomSheet(onDismissRequest = { optionsVisible = false }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
                 Text("Discover options", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
