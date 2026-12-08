@@ -109,7 +109,7 @@ internal val selfHosted = listOf(
     AccountChoice("Miniflux", "Google Reader API", AccountApi.GoogleReader, hint = "Your Miniflux address (turn on Google Reader in its Settings → Integrations)", logo = R.drawable.logo_miniflux),
     AccountChoice("Tiny Tiny RSS", "With its Fever plugin", AccountApi.Fever, hint = "Your address ending in /plugins.local/fever/ (or /plugins/fever/)", logo = R.drawable.logo_ttrss),
     AccountChoice("CommaFeed", "Google Reader API", AccountApi.GoogleReader, hint = "The Google Reader address shown in CommaFeed's settings", logo = R.drawable.logo_commafeed),
-    AccountChoice("FeedFerret", "Google Reader API", AccountApi.GoogleReader, hint = "The Google Reader address shown in FeedFerret's settings"),
+    AccountChoice("FeedFerret", "Google Reader API", AccountApi.GoogleReader, hint = "The Google Reader address shown in FeedFerret's settings", logo = R.drawable.logo_feedferret),
     AccountChoice("Fusion", "Fever", AccountApi.Fever, hint = "Your Fusion address with its Fever path, and the Fever user name and password set on the server", logo = R.drawable.logo_fusion),
     AccountChoice("Other server: Fever", "Yarr and anything else that speaks Fever", AccountApi.Fever, drawable = R.drawable.ic_fever, brand = 0xFFD9363E, icon = Icons.Outlined.Thermostat),
     AccountChoice("Other server: Google Reader", "Any compatible server", AccountApi.GoogleReader, icon = Icons.Outlined.Key),
@@ -163,13 +163,13 @@ fun AccountChooser(
                     if (!paper && !dark) drawPath(edge, Color.White.copy(alpha = 0.85f), style = Stroke(14.dp.toPx(), cap = StrokeCap.Round))
                     drawPath(edge, line, style = Stroke((if (paper) 3 else 5).dp.toPx(), cap = StrokeCap.Round))
                 }
-                Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 56.dp)) {
+                Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 46.dp)) {
                     if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.padding(top = 4.dp).size(44.dp)) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = title)
-                    } else Spacer(Modifier.height(28.dp))
+                    } else Spacer(Modifier.height(12.dp))
                     Text(
-                        "Where do your\nfeeds live?",
-                        style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 38.sp),
+                        "Where do your feeds live?",
+                        style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 32.sp), // one line on most phones, so the lists below need little or no scrolling
                         color = title, modifier = Modifier.padding(top = 12.dp),
                     )
                     // Lede (owner, 8 Dec 21:56): the banner is the same on all three tabs; it used to shrink on Self host and Service.
@@ -219,7 +219,7 @@ fun AccountChooser(
                         if (i > 0) HorizontalDivider(Modifier.padding(start = 72.dp, end = 14.dp), color = scheme.outlineVariant.copy(alpha = 0.6f))
                         val later = c.api == AccountApi.Later
                         Row(
-                            Modifier.fillMaxWidth().then(if (later) Modifier else Modifier.clickable { onPick(c) }).padding(horizontal = 14.dp, vertical = 8.dp).heightIn(min = 44.dp),
+                            Modifier.fillMaxWidth().then(if (later) Modifier else Modifier.clickable { onPick(c) }).padding(horizontal = 14.dp, vertical = 6.dp).heightIn(min = 44.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             ChoiceIcon(c)

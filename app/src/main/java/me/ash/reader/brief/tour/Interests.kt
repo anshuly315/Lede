@@ -100,7 +100,7 @@ object Interests {
     const val MIX = "mix"
     private const val MIX_NAME = "A little of everything"
     /** How many pills show before "N more". */
-    const val FIRST = 17
+    const val FIRST = 14
 
     @Volatile private var cache: List<Interest>? = null
 
@@ -219,14 +219,13 @@ object Interests {
     }
 }
 
-/** The page's content: the pills, the "N interests · N feeds" card, and Review. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+/** The pills (the part of the page that scrolls). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun InterestPickerContent(chosen: Set<String>, flipped: Set<String>, onToggle: (String) -> Unit, onFlip: (String) -> Unit) {
+fun InterestPills(chosen: Set<String>, onToggle: (String) -> Unit) {
     val context = LocalContext.current
     val all = remember { Interests.all(context) }
     var showAll by remember { mutableStateOf(false) }
-    var review by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val paper = BriefStyle.paper
     val classic = !paper && BriefStyle.design == DesignStyle.Classic
@@ -237,7 +236,7 @@ fun InterestPickerContent(chosen: Set<String>, flipped: Set<String>, onToggle: (
             val on = interest.key in chosen
             val tint = if (paper) scheme.onSurface else Interests.colour(interest, all.indexOf(interest))
             Row(
-                Modifier.heightIn(min = 40.dp).clip(pill).background(if (on) scheme.primary else if (paper || classic) Color.Transparent else scheme.surfaceContainerHigh)
+                Modifier.heightIn(min = 38.dp).clip(pill).background(if (on) scheme.primary else if (paper || classic) Color.Transparent else scheme.surfaceContainerHigh)
                     .border(1.dp, if (on) scheme.primary else if (paper) scheme.onSurface.copy(alpha = 0.55f) else scheme.outlineVariant, pill)
                     .clickable { onToggle(interest.key) }.padding(start = 8.dp, end = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -249,20 +248,31 @@ fun InterestPickerContent(chosen: Set<String>, flipped: Set<String>, onToggle: (
             }
         }
         if (all.size > Interests.FIRST) {
-            Row(Modifier.heightIn(min = 40.dp).clip(pill).clickable { showAll = !showAll }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.heightIn(min = 38.dp).clip(pill).clickable { showAll = !showAll }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (showAll) "Show fewer" else "${all.size - Interests.FIRST} more", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = scheme.primary)
             }
         }
     }
+}
+
+/** The "N interests · N feeds" card with Review; the tour pins it above its buttons. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun InterestSummary(chosen: Set<String>, flipped: Set<String>, onFlip: (String) -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val all = remember { Interests.all(context) }
+    var review by remember { mutableStateOf(false) }
+    val scheme = MaterialTheme.colorScheme
+    val paper = BriefStyle.paper
+    val classic = !paper && BriefStyle.design == DesignStyle.Classic
     val picked = all.filter { it.key in chosen }
     if (picked.isNotEmpty()) {
         val count = picked.flatMap { Interests.ticked(it, flipped) }.distinctBy { it.url }.size
-        Spacer(Modifier.height(16.dp))
         val card = RoundedCornerShape(if (paper) 4.dp else if (classic) 10.dp else 18.dp)
         Row(
-            Modifier.fillMaxWidth().clip(card).background(if (paper || classic) Color.Transparent else scheme.surfaceContainerHigh)
+            modifier.fillMaxWidth().clip(card).background(if (paper || classic) Color.Transparent else scheme.surfaceContainerHigh)
                 .border(1.dp, if (paper) scheme.onSurface.copy(alpha = 0.55f) else scheme.outlineVariant, card)
-                .clickable { review = true }.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+                .clickable { review = true }.padding(start = 14.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row {

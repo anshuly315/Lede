@@ -861,6 +861,12 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
     - Owner (21:56, on the phone): Local looked like a different page from Self host and Service. The banner used to
       shrink on those two (smaller title, no second line) and only Local's card had a heading. Now the banner is the
       same on all three and each card starts with the same kind of heading (icon tile + serif title).
+      The banner's title is one line (26 sp) and the rows are a little tighter, so Self host's eight rows need little or
+      no scrolling.
+    - Owner (22:02): "What do you read about?" needed scrolling. Now the tour's big shape shrinks to a small mark on
+      that page (`MorphingArt(small = …)`, following the swipe), the title is smaller and the text one line, 14 pills
+      show before "N more" (`Interests.FIRST`), and the count card with Review (`InterestSummary`) is pinned above the
+      tour's buttons instead of scrolling with the pills (`InterestPills`).
     - `AccountPreset` (same file) carries the picked row's name, address and hint into the restored dialogs.
       `AccountChooserHost` is the page plus the three dialogs.
     - Shown in two places: `Route.Startup` in `AppEntry` (chooser first, then the tour; a server account is signed in
@@ -872,7 +878,8 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
       CommaFeed, Fusion, Feedbin and NewsBlur (`res/drawable-nodpi/logo_*.webp`, taken from each project's public
       repository; list and licences in `assets/licenses/ServiceLogos.txt`). BazQux and The Old Reader publish no
       open repository to take one from, so theirs is fetched from `icons.duckduckgo.com` when the Service tab opens;
-      FeedFerret and the two "Other server" rows keep a plain mark. FeedMe's own icon files were looked at, not copied.
+      FeedFerret's icon was added at 22:06 (`logo_feedferret.webp`, from github.com/moby3012/feedferret, AGPL-3.0); the
+      two "Other server" rows keep a plain mark. FeedMe's own icon files were looked at, not copied.
     - **Checked against FeedMe 4.13.1** (its sign-in code read from the package the owner uploaded, 8 Dec):
       - BazQux: FeedMe signs in at `https://www.bazqux.com` + `/accounts/ClientLogin` (Email, Passwd). Our preset
         now uses the `www.` name too.

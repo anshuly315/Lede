@@ -245,10 +245,14 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
 
     Surface(color = scheme.surface, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
-            Spacer(Modifier.height(40.dp))
+            // Lede (owner, 8 Dec 22:02): on "What do you read about?" the pills need the room, so the shape
+            // shrinks to a small mark as that page comes in (0 = full size, 1 = small).
+            val topicsAt = pages.indexOf(TOPICS)
+            val small = { if (topicsAt < 0) 0f else (1f - kotlin.math.abs(pager.currentPage + pager.currentPageOffsetFraction - topicsAt)).coerceIn(0f, 1f) }
+            Spacer(Modifier.height(androidx.compose.ui.unit.lerp(40.dp, 8.dp, small())))
             // One shape for the whole tour: as you swipe it morphs into the next page's shape,
             // its colour and icon following your finger.
-            MorphingArt(arts, position = { pager.currentPage + pager.currentPageOffsetFraction })
+            MorphingArt(arts, position = { pager.currentPage + pager.currentPageOffsetFraction }, small = small)
             HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
                 // Scrolls only if the page is taller than the screen; otherwise dragging up or
                 // down does nothing (no stretch).
@@ -290,15 +294,10 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                             }
                         }
                         TOPICS -> { // Lede (8 Dec: interests as pills, with Review; was TopicPicker)
-                            Title("What do you read about?")
-                            Body("Pick a few. Lede follows a set of feeds for each, in a folder of its own, and Discover leans toward them. You can change all of this later.")
-                            Spacer(Modifier.height(12.dp))
-                            InterestPickerContent(
-                                chosen = topicsChosen,
-                                flipped = feedsUnticked,
-                                onToggle = { k -> topicsChosen = if (k in topicsChosen) topicsChosen - k else topicsChosen + k },
-                                onFlip = { m -> feedsUnticked = if (m in feedsUnticked) feedsUnticked - m else feedsUnticked + m },
-                            )
+                            Title("What do you read about?", compact = true)
+                            Body("Pick a few. You can change this later.")
+                            Spacer(Modifier.height(14.dp))
+                            InterestPills(chosen = topicsChosen, onToggle = { k -> topicsChosen = if (k in topicsChosen) topicsChosen - k else topicsChosen + k })
                             if (topicsApplied) {
                                 Spacer(Modifier.height(12.dp))
                                 ResultLine("Following your picks; they appear on Feeds in a moment.", problem = false)
@@ -353,6 +352,15 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                         }
                     }
                 }
+            }
+            // Lede (8 Dec 22:02): the count and Review stay put above the buttons while the pills scroll.
+            androidx.compose.animation.AnimatedVisibility(visible = pages[pager.currentPage] == TOPICS && topicsChosen.isNotEmpty() && !topicsApplied) {
+                InterestSummary(
+                    chosen = topicsChosen,
+                    flipped = feedsUnticked,
+                    onFlip = { m -> feedsUnticked = if (m in feedsUnticked) feedsUnticked - m else feedsUnticked + m },
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 10.dp),
+                )
             }
             Dots(pager.currentPage, pages.size)
             // Two buttons, Skip (or Later) and Next; on the last page Skip shrinks away and Next
@@ -453,18 +461,18 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
 }
 
 @Composable
-private fun Title(text: String) {
+private fun Title(text: String, compact: Boolean = false) {
     Text(
         text = text,
         style =
             MaterialTheme.typography.displaySmall.copy(
                 fontFamily = GoogleSansWideFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 32.sp,
-                lineHeight = 38.sp,
+                fontSize = if (compact) 26.sp else 32.sp,
+                lineHeight = if (compact) 32.sp else 38.sp,
             ),
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(top = 36.dp),
+        modifier = Modifier.padding(top = if (compact) 10.dp else 36.dp),
     )
 }
 
@@ -484,7 +492,7 @@ private fun Body(text: String) {
  * crossing over.
  */
 @Composable
-private fun MorphingArt(arts: List<TourArt>, position: () -> Float) {
+private fun MorphingArt(arts: List<TourArt>, position: () -> Float, small: () -> Float = { 0f }) {
     val turn by
         rememberInfiniteTransition(label = "tour art")
             .animateFloat(0f, 360f, infiniteRepeatable(tween(24_000, easing = LinearEasing)), label = "turn")
@@ -495,9 +503,10 @@ private fun MorphingArt(arts: List<TourArt>, position: () -> Float) {
     val morph = remember(from, to) { Morph(arts[from].polygon, arts[to].polygon) }
     val shape = remember(morph, t) { MorphShape(morph, t) }
     val container = androidx.compose.ui.graphics.lerp(arts[from].container, arts[to].container, t)
-    Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
+    val s = small()
+    Box(Modifier.fillMaxWidth().height(androidx.compose.ui.unit.lerp(220.dp, 76.dp, s)), contentAlignment = Alignment.Center) {
         Box(
-            Modifier.size(190.dp)
+            Modifier.size(androidx.compose.ui.unit.lerp(190.dp, 64.dp, s))
                 .graphicsLayer {
                     // Turns slowly, and a quarter turn more over each swipe.
                     rotationZ = turn + at * 90f
@@ -513,7 +522,7 @@ private fun MorphingArt(arts: List<TourArt>, position: () -> Float) {
                     contentDescription = null,
                     tint = arts[i].content,
                     modifier =
-                        Modifier.size(72.dp).graphicsLayer {
+                        Modifier.size(androidx.compose.ui.unit.lerp(72.dp, 30.dp, s)).graphicsLayer {
                             rotationZ = -(turn + at * 90f)
                             alpha = if (from == to) 1f else amount
                             val grow = 0.6f + 0.4f * (if (from == to) 1f else amount)
