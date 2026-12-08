@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -198,17 +199,19 @@ constructor(
      * Lede: follows [link] straight into [groupId] with the usual settings, without the options
      * dialog (that one opens on a long press). [onDone] gets null when it worked, or what went wrong.
      */
-    fun quickFollow(link: String, groupId: String?, fullContent: Boolean = false, notify: Boolean = false, onDone: (problem: String?, feedLink: String?) -> Unit) {
+    fun quickFollow(link: String, groupId: String?, fullContent: Boolean = false, notify: Boolean = false, folderName: String? = null, onDone: (problem: String?, feedLink: String?) -> Unit) {
         applicationScope.launch {
             val result = runCatching {
-                val group = groupId ?: groupsFlow.value.firstOrNull()?.id ?: error("Make a group first")
+                // Lede (8 Dec): [folderName] names the folder to follow into; it is found or made only once a feed is really going there.
+                val group = groupId ?: if (folderName != null) "" else groupsFlow.value.firstOrNull()?.id ?: error("Make a group first")
                 val feedLink = link.trim().formatUrl()
                 if (rssService.get().isFeedExist(feedLink)) error(androidStringsHelper.getString(R.string.already_subscribed))
                 val found = rssHelper.searchFeed(feedLink)
                 if (rssService.get().isFeedExist(found.feedLink)) error(androidStringsHelper.getString(R.string.already_subscribed))
                 // Brief You (Lede, owner 6 Dec): YouTube channels and podcasts always go into their own folders.
                 val mediaKind = me.ash.reader.brief.feeds.MediaFolders.kindOf(found.feedLink, found.feed) // Brief You
-                val target = mediaKind?.let { me.ash.reader.brief.feeds.MediaFolders.folderId(rssService.get(), it) } ?: group // Brief You
+                val target = mediaKind?.let { me.ash.reader.brief.feeds.MediaFolders.folderId(rssService.get(), it) } // Brief You
+                    ?: if (groupId == null && folderName != null) folderNamed(folderName) else group
                 rssService.get().subscribe(
                     searchedFeed = found.feed,
                     feedLink = found.feedLink,
@@ -224,6 +227,15 @@ constructor(
             }
         }
     }
+
+    private val folderLock = kotlinx.coroutines.sync.Mutex()
+
+    /** Lede (8 Dec): the folder called [name], made if there is none; one at a time, so two feeds do not make it twice. */
+    private suspend fun folderNamed(name: String): String =
+        folderLock.withLock {
+            rssService.get().pullGroups().first().firstOrNull { it.name.equals(name, ignoreCase = true) }?.id
+                ?: rssService.get().addGroup(null, name)
+        }
 
     /** Lede: Undo on the Add feeds page — removes the feeds just followed (by their feed address). */
     fun unfollow(feedLinks: List<String>) {

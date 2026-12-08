@@ -156,6 +156,21 @@ constructor(
         Settings,
     }
 
+    /** Lede (8 Dec): the starred articles as plain rows, newest first, for [StarredExport]. */
+    suspend fun starredRows(accountId: Int): List<StarredExport.Row> =
+        withContext(ioDispatcher) {
+            briefArticleDao.queryForGist(accountId, unreadOnly = false, starredOnly = true, limit = MAX_STARRED).map {
+                StarredExport.Row(
+                    title = it.article.title,
+                    link = it.article.link,
+                    feed = it.feed.name,
+                    author = it.article.author,
+                    date = it.article.date.time,
+                    summary = it.article.shortDescription,
+                )
+            }
+        }
+
     suspend fun create(accountId: Int): ByteArray =
         withContext(ioDispatcher) {
             val manifest =

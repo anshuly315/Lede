@@ -217,7 +217,7 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
             }
         }
     // Lede: Personalize your feed: the topics picked, and feeds unticked among their suggestions.
-    var topicsChosen by remember { mutableStateOf(setOf<me.ash.reader.brief.feeds.add.FeedCatalogue.Category>()) }
+    var topicsChosen by remember { mutableStateOf(setOf<String>()) } // Lede (8 Dec): interest keys (see Interests.kt)
     var feedsUnticked by remember { mutableStateOf(setOf<String>()) }
     var topicsApplied by rememberSaveable { mutableStateOf(false) }
     val subscribe: me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
@@ -289,15 +289,15 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                                 )
                             }
                         }
-                        TOPICS -> { // Lede (from Artifact)
-                            Title("Personalize your feed")
-                            Body("Pick a few topics. Lede ticks some of their best feeds for you to follow, and Discover leans toward them. You can change all of this later.")
+                        TOPICS -> { // Lede (8 Dec: interests as pills, with Review; was TopicPicker)
+                            Title("What do you read about?")
+                            Body("Pick a few. Lede follows a set of feeds for each, in a folder of its own, and Discover leans toward them. You can change all of this later.")
                             Spacer(Modifier.height(12.dp))
-                            TopicPickerContent(
+                            InterestPickerContent(
                                 chosen = topicsChosen,
-                                unticked = feedsUnticked,
-                                onToggleTopic = { t -> topicsChosen = if (t in topicsChosen) topicsChosen - t else topicsChosen + t },
-                                onToggleFeed = { u -> feedsUnticked = if (u in feedsUnticked) feedsUnticked - u else feedsUnticked + u },
+                                flipped = feedsUnticked,
+                                onToggle = { k -> topicsChosen = if (k in topicsChosen) topicsChosen - k else topicsChosen + k },
+                                onFlip = { m -> feedsUnticked = if (m in feedsUnticked) feedsUnticked - m else feedsUnticked + m },
                             )
                             if (topicsApplied) {
                                 Spacer(Modifier.height(12.dp))
@@ -413,14 +413,9 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                             }
                             kind == TOPICS && topicsChosen.isNotEmpty() && !topicsApplied -> { // Lede: follow the ticked feeds
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                val feeds = topicsChosen.flatMap { me.ash.reader.brief.tour.TopicPicker.suggestions(context, it) }
-                                    .distinctBy { it.url }.filter { it.url !in feedsUnticked }
-                                val followScope = kotlinx.coroutines.MainScope() // outlives the tour
-                                me.ash.reader.brief.tour.TopicPicker.apply(context, topicsChosen, feeds) { url, done ->
-                                    followScope.launch {
-                                        val link = runCatching { me.ash.reader.brief.feeds.add.FeedSourceResolver.resolve(url) }.getOrDefault(url)
-                                        subscribe.quickFollow(link, null) { problem, _ -> done(problem) }
-                                    }
+                                val picked = Interests.all(context).filter { it.key in topicsChosen }
+                                Interests.apply(context, picked, feedsUnticked) { folder, url, done ->
+                                    subscribe.quickFollow(url, null, folderName = folder) { problem, _ -> done(problem) }
                                 }
                                 topicsApplied = true
                                 go(pager.currentPage + 1)

@@ -269,6 +269,12 @@ constructor(
                         groupId = filterState.group?.id,
                     )
 
+                is me.ash.reader.domain.service.GoogleReaderRssService ->
+                    service.doSyncOneTime(
+                        feedId = filterState.feed?.id,
+                        groupId = filterState.group?.id,
+                    )
+
                 else -> service.doSyncOneTime()
             }
         }

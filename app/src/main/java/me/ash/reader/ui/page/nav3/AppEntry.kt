@@ -267,6 +267,14 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                     //                    }
                     Route.Startup -> {
                         NavEntry(key) {
+                            // Lede (8 Dec): first, where the feeds are kept (this phone, your own server, a
+                            // service); then the tour. A server account is signed in before the tour starts.
+                            val placeChosen = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                            if (!placeChosen.value) me.ash.reader.brief.accounts.AccountChooserHost(
+                                firstRun = true,
+                                onLocal = { placeChosen.value = true },
+                                onAdded = { placeChosen.value = true },
+                            ) else
                             // Brief You: the tour, with Read You's agreement on its last page
                             me.ash.reader.brief.tour.BriefFirstRun(
                                 // Brief You: the tour is left behind, so the back gesture on Feeds
@@ -304,7 +312,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                             val only = accountList?.singleOrNull()
                             if (only != null) {
                                 androidx.compose.runtime.LaunchedEffect(only.id) { only.id?.let { accountsVm.initData(it) } }
-                                AccountDetailsPage(viewModel = accountsVm, onBack = onBack, navigateToFeeds = { backStack.add(Route.Feeds) })
+                                AccountDetailsPage(viewModel = accountsVm, onBack = onBack, navigateToFeeds = { backStack.add(Route.Feeds) }, navigateToAddAccount = { backStack.add(Route.AddAccounts) })
                             } else if (accountList != null) AccountsPage(
                                 onBack = onBack,
                                 navigateToAddAccount = { backStack.add(Route.AddAccounts) },
@@ -410,4 +418,6 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     }
     } // Lede: overlay host
     } // Brief You
+    // Lede (8 Dec): after a new phone or a fresh install, offers the backup Android brought back.
+    me.ash.reader.brief.backup.OnlineCopyRestorePrompt()
 }

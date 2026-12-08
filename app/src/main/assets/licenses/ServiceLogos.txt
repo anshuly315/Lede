@@ -1,0 +1,14 @@
+Account icons on the "Where do your feeds live?" page
+
+Each is the project's own app icon, taken unchanged (resized to 144 px) from the project's public
+repository on 8 Dec 2026. The names and logos belong to their projects and are shown only to name
+the service an account signs in to.
+
+logo_miniflux.webp   Miniflux        github.com/miniflux/v2      internal/ui/static/bin/icon-192.png          Apache-2.0
+logo_commafeed.webp  CommaFeed       github.com/Athou/commafeed  commafeed-client/public/app-icon-192.png     Apache-2.0
+logo_fusion.webp     Fusion          github.com/0x2E/fusion      frontend/public/icon-192.png                 MIT
+logo_ttrss.webp      Tiny Tiny RSS   github.com/tt-rss/tt-rss    images/icon-192.png                          GPL-3.0
+logo_feedbin.webp    Feedbin         github.com/feedbin/feedbin  app/assets/images/icon-manifest.png          MIT
+logo_newsblur.webp   NewsBlur        github.com/samuelclay/NewsBlur  blog/assets/newsblur_logo_512.png        MIT
+
+ic_freshrss, ic_fever, ic_feedly and ic_inoreader came with Read You.

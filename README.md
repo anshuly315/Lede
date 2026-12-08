@@ -124,8 +124,11 @@ you what matters.*
   list and the article marked *AI title*; tap the mark for the original.
 - **See fewer on this topic**: hold a story and stories like it sink to the bottom of the Front page
   and Discover (feed lists never hide anything). Undo in Filters.
-- **First run**: a welcome page (what Lede is, in three lines), then *Personalize your feed* to pick
-  topics (a few feeds of each are ticked to follow, Discover leans toward them, and they lead More topics in Add feeds), bringing a backup
+- **First run**: where your feeds live (this phone, your own server or a service), a welcome page
+  (what Lede is, in three lines), then *What do you read about?*: fifty interests as pills you tap on
+  and off. Each stands for up to fifteen feeds (sites, newsletters, YouTube, podcasts; Reddit starts
+  unticked) that land in a folder of its own; *Review* lets you untick any of them. Discover leans
+  toward your picks and they lead More topics in Add feeds. Then bringing a backup
   over from another phone, setting up the AI, and what's different. *Take the tour* in Help & about
   shows it again.
 - **AI actions**: your own named actions (Keywords, Explain simply, Key facts, or anything you write),
@@ -278,13 +281,21 @@ you what matters.*
   (Shorts) get an upright frame; the player's full screen button works (wide videos turn sideways).
 
 ### Calm and private
-- **Your feeds stay on your phone**: one local account, no sign-in, no cloud service. Export your feeds
-  as OPML whenever you like.
+- **Your feeds stay on your phone** unless you choose otherwise: the first screen asks where your feeds
+  live. **Local** (the default) needs no sign-in and no cloud service. **Self host** signs in to your own
+  server (FreshRSS, Miniflux, Tiny Tiny RSS with its Fever plugin, CommaFeed, FeedFerret, Fusion, or any
+  server that speaks Fever or the Google Reader API). **Service** signs in to BazQux, The Old Reader or
+  CommaFeed. Inoreader, Feedbin, Feedly and NewsBlur are listed as "Later": they are not available yet.
+  More accounts can be added in Settings → Feeds & sync → Add an account; tap the logo on Feeds to switch.
+  Export your feeds as OPML whenever you like.
 - **Feeds & sync** starts with a plain status card (last refresh, the next one, any errors, a Refresh
   button), then Refresh (every…, when the app opens, Wi-Fi only, charging only), Articles (keep read
   articles, offline copies of starred ones) and Backup: one "Everything in one file" card with Back up
-  and Restore, automatic backup, Feeds only (OPML) and Settings only, each with two buttons. Clear all
-  articles sits apart, in red.
+  and Restore, automatic backup, Feeds only (OPML) and Settings only, each with two buttons, and
+  **Starred articles** as Markdown, CSV or JSON for other apps. **Online copy** (off until you turn it
+  on): the newest backup is kept where your phone's own Google backup picks it up, with no sign-in, and
+  Lede offers to restore it when you install on a new phone. Google Drive and WebDAV are planned. Clear
+  all articles sits apart, in red.
 - **Help & about** (after Smart RSS's Tips & Support): the app card with *Check for updates*; What's
   new, the tour, hints, *Report a bug*, source code and licences; storage (clear the cache, saved AI
   summaries). Troubleshooting is gone, its parts split between these two pages.

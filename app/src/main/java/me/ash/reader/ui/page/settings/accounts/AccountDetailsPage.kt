@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.PersonOff
 import androidx.compose.material.icons.outlined.SwapVert
 import me.ash.reader.brief.ui.Button // Brief You
@@ -80,8 +81,11 @@ fun AccountDetailsPage(
     viewModel: AccountViewModel,
     onBack: () -> Unit,
     navigateToFeeds: () -> Unit,
+    /** Lede (8 Dec): set where this page stands in for the accounts list (one account): shows "Add an account". */
+    navigateToAddAccount: (() -> Unit)? = null,
 ) {
     val uiState = viewModel.accountUiState.collectAsStateValue()
+    val accountCount = viewModel.accounts.collectAsStateValue(initial = emptyList()).size // Lede (8 Dec)
     val context = LocalContext.current
 
     val selectedAccount = uiState.selectedAccount.collectAsStateValue(initial = null)
@@ -144,7 +148,8 @@ fun AccountDetailsPage(
         content = {
             LazyColumn {
                 item {
-                    DisplayText(text = "Feeds & sync", desc = "") // Lede (round 8): was the account type ("Local")
+                    // Lede (round 8): was the account type ("Local"). With several accounts (8 Dec), which one this is.
+                    DisplayText(text = "Feeds & sync", desc = if (accountCount > 1) selectedAccount?.name.orEmpty() else "")
                     Spacer(modifier = Modifier.height(16.dp))
                     me.ash.reader.brief.settings.SyncStatusCard() // Lede (round 7): from Troubleshooting
                 }
@@ -247,7 +252,14 @@ fun AccountDetailsPage(
                         pills = listOf("Export" to { exportOPMLModeDialogVisible = true }, "Import" to { ledeImport.launch(arrayOf(me.ash.reader.ui.ext.MimeType.ANY)) }),
                     )
                     me.ash.reader.brief.settings.SettingsBackupItems()
+                    selectedAccount?.id?.let { me.ash.reader.brief.backup.StarredExportItem(it) } // Lede (8 Dec)
                     } // Brief You
+                    // Lede (owner, 8 Dec): an online copy; the phone's own Google backup first, Drive and WebDAV later.
+                    selectedAccount?.id?.let { id ->
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Online copy")
+                        me.ash.reader.brief.ui.SettingGroup { me.ash.reader.brief.backup.OnlineCopyItems(id) }
+                    }
                     Spacer(modifier = Modifier.height(24.dp))
                     // Lede (round 8): apart from the backups, in red.
                     me.ash.reader.brief.ui.SettingGroup {
@@ -257,9 +269,27 @@ fun AccountDetailsPage(
                             titleColor = MaterialTheme.colorScheme.error,
                             onClick = { viewModel.showClearDialog() },
                         ) {}
-                    // Lede: no "Delete account": the local account is the only one, and deleting it would
-                    // remove every feed with nothing to replace it.
+                    // Lede: "Delete account" only when there is another one to fall back on (8 Dec: servers
+                    // and services are back); deleting the only account would remove every feed.
+                        if (accountCount > 1) SettingItem(
+                            title = stringResource(R.string.delete_account),
+                            desc = "Removes this account's feeds and articles from the phone",
+                            titleColor = MaterialTheme.colorScheme.error,
+                            onClick = { viewModel.showDeleteDialog() },
+                        ) {}
                     } // Brief You
+                    if (navigateToAddAccount != null) {
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Accounts")
+                        me.ash.reader.brief.ui.SettingGroup {
+                            SettingItem(
+                                title = "Add an account",
+                                desc = "Your own server (FreshRSS, Miniflux…) or a reader service",
+                                icon = androidx.compose.material.icons.Icons.Outlined.Dns,
+                                onClick = navigateToAddAccount,
+                            ) {}
+                        }
+                    }
                     Spacer(modifier = Modifier.height(24.dp))
                 }
                 item {

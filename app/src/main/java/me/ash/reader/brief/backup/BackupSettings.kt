@@ -1,6 +1,7 @@
 package me.ash.reader.brief.backup
 
 import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +66,34 @@ constructor(
         applicationScope.launch(ioDispatcher) {
             val ok = AutoBackup.run(appContext, backupService, accountId)
             withContext(mainDispatcher) { callback(ok) }
+        }
+    }
+
+    /** Lede (8 Dec): the starred articles as Markdown, CSV or JSON text; null when it could not be read. */
+    fun exportStarred(accountId: Int, format: StarredExport.Format, callback: (String?, Int) -> Unit) {
+        viewModelScope.launch(defaultDispatcher) {
+            val rows = runCatching { backupService.starredRows(accountId) }.getOrNull()
+            val text = rows?.let { StarredExport.build(it, format) }
+            withContext(mainDispatcher) { callback(text, rows?.size ?: 0) }
+        }
+    }
+
+    /** Lede (8 Dec): makes the online copy now (see [OnlineCopy]). */
+    fun onlineCopyNow(accountId: Int, callback: (Boolean) -> Unit) {
+        applicationScope.launch(ioDispatcher) {
+            val ok = OnlineCopy.make(appContext, backupService, accountId)
+            withContext(mainDispatcher) { callback(ok) }
+        }
+    }
+
+    /** Lede (8 Dec): restores the copy Android brought back with the phone's backup. */
+    fun restoreOnlineCopy(callback: (Result<BackupService.RestoreResult>) -> Unit) {
+        applicationScope.launch(ioDispatcher) {
+            val result = runCatching {
+                val bytes = OnlineCopy.file(appContext).inputStream().use { BackupService.readBackupFile(it) }
+                backupService.restore(bytes).also { OnlineCopy.answered(appContext) }
+            }
+            withContext(mainDispatcher) { callback(result) }
         }
     }
 
@@ -201,4 +230,33 @@ internal fun restoreMessage(
             }
         }
         .joinToString("\n")
+}
+
+/** Lede (owner, 8 Dec): Feeds & sync → Backup → Starred articles, as Markdown, CSV or JSON. */
+@Composable
+fun StarredExportItem(accountId: Int, viewModel: BackupViewModel = hiltViewModel()) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var format by remember { mutableStateOf(StarredExport.Format.Markdown) }
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeType.ANY)) { uri ->
+            uri?.let {
+                viewModel.exportStarred(accountId, format) { text, count ->
+                    scope.launch {
+                        val ok = text != null && withContext(Dispatchers.IO) {
+                            runCatching { context.contentResolver.openOutputStream(uri)?.use { out -> out.write(text.toByteArray()) } != null }.getOrDefault(false)
+                        }
+                        context.showToast(if (ok) "$count starred ${if (count == 1) "article" else "articles"} saved" else context.getString(R.string.backup_failed))
+                    }
+                }
+            }
+        }
+    me.ash.reader.brief.settings.PillRow(
+        title = "Starred articles",
+        icon = androidx.compose.material.icons.Icons.Outlined.StarOutline,
+        desc = "A list you can open in other apps",
+        pills = StarredExport.Format.entries.map { f ->
+            f.label to { format = f; launcher.launch("Lede-starred-${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.${f.ext}") }
+        },
+    )
 }

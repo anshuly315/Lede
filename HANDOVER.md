@@ -18,7 +18,8 @@ Last updated: 5 December 2026.
   **Ask AI with cited sources**, **online AI providers** (optional), **AI actions**, two designs
   (Classic / Expressive) with a swipeable preview, **pinch to resize the list**, **similar stories
   strip**, **glass** with presets, its own **Read aloud** and **Gestures** settings, a flat settings
-  home, and **one local account only** (no online accounts are offered).
+  home, and an **account chooser** (Local first; own servers and services through Fever / Google Reader,
+  back since 8 Dec).
 - App IDs: **`com.ay.lede`** (release) and **`com.ay.lede.nightly`** (test builds, named *Lede
   Nightly*, installs next to Lede). The Kotlin package is still `me.ash.reader` and Brief You's code
   sits in `brief/` (on purpose, see §3): renaming them would break backups and every merge.
@@ -215,7 +216,7 @@ Other places worth knowing:
 | `brief/reading/ReadingBar.kt`, `ReadingTopBar.kt` | Classic flat bar / Expressive pill, gold star (`StarGold`), long-press hints, Open in browser, ⋮ menu. |
 | `brief/readaloud/ReadAloud.kt`, `ReadAloudSettings.kt` | Engine, language, voice, pitch, sleep timer; Settings → Read aloud. `openReadAloudSettings` sends speech-settings buttons there. |
 | `brief/ui/LedeGestures.kt` | Haptics on/off, reopen last article, swipe between articles (flick handled in `RYWebView`). |
-| `brief/ui/SettingsHome.kt` | Flat settings home (filled coloured icons); *Feeds & sync* opens the local account directly. |
+| `brief/ui/SettingsHome.kt` | Flat settings home (filled coloured icons); *Feeds & sync* opens the account directly while there is only one (it then has an "Add an account" row); with several it opens the list. |
 | `brief/splash/LedeSplash.kt` | Chooses the opening: `LedeOpening` (new) or `ClassicSignal` (the old Signal splash). |
 | `brief/ui/LedeFill.kt` | **Pages that fill the screen** (owner, 6 Dec evening: no scrolling, no empty space): `LedeFillColumn` (spare height to one part, or shared between the gaps), `LedeSettingsPage` (drop-in for `SettingsLazyColumn`: same `item`/`stickyHeader`/`items` calls; the sticky preview stays on top), `LedeFold` (a group folded into one row with icon and summary; opens itself for the settings search), `LedeTileGrid` (icon tiles in even columns), `ListBehaviourTiles`. Settings home, Help & about, Advanced, AI, Languages, Read aloud and the style pages use them (owner, 7 Dec: Gestures, Feeds & sync, Color & style and List defaults went back to their earlier rows; pages may scroll a little). |
 | `brief/ui/style/ColourCard.kt` | The colour card (Lede, Blend 1–3 (three-colour mixes from the wallpaper), More → Custom, ten fixed colours with Indigo, 3 × 5 when open) and the Custom colour sheet (wheel, brightness, hex, last three, Pick from a photo; prefs `lede_colours`). |
@@ -260,7 +261,7 @@ Other places worth knowing:
 | `ui/page/settings/tips/TipsAndSupportPage.kt` | **Help & about** (was Tips & support; after Smart RSS's page): app card with Check for updates, About (What's new, Take the tour, Show hints again, Report a bug, Source code, Licences), Updates, Storage (cache, saved AI summaries). Troubleshooting is no longer on the settings home. |
 | `ui/widget/ArticleListWidget.kt`, `WidgetRepository.kt` | List widget after Smart RSS: `ListHeader` (icon, list name and unread count, Refresh via `RefreshFeedsAction`), rows with feed icon, age and a small picture (`ArticleDao.countUnreadIn…`). |
 | `brief/motion/MenuJelly.kt` | `Modifier.menuJelly`: spring grow and squash for every dropdown menu (BriefDropdownMenu, AnimatedDropdownMenu); menus are solid `surfaceContainerHigh`. |
-| `brief/tour/TopicPicker.kt` | Personalize your feed: tour page `TOPICS` after AI; ticks 3 English catalogue feeds per topic, follows through `SubscribeViewModel.quickFollow` (retries while the first-run account has no group), adds Discover topics. |
+| `brief/tour/Interests.kt` | **What do you read about?** (8 Dec; replaced `TopicPicker.kt`): tour page `TOPICS`. Fifty interests as pills (`InterestPickerContent`), the first 17 shown, then "N more"; a card with the count opens **Review** (a sheet where each interest opens to its feeds with ticks). Data: `assets/interests.json`, made by `tools/make_interests.py` from NewsBlur's Android onboarding catalogue (MIT; up to 15 feeds an interest, kinds rss / newsletter / youtube / podcast / reddit). Reddit starts unticked. Next calls `Interests.apply`: follows the ticked feeds four at a time through `SubscribeViewModel.quickFollow(folderName = …)`, which finds or makes the folder only when a feed really goes there (YouTube and podcasts still go to their own folders), adds the interests' names to Discover's topics and their nearest Lede topics to the front of More topics. |
 
 ## 5. Builds, versions and releases
 
@@ -600,7 +601,7 @@ owner, the release polish pass). The older `claude/lede-roadmap.md` keeps the hi
 
 **Older items still open (Nov 2026)**
 1. Reading settings: font family chips, custom font, "apply font everywhere", Fast Reading.
-2. Online account code is only hidden (`AddAccountsPage`, `LEDE_ONLINE_ACCOUNTS`), not removed.
+2. (Done 8 Dec: sync accounts are back, see the 8 Dec batch.)
 3. README screenshots: retake on the newest build.
 4. Run `clean.yaml` (dry run first).
 5. Dependency steps B and C (AndroidX, OkHttp 5.5, Coil 3, Retrofit 3, targetSdk).
@@ -845,4 +846,73 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
     should use `LedeMotion.bounce`. E-ink banner C is in `SettingsHeader` (`einkBlock`, `einkTitle`; `halftone()` is unused).
     `SettingsStickySearch` (same file) is laid over the list in `SettingsPage` and pins the search box once the
     banner has scrolled away. The All topics list has its per-topic counts back; only the main page's tiles have none.
+  - **Accounts and sync are back (owner, 18:14–18:19; mock-up boards "Accounts v2").** NOT yet tried against a real
+    server: nothing in the cloud can sign in, so the first test is the owner's own server or account.
+    - The 15 files removed on 22 Nov (`96c47b4e`) are restored from Read You as they were: `FeverRssService`,
+      `GoogleReaderRssService`, `rss/provider/fever` and `greader`, the two API exceptions, the three add-account
+      dialogs, the three connection sections, `GoogleReaderIdTest`. Changes on top: `executeAsync` comes from
+      `okhttp3.coroutines`; the connection sections are plain functions; `RssService.get` picks the service by
+      account type again; `ArticleListReaderViewModel` syncs one feed on a Google Reader account again.
+    - `brief/accounts/AccountChooser.kt`: the page (banner, tabs Local / Self host / Service, rows) and the lists
+      `selfHosted` and `services`. A row is an `AccountChoice` (name, API, address to fill in, hint, icon).
+      **Adding a server or service that speaks Fever or Google Reader is one line in those lists.** Rows with
+      `AccountApi.Later` (Inoreader, Feedbin, Feedly, NewsBlur) are shown greyed: each needs its own API code,
+      and Inoreader and Feedly need a developer key.
+    - `AccountPreset` (same file) carries the picked row's name, address and hint into the restored dialogs.
+      `AccountChooserHost` is the page plus the three dialogs.
+    - Shown in two places: `Route.Startup` in `AppEntry` (chooser first, then the tour; a server account is signed in
+      and synced before the tour starts, and the starter local account stays beside it) and `AddAccountsPage`
+      (Settings → Feeds & sync → Add an account; the row is in `AccountDetailsPage`, which also has "Delete account"
+      again when there is more than one). Switching accounts: tap the logo on Feeds (`AccountsTab`, never removed).
+    - Row icons (owner, 18:35): Read You's one-colour marks in white on the service's colour (`ic_freshrss`, `ic_fever`,
+      `ic_inoreader`, `ic_feedly`; `AccountChoice.brand`); the projects' own app icons for Miniflux, Tiny Tiny RSS,
+      CommaFeed, Fusion, Feedbin and NewsBlur (`res/drawable-nodpi/logo_*.webp`, taken from each project's public
+      repository; list and licences in `assets/licenses/ServiceLogos.txt`). BazQux and The Old Reader publish no
+      open repository to take one from, so theirs is fetched from `icons.duckduckgo.com` when the Service tab opens;
+      FeedFerret and the two "Other server" rows keep a plain mark. FeedMe's own icon files were looked at, not copied.
+    - **Checked against FeedMe 4.13.1** (its sign-in code read from the package the owner uploaded, 8 Dec):
+      - BazQux: FeedMe signs in at `https://www.bazqux.com` + `/accounts/ClientLogin` (Email, Passwd). Our preset
+        now uses the `www.` name too.
+      - The Old Reader: same Google Reader calls at `https://theoldreader.com`, but **its item numbers are 24 hex
+        characters** (its own API notes say so), which Read You's code dropped as invalid: every article would have
+        been thrown away. Fixed in `GoogleReaderAPI` (`isTextId`, `wireId`; `shortId` strips the prefix) with a unit
+        test (`GoogleReaderIdTest.testOldReaderIds`). Feed icons starting with `//` get `https:` (as FeedMe does).
+      - FreshRSS: `/api/greader.php`, as ours. Fever and the generic Google Reader calls match Read You's.
+      - Inoreader: Google Reader calls at `https://www.inoreader.com` plus an app ID and key, signed in through
+        Inoreader's own page (OAuth). Feedly: its own API (`/v3/...`) with a client ID and secret from Feedly.
+        **FeedMe's keys are FeedMe's; they must not be copied.** Lede needs its own: Inoreader says password sign-in
+        is closed to new apps and users should not be asked for their own keys; Feedly issues its client IDs itself.
+      - Feedbin: plain API at `https://api.feedbin.com/v2/...` with name and password (no key needed).
+        NewsBlur is not in FeedMe; its API is open too. Both are a new sync service each (about the size of
+        `FeverRssService`). FeedMe also has Tiny Tiny RSS's own API and Folo.
+    - **FeedMe's backup options** (for the owner's online-backup request): settings to a file, starred articles as
+      CSV / JSON / Markdown, OPML, and reading stats synced to a private Google Drive app folder (Google sign-in,
+      `drive.appdata`). Lede's phone backup rules (`res/xml/data_extraction_rules.xml`) already let Android back up
+      settings but leave out the database. Mock-up board "Backup · online copy and export" (8 Dec canvas, y = 12000)
+      shows three choices. **Owner (19:12): the phone's Google backup now, Drive and WebDAV later; add the starred export.**
+      - `brief/backup/OnlineCopy.kt`: a switch in Feeds & sync → Online copy (off by default). On: the newest
+        "Everything in one file" backup is written to `files/cloud_backup/lede-backup.zip` (now, then daily by
+        `OnlineCopyWorker`), which Android's own backup uploads (the rules only leave out the database, the model and
+        offline copies). Lede cannot choose when Android uploads or see that it did; over 20 MB the copy is not kept
+        (Android's limit is 25 MB per app). A copy that Android brought back is told from one made here by
+        `files/cloud_backup/made_by` against an id in `noBackupFilesDir`; it is offered once when the app opens
+        (`OnlineCopyRestorePrompt` at the end of `AppEntry`) and stays as a row in Feeds & sync until answered.
+        Google Drive and WebDAV are greyed "Later" rows there. **Not tried on a phone**: the real test is turning it
+        on, waiting for a Google backup (or `adb shell bmgr backupnow com.ay.lede.nightly`), reinstalling.
+        Drive, when it comes, needs the owner to make a Google Cloud project (OAuth client for `com.ay.lede` and the
+        signing key; FeedMe uses the `drive.appdata` scope through Google Play services).
+      - `brief/backup/StarredExport.kt` + `StarredExportItem` (`BackupSettings.kt`): titles, links, feed, author, date
+        and short summary; CSV cells that start with = + - @ get an apostrophe. Test: `StarredExportTest`.
+    - **Startup interests** (owner, 18:41, from NewsBlur's "Explore interests"): NewsBlur's Android app (MIT) packs
+      `onboarding_catalog.json`: 50 interests, 720 feeds (sites, YouTube, Reddit, podcasts, newsletters), up to 15
+      each, and opens each interest as a list you untick from, into a folder you can rename. Boards "Startup ·
+      explore interests" and "Startup · one interest" show the same idea for Lede's tour page
+      (`brief/tour/TopicPicker.kt`). Four more options drawn at 19:15 (boards "Startup B · chips", "C · tiles",
+      "D · list that opens", "E · one at a time", y = 12984; A is the first pair). **Owner (19:24): B, with D's tick
+      list as Review. Built** as `brief/tour/Interests.kt` (see the code map). Not tried on a phone: the things to look
+      at are the pills in the three looks, Review, and whether the folders and feeds arrive after Next.
+    - Known limits: Read later already refuses non-local accounts (`ReadLater.kt`); Fever cannot add or remove
+      feeds from the phone (the API has no call for it), so Add feeds and the first-run topics do nothing useful
+      on a Fever account; self-signed certificates are still refused (see Security notes). Lede's own pages
+      (Discover follow, Add feeds, Saved) have not been tried on a server account.
 - Still open: the Colour & style sticky preview can overlap the theme card's text while scrolling.
