@@ -58,8 +58,12 @@ object CountryFeeds {
     }
 
     /** The phone's own country, if the list has it. */
-    fun mine(list: List<Country>): String? {
-        val code = java.util.Locale.getDefault().country
+    fun mine(context: Context, list: List<Country>): String? {
+        // The SIM's or network's country first (a phone set to English (United States) is often not in the US), then the time zone, then the language setting.
+        val phone = runCatching { context.getSystemService(android.telephony.TelephonyManager::class.java) }.getOrNull()
+        val zone = java.util.TimeZone.getDefault().id
+        val code = phone?.simCountryIso?.takeIf { it.isNotBlank() }?.uppercase() ?: phone?.networkCountryIso?.takeIf { it.isNotBlank() }?.uppercase()
+            ?: (if (zone == "Asia/Kolkata" || zone == "Asia/Calcutta") "IN" else null) ?: java.util.Locale.getDefault().country
         val name = mapOf("IN" to "India", "US" to "United States", "GB" to "United Kingdom", "AU" to "Australia", "CA" to "Canada", "DE" to "Germany",
             "FR" to "France", "ES" to "Spain", "IT" to "Italy", "JP" to "Japan", "BR" to "Brazil", "MX" to "Mexico", "IE" to "Ireland", "PK" to "Pakistan",
             "BD" to "Bangladesh", "ID" to "Indonesia", "PH" to "Philippines", "NG" to "Nigeria", "ZA" to "South Africa", "PL" to "Poland", "UA" to "Ukraine",
@@ -76,7 +80,7 @@ fun CountriesPane(a: AddFeedsActions) {
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     var open by remember { mutableStateOf(false) }
     val list = all ?: return
-    val name = chosen ?: CountryFeeds.mine(list) ?: list.firstOrNull { it.name == "India" }?.name ?: list.firstOrNull()?.name ?: return
+    val name = chosen ?: CountryFeeds.mine(context, list) ?: list.firstOrNull { it.name == "India" }?.name ?: list.firstOrNull()?.name ?: return
     val country = list.firstOrNull { it.name == name } ?: return
     Column(Modifier.padding(top = 12.dp)) {
         Box {

@@ -816,7 +816,8 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
   - **Toolbox ideas built (owner, 16:42):**
     - Countries: `assets/country_feeds.json` (25 countries, CC0, from raw.githubusercontent.com/spians/awesome-RSS-feeds
       `countries/with_category/<Country>.opml`; the OPML is not well-formed XML, so it is read with regular
-      expressions; names tidied by host). `CountryFeeds.kt`, Add feeds button 8.
+      expressions; names tidied by host; made by `tools/make_country_feeds.py <out.json>`). `CountryFeeds.kt`, Add feeds button 8;
+      it starts on the SIM's country, then the time zone, then the phone's language setting.
     - Article repairs: `FeedContent.repairLikeFeedsweep` (lazy pictures and frames, `<picture>`, lite-youtube,
       noscript embeds, duplicate title heading, hidden blocks, sign-up/advert/author boxes, dead links, utm tags).
     - JSON Feed: `brief/feeds/JsonFeed.kt`, used in `RssHelper.parseFeed` and `queryRssXml`.
