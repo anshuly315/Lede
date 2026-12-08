@@ -195,15 +195,38 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                                 { edit { it.copy(lineHeightPct = (line - 10f).coerceAtLeast(80f)) } },
                                 { edit { it.copy(lineHeightPct = (line + 10f).coerceAtMost(180f)) } })
                         }
-                        // Lede: the per-list theme stays, last (by day only).
-                        val themeOff = dark || me.ash.reader.brief.ui.style.BriefStyle.paper
-                        ValueRow(if (themeOff) "Theme · by day only" else "Theme", { open(Route.ColorAndStyle, null) }) {
-                            JoinedChoices(
-                                count = LedeTheme.entries.size,
-                                selected = LedeTheme.entries.indexOf(theme),
-                                onPick = { i -> if (!themeOff) edit { it.copy(theme = LedeTheme.entries[i]) } },
-                                modifier = Modifier.widthIn(max = 230.dp).height(40.dp).then(if (themeOff) Modifier.graphicsLayer { alpha = 0.38f } else Modifier),
-                            ) { i, on -> JoinedLabel(LedeTheme.entries[i].label, on) }
+                        // Lede: the per-list theme stays, last. Lede (owner, 8 Dec): at night it offers the
+                        // night looks (Dark or AMOLED black, for the whole app) instead of showing greyed-out
+                        // day looks. Holding the row opens Colour & style, as before.
+                        if (me.ash.reader.brief.ui.style.BriefStyle.paper) {
+                            ValueRow("Theme · by day only", { open(Route.ColorAndStyle, null) }) {
+                                JoinedChoices(
+                                    count = LedeTheme.entries.size, selected = LedeTheme.entries.indexOf(theme), onPick = {},
+                                    modifier = Modifier.widthIn(max = 230.dp).height(40.dp).graphicsLayer { alpha = 0.38f },
+                                ) { i, on -> JoinedLabel(LedeTheme.entries[i].label, on) }
+                            }
+                        } else if (dark) {
+                            val amoled = me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme.current.value
+                            val nightScope = androidx.compose.runtime.rememberCoroutineScope()
+                            ValueRow("Theme · night", { open(Route.ColorAndStyle, null) }) {
+                                JoinedChoices(
+                                    count = 2, selected = if (amoled) 1 else 0,
+                                    onPick = { i ->
+                                        (if (i == 1) me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.ON
+                                        else me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.OFF).put(context, nightScope)
+                                    },
+                                    modifier = Modifier.widthIn(max = 230.dp).height(40.dp),
+                                ) { i, on -> JoinedLabel(if (i == 0) "Dark" else "AMOLED", on) }
+                            }
+                        } else {
+                            ValueRow("Theme", { open(Route.ColorAndStyle, null) }) {
+                                JoinedChoices(
+                                    count = LedeTheme.entries.size,
+                                    selected = LedeTheme.entries.indexOf(theme),
+                                    onPick = { i -> edit { it.copy(theme = LedeTheme.entries[i]) } },
+                                    modifier = Modifier.widthIn(max = 230.dp).height(40.dp),
+                                ) { i, on -> JoinedLabel(LedeTheme.entries[i].label, on) }
+                            }
                         }
                     } else {
                         // Lede (owner, 6 Dec evening): Order and Layout share a row.

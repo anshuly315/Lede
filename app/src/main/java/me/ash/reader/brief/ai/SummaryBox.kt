@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ai
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.animation.core.animateFloat
@@ -183,7 +185,16 @@ fun ArticleSummaryBox(
         ) {
             Column(Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Surface(shape = RoundedCornerShape(50), color = colours.secondaryContainer) {
+                    // Lede (owner, 8 Dec): hold the AI label to show or hide the length and style choice.
+                    val boxContext = androidx.compose.ui.platform.LocalContext.current
+                    val boxHaptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+                    Surface(
+                        shape = RoundedCornerShape(50), color = colours.secondaryContainer,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).combinedClickable(onClick = {}, onLongClick = {
+                            boxHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                            SummaryBox.setShowPill(boxContext, !SummaryBox.showPill)
+                        }),
+                    ) {
                         Row(Modifier.padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.AutoAwesome, null, tint = colours.onSecondaryContainer, modifier = Modifier.size(13.dp))
                             Spacer(Modifier.width(3.dp))

@@ -132,17 +132,13 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                 item {
                     me.ash.reader.brief.ui.LedeFold(
                         icon = Icons.Outlined.Palette, title = "Look",
-                        summary = (if (BriefStyle.showLogo) "Logo on" else "Logo off") + " · header " + me.ash.reader.brief.ui.SettingsHeaderPrefs.style.label + if (!BriefStyle.paper) " · day and night, colour style, contrast" else "",
+                        summary = (if (BriefStyle.showLogo) "Logo" else "Name") + " on Feeds · settings " + me.ash.reader.brief.ui.LedeAdvanced.settingsLook.label + " · header " + me.ash.reader.brief.ui.SettingsHeaderPrefs.style.label + if (!BriefStyle.paper) " · colour style, contrast" else "",
                         keys = listOf(stringResource(R.string.show_logo), "Settings header"),
                     ) {
-                        SettingItem(title = stringResource(R.string.show_logo), desc = stringResource(R.string.show_logo_desc), icon = Icons.Outlined.BrandingWatermark, onClick = { BriefStyle.setShowLogo(context, !BriefStyle.showLogo) }) {
-                            RYSwitch(activated = BriefStyle.showLogo) { BriefStyle.setShowLogo(context, !BriefStyle.showLogo) }
-                        }
+                        FeedsTitleSettings() // Lede (owner, 8 Dec): Logo or Name, and the name box back
+                        SettingsLookSetting() // Lede (owner, 8 Dec): List or Tiles
                         SettingItem(title = "Settings header", desc = me.ash.reader.brief.ui.SettingsHeaderPrefs.style.label, icon = Icons.Outlined.WebAsset, onClick = { headerDialog = true }) {}
                         if (!BriefStyle.paper) {
-                            Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Day and night")
-                            DayNightLooks()
-                            Spacer(Modifier.height(8.dp))
                             Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Colours")
                             SchemeStyleItem()
                             Spacer(Modifier.height(8.dp))
@@ -209,7 +205,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                             RYSwitch(activated = g.showUpNext) { g.setShowUpNext(context, !g.showUpNext) }
                         }
                         SettingItem(title = "Where the AI summary shows", desc = me.ash.reader.brief.ai.SummaryBox.mode.label + " · " + me.ash.reader.brief.ai.SummaryBox.mode.desc, icon = Icons.Outlined.AutoAwesome, onClick = { boxDialog = true }) {}
-                        SettingItem(title = "Summary length and style in the box", desc = "A \"Short · Normal ▾\" pill in the summary box to change both", icon = Icons.Outlined.Tune, onClick = { me.ash.reader.brief.ai.SummaryBox.setShowPill(context, !me.ash.reader.brief.ai.SummaryBox.showPill) }) {
+                        SettingItem(title = "Summary length and style in the box", desc = "A \"Short · Normal ▾\" pill in the summary box. Holding the AI label in the box does the same", icon = Icons.Outlined.Tune, onClick = { me.ash.reader.brief.ai.SummaryBox.setShowPill(context, !me.ash.reader.brief.ai.SummaryBox.showPill) }) {
                             RYSwitch(activated = me.ash.reader.brief.ai.SummaryBox.showPill) { me.ash.reader.brief.ai.SummaryBox.setShowPill(context, !me.ash.reader.brief.ai.SummaryBox.showPill) }
                         }
                         SettingItem(title = stringResource(R.string.ai_settings_instructions), desc = "How article summaries, group gists and Triage cards are written", icon = Icons.Outlined.EditNote, onClick = { go(me.ash.reader.ui.page.nav3.key.Route.BriefingPrompts) }) {}
@@ -226,7 +222,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                         SettingItem(title = "Descriptions", desc = "The small line under each setting. Turn off for a plainer, shorter look", icon = Icons.Outlined.Subject, onClick = { me.ash.reader.brief.ui.LedeAdvanced.setDescriptions(context, !me.ash.reader.brief.ui.LedeAdvanced.descriptions) }) {
                             RYSwitch(activated = me.ash.reader.brief.ui.LedeAdvanced.descriptions) { me.ash.reader.brief.ui.LedeAdvanced.setDescriptions(context, !me.ash.reader.brief.ui.LedeAdvanced.descriptions) }
                         }
-                        SettingItem(title = "Glass looks and fine-tuning", desc = "Looks, blur, tint, refraction, where the glass shows", icon = Icons.Outlined.BlurOn, onClick = { go(me.ash.reader.ui.page.nav3.key.Route.Glass) }) {}
+                        if (!BriefStyle.paper) SettingItem(title = "Glass looks and fine-tuning", desc = "Looks, blur, tint, refraction, where the glass shows", icon = Icons.Outlined.BlurOn, onClick = { go(me.ash.reader.ui.page.nav3.key.Route.Glass) }) {}
                         // Lede (owner, 6 Dec evening): hidden again with seven taps' worth of ease; everything set here stays.
                         SettingItem(title = "Hide Advanced settings", desc = "Takes this page out of Settings; your changes here stay. Tap the version in Help & about seven times to bring it back", icon = Icons.Outlined.VisibilityOff, onClick = {
                             me.ash.reader.brief.ui.LedeAdvanced.set(context, false)

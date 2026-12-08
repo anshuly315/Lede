@@ -108,7 +108,7 @@ fun ThemeModeCard() {
         shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
         color = lookCardColor(),
     ) {
-        Column(Modifier.padding(bottom = if (system && !BriefStyle.paper) 0.dp else 14.dp)) { // Lede: day and night looks are in Advanced settings
+        Column(Modifier.padding(bottom = 14.dp)) { // Lede (owner, 8 Dec): the day and night looks are here again, one choice each
             SettingItem(
                 title = "Use system theme",
                 desc = if (system) "Follows your phone's light or dark setting" else "Off: choose below",
@@ -120,7 +120,8 @@ fun ThemeModeCard() {
             if (BriefStyle.paper) {
                 // Lede: E-ink's four papers. With the system theme on, one for the day and one for the night.
                 PaperChoices(system, darkTheme == DarkThemePreference.ON, amoled.value)
-            } else if (!system) {
+            } else {
+              if (!system) {
                 val selected = if (darkTheme == DarkThemePreference.OFF) 0 else 1
                 Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Light" to Icons.Outlined.LightMode, "Dark" to Icons.Outlined.DarkMode).forEachIndexed { i, (label, icon) ->
@@ -136,10 +137,54 @@ fun ThemeModeCard() {
                         )
                     }
                 }
+              }
+              // Lede (owner, 8 Dec): with the system theme there was only light and dark; now the
+              // look for each shows here: Normal, Warm or Gray by day, Dark or AMOLED black at night.
+              val showDay = system || darkTheme == DarkThemePreference.OFF
+              val showNight = system || darkTheme != DarkThemePreference.OFF
+              DayNightChoices(showDay, showNight)
             }
         }
     }
     Spacer(Modifier.height(24.dp))
+}
+
+@Composable
+private fun DayNightChoices(day: Boolean, night: Boolean) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val amoled = LocalAmoledDarkTheme.current
+    me.ash.reader.brief.list.ListLook.init(context)
+    @Suppress("UNUSED_VARIABLE") val lookVersion = me.ash.reader.brief.list.ListLook.version
+    val dayLook = me.ash.reader.brief.list.ListLook.theme(null)
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) {
+        if (day) {
+            Text("By day", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                me.ash.reader.brief.list.LedeTheme.entries.forEach { t ->
+                    androidx.compose.material3.FilterChip(
+                        selected = dayLook == t,
+                        onClick = { me.ash.reader.brief.list.ListLook.setTheme(context, null, t) },
+                        label = { Text(t.label, maxLines = 1) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+        if (night) {
+            Text("At night", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = if (day) 8.dp else 0.dp, bottom = 2.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Dark" to false, "AMOLED black" to true).forEach { (name, black) ->
+                    androidx.compose.material3.FilterChip(
+                        selected = amoled.value == black,
+                        onClick = { (if (black) me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.ON else me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.OFF).put(context, scope) },
+                        label = { Text(name, maxLines = 1) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
 }
 
 /**

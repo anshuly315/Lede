@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.max
 
 /*
@@ -164,27 +165,27 @@ fun LedeFold(
     if (target != null && target in keys) open = true
     val (fill, border) = lookCardFill()
     val scheme = MaterialTheme.colorScheme
+    // Lede (owner, 8 Dec): the fold's header matches the settings rows everywhere: the same 16 sp
+    // title, the same icon tile for the design (tonal tile in Expressive, a plain icon in Classic).
+    // Classic draws no cards (like every other Classic settings page): plain rows with a divider.
+    val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic || me.ash.reader.brief.ui.style.BriefStyle.paper
     androidx.compose.material3.Surface(
-        color = if (open) scheme.secondaryContainer.copy(alpha = 0.45f) else fill,
-        border = border,
-        shape = RoundedCornerShape(Corner.Card),
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        color = if (classic) Color.Transparent else if (open) scheme.secondaryContainer.copy(alpha = 0.45f) else fill,
+        border = if (classic) null else border,
+        shape = RoundedCornerShape(if (classic) 0.dp else Corner.Card),
+        modifier = modifier.fillMaxWidth().padding(horizontal = if (classic) 0.dp else 16.dp),
     ) {
         Column {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 16.dp, vertical = 16.dp), // Lede (7 Dec): relaxed
+                modifier = Modifier.fillMaxWidth().clickable { open = !open }.padding(start = if (classic) 24.dp else 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(tint.copy(alpha = 0.14f)),
-                ) { Icon(icon, contentDescription = null, tint = tint) }
-                Spacer(Modifier.width(14.dp))
+                SettingIconTile(icon, title, Modifier.padding(end = if (classic) 24.dp else 16.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium))
-                    if (summary.isNotBlank()) Text(
+                    Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp))
+                    if (summary.isNotBlank() && me.ash.reader.brief.ui.LedeAdvanced.descriptions) Text(
                         summary,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = scheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -199,6 +200,7 @@ fun LedeFold(
             ) {
                 Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) { content() }
             }
+            if (classic) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 72.dp), color = scheme.outlineVariant.copy(alpha = 0.6f))
         }
     }
 }

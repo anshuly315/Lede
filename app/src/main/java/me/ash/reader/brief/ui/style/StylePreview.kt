@@ -223,19 +223,34 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false) {
     if (isSlim) {
         val c = MaterialTheme.colorScheme
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(56.dp).clip(RoundedCornerShape(18.dp)).background(c.surfaceContainerLow).padding(horizontal = 14.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(64.dp).clip(RoundedCornerShape(18.dp)).background(c.surfaceContainerLow).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             listOf(c.primary, c.secondary, c.tertiary, c.primaryContainer).forEach { Box(Modifier.size(18.dp).clip(CircleShape).background(it)) }
             Spacer(Modifier.weight(1f))
             androidx.compose.material3.Text(if (BriefStyle.paper) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.eink_look) else androidx.compose.ui.res.stringResource(BriefStyle.design.title), style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant)
-            Box(
-                Modifier.width(56.dp).height(22.dp)
-                    .clip(if (BriefStyle.design == DesignStyle.Classic) RoundedCornerShape(4.dp) else CircleShape)
-                    .background(c.secondaryContainer),
-                contentAlignment = Alignment.Center,
-            ) { Box(Modifier.width(18.dp).height(10.dp).clip(CircleShape).background(c.primary)) }
+            // Lede (owner, 8 Dec): the slim strip shows a small bottom bar drawn the way the app's is
+            // (glass when glass is on, over a bright stripe so the see-through shows), so the glass
+            // switch further down still has a preview on screen.
+            val glassy = BriefStyle.glass && !BriefStyle.paper
+            val barShape = if (BriefStyle.design == DesignStyle.Classic) RoundedCornerShape(6.dp) else CircleShape
+            Box(Modifier.width(112.dp).height(40.dp), contentAlignment = Alignment.Center) {
+                Row(Modifier.fillMaxWidth().height(14.dp).clip(CircleShape)) {
+                    listOf(c.primary, c.tertiary, c.secondary).forEach { Box(Modifier.weight(1f).fillMaxSize().background(it)) }
+                }
+                Row(
+                    Modifier.fillMaxSize().clip(barShape)
+                        .background(if (glassy) c.surface.copy(alpha = 0.45f) else c.secondaryContainer)
+                        .border(1.dp, if (glassy) Color.White.copy(alpha = 0.7f) else Color.Transparent, barShape),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.width(22.dp).height(12.dp).clip(CircleShape).background(c.primary))
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.6f)))
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.6f)))
+                }
+            }
         }
     } else
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
