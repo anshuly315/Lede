@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgRoundOuter" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E56B5"/>
+      <stop offset="100%" stop-color="#071D49"/>
+    </linearGradient>
+    <radialGradient id="glassSphereRound" cx="45%" cy="38%" r="55%">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.65"/>
+      <stop offset="65%" stop-color="#0D347A" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#051433" stop-opacity="0.96"/>
+    </radialGradient>
+    <linearGradient id="glassRimRound" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#60A5FA" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.75"/>
+    </linearGradient>
+    <linearGradient id="topGlossRound" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+    <radialGradient id="amberHaloRound" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFB703" stop-opacity="0.85"/>
+      <stop offset="55%" stop-color="#FF8C1A" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#FF8C1A" stop-opacity="0.0"/>
+    </radialGradient>
+    <radialGradient id="sapphireHaloRound" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.85"/>
+      <stop offset="55%" stop-color="#3B82F6" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.0"/>
+    </radialGradient>
+    <linearGradient id="amberStarRound" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF3B0"/>
+      <stop offset="50%" stop-color="#FFB703"/>
+      <stop offset="100%" stop-color="#F25200"/>
+    </linearGradient>
+    <linearGradient id="sapphireStarRound" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#93C5FD"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="blueRoundFold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="rssOrangeRound" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFA726"/>
+      <stop offset="100%" stop-color="#EF4400"/>
+    </linearGradient>
+    <clipPath id="sphereClip">
+      <circle cx="256" cy="256" r="218"/>
+    </clipPath>
+  </defs>
+
+  <!-- Full-bleed Play Store Backdrop + Inner Glass Sphere -->
+  <rect x="0" y="0" width="512" height="512" fill="url(#bgRoundOuter)"/>
+
+  <g clip-path="url(#sphereClip)">
+    <circle cx="256" cy="256" r="218" fill="url(#glassSphereRound)"/>
+
+    <!-- Simplified Minimal Pages -->
+    <rect x="164" y="114" width="184" height="206" rx="28" transform="rotate(-6 164 114)" fill="url(#rssOrangeRound)" opacity="0.88"/>
+    <rect x="186" y="122" width="190" height="210" rx="30" fill="#FFFFFF" stroke="#E2ECFF" stroke-width="2"/>
+
+    <!-- Minimal Bold L Mark -->
+    <path d="M 142 132 C 142 118 152 110 166 110 C 188 110 204 126 204 148 L 204 308 C 204 326 218 340 236 340 L 348 340 C 370 340 386 356 386 378 C 386 384 381 390 374 390 L 188 390 C 162 390 142 370 142 344 Z" fill="#061433"/>
+    <path d="M 142 238 C 146 290 198 348 272 390 L 188 390 C 162 390 142 370 142 344 Z" fill="url(#blueRoundFold)"/>
+
+    <!-- Minimal RSS Emblem -->
+    <circle cx="248" cy="288" r="22" fill="url(#rssOrangeRound)"/>
+    <path d="M 232 222 A 80 80 0 0 1 312 302" fill="none" stroke="url(#rssOrangeRound)" stroke-width="25" stroke-linecap="round"/>
+    <path d="M 232 168 A 134 134 0 0 1 366 302" fill="none" stroke="url(#rssOrangeRound)" stroke-width="25" stroke-linecap="round"/>
+
+    <path d="M 20 20 L 492 20 L 492 195 C 365 245 145 245 20 195 Z" fill="url(#topGlossRound)"/>
+  </g>
+
+  <circle cx="256" cy="256" r="218" fill="none" stroke="url(#glassRimRound)" stroke-width="6"/>
+
+  <circle cx="338" cy="236" r="1.6" fill="#FFFFFF" opacity="0.42"/>
+  <circle cx="368" cy="220" r="1.8" fill="#FFFFFF" opacity="0.45"/>
+  <circle cx="402" cy="202" r="1.5" fill="#FFFFFF" opacity="0.38"/>
+  <circle cx="104" cy="318" r="1.5" fill="#FFFFFF" opacity="0.38"/>
+  <circle cx="132" cy="304" r="1.7" fill="#FFFFFF" opacity="0.42"/>
+  <circle cx="386" cy="292" r="1.5" fill="#FFFFFF" opacity="0.35"/>
+  <circle cx="420" cy="86" r="52" fill="url(#amberHaloRound)"/>
+  <path d="M 420.0 50.0 L 428.5 77.5 L 456.0 86.0 L 428.5 94.5 L 420.0 122.0 L 411.5 94.5 L 384.0 86.0 L 411.5 77.5 Z" fill="url(#amberStarRound)" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M 372.0 38.0 L 376.5 51.5 L 390.0 56.0 L 376.5 60.5 L 372.0 74.0 L 367.5 60.5 L 354.0 56.0 L 367.5 51.5 Z" fill="url(#sapphireStarRound)" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="86" cy="424" r="44" fill="url(#sapphireHaloRound)"/>
+  <path d="M 86.0 395.0 L 93.0 417.0 L 115.0 424.0 L 93.0 431.0 L 86.0 453.0 L 79.0 431.0 L 57.0 424.0 L 79.0 417.0 Z" fill="url(#sapphireStarRound)" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
+  <circle cx="84" cy="86" r="32" fill="url(#sapphireHaloRound)"/>
+  <path d="M 84.0 65.0 L 89.2 80.8 L 105.0 86.0 L 89.2 91.2 L 84.0 107.0 L 78.8 91.2 L 63.0 86.0 L 78.8 80.8 Z" fill="url(#sapphireStarRound)" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+  <circle cx="428" cy="422" r="34" fill="url(#amberHaloRound)"/>
+  <path d="M 428.0 400.0 L 433.4 416.6 L 450.0 422.0 L 433.4 427.4 L 428.0 444.0 L 422.6 427.4 L 406.0 422.0 L 422.6 416.6 Z" fill="url(#amberStarRound)" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+</svg>
