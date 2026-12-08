@@ -138,62 +138,6 @@ fun LedeAiDownloadMark(modifier: Modifier, progress: Float?, ready: Boolean, dot
  */
 @Composable
 fun AiBrainBadge(progress: Float?, ready: Boolean) {
-    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
-    // Lede (owner, 7 Dec): a better brain: two rounded hemispheres with a gap between them and folds on each.
-    val hemisphere = androidx.compose.runtime.remember {
-        androidx.compose.ui.graphics.vector.PathParser().parsePathString(
-            "M24.2 4.5C21 2 15.5 2.5 13.5 6.6C9.6 6.2 6.4 9.8 7.4 13.4C3.8 15.4 3.4 20 5.9 22.6C3.4 25.6 4.4 30.2 8 31.7C7.9 35.6 11.5 38.6 15.4 37.6C17 41.2 22 42.2 24.2 39.4Z"
-        ).toPath()
-    }
-    val folds = androidx.compose.runtime.remember {
-        androidx.compose.ui.graphics.vector.PathParser().parsePathString(
-            "M11.5 12.5C14.8 13.6 17.2 11.8 18 8.6M8 22.4C12 22.4 14.3 20 14.2 16.4M9 31C12.4 30.4 14.6 27.6 14.2 24.2M16 37.4C15.6 33.6 18.8 31.2 21.4 32.4M19 13C21.2 15.8 20.6 18.8 18 20.6M18.6 25.6C21 26.2 22 28.6 21.4 31"
-        ).toPath()
-    }
-    val swell = androidx.compose.runtime.remember { Animatable(1f) }
-    var plays by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val fill = scheme.primaryContainer
-    val groove = scheme.primary.copy(alpha = 0.45f)
-    val outline = scheme.primary.copy(alpha = 0.55f)
-    androidx.compose.foundation.layout.Box(
-        contentAlignment = androidx.compose.ui.Alignment.Center,
-        modifier = Modifier.size(width = 70.dp, height = 62.dp)
-            .graphicsLayer { scaleX = swell.value; scaleY = swell.value }
-            .clickable(
-                interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                indication = null,
-            ) {
-                me.ash.reader.brief.ui.LedeHaptics.tap()
-                if (ready) plays++
-                scope.launch {
-                    swell.animateTo(if (ready) 1.22f else 1.1f, tween(160))
-                    swell.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.35f, stiffness = 300f))
-                }
-            },
-    ) {
-        Canvas(Modifier.matchParentSize()) {
-            val sx = size.width / 52f; val sy = size.height / 46f
-            scale(sx, sy, pivot = Offset.Zero) {
-                for (mirror in listOf(1f, -1f)) {
-                    scale(mirror, 1f, pivot = Offset(26f, 0f)) {
-                        drawPath(hemisphere, fill)
-                        drawPath(hemisphere, outline, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.1f))
-                        drawPath(folds, groove, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f, cap = StrokeCap.Round))
-                    }
-                }
-            }
-        }
-        androidx.compose.runtime.key(plays) {
-            var shownReady by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(ready && plays == 0) }
-            androidx.compose.runtime.LaunchedEffect(ready) { shownReady = ready }
-            LedeAiDownloadMark(
-                modifier = Modifier.size(28.dp),
-                progress = progress ?: if (shownReady) null else 0f,
-                ready = shownReady,
-                dots = scheme.onSurface,
-                track = scheme.onSurface.copy(alpha = 0.16f),
-            )
-        }
-    }
+    // Lede (owner, 8 Dec): the new Pocket AI icon (see PocketAiIcon); thinking while a summary is written.
+    PocketAiIcon(size = 64.dp, progress = progress, ready = ready, thinking = SummaryBox.writingFor != null)
 }

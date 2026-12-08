@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Subject
 import androidx.compose.material.icons.outlined.WebAsset
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -207,6 +208,15 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                         SettingItem(title = "Where the AI summary shows", desc = me.ash.reader.brief.ai.SummaryBox.mode.label + " · " + me.ash.reader.brief.ai.SummaryBox.mode.desc, icon = Icons.Outlined.AutoAwesome, onClick = { boxDialog = true }) {}
                         SettingItem(title = "Summary length and style in the box", desc = "A \"Short · Normal ▾\" pill in the summary box. Holding the AI label in the box does the same", icon = Icons.Outlined.Tune, onClick = { me.ash.reader.brief.ai.SummaryBox.setShowPill(context, !me.ash.reader.brief.ai.SummaryBox.showPill) }) {
                             RYSwitch(activated = me.ash.reader.brief.ai.SummaryBox.showPill) { me.ash.reader.brief.ai.SummaryBox.setShowPill(context, !me.ash.reader.brief.ai.SummaryBox.showPill) }
+                        }
+                        run { // Lede (owner, 8 Dec): Pocket AI's look
+                            val pa = me.ash.reader.brief.ai.PocketAiPrefs
+                            pa.init(context)
+                            if (!BriefStyle.paper) SettingItem(title = "Pocket AI look", desc = pa.look.label + if (pa.look == me.ash.reader.brief.ai.PocketAiLook.Glow) " · blue brain, orange star" else " · follows your colours", icon = Icons.Outlined.Psychology, onClick = {
+                                pa.setLook(context, if (pa.look == me.ash.reader.brief.ai.PocketAiLook.Glow) me.ash.reader.brief.ai.PocketAiLook.LedeColours else me.ash.reader.brief.ai.PocketAiLook.Glow)
+                            }) {
+                                me.ash.reader.brief.ai.PocketAiIcon(size = 36.dp, progress = null, ready = true, tappable = false)
+                            }
                         }
                         SettingItem(title = stringResource(R.string.ai_settings_instructions), desc = "How article summaries, group gists and Triage cards are written", icon = Icons.Outlined.EditNote, onClick = { go(me.ash.reader.ui.page.nav3.key.Route.BriefingPrompts) }) {}
                     }
