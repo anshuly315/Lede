@@ -61,7 +61,7 @@ constructor(
                 if (!page.isSuccessful) throw IOException(page.message) // Brief You
                 val feed = me.ash.reader.brief.feeds.WebFeed.build(feedLink, page.body.string())
                 if (feed.entries.isEmpty()) throw IOException("No list of stories found on that page")
-                feed.icon = SyndImageImpl().apply { link = queryRssIconLink(me.ash.reader.brief.feeds.WebFeed.pageOf(feedLink)); url = link }
+                feed.icon = SyndImageImpl().apply { link = queryRssIconLink(feedLink, siteLink = me.ash.reader.brief.feeds.WebFeed.pageOf(feedLink)); url = link } // Brief You (Lede): the page's site
                 return@withContext SearchFeedResult(feed = feed, feedLink = feedLink)
             }
             val directResponse = response(okHttpClient, feedLink)
@@ -91,7 +91,7 @@ constructor(
             feed.also {
                 me.ash.reader.brief.feeds.FeedPictures.foundForAdding(resolvedFeedLink, it) // Brief You: its own picture, before the website's icon replaces it (kept on subscribe)
                 it.icon = SyndImageImpl()
-                it.icon.link = queryRssIconLink(resolvedFeedLink)
+                it.icon.link = queryRssIconLink(resolvedFeedLink, siteLink = it.link ?: resolvedFeedLink) // Brief You (Lede): the website's icon
                 it.icon.url = it.icon.link
             }
 
@@ -319,18 +319,37 @@ constructor(
         return imgRegex.find(text)?.groupValues?.get(2)?.takeIf { !it.startsWith("data:") }
     }
 
-    suspend fun queryRssIconLink(feedLink: String?, force: Boolean = false): String? { // Brief You: force
+    /**
+     * Lede (owner, 9 Dec): the icon is looked up on the feed's website (the feed's own <link>), not on the
+     * host the feed is served from: feeds.feedburner.com, rss.example.com or feeds.example.net would
+     * otherwise get that host's icon, or none. [siteLink] is that website when the caller already has it;
+     * otherwise the feed is read once to find it, falling back to the feed's address.
+     */
+    suspend fun queryRssIconLink(feedLink: String?, force: Boolean = false, siteLink: String? = null): String? { // Brief You: force
         if (feedLink.isNullOrEmpty()) return null
         val iconFinder = me.ash.reader.brief.feeds.SiteIconFinder(okHttpClient) // Brief You: the sharpest square icon (was BestIconFinder)
-        val domain = feedLink.extractDomain()
         // Brief You: a site whose icon wasn't found is searched again once a week, not every sync
-        val site = domain ?: feedLink
+        val site = feedLink.extractDomain() ?: feedLink
         if (!force && !IconLookups.shouldTry(context, site)) return null
+        val website = (siteLink ?: websiteOf(feedLink))?.takeIf { it.startsWith("http", ignoreCase = true) }
+        val domain = website.extractDomain() ?: feedLink.extractDomain()
         return iconFinder.find(domain ?: feedLink).also { // Brief You
-            Log.i("RLog", "queryRssIconByLink: get $it from $domain")
+            Log.i("RLog", "queryRssIconByLink: get $it from $domain (feed $feedLink)")
             IconLookups.record(context, site, found = !it.isNullOrEmpty()) // Brief You
         }
     }
+
+    /** Lede: the website a feed belongs to (its <link>), or null when the feed can't be read. */
+    private suspend fun websiteOf(feedLink: String): String? =
+        withContext(ioDispatcher) {
+            runCatching {
+                if (me.ash.reader.brief.feeds.WebFeed.isWeb(feedLink)) return@runCatching me.ash.reader.brief.feeds.WebFeed.pageOf(feedLink)
+                response(okHttpClient, feedLink).use { r ->
+                    if (!r.isSuccessful) return@use null
+                    parseFeed(r.body.bytes(), toHttpContentType(r.header("Content-Type"))).link
+                }
+            }.getOrNull()
+        }
 
     suspend fun saveRssIcon(feedDao: FeedDao, feed: Feed, iconLink: String) {
         feedDao.update(feed.copy(icon = iconLink))

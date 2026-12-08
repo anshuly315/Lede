@@ -638,7 +638,7 @@ private fun Avatar(title: String, size: Int = 40, url: String? = null, image: St
     // Lede (owner, 8 Dec): no packed icon (the 65,000 NewsBlur feeds, newer sites): the site's own icon is
     // fetched by its address, over the letter, which stays if there is none.
     val host = remember(url) { url?.let { u -> runCatching { Uri.parse(if ("://" in u) u else "https://$u").host.orEmpty().lowercase().removePrefix("www.") }.getOrDefault("") }.orEmpty() }
-    val painter = coil3.compose.rememberAsyncImagePainter(model = if (host.isNotEmpty()) "https://icons.duckduckgo.com/ip3/$host.ico" else null)
+    val painter = coil3.compose.rememberAsyncImagePainter(model = me.ash.reader.brief.feeds.rememberDirectSiteIcon(host.ifEmpty { null })) // Lede (9 Dec): from the site itself, not DuckDuckGo
     val got = painter.state.collectAsState().value is coil3.compose.AsyncImagePainter.State.Success
     Box(Modifier.size(size.dp).clip(if (got) RoundedCornerShape((size / 4).dp) else CircleShape).background(if (got) Color.White else MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
         if (!got) Text(title.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "•", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)

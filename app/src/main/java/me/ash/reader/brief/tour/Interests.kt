@@ -450,7 +450,7 @@ private fun FeedIcon(feed: Interests.Feed) {
         }
         else -> {
             val site = remember(feed.url) { siteOf(feed.url) }
-            val painter = coil3.compose.rememberAsyncImagePainter(model = site?.let { "https://icons.duckduckgo.com/ip3/$it.ico" })
+            val painter = coil3.compose.rememberAsyncImagePainter(model = me.ash.reader.brief.feeds.rememberDirectSiteIcon(site)) // Lede (9 Dec): from the site itself, not DuckDuckGo
             val got = site != null && painter.state.collectAsState().value is coil3.compose.AsyncImagePainter.State.Success
             Box(box.background(if (got) Color.White else scheme.secondaryContainer), contentAlignment = Alignment.Center) {
                 if (!got) {

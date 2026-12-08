@@ -255,7 +255,7 @@ you what matters.*
   none, *Try RSS-Bridge instead*; **Watch this page for changes** makes one story whenever the page's text
   changes, and you can untick found stories you don't want kept). Each topic page lists Lede's own picks with their
   newest stories, then **More in this topic**: the topic's sites from NewsBlur's catalogue, most followed
-  first. Sites without a packed icon show their own icon. **Countries** lists news sources for 25 countries (India has English, Hindi, Gujarati and Marathi papers), starting with your phone's own. The search box searches the whole catalogue, NewsBlur's 65,000 feeds included. A pasted
+  first. Sites without a packed icon show their own icon, taken from the site itself (its sharpest home-screen icon or favicon), not from an icon service. **Countries** lists news sources for 25 countries (India has English, Hindi, Gujarati and Marathi papers), starting with your phone's own. The search box searches the whole catalogue, NewsBlur's 65,000 feeds included. A pasted
   Mastodon, Bluesky or Medium link still works; **Explore topics** as ten illustrated cards, the topics most in the news in the world right now, the busiest first (judged on the phone from Google News' top stories; the last order is kept for when there is no connection); **More topics** as ten tiles, two across and five down, each with its Fluent 3D icon and name; the topics picked on first run come first. The page is drawn by the look in use: soft filled boxes in Expressive, thin outlines in Classic, ink outlines without colour in E-ink (**Choose tiles** in the More topics list picks them). A **topic page** shows each site with a round **+** and its newest
   stories in a row that scrolls sideways. A **site page** shows how often it posts and its stories in
   Lede's own list rows, so **pinching** and the **View menu** (⋮) change them like any feed; *Options…*
@@ -290,7 +290,7 @@ you what matters.*
   server (FreshRSS, Miniflux, Tiny Tiny RSS with its Fever plugin, CommaFeed, FeedFerret, Fusion, or any
   server that speaks Fever or the Google Reader API). **Service** signs in to BazQux, The Old Reader or
   CommaFeed. Inoreader, Feedbin, Feedly and NewsBlur are listed as "Later": they are not available yet.
-  More accounts can be added in Settings → Feeds & sync → Add an account; tap the logo on Feeds to switch.
+  More accounts can be added in Settings → Feeds & sync → Add an account; tap the logo on Feeds to switch. Each service shows the icon from its own website.
   Export your feeds as OPML whenever you like.
 - **Feeds & sync** starts with a plain status card (last refresh, the next one, any errors, a Refresh
   button), then Refresh (every…, when the app opens, Wi-Fi only, charging only), Articles (keep read
