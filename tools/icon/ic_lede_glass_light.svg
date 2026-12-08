@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E56B5"/>
+      <stop offset="50%" stop-color="#0D347A"/>
+      <stop offset="100%" stop-color="#071D49"/>
+    </linearGradient>
+    <radialGradient id="centerGlowLight" cx="48%" cy="48%" r="58%">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#071D49" stop-opacity="0.0"/>
+    </radialGradient>
+    <linearGradient id="topGlossLight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+    <radialGradient id="amberHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFB703" stop-opacity="0.85"/>
+      <stop offset="55%" stop-color="#FF8C1A" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#FF8C1A" stop-opacity="0.0"/>
+    </radialGradient>
+    <radialGradient id="sapphireHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.85"/>
+      <stop offset="55%" stop-color="#3B82F6" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.0"/>
+    </radialGradient>
+    <linearGradient id="amberStarGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF3B0"/>
+      <stop offset="50%" stop-color="#FFB703"/>
+      <stop offset="100%" stop-color="#F25200"/>
+    </linearGradient>
+    <linearGradient id="sapphireStarGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#93C5FD"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="pageFront" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2ECFF"/>
+    </linearGradient>
+    <linearGradient id="blueFold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="rssOrange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFA726"/>
+      <stop offset="100%" stop-color="#EF4400"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed Play Store Canvas -->
+  <rect x="0" y="0" width="512" height="512" fill="url(#bgLight)"/>
+  <rect x="0" y="0" width="512" height="512" fill="url(#centerGlowLight)"/>
+
+  <!-- Stacked Editorial Pages -->
+  <rect x="118" y="92" width="214" height="238" rx="32" transform="rotate(-12 118 92)" fill="#3B82F6" opacity="0.45"/>
+  <rect x="148" y="98" width="218" height="242" rx="32" transform="rotate(-6 148 98)" fill="url(#rssOrange)" opacity="0.88"/>
+  <rect x="176" y="108" width="226" height="246" rx="34" fill="url(#pageFront)" stroke="#FFFFFF" stroke-width="2.5"/>
+
+  <!-- Editorial Headline & Column Lines -->
+  <rect x="296" y="140" width="76" height="14" rx="7" fill="#93B2E6"/>
+  <rect x="296" y="164" width="64" height="10" rx="5" fill="#B8CCF0"/>
+  <rect x="296" y="184" width="72" height="10" rx="5" fill="#B8CCF0"/>
+  <rect x="296" y="204" width="52" height="10" rx="5" fill="#B8CCF0"/>
+
+  <!-- Bold L Spine & Base -->
+  <path d="M 116 118 C 116 104 126 96 140 96 C 164 96 182 114 182 138 L 182 318 C 182 336 196 350 214 350 L 358 350 C 382 350 400 368 400 392 C 400 398 395 404 388 404 L 164 404 C 137 404 116 383 116 356 Z" fill="#061433"/>
+  <path d="M 116 234 C 120 290 180 358 264 404 L 164 404 C 137 404 116 383 116 356 Z" fill="url(#blueFold)"/>
+
+  <!-- Warm Orange RSS Emblem -->
+  <circle cx="232" cy="296" r="24" fill="url(#rssOrange)"/>
+  <path d="M 214 226 A 88 88 0 0 1 302 314" fill="none" stroke="url(#rssOrange)" stroke-width="28" stroke-linecap="round"/>
+  <path d="M 214 166 A 148 148 0 0 1 362 314" fill="none" stroke="url(#rssOrange)" stroke-width="28" stroke-linecap="round"/>
+
+  <!-- Glass Specular Sheen & Subtle Edge Bevel -->
+  <path d="M 0 0 L 512 0 L 512 190 C 375 245 137 245 0 190 Z" fill="url(#topGlossLight)"/>
+  <rect x="10" y="10" width="492" height="492" rx="96" fill="none" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="4"/>
+
+  <!-- Sparkles & Stars -->
+  <circle cx="338" cy="236" r="1.6" fill="#FFFFFF" opacity="0.42"/>
+  <circle cx="368" cy="220" r="1.8" fill="#FFFFFF" opacity="0.45"/>
+  <circle cx="402" cy="202" r="1.5" fill="#FFFFFF" opacity="0.38"/>
+  <circle cx="104" cy="318" r="1.5" fill="#FFFFFF" opacity="0.38"/>
+  <circle cx="132" cy="304" r="1.7" fill="#FFFFFF" opacity="0.42"/>
+  <circle cx="386" cy="292" r="1.5" fill="#FFFFFF" opacity="0.35"/>
+  <circle cx="420" cy="86" r="52" fill="url(#amberHalo)"/>
+  <path d="M 420.0 50.0 L 428.5 77.5 L 456.0 86.0 L 428.5 94.5 L 420.0 122.0 L 411.5 94.5 L 384.0 86.0 L 411.5 77.5 Z" fill="url(#amberStarGrad)" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M 372.0 38.0 L 376.5 51.5 L 390.0 56.0 L 376.5 60.5 L 372.0 74.0 L 367.5 60.5 L 354.0 56.0 L 367.5 51.5 Z" fill="url(#sapphireStarGrad)" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="86" cy="424" r="44" fill="url(#sapphireHalo)"/>
+  <path d="M 86.0 395.0 L 93.0 417.0 L 115.0 424.0 L 93.0 431.0 L 86.0 453.0 L 79.0 431.0 L 57.0 424.0 L 79.0 417.0 Z" fill="url(#sapphireStarGrad)" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
+  <circle cx="84" cy="86" r="32" fill="url(#sapphireHalo)"/>
+  <path d="M 84.0 65.0 L 89.2 80.8 L 105.0 86.0 L 89.2 91.2 L 84.0 107.0 L 78.8 91.2 L 63.0 86.0 L 78.8 80.8 Z" fill="url(#sapphireStarGrad)" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+  <circle cx="428" cy="422" r="34" fill="url(#amberHalo)"/>
+  <path d="M 428.0 400.0 L 433.4 416.6 L 450.0 422.0 L 433.4 427.4 L 428.0 444.0 L 422.6 427.4 L 406.0 422.0 L 422.6 416.6 Z" fill="url(#amberStarGrad)" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+</svg>

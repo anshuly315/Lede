@@ -1,13 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lede themed (monochrome) icon: the L and the RSS waves of the glass icon, in one colour. Same
-     geometry as the glass icon (its 512 art inside a 708-unit adaptive canvas). -->
+<!-- Lede themed (monochrome) icon: the L, the RSS waves and the big star of the glass icon
+     ("bright stars"), in one colour. Same geometry as the launcher foreground: its 512 art at 92%
+     inside a 708-unit adaptive canvas, the star pulled in like the foreground's stars
+     (tools/icon/make_launcher_icons.py). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="708" android:viewportHeight="708">
-    <group android:translateX="98" android:translateY="98">
-        <path android:fillColor="#FFFFFFFF" android:pathData="M 118 118 C 118 104 128 96 142 96 C 166 96 184 114 184 138 L 184 316 C 184 334 198 348 216 348 L 356 348 C 380 348 398 366 398 390 C 398 396 393 402 386 402 L 166 402 C 139 402 118 381 118 354 Z"/>
+    <group android:translateX="118.48" android:translateY="118.48" android:scaleX="0.92" android:scaleY="0.92">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M 116 118 C 116 104 126 96 140 96 C 164 96 182 114 182 138 L 182 318 C 182 336 196 350 214 350 L 358 350 C 382 350 400 368 400 392 C 400 398 395 404 388 404 L 164 404 C 137 404 116 383 116 356 Z"/>
         <path android:fillColor="#FFFFFFFF" android:pathData="M208,296 a24,24 0 1 0 48,0 a24,24 0 1 0 -48,0 z"/>
         <path android:pathData="M 214 226 A 88 88 0 0 1 302 314" android:strokeColor="#FFFFFFFF" android:strokeWidth="28" android:strokeLineCap="round"/>
         <path android:pathData="M 214 166 A 148 148 0 0 1 362 314" android:strokeColor="#FFFFFFFF" android:strokeWidth="28" android:strokeLineCap="round"/>
+        <group android:translateX="-24.6" android:translateY="25.5">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M 420 50 L 428.5 77.5 L 456 86 L 428.5 94.5 L 420 122 L 411.5 94.5 L 384 86 L 411.5 77.5 Z"/>
+        </group>
     </group>
 </vector>
