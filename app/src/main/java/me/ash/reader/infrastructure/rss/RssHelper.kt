@@ -209,9 +209,11 @@ constructor(
                     .toList()
             }
             } // Lede: end of the web-feed branch
+                .also { me.ash.reader.brief.feeds.FeedHealth.worked(context, feed.id) } // Lede (8 Dec)
         } catch (e: Exception) {
             e.printStackTrace()
             Log.e("RLog", "queryRssXml[${feed.name}]: ${e.message}")
+            if (e !is kotlinx.coroutines.CancellationException) me.ash.reader.brief.feeds.FeedHealth.failed(context, feed.id, feed.name) // Lede (8 Dec)
             listOf()
         }
 

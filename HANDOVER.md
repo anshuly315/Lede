@@ -734,3 +734,32 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
 - Notifications page is now "Start & notifications" (`R.string.start_and_feeds`): `StartFeedsTriageSections()` (in `ui/page/settings/interaction/StartAndFeedsPage.kt`, the file name is historic) holds On start, Feeds page and Triage, moved out of Gestures; the search index points there.
 - Reading page: shorter newsletter and picture-colour lines (`descMaxLines = 4`). Help & about storage tiles are full-width rows. Feeds & sync backup rows have icons (`PillRow(icon = …)`). Brain badge redrawn as two folded hemispheres.
 - Pitfall again: fully qualified `Icons.Outlined.X` needs the explicit `import …outlined.X`.
+
+### 8 Dec 2026 batch (owner's 8 Dec notes + RSS toolbox ideas; mock-ups https://claude.ai/artifact/NEYTFMXWRWmJdYxSifg9aS, Pocket AI https://claude.ai/artifact/YGGgiDubZcYNmUxPR7NBNF)
+- Hindi: `WebViewScript` (Bold characters) matched letters only, tearing vowel signs (marks) off; now
+  `[\p{L}\p{M}]+` and only Latin/Greek/Cyrillic words are half-bolded. `ReadingText.joinedScript` +
+  `data-joined` on `<html>` set letter-spacing 0 for joined scripts.
+- Translation: `wrapLooseText` in `brief/ai/Translation.kt` puts loose text (lines split by `<br>`) into `<p>`.
+- `MediaPreview`: Maximise keeps corners. `ListLayouts`: Social/Audio/Pictures follow `BriefLook.imageSize`
+  and `corner`. Custom colour applies live (`onTry`) and its sheet opens fully.
+- `LedeFold` header = `SettingItem` (16 sp, `SettingIconTile`); Classic draws plain rows with a divider.
+  Advanced → Look: `FeedsTitleSettings` (Logo/Name + name box via `AccountViewModel`) and
+  `SettingsLookSetting` (`LedeAdvanced.settingsLook`, List/Tiles; tiles restored in `SettingsHome.kt`).
+  Glass row hidden in E-ink. Day/night looks moved into `ThemeModeCard` (`DayNightChoices`); View sheet at
+  night shows Dark/AMOLED. Slim colour preview draws a mini bar (glass when on). Hold the summary box's
+  AI label to toggle the length/style pill.
+- `brief/ai/PocketAiIcon.kt`: the new icon (Canvas; `PocketAiPrefs` Glow/Lede colours; rest, thinking,
+  burst on ready and tap; below 40 dp simple; E-ink/motion off = still outline). `AiBrainBadge` uses it.
+- Add feeds: `NewsBlurCatalogue` reads `assets/newsblur_catalogue.json.gz` (65k entries, packed from
+  NewsBlur's `apps/discover/fixtures/popular_feeds.json`, MIT, licence in assets/licenses). Source buttons:
+  Describe, YouTube, Reddit, Podcasts, Letters, Telegram, Web page, Popular, Trending, Google News (Bluesky,
+  Medium, Mastodon buttons removed). `FeedCatalogue.find` searches NewsBlur too. Source tabs show NewsBlur
+  lists with a category drop-down; Letters adds platform chips and Kill the Newsletter. Telegram = web feed
+  of `t.me/s/name` (`WebFeed.telegram`). Web page pane offers RSS-Bridge detect when nothing is found.
+  `PodcastIndex` (key/secret in Advanced → Add feeds) joins Apple's search.
+- Discover: `GoogleNews` (editions, sections, search feeds); For you has edition, Top/Newest, sections;
+  Trending has `SitesToFollow`. `PictureFullScreen` swipes days with `FluidMorph`.
+- `FeedHealth` records feeds that fail; `BrokenFeedsNote` on the Feeds page after a week.
+- Not done (next round): "Watching" pages for changes, Plain headlines (AI rewritten titles), Pocket AI
+  topic matching in podcast search, ticking which stories a web page feed keeps, Calm/Tonal dark settings
+  (needs a screenshot to see what's dark).

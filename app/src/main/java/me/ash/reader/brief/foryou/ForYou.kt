@@ -1,5 +1,7 @@
 package me.ash.reader.brief.foryou
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.outlined.ExpandMore
 import me.ash.reader.brief.motion.holdCapture // Lede (Batch E)
 import androidx.compose.ui.draw.clipToBounds // Lede (Batch E)
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures // Lede (Batch E)
@@ -144,22 +146,31 @@ object ForYouStore {
 object ForYouFetcher {
     private val dateFormat get() = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US)
 
-    /** Google News' search feed for one topic, last week, English (India). */
-    suspend fun fetch(topic: String): List<ForYouItem> = withContext(Dispatchers.IO) {
+    /** Google News' search feed for one topic, last week, in the chosen edition (Lede, 8 Dec). */
+    suspend fun fetch(topic: String, edition: GoogleNews.Edition = GoogleNews.Edition.IndiaEnglish): List<ForYouItem> =
+        fetchUrl(GoogleNews.searchFeed(topic, edition, days = 7), topic)
+
+    /** Lede (owner, 8 Dec): any Google News feed (a section or a search), its stories in Google's order. */
+    suspend fun fetchUrl(address: String, label: String): List<ForYouItem> = withContext(Dispatchers.IO) {
         runCatching {
-            val q = URLEncoder.encode("$topic when:7d", "UTF-8")
-            val url = URL("https://news.google.com/rss/search?q=$q&hl=en-IN&gl=IN&ceid=IN:en")
+            val url = URL(address)
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10_000
                 readTimeout = 15_000
                 setRequestProperty("User-Agent", "Mozilla/5.0 (Android) Lede")
             }
             try {
-                conn.inputStream.use { parse(it, topic) }
+                conn.inputStream.use { parse(it, label) }
             } finally {
                 conn.disconnect()
             }
         }.getOrDefault(emptyList())
+    }
+
+    /** Lede (owner, 8 Dec): one of Google News' own sections; Top keeps Google's order, Newest sorts by time. */
+    suspend fun forSection(section: GoogleNews.Section, edition: GoogleNews.Edition, top: Boolean): List<ForYouItem> {
+        val list = fetchUrl(GoogleNews.sectionFeed(section, edition), section.label).take(60)
+        return if (top) list else list.sortedByDescending { it.publishedMs }
     }
 
     /**
@@ -339,8 +350,9 @@ object ForYouFetcher {
      * the page. The same story is shown once: a headline that reads (nearly) the same as one already
      * taken is dropped, whichever source or topic it came from.
      */
-    suspend fun forYou(topics: List<String>): List<ForYouItem> = coroutineScope {
-        val lists = topics.map { t -> async { fetch(t).sortedByDescending { it.publishedMs }.take(12) } }.awaitAll()
+    suspend fun forYou(topics: List<String>, edition: GoogleNews.Edition = GoogleNews.Edition.IndiaEnglish, top: Boolean = false): List<ForYouItem> = coroutineScope {
+        // Lede (owner, 8 Dec): Top keeps Google's own order for each topic (closer to what Google News shows); Newest sorts by time.
+        val lists = topics.map { t -> async { fetch(t, edition).let { l -> if (top) l else l.sortedByDescending { it.publishedMs } }.take(if (top) 15 else 12) } }.awaitAll()
         val seenKeys = HashSet<String>()
         val seenWords = mutableListOf<Set<String>>()
         val result = mutableListOf<ForYouItem>()
@@ -572,7 +584,7 @@ private fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?,
         IconButton(onClick = onBack, modifier = Modifier.statusBarsPadding().padding(start = 4.dp, top = 4.dp)) {
             Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back), tint = Color.White)
         }
-        if (fullScreen) PictureFullScreen(picture, credit) { fullScreen = false }
+        if (fullScreen) PictureFullScreen(picture, previous, melt.value, morph, meltDir, meltSeed, credit, onSwipe = { step -> showDay(daysBack + step) }) { fullScreen = false }
         if (revealed) {
             // Only the credit while the picture is shown clearly.
             Text(credit, style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -615,26 +627,76 @@ private fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?,
 }
 
 /** Lede: the picture of the day full screen: pinch to zoom, drag to move, its title and credit at the bottom. */
+/**
+ * The picture full screen. Lede (owner, 8 Dec): swiping sideways changes the picture here too, with the
+ * same fluid melt as the header (Zenith's, as when a song's cover changes); pinch to zoom stays.
+ */
 @Composable
-private fun PictureFullScreen(picture: ForYouFetcher.Picture, credit: String, onClose: () -> Unit) {
+private fun PictureFullScreen(
+    picture: ForYouFetcher.Picture,
+    previous: ForYouFetcher.Picture?,
+    melt: Float,
+    morph: me.ash.reader.brief.motion.FluidMorph,
+    meltDir: Float,
+    meltSeed: Float,
+    credit: String,
+    onSwipe: (Int) -> Unit,
+    onClose: () -> Unit,
+) {
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onClose,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         var scale by remember { mutableStateOf(1f) }
         var offset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+        LaunchedEffect(picture.url) { scale = 1f; offset = androidx.compose.ui.geometry.Offset.Zero }
         val zoom = androidx.compose.foundation.gestures.rememberTransformableState { z, pan, _ ->
             scale = (scale * z).coerceIn(1f, 5f)
             offset = if (scale == 1f) androidx.compose.ui.geometry.Offset.Zero else offset + pan
         }
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
+        val fluid = morph.supported
+        val still = me.ash.reader.brief.ui.style.BriefStyle.paper || me.ash.reader.brief.ui.style.LedeMotion.factor == 0f
+        var drag by remember { mutableStateOf(0f) }
+        Box(Modifier.fillMaxSize().background(Color.Black)
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { drag = 0f },
+                    onHorizontalDrag = { change, d -> if (scale == 1f) { change.consume(); drag += d } },
+                    onDragEnd = { if (kotlin.math.abs(drag) > 80.dp.toPx()) onSwipe(if (drag < 0) 1 else -1); drag = 0f },
+                    onDragCancel = { drag = 0f },
+                )
+            }) {
             me.ash.reader.ui.component.base.RYAsyncImage(
                 modifier = Modifier.fillMaxSize()
                     .transformable(zoom)
-                    .graphicsLayer { scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y },
+                    .graphicsLayer {
+                        scaleX = scale; scaleY = scale; translationX = offset.x + drag * 0.25f; translationY = offset.y
+                        val p = previous
+                        if (p != null && fluid && !still) {
+                            val ease = (1f - melt) * (1f - melt)
+                            scaleX = scale * (1f + 0.045f * ease); scaleY = scaleX
+                            renderEffect = morph.effect(true, melt, meltDir, meltSeed, size.width, size.height)
+                        } else if (p != null && !still) {
+                            alpha = melt
+                            renderEffect = null
+                        } else renderEffect = null
+                    },
                 data = picture.url,
                 contentScale = ContentScale.Fit,
                 contentDescription = picture.title,
+            )
+            if (previous != null && !still) me.ash.reader.ui.component.base.RYAsyncImage(
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    if (fluid) {
+                        val sm = melt * melt * (3f - 2f * melt)
+                        scaleX = 1f + 0.035f * sm; scaleY = scaleX
+                        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                        renderEffect = morph.effect(false, melt, meltDir, meltSeed, size.width, size.height)
+                    } else alpha = (1f - melt).coerceIn(0f, 1f)
+                },
+                data = previous.url,
+                contentScale = ContentScale.Fit,
+                contentDescription = null,
             )
             IconButton(onClick = onClose, modifier = Modifier.statusBarsPadding().padding(8.dp)) {
                 Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.close), tint = Color.White)
@@ -646,6 +708,7 @@ private fun PictureFullScreen(picture: ForYouFetcher.Picture, credit: String, on
             ) {
                 if (picture.title.isNotBlank()) picture.title.let { Text(it, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                 Text(credit, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("Swipe for other days", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f), modifier = Modifier.padding(top = 4.dp))
             }
         }
     }
@@ -672,6 +735,10 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     // Lede (owner, 6 Dec): For you / Trending (Trending moved here from Add feeds).
     var trendingMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var trendingWindow by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(1) }
+    // Lede (owner, 8 Dec, after NewsBlur's and Inoreader's Google News): edition, Top or Newest, and Google's sections.
+    var edition by remember { mutableStateOf(GoogleNews.edition(context)) }
+    var topOrder by remember { mutableStateOf(context.getSharedPreferences("brief_foryou", Context.MODE_PRIVATE).getBoolean("top", true)) }
+    var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) } // null: your topics
     val trends = if (trendingMode) me.ash.reader.brief.feeds.add.rememberTrending(listOf(12, 24, 24 * 7)[trendingWindow]) else null
     LaunchedEffect(trends) { trends?.forEach { t -> if (images[t.item.link].isNullOrEmpty()) images[t.item.link] = t.item.image.orEmpty() } }
     val trendItems = remember(trends) {
@@ -715,9 +782,10 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     }
 
     LaunchedEffect(Unit) { picture = ForYouFetcher.pictureOfTheDay() }
-    LaunchedEffect(topics, reload) {
+    LaunchedEffect(topics, reload, edition, topOrder, section) {
         loading = true
-        items = ForYouFetcher.forYou(topics)
+        val sec = GoogleNews.Section.entries.firstOrNull { it.name == section }
+        items = if (sec != null) ForYouFetcher.forSection(sec, edition, topOrder) else ForYouFetcher.forYou(topics, edition, topOrder)
         loading = false
     }
     me.ash.reader.brief.ai.FewerTopics.init(context)
@@ -930,7 +998,35 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                         )
                     }
                 }
-                if (!trendingMode) item {
+                if (!trendingMode) item { // Lede (owner, 8 Dec): edition, Top / Newest, sections
+                    var editionOpen by remember { mutableStateOf(false) }
+                    Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().height(44.dp).clickable { editionOpen = true }) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp)) {
+                                    Text(edition.label, style = MaterialTheme.typography.bodyMedium, maxLines = 1, modifier = Modifier.weight(1f))
+                                    Icon(Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = editionOpen, onDismissRequest = { editionOpen = false }) {
+                                GoogleNews.Edition.entries.forEach { e -> androidx.compose.material3.DropdownMenuItem(text = { Text(e.label) }, onClick = { edition = e; GoogleNews.setEdition(context, e); editionOpen = false }) }
+                            }
+                        }
+                        me.ash.reader.brief.ui.JoinedChoices(
+                            count = 2, selected = if (topOrder) 0 else 1,
+                            onPick = { i -> topOrder = i == 0; context.getSharedPreferences("brief_foryou", Context.MODE_PRIVATE).edit().putBoolean("top", topOrder).apply() },
+                            modifier = Modifier.size(width = 150.dp, height = 40.dp),
+                        ) { i, on -> me.ash.reader.brief.ui.JoinedLabel(if (i == 0) "Top" else "Newest", on) }
+                    }
+                    Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.FilterChip(selected = section == null, onClick = { section = null }, label = { Text("Your topics") })
+                        GoogleNews.Section.entries.forEach { sec ->
+                            androidx.compose.material3.FilterChip(selected = section == sec.name, onClick = { section = sec.name }, label = { Text(if (sec == GoogleNews.Section.Nation) (if (edition.region == "IN") "India" else "Your country") else sec.label) })
+                        }
+                    }
+                }
+                if (trendingMode) item { SitesToFollow { site -> scope.launch { toast(viewModel.follow(site)) } } } // Lede (owner, 8 Dec)
+                if (!trendingMode && section == null) item {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1142,4 +1238,45 @@ private fun DiscoverPictureTheme(picture: ForYouFetcher.Picture?, content: @Comp
     val s = seed
     val scheme = remember(s, isDark, isAmoled) { s?.let { me.ash.reader.brief.ui.pictureColorScheme(Color(it), isDark, isAmoled) } }
     if (scheme == null) content() else MaterialTheme(colorScheme = scheme, content = content)
+}
+
+
+/**
+ * Lede (owner, 8 Dec): Trending's "Sites to follow": from NewsBlur's catalogue, the sites most of its
+ * readers follow (Popular), or well-liked smaller ones (Hidden gems). NewsBlur's own live trending is
+ * worked out on its server from its readers, so Lede uses the catalogue's reader counts instead.
+ */
+@Composable
+private fun SitesToFollow(onFollow: (ForYouItem) -> Unit) {
+    val context = LocalContext.current
+    val all by androidx.compose.runtime.produceState(me.ash.reader.brief.feeds.add.NewsBlurCatalogue.loaded()) { value = me.ash.reader.brief.feeds.add.NewsBlurCatalogue.all(context) }
+    var gems by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf(false) }
+    val list = remember(all, gems) {
+        all.orEmpty().filter { it.kind == me.ash.reader.brief.feeds.add.FeedCatalogue.Kind.Site }
+            .let { l -> if (gems) l.filter { it.readers in 800..20_000 }.shuffled(java.util.Random(java.time.LocalDate.now().toEpochDay())) else l }
+            .take(30)
+    }
+    Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Sites to follow", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            androidx.compose.material3.TextButton(onClick = { open = !open }) { Text(if (open) "Hide" else "Show") }
+        }
+        if (open) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.FilterChip(selected = !gems, onClick = { gems = false }, label = { Text("Popular") })
+                androidx.compose.material3.FilterChip(selected = gems, onClick = { gems = true }, label = { Text("Hidden gems") })
+            }
+            list.take(8).forEach { e ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(e.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(listOf(me.ash.reader.brief.feeds.add.NewsBlurCatalogue.label(e.nbCategory), "${e.readers} NewsBlur readers").filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    }
+                    androidx.compose.material3.FilledTonalButton(onClick = { onFollow(ForYouItem(e.title, e.url, e.title, 0L, "Sites")) }) { Text("Follow") }
+                }
+            }
+            Text("From NewsBlur's open catalogue.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }

@@ -325,6 +325,7 @@ fun FeedsPage(
                         }
                     }
                     item(key = "lede-update-card") { me.ash.reader.brief.update.UpdateCard(newVersion, currentVersion, skipVersion) } // Brief You (Lede): "Lede … is out", after GlassCast
+                    item(key = "lede-broken-feeds") { me.ash.reader.brief.feeds.BrokenFeedsNote() } // Lede (owner, 8 Dec)
                     item {
                         FeedsBanner(
                             filter = filterState.filter,

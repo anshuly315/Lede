@@ -66,8 +66,12 @@ you what matters.*
   Wikimedia's picture of the day (tap the picture to see it clearly, hold it for full screen). Pinch the
   stories through headlines, compact, standard, large and a two-column picture grid. Back from a story returns to Discover.
   Drag it back to the right to close it. Discover or the Front page can be the start page (Gestures → Start page).
-  **For you / Trending**: Trending shows the stories covered by the most sites (Hot, Today, This week),
-  from Lede's catalogue, your own feeds or both (Advanced settings), in Discover's own cards.
+  **For you / Trending**: For you has an **edition** (India · English, India · हिन्दी, US, UK, World),
+  **Top** (Google's own order) or **Newest**, and Google News' own **sections** (Top stories, India, World,
+  Business, Technology, Science, Health, Entertainment, Sports) next to your topics. Trending shows the
+  stories covered by the most sites (Hot, Today, This week), from Lede's catalogue, your own feeds or both
+  (Advanced settings), and **Sites to follow** (Popular or Hidden gems, from NewsBlur's catalogue). In the
+  full-screen picture, swipe to other days' pictures with the same fluid melt as the header.
 - **Menus**: every dropdown menu opens with the hold menu's jelly wobble (after Zenith), a little larger
   than Material's. The **View menu** (after FeedMe) opens at a fixed half height over a lightly dimmed list, which is
   its preview; its options scroll inside the sheet, so the sheet never climbs over the list: Style (Font, Size, Margin / Padding Horizontal and Vertical, Line-height, Theme) and
@@ -77,8 +81,10 @@ you what matters.*
   articles are translated into, in one card that fits the screen. Each list shows your preferred languages (English, Hindi,
   Spanish, Portuguese, French, German); **More languages…** opens the rest.
 - **Search inside each source**: Podcasts (Apple's directory, as GlassCast does, GPL-3.0, with each
-  show's artwork and your country's top podcasts), YouTube channels, subreddits, Substack newsletters
-  and Bluesky accounts, each through the service's own public search; or paste a link or handle there.
+  show's artwork and your country's top podcasts; with a free Podcast Index key in Advanced settings,
+  indie shows too), YouTube channels, subreddits and Substack newsletters, each through the service's
+  own public search; or paste a link or handle there. Each source also lists NewsBlur's catalogue by
+  category (a drop-down), newsletters by platform (Substack, Medium, Ghost).
   Lede's own picks get their pictures too (channel and account avatars, subreddit icons, show artwork),
   looked up once and kept on the phone.
 - **Similar stories**: in the All and Unread lists, the first of a group of alike stories is a picture
@@ -132,7 +138,16 @@ you what matters.*
   hides every such line app-wide). *Start & notifications* holds what Lede opens on, the Feeds page,
   Triage and the feeds that notify; *Gestures* keeps swipes, pulls and haptics. Help & about shows
   storage and what clearing does. Advanced settings appear after tapping the version seven times in
-  Help & about, and can be hidden again.
+  Help & about, and can be hidden again. Advanced → Look: the Feeds page title (the logo or your name,
+  with a box to change it) and the settings look (List or Tiles).
+- **Theme**: with the system theme, Colour & style shows the day look (Normal, Warm, Gray) and the night
+  look (Dark, AMOLED black); the View sheet at night offers Dark or AMOLED.
+- **Pocket AI's icon**: a glowing two-halved brain with the Lede ring, a star and two sparkles. At rest
+  it breathes; while writing it moves faster; when the model is ready, and on each tap, it plays one burst.
+  Lede colours instead of Glow in Advanced; an outline in E-ink.
+- **Broken feeds**: a feed that hasn't loaded for a week gets a small note on the Feeds page.
+- **Hindi and other Indian scripts** read properly with Bold characters and letter spacing, and
+  translation now covers article text that isn't in paragraphs.
 - **Colours** in one card: Lede, three mixes from your wallpaper (Blend 1, 2 and 3), ten fixed colours
   and Custom (a colour wheel, the hex code, or a colour picked from one of your photos).
 - **Two designs**: *Classic Material 3* (flat rows, a plain bar) or *Material 3 Expressive* (rounded
@@ -210,9 +225,13 @@ you what matters.*
 - **Add feeds** (laid out after Inoreader's Discover, with NewsBlur's source cards): a search box with
   a paste button; a row of one-colour buttons that scrolls sideways: **Describe** (tell it what you want
   to read: Lede's own list at once, then *Search further* for the AI's picks, each home page searched
-  for its feed, and matches on YouTube, Reddit, newsletters and Bluesky), **YouTube**, **Reddit**, **Podcasts**, **Letters**,
-  **Bluesky**, **Web page** (after NewsBlur's Web Feed: follow a page that has no RSS; the phone reads
-  the page, finds its list of stories and checks it at every refresh), **Medium** and **Mastodon**; **Explore topics** as photo tiles; **More topics** as twelve compact boxes in rows of
+  for its feed, and matches on YouTube, Reddit, newsletters and Bluesky), **YouTube**, **Reddit**, **Podcasts**, **Letters**
+  (with "Get any newsletter by email" through Kill the Newsletter), **Telegram** (public channels, read
+  from their public page, no login), **Web page** (after NewsBlur's Web Feed: follow a page that has no
+  RSS; the phone reads the page, finds its list of stories and checks it at every refresh; if it finds
+  none, *Try RSS-Bridge instead*), **Popular**, **Trending** and **Google News** (sections and searches as
+  feeds). The search box searches the whole catalogue, NewsBlur's 65,000 feeds included. A pasted
+  Mastodon, Bluesky or Medium link still works; **Explore topics** as photo tiles; **More topics** as twelve compact boxes in rows of
   three with Fluent 3D icons, so the start page fits one screen without scrolling (feed counts are on the
   More topics list) (**Choose tiles** in the More topics list picks them). A **topic page** shows each site with a round **+** and its newest
   stories in a row that scrolls sideways. A **site page** shows how often it posts and its stories in
@@ -298,8 +317,13 @@ the article growing from its row, the dock; GPL-3.0) and [GlassCast](https://git
 colours after [SolCube](https://github.com/HerrKaizer/SolCube) (ideas only, no code copied).
 Podcast search and charts follow [GlassCast](https://github.com/anixitea/GlassCast-for-Android)'s use of
 Apple's iTunes Search API (GPL-3.0). Layouts studied by looking at other apps, with no code copied:
-Inoreader (Discover and Add feeds), NewsBlur (source cards, Web Feed), Smart RSS (Help & about,
+Inoreader (Discover and Add feeds), NewsBlur (source cards, Web Feed, Google News), Smart RSS (Help & about,
 Languages, the list widget) and FeedMe (the View menu).
+
+The catalogue of newsletters, subreddits, podcasts, YouTube channels and sites with their categories
+and reader counts is [NewsBlur](https://github.com/samuelclay/NewsBlur)'s popular-feeds list (MIT;
+licence in `app/src/main/assets/licenses`). Ideas from the [RSS toolbox](https://toolbox.rss.here.now/):
+Kill the Newsletter, RSS-Bridge, Feed Canary (the broken-feed note) and Podcast Index.
 
 Lede grew out of [Brief You](https://github.com/Humorist2601/BriefYou), itself a fork of
 [Read You](https://github.com/ReadYouApp/ReadYou) by Ashinch and contributors. Thanks to them, and to
