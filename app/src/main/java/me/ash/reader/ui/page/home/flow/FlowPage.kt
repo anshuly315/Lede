@@ -142,6 +142,7 @@ fun FlowPage(
     viewModel: ArticleListReaderViewModel,
     onNavigateUp: () -> Unit,
     navigateToArticle: (String, Int) -> Unit,
+    ledeAutoOpenFirst: ((String) -> Boolean)? = null, // Lede (adaptive UI): two panes open the list's first story; asked once per list
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val articleListTonalElevation = LocalFlowArticleListTonalElevation.current
@@ -378,6 +379,7 @@ fun FlowPage(
     me.ash.reader.brief.list.ListThemed(ledeListKey) { // Brief You (Lede): the list's own theme, and its key for the rows
     Box(modifier = Modifier.fillMaxSize()) {
         RYScaffold(
+            contentMaxWidth = null, // Lede (adaptive UI, phase 3): the story list uses the whole width (two columns on Medium)
             containerTonalElevation = articleListTonalElevation.value.dp,
             topBar = {
                 MaterialTheme(
@@ -618,6 +620,14 @@ fun FlowPage(
                         kotlinx.coroutines.delay(600) // Brief You: after the list's opening slide
                         me.ash.reader.brief.reading.FeedContent.prepareAhead(first) // Brief You
                     } // Brief You
+                    // Lede (adaptive UI): in two panes, the list's first story opens on the right when the list is first
+                    // shown (and when its feed or filter changes), so that side isn't empty; never after Back closed one.
+                    if (ledeAutoOpenFirst != null) LaunchedEffect(pagingItems) { // Lede
+                        val ledeFirst = snapshotFlow { (0 until minOf(10, pagingItems.itemCount)).firstNotNullOfOrNull { i -> (pagingItems.peek(i) as? ArticleFlowItem.Article)?.let { i to it.articleWithFeed } } } // Lede
+                            .filterNotNull().first() // Lede
+                        val ledeKey = "${filterState.feed?.id}|${filterState.group?.id}|${filterState.filter}" // Lede
+                        if (!ledeFirst.second.feed.isBrowser && ledeAutoOpenFirst(ledeKey)) navigateToArticle(ledeFirst.second.article.id, ledeFirst.first) // Lede
+                    } // Lede
                     if (me.ash.reader.brief.perf.PerfLog.enabled) { // Brief You: Nightly stutter log
                         LaunchedEffect(pagingItems) { // Brief You
                             snapshotFlow { pagingItems.itemCount to pagingItems.loadState.refresh.javaClass.simpleName } // Brief You

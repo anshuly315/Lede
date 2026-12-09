@@ -48,6 +48,7 @@ import me.ash.reader.ui.page.settings.tips.UpdateDialog
 import me.ash.reader.ui.page.settings.tips.UpdateViewModel
 import me.ash.reader.ui.theme.palette.onLight
 import java.util.Locale
+import me.ash.reader.brief.ui.adaptive.ledeWideCap // Lede (adaptive UI, phase 3)
 
 @Composable
 fun SettingsPage(
@@ -79,13 +80,13 @@ fun SettingsPage(
             androidx.compose.foundation.layout.Box {
             LazyColumn(
                 state = listState,
-                modifier = if (asPage) Modifier else Modifier.pointerInput(Unit) {
+                modifier = (if (asPage) Modifier else Modifier.pointerInput(Unit) {
                     detectHorizontalDragGestures(
                         onDragStart = { swiped = 0f },
                         onDragEnd = { if (swiped > 72.dp.toPx()) onBack(); swiped = 0f },
                         onDragCancel = { swiped = 0f },
                     ) { _, drag -> swiped += drag }
-                }
+                }).ledeWideCap(me.ash.reader.brief.ui.adaptive.LedeWidth.Form) // Lede (adaptive UI, phase 3): capped and centred on wider windows
             ) {
                 item {
                     me.ash.reader.brief.ui.SettingsHeader(stringResource(R.string.settings), onBack, searchQuery, { searchQuery = it }) // Lede: the search bar sits in the header

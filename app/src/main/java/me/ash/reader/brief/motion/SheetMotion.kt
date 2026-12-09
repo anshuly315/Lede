@@ -68,13 +68,13 @@ private val InOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
  * modifier. Without a recent touch, or with App animations off, the sheet opens as usual.
  */
 @Composable
-fun Modifier.bubbleReveal(): Modifier {
-    val origin = remember { TapOrigin.recent() }
-    if (origin == null || LedeMotion.factor == 0f || me.ash.reader.brief.ui.style.LedeMotion.still) return this
-    val radius = remember { Animatable(0f) }
+fun Modifier.bubbleReveal(state: BubbleRevealState = rememberBubbleReveal()): Modifier {
+    val origin = state.origin
+    if (!state.animates || origin == null) return this
+    val radius = state.radius
     var corner by remember { mutableStateOf(Offset.Zero) }
     var full by remember { mutableStateOf(Size.Zero) }
-    LaunchedEffect(Unit) { radius.animateTo(1f, tween(500, easing = InOut)) }
+    LaunchedEffect(Unit) { radius.animateTo(1f, BubbleSpec) }
     return this
         .onGloballyPositioned { corner = it.positionInWindow(); full = Size(it.size.width.toFloat(), it.size.height.toFloat()) }
         .graphicsLayer {
@@ -88,6 +88,33 @@ fun Modifier.bubbleReveal(): Modifier {
             } else clip = false
         }
 }
+
+/** Lede (owner, 9 Dec): the bubble's one curve, used both ways so closing is opening played backwards. */
+private val BubbleSpec = tween<Float>(500, easing = InOut)
+
+/**
+ * Lede (owner, 9 Dec): "the opening and closing animation should be the same". The bubble's state, so
+ * whatever closes the page can shrink it back into the button it grew from: [close] plays the opening
+ * in reverse (same circle, same 500 ms ease-in-out, scaled by the app's motion speed like every
+ * animation), and [seek] lets a back swipe drive the circle with the finger.
+ */
+class BubbleRevealState internal constructor(val origin: Offset?) {
+    internal val radius = Animatable(0f)
+    /** False with no recent touch, or with App animations off or E-ink: then it opens and closes at once. */
+    val animates: Boolean get() = origin != null && LedeMotion.factor > 0f && !LedeMotion.still
+
+    /** Shrinks the page back into where it grew from (or does nothing when it doesn't animate). */
+    suspend fun close() { if (animates) radius.animateTo(0f, BubbleSpec) }
+
+    /** A back swipe in progress: [progress] 0 → 1 shrinks the circle along the same curve. */
+    suspend fun seek(progress: Float) { if (animates) radius.snapTo(1f - InOut.transform(progress.coerceIn(0f, 1f))) }
+
+    /** A back swipe let go without closing: grows back to full. */
+    suspend fun reopen() { if (animates) radius.animateTo(1f, BubbleSpec) }
+}
+
+@Composable
+fun rememberBubbleReveal(): BubbleRevealState = remember { BubbleRevealState(TapOrigin.recent()) }
 
 private class RevealCircle(private val c: Offset, private val r: Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =

@@ -692,6 +692,7 @@ fun TriageScreen(
             },
         color = MaterialTheme.colorScheme.surface,
     ) {
+        me.ash.reader.brief.ui.adaptive.LedeContentWidth(me.ash.reader.brief.ui.adaptive.LedeWidth.List) { // Lede (adaptive UI, phase 3): the card stack centred on wider windows
         TriageContent(
             session,
             onRead,
@@ -705,6 +706,7 @@ fun TriageScreen(
             listPlaces,
             feedsOf, // Brief You
         )
+        } // Lede (adaptive UI): LedeContentWidth
     }
     }
 }

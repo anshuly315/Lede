@@ -95,16 +95,16 @@ fun LazyListScope.compactFeedsList(list: List<GroupWithFeed>, actions: FeedsActi
     }
 }
 
-/** Folder tiles: two across. */
-fun LazyListScope.folderTiles(list: List<GroupWithFeed>, actions: FeedsActions) {
-    list.chunked(2).forEach { pair ->
+/** Folder tiles: two across on a phone; [columns] across on wider windows (adaptive UI, phase 3). */
+fun LazyListScope.folderTiles(list: List<GroupWithFeed>, actions: FeedsActions, columns: Int = 2) {
+    list.chunked(columns).forEach { pair ->
         item(key = "t-" + pair.first().group.id) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 pair.forEach { FolderTile(it, actions, Modifier.weight(1f)) }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                repeat(columns - pair.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

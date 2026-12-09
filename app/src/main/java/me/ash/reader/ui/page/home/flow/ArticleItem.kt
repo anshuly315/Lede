@@ -140,6 +140,7 @@ fun ArticleItem(
         articleId = article.id, // Brief You (Lede): Audio / Video layouts
         rawImg = article.img, // Brief You (Lede)
         rawHtml = article.rawDescription, // Lede (9 Dec): the inline "more"
+        tallVideo = me.ash.reader.brief.webview.LedeYouTube.isShortLink(article.link), // Lede (owner, 9 Dec): Shorts get an upright frame
         onClick = { onClick(articleWithFeed) },
         onLongClick = onLongClick,
     )
@@ -163,6 +164,7 @@ fun ArticleItem(
     articleId: String? = null, // Brief You (Lede)
     rawImg: String? = null, // Brief You (Lede)
     rawHtml: String? = null, // Lede (9 Dec): the article's own text, for the inline "more"
+    tallVideo: Boolean = false, // Lede (owner, 9 Dec): an upright video (a YouTube Short)
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -239,6 +241,20 @@ fun ArticleItem(
         else -> {}
     }
     val videoLength = if (wideVideo && !videoCard) me.ash.reader.brief.list.rememberVideoLength(articleId, rawImg) else null // Brief You (Lede)
+    if (wideVideo && imgData != null && tallVideo && !leadCard) { // Lede (owner, 9 Dec): an upright video on its own: the upright picture with the title beside it
+        val readAlpha = when (articleListReadIndicator) { // Lede
+            FlowArticleReadIndicatorPreference.None -> 1f // Lede
+            FlowArticleReadIndicatorPreference.AllRead -> if (isUnread) 1f else 0.5f // Lede
+            FlowArticleReadIndicatorPreference.ExcludingStarred -> if (isUnread || isStarred) 1f else 0.5f // Lede
+        } // Lede
+        me.ash.reader.brief.list.TallVideoRow( // Lede
+            look, feedName, feedIconUrl, title, timeLabel, imgData, me.ash.reader.brief.list.rememberVideoLength(articleId, rawImg), // Lede
+            lookCorner, lookImage, onClick, onLongClick, // Lede
+            modifier.feedLineInGutter(lineColour, look.sideMargin.dp, look.gap.dp).graphicsLayer { alpha = fade.value * readAlpha } // Lede
+                .clearAndSetSemantics { contentDescription = rowDescription; this.onClick(label = null) { rowClick(); true }; if (rowLongClick != null) this.onLongClick(label = null) { rowLongClick(); true } }, // Lede
+        ) // Lede
+        return // Lede
+    } // Lede
 
     Column(
         modifier =
@@ -368,7 +384,9 @@ fun ArticleItem(
             }
         } else if (lookCards && imgData != null && look.showImage) { // Brief You (Lede): View menu
             RYAsyncImage(
-                modifier = Modifier.padding(top = 8.dp).fillMaxWidth().height(lookImage * 2).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData).listParallax(), // Brief You (Lede): flies into the article
+                modifier = Modifier.padding(top = 8.dp).fillMaxWidth()
+                    .then(if (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isCompact) Modifier.height(lookImage * 2) else Modifier.aspectRatio(361f / (lookImage * 2).value)) // Lede (adaptive UI, phase 3): wider windows keep the phone's shape, not a thin strip
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData).listParallax(), // Brief You (Lede): flies into the article
                 data = imgData,
                 scale = Scale.FILL,
                 precision = Precision.INEXACT,

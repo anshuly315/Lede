@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.ash.reader.ui.ext.surfaceColorAtElevation
+import me.ash.reader.brief.ui.adaptive.ledeWideCap // Lede (adaptive UI, phase 3)
 import me.ash.reader.ui.theme.palette.onDark
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,6 +40,7 @@ fun RYScaffold(
     topBar: (@Composable () -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
     floatingActionButton: (@Composable () -> Unit)? = null,
+    contentMaxWidth: Dp? = me.ash.reader.brief.ui.adaptive.LedeWidth.Form, // Lede (adaptive UI, phase 3): pages are capped and centred on wider windows (null: full width)
     content: @Composable () -> Unit = {},
 ) {
     // Brief You: the page's big title moves into the top bar as you scroll (like the article list).
@@ -87,7 +89,7 @@ fun RYScaffold(
                     Modifier.padding(
                         start = it.calculateStartPadding(layoutDirection),
                         end = it.calculateEndPadding(layoutDirection),
-                    )
+                    ).then(if (contentMaxWidth != null) Modifier.ledeWideCap(contentMaxWidth) else Modifier) // Lede (adaptive UI, phase 3)
             ) {
                 Spacer(modifier = Modifier.height(it.calculateTopPadding()))
                 content()

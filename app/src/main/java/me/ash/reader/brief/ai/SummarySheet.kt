@@ -112,7 +112,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -201,7 +200,7 @@ fun SummarySheet(
             uri?.let(viewModel::importModel)
         }
 
-    val sheetHeight = (LocalConfiguration.current.screenHeightDp * (if (askFirst) 0.92f else 0.7f)).dp // Lede: full height when asking
+    val sheetHeight = (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.heightDp * (if (askFirst) 0.92f else 0.7f)) // Lede: full height when asking (adaptive UI: the window's height, not the screen's)
     // The same side padding as the reading page, so the summary lines up with the article text.
     val horizontalPadding = LocalReadingTextHorizontalPadding.current.dp.coerceAtLeast(16.dp)
 

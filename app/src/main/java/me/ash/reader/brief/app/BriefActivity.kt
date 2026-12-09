@@ -177,9 +177,9 @@ fun BriefRoot(playSplash: Boolean, content: @Composable () -> Unit) {
             val k = me.ash.reader.brief.splash.OpeningApp.scale
             scaleX = k; scaleY = k
         }.sheetDepth()) { // Lede (8 Dec motion batch): touches noted for sheets that grow from a button; the page steps back behind sheets
-        me.ash.reader.brief.player.VideoHost { DialogHost { content() } }
+        me.ash.reader.brief.ui.adaptive.ProvideLedeWindow { me.ash.reader.brief.player.VideoHost { DialogHost { content() } } } // Lede (adaptive UI): the window's size class, hinge and posture for every screen
         }
-        me.ash.reader.brief.motion.PictureFlightHost() // Lede (8 Dec motion batch): the story's picture grows into the article
+        me.ash.reader.brief.ui.adaptive.ProvideLedeWindow { me.ash.reader.brief.motion.PictureFlightHost() } // Lede (8 Dec motion batch): the story's picture grows into the article
         me.ash.reader.brief.motion.LedeToastHost() // Lede (8 Dec motion batch): messages drop in from the top
         }
         // Lede: "Play opening" in Advanced settings plays it again.

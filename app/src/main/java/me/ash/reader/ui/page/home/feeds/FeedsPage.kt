@@ -222,6 +222,7 @@ fun FeedsPage(
     BackHandler(Build.VERSION.SDK_INT < Build.VERSION_CODES.S) { context.findActivity()?.moveTaskToBack(false) }
 
     RYScaffold(
+        contentMaxWidth = me.ash.reader.brief.ui.adaptive.LedeWidth.List, // Lede (adaptive UI, phase 3)
         topBarTonalElevation = topBarTonalElevation.value.dp,
         //        containerTonalElevation = groupListTonalElevation.value.dp,
         topBar = {
@@ -314,6 +315,7 @@ fun FeedsPage(
                 val mediaGroups = allButSaved.filter { me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) != null } // Brief You (Lede)
                 val groupWithFeedList = allButSaved.filter { me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) == null } // Brief You (Lede)
                 me.ash.reader.brief.ui.ScrollEdgeTicks(listState) // Lede (9 Dec): a light tick at the list's ends
+                val ledeTileColumns = me.ash.reader.brief.ui.adaptive.ledeColumns(minOf(me.ash.reader.brief.ui.adaptive.ledeWindow.widthDp, me.ash.reader.brief.ui.adaptive.LedeWidth.List) - 32.dp, phone = 2, minTile = 180.dp, max = 4) // Lede (adaptive UI, phase 3): folder tiles, two across on a phone
                 LazyColumn(modifier = Modifier.fillMaxSize().drawVerticalScrollIndicator(listState), state = listState) { // Brief You (Lede): the glass source is the pager around the three pages (BriefFeedsPages)
                     item {
                         if (me.ash.reader.brief.ui.style.BriefStyle.showLogo) {
@@ -432,7 +434,7 @@ fun FeedsPage(
                     if (me.ash.reader.brief.feeds.MediaFolders.place == me.ash.reader.brief.feeds.WatchListenPlace.Top) watchAndListen(mediaGroups, feedsActions, ledeOpenMedia) // Brief You (Lede)
                     when (me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout) { // Brief You (Lede)
                     me.ash.reader.brief.feeds.FeedsLayout.CompactList -> compactFeedsList(groupWithFeedList, feedsActions) // Brief You (Lede)
-                    me.ash.reader.brief.feeds.FeedsLayout.FolderTiles -> folderTiles(groupWithFeedList, feedsActions) // Brief You (Lede)
+                    me.ash.reader.brief.feeds.FeedsLayout.FolderTiles -> folderTiles(groupWithFeedList, feedsActions, ledeTileColumns) // Brief You (Lede); Lede (adaptive UI): columns
                     me.ash.reader.brief.feeds.FeedsLayout.FolderChips -> folderChips(groupWithFeedList, feedsActions) // Brief You (Lede)
                     me.ash.reader.brief.feeds.FeedsLayout.Standard -> { // Brief You (Lede)
                     itemsIndexed(groupWithFeedList) { index, (group, feeds) -> // Brief You: index, for the joined list

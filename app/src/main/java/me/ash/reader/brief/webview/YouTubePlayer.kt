@@ -61,6 +61,9 @@ object LedeYouTube {
 
     fun thumbnail(link: String?): String? = videoId(link)?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
 
+    /** Lede (owner, 9 Dec): a YouTube Short by its address (YouTube's feeds link Shorts as /shorts/…). */
+    fun isShortLink(link: String?): Boolean = link != null && link.contains("youtube.com/shorts/", ignoreCase = true)
+
     /** Play videos inside Lede (YouTube's own player), instead of opening the YouTube app. On by default. */
     fun player(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_PLAYER, true)

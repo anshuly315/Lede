@@ -126,9 +126,11 @@ internal const val TILE_COUNT = 10 // Lede (owner, 8 Dec): five rows of two (was
  * (no feed counts or "following"; the owner asked for them off). Drawn by the look in use (see [AddLook]).
  */
 @Composable
-internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, onOpen: (Category) -> Unit) {
+internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, columns: Int? = null, onOpen: (Category) -> Unit) {
+    me.ash.reader.brief.ui.adaptive.LedeColumns(phone = 2, minTile = 200.dp, max = 4) { fit -> // Lede (adaptive UI, phase 3): two across on a phone, more on wider windows
+    val cols = columns ?: fit // Lede (adaptive UI): the two-column start page asks for three
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        topics.chunked(2).forEach { row ->
+        topics.chunked(cols).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { c ->
                     Row(
@@ -139,10 +141,11 @@ internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, 
                         Text(tileName(c), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp))
                     }
                 }
-                repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
+    } // Lede (adaptive UI): LedeColumns
 }
 
 /** E-ink shows pictures and icons in greys, like the rest of that look. */
@@ -150,9 +153,9 @@ internal val GreyPhoto = androidx.compose.ui.graphics.ColorFilter.colorMatrix(an
 
 /** A photo tile of Explore topics: no icon, the name over a dark foot. */
 @Composable
-internal fun ExploreTile(c: Category, title: String, sub: String, onClick: () -> Unit) {
+internal fun ExploreTile(c: Category, title: String, sub: String, modifier: Modifier = Modifier.width(124.dp), onClick: () -> Unit) { // Lede (adaptive UI): width from the caller in a grid
     val photo = TopicPhotos.of(c)
-    Box(Modifier.width(124.dp).height(152.dp).clip(AddLook.r(12)).background(Color(0xFF2E3A4E)).clickable(onClick = onClick)) {
+    Box(modifier.height(152.dp).clip(AddLook.r(12)).background(Color(0xFF2E3A4E)).clickable(onClick = onClick)) {
         if (photo != null) Image(painterResource(photo), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(), colorFilter = if (AddLook.paper) GreyPhoto else null)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
         Column(Modifier.align(Alignment.BottomStart).padding(start = 10.dp, end = 8.dp, bottom = 8.dp)) {

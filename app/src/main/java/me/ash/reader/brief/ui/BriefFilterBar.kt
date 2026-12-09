@@ -1,6 +1,7 @@
 package me.ash.reader.brief.ui
 
 import me.ash.reader.brief.motion.tabIconMotion
+import me.ash.reader.brief.ui.adaptive.ledeWideCap // Lede (adaptive UI, phase 3)
 import me.ash.reader.brief.ui.glass.tabPillDrag
 import me.ash.reader.brief.ui.glass.tabPillOrigin
 import me.ash.reader.brief.ui.glass.tabPillSlot
@@ -178,7 +179,7 @@ fun BriefFilterBar(
         androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.62f), stiffness = 420f),
         label = "barGrow",
     )
-    Box(Modifier.graphicsLayer {
+    Box(Modifier.then(if (compact) Modifier else Modifier.ledeWideCap(me.ash.reader.brief.ui.adaptive.LedeWidth.List)).graphicsLayer { // Lede (adaptive UI, phase 3): the full bar is capped at 640 dp and centred on wider windows
         scaleX = 1f + 0.05f * barGrow
         scaleY = 1f + 0.14f * barGrow
         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) // grows upward from its bottom edge

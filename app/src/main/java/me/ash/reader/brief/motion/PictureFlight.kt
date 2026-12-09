@@ -21,7 +21,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -72,11 +71,15 @@ private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 @Composable
 fun PictureFlightHost() {
     val f = PictureFlight.flight ?: return
-    val config = LocalConfiguration.current
-    if (config.screenWidthDp >= 600) return // two panes: the article doesn't grow from the row
+    // Lede (adaptive UI): two panes start at 840 dp (Expanded), not 600; between them the article
+    // still opens over the list, with its picture in the centred reading column.
+    val window = me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current
+    if (window.isExpanded) return // two panes: the article doesn't grow from the row
     val density = LocalDensity.current
-    val screenW = with(density) { config.screenWidthDp.dp.toPx() }
-    val to = Rect(0f, 0f, screenW, screenW * 0.56f)
+    val windowW = with(density) { window.widthDp.toPx() }
+    val columnW = with(density) { minOf(window.widthDp, me.ash.reader.brief.ui.adaptive.LedeWidth.Reading).toPx() }
+    val left0 = (windowW - columnW) / 2f
+    val to = Rect(left0, 0f, left0 + columnW, columnW * 0.56f)
     val progress = remember(f.id) { Animatable(0f) }
     val fade = remember(f.id) { Animatable(1f) }
     LaunchedEffect(f.id) {

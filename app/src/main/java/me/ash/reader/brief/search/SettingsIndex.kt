@@ -181,6 +181,8 @@ object SettingsIndex {
         Extra("Settings header", Route.HiddenSettings, "Advanced settings", "banner plain compact title"),
         Extra("Uneven layouts", Route.FlowPageStyle, "Lists page › Article display mode (hold)", "pinboard masonry columns rhythm magazine cards text tiles"), // Lede (9 Dec)
         Extra("Folders show each feed's own look", Route.FlowPageStyle, "Lists page › Article display mode (hold)", "mixed folder layout per feed"), // Lede (9 Dec)
+        Extra("Two columns of stories on wide screens", Route.FlowPageStyle, "Lists page › Article display mode (hold)", "tablet foldable landscape grid columns"), // Lede (adaptive UI)
+        Extra("Navigation rail on wide screens", Route.FlowPageStyle, "Lists page › Article display mode (hold)", "tablet foldable landscape rail sidebar"), // Lede (adaptive UI)
         Extra("Second language", Route.ReadAloud, "Read aloud", "speech tts bilingual"),
         Extra("Sleep timer", Route.ReadAloud, "Read aloud", "stop reading after"),
         Extra("Phone's speech settings", Route.ReadAloud, "Read aloud", "not working install voices tts"),

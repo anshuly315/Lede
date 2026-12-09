@@ -225,7 +225,7 @@ private fun MediaStrip(group: Group, kind: MediaFolders.Kind, tint: MediaTint, o
             val picture = me.ash.reader.brief.reading.FeedContent.listImage(a.img, a.link) ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(a.link)
             Box(
                 Modifier
-                    .width(if (wide) 132.dp else 76.dp)
+                    .width(if (wide && me.ash.reader.brief.webview.LedeYouTube.isShortLink(a.link)) 44.dp else if (wide) 132.dp else 76.dp) // Lede (owner, 9 Dec): a Short stands upright (9:16)
                     .height(if (wide) 76.dp else 76.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(tint.tile)

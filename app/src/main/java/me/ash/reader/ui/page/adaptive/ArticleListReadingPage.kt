@@ -71,7 +71,12 @@ fun ArticleListReaderPage(
     val textMeasureExecutor = remember { Executors.newSingleThreadExecutor() } // Brief You
     androidx.compose.runtime.DisposableEffect(textMeasureExecutor) { onDispose { textMeasureExecutor.shutdown() } } // Brief You
 
-    val backBehavior = BackNavigationBehavior.PopUntilScaffoldValueChange
+    // Lede (adaptive UI): on Expanded windows Back from a story goes to the list (shown on its own, see AppEntry),
+    // not past it to Feeds; phones and Medium windows as before.
+    val ledeExpanded = me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isExpanded // Lede
+    val backBehavior = if (ledeExpanded) BackNavigationBehavior.PopUntilCurrentDestinationChange else BackNavigationBehavior.PopUntilScaffoldValueChange // Lede
+    // Lede (adaptive UI): the lists whose first story was already opened by itself (one per feed and filter).
+    var ledeAutoOpened by rememberSaveable { androidx.compose.runtime.mutableStateOf("") } // Lede
 
     val hiddenAnchor = remember(scaffoldDirective) { PaneExpansionAnchor.Offset.fromStart(0.dp) }
 
@@ -148,6 +153,11 @@ fun ArticleListReaderPage(
                     LocalBackgroundTextMeasurementExecutor provides textMeasureExecutor // Brief You: made once (above)
                 ) {
                     Box(modifier = Modifier.alpha(animatedListAlpha)) {
+                        // Lede (adaptive UI, phase 3): beside an article, the list sees its own pane's width (one
+                        // call either way, so the list keeps its place when the window changes between them).
+                        me.ash.reader.brief.ui.adaptive.ProvidePaneWidth( // Lede
+                            if (isTwoPane) scaffoldDirective.defaultPanePreferredWidth else me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.widthDp, // Lede
+                        ) { // Lede
                         FlowPage(
                             sharedTransitionScope = sharedTransitionScope,
                             animatedVisibilityScope = animatedVisibilityScope,
@@ -166,7 +176,15 @@ fun ArticleListReaderPage(
                                     )
                                 }
                             },
+                            ledeAutoOpenFirst = { listKey -> // Lede (adaptive UI): Expanded only, no story open, once per list
+                                val open = ledeExpanded && listKey != ledeAutoOpened && // Lede
+                                    navigator.currentDestination?.pane != ListDetailPaneScaffoldRole.Detail && // Lede
+                                    !me.ash.reader.brief.app.LedeOverlay.articleFromPage // Lede
+                                ledeAutoOpened = listKey // Lede
+                                open // Lede
+                            }, // Lede
                         )
+                        } // Lede: ProvidePaneWidth
                     }
                 }
             }

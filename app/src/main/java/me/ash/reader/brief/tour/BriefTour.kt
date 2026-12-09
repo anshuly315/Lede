@@ -54,6 +54,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight // Lede (adaptive UI)
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -262,11 +263,12 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
         else -> "Hold for more" to "Many things in Lede do more when you hold them."
     }
     Surface(color = scheme.surface, modifier = Modifier.fillMaxSize()) {
-        // Lede (owner, 9 Dec, wide screens): from 720 dp wide (a tablet, an open foldable, a phone on its side) the
+        // Lede (owner, 9 Dec, wide screens): from 720 dp wide (a tablet, an open foldable) or in a short window the
         // tour is two panels: the shape, title and line on a soft-tinted left panel, the page with its dots and
         // buttons on the right. From 600 to 720 dp it is one column capped at 560 dp and centred. Phones as before.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
-        val wide = maxWidth >= 720.dp
+        // A short window (a phone on its side, a short split screen) also gets the side panel (adaptive UI, phase 3).
+        val wide = maxWidth >= 720.dp || me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort
         val mid = !wide && maxWidth >= 600.dp
         val big = maxWidth >= 1000.dp
         val short = maxHeight < 480.dp
