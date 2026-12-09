@@ -38,6 +38,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.layout.fillMaxHeight // Lede (adaptive UI)
+import androidx.compose.foundation.verticalScroll // Lede (adaptive UI)
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -204,6 +206,18 @@ fun LedeTourHost() {
                 }
                 HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth()) { i ->
                     val c = shown[i]
+                    // Lede (adaptive UI, phase 3): in a short window (a phone on its side, split screen) the
+                    // picture sits on the left and the words scroll on the right; tall windows as before.
+                    if (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort) Row(Modifier.fillMaxSize()) {
+                        Box(
+                            Modifier.padding(start = 18.dp, top = 10.dp, bottom = 10.dp).weight(0.42f).fillMaxHeight().clip(RoundedCornerShape(26.dp)),
+                        ) { TourArt(c.art, dark) }
+                        Column(Modifier.weight(0.58f).fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 10.dp)) {
+                            Text(c.kicker.uppercase(), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold), color = Orange)
+                            Text(c.title, style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), color = onBg, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+                            Text(c.text, style = MaterialTheme.typography.bodyLarge, color = sub)
+                        }
+                    } else
                     Column(Modifier.fillMaxSize()) {
                         Box(
                             Modifier

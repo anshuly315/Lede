@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -110,7 +109,7 @@ object ListMotion {
         val fresh = remember(source) { SystemClock.uptimeMillis() - start < 400 && index <= ROWS + 1 }
         if (!fresh) return Modifier
         val progress = remember(source) { Animatable(0f) }
-        val width = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+        val width = with(LocalDensity.current) { me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.widthDp.toPx() } // adaptive UI: the window's (or pane's) width
         LaunchedEffect(source) {
             delay(((index.coerceAtLeast(0).toFloat() / ROWS) * MAX_DELAY * LedeMotion.factor).toLong())
             progress.animateTo(1f, spring(dampingRatio = LedeMotion.bounce(0.75f), stiffness = Spring.StiffnessLow))

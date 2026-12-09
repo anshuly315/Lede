@@ -183,6 +183,13 @@ fun ListHoldOptions() {
     SettingItem(title = "Folders show each feed's own look", desc = "A feed with a layout of its own keeps it inside its folder, so one list mixes looks", icon = Icons.Outlined.FolderOpen, onClick = { shapes.setMixedFolder(context, !shapes.mixedFolder) }) {
         RYSwitch(activated = shapes.mixedFolder) { shapes.setMixedFolder(context, !shapes.mixedFolder) }
     }
+    val wide = me.ash.reader.brief.ui.adaptive.LedeAdaptivePrefs.also { it.init(context) } // Lede (adaptive UI, phase 3): the wide-screen switches
+    SettingItem(title = "Two columns of stories on wide screens", desc = "Between 600 and 840 dp wide (a phone on its side, an unfolded phone, split screen), stories sit two to a row", icon = Icons.Outlined.Dashboard, onClick = { wide.setTwoColumns(context, !wide.twoColumns) }) {
+        RYSwitch(activated = wide.twoColumns) { wide.setTwoColumns(context, !wide.twoColumns) }
+    }
+    SettingItem(title = "Navigation rail on wide screens", desc = "From 840 dp wide (tablets, unfolded phones on their side), Feeds, Discover, Front page and Settings sit in a rail on the left", icon = Icons.Outlined.ViewAgenda, onClick = { wide.setRail(context, !wide.rail) }) {
+        RYSwitch(activated = wide.rail) { wide.setRail(context, !wide.rail) }
+    }
     RadioDialog( // Lede (9 Dec)
         visible = unevenDialog,
         title = "Uneven layouts",

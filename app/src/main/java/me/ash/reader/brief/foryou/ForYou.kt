@@ -530,7 +530,7 @@ private fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?,
     val blurDp by androidx.compose.animation.core.animateDpAsState(if (glass && !revealed) 22.dp else 0.dp, androidx.compose.animation.core.tween(320), label = "pictureBlur")
     val overlay by androidx.compose.animation.core.animateFloatAsState(if (revealed) 0f else 1f, androidx.compose.animation.core.tween(280), label = "pictureOverlay")
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    Box(Modifier.fillMaxWidth().height(330.dp).clipToBounds()
+    Box(Modifier.fillMaxWidth().height(me.ash.reader.brief.ui.adaptive.shortSafeHeight(330.dp)).clipToBounds() // Lede (adaptive UI, phase 3): no taller than 45% of a short window
         .pointerInput(Unit) {
             var dx = 0f
             detectHorizontalDragGestures(
@@ -976,8 +976,13 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     // Lede: full-bleed header (picture or scene) under the status bar, so no top bar.
     DiscoverPictureTheme(shownPicture ?: picture) { // Lede (Batch E): Discover in the colours of the picture shown
     androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface) {
-        Box(Modifier.fillMaxSize()) {
-            LazyColumn(modifier = Modifier.pointerInput(Unit) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) { // Lede (adaptive UI): was Box; the list's own width decides the columns
+            // Lede (adaptive UI, two-column pages): from 960 dp of list width (beside the rail) the stories go two to a
+            // row, capped at 1040 dp; below that one column centred at 640 dp; on a phone no change.
+            val pageCols = me.ash.reader.brief.ui.adaptive.ledePageColumns(maxWidth)
+            val wideSide = pageCols.side // Lede (adaptive UI, phase 3): centred on wider windows, scrolls full width
+            val picCols = me.ash.reader.brief.ui.adaptive.ledeColumns(minOf(maxWidth, if (pageCols.two) me.ash.reader.brief.ui.adaptive.LedeWidth.TwoColumn else me.ash.reader.brief.ui.adaptive.LedeWidth.List) - 32.dp, phone = 2, minTile = 200.dp, max = 4) // Lede (adaptive UI, phase 3): photos two to a row on a phone
+            LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = wideSide), modifier = Modifier.pointerInput(Unit) {
                 // Lede: two fingers pinch the stories bigger or smaller; one finger scrolls as before.
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
@@ -1069,13 +1074,21 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                                 )
                             }
                             if (cardSize == 4) { // Lede: Pictures, two to a row
-                                items(list.chunked(2), key = { "pics-" + it.first().link }) { pair ->
+                                items(list.chunked(picCols), key = { "pics-" + it.first().link }) { pair ->
                                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         pair.forEach { st ->
                                             DiscoverPictureTile(st, images[st.link]?.takeIf { it.isNotEmpty() }, Modifier.weight(1f)) { openStory(st) }
                                         }
-                                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                        repeat(picCols - pair.size) { Spacer(Modifier.weight(1f)) } // Lede (adaptive UI): was one Spacer for an odd story out
                                     }
+                                }
+                            } else if (pageCols.two) { // Lede (adaptive UI, two-column pages): two stories to a row, top-aligned
+                                items(list.chunked(2), key = { "pair-" + it.first().link }) { pair ->
+                                    me.ash.reader.brief.ui.adaptive.PairedCardsRow(
+                                        inner = if (classicStyle) 0.dp else 16.dp,
+                                        left = { StoryCard(pair[0], hero = false) },
+                                        right = pair.getOrNull(1)?.let { st -> { StoryCard(st, hero = false) } },
+                                    )
                                 }
                             } else items(list, key = { it.link }) { StoryCard(it, hero = false) }
                         }

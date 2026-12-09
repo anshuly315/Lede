@@ -155,7 +155,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
     // Lede (owner, 6 Dec): the sheet keeps one height (about half the screen) and its options scroll
     // inside it, so scrolling to the lower settings never pushes the sheet up over the list.
     val sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val optionsHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.34f).dp
+    val optionsHeight = (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.heightDp * 0.34f) /* adaptive UI: the window's height */
     me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -175,7 +175,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                 JoinedChoices(count = 2, selected = tab, onPick = { tab = it }, modifier = Modifier.height(48.dp)) { i, on -> JoinedLabel(if (i == 0) "Style" else "Layout", on) }
             }
             Column(
-                Modifier.fillMaxWidth().heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.62f).dp).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 12.dp), // Lede (owner, 6 Dec evening): as tall as its content, no scrolling
+                Modifier.fillMaxWidth().heightIn(max = (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.heightDp * 0.62f) /* adaptive UI */).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 12.dp), // Lede (owner, 6 Dec evening): as tall as its content, no scrolling
             ) {
             AnimatedContent(targetState = tab, label = "viewTab") { t ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

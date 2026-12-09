@@ -224,6 +224,7 @@ fun AddFeedPage(
     fun addTyped() {
         val text = query.trim()
         if (text.isBlank() || fetching || resolving) return
+        AddFeedsRecent.add(context, text) // Lede (9 Dec): kept in Recent
         focusManager.clearFocus()
         follow(text, text)
     }
@@ -240,6 +241,10 @@ fun AddFeedPage(
     var startTab by rememberSaveable { mutableStateOf(0) }
     val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var searchFocused by remember { mutableStateOf(false) } // Lede (owner, 6 Dec evening): the topics fold as soon as the box is tapped
+    // Lede (adaptive UI, 9 Dec): on a window 960 dp wide or more, the start page shows two columns (the box and the
+    // source buttons on the left, the topics on the right), capped at 1140 dp; everything else stays one column.
+    val ledeWindowWidth = me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.widthDp
+    val ledeTwo = ledeWindowWidth >= me.ash.reader.brief.ui.adaptive.LedeWidth.TwoColumnMin && page == AddPage.Start && startTab == 0 && query.isBlank() && !searchFocused
     // Lede (owner, 6 Dec): the box is on the start page; Medium, Mastodon and paste put text in it and focus it.
     fun focusSearch() { scope.launch { kotlinx.coroutines.delay(120); runCatching { searchFocus.requestFocus() } } }
     LaunchedEffect(page) { if (page == AddPage.Search) { pages.remove(AddPage.Search); focusSearch() } }
@@ -253,12 +258,32 @@ fun AddFeedPage(
         groupId = groupId,
         pickGroup = { picked = it },
     )
+    // Lede (owner, 9 Dec): every way out (Back, the back arrow, a back swipe, Import OPML) shrinks the page back into
+    // the + button it grew from: the opening played in reverse. A back swipe shrinks it with the finger.
+    val bubble = me.ash.reader.brief.motion.rememberBubbleReveal()
+    var closing by remember { mutableStateOf(false) }
+    fun closeAnimated() {
+        if (closing) return
+        closing = true
+        scope.launch { bubble.close(); close() }
+    }
     androidx.compose.runtime.CompositionLocalProvider(LocalFollowed provides followed, LocalFollowing provides followingNow, LocalUnfollow provides { url -> viewModel.unfollowEntry(aliases[FollowKey.of(url)] ?: url) }) {
     Dialog(
-        onDismissRequest = close,
+        onDismissRequest = { closeAnimated() }, // Lede (owner, 9 Dec): was close
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Surface(modifier = Modifier.fillMaxSize().bubbleReveal(), color = MaterialTheme.colorScheme.background) { // Lede (8 Dec motion batch): grows out of the + button
+        // Lede (owner, 9 Dec): Back on the start page closes it, the circle following the swipe; registered first,
+        // so the page's own Back steps (a sub-page, the box, a source tab) still come before it.
+        androidx.activity.compose.PredictiveBackHandler(enabled = !closing) { progress ->
+            try {
+                progress.collect { e -> bubble.seek(e.progress) }
+                closeAnimated()
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                scope.launch { bubble.reopen() }
+                throw e
+            }
+        }
+        Surface(modifier = Modifier.fillMaxSize().bubbleReveal(bubble), color = MaterialTheme.colorScheme.background) { // Lede (8 Dec motion batch): grows out of the + button
             me.ash.reader.brief.motion.HoldMenuHost { // Lede: the hold menu inside this window too (a dialog is a window of its own)
             Column(modifier = Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
                 // Top bar, with Import OPML in the corner.
@@ -267,7 +292,7 @@ fun AddFeedPage(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     androidx.activity.compose.BackHandler(enabled = pages.isNotEmpty()) { pages.removeAt(pages.lastIndex) } // Lede (Batch D)
-                    IconButton(onClick = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) else close() }) {
+                    IconButton(onClick = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) else closeAnimated() }) { // Lede (9 Dec): shrinks back
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.cancel))
                     }
                     Text(
@@ -279,7 +304,7 @@ fun AddFeedPage(
                         androidx.compose.material3.TextButton(
                             onClick = {
                                 openFile(arrayOf(me.ash.reader.ui.ext.MimeType.ANY))
-                                close()
+                                closeAnimated() // Lede (9 Dec): shrinks back
                             },
                         ) {
                             Icon(Icons.Outlined.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -290,11 +315,15 @@ fun AddFeedPage(
                 }
 
                 Column(
-                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.runtime.key(page) { rememberScrollState() }).padding(horizontal = 16.dp)
+                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.runtime.key(page) { rememberScrollState() }).padding(horizontal = 16.dp + if (ledeTwo) ((ledeWindowWidth - 1140.dp) / 2).coerceAtLeast(0.dp) else me.ash.reader.brief.ui.adaptive.ledeSidePadding(me.ash.reader.brief.ui.adaptive.LedeWidth.Form)) // Lede (adaptive UI, phase 3): centred on wider windows, scrolls full width (1140 dp in two columns)
                 ) {
                     // Lede (Batch D): the start page and the other pages; the search page is the box below.
                     when (val p = page) {
                         AddPage.Start, AddPage.Search -> { // Lede (owner, 6 Dec): one page; the search happens in place
+                    // Lede (adaptive UI): one Row in both layouts; the box is always the first thing in its first column,
+                    // so it keeps its focus when the page goes from two columns to one.
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) { // Lede
+                    Column(Modifier.weight(1f)) { // Lede
                     // The box (search the list, or paste a link / r/name / @channel) and Add feed beside it.
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(
@@ -316,7 +345,7 @@ fun AddFeedPage(
                                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                        onKeyboardAction = KeyboardActionHandler { focusManager.clearFocus() },
+                                        onKeyboardAction = KeyboardActionHandler { AddFeedsRecent.add(context, query); focusManager.clearFocus() }, // Lede (9 Dec): kept in Recent
                                         modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).onFocusChanged { searchFocused = it.isFocused }, // Lede: typing here searches in place
                                     )
                                     if (query.isEmpty()) {
@@ -390,6 +419,7 @@ fun AddFeedPage(
                     val nbContext = androidx.compose.ui.platform.LocalContext.current
                     androidx.compose.runtime.LaunchedEffect(Unit) { NewsBlurCatalogue.all(nbContext) } // Lede (8 Dec): so the search covers it
                     androidx.activity.compose.BackHandler(enabled = searchFocused && query.isEmpty()) { focusManager.clearFocus() }
+                    if (ledeTwo) SourceButtons(startTab) { pick -> startTab = pick } else { // Lede (adaptive UI): the topics go in the right column
                     androidx.compose.animation.AnimatedVisibility(
                         visible = query.isBlank() && !searchFocused,
                         enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260, delayMillis = 60)),
@@ -417,10 +447,36 @@ fun AddFeedPage(
                             }
                         }
                     }
+                    // Lede (owner, 9 Dec): the box tapped and still empty: the search helper in the space that folded away.
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = query.isEmpty() && searchFocused,
+                        enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260, delayMillis = 60)),
+                        exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)),
+                    ) {
+                        SearchHelper(
+                            onPasteFollow = {
+                                pasteFromClipboard(context)?.let { text ->
+                                    error = null
+                                    linkState.edit { replace(0, length, text) }
+                                    AddFeedsRecent.add(context, text)
+                                    focusManager.clearFocus()
+                                    if (!fetching && !resolving) follow(text, text) // the same as Add with this text in the box
+                                }
+                            },
+                            onFill = { text -> error = null; linkState.edit { replace(0, length, text) }; focusSearch() },
+                        )
+                    }
                     if (query.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
-                        Results(query = query, onAdd = { url, title -> follow(url, title) }, onOptions = { optionsFor = it })
+                        Results(query = query, onAdd = { url, title -> AddFeedsRecent.add(context, query); follow(url, title) }, onOptions = { optionsFor = it }) // Lede (9 Dec): a followed result keeps its search in Recent
                     }
+                    } // Lede (adaptive UI): one column
+                    } // Lede (adaptive UI): the first column
+                    if (ledeTwo) Column(Modifier.weight(1.15f)) { // Lede (adaptive UI): the topics, three across
+                        DiscoverHome(actions, columns = 3)
+                        if (AddFeedsPrefs.suggested) Suggested(followed = followed, onAdd = { e -> follow(e.url, e.title) }, onOptions = { optionsFor = it })
+                    }
+                    } // Lede (adaptive UI): the Row
                         }
                         AddPage.AllTopics -> AllTopicsPage(actions)
                         AddPage.Trending -> TrendingPage(actions)

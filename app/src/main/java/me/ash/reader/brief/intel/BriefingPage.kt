@@ -75,9 +75,13 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
 
     // Lede: the header from the mockups (scene / masthead) runs under the status bar, so no top bar.
     androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface) {
-        run {
+        androidx.compose.foundation.layout.BoxWithConstraints { // Lede (adaptive UI): was run; the list's own width decides the columns
+            // Lede (adaptive UI, two-column pages): from 960 dp of list width (beside the rail) the story cards go two
+            // to a row, capped at 1040 dp; below that one column centred at 640 dp; on a phone no change.
+            val pageCols = me.ash.reader.brief.ui.adaptive.ledePageColumns(maxWidth)
+            val wideSide = pageCols.side // Lede (adaptive UI, phase 3): centred on wider windows, scrolls full width
             LazyColumn(
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 48.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = wideSide, end = wideSide, bottom = 48.dp),
                 modifier = Modifier.pointerInput(Unit) { // Lede: two fingers pinch the stories bigger or smaller
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
@@ -237,6 +241,22 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                             pair.forEach { st -> StoryPictureTile(st, Modifier.weight(1f)) { onOpenArticle(st.lead.article.id) } }
                             if (pair.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                         }
+                    }
+                } else if (pageCols.two && size != 0) { // Lede (adaptive UI, two-column pages): story cards two to a row, top-aligned
+                    items(shownStories.chunked(2), key = { "pair-" + it.first().lead.article.id }) { pair ->
+                        @Composable fun card(story: Story) = StoryCard(
+                            story = story,
+                            ai = compare[story.lead.article.id],
+                            onOpen = onOpenArticle,
+                            onCompare = { viewModel.compare(story) },
+                            onAsk = { askSheetFor = story },
+                            size = size,
+                        )
+                        me.ash.reader.brief.ui.adaptive.PairedCardsRow(
+                            inner = 24.dp,
+                            left = { card(pair[0]) },
+                            right = pair.getOrNull(1)?.let { st -> { card(st) } },
+                        )
                     }
                 } else items(shownStories, key = { it.lead.article.id }) { story ->
                     if (size == 0) StoryHeadline(story) { onOpenArticle(story.lead.article.id) }

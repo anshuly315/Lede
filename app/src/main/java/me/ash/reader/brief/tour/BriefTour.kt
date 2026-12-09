@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight // Lede (adaptive UI)
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -253,13 +254,22 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
     }
 
     Surface(color = scheme.surface, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        // Lede (adaptive UI, phase 3): in a short window (a phone on its side, split screen) the shape sits on
+        // the left and the pages, dots and buttons on the right, so the buttons stay on screen; tall windows as before.
+        val short = me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort
+        Row(Modifier.fillMaxSize().systemBarsPadding()) {
+        if (short) Box(Modifier.weight(0.42f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            MorphingArt(arts, position = { pager.currentPage + pager.currentPageOffsetFraction }, sizes = pages.map { 104.dp }, settled = pager.settledPage)
+        }
+        Column(Modifier.weight(if (short) 0.58f else 1f).fillMaxHeight()) {
+            if (!short) {
             // Lede (owner, 8 Dec 22:26): "What do you read about?" is laid out like the pages before and after it
             // (the big shape, the big title). It fits because only a few pills show; the rest open in a sheet.
             Spacer(Modifier.height(24.dp))
             // One shape for the whole tour: as you swipe it morphs into the next page's shape,
             // its colour and icon following your finger.
             MorphingArt(arts, position = { pager.currentPage + pager.currentPageOffsetFraction }, sizes = pages.map { 104.dp } /* Lede (owner, 9 Dec): one size and one solid fill on every page, so the pages match */, settled = pager.settledPage)
+            } else Spacer(Modifier.height(8.dp))
             HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
                 // Lede (owner, 9 Dec): every page is one frame (TourPage): the same title, one line under it,
                 // then its content filling the space down to the dots and buttons.
@@ -433,6 +443,7 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                 )
             }
         }
+        } // Lede (adaptive UI): the Row
     }
 
     RYDialog(

@@ -5,6 +5,8 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.consumeWindowInsets // Lede (adaptive UI)
+import androidx.compose.foundation.layout.only // Lede (adaptive UI)
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -13,6 +15,9 @@ import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue // Lede (adaptive UI)
+import androidx.compose.runtime.remember // Lede (adaptive UI)
+import androidx.compose.runtime.setValue // Lede (adaptive UI)
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -126,13 +131,20 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
         me.ash.reader.brief.app.LedeOverlay.open(page)
     }
 
+    // Lede (adaptive UI): with no story open, the story list shows on its own, full width, even on Expanded
+    // windows (one pane), instead of beside an empty right side; a story opens the second pane.
+    var ledeListAlone by remember { androidx.compose.runtime.mutableStateOf(false) } // Lede
     val scaffoldDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo())
+        .copy(defaultPanePreferredWidth = me.ash.reader.brief.ui.adaptive.listPaneWidth(me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current)) // Lede (adaptive UI, phase 3): the list beside an article is 400 dp (440 from 1200 dp)
+        .let { if (ledeListAlone && it.maxHorizontalPartitions > 1) it.copy(maxHorizontalPartitions = 1) else it } // Lede
 
     val navigator =
         rememberListDetailPaneScaffoldNavigator<ArticleData>(
             scaffoldDirective = scaffoldDirective,
             isDestinationHistoryAware = false,
         )
+    val ledeNoStory = navigator.currentDestination?.pane != ListDetailPaneScaffoldRole.Detail // Lede
+    androidx.compose.runtime.SideEffect { if (ledeListAlone != ledeNoStory) ledeListAlone = ledeNoStory } // Lede
 
     val backPreviewRunning = rememberBackPreviewRunning() // Brief You
     BriefNavigationHost(backStack) { // Brief You: back preview, shared filter bar
@@ -141,12 +153,33 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     val warmContext = androidx.compose.ui.platform.LocalContext.current
     me.ash.reader.brief.reading.FullArticleChoice.init(warmContext) // Lede: articles opened in full stay in full
     androidx.compose.runtime.LaunchedEffect(Unit) { me.ash.reader.brief.foryou.ForYouFetcher.warmPicture(warmContext.applicationContext) }
+    // Lede (adaptive UI, phase 3): on Expanded windows the navigation rail sits left of everything, so pages slide in beside it.
+    val railShown = me.ash.reader.brief.ui.adaptive.ledeRailShown(onStartup = backStack.lastOrNull() == Route.Startup) // Lede
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) { // Lede
+    if (railShown) me.ash.reader.brief.ui.adaptive.LedeRail(onFeeds = { // Lede
+        me.ash.reader.brief.app.LedeOverlay.articleFromPage = false // Lede
+        while (backStack.size > 1) backStack.removeLastOrNull() // Lede
+        backStack[0] = Route.Feeds // Lede
+    }) // Lede
+    androidx.compose.foundation.layout.Box( // Lede
+        Modifier.weight(1f).fillMaxSize() // Lede
+            .then(if (railShown) Modifier.consumeWindowInsets(me.ash.reader.brief.ui.adaptive.LedeRailInsets.only(androidx.compose.foundation.layout.WindowInsetsSides.Start)) else Modifier) // Lede: the rail took the start-side insets
+    ) { // Lede
     // Lede: Discover and the Front page as pages laid over Feeds (see LedeOverlay).
     me.ash.reader.brief.app.LedeOverlayHost(
         isFeedsOnTop = backStack.lastOrNull() == Route.Feeds,
         discover = { close -> me.ash.reader.brief.foryou.ForYouPage(onBack = close, onOpenArticle = { me.ash.reader.brief.app.LedeOverlay.articleFromPage = true; backStack.add(Route.Reading(it)) }) }, // Brief You (Lede): Back returns to Discover
         front = { close -> me.ash.reader.brief.intel.BriefingPage(onBack = close, onOpenArticle = { me.ash.reader.brief.app.LedeOverlay.articleFromPage = true; backStack.add(Route.Reading(it)) }) }, // Brief You (Lede)
         settings = { close -> // Lede (owner, 8 Dec): Settings as a page from the left
+            if (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isExpanded) me.ash.reader.brief.ui.adaptive.LedeSettingsPanes( // Lede (adaptive UI, phase 3): Settings in two panes on Expanded windows
+                onClose = close, // Lede
+                toFeeds = { close(); while (backStack.size > 1) backStack.removeLastOrNull(); backStack[0] = Route.Feeds }, // Lede
+            ) { choose -> // Lede
+                SettingsPage(asPage = true, onBack = close, navigateToAccounts = { choose(Route.Accounts) }, navigateToColorAndStyle = { choose(Route.ColorAndStyle) }, // Lede
+                    navigateToInteraction = { choose(Route.Interaction) }, navigateToLanguages = { choose(Route.Languages) }, navigateToAiModel = { choose(Route.AiModel) }, // Lede
+                    navigateToFilters = { choose(Route.Filters) }, navigateToRoute = { choose(it) }, navigateToTroubleshooting = { choose(Route.Troubleshooting) }, // Lede
+                    navigateToTipsAndSupport = { choose(Route.TipsAndSupport) }) // Lede
+            } else // Lede
             SettingsPage(
                 asPage = true,
                 onBack = close,
@@ -308,119 +341,20 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                 navigateToTipsAndSupport = { backStack.add(Route.TipsAndSupport) },
                             )
                         }
-                    Route.Accounts ->
-                        NavEntry(key) {
-                            // Lede: with only the local account, "Feeds & sync" opens its settings directly.
-                            val accountsVm = hiltViewModel<AccountViewModel>()
-                            val accountList = accountsVm.accounts.collectAsStateValue(initial = null)
-                            val only = accountList?.singleOrNull()
-                            if (only != null) {
-                                androidx.compose.runtime.LaunchedEffect(only.id) { only.id?.let { accountsVm.initData(it) } }
-                                AccountDetailsPage(viewModel = accountsVm, onBack = onBack, navigateToFeeds = { backStack.add(Route.Feeds) }, navigateToAddAccount = { backStack.add(Route.AddAccounts) })
-                            } else if (accountList != null) AccountsPage(
-                                onBack = onBack,
-                                navigateToAddAccount = { backStack.add(Route.AddAccounts) },
-                                navigateToAccountDetails = {
-                                    backStack.add(Route.AccountDetails(it))
-                                },
-                            )
-                        }
-                    is Route.AccountDetails ->
-                        NavEntry(key) {
-                            AccountDetailsPage(
-                                viewModel =
-                                    hiltViewModel<AccountViewModel>().also {
-                                        it.initData(key.accountId)
-                                    },
-                                onBack = onBack,
-                                navigateToFeeds = { backStack.add(Route.Feeds) },
-                            )
-                        }
-                    Route.AddAccounts ->
-                        NavEntry(key) {
-                            AddAccountsPage(
-                                onBack = onBack,
-                                navigateToAccountDetails = {
-                                    backStack.add(Route.AccountDetails(it))
-                                },
-                            )
-                        }
-                    Route.ColorAndStyle ->
-                        NavEntry(key) {
-                            ColorAndStylePage(
-                                onBack = onBack,
-                                navigateToDarkTheme = { backStack.add(Route.DarkTheme) },
-                                navigateToFeedsPageStyle = { backStack.add(Route.FeedsPageStyle) },
-                                navigateToFlowPageStyle = { backStack.add(Route.FlowPageStyle) },
-                                navigateToBottomBar = { backStack.add(Route.BottomBar) }, // Brief You
-                                navigateToReadingPageStyle = {
-                                    backStack.add(Route.ReadingPageStyle)
-                                },
-                            )
-                        }
-                    Route.DarkTheme -> NavEntry(key) { DarkThemePage(onBack = onBack) }
-                    Route.FeedsPageStyle -> NavEntry(key) { FeedsPageStylePage(onBack = onBack) }
-                    Route.FlowPageStyle -> NavEntry(key) { FlowPageStylePage(onBack = onBack) }
-                    Route.BottomBar -> NavEntry(key) { me.ash.reader.brief.ui.style.BottomBarPage(onBack = onBack) } // Brief You
-                    Route.ReadingPageStyle ->
-                        NavEntry(key) {
-                            ReadingStylePage(
-                                onBack = onBack,
-                                navigateToReadingBoldCharacters = {
-                                    backStack.add(Route.ReadingBoldCharacters)
-                                },
-                                navigateToReadingPageTitle = {
-                                    backStack.add(Route.ReadingPageTitle)
-                                },
-                                navigateToReadingPageText = {
-                                    backStack.add(Route.ReadingPageText)
-                                },
-                                navigateToReadingPageImage = {
-                                    backStack.add(Route.ReadingPageImage)
-                                },
-                                navigateToReadingPageVideo = {
-                                    backStack.add(Route.ReadingPageVideo)
-                                },
-                            )
-                        }
-                    Route.ReadingBoldCharacters ->
-                        NavEntry(key) { BoldCharactersPage(onBack = onBack) }
-                    Route.ReadingPageTitle -> NavEntry(key) { ReadingTitlePage(onBack = onBack) }
-                    Route.ReadingPageText -> NavEntry(key) { ReadingTextPage(onBack = onBack) }
-                    Route.ReadingPageImage -> NavEntry(key) { ReadingImagePage(onBack = onBack) }
-                    Route.ReadingPageVideo -> NavEntry(key) { ReadingVideoPage(onBack = onBack) }
-                    Route.Interaction -> NavEntry(key) { InteractionPage(onBack = onBack) }
-                    Route.ReadAloud -> NavEntry(key) { me.ash.reader.brief.readaloud.ReadAloudSettingsPage(onBack = onBack) } // Lede
-                    Route.Notifications -> NavEntry(key) { me.ash.reader.brief.notifications.NotificationsPage(onBack = onBack) } // Brief You (Lede)
-                    Route.AiActions -> NavEntry(key) { me.ash.reader.brief.ai.AiActionsPage(onBack = onBack) } // Lede
-                    Route.BriefingPrompts -> NavEntry(key) { AiSettingsPage(onBack = onBack, only = "prompts") } // Lede
-                    Route.Glass -> NavEntry(key) { me.ash.reader.brief.ui.style.GlassPage(onBack = onBack) } // Lede
-                    Route.Opening -> NavEntry(key) { me.ash.reader.brief.splash.OpeningPage(onBack = onBack) } // Lede
-                    Route.HiddenSettings -> NavEntry(key) { me.ash.reader.brief.ui.style.HiddenSettingsPage(onBack = onBack) } // Lede
-                    Route.SavedWords -> NavEntry(key) { me.ash.reader.brief.ai.SavedWordsPage(onBack = onBack) } // Lede
-                    Route.Languages -> NavEntry(key) { LanguagesPage(onBack = onBack) }
-                    Route.AiModel -> NavEntry(key) { AiSettingsPage(onBack = onBack) } // Brief You
-                    Route.Filters -> NavEntry(key) { FiltersPage(onBack = onBack) } // Brief You
+                    // Lede (adaptive UI, phase 3): the settings pages moved to brief/ui/adaptive/SettingsEntries.kt, unchanged, so Settings in two panes can use them too.
                     Route.Briefing -> NavEntry(key, metadata = me.ash.reader.brief.app.overlayPageTransitions(fromBottom = true)) { me.ash.reader.brief.intel.BriefingPage(onBack = onBack, onOpenArticle = { backStack.add(Route.Reading(it)) }) } // Lede
                     Route.ForYou -> NavEntry(key, metadata = me.ash.reader.brief.app.overlayPageTransitions(fromBottom = false)) { me.ash.reader.brief.foryou.ForYouPage(onBack = onBack) } // Brief You
-                    Route.ReadingStats -> NavEntry(key) { me.ash.reader.brief.stats.ReadingStatsPage(onBack = onBack) } // Brief You
-                    Route.Troubleshooting -> NavEntry(key) { TroubleshootingPage(onBack = onBack) }
-                    Route.TipsAndSupport ->
-                        NavEntry(key) {
-                            TipsAndSupportPage(
-                                onBack = onBack,
-                                navigateToLicenseList = { backStack.add(Route.LicenseList) },
-                                navigateToAiModel = { backStack.add(Route.AiModel) }, // Brief You
-                                navigateToHidden = { backStack.add(Route.HiddenSettings) }, // Lede
-                            )
-                        }
-                    Route.LicenseList -> NavEntry(key) { LicenseListPage(onBack = onBack) }
-                    else -> NavEntry(key) { throw Exception("Unknown destination") }
+                    else -> me.ash.reader.brief.ui.adaptive.settingsEntry( // Lede
+                        key, me.ash.reader.brief.ui.adaptive.SettingsNav(add = { backStack.add(it) }, onBack = onBack, toFeeds = { backStack.add(Route.Feeds) }), // Lede
+                        entry = { k, c -> NavEntry(k, content = c) }, // Lede
+                    ) ?: NavEntry(key) { throw Exception("Unknown destination") }
                 }
             },
         )
     }
     } // Lede: overlay host
+    } // Lede: rail's Box
+    } // Lede: rail's Row
     } // Brief You
     // Lede (8 Dec): after a new phone or a fresh install, offers the backup Android brought back.
     me.ash.reader.brief.backup.OnlineCopyRestorePrompt()

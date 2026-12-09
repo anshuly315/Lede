@@ -183,6 +183,7 @@ fun ReadingStatsPage(onBack: () -> Unit) {
     // pages still use it), so this page looks like the others.
     @Suppress("DEPRECATION")
     RYScaffold(
+        contentMaxWidth = me.ash.reader.brief.ui.adaptive.LedeWidth.List, // Lede (adaptive UI, phase 3)
         containerColor =
             MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
         navigationIcon = {

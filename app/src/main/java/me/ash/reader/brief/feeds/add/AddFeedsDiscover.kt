@@ -408,7 +408,7 @@ private fun SectionTitle(text: String, action: String? = null, onAction: (() -> 
 
 /** The start page: explore topics and more topics (Trending is a Discover filter now). */
 @Composable
-fun DiscoverHome(a: AddFeedsActions) {
+fun DiscoverHome(a: AddFeedsActions, columns: Int? = null) { // Lede (adaptive UI): columns = the right column of the two-column start page
     val context = LocalContext.current
     val followed = LocalFollowed.current
     SectionTitle("Explore topics")
@@ -419,6 +419,16 @@ fun DiscoverHome(a: AddFeedsActions) {
     var explore by remember { mutableStateOf(live) }
     LaunchedEffect(live) { if (!row.isScrollInProgress && row.firstVisibleItemIndex == 0) explore = live }
     LaunchedEffect(Unit) { ExploreTrending.refresh(context) }
+    if (columns != null) { // Lede (adaptive UI): photo tiles in rows, `columns` across, instead of a sliding row
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            explore.chunked(columns).forEach { line ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    line.forEach { c -> ExploreTile(c, categoryName(c), "", Modifier.weight(1f)) { a.open(AddPage.Topic(c.id)) } }
+                    repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    } else
     LazyRow(state = row, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(explore) { c -> ExploreTile(c, categoryName(c), "") { a.open(AddPage.Topic(c.id)) } }
     }
@@ -426,7 +436,7 @@ fun DiscoverHome(a: AddFeedsActions) {
     val topics = remember(followed, AddFeedsPrefs.order, AddFeedsPrefs.tiles) { startTiles(context, followed) }
     val entries = remember { FeedCatalogue.all(context) }
     val followedTopics = remember(followed) { entries.filter { FollowKey.isFollowed(it.url, followed) }.map { it.category }.toSet() }
-    TopicGrid(topics, followed = { it in followedTopics }) { a.open(AddPage.Topic(it.id)) }
+    TopicGrid(topics, followed = { it in followedTopics }, columns = columns) { a.open(AddPage.Topic(it.id)) } // Lede (adaptive UI)
     Spacer(Modifier.height(8.dp)) // Lede (owner, 6 Dec): Trending moved to Discover; the page fits one screen
 
 }

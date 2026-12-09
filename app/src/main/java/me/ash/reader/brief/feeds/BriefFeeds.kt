@@ -205,7 +205,7 @@ fun BriefFeedsPages(
         },
     ) {
         val density = androidx.compose.ui.platform.LocalDensity.current
-        val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+        val ledeWindow = me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current // adaptive UI: the window's size, not the screen's
         val haptics = LocalHapticFeedback.current
         val latestSwipePast by rememberUpdatedState(onSwipePastStart)
         // Lede: Briefing from the end of the list (roadmap item 6).
@@ -225,8 +225,8 @@ fun BriefFeedsPages(
             object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
                 var pulled = 0f
                 var pulledEnd = 0f // Lede: dragging left on the last page (All)
-                val screenW = with(density) { configuration.screenWidthDp.dp.toPx() }
-                val screenH = with(density) { configuration.screenHeightDp.dp.toPx() }
+                val screenW = with(density) { ledeWindow.widthDp.toPx() } // adaptive UI: the window's size
+                val screenH = with(density) { ledeWindow.heightDp.toPx() }
                 fun frontSwipe() = !me.ash.reader.brief.ui.LedeGestures.hideBriefing &&
                     briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Swipe
 

@@ -140,6 +140,7 @@ fun ArticleItem(
         articleId = article.id, // Brief You (Lede): Audio / Video layouts
         rawImg = article.img, // Brief You (Lede)
         rawHtml = article.rawDescription, // Lede (9 Dec): the inline "more"
+        tallVideo = me.ash.reader.brief.webview.LedeYouTube.isShortLink(article.link), // Lede (owner, 9 Dec): Shorts get an upright frame
         onClick = { onClick(articleWithFeed) },
         onLongClick = onLongClick,
     )
@@ -163,6 +164,7 @@ fun ArticleItem(
     articleId: String? = null, // Brief You (Lede)
     rawImg: String? = null, // Brief You (Lede)
     rawHtml: String? = null, // Lede (9 Dec): the article's own text, for the inline "more"
+    tallVideo: Boolean = false, // Lede (owner, 9 Dec): an upright video (a YouTube Short)
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -341,7 +343,9 @@ fun ArticleItem(
         }
 
         // Brief You: a card's picture, above the title (its height follows the picture size setting)
-        if (wideVideo && imgData != null) { // Brief You (Lede): View menu
+        if (wideVideo && imgData != null && tallVideo) { // Lede (owner, 9 Dec): an upright video gets an upright frame
+            me.ash.reader.brief.list.TallVideoPicture(imgData, lookCorner, Modifier.padding(top = 8.dp)) // Lede
+        } else if (wideVideo && imgData != null) { // Brief You (Lede): View menu
             // Lede: a YouTube video: the whole 16:9 picture with a play mark.
             Box(
                 modifier = Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)),
@@ -368,7 +372,9 @@ fun ArticleItem(
             }
         } else if (lookCards && imgData != null && look.showImage) { // Brief You (Lede): View menu
             RYAsyncImage(
-                modifier = Modifier.padding(top = 8.dp).fillMaxWidth().height(lookImage * 2).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData).listParallax(), // Brief You (Lede): flies into the article
+                modifier = Modifier.padding(top = 8.dp).fillMaxWidth()
+                    .then(if (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isCompact) Modifier.height(lookImage * 2) else Modifier.aspectRatio(361f / (lookImage * 2).value)) // Lede (adaptive UI, phase 3): wider windows keep the phone's shape, not a thin strip
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData).listParallax(), // Brief You (Lede): flies into the article
                 data = imgData,
                 scale = Scale.FILL,
                 precision = Precision.INEXACT,

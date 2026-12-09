@@ -97,19 +97,19 @@ fun FlatSettingsHome(
     fun go(route: Route) { (backStack as? MutableList<Any>)?.add(route) }
     // Lede (owner, 7 Dec): the settings home is the earlier list again (four short groups, a badge, a name and
     // a short line). The lines are short so none is cut off, and Advanced → Descriptions hides them all.
-    val colorStyle = HomeEntry(Icons.Rounded.Palette, stringResource(R.string.color_and_style), "Design, colours, lists, reading", c(0xFF8E24AA, 0xFFCE93D8), onColorAndStyle)
-    val gestures = HomeEntry(Icons.Rounded.TouchApp, "Gestures", "Swipes, pulls, haptics", c(0xFF00897B, 0xFF4DB6AC), onInteraction)
-    val languages = HomeEntry(Icons.Rounded.Language, stringResource(R.string.languages), "App, AI and translation", c(0xFF3949AB, 0xFF9FA8DA), onLanguages)
-    val ai = HomeEntry(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_settings), "Models, providers, actions", c(0xFFF4511E, 0xFFFFAB91), onAi)
-    val readAloud = HomeEntry(Icons.Rounded.RecordVoiceOver, "Read aloud", "Voices, speed, sleep timer", c(0xFFD81B60, 0xFFF48FB1)) { go(Route.ReadAloud) }
-    val start = HomeEntry(Icons.Rounded.Notifications, stringResource(R.string.start_and_feeds), "On start, Feeds page, Triage, alerts", c(0xFFE53935, 0xFFEF9A9A)) { go(Route.Notifications) }
-    val filters = HomeEntry(Icons.Rounded.FilterAlt, stringResource(R.string.filters_settings), "Keywords to hide or show", c(0xFFF9A825, 0xFFFFE082), onFilters)
-    val stats = HomeEntry(Icons.Rounded.Insights, stringResource(R.string.stats_title), "Your reading in numbers", c(0xFF43A047, 0xFFA5D6A7)) { go(Route.ReadingStats) }
-    val feeds = HomeEntry(Icons.Rounded.Sync, "Feeds & sync", "Refresh, backup, import, export", c(0xFF1E88E5, 0xFF64B5F6), onAccounts)
+    val colorStyle = HomeEntry(Icons.Rounded.Palette, stringResource(R.string.color_and_style), "Design, colours, lists, reading", c(0xFF8E24AA, 0xFFCE93D8), onColorAndStyle, route = Route.ColorAndStyle)
+    val gestures = HomeEntry(Icons.Rounded.TouchApp, "Gestures", "Swipes, pulls, haptics", c(0xFF00897B, 0xFF4DB6AC), onInteraction, route = Route.Interaction)
+    val languages = HomeEntry(Icons.Rounded.Language, stringResource(R.string.languages), "App, AI and translation", c(0xFF3949AB, 0xFF9FA8DA), onLanguages, route = Route.Languages)
+    val ai = HomeEntry(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_settings), "Models, providers, actions", c(0xFFF4511E, 0xFFFFAB91), onAi, route = Route.AiModel)
+    val readAloud = HomeEntry(Icons.Rounded.RecordVoiceOver, "Read aloud", "Voices, speed, sleep timer", c(0xFFD81B60, 0xFFF48FB1), onClick = { go(Route.ReadAloud) }, route = Route.ReadAloud)
+    val start = HomeEntry(Icons.Rounded.Notifications, stringResource(R.string.start_and_feeds), "On start, Feeds page, Triage, alerts", c(0xFFE53935, 0xFFEF9A9A), onClick = { go(Route.Notifications) }, route = Route.Notifications)
+    val filters = HomeEntry(Icons.Rounded.FilterAlt, stringResource(R.string.filters_settings), "Keywords to hide or show", c(0xFFF9A825, 0xFFFFE082), onFilters, route = Route.Filters)
+    val stats = HomeEntry(Icons.Rounded.Insights, stringResource(R.string.stats_title), "Your reading in numbers", c(0xFF43A047, 0xFFA5D6A7), onClick = { go(Route.ReadingStats) }, route = Route.ReadingStats)
+    val feeds = HomeEntry(Icons.Rounded.Sync, "Feeds & sync", "Refresh, backup, import, export", c(0xFF1E88E5, 0xFF64B5F6), onAccounts, route = Route.Accounts)
     val help = HomeEntry(Icons.AutoMirrored.Rounded.HelpOutline, // Lede (owner, 9 Dec): a question in a circle, not a light bulb
-         stringResource(R.string.tips_and_support), "Tour, updates, report a bug", c(0xFF546E7A, 0xFFB0BEC5), onTips)
+         stringResource(R.string.tips_and_support), "Tour, updates, report a bug", c(0xFF546E7A, 0xFFB0BEC5), onTips, route = Route.TipsAndSupport)
     // Advanced shows only once it is unlocked (seven taps on the version in Help & about).
-    val advanced = if (LedeAdvanced.unlocked) HomeEntry(Icons.Rounded.Tune, stringResource(R.string.hidden_settings), "Fine controls", c(0xFF5E35B1, 0xFFB39DDB)) { go(Route.HiddenSettings) } else null
+    val advanced = if (LedeAdvanced.unlocked) HomeEntry(Icons.Rounded.Tune, stringResource(R.string.hidden_settings), "Fine controls", c(0xFF5E35B1, 0xFFB39DDB), onClick = { go(Route.HiddenSettings) }, route = Route.HiddenSettings) else null
     if (LedeAdvanced.settingsLook == SettingsLook.Tiles) {
         // Lede (owner, 8 Dec): the 6 Dec tile style, as a choice in Advanced → Look.
         Column(modifier.padding(top = 4.dp)) {
@@ -182,7 +182,7 @@ private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modi
     val shape = RoundedCornerShape(if (style.paper) 4.dp else if (expressive) 24.dp else 12.dp)
     androidx.compose.material3.Surface(
         onClick = e.onClick,
-        color = fill,
+        color = if (e.chosen()) MaterialTheme.colorScheme.primaryContainer else fill, // Lede (adaptive UI): the chosen tile
         border = border,
         shape = shape,
         modifier = modifier.fillMaxWidth(),
@@ -251,7 +251,13 @@ object LedeAdvanced {
     }
 }
 
-private class HomeEntry(val icon: ImageVector, val title: String, val desc: String, val tint: Color, val onClick: () -> Unit)
+private class HomeEntry(val icon: ImageVector, val title: String, val desc: String, val tint: Color, val onClick: () -> Unit, val route: Any? = null) // Lede (adaptive UI): route, for the row chosen in Settings in two panes
+
+/** Lede (adaptive UI, phase 3): the settings page open beside the settings home (Settings in two panes), or null. */
+val LocalSettingsSelected = androidx.compose.runtime.compositionLocalOf<Any?> { null }
+
+@Composable
+private fun HomeEntry.chosen(): Boolean = route != null && route == LocalSettingsSelected.current
 
 @Composable
 private fun HomeSection(title: String, entries: List<HomeEntry>) {
@@ -303,7 +309,7 @@ private fun HomeSection(title: String, entries: List<HomeEntry>) {
 @Composable
 private fun HomeRow(e: HomeEntry, badge: Boolean) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = e.onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().then(if (e.chosen()) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier).clickable(onClick = e.onClick).padding(horizontal = 16.dp, vertical = 12.dp), // Lede (adaptive UI): the chosen row, as ChoiceRow shows it
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (badge) {

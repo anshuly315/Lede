@@ -120,6 +120,15 @@ you what matters.*
 - **"more" at the end of a story's text** (Advanced settings → Lists and Feeds page, off by default): the story's
   own text in the list ends with a small **more**. Tap it and the story opens out with a longer part of the
   article's own text (no AI), ending with **Read full story**.
+- **Wide screens** (foldables, tablets, a phone on its side): a navigation rail on the left and Settings in two
+  panes from 840 dp; two columns of stories from 600 dp; the story list beside the open story, which opens the
+  first story by itself, with Back going to the full list first; Discover, the Front page and Add feeds in two
+  columns from 960 dp. Everything is capped and centred, never stretched. Phones held upright are unchanged.
+  Two switches (hold Color & style → Lists): *Two columns of stories on wide screens* and *Navigation rail on wide screens*.
+- **Add feeds search helper**: tap the empty search box and it offers the link you copied (Paste & follow), your
+  last five searches and what you can type (a link, r/, @, a podcast). The page closes the way it opened,
+  shrinking back into the + button, a back swipe following your finger.
+- **Upright videos** (YouTube Shorts) get an upright picture in story lists and in Watch & listen.
 - **Languages** (after Smart RSS): the app's language, the language the AI writes in, and the language
   articles are translated into, in one card that fits the screen. Each list shows your preferred languages (English, Hindi,
   Spanish, Portuguese, French, German); **More languages…** opens the rest.
