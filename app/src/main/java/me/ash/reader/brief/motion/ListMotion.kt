@@ -104,7 +104,7 @@ object ListMotion {
      */
     @Composable
     fun waveIn(source: Any, index: Int): Modifier {
-        if (LedeMotion.factor == 0f || me.ash.reader.brief.ui.style.BriefStyle.paper) return Modifier
+        if (LedeMotion.factor == 0f || me.ash.reader.brief.ui.style.LedeMotion.still) return Modifier
         val start = remember(source) { firstSeen(source) }
         val fresh = remember(source) { SystemClock.uptimeMillis() - start < 400 && index <= ROWS + 1 }
         if (!fresh) return Modifier
@@ -163,7 +163,7 @@ private fun partMotion(): Modifier {
 @Composable
 fun RollingNumber(value: Int, style: TextStyle = LocalTextStyle.current, color: Color = Color.Unspecified, fontWeight: FontWeight? = null) {
     val text = value.toString()
-    if (LedeMotion.factor == 0f || me.ash.reader.brief.ui.style.BriefStyle.paper) {
+    if (LedeMotion.factor == 0f || me.ash.reader.brief.ui.style.LedeMotion.still) {
         Text(text, style = style, color = color, fontWeight = fontWeight); return
     }
     var previous by remember { mutableStateOf(value) }

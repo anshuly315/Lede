@@ -218,15 +218,11 @@ fun FlowPage(
                 articleId = article.article.id,
                 isStarred = !article.article.isStarred,
             )
-            me.ash.reader.brief.motion.UndoLast.set(if (article.article.isStarred) "Unstarred" else "Starred") { viewModel.updateStarredStatus(articleId = article.article.id, isStarred = article.article.isStarred) } // Brief You (Lede, #39): shake to undo
         }
     }
 
     val onToggleRead: (ArticleWithFeed) -> Unit = remember {
-        { articleWithFeed ->
-            viewModel.diffMapHolder.updateDiff(articleWithFeed)
-            me.ash.reader.brief.motion.UndoLast.set("Read state changed") { viewModel.diffMapHolder.updateDiff(articleWithFeed) } // Brief You (Lede, #39): shake to undo
-        }
+        { articleWithFeed -> viewModel.diffMapHolder.updateDiff(articleWithFeed) }
     }
 
     val sortByEarliest =

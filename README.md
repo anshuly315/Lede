@@ -106,8 +106,9 @@ you what matters.*
   article into its row**; a **date scroll bar** you can drag shows the day in a bubble with a tick per day; pulls
   **tick harder** as they near the point where they act; opening a folder **swells**; Follow and a returned Triage
   card land with a soft **thud**; a row being arranged **wobbles and hums**; a slide across the bottom bar
-  **ticks** on each tab; in the player, slide up off the seek bar for **half or quarter-speed seeking**; and in
-  Advanced settings → Motion, **Shake to undo** (off by default) takes back the last star or read change. The AI
+  **ticks** on each tab; in the player, slide up off the seek bar for **half or quarter-speed seeking**;. Advanced settings → Animation style picks how things move: following the design (Expressive springy, Classic
+  smooth with no overshoot, E-ink still) or one of them by choice; "all caught up" (and its confetti) now also comes
+  when you read the last unread story. The AI
   styles are now *Simple* and *Playful* (Poem was dropped), similar stories always use the sideways strip, sheets
   open plainly, and the tick on a followed source in Add feeds asks before unfollowing.
 - **Languages** (after Smart RSS): the app's language, the language the AI writes in, and the language
@@ -390,7 +391,7 @@ shipped (licences in `assets/licenses/MotionLibraries-MIT.txt`). The second batc
 CHTCollectionViewWaterfallLayout (Nelson Tai), TLMotionEffect (Javier Venegas) and JSAnimatedImagesView (Javier Soto),
 all MIT, plus ideas only from [YouXianMing's Animations](https://github.com/YouXianMing/Animations), which has no
 licence, so none of its code was used. The gestures and haptics batch follows compose-flight, android/platform-samples'
-haptics samples and Square's seismic (all Apache-2.0) and nanihadesuka's LazyColumnScrollbar (MIT), rewritten.
+haptics samples (both Apache-2.0) and nanihadesuka's LazyColumnScrollbar (MIT), rewritten.
 Podcast search and charts follow [GlassCast](https://github.com/anixitea/GlassCast-for-Android)'s use of
 Apple's iTunes Search API (GPL-3.0). Layouts studied by looking at other apps, with no code copied:
 Inoreader (Discover and Add feeds), NewsBlur (source cards, Web Feed, Google News), Smart RSS (Help & about,

@@ -30,7 +30,7 @@ import me.ash.reader.brief.ui.style.LedeMotion
  */
 @Composable
 fun Modifier.listParallax(): Modifier {
-    if (LedeMotion.factor <= 0f || BriefStyle.paper) return this
+    if (LedeMotion.factor <= 0f || LedeMotion.still) return this
     val centre = remember { mutableFloatStateOf(Float.NaN) }
     val screenH = with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
     return this
@@ -98,7 +98,7 @@ object Tilt {
 /** #29: the picture moves up to [maxDp] against the tilt (put it after the picture's clip). */
 @Composable
 fun Modifier.tiltWithPhone(maxDp: Int = 14): Modifier {
-    if (!MotionExtras.tilt || LedeMotion.factor <= 0f || BriefStyle.paper) return this
+    if (!MotionExtras.tilt || LedeMotion.factor <= 0f || LedeMotion.still) return this
     val context = LocalContext.current.applicationContext
     DisposableEffect(Unit) {
         Tilt.start(context)
@@ -122,7 +122,7 @@ fun Modifier.tiltWithPhone(maxDp: Int = 14): Modifier {
  */
 @Composable
 fun Modifier.slowDrift(): Modifier {
-    if (LedeMotion.factor <= 0f || BriefStyle.paper) return this
+    if (LedeMotion.factor <= 0f || LedeMotion.still) return this
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "drift")
     val p = t.animateFloat(
         initialValue = 0f,

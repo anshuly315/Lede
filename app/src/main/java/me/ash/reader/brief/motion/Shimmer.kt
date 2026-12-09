@@ -46,7 +46,7 @@ import me.ash.reader.brief.ui.style.LedeMotion
  */
 @Composable
 fun Modifier.shimmer(): Modifier {
-    if (LedeMotion.factor <= 0f || BriefStyle.paper) return this
+    if (LedeMotion.factor <= 0f || LedeMotion.still) return this
     val widthPx = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
     val sweepMs = (widthPx * 2f / with(LocalDensity.current) { 230.dp.toPx() } * 1000f).toInt().coerceAtLeast(600)
     val t = rememberInfiniteTransition(label = "shimmer")

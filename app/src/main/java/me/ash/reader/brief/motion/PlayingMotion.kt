@@ -33,7 +33,7 @@ import me.ash.reader.brief.ui.style.LedeMotion
  */
 @Composable
 fun PlayingBars(playing: Boolean, color: Color, modifier: Modifier = Modifier) {
-    val moving = playing && LedeMotion.factor > 0f && !BriefStyle.paper
+    val moving = playing && LedeMotion.factor > 0f && !LedeMotion.still
     val t = rememberInfiniteTransition(label = "bars")
     val paces = intArrayOf(520, 410, 610, 460)
     val rest = floatArrayOf(0.45f, 0.75f, 0.35f, 0.6f)

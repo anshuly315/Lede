@@ -87,7 +87,7 @@ fun LedeToastHost() {
     }
     Box(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
         val colours = MaterialTheme.colorScheme
-        val glass = BriefStyle.glass && !BriefStyle.paper
+        val glass = BriefStyle.glass && !LedeMotion.still
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = if (glass) colours.surfaceContainerHigh.copy(alpha = 0.82f) else colours.inverseSurface,

@@ -25,7 +25,7 @@ import me.ash.reader.brief.ui.style.LedeMotion
  */
 @Composable
 fun MorphingText(text: String, content: @Composable (String) -> Unit) {
-    if (LedeMotion.factor == 0f || me.ash.reader.brief.ui.style.BriefStyle.paper) { content(text); return }
+    if (LedeMotion.factor == 0f || me.ash.reader.brief.ui.style.LedeMotion.still) { content(text); return }
     var shown by remember { mutableStateOf(text) }
     var old by remember { mutableStateOf<String?>(null) }
     val p = remember { Animatable(1f) }
