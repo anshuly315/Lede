@@ -322,10 +322,7 @@ fun FeedsPage(
                 val groupWithFeedList = allButSaved.filter { me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) == null } // Brief You (Lede)
                 me.ash.reader.brief.ui.ScrollEdgeTicks(listState) // Lede (9 Dec): a light tick at the list's ends
                 val ledeTileColumns = me.ash.reader.brief.ui.adaptive.ledeColumns(minOf(me.ash.reader.brief.ui.adaptive.ledeWindow.widthDp, me.ash.reader.brief.ui.adaptive.LedeWidth.List) - 32.dp, phone = 2, minTile = 180.dp, max = 4) // Lede (adaptive UI, phase 3): folder tiles, two across on a phone
-<<<<<<< HEAD
                 me.ash.reader.brief.ui.FeedDensity.init(context) // Lede (owner, 9 Dec): pinch the page for Compact, Standard or Roomy
-                LazyColumn(modifier = Modifier.fillMaxSize().pinchToStep { d -> me.ash.reader.brief.ui.FeedDensity.set(context, me.ash.reader.brief.ui.FeedDensity.level + d) }.drawVerticalScrollIndicator(listState), state = listState) { // Brief You (Lede): the glass source is the pager around the three pages (BriefFeedsPages)
-=======
                 // Brief You (Lede): the Feeds page layout chosen in Advanced settings; Standard is Read You's list below.
                 val feedsActions = me.ash.reader.brief.feeds.FeedsActions(
                     openGroup = { group -> feedsViewModel.changeFilter(filterState.copy(group = group, feed = null)); navigationToFlow() },
@@ -338,8 +335,7 @@ fun FeedsPage(
                 androidx.compose.runtime.SideEffect { if (ledeSideHas != ledeSideItems) ledeSideHas = ledeSideItems } // Lede
                 val ledeSide = ledeSideItems && me.ash.reader.brief.feeds.feedsSideColumn() // Lede (adaptive UI, owner 9 Dec): Saved, Watch & listen and the recap on the right
                 androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) { // Lede
-                LazyColumn(modifier = (if (ledeSide) Modifier.weight(1f).fillMaxHeight() else Modifier.fillMaxSize()).drawVerticalScrollIndicator(listState), state = listState) { // Brief You (Lede): the glass source is the pager around the three pages (BriefFeedsPages)
->>>>>>> 2a69bbf9
+                LazyColumn(modifier = (if (ledeSide) Modifier.weight(1f).fillMaxHeight() else Modifier.fillMaxSize()).pinchToStep { d -> me.ash.reader.brief.ui.FeedDensity.set(context, me.ash.reader.brief.ui.FeedDensity.level + d) }.drawVerticalScrollIndicator(listState), state = listState) { // Brief You (Lede): the glass source is the pager around the three pages (BriefFeedsPages)
                     item {
                         if (me.ash.reader.brief.ui.style.BriefStyle.showLogo) {
                             // Lede: the logo lives in the top bar now (always visible); just a little air here.
