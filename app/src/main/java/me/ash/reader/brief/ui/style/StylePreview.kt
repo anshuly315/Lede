@@ -304,20 +304,30 @@ fun DesignSlimStrip(modifier: Modifier = Modifier) {
     }
     val backdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
     val stripShape = RoundedCornerShape(if (classic) 8.dp else 20.dp)
-    Row(
-        modifier.fillMaxWidth().padding(horizontal = 24.dp).height(68.dp).clip(stripShape).background(c.surfaceContainerLow),
-        verticalAlignment = Alignment.CenterVertically,
+    // Lede (owner, 9 Dec): two rows, so nothing is squeezed on a narrow phone: the style's full name
+    // with the palette's swatches, then the slim bottom bar over a band of colour (glass shows here).
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 24.dp).clip(stripShape).background(c.surfaceContainerLow),
     ) {
-        androidx.compose.material3.Text(
-            if (BriefStyle.paper) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.eink_look) else androidx.compose.ui.res.stringResource(BriefStyle.design.title),
-            style = MaterialTheme.typography.labelMedium,
-            color = c.onSurfaceVariant,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.padding(start = 16.dp, end = 12.dp).widthIn(max = 96.dp),
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        )
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 14.dp, top = 8.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.Text(
+                if (BriefStyle.paper) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.eink_look) else androidx.compose.ui.res.stringResource(BriefStyle.design.title),
+                style = MaterialTheme.typography.labelLarge,
+                color = c.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.weight(1f),
+            )
+            val swatches = if (BriefStyle.paper) listOf(c.onSurface, c.outline, c.surface)
+                else listOf(c.primary, c.secondary, c.tertiary, c.primaryContainer)
+            swatches.forEach {
+                Box(Modifier.padding(start = 5.dp).size(14.dp).clip(CircleShape).background(it).border(0.5.dp, c.outlineVariant, CircleShape))
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(54.dp)) {
             // The page behind the bar: colour and headlines, so a frosted or blurred bar has something to show.
             Row(
                 Modifier.matchParentSize().then(if (glassOn) Modifier.layerBackdrop(backdrop) else Modifier),

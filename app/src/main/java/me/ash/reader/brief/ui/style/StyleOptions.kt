@@ -1,6 +1,7 @@
 package me.ash.reader.brief.ui.style
 
 import me.ash.reader.brief.search.searchHighlight
+import me.ash.reader.brief.ui.ignoresSchemeStyle
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
@@ -97,7 +98,10 @@ fun SchemeStyleItem() {
             onClick = { open = true },
         ) {}
     }
-    val seed = MaterialTheme.colorScheme.primary
+    // Lede (9 Dec): previews come from the colour you picked, as the app builds it (they had used the
+    // primary the current style had already made, so names and dots did not match what you got).
+    val source = me.ash.reader.brief.ui.currentThemeColorSource()
+    val ledeColour = source.ignoresSchemeStyle()
     me.ash.reader.ui.component.base.RadioDialog(
         visible = open,
         title = stringResource(R.string.color_scheme_style),
@@ -105,8 +109,8 @@ fun SchemeStyleItem() {
             me.ash.reader.ui.component.base.RadioDialogOption(
                 text = stringResource(it.title),
                 selected = BriefStyle.scheme == it,
-                desc = stringResource(it.desc),
-                leading = { SchemePreview(it, seed) },
+                desc = if (ledeColour && it == SchemeStyle.entries.first()) stringResource(R.string.scheme_style_lede_colour_note) else stringResource(it.desc),
+                leading = { SchemePreview(it, source) },
             ) { BriefStyle.setScheme(context, it) }
         },
     ) { open = false }
@@ -121,16 +125,10 @@ fun ContrastSlider() {
     val context = LocalContext.current
     BriefStyle.init(context)
     val levels = ContrastLevel.entries
-    val seed = MaterialTheme.colorScheme.primary
+    val source = me.ash.reader.brief.ui.currentThemeColorSource() // Lede (9 Dec): from the colour you picked
     val dark = MaterialTheme.colorScheme.background.luminanceOf() < 0.5f
-    val schemes = androidx.compose.runtime.remember(seed, dark, BriefStyle.scheme) {
-        levels.map {
-            com.materialkolor.dynamicColorScheme(
-                seedColor = seed, isDark = dark, isAmoled = false, style = BriefStyle.scheme.style,
-                contrastLevel = it.value,
-                specVersion = com.materialkolor.dynamiccolor.ColorSpec.SpecVersion.SPEC_2025,
-            )
-        }
+    val schemes = androidx.compose.runtime.remember(source, dark, BriefStyle.scheme) {
+        levels.map { me.ash.reader.brief.ui.previewColorScheme(context, source, dark, BriefStyle.scheme.style, it.value) }
     }
     val selected = BriefStyle.contrast
     androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp).searchHighlight(stringResource(R.string.contrast_level))) { // Lede (9 Dec): found by the settings search
@@ -192,16 +190,12 @@ private fun androidx.compose.ui.graphics.Color.luminanceOf(): Float = 0.2126f * 
 
 /** An icon tile and three colour dots showing what this style makes of the current colour. */
 @Composable
-private fun SchemePreview(option: SchemeStyle, seed: androidx.compose.ui.graphics.Color) {
-    val dark = MaterialTheme.colorScheme.background.red < 0.5f && MaterialTheme.colorScheme.background.green < 0.5f
-    val scheme = androidx.compose.runtime.remember(option, seed, dark) {
-        com.materialkolor.dynamicColorScheme(
-            seedColor = seed,
-            isDark = dark,
-            isAmoled = false,
-            style = option.style,
-            specVersion = com.materialkolor.dynamiccolor.ColorSpec.SpecVersion.SPEC_2025,
-        )
+private fun SchemePreview(option: SchemeStyle, source: me.ash.reader.brief.ui.ThemeColorSource) {
+    val context = LocalContext.current
+    val dark = MaterialTheme.colorScheme.background.luminanceOf() < 0.5f
+    val contrast = BriefStyle.contrast
+    val scheme = androidx.compose.runtime.remember(option, source, dark, contrast) {
+        me.ash.reader.brief.ui.previewColorScheme(context, source, dark, option.style, contrast.value)
     }
     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         androidx.compose.foundation.layout.Box(

@@ -13,10 +13,15 @@ import kotlinx.coroutines.withTimeoutOrNull
  * moves (a scroll) cancels the hold; after a hold the release is swallowed, so nothing under the finger
  * is pressed.
  */
-fun Modifier.holdToReveal(onHold: () -> Unit): Modifier =
+fun Modifier.holdToReveal(
+    interaction: androidx.compose.foundation.interaction.MutableInteractionSource? = null, // Lede (9 Dec): drives a hold hint's filling ring
+    onHold: () -> Unit,
+): Modifier =
     this.pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val press = androidx.compose.foundation.interaction.PressInteraction.Press(down.position)
+            interaction?.tryEmit(press)
             val ended = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -25,6 +30,7 @@ fun Modifier.holdToReveal(onHold: () -> Unit): Modifier =
                     if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
                 }
             }
+            interaction?.tryEmit(androidx.compose.foundation.interaction.PressInteraction.Release(press))
             if (ended == null) {
                 LedeHaptics.reveal()
                 onHold()

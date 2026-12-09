@@ -1085,3 +1085,17 @@ Owner's checklist, in order:
 3. Push this change and run a release (and a Nightly), so the published APKs know the new addresses.
 4. Give installed copies time to update (everyone on the new version), then make Lede private.
    Older copies keep checking the old address and will stop seeing updates once it is private.
+
+### 9 Dec 2026, evening (lede-test-build)
+- **Crash opening a story** with Opening a story → "parts around": `ListMotion.partAround` ran an
+  `Animatable` in `MainScope()`, which has no frame clock. It now uses
+  `CoroutineScope(AndroidUiDispatcher.Main)`. Any animation started outside composition needs that.
+- **Collapsed preview strip** (`DesignSlimStrip`): two rows, so nothing is cut off on a narrow phone:
+  the design's full name with four palette swatches, then the slim bottom bar over a band of colour.
+- **Colour scheme style previews**: the dots and contrast screens are built with
+  `previewColorScheme(source, style, contrast)` from the colour actually picked
+  (`currentThemeColorSource()`), the same path as the app's theme. They used to be seeded with the
+  current theme's primary, so they matched nothing. The Lede colour ignores scheme styles (its own
+  Fidelity / Tonal spot mix); the dialog now says so on its first row.
+- **Hold ring**: `holdHint` (from lede-gestures) is on every `SettingItem` with `onLongClick` (its icon
+  tile) and on a palette circle beside the Colour title; `holdToReveal(interaction)` feeds the ring.

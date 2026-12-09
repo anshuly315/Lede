@@ -54,6 +54,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import me.ash.reader.brief.ui.holdToReveal
+import me.ash.reader.brief.motion.holdHint
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -117,12 +119,23 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
 
     val expressive = BriefStyle.design == DesignStyle.Expressive
     val (fill, border) = me.ash.reader.brief.ui.lookCardFill()
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp).holdToReveal { extrasShown = !extrasShown }, text = "Colour")
+    // Lede (9 Dec): a small palette circle beside the title wears the hold ring, like every control that does more when held.
+    val holdRing = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Row(
+        Modifier.fillMaxWidth().padding(start = 24.dp, end = 20.dp).holdToReveal(holdRing) { extrasShown = !extrasShown },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Subtitle(modifier = Modifier.weight(1f), text = "Colour")
+        androidx.compose.foundation.layout.Box(
+            Modifier.size(32.dp).holdHint(true, holdRing),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Outlined.Palette, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary) }
+    }
     Surface(
         color = if (expressive) fill else Color.Transparent,
         border = if (expressive) border else null,
         shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).holdToReveal { extrasShown = !extrasShown },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).holdToReveal(holdRing) { extrasShown = !extrasShown },
     ) {
         Column(Modifier.padding(horizontal = 6.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row {

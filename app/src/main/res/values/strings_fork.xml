@@ -561,6 +561,7 @@
     <string name="translate_show_translation">Show translation</string>
     <string name="translate_needs_model">Set up the AI model first (Settings → AI model).</string>
     <!-- Brief You: Color & Style extras -->
+    <string name="scheme_style_lede_colour_note">The Lede colour keeps its own look. Pick another colour to use these styles.</string>
     <string name="color_scheme_style">Colour scheme style</string>
     <string name="scheme_tonal_spot">Tonal spot</string>
     <string name="scheme_tonal_spot_desc">Calm, balanced colours (default)</string>

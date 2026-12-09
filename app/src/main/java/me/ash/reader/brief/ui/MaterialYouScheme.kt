@@ -106,20 +106,42 @@ fun materialYouColorScheme(
     return me.ash.reader.brief.list.LedePaper.forApp(materialYouColorSchemeRaw(context, source, isDark, isAmoled).readable())
 }
 
+/**
+ * Lede (9 Dec): the colour source picked in Color & style, so a preview (scheme style, contrast) is
+ * built from what you chose, not from the colours the current style already made of it.
+ */
 @Composable
+fun currentThemeColorSource(): ThemeColorSource {
+    val sources = themeColorSources()
+    val themeIndex = me.ash.reader.infrastructure.preference.LocalThemeIndex.current
+    return sources.getOrNull(themeIndex)
+        ?: sources.getOrNull(if (sources.size > 5) 5 else 0)
+        ?: ThemeColorSource.Seed(PresetColor.blue)
+}
+
+/** Lede (9 Dec): the scheme the app would use for [source] with [style] and [contrast] (for previews). */
+fun previewColorScheme(context: android.content.Context, source: ThemeColorSource, isDark: Boolean, style: PaletteStyle, contrast: Double): ColorScheme =
+    me.ash.reader.brief.list.LedePaper.forApp(
+        materialYouColorSchemeRaw(context, source, isDark, isAmoled = false, style = style, contrast = contrast).readable()
+    )
+
+/** Lede (9 Dec): the Lede colour keeps its own look whatever the scheme style. */
+fun ThemeColorSource.ignoresSchemeStyle(): Boolean = this is ThemeColorSource.Lede
+
 private fun materialYouColorSchemeRaw(
     context: android.content.Context,
     source: ThemeColorSource,
     isDark: Boolean,
     isAmoled: Boolean,
+    style: PaletteStyle = me.ash.reader.brief.ui.style.BriefStyle.scheme.style,
+    contrast: Double = me.ash.reader.brief.ui.style.BriefStyle.contrast.value,
 ): ColorScheme {
     return when (source) {
         ThemeColorSource.System ->
             // Brief You: with a non-default scheme style or contrast, build the scheme from the
             // wallpaper's main colour ourselves, so those choices change something here too.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 &&
-                (me.ash.reader.brief.ui.style.BriefStyle.scheme != me.ash.reader.brief.ui.style.SchemeStyle.TonalSpot ||
-                    me.ash.reader.brief.ui.style.BriefStyle.contrast != me.ash.reader.brief.ui.style.ContrastLevel.Standard) &&
+                (style != PaletteStyle.TonalSpot || contrast != 0.0) &&
                 WallpaperManager.getInstance(context).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
                     ?.primaryColor != null
             ) {
@@ -127,7 +149,7 @@ private fun materialYouColorSchemeRaw(
                     WallpaperManager.getInstance(context)
                         .getWallpaperColors(WallpaperManager.FLAG_SYSTEM)!!
                         .primaryColor!!
-                seededScheme(Color(primary.toArgb()), isDark, isAmoled)
+                seededScheme(Color(primary.toArgb()), isDark, isAmoled, style, contrast)
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (isDark) {
                     androidx.compose.material3.dynamicDarkColorScheme(context).let {
@@ -137,10 +159,10 @@ private fun materialYouColorSchemeRaw(
                     androidx.compose.material3.dynamicLightColorScheme(context)
                 }
             } else {
-                seededScheme(PresetColor.blue, isDark, isAmoled)
+                seededScheme(PresetColor.blue, isDark, isAmoled, style, contrast)
             }
-        is ThemeColorSource.Seed -> seededScheme(source.color, isDark, isAmoled)
-        ThemeColorSource.Lede -> ledeScheme(isDark, isAmoled)
+        is ThemeColorSource.Seed -> seededScheme(source.color, isDark, isAmoled, style, contrast)
+        ThemeColorSource.Lede -> ledeScheme(isDark, isAmoled, contrast)
     }
 }
 
@@ -149,7 +171,7 @@ private fun materialYouColorSchemeRaw(
  * dark mode the surfaces of a navy scheme, so the app is one family with the logo. The chosen
  * colour-scheme style and contrast still apply to each part.
  */
-private fun ledeScheme(isDark: Boolean, isAmoled: Boolean): ColorScheme {
+private fun ledeScheme(isDark: Boolean, isAmoled: Boolean, contrast: Double = me.ash.reader.brief.ui.style.BriefStyle.contrast.value): ColorScheme {
     // Lede: the brand colours keep their colour: Monochrome (and the other styles) would grey or
     // shift them, so the Lede colour has its own style; contrast still applies.
     // Fidelity keeps the logo's own blue and orange vivid; the navy surfaces use Tonal spot.
@@ -158,7 +180,7 @@ private fun ledeScheme(isDark: Boolean, isAmoled: Boolean): ColorScheme {
         isDark = dark,
         isAmoled = false,
         style = style,
-        contrastLevel = me.ash.reader.brief.ui.style.BriefStyle.contrast.value,
+        contrastLevel = contrast,
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
     )
     val blue = brand(LedeBlue, isDark)
@@ -200,13 +222,19 @@ private fun ledeScheme(isDark: Boolean, isAmoled: Boolean): ColorScheme {
     return if (isDark && isAmoled) s.amoled() else s
 }
 
-private fun seededScheme(seed: Color, isDark: Boolean, isAmoled: Boolean): ColorScheme =
+private fun seededScheme(
+    seed: Color,
+    isDark: Boolean,
+    isAmoled: Boolean,
+    style: PaletteStyle = me.ash.reader.brief.ui.style.BriefStyle.scheme.style,
+    contrast: Double = me.ash.reader.brief.ui.style.BriefStyle.contrast.value,
+): ColorScheme =
     dynamicColorScheme(
         seedColor = seed,
         isDark = isDark,
         isAmoled = false,
-        style = me.ash.reader.brief.ui.style.BriefStyle.scheme.style, // Brief You: the chosen colour-scheme style
-        contrastLevel = me.ash.reader.brief.ui.style.BriefStyle.contrast.value, // Brief You: the chosen contrast
+        style = style, // Brief You: the chosen colour-scheme style
+        contrastLevel = contrast, // Brief You: the chosen contrast
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
     ).let { if (isDark && isAmoled) it.amoled() else it } // Lede: one AMOLED look for every colour source
 

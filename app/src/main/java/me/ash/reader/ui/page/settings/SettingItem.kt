@@ -10,6 +10,7 @@ package me.ash.reader.ui.page.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import me.ash.reader.brief.motion.holdHint
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,7 +92,7 @@ fun SettingItem(
             // Brief You: the icon sits in a tile that follows the design style (Smart RSS-like rows)
             val shownIcon = icon ?: if (iconPainter == null && inGroup && autoIcon) me.ash.reader.brief.ui.settingIconFor(title) else null
             if (shownIcon != null) {
-                me.ash.reader.brief.ui.SettingIconTile(shownIcon, title, Modifier.padding(end = if (inGroup) 16.dp else 24.dp))
+                me.ash.reader.brief.ui.SettingIconTile(shownIcon, title, Modifier.padding(end = if (inGroup) 16.dp else 24.dp).holdHint(onLongClick != null, interactionSource)) // Lede (9 Dec): a row that does more when held wears the hold ring on its icon
             } else {
                 iconPainter?.let {
                     Icon(
