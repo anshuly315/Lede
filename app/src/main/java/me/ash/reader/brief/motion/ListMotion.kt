@@ -23,6 +23,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -60,6 +62,29 @@ object ListMotion {
     private var morphJob: kotlinx.coroutines.Job? = null
 
     /** Called when a list's layout is changed (ListLook.setMode). */
+    /**
+     * Lede (9 Dec, #23, after Material-Animations' Explode transition, lgvalle, MIT): when a story
+     * opens, the rows above it slide up and the rows below slide down and fade, as if the list
+     * parts around it. [partY] is the opened row's centre (in the window); [part] runs 0 → 1, and
+     * goes back to 0 once the article covers the list. Advanced settings → Motion → Opening a story.
+     */
+    var partY by mutableStateOf(0f)
+        private set
+    val part = Animatable(0f)
+    private var partJob: kotlinx.coroutines.Job? = null
+
+    fun partAround(y: Float) {
+        if (MotionExtras.open != OpenStyle.Part || LedeMotion.factor <= 0f) return
+        partY = y
+        partJob?.cancel()
+        partJob = MainScope().launch {
+            part.snapTo(0f)
+            part.animateTo(1f, tween((380 * LedeMotion.factor).toInt().coerceAtLeast(1), easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)))
+            delay((900 * LedeMotion.factor).toLong())
+            part.snapTo(0f)
+        }
+    }
+
     fun layoutChanged() {
         if (LedeMotion.factor == 0f) return
         morphing = true
@@ -103,11 +128,31 @@ object ListMotion {
  */
 @Composable
 fun androidx.compose.foundation.lazy.LazyItemScope.ledeRowMotion(source: Any, index: Int): Modifier {
-    val wave = ListMotion.waveIn(source, index)
+    val wave = ListMotion.waveIn(source, index).then(partMotion())
     if (!ListMotion.morphing) return wave
     return wave
         .animateItem(fadeInSpec = null, fadeOutSpec = null, placementSpec = spring(dampingRatio = LedeMotion.bounce(0.8f), stiffness = Spring.StiffnessMediumLow))
         .animateContentSize(spring(dampingRatio = LedeMotion.bounce(0.8f), stiffness = Spring.StiffnessMediumLow))
+}
+
+/** Lede (#23): moves this row away from the story being opened (see [ListMotion.partAround]). */
+@Composable
+private fun partMotion(): Modifier {
+    if (MotionExtras.open != OpenStyle.Part) return Modifier
+    val centre = remember { floatArrayOf(Float.NaN) }
+    val push = with(LocalDensity.current) { 140.dp.toPx() }
+    return Modifier
+        .onGloballyPositioned { c -> centre[0] = c.positionInWindow().y + c.size.height / 2f }
+        .graphicsLayer {
+            val p = ListMotion.part.value
+            if (p > 0f && !centre[0].isNaN()) {
+                val d = centre[0] - ListMotion.partY
+                if (kotlin.math.abs(d) > 4f) {
+                    translationY = (if (d < 0) -1f else 1f) * push * p
+                    alpha = 1f - p
+                }
+            }
+        }
 }
 
 /**

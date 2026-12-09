@@ -277,6 +277,8 @@ fun rememberVideoLength(articleId: String?, rawImg: String?): Long? {
 fun PictureTile(
     look: Look, title: String, feedName: String, picture: Any?, isUnread: Boolean,
     onClick: () -> Unit, modifier: Modifier = Modifier,
+    /** Lede (#26): the picture's width-to-height ratio in the Pinboard layout (null: the usual). */
+    ratio: Float? = null,
 ) {
     var large by remember { mutableStateOf(false) }
     Column(
@@ -286,7 +288,7 @@ fun PictureTile(
             .padding(4.dp),
     ) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(pictureRatio()).clip(RoundedCornerShape(me.ash.reader.brief.ui.style.BriefLook.corner.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), // Lede (8 Dec)
+            Modifier.fillMaxWidth().aspectRatio(ratio ?: pictureRatio()).clip(RoundedCornerShape(me.ash.reader.brief.ui.style.BriefLook.corner.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), // Lede (8 Dec)
             contentAlignment = Alignment.Center,
         ) {
             if (picture != null) {
@@ -332,6 +334,32 @@ fun PictureRow(look: Look, left: @Composable (Modifier) -> Unit, right: (@Compos
     }
 }
 
+
+/**
+ * Lede (9 Dec, #26): the Pinboard layout, two columns of picture tiles of different heights, after
+ * CHTCollectionViewWaterfallLayout by Nelson Tai (MIT; the waterfall in YouXianMing's demos): each
+ * tile goes into whichever column is shorter so far ("shortest column first"), so the columns stay
+ * even. A tile's height comes from a ratio picked from its story id, so it stays the same.
+ */
+@Composable
+fun PinboardRow(look: Look, tiles: List<Pair<String, @Composable (Modifier, Float) -> Unit>>) {
+    val ratios = listOf(0.78f, 1.0f, 1.3f, 0.9f, 1.5f)
+    val left = mutableListOf<Pair<Float, @Composable (Modifier, Float) -> Unit>>()
+    val right = mutableListOf<Pair<Float, @Composable (Modifier, Float) -> Unit>>()
+    var hl = 0f; var hr = 0f
+    tiles.forEach { (id, tile) ->
+        val r = ratios[(id.hashCode() and 0x7fffffff) % ratios.size]
+        val h = 1f / r + 0.28f // the picture plus about two lines of title
+        if (hl <= hr) { left += r to tile; hl += h } else { right += r to tile; hr += h }
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = look.sideMargin.dp).padding(bottom = look.gap.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Column(Modifier.weight(1f)) { left.forEach { (r, t) -> t(Modifier.fillMaxWidth(), r) } }
+        Column(Modifier.weight(1f)) { right.forEach { (r, t) -> t(Modifier.fillMaxWidth(), r) } }
+    }
+}
 
 // Lede (8 Dec): Picture size and Corners now change the Social, Audio and Pictures layouts too
 // (they had fixed sizes, so the List defaults sliders did nothing there). Size runs 48..140.

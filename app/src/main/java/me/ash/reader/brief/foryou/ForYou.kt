@@ -1,5 +1,7 @@
 package me.ash.reader.brief.foryou
 
+import me.ash.reader.brief.motion.slowDrift
+import me.ash.reader.brief.motion.tiltWithPhone
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.outlined.ExpandMore
 import me.ash.reader.brief.motion.holdCapture // Lede (Batch E)
@@ -541,6 +543,7 @@ private fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?,
         val fluid = morph.supported
         me.ash.reader.ui.component.base.RYAsyncImage(
             modifier = Modifier.matchParentSize()
+                .slowDrift().tiltWithPhone() // Lede (9 Dec, #30, #29): drifts slowly, tilts with the phone
                 .then(if (blurDp > 0.dp) Modifier.blur(blurDp) else Modifier)
                 .graphicsLayer {
                     val p = previous
@@ -915,7 +918,8 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(if (hero) (if (large) 260.dp else 200.dp) else if (large) 220.dp else 150.dp)
-                            .then(if (classicStyle) Modifier else Modifier.clip(RoundedCornerShape(topStart = if (glassStyle) 28.dp else Corner.Small, topEnd = if (glassStyle) 28.dp else Corner.Small))),
+                            .then(if (classicStyle) Modifier.clipToBounds() else Modifier.clip(RoundedCornerShape(topStart = if (glassStyle) 28.dp else Corner.Small, topEnd = if (glassStyle) 28.dp else Corner.Small)))
+                            .then(if (hero) Modifier.tiltWithPhone() else Modifier), // Lede (9 Dec, #29): the lead picture tilts with the phone
                         data = image,
                         contentScale = ContentScale.Crop,
                     )
@@ -1035,7 +1039,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                 val listed = if (trendingMode) trendItems.orEmpty() else shown // Lede
                 if (if (trendingMode) trendItems == null else loading) {
                     item {
-                        Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { BriefLoading() }
+                        me.ash.reader.brief.motion.SkeletonRows(6) // Lede (9 Dec, #25): story-shaped placeholders that shine
                     }
                 } else if (trendingMode && listed.isEmpty()) {
                     item { Text("Nothing trending in this window yet.", modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }

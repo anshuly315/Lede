@@ -949,14 +949,21 @@ fun NowPlayingPill(modifier: Modifier = Modifier) {
                 }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(c.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    c.line,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = onContainer.copy(alpha = 0.72f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                // Lede (9 Dec, #32): the title fills with colour as it plays (#31: bars bounce beside the line).
+                me.ash.reader.brief.motion.FillText(
+                    c.title, progress = { ring }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                    base = onContainer.copy(alpha = 0.62f), fill = onContainer,
                 )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    me.ash.reader.brief.motion.PlayingBars(c.playing, scheme.primary)
+                    Text(
+                        c.line,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = onContainer.copy(alpha = 0.72f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             PlayButton(
                 playing = c.playing,

@@ -158,7 +158,7 @@ fun PodcastExtrasRow(articleId: String, positionMs: Long, onSeek: (Long) -> Unit
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp)) {
             Text(if (open == 1) "Chapters" else "Transcript", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
             when {
-                list == null -> BriefLoading()
+                list == null -> me.ash.reader.brief.motion.SkeletonLines(6) // Lede (9 Dec, #25)
                 list.isEmpty() -> Text("Couldn't load it from the podcast's site.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
                 else -> {
                     val now = list.indexOfLast { (t, _) -> t != null && t <= positionMs }

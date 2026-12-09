@@ -87,10 +87,17 @@ fun PictureFlightHost() {
     }
     Box(Modifier.fillMaxSize()) {
         val p = progress.value
-        val left = f.from.left + (to.left - f.from.left) * p
-        val top = f.from.top + (to.top - f.from.top) * p
         val w = f.from.width + (to.width - f.from.width) * p
         val h = f.from.height + (to.height - f.from.height) * p
+        // Lede (9 Dec, #22): the picture's centre travels on an arc, not a straight line, after
+        // Material-Animations' changeBounds + ArcMotion (lgvalle, MIT): a quadratic curve whose bend
+        // sits level with the row and under the article's picture, so it swings across, then up.
+        val c = 1f - p
+        val ctrl = androidx.compose.ui.geometry.Offset(to.center.x, f.from.center.y)
+        val cx = c * c * f.from.center.x + 2 * c * p * ctrl.x + p * p * to.center.x
+        val cy = c * c * f.from.center.y + 2 * c * p * ctrl.y + p * p * to.center.y
+        val left = cx - w / 2f
+        val top = cy - h / 2f
         val corner = with(density) { (16.dp.toPx() * (1f - p)) }
         coil3.compose.AsyncImage(
             model = f.data,

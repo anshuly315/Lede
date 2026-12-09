@@ -2,6 +2,7 @@ package me.ash.reader.ui.page.home.flow
 
 // Brief You
 import me.ash.reader.brief.motion.pictureSource // Brief You (Lede)
+import me.ash.reader.brief.motion.listParallax // Brief You (Lede): pictures shift as the list scrolls
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.IosShare
@@ -354,7 +355,7 @@ fun ArticleItem(
             }
         } else if (lookCards && imgData != null && look.showImage) { // Brief You (Lede): View menu
             RYAsyncImage(
-                modifier = Modifier.padding(top = 8.dp).fillMaxWidth().height(lookImage * 2).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData), // Brief You (Lede): flies into the article
+                modifier = Modifier.padding(top = 8.dp).fillMaxWidth().height(lookImage * 2).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData).listParallax(), // Brief You (Lede): flies into the article
                 data = imgData,
                 scale = Scale.FILL,
                 precision = Precision.INEXACT,
@@ -369,7 +370,7 @@ fun ArticleItem(
             // Lede: Magazine picture on the left (Lists → Picture on the left).
             if (imgData != null && look.showImage && lookMagazine && me.ash.reader.brief.ui.style.BriefLook.imageLeft) { // Brief You (Lede): View menu
                 RYAsyncImage(
-                    modifier = Modifier.padding(end = 12.dp).size(lookImage).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData), // Brief You (Lede): flies into the article
+                    modifier = Modifier.padding(end = 12.dp).size(lookImage).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData).listParallax(), // Brief You (Lede): flies into the article
                     data = imgData,
                     scale = Scale.FILL,
                     precision = Precision.INEXACT,
@@ -434,7 +435,7 @@ fun ArticleItem(
             // Image
             if (imgData != null && look.showImage && lookMagazine && !me.ash.reader.brief.ui.style.BriefLook.imageLeft) { // Brief You: only in the Magazine view (Lede: on the right unless set to the left)
                 RYAsyncImage(
-                    modifier = Modifier.padding(start = 10.dp).size(lookImage).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData), // Brief You: size and corners from the settings (80 dp, 16 dp by default); Lede: flies into the article
+                    modifier = Modifier.padding(start = 10.dp).size(lookImage).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData).listParallax(), // Brief You: size and corners from the settings (80 dp, 16 dp by default); Lede: flies into the article
                     data = imgData,
                     scale = Scale.FILL,
                     precision = Precision.INEXACT,
@@ -546,7 +547,7 @@ fun SwipeableArticleItem(
             ArticleItem(
                 articleWithFeed = articleWithFeed,
                 isUnread = isUnread,
-                onClick = { a -> rowCapture.noteOrigin(); me.ash.reader.brief.motion.PictureFlight.launch(a.article.id); onClick(a) }, // Brief You (Lede): the article grows from this row, its picture flies in
+                onClick = { a -> rowCapture.noteOrigin(); me.ash.reader.brief.motion.PictureFlight.launch(a.article.id); me.ash.reader.brief.motion.TapOrigin.position?.let { me.ash.reader.brief.motion.ListMotion.partAround(it.y) }; onClick(a) }, // Brief You (Lede): the article grows from this row, its picture flies in, the others part
                 onLongClick = onLongClick,
             )
             with(articleWithFeed.article) {

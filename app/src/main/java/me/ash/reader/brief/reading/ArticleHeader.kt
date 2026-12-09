@@ -13,6 +13,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
@@ -54,8 +55,11 @@ fun BriefArticleHero(
     url: String,
     title: String,
     onImageClick: ((imgUrl: String, altText: String) -> Unit)?,
+    /** Lede (#27): how far the article has scrolled, in pixels (the picture drifts and softens). */
+    scrolled: () -> Float = { 0f },
 ) {
     val corners = LocalReadingImageRoundedCorners.current
+    val still = me.ash.reader.brief.ui.style.LedeMotion.factor <= 0f || me.ash.reader.brief.ui.style.BriefStyle.paper
     RYAsyncImage(
         modifier =
             Modifier.fillMaxWidth()
@@ -63,6 +67,20 @@ fun BriefArticleHero(
                 .padding(top = 8.dp, bottom = 8.dp)
                 .heightIn(max = 280.dp)
                 .aspectRatio(16f / 10f)
+                // Lede (9 Dec, #27, idea from YouXianMing's ScrollBlurImageView demo; Lede's own code):
+                // as you read down, the picture moves up at half the speed of the text and gently
+                // blurs (Android 12+) and fades, so the words scroll over it. Still with motion off.
+                .graphicsLayer {
+                    if (still) return@graphicsLayer
+                    val y = scrolled().coerceAtLeast(0f)
+                    val f = (y / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                    translationY = y * 0.5f
+                    alpha = 1f - 0.45f * f
+                    if (f > 0.01f && android.os.Build.VERSION.SDK_INT >= 31) {
+                        val r = 18f * f
+                        renderEffect = androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
+                    } else renderEffect = null
+                }
                 .clip(RoundedCornerShape(corners.dp.coerceAtLeast(16.dp)))
                 .clickable { onImageClick?.invoke(url, title) },
         data = url,

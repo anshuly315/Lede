@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.home.reading
 
+import me.ash.reader.brief.motion.stepIn // Brief You (Lede)
 import me.ash.reader.brief.ui.articleFlick
 import androidx.compose.foundation.ScrollState
 import me.ash.reader.brief.reading.extractReferer // Brief You
@@ -65,11 +66,16 @@ fun Content(
     val uriHandler = LocalUriHandler.current
     val brief = rememberBriefArticle(content) // Brief You: picture on top, actual length
 
+    // Brief You (Lede, #27): how far the article has scrolled, for the picture's drift.
+    val heroScroll: () -> Float =
+        if (renderer == ReadingRendererPreference.WebView) { { scrollState.value.toFloat() } } // Brief You
+        else { { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 100000f } } // Brief You
     val headline =
         @Composable {
             Column(modifier = Modifier.then(maxWidthModifier).briefHeadlinePadding()) { // Brief You
-                brief.hero?.let { BriefArticleHero(it, title, onImageClick) } // Brief You
+                brief.hero?.let { BriefArticleHero(it, title, onImageClick, scrolled = heroScroll) } // Brief You (Lede): the picture drifts as you read
                 DisableSelection {
+                    androidx.compose.foundation.layout.Box(Modifier.stepIn(0, title)) { // Brief You (Lede): the article arrives in steps
                     Metadata(
                         feedName = feedName,
                         title = title,
@@ -78,12 +84,13 @@ fun Content(
                         readingMinutes = brief.minutes, // Brief You
                         // Lede: tapping the headline does nothing; the original opens only from Open in browser.
                     )
+                    } // Brief You (Lede): stepIn
                 }
             }
         }
 
     if (isLoading) {
-        Column { me.ash.reader.brief.ui.BriefLoading(modifier = Modifier.size(56.dp)) }
+        Column(Modifier.padding(top = 64.dp + contentPadding.calculateTopPadding())) { me.ash.reader.brief.motion.SkeletonArticle() } // Brief You (Lede, #25): the article's shape shines while it loads
     } else {
 
         when (renderer) {
@@ -106,7 +113,7 @@ fun Content(
                             afterHeadline?.invoke() // Brief You
 
                             RYWebView(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier.fillMaxSize().stepIn(1, title), // Brief You (Lede): the text steps in after the headline
                                 content = brief.body, // Brief You
                                 baseUrl = link, // Brief You
                                 refererDomain = link.extractReferer(), // Brief You: a real address (#1347)
