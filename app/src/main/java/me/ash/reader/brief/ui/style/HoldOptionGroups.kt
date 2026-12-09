@@ -224,6 +224,8 @@ fun FeedsPageHoldOptions() {
     var trendingDialog by remember { mutableStateOf(false) }
     @Suppress("UNUSED_VARIABLE") val unused = listOf(add, scopeX, expand, g)
     SettingItem(title = "Feeds page layout", desc = me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.label + " · " + me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.desc, icon = Icons.Outlined.Dashboard, onClick = { feedsLayoutDialog = true }) {}
+    me.ash.reader.brief.ui.FeedDensity.init(context)
+    SettingItem(title = "Feeds density", desc = me.ash.reader.brief.ui.FeedDensity.names[me.ash.reader.brief.ui.FeedDensity.level] + ". Or pinch the Feeds page: out for roomier, in for tighter", icon = Icons.Outlined.UnfoldMore, onClick = { me.ash.reader.brief.ui.FeedDensity.set(context, (me.ash.reader.brief.ui.FeedDensity.level + 1) % 3) }) {} // Lede (owner, 9 Dec)
     SettingItem(title = stringResource(R.string.always_expand), desc = "Folders on the Feeds page open when Lede starts", icon = Icons.Outlined.UnfoldMore, onClick = { (!expand).put(context, scopeX) }) {
         RYSwitch(activated = expand.value) { (!expand).put(context, scopeX) }
     }

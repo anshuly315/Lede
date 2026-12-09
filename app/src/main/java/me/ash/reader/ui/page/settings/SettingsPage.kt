@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.settings
 
+import me.ash.reader.brief.ui.pinchToStep
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -78,6 +79,7 @@ fun SettingsPage(
             var swiped by remember { mutableStateOf(0f) }
             val listState = androidx.compose.foundation.lazy.rememberLazyListState() // Lede (8 Dec): for the pinned search box
             androidx.compose.foundation.layout.Box {
+            val ledeCtx = androidx.compose.ui.platform.LocalContext.current
             LazyColumn(
                 state = listState,
                 modifier = (if (asPage) Modifier else Modifier.pointerInput(Unit) {
@@ -87,6 +89,8 @@ fun SettingsPage(
                         onDragCancel = { swiped = 0f },
                     ) { _, drag -> swiped += drag }
                 }).ledeWideCap(me.ash.reader.brief.ui.adaptive.LedeWidth.Form) // Lede (adaptive UI, phase 3): capped and centred on wider windows
+                    // Lede (owner, 9 Dec): pinch out for Tiles, in for List (also in Look → Settings look)
+                    .pinchToStep { d -> me.ash.reader.brief.ui.LedeAdvanced.setSettingsLook(ledeCtx, if (d > 0) me.ash.reader.brief.ui.SettingsLook.Tiles else me.ash.reader.brief.ui.SettingsLook.List) }
             ) {
                 item {
                     me.ash.reader.brief.ui.SettingsHeader(stringResource(R.string.settings), onBack, searchQuery, { searchQuery = it }) // Lede: the search bar sits in the header

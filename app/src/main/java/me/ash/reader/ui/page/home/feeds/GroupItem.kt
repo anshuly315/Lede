@@ -69,7 +69,7 @@ fun GroupItem(
                 else if (me.ash.reader.brief.ui.style.BriefStyle.glass) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f) // Lede: frosted with glass
                 else MaterialTheme.colorScheme.surfaceContainerHigh) // Brief You: the group's row in the joined list (plain in Classic and E-ink)
             .drawBehind { if (groupPressed) drawRect(androidx.compose.ui.graphics.Color.Gray.copy(alpha = 0.14f)) } // Brief You
-            .padding(vertical = 12.dp) // Brief You: was 22 above and below
+            .padding(vertical = me.ash.reader.brief.ui.FeedDensity.groupPad) // Brief You: was 22 above and below; Lede (9 Dec): pinch density
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

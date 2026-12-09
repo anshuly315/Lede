@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.home.feeds
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,9 +33,10 @@ import me.ash.reader.ui.page.home.feeds.drawer.feed.FeedOptionViewModel
 @Composable
 // Brief You: lined up with the group's row (the icon under its tile, the name under its name), not indented.
 // Brief You: compact rows (40 dp), so a group's feeds read as one tight list under it.
-private fun contentPadding(isLastItem: Boolean): PaddingValues = if (isLastItem) PaddingValues(
-    bottom = 12.dp, start = 0.dp, end = 14.dp, top = 8.dp // Brief You
-) else PaddingValues(start = 0.dp, end = 14.dp, top = 8.dp, bottom = 8.dp) // Brief You
+private fun contentPadding(isLastItem: Boolean): PaddingValues = me.ash.reader.brief.ui.FeedDensity.rowPad.let { v -> // Lede (9 Dec): pinch density
+    if (isLastItem) PaddingValues(bottom = v + 4.dp, start = 0.dp, end = 14.dp, top = v) // Brief You
+    else PaddingValues(start = 0.dp, end = 14.dp, top = v, bottom = v) // Brief You
+}
 
 @OptIn(
     ExperimentalFoundationApi::class,
@@ -69,11 +71,13 @@ private fun FeedItemImpl(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.foundation.layout.Box(Modifier.size(width = 36.dp, height = 24.dp), contentAlignment = Alignment.Center) { // Brief You: the width of the group's tile, not its height
+                val density = me.ash.reader.brief.ui.FeedDensity // Lede (owner, 9 Dec): Compact, Standard or Roomy (pinch the page)
+                androidx.compose.foundation.layout.Box(Modifier.size(width = 36.dp, height = if (density.roomy) 36.dp else 24.dp), contentAlignment = Alignment.Center) { // Brief You: the width of the group's tile, not its height
                 FeedIcon(
-                    feedName = feed.name, iconUrl = feed.icon, modifier = Modifier
+                    feedName = feed.name, iconUrl = feed.icon, size = density.iconSize, modifier = Modifier
                 )
                 } // Brief You
+                Column(Modifier.weight(1f, fill = false)) { // Lede: Roomy puts the count on its own line
                 Text( // Lede: 12 dp after the icon, as after the group's folder
                     text = feed.name,
                     style = MaterialTheme.typography.labelLarge.merge(
@@ -86,12 +90,19 @@ private fun FeedItemImpl(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).padding(start = 12.dp, end = 6.dp), // Brief You (Lede): leaves room for the mark
+                    modifier = Modifier.padding(start = 12.dp, end = 6.dp), // Brief You (Lede): leaves room for the mark
                 )
+                if (density.roomy) Text(
+                    if (feed.important == 0) "All read" else "${feed.important} unread",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.padding(start = 12.dp, top = 2.dp),
+                )
+                }
                 me.ash.reader.brief.list.OwnLookDot("feed:" + feed.id) // Brief You (Lede): this feed's list has its own look
             }
             me.ash.reader.brief.filters.WatchedCount(me.ash.reader.brief.filters.WatchedWords.feedCounts[feed.id] ?: 0) // Brief You: watched words
-            if (feed.important != 0) {
+            if (feed.important != 0 && !me.ash.reader.brief.ui.FeedDensity.roomy) {
                 Badge(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.outline,
