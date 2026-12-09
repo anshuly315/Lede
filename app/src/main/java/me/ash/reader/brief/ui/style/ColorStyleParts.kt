@@ -109,7 +109,9 @@ fun ThemeModeCard() {
     val system = darkTheme == DarkThemePreference.UseDeviceTheme
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
     var scheduleShown by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = if (BriefStyle.paper) "Paper" else "Theme mode")
+    // Lede (owner, 9 Dec): hold the words "Theme mode" for the day and night times
+    if (BriefStyle.paper) Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Paper")
+    else me.ash.reader.brief.ui.RevealSubtitle("Theme mode", open = scheduleShown, onToggle = { scheduleShown = !scheduleShown })
     Surface(
         modifier = Modifier.padding(horizontal = 16.dp),
         shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
@@ -120,7 +122,7 @@ fun ThemeModeCard() {
                 title = "Use system theme",
                 desc = if (system) "Follows your phone's light or dark setting" else "Off: choose below",
                 icon = Icons.Outlined.PhoneAndroid,
-                onLongClick = if (BriefStyle.paper) null else ({ scheduleShown = !scheduleShown }),
+                
                 onClick = { toggleSystem(context, scope, system, systemDark) },
             ) {
                 RYSwitch(activated = system) { toggleSystem(context, scope, system, systemDark) }

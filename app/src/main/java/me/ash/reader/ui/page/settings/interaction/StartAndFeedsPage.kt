@@ -69,7 +69,7 @@ fun StartFeedsTriageSections() {
                         title = "Start page",
                         desc = me.ash.reader.brief.ui.LedeGestures.startPage.label,
                         onClick = { ledeStartPageDialog = true },
-                        onLongClick = { feedsOpen.value = !feedsOpen.value }, // Lede (owner, 9 Dec): hold for the Feeds page, Front page, Discover and Add feeds options
+                        onLongClick = { feedsOpen.value = !feedsOpen.value }, revealOpen = feedsOpen.value, // Lede (owner, 9 Dec): hold for the Feeds page, Front page, Discover and Add feeds options
                     ) {}
                     SettingItem(
                         title = stringResource(R.string.initial_filter),

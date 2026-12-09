@@ -121,23 +121,13 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
 
     val expressive = BriefStyle.design == DesignStyle.Expressive
     val (fill, border) = me.ash.reader.brief.ui.lookCardFill()
-    // Lede (9 Dec): a small palette circle beside the title wears the hold ring, like every control that does more when held.
-    val holdRing = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    Row(
-        Modifier.fillMaxWidth().padding(start = 24.dp, end = 20.dp).holdToReveal(holdRing) { extrasShown = !extrasShown },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Subtitle(modifier = Modifier.weight(1f), text = "Colour")
-        androidx.compose.foundation.layout.Box(
-            Modifier.size(32.dp).holdHint(true, holdRing),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Outlined.Palette, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary) }
-    }
+    // Lede (owner, 9 Dec): hold the word "Colour" (a dotted pill) for the scheme style and contrast.
+    me.ash.reader.brief.ui.RevealSubtitle("Colour", open = extrasShown, onToggle = { extrasShown = !extrasShown })
     Surface(
         color = if (expressive) fill else Color.Transparent,
         border = if (expressive) border else null,
         shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).holdToReveal(holdRing) { extrasShown = !extrasShown },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
         Column(Modifier.padding(horizontal = 6.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row {

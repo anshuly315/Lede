@@ -59,6 +59,8 @@ fun SettingItem(
     autoIcon: Boolean = true,
     /** Lede (9 Dec): a long press, for rows that show hidden options when held. Buzzes with [LedeHaptics.reveal]. */
     onLongClick: (() -> Unit)? = null,
+    /** Lede (owner, 9 Dec): whether the options [onLongClick] shows are open (the title's pill stays filled). */
+    revealOpen: Boolean = false,
     onClick: () -> Unit,
     action: (@Composable () -> Unit)? = null,
 ) {
@@ -72,13 +74,8 @@ fun SettingItem(
         modifier = modifier
             .searchHighlight(title) // Brief You: the setting picked in the settings search blinks
             .then(
-                if (onLongClick == null) Modifier.clickable(enabled = enabled, interactionSource = interactionSource) { onClick() }
-                else Modifier.combinedClickable(
-                    enabled = enabled,
-                    hapticFeedbackEnabled = false, // Lede: its own buzz below
-                    interactionSource = interactionSource,
-                    onLongClick = { me.ash.reader.brief.ui.LedeHaptics.reveal(); onLongClick() },
-                ) { onClick() }
+                // Lede (owner, 9 Dec): the row itself never reacts to a hold; only its dotted title does (RevealTitle)
+                Modifier.clickable(enabled = enabled, interactionSource = interactionSource) { onClick() }
             )
             .alpha(if (enabled) 1f else 0.5f),
         color = Color.Unspecified
@@ -92,7 +89,7 @@ fun SettingItem(
             // Brief You: the icon sits in a tile that follows the design style (Smart RSS-like rows)
             val shownIcon = icon ?: if (iconPainter == null && inGroup && autoIcon) me.ash.reader.brief.ui.settingIconFor(title) else null
             if (shownIcon != null) {
-                me.ash.reader.brief.ui.SettingIconTile(shownIcon, title, Modifier.padding(end = if (inGroup) 16.dp else 24.dp).holdHint(onLongClick != null, interactionSource)) // Lede (9 Dec): a row that does more when held wears the hold ring on its icon
+                me.ash.reader.brief.ui.SettingIconTile(shownIcon, title, Modifier.padding(end = if (inGroup) 16.dp else 24.dp)) // Lede (owner, 9 Dec): the hold mark moved from the icon to the title word
             } else {
                 iconPainter?.let {
                     Icon(
@@ -106,7 +103,17 @@ fun SettingItem(
                 }
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                if (onLongClick != null && enabled) {
+                    me.ash.reader.brief.ui.RevealTitle(
+                        text = title,
+                        open = revealOpen,
+                        onToggle = onLongClick,
+                        onTap = onClick,
+                        color = titleColor,
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp),
+                        modifier = Modifier.padding(start = 6.dp, top = 2.dp, bottom = 4.dp),
+                    )
+                } else Text(
                     text = title,
                     color = titleColor, // Brief You
                     maxLines = 2, // Lede (owner, 9 Dec): long titles wrap instead of being cut off

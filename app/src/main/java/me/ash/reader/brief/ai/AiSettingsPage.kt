@@ -171,7 +171,7 @@ fun AiSettingsPage(
                             title = "Prepare the model at start",
                             desc = "Loads the model when the app opens, so the first summary is quick. Off, it loads when first used and saves memory.",
                             onClick = { me.ash.reader.brief.ui.LedeSwitches.setPrepareAi(switchCtx, !me.ash.reader.brief.ui.LedeSwitches.prepareAi) },
-                            onLongClick = { aiOpen.value = !aiOpen.value }, // Lede (owner, 9 Dec): hold for the AI options that were in Advanced
+                            onLongClick = { aiOpen.value = !aiOpen.value }, revealOpen = aiOpen.value, // Lede (owner, 9 Dec): hold for the AI options that were in Advanced
                         ) {
                             me.ash.reader.ui.component.base.RYSwitch(activated = me.ash.reader.brief.ui.LedeSwitches.prepareAi) {
                                 me.ash.reader.brief.ui.LedeSwitches.setPrepareAi(switchCtx, !me.ash.reader.brief.ui.LedeSwitches.prepareAi)
