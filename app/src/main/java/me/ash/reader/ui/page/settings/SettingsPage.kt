@@ -80,6 +80,7 @@ fun SettingsPage(
             val listState = androidx.compose.foundation.lazy.rememberLazyListState() // Lede (8 Dec): for the pinned search box
             androidx.compose.foundation.layout.Box {
             val ledeCtx = androidx.compose.ui.platform.LocalContext.current
+            me.ash.reader.brief.ui.SettingsGlassWash(Modifier.matchParentSize()) // Lede (owner, 9 Dec): the glass banner's wash behind the list
             LazyColumn(
                 state = listState,
                 modifier = (if (asPage) Modifier else Modifier.pointerInput(Unit) {
@@ -146,7 +147,7 @@ fun SettingsPage(
                     Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
                 }
             }
-            if (searchQuery.isBlank()) me.ash.reader.brief.ui.SettingsStickySearch(listState, searchQuery) { searchQuery = it }
+            if (searchQuery.isBlank()) me.ash.reader.brief.ui.SettingsStickySearch(listState, searchQuery, onBack) { searchQuery = it }
             } // Lede: end of the box holding the list and the pinned search
         }
     }
