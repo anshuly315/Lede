@@ -189,8 +189,11 @@ you what matters.*
 - **Colours** in one card: Lede, three mixes from your wallpaper (Blend 1, 2 and 3), ten fixed colours
   and Custom (a colour wheel, the hex code, or a colour picked from one of your photos).
 - **Two designs**: *Classic Material 3* (flat rows, a plain bar) or *Material 3 Expressive* (rounded
-  cards, a floating pill). Swipe the big preview in *Color & style* to switch; scroll on and a slim strip
-  of it stays pinned at the top.
+  cards, a floating pill). Swipe the big preview in *Color & style* to switch; scroll on and the bottom bar
+  stays pinned at the top in the current style (glass included), so you can judge it while changing anything.
+- **Feed colour line**: a thin line in each feed's colour (from its icon) at the start of every story, bright
+  while unread and faded once read; ink on E-ink. View menu → Feed colour line.
+- **Article heading**: the feed and author with its icon above the headline, the date, time and reading time below it.
 - **Eight layouts**: Headlines, Text, Magazine, Social, Audio (▶ plays an episode without opening it),
   Cards, Video (wide pictures with the length) and Pictures (two to a row; hold one to see it large).
   **Pinch the list** with two fingers to step through them (all but Audio). Podcast and video feeds
@@ -235,7 +238,7 @@ you what matters.*
 - **The Lede colour** (the default): the logo's exact blue for the main colour and filled cards, its
   orange for accents and counts, navy surfaces in dark mode, so the whole app matches the brand.
 - **Colours**: named colours or your own, wallpaper colours, nine colour scheme styles with
-  previews, and three contrast levels. Theme follows the system, or Light, Dark or AMOLED black (three tiles).
+  previews, and three contrast levels (hold the Colour card in *Color & style* to show the last two). Theme follows the system, or Light, Dark or AMOLED black (three tiles).
   The day and night looks (Normal, Warm or Gray by day; Dark or AMOLED black at night) stay hidden: hold
   *Use system theme* to show them (they are also in the View menus and Advanced settings → Day and night).
 - **Three looks, each itself throughout**: **Expressive** has springy motion, wobbling menus, big corners and
@@ -267,7 +270,7 @@ you what matters.*
   A pull leaves the article still: a small disc slides in from just under the bar with what letting
   go does; it takes a deliberate pull (11% of the screen), and a swipe between articles a quarter of the screen.
 - **Advanced settings** (the last row in Help): small extras most people never need, so Settings stays short:
-  colour scheme style and contrast, list defaults (sticky date header, grey out read articles, pull from
+  list defaults (sticky date header, grey out read articles, pull from
   bottom, always expand; one sample article stays pinned above them as you change them), day and
   night looks, the Feeds page layout, and the summary pill among them.
 
