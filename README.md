@@ -166,8 +166,8 @@ you what matters.*
   and off. Each stands for up to fifteen feeds (sites, newsletters, YouTube, podcasts; Reddit starts
   unticked) that land in a folder of its own; *Review* lets you untick any of them. Discover leans
   toward your picks and they lead More topics in Add feeds. Then bringing a backup
-  over from another phone, setting up the AI, and what's different. *Take the tour* in Help & about
-  shows it again.
+  over from another phone, setting up the AI, and what's different. *Take the tour* in Help & info
+  shows it again, and *What Lede can do* walks through the main features.
 - **AI actions**: your own named actions (Keywords, Explain simply, Key facts, or anything you write),
   shown as buttons under a summary. Add, edit, delete, and drag to reorder.
 - **AI instructions** (Hidden settings): change how article summaries, group gists and Triage cards
@@ -183,11 +183,13 @@ you what matters.*
   tick when a list reaches its top or bottom and at each stop of a slider or picker, and a small rising buzz
   when a hidden option opens. Nothing buzzes when Android's own touch feedback is off.
 - **Settings**: short groups with an icon, a name and one short line each (Advanced → *Descriptions*
-  hides every such line app-wide). *Start & notifications* holds what Lede opens on, the Feeds page,
-  Triage and the feeds that notify; *Gestures* keeps swipes, pulls and haptics. Help & about shows
+  hides every such line app-wide). *Startup & alerts* holds what Lede opens on, the Feeds page,
+  Triage and the feeds that notify; *Gestures* keeps swipes, pulls and haptics. Help & info shows
   storage and what clearing does. Advanced settings appear after tapping the version seven times in
-  Help & about, and can be hidden again. Advanced → Look: the Feeds page title (the logo or your name,
-  with a box to change it) and the settings look (List or Tiles).
+  Help & info, and can be hidden again. Advanced → Look: the Feeds page title (the logo or your name,
+  with a box to change it) and the settings look (List or Tiles). Options that used to sit in Advanced
+  now wait under a **dotted word** on their own page (Theme mode, Surfaces, Design style, Colour, Look,
+  Advanced, Article display mode, On start, At start): hold the word to unfold them; a tap does nothing.
 - **Theme**: with the system theme, Colour & style shows the day look (Normal, Warm, Gray) and the night
   look (Dark, AMOLED black); the View sheet at night offers Dark or AMOLED.
 - **Pocket AI's icon**: a glowing two-halved brain with the Lede ring, a star and two sparkles. At rest
@@ -210,7 +212,8 @@ you what matters.*
   start as Cards.
 - **View menu** (⋮ on any article list, ideas from FeedMe and NewsBlur): a full-page sheet whose title,
   scope chip and tabs stay put, with a preview row that changes as you choose. **Style**: Normal,
-  Warm or Gray (by day only), list font, text size, line height, Roomy / Compact and four margins.
+  Warm or Gray (by day only), list font, a live two-story sample over the *Text size* and *Line spacing*
+  sliders, Roomy / Compact and four margins.
   **Layout**: newest or oldest first, layout, show author / summary / picture / feed icon / feed name /
   time, and a Show filter (everything, with pictures, podcasts & videos, or long reads). The chip
   chooses *this feed only* or *All lists*; All lists is the same as Settings, and holding a row opens
