@@ -110,6 +110,14 @@ you what matters.*
   Advanced settings → Motion, **Shake to undo** (off by default) takes back the last star or read change. The AI
   styles are now *Simple* and *Playful* (Poem was dropped), similar stories always use the sideways strip, sheets
   open plainly, and the tick on a followed source in Add feeds asks before unfollowing.
+- **Uneven and mixed layouts** (Advanced settings → Motion, all off by default): **Cards** in two uneven
+  columns (stories without a picture become text cards), **Magazine with a rhythm** (a wide story, two rows, a
+  pair side by side, then a row with the picture on the other side), **Text** as a pinboard of tiles tinted with
+  the feed's colour, and **Folders show each feed's own look**: in a folder, a feed with its own layout keeps it,
+  so one list mixes Pictures, Headlines, Cards and the rest.
+- **"more" at the end of a story's text** (Advanced settings → Lists and Feeds page, off by default): the story's
+  own text in the list ends with a small **more**. Tap it and the story opens out with a longer part of the
+  article's own text (no AI), ending with **Read full story**.
 - **Languages** (after Smart RSS): the app's language, the language the AI writes in, and the language
   articles are translated into, in one card that fits the screen. Each list shows your preferred languages (English, Hindi,
   Spanish, Portuguese, French, German); **More languages…** opens the rest.

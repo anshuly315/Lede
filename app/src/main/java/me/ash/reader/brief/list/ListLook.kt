@@ -79,6 +79,16 @@ data class ListStyle(
 ) {
     val isEmpty get() = this == ListStyle()
 
+    /** Lede (9 Dec): these choices with [over]'s on top, where it has them. */
+    fun overlay(over: ListStyle) = ListStyle(
+        mode = over.mode ?: mode, density = over.density ?: density, fontPct = over.fontPct ?: fontPct,
+        lineHeightPct = over.lineHeightPct ?: lineHeightPct, font = over.font ?: font,
+        sideMargin = over.sideMargin ?: sideMargin, gap = over.gap ?: gap, padH = over.padH ?: padH, padV = over.padV ?: padV,
+        theme = over.theme ?: theme, ascending = over.ascending ?: ascending, showAuthor = over.showAuthor ?: showAuthor,
+        showDesc = over.showDesc ?: showDesc, showImage = over.showImage ?: showImage, showIcon = over.showIcon ?: showIcon,
+        showName = over.showName ?: showName, showTime = over.showTime ?: showTime,
+    )
+
     fun toJson(): JSONObject = JSONObject().apply {
         mode?.let { put("mode", it.name) }
         density?.let { put("density", it.name) }
@@ -143,6 +153,12 @@ data class Look(
 
 /** Lede: the list on screen ("feed:<id>", "group:<id>"), or null for All / Unread / Starred of everything. */
 val LocalListKey = compositionLocalOf<String?> { null }
+
+/**
+ * Lede (9 Dec, 2D): in a folder with "Folders show each feed's own look" on, the feed ("feed:<id>")
+ * of the row being drawn, when that feed has choices of its own; they go over the folder's.
+ */
+val LocalRowFeed = compositionLocalOf<String?> { null }
 
 object ListLook {
     private const val FILE = "lede_list_look"
@@ -235,6 +251,22 @@ object ListLook {
         return style(key).mode ?: if (isAutoCards(feedId)) ListMode.Cards else BriefLook.mode
     }
 
+    /**
+     * Lede (9 Dec, 2D): the feed whose own look a row in the list [listKey] takes, or null. Only in a
+     * folder, with "Folders show each feed's own look" on, and only for a feed with choices of its own.
+     */
+    fun rowFeed(listKey: String?, feedId: String?): String? {
+        if (!me.ash.reader.brief.motion.MotionExtras.mixedFolder || listKey?.startsWith("group:") != true || feedId == null) return null
+        val k = "feed:$feedId"
+        return k.takeIf { hasOwn(it) || isAutoCards(feedId) }
+    }
+
+    /** Lede (9 Dec, 2D): the layout of a row in [listKey]: its feed's own when [rowFeed] says so, else the list's. */
+    fun rowMode(listKey: String?, feedId: String?): ListMode {
+        val f = rowFeed(listKey, feedId) ?: return mode(listKey)
+        return style(f).mode ?: if (isAutoCards(feedId)) ListMode.Cards else mode(listKey)
+    }
+
     /** Sets the layout of [key] (null: All lists, which is the Lists setting itself). */
     fun setMode(context: Context, key: String?, mode: ListMode) {
         if (mode != mode(key)) me.ash.reader.brief.motion.ListMotion.layoutChanged() // Lede (8 Dec motion batch): rows morph to the new layout
@@ -249,12 +281,13 @@ object ListLook {
         init(context)
         BriefLook.init(context)
         val key = LocalListKey.current
+        val rowFeed = LocalRowFeed.current // Lede (9 Dec, 2D)
         @Suppress("UNUSED_VARIABLE") val v = version // read, so a change redraws
-        val own = style(key)
+        val own = if (rowFeed != null) style(key).overlay(style(rowFeed)) else style(key) // Lede (9 Dec, 2D): the feed's own over the folder's
         val all = all()
         val density = own.density ?: BriefLook.density
         return Look(
-            mode = mode(key),
+            mode = if (rowFeed != null) rowMode(key, rowFeed.removePrefix("feed:")) else mode(key), // Lede (9 Dec, 2D)
             density = density,
             fontPct = own.fontPct ?: BriefLook.listFontPct,
             lineHeightPct = own.lineHeightPct ?: all.lineHeightPct ?: LINE_DEFAULT,
