@@ -35,6 +35,12 @@ object ListShapes {
     /** In a folder, a feed with a layout of its own keeps it, so one list mixes looks (2D). */
     var mixedFolder by mutableStateOf(false)
         private set
+    /** Lede (adaptive UI, owner 9 Dec): picked in settings; until then a wide list draws Cards in uneven columns. */
+    private var unevenPicked by mutableStateOf(false)
+
+    /** In use now: the pick, or Pictures and Cards for a list alone on a wide screen while nothing was picked. */
+    val effective: UnevenLayouts
+        get() = if (!unevenPicked && uneven == UnevenLayouts.Off && me.ash.reader.brief.ui.adaptive.LedeWideList.alone) UnevenLayouts.PicturesCards else uneven
 
     fun init(context: Context) {
         if (ready) return
@@ -52,6 +58,7 @@ object ListShapes {
         }
         uneven = UnevenLayouts.entries.firstOrNull { it.name == p.getString("uneven", null) } ?: UnevenLayouts.Off
         mixedFolder = p.getBoolean("mixed_folder", false)
+        unevenPicked = p.getBoolean("uneven_picked", false)
         ready = true
     }
 
@@ -59,7 +66,8 @@ object ListShapes {
         init(context)
         if (value != uneven) me.ash.reader.brief.motion.ListMotion.layoutChanged()
         uneven = value
-        prefs(context).edit { putString("uneven", value.name) }
+        unevenPicked = true
+        prefs(context).edit { putString("uneven", value.name); putBoolean("uneven_picked", true) }
     }
 
     fun setMixedFolder(context: Context, value: Boolean) {

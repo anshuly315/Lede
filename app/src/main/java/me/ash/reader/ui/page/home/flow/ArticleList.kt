@@ -266,7 +266,7 @@ private fun ledeShortsRow(
 private enum class Grouping { None, Pairs, Pinboard, UnevenCards, UnevenText, Rhythm, Columns } // Lede (phase 3): Columns, two stories to a row on Medium windows
 
 private fun groupingOf(mode: me.ash.reader.brief.ui.style.ListMode): Grouping {
-    val u = me.ash.reader.brief.list.ListShapes.uneven // Lede (9 Dec): one choice, Advanced settings → Lists and Feeds page
+    val u = me.ash.reader.brief.list.ListShapes.effective // Lede (9 Dec): one choice, Advanced settings → Lists and Feeds page
     return when (mode) {
         me.ash.reader.brief.ui.style.ListMode.Pictures -> if (u.pictures) Grouping.Pinboard else Grouping.Pairs
         me.ash.reader.brief.ui.style.ListMode.Cards -> if (u.cards) Grouping.UnevenCards else Grouping.None
@@ -312,7 +312,7 @@ private fun ledeListRow(
     // Where this story sits in its run: the day's stories that pass the filter, in the same layout.
     // Lede (9 Dec): positions are kept, so a row only walks back to the nearest row already worked out
     // instead of to the start of the day each time (long days scrolled slowly in Pictures).
-    val cache = RunPositions.forList("$listKey|${look.show}|${me.ash.reader.brief.list.ListLook.mode(listKey)}|${me.ash.reader.brief.list.ListShapes.uneven}|${me.ash.reader.brief.list.ListShapes.mixedFolder}|${pagingItems.itemCount}|$columns") // Lede (phase 3): |columns
+    val cache = RunPositions.forList("$listKey|${look.show}|${me.ash.reader.brief.list.ListLook.mode(listKey)}|${me.ash.reader.brief.list.ListShapes.effective}|${me.ash.reader.brief.list.ListShapes.mixedFolder}|${pagingItems.itemCount}|$columns") // Lede (phase 3): |columns
     var position = 0
     var i = index - 1
     while (i >= 0) {

@@ -28,7 +28,7 @@ fun Modifier.pinchToResizeList(): Modifier = composed {
             val key = listKey.value // Lede: a list with a layout of its own keeps it to itself
             var level = BriefLook.level(me.ash.reader.brief.list.ListLook.mode(key))
             // Lede: a list with its own layout (or a podcast/video feed that started as Cards) changes only itself.
-            val own = key != null && (me.ash.reader.brief.list.ListLook.style(key).mode != null || me.ash.reader.brief.list.ListLook.mode(key) != BriefLook.mode)
+            val own = key != null && (me.ash.reader.brief.list.ListLook.style(key).mode != null || me.ash.reader.brief.list.ListLook.mode(key) != BriefLook.effectiveMode) // Lede (adaptive UI): the wide default isn't a look of its own
             do {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 if (on.value && event.changes.count { it.pressed } >= 2) {

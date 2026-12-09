@@ -224,6 +224,11 @@ fun FeedsPageHoldOptions() {
     var trendingDialog by remember { mutableStateOf(false) }
     @Suppress("UNUSED_VARIABLE") val unused = listOf(add, scopeX, expand, g)
     SettingItem(title = "Feeds page layout", desc = me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.label + " · " + me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.desc, icon = Icons.Outlined.Dashboard, onClick = { feedsLayoutDialog = true }) {}
+    // Lede (adaptive UI, owner 9 Dec): the Feeds page on wide screens (tablets, open foldables).
+    SettingItem(title = "Feeds page on wide screens", desc = me.ash.reader.brief.feeds.FeedsLayoutPrefs.wide.label + " · " + me.ash.reader.brief.feeds.FeedsLayoutPrefs.wide.desc + ". Tap to switch", icon = Icons.Outlined.Dashboard, onClick = {
+        val all = me.ash.reader.brief.feeds.FeedsWideLayout.entries
+        me.ash.reader.brief.feeds.FeedsLayoutPrefs.setWide(context, all[(me.ash.reader.brief.feeds.FeedsLayoutPrefs.wide.ordinal + 1) % all.size])
+    }) {}
     SettingItem(title = stringResource(R.string.always_expand), desc = "Folders on the Feeds page open when Lede starts", icon = Icons.Outlined.UnfoldMore, onClick = { (!expand).put(context, scopeX) }) {
         RYSwitch(activated = expand.value) { (!expand).put(context, scopeX) }
     }
