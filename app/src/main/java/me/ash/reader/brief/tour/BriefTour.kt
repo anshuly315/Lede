@@ -138,16 +138,27 @@ private const val WELCOME = 6 // Lede (owner, 6 Dec): a welcome first, before an
 @Composable
 fun BriefFirstRun(onNavigateToFeeds: () -> Unit, onNavigateToAi: () -> Unit) {
     val context = LocalContext.current
-    BriefTour(firstRun = true) { setUpAi ->
-        me.ash.reader.brief.tour.LedeTour.showFeatures() // Lede (owner, 9 Dec): what the app can do, after the first-run tour
-        // Saved outside this screen: the tour leaves the screen stack next, which would cancel
-        // its own coroutines.
-        val appContext = context.applicationContext
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-            appContext.dataStore.put(DataStoreKey.isFirstLaunch, false)
+    // Lede (owner, 9 Dec): "What Lede can do" is part of the first run: tour → the feature cards → Feeds, so
+    // Feeds never shows underneath first. Done (last card) or Skip goes to Feeds.
+    var features by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var aiAfter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    androidx.compose.animation.Crossfade(targetState = features, animationSpec = tween((260 * LedeMotion.factor).toInt().coerceAtLeast(1)), label = "first run") { showFeatures ->
+        if (!showFeatures) BriefTour(firstRun = true) { setUpAi ->
+            // Saved outside this screen: the tour leaves the screen stack next, which would cancel
+            // its own coroutines.
+            val appContext = context.applicationContext
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                appContext.dataStore.put(DataStoreKey.isFirstLaunch, false)
+            }
+            aiAfter = setUpAi
+            features = true
+        } else me.ash.reader.brief.tour.LedeTourCards(me.ash.reader.brief.tour.LedeTour.whatLedeCanDo, "What Lede can do", onShowMe = { t ->
+            me.ash.reader.brief.tour.LedeTour.showMe = t
+            onNavigateToFeeds()
+        }) {
+            onNavigateToFeeds()
+            if (aiAfter) onNavigateToAi()
         }
-        onNavigateToFeeds()
-        if (setUpAi) onNavigateToAi()
     }
 }
 

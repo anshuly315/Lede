@@ -1,5 +1,10 @@
 package me.ash.reader.brief.tour
 
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.DoneAll
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.outlined.Swipe
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Dns
@@ -163,9 +168,21 @@ fun LedeTourHost() {
     ) {
         val shown = remember(cards.isNotEmpty()) { cards }
         if (shown.isEmpty()) return@AnimatedVisibility
-        androidx.activity.compose.BackHandler { LedeTour.dismiss() } // Lede (9 Dec): Back closes the cards instead of the page under them
+        LedeTourCards(shown, LedeTour.heading, onShowMe = { LedeTour.showMe = it; LedeTour.dismiss() }) { LedeTour.dismiss() }
+    }
+}
+
+/**
+ * The cards themselves: What Lede can do (after the first-run tour, and from Help & info). Lede (owner, 9 Dec):
+ * Back and Next at the bottom as in the tour, swipes both ways, tappable bars, and the system Back going to
+ * the card before (closing only from the first).
+ */
+@Composable
+fun LedeTourCards(shown: List<LedeTour.Card>, heading: String, onShowMe: (LedeTour.Target) -> Unit, onClose: () -> Unit) {
         val pager = rememberPagerState { shown.size }
         val scope = rememberCoroutineScope()
+        // Back goes to the card before; from the first card it closes them.
+        androidx.activity.compose.BackHandler { if (pager.currentPage > 0) scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } else onClose() }
         val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
         val bg = if (dark) Color(0xFF0F1420) else Color.White
         val onBg = if (dark) Color(0xFFE8ECF4) else Color(0xFF1B1F27)
@@ -178,13 +195,15 @@ fun LedeTourHost() {
         ) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 // Story-style bars.
-                Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     repeat(shown.size) { i ->
                         // Lede (8 Dec motion batch): the bars fill as the card moves, following the finger
                         // (the rubber feel of TKRubberIndicator, as the tour's dots).
                         Box(
                             Modifier
                                 .weight(1f)
+                                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { scope.launch { pager.animateScrollToPage(i) } } // tap a bar to go to that card
+                                .padding(vertical = 10.dp)
                                 .height(3.dp)
                                 .clip(RoundedCornerShape(3.dp))
                                 .background(onBg.copy(alpha = 0.15f))
@@ -197,8 +216,8 @@ fun LedeTourHost() {
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(LedeTour.heading, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (dark) Color.White else Navy, modifier = Modifier.weight(1f))
-                    if (pager.currentPage < shown.lastIndex) TextButton(onClick = { LedeTour.dismiss() }) { Text("Skip", color = sub) }
+                    Text(heading, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (dark) Color.White else Navy, modifier = Modifier.weight(1f))
+                    if (pager.currentPage < shown.lastIndex) TextButton(onClick = onClose) { Text("Skip", color = sub) }
                     else Spacer(Modifier.height(48.dp))
                 }
                 HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth()) { i ->
@@ -230,23 +249,32 @@ fun LedeTourHost() {
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 18.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Back (tonal, left; not on the first card) and Next (right; Done on the last), as in the tour;
+                // Show me between them when the card has a place to open.
+                Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                     val current = shown.getOrNull(pager.currentPage)
+                    val first = pager.currentPage == 0
+                    val last = pager.currentPage == shown.lastIndex
+                    androidx.compose.animation.AnimatedVisibility(visible = !first, enter = fadeIn(), exit = fadeOut()) {
+                        Button(
+                            onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
+                            colors = ButtonDefaults.buttonColors(containerColor = onBg.copy(alpha = 0.12f), contentColor = onBg),
+                        ) { Text("Back") }
+                    }
+                    Spacer(Modifier.weight(1f))
                     if (current?.target != null) {
-                        TextButton(onClick = { LedeTour.showMe = current.target; LedeTour.dismiss() }) {
+                        TextButton(onClick = { onShowMe(current.target) }) {
                             Text("Show me", color = Blue, fontWeight = FontWeight.SemiBold)
                         }
                     }
-                    Spacer(Modifier.weight(1f))
-                    val last = pager.currentPage == shown.lastIndex
+                    Spacer(Modifier.width(8.dp))
                     Button(
-                        onClick = { if (last) LedeTour.dismiss() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                        onClick = { if (last) onClose() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
                         colors = ButtonDefaults.buttonColors(containerColor = if (dark) Color.White else Navy, contentColor = if (dark) Navy else Color.White),
                     ) { Text(if (last) "Done" else "Next") }
                 }
             }
         }
-    }
 }
 
 @Composable
@@ -260,8 +288,9 @@ private fun TourArt(art: LedeTour.Art, dark: Boolean) {
         LedeTour.Art.Topics -> TopicsArt(dark)
         LedeTour.Art.Looks -> LooksArt()
         LedeTour.Art.Backup -> BackupArt(dark)
-        LedeTour.Art.Triage -> IconArt(androidx.compose.material.icons.Icons.Outlined.Style, "Star", "Read")
-        LedeTour.Art.Hold -> IconArt(androidx.compose.material.icons.Icons.Outlined.TouchApp, "Save", "Share")
+        // Lede (owner, 9 Dec): each tile its own action's icon, all from the outlined set.
+        LedeTour.Art.Triage -> IconArt(androidx.compose.material.icons.Icons.Outlined.Swipe, androidx.compose.material.icons.Icons.Outlined.StarOutline to "Star", androidx.compose.material.icons.Icons.Outlined.DoneAll to "Read")
+        LedeTour.Art.Hold -> IconArt(androidx.compose.material.icons.Icons.Outlined.TouchApp, androidx.compose.material.icons.Icons.Outlined.BookmarkBorder to "Save", androidx.compose.material.icons.Icons.Outlined.Share to "Share")
     }
 }
 
@@ -493,7 +522,7 @@ private fun BackupArt(dark: Boolean) {
 
 /** Lede (9 Dec): a plain picture for a feature card: a big icon on the brand blue, with two tiles. */
 @Composable
-private fun IconArt(icon: androidx.compose.ui.graphics.vector.ImageVector, left: String, right: String) {
+private fun IconArt(icon: androidx.compose.ui.graphics.vector.ImageVector, left: Pair<androidx.compose.ui.graphics.vector.ImageVector, String>, right: Pair<androidx.compose.ui.graphics.vector.ImageVector, String>) {
     Column(
         Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Blue, Navy))).padding(22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -503,8 +532,8 @@ private fun IconArt(icon: androidx.compose.ui.graphics.vector.ImageVector, left:
             androidx.compose.material3.Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(52.dp))
         }
         Row(Modifier.padding(top = 22.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ArtTile(icon, left, on = true, modifier = Modifier.width(110.dp))
-            ArtTile(icon, right, on = false, modifier = Modifier.width(110.dp))
+            ArtTile(left.first, left.second, on = true, modifier = Modifier.width(110.dp))
+            ArtTile(right.first, right.second, on = false, modifier = Modifier.width(110.dp))
         }
     }
 }
