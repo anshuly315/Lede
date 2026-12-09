@@ -51,34 +51,11 @@ fun LazyListScope.ArticleList(
                     // Brief You: a reload that brings the same article keeps the row as it is (articles
                     // are compared as objects, so a reload rebuilt every row on screen).
                     val articleWithFeed = remember(item.articleWithFeed) { item.articleWithFeed } // Brief You
-                    val article = articleWithFeed.article // Brief You
-                    if (groups != null && article.id in groups.hidden) return@items // Lede: shown in a strip
-                    if (!ledeListRow(pagingItems, index, articleWithFeed, diffMap) { a, i -> onClick(a, i) }) return@items // Brief You (Lede): Show filter / Pictures pairs
-                    androidx.compose.foundation.layout.Column(ledeRowMotion(pagingItems, index)) { // Brief You (Lede): wave in, layout morph
-                    if (me.ash.reader.brief.eink.PaperList.on && index == 1) { // Lede: E-ink hero for the first story
-                        me.ash.reader.brief.eink.PaperHero(articleWithFeed) { onClick(articleWithFeed, index) }
-                    } else
-                    androidx.compose.runtime.CompositionLocalProvider(LocalLeadStoryCard provides (groups?.members?.containsKey(article.id) == true)) { // Lede: the lead of similar stories is a card
-                    SwipeableArticleItem(
-                        articleWithFeed = articleWithFeed, // Brief You
-                        isUnread = diffMap[article.id]?.isUnread ?: article.isUnread,
-                        articleListTonalElevation = articleListTonalElevation,
-                        onClick = { onClick(it, index) },
-                        isSwipeEnabled = isSwipeEnabled,
-                        isMenuEnabled = isMenuEnabled,
-                        onToggleStarred = onToggleStarred,
-                        onToggleRead = onToggleRead,
-                        onMarkAboveAsRead =
-                            if (index == 1) null
-                            else onMarkAboveAsRead, // index == 0 -> ArticleFlowItem.Date
-                        onMarkBelowAsRead =
-                            if (index == pagingItems.itemCount - 1) null else onMarkBelowAsRead,
-                        onShare = onShare,
-                    )
-                    } // Lede: lead card
-                    groups?.members?.get(article.id)?.let { me.ash.reader.brief.motion.SimilarStories(it, onClick) } // Brief You (Lede, 8 Dec motion batch): strip or unfold
-                    if (me.ash.reader.brief.eink.PaperList.on && index != 1) me.ash.reader.brief.eink.PaperRule() // Lede: hairline rules
-                    } // Lede
+                    if (groups != null && articleWithFeed.article.id in groups.hidden) return@items // Lede: shown in a strip
+                    LedeRow(articleWithFeed) { // Lede (9 Dec, 2D): a folder can show each feed's own look
+                        ArticleRow(pagingItems, index, articleWithFeed, groups, diffMap, articleListTonalElevation, isSwipeEnabled, isMenuEnabled,
+                            onClick, onToggleStarred, onToggleRead, onMarkAboveAsRead, onMarkBelowAsRead, onShare) // Lede (9 Dec): the row, moved below
+                    }
                 }
 
                 is ArticleFlowItem.Date -> {
@@ -98,33 +75,10 @@ fun LazyListScope.ArticleList(
                     if (groups != null && item.articleWithFeed.article.id in groups.hidden) continue // Lede: shown in a strip
                     item(key = key(item), contentType = contentType(item)) {
                         val articleWithFeed = remember(item.articleWithFeed) { item.articleWithFeed } // Brief You: see above
-                        val article = articleWithFeed.article // Brief You
-                        if (!ledeListRow(pagingItems, index, articleWithFeed, diffMap) { a, i -> onClick(a, i) }) return@item // Brief You (Lede): Show filter / Pictures pairs
-                        androidx.compose.foundation.layout.Column(ledeRowMotion(pagingItems, index)) { // Brief You (Lede): wave in, layout morph
-                        if (me.ash.reader.brief.eink.PaperList.on && index == 1) { // Lede: E-ink hero for the first story
-                            me.ash.reader.brief.eink.PaperHero(articleWithFeed) { onClick(articleWithFeed, index) }
-                        } else
-                        androidx.compose.runtime.CompositionLocalProvider(LocalLeadStoryCard provides (groups?.members?.containsKey(article.id) == true)) { // Lede
-                        SwipeableArticleItem(
-                            articleWithFeed = articleWithFeed, // Brief You
-                            isUnread = diffMap[article.id]?.isUnread ?: article.isUnread,
-                            articleListTonalElevation = articleListTonalElevation,
-                            onClick = { onClick(it, index) },
-                            isSwipeEnabled = isSwipeEnabled,
-                            isMenuEnabled = isMenuEnabled,
-                            onToggleStarred = onToggleStarred,
-                            onToggleRead = onToggleRead,
-                            onMarkAboveAsRead =
-                                if (index == 1) null
-                                else onMarkAboveAsRead, // index == 0 -> ArticleFlowItem.Date
-                            onMarkBelowAsRead =
-                                if (index == pagingItems.itemCount - 1) null else onMarkBelowAsRead,
-                            onShare = onShare,
-                        )
-                        } // Lede: lead card
-                        groups?.members?.get(article.id)?.let { me.ash.reader.brief.motion.SimilarStories(it, onClick) } // Brief You (Lede, 8 Dec motion batch): strip or unfold
-                    if (me.ash.reader.brief.eink.PaperList.on && index != 1) me.ash.reader.brief.eink.PaperRule() // Lede: hairline rules
-                        } // Lede
+                        LedeRow(articleWithFeed) { // Lede (9 Dec, 2D)
+                            ArticleRow(pagingItems, index, articleWithFeed, groups, diffMap, articleListTonalElevation, isSwipeEnabled, isMenuEnabled,
+                                onClick, onToggleStarred, onToggleRead, onMarkAboveAsRead, onMarkBelowAsRead, onShare) // Lede (9 Dec): the row, moved below
+                        }
                     }
                 }
 
@@ -144,6 +98,64 @@ fun LazyListScope.ArticleList(
     }
 }
 
+/** Lede (9 Dec, 2D): the row with its feed's own look, when the folder shows each feed's look. */
+@androidx.compose.runtime.Composable
+private fun LedeRow(articleWithFeed: ArticleWithFeed, content: @androidx.compose.runtime.Composable () -> Unit) {
+    val rowFeed = me.ash.reader.brief.list.ListLook.rowFeed(me.ash.reader.brief.list.LocalListKey.current, articleWithFeed.feed.id)
+    androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.list.LocalRowFeed provides rowFeed, content = content)
+}
+
+/** One story's row (Lede, 9 Dec: moved here from both branches above, unchanged but for the rhythm's wide and flipped rows). */
+@androidx.compose.runtime.Composable
+private fun ArticleRow(
+    pagingItems: LazyPagingItems<ArticleFlowItem>,
+    index: Int,
+    articleWithFeed: ArticleWithFeed,
+    groups: me.ash.reader.brief.list.SimilarGroups?,
+    diffMap: Map<String, Diff>,
+    articleListTonalElevation: Int,
+    isSwipeEnabled: () -> Boolean,
+    isMenuEnabled: Boolean,
+    onClick: (ArticleWithFeed, Int) -> Unit,
+    onToggleStarred: (ArticleWithFeed) -> Unit,
+    onToggleRead: (ArticleWithFeed) -> Unit,
+    onMarkAboveAsRead: ((ArticleWithFeed) -> Unit)?,
+    onMarkBelowAsRead: ((ArticleWithFeed) -> Unit)?,
+    onShare: ((ArticleWithFeed) -> Unit)?,
+) {
+    val article = articleWithFeed.article // Brief You
+    val plan = ledeListRow(pagingItems, index, articleWithFeed, diffMap, onClick) // Brief You (Lede): Show filter / Pictures pairs / uneven layouts
+    if (plan == ROW_DONE) return
+    androidx.compose.foundation.layout.Column(ledeRowMotion(pagingItems, index)) { // Brief You (Lede): wave in, layout morph
+    if (me.ash.reader.brief.eink.PaperList.on && index == 1) { // Lede: E-ink hero for the first story
+        me.ash.reader.brief.eink.PaperHero(articleWithFeed) { onClick(articleWithFeed, index) }
+    } else
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalLeadStoryCard provides (groups?.members?.containsKey(article.id) == true || plan == ROW_WIDE), // Lede: the lead of similar stories is a card (9 Dec: and the rhythm's wide story)
+        me.ash.reader.brief.list.LocalFlipPicture provides (plan == ROW_FLIPPED), // Lede (9 Dec, 2B)
+    ) {
+    SwipeableArticleItem(
+        articleWithFeed = articleWithFeed, // Brief You
+        isUnread = diffMap[article.id]?.isUnread ?: article.isUnread,
+        articleListTonalElevation = articleListTonalElevation,
+        onClick = { onClick(it, index) },
+        isSwipeEnabled = isSwipeEnabled,
+        isMenuEnabled = isMenuEnabled,
+        onToggleStarred = onToggleStarred,
+        onToggleRead = onToggleRead,
+        onMarkAboveAsRead =
+            if (index == 1) null
+            else onMarkAboveAsRead, // index == 0 -> ArticleFlowItem.Date
+        onMarkBelowAsRead =
+            if (index == pagingItems.itemCount - 1) null else onMarkBelowAsRead,
+        onShare = onShare,
+    )
+    } // Lede: lead card
+    groups?.members?.get(article.id)?.let { me.ash.reader.brief.motion.SimilarStories(it, onClick) } // Brief You (Lede, 8 Dec motion batch): strip or unfold
+    if (me.ash.reader.brief.eink.PaperList.on && index != 1) me.ash.reader.brief.eink.PaperRule() // Lede: hairline rules
+    } // Lede
+}
+
 private fun key(item: ArticleFlowItem): String {
     return when (item) {
         is ArticleFlowItem.Article -> item.articleWithFeed.article.id
@@ -161,10 +173,34 @@ private fun contentType(item: ArticleFlowItem): Int {
 const val CONTENT_TYPE_ARTICLE = 1
 const val CONTENT_TYPE_DATE_HEADER = 2
 
+// Lede (9 Dec): what [ledeListRow] tells the row to do.
+private const val ROW_DONE = 0 // left out, or already drawn
+private const val ROW_NORMAL = 1 // drawn the usual way
+private const val ROW_WIDE = 2 // the Magazine rhythm's wide story: drawn as a card
+private const val ROW_FLIPPED = 3 // the Magazine rhythm's row with the picture on the other side
+
+/** Lede (9 Dec): layouts that draw stories in groups. */
+private enum class Grouping { None, Pairs, Pinboard, UnevenCards, UnevenText, Rhythm }
+
+private fun groupingOf(mode: me.ash.reader.brief.ui.style.ListMode): Grouping {
+    val x = me.ash.reader.brief.motion.MotionExtras
+    return when (mode) {
+        me.ash.reader.brief.ui.style.ListMode.Pictures -> if (x.pinboard) Grouping.Pinboard else Grouping.Pairs
+        me.ash.reader.brief.ui.style.ListMode.Cards -> if (x.unevenCards) Grouping.UnevenCards else Grouping.None
+        me.ash.reader.brief.ui.style.ListMode.Text -> if (x.unevenText) Grouping.UnevenText else Grouping.None
+        me.ash.reader.brief.ui.style.ListMode.Magazine -> if (x.magazineRhythm) Grouping.Rhythm else Grouping.None
+        else -> Grouping.None
+    }
+}
+
 /**
- * Brief You (Lede): what a row does before it is drawn the usual way. Returns false when the row is done: left
- * out by the Show filter, or drawn here in the Pictures layout, which pairs the stories of each day
- * two to a row (the first of a pair draws both, the second draws nothing).
+ * Brief You (Lede): what a row does before it is drawn the usual way. Returns [ROW_DONE] when the row
+ * is done: left out by the Show filter, or drawn here as part of a group: the Pictures layout pairs
+ * the stories of each day two to a row (the first of a pair draws both, the second draws nothing);
+ * Pinboard, uneven Cards and the Text pinboard take six at a time into two columns (Lede, 9 Dec).
+ * The Magazine rhythm (9 Dec) goes in sixes too: a wide story, two rows, a pair, a flipped row.
+ * A group is the run of stories of one day in the same layout (in a folder that shows each feed's
+ * own look, a story in another layout ends the run).
  */
 @androidx.compose.runtime.Composable
 private fun ledeListRow(
@@ -173,61 +209,102 @@ private fun ledeListRow(
     articleWithFeed: ArticleWithFeed,
     diffMap: Map<String, Diff>,
     onClick: (ArticleWithFeed, Int) -> Unit,
-): Boolean {
+): Int {
     val look = me.ash.reader.brief.list.ListLook.current()
-    val article = articleWithFeed.article
+    val listKey = me.ash.reader.brief.list.LocalListKey.current // Lede (9 Dec, 2D)
     fun picture(a: me.ash.reader.domain.model.article.Article) =
         me.ash.reader.brief.reading.FeedContent.listImage(a.img, a.link) ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(a.link)
     fun ok(a: ArticleWithFeed) = look.show.passes(a.article.id, a.article.link, a.article.img, a.feed.id, picture(a.article))
-    if (!ok(articleWithFeed)) return false
-    if (look.mode != me.ash.reader.brief.ui.style.ListMode.Pictures) return true
-    // Where this story sits among the day's stories that pass the filter.
+    if (!ok(articleWithFeed)) return ROW_DONE
+    fun groupOf(a: ArticleWithFeed) = groupingOf(me.ash.reader.brief.list.ListLook.rowMode(listKey, a.feed.id))
+    val grouping = groupOf(articleWithFeed)
+    if (grouping == Grouping.None) return ROW_NORMAL
+    // Where this story sits in its run: the day's stories that pass the filter, in the same layout.
     var position = 0
     var i = index - 1
     while (i >= 0) {
         val prev = pagingItems.peek(i) as? ArticleFlowItem.Article ?: break
-        if (ok(prev.articleWithFeed)) position++
+        if (ok(prev.articleWithFeed)) { if (groupOf(prev.articleWithFeed) != grouping) break; position++ }
         i--
     }
-    // Brief You (Lede, #26): the Pinboard look takes six stories at a time into its two columns.
-    if (me.ash.reader.brief.motion.MotionExtras.pinboard) {
-        if (position % 6 != 0) return false
-        val group = mutableListOf(articleWithFeed to index)
+    /** The next [count] stories of the run after this one, with their places in the list. */
+    fun following(count: Int): List<Pair<ArticleWithFeed, Int>> {
+        val out = mutableListOf<Pair<ArticleWithFeed, Int>>()
         var j = index + 1
-        while (j < pagingItems.itemCount && group.size < 6) {
+        while (j < pagingItems.itemCount && out.size < count) {
             val next = pagingItems.peek(j) as? ArticleFlowItem.Article ?: break
-            if (ok(next.articleWithFeed)) group += next.articleWithFeed to j
+            if (ok(next.articleWithFeed)) { if (groupOf(next.articleWithFeed) != grouping) break; out += next.articleWithFeed to j }
             j++
         }
-        me.ash.reader.brief.list.PinboardRow(look, group.map { (a, at) ->
-            a.article.id to @androidx.compose.runtime.Composable { m: Modifier, r: Float ->
-                me.ash.reader.brief.list.PictureTile(
-                    look = look, title = a.article.title, feedName = a.feed.name, picture = picture(a.article),
-                    isUnread = diffMap[a.article.id]?.isUnread ?: a.article.isUnread,
-                    onClick = { onClick(a, at) }, modifier = m, ratio = r,
-                )
-            }
-        }) // Brief You
-        return false
-    } // Brief You
-    if (position % 2 == 1) return false
-    var partnerIndex = index + 1
-    var partner: ArticleWithFeed? = null
-    while (partnerIndex < pagingItems.itemCount) {
-        val next = pagingItems.peek(partnerIndex) as? ArticleFlowItem.Article ?: break
-        if (ok(next.articleWithFeed)) { partner = next.articleWithFeed; break }
-        partnerIndex++
+        return out
     }
+    fun unread(a: ArticleWithFeed) = diffMap[a.article.id]?.isUnread ?: a.article.isUnread
+
+    @androidx.compose.runtime.Composable
+    fun card(a: ArticleWithFeed, at: Int, m: Modifier, ratio: Float) = me.ash.reader.brief.list.UnevenCardTile(
+        look = look, title = a.article.title, feedName = a.feed.name, feedIconUrl = a.feed.icon, desc = a.article.shortDescription,
+        picture = picture(a.article), isUnread = unread(a), ratio = ratio, onClick = { onClick(a, at) }, onLongClick = null, modifier = m,
+    )
+
+    when (grouping) {
+        Grouping.Rhythm -> when (position % 6) {
+            0 -> return ROW_WIDE
+            3 -> {
+                val p = following(1).firstOrNull()
+                val right: (@androidx.compose.runtime.Composable (Modifier) -> Unit)? =
+                    if (p != null) { { m: Modifier -> card(p.first, p.second, m, 1.5f) } } else null
+                me.ash.reader.brief.list.PictureRow(look, left = { m -> card(articleWithFeed, index, m, 1.5f) }, right = right)
+                return ROW_DONE
+            }
+            4 -> return ROW_DONE // drawn beside the story before it
+            5 -> return ROW_FLIPPED
+            else -> return ROW_NORMAL
+        }
+        Grouping.Pinboard, Grouping.UnevenCards, Grouping.UnevenText -> {
+            if (position % 6 != 0) return ROW_DONE
+            val group = listOf(articleWithFeed to index) + following(5)
+            when (grouping) {
+                // Brief You (Lede, #26): the Pinboard look takes six stories at a time into its two columns.
+                Grouping.Pinboard -> me.ash.reader.brief.list.PinboardRow(look, group.map { (a, at) ->
+                    a.article.id to @androidx.compose.runtime.Composable { m: Modifier, r: Float ->
+                        me.ash.reader.brief.list.PictureTile(
+                            look = look, title = a.article.title, feedName = a.feed.name, picture = picture(a.article),
+                            isUnread = unread(a), onClick = { onClick(a, at) }, modifier = m, ratio = r,
+                        )
+                    }
+                }) // Brief You
+                // Lede (9 Dec, 2A): cards of different heights; a story without a picture is a text card.
+                Grouping.UnevenCards -> me.ash.reader.brief.list.UnevenColumns(look, group.map { (a, at) ->
+                    val pic = picture(a.article) != null && look.showImage
+                    val r = me.ash.reader.brief.list.unevenRatio(a.article.id)
+                    me.ash.reader.brief.list.cardTileHeight(if (pic) r else null, a.article.title, a.article.shortDescription) to
+                        @androidx.compose.runtime.Composable { m: Modifier -> card(a, at, m, r) }
+                })
+                // Lede (9 Dec, 2C): text tiles, each as long as its story's opening lines.
+                else -> me.ash.reader.brief.list.UnevenColumns(look, group.map { (a, at) ->
+                    me.ash.reader.brief.list.textTileHeight(a.article.title, if (look.showDesc) a.article.shortDescription else "") to
+                        @androidx.compose.runtime.Composable { m: Modifier ->
+                            me.ash.reader.brief.list.UnevenTextTile(
+                                look = look, title = a.article.title, feedName = a.feed.name, feedIconUrl = a.feed.icon,
+                                desc = a.article.shortDescription, isUnread = unread(a), onClick = { onClick(a, at) }, onLongClick = null, modifier = m,
+                            )
+                        }
+                })
+            }
+            return ROW_DONE
+        }
+        else -> {}
+    }
+    // The Pictures layout: two to a row.
+    if (position % 2 == 1) return ROW_DONE
+    val p = following(1).firstOrNull()
     @androidx.compose.runtime.Composable
     fun tile(a: ArticleWithFeed, at: Int, m: Modifier) = me.ash.reader.brief.list.PictureTile(
         look = look, title = a.article.title, feedName = a.feed.name, picture = picture(a.article),
-        isUnread = diffMap[a.article.id]?.isUnread ?: a.article.isUnread,
-        onClick = { onClick(a, at) }, modifier = m,
+        isUnread = unread(a), onClick = { onClick(a, at) }, modifier = m,
     )
-    val p = partner
-    val pAt = partnerIndex
     val right: (@androidx.compose.runtime.Composable (Modifier) -> Unit)? =
-        if (p != null) { { m: Modifier -> tile(p, pAt, m) } } else null
+        if (p != null) { { m: Modifier -> tile(p.first, p.second, m) } } else null
     me.ash.reader.brief.list.PictureRow(look, left = { m -> tile(articleWithFeed, index, m) }, right = right)
-    return false
+    return ROW_DONE
 }

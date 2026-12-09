@@ -172,6 +172,7 @@ fun ArticleItem(
     // Brief You: view mode, density, picture size and corners (Flow page settings).
     me.ash.reader.brief.ui.style.BriefLook.init(androidx.compose.ui.platform.LocalContext.current) // Brief You
     val leadCard = LocalLeadStoryCard.current // Lede
+    val pictureLeft = me.ash.reader.brief.ui.style.BriefLook.imageLeft != me.ash.reader.brief.list.LocalFlipPicture.current // Lede (9 Dec, 2B): the rhythm flips every sixth row
     val look = me.ash.reader.brief.list.ListLook.current() // Brief You (Lede): the View menu's choices for this list
     val lookMode = look.mode // Brief You (Lede)
     val wideVideo = videoCard || (lookMode == me.ash.reader.brief.ui.style.ListMode.Video && imgData != null) // Brief You (Lede): the Video layout shows every picture wide
@@ -368,7 +369,7 @@ fun ArticleItem(
         Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
             // (Brief You: the feed icon moved up, next to the feed name.)
             // Lede: Magazine picture on the left (Lists → Picture on the left).
-            if (imgData != null && look.showImage && lookMagazine && me.ash.reader.brief.ui.style.BriefLook.imageLeft) { // Brief You (Lede): View menu
+            if (imgData != null && look.showImage && lookMagazine && pictureLeft) { // Lede (9 Dec): was BriefLook.imageLeft // Brief You (Lede): View menu
                 RYAsyncImage(
                     modifier = Modifier.padding(end = 12.dp).size(lookImage).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData).listParallax(), // Brief You (Lede): flies into the article
                     data = imgData,
@@ -433,7 +434,7 @@ fun ArticleItem(
             }
 
             // Image
-            if (imgData != null && look.showImage && lookMagazine && !me.ash.reader.brief.ui.style.BriefLook.imageLeft) { // Brief You: only in the Magazine view (Lede: on the right unless set to the left)
+            if (imgData != null && look.showImage && lookMagazine && !pictureLeft) { // Lede (9 Dec): was !BriefLook.imageLeft // Brief You: only in the Magazine view (Lede: on the right unless set to the left)
                 RYAsyncImage(
                     modifier = Modifier.padding(start = 10.dp).size(lookImage).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData).listParallax(), // Brief You: size and corners from the settings (80 dp, 16 dp by default); Lede: flies into the article
                     data = imgData,

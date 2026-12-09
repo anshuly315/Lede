@@ -103,6 +103,11 @@ you what matters.*
   **shift** as you scroll; Discover's top picture **drifts slowly**; the player pill shows **bouncing bars** and its
   title **fills** as it plays. Advanced settings → Motion adds the **Pinboard** Pictures layout, **Opening a story**
   and **Tilt pictures with the phone** (off by default).
+- **Uneven and mixed layouts** (Advanced settings → Motion, all off by default): **Cards** in two uneven
+  columns (stories without a picture become text cards), **Magazine with a rhythm** (a wide story, two rows, a
+  pair side by side, then a row with the picture on the other side), **Text** as a pinboard of tiles tinted with
+  the feed's colour, and **Folders show each feed's own look**: in a folder, a feed with its own layout keeps it,
+  so one list mixes Pictures, Headlines, Cards and the rest.
 - **Languages** (after Smart RSS): the app's language, the language the AI writes in, and the language
   articles are translated into, in one card that fits the screen. Each list shows your preferred languages (English, Hindi,
   Spanish, Portuguese, French, German); **More languages…** opens the rest.
