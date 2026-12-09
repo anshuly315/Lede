@@ -199,5 +199,6 @@ fun BriefRoot(playSplash: Boolean, content: @Composable () -> Unit) {
             if (!playSplash) me.ash.reader.brief.tour.LedeTour.checkOnLaunch(ctx)
         }
         me.ash.reader.brief.tour.LedeTourHost()
+        me.ash.reader.brief.tour.WhatsNewHost() // Lede (9 Dec): What's new, its own page
     }
 }

@@ -1,0 +1,273 @@
+package me.ash.reader.brief.tour
+
+import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.Interests
+import androidx.compose.material.icons.outlined.Newspaper
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.TabletAndroid
+import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.outlined.TravelExplore
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.LedeMotion
+
+/**
+ * Lede (owner, 9 Dec): What's new. It covers every release since the one the person last saw, newest first, so
+ * skipped Nightlies are not lost. Up to five highlights show, each with an icon, one line and "Try it" (which
+ * opens that feature); the rest sit behind "See all". It shows once per update, and only for a release with
+ * highlights (a release of fixes alone never opens it). Help & info → What's new opens it again. A fresh
+ * install gets the first-run tour and "What Lede can do" instead.
+ *
+ * To add a release: put a [Release] at the top of [releases] with a new id. Mark the notes worth showing with
+ * `highlight = true`; leave them all false for a fixes-only release.
+ */
+object WhatsNew {
+    data class Note(
+        val title: String,
+        val line: String,
+        val icon: ImageVector? = null,
+        val highlight: Boolean = false,
+        val target: LedeTour.Target? = null,
+    )
+
+    data class Release(val id: String, val date: String, val notes: List<Note>)
+
+    /** Newest first. */
+    val releases: List<Release> = listOf(
+        Release("1.2-a", "9 Dec", listOf(
+            Note("Where your feeds live, simpler", "Three cards instead of tabs. On this phone is the one to start with.", Icons.Outlined.Cloud, highlight = true, target = LedeTour.Target.AddAccount),
+            Note("Made for tablets and foldables", "A rail on the left, Settings in two panes and stories in two columns on wide screens.", Icons.Outlined.TabletAndroid, highlight = true),
+            Note("Hold a dotted word in Settings", "Words with a dotted outline, like Colour or Look, unfold their hidden options.", Icons.Outlined.TouchApp, highlight = true, target = LedeTour.Target.ColorAndStyle),
+            Note("Text size you can see", "The View menu shows two sample stories that change as you move the sliders.", Icons.Outlined.TextFields, highlight = true),
+            Note("Add feeds helps you search", "Tap the empty search box for the link you copied, recent searches and popular topics.", Icons.Outlined.TravelExplore, highlight = true),
+            Note("What Lede can do", "Every feature on one card each, in Help & info.", Icons.Outlined.AutoAwesome, target = LedeTour.Target.HelpAndInfo),
+            Note("A calmer opening tour", "Four pages in one style; the topic tiles fill the page."),
+            Note("Starred articles export", "Markdown, CSV and JSON now sit on one line."),
+            Note("Upright videos", "YouTube Shorts get a tall picture with the title beside it."),
+            Note("One selected look", "Everything you pick shows the same ring and fill."),
+        )),
+        Release("1.1-c", "8 Dec", listOf(
+            Note("Your feeds, wherever they live", "Keep them on this phone, or sign in to your own server or a reader service.", Icons.Outlined.Cloud, highlight = true, target = LedeTour.Target.AddAccount),
+            Note("Topics, countries, interests", "Add feeds has topic pages and feeds by country.", Icons.Outlined.Interests, highlight = true),
+            Note("Trending across your sites", "Swipe up at the end of your feeds for the Front page.", Icons.Outlined.Newspaper, highlight = true, target = LedeTour.Target.Briefing),
+            Note("A quieter Discover", "One line for your topics and an options sheet.", Icons.Outlined.TravelExplore, highlight = true, target = LedeTour.Target.ForYou),
+            Note("Expressive, Classic, E-ink", "Each look carries through shapes, motion, menus and fonts.", Icons.Outlined.Palette, highlight = true, target = LedeTour.Target.ColorAndStyle),
+            Note("An online copy, and your stars", "Your phone's Google backup keeps the newest Lede backup.", Icons.Outlined.FileDownload),
+        )),
+    )
+
+    /** The releases being shown, or empty when What's new is closed. */
+    var shown by mutableStateOf<List<Release>>(emptyList())
+        private set
+
+    /** True when it opened by itself after an update (so the heading says "since you last opened Lede"). */
+    var sinceLast by mutableStateOf(false)
+        private set
+
+    private const val SEEN = "whats_new_seen"
+
+    /** Called once per launch. Returns true when it opened. */
+    fun checkOnLaunch(context: Context, fresh: Boolean): Boolean {
+        val p = context.applicationContext.getSharedPreferences("lede_tour", Context.MODE_PRIVATE)
+        val seen = p.getString(SEEN, null)
+        val newest = releases.first().id
+        if (seen == newest) return false
+        p.edit { putString(SEEN, newest) }
+        if (fresh) return false
+        val at = releases.indexOfFirst { it.id == seen }
+        // Everything newer than the one last seen; when that one is too old to be listed, the last two.
+        val unseen = if (at >= 0) releases.take(at) else releases.take(2)
+        if (unseen.none { r -> r.notes.any { it.highlight } }) return false // fixes only: stay quiet
+        sinceLast = true
+        shown = unseen
+        return true
+    }
+
+    /** Help & info → What's new: the newest release. */
+    fun open() { sinceLast = false; shown = releases.take(1) }
+
+    fun dismiss() { shown = emptyList() }
+}
+
+/** Draws What's new over the app while it has releases to show. */
+@Composable
+fun WhatsNewHost() {
+    val list = if (me.ash.reader.brief.brand.LogoAnchor.away) emptyList() else WhatsNew.shown
+    val f = LedeMotion.factor
+    AnimatedVisibility(
+        visible = list.isNotEmpty(),
+        enter = if (f <= 0f) fadeIn(androidx.compose.animation.core.snap()) else fadeIn() + slideInVertically { it / 12 },
+        exit = if (f <= 0f) fadeOut(androidx.compose.animation.core.snap()) else fadeOut() + slideOutVertically { it / 12 },
+    ) {
+        val releases = remember(list.isNotEmpty()) { list }
+        if (releases.isEmpty()) return@AnimatedVisibility
+        androidx.activity.compose.BackHandler { WhatsNew.dismiss() }
+        WhatsNewPage(releases, WhatsNew.sinceLast)
+    }
+}
+
+@Composable
+private fun WhatsNewPage(releases: List<WhatsNew.Release>, sinceLast: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = BriefStyle.paper
+    val all = releases.flatMap { it.notes }
+    val highlights = all.filter { it.highlight }.take(5)
+    val rest = releases.map { r -> r to r.notes.filter { it !in highlights } }.filter { it.second.isNotEmpty() }
+    val restCount = rest.sumOf { it.second.size }
+    var seeAll by rememberSaveable { mutableStateOf(false) }
+    val card = RoundedCornerShape(if (paper) 4.dp else if (BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) 12.dp else 22.dp)
+    Surface(color = scheme.surface, modifier = Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (releases.size > 1) "${releases.size} updates" else "Version ${releases.first().id} · ${releases.first().date}",
+                    style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = { WhatsNew.dismiss() }) { Icon(Icons.Rounded.Close, contentDescription = "Close") }
+            }
+            Column(
+                Modifier.weight(1f).fillMaxWidth().wrapContentWidth().widthIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+            ) {
+                Text(
+                    "What’s new",
+                    style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp),
+                    color = scheme.onSurface, modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                )
+                Text(
+                    if (sinceLast) "Since you last opened Lede." else "In this version of Lede.",
+                    style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 18.dp),
+                )
+                highlights.forEachIndexed { i, n -> Highlight(n, i, card) }
+                if (restCount > 0) {
+                    TextButton(onClick = { me.ash.reader.brief.ui.LedeHaptics.tick(); seeAll = !seeAll }, modifier = Modifier.padding(top = 4.dp)) {
+                        Text(if (seeAll) "Show less" else "See all $restCount more changes")
+                    }
+                    AnimatedVisibility(
+                        visible = seeAll,
+                        enter = if (f() <= 0f) fadeIn(androidx.compose.animation.core.snap()) else expandVertically() + fadeIn(),
+                        exit = if (f() <= 0f) fadeOut(androidx.compose.animation.core.snap()) else shrinkVertically() + fadeOut(),
+                    ) {
+                        Column(Modifier.fillMaxWidth().clip(card).background(scheme.surfaceContainer).padding(horizontal = 18.dp, vertical = 10.dp)) {
+                            rest.forEach { (r, notes) ->
+                                Text(
+                                    "Version ${r.id} · ${r.date}",
+                                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = scheme.primary,
+                                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                                )
+                                notes.forEach { n ->
+                                    Row(Modifier.padding(vertical = 5.dp)) {
+                                        Box(Modifier.padding(top = 8.dp, end = 12.dp).size(6.dp).clip(RoundedCornerShape(50)).background(scheme.onSurfaceVariant))
+                                        Column {
+                                            Text(n.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = scheme.onSurface)
+                                            Text(n.line, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+            Button(
+                onClick = { WhatsNew.dismiss() },
+                modifier = Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp).height(52.dp),
+            ) { Text("Done") }
+        }
+    }
+}
+
+private fun f() = LedeMotion.factor
+
+/** One highlight: an icon tile, a title, one line and "Try it". Rises in, 60 ms after the one above it. */
+@Composable
+private fun Highlight(n: WhatsNew.Note, index: Int, shape: RoundedCornerShape) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = BriefStyle.paper
+    val p = remember { androidx.compose.animation.core.Animatable(if (f() <= 0f) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (p.value < 1f) {
+            kotlinx.coroutines.delay((120 + index * 60 * f()).toLong())
+            p.animateTo(1f, androidx.compose.animation.core.tween((320 * f()).toInt(), easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        }
+    }
+    Row(
+        Modifier.padding(bottom = 10.dp).fillMaxWidth()
+            .graphicsLayer { alpha = p.value; translationY = (1f - p.value) * 16.dp.toPx() }
+            .clip(shape).background(scheme.surfaceContainer)
+            .then(if (paper) Modifier.background(scheme.surface) else Modifier)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            Modifier.size(44.dp).clip(RoundedCornerShape(if (paper) 4.dp else 14.dp)).background(if (paper) scheme.surfaceContainerHighest else scheme.secondaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(n.icon ?: Icons.Outlined.AutoAwesome, contentDescription = null, tint = if (paper) scheme.onSurface else scheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(n.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+            Text(n.line, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+        }
+        if (n.target != null) FilledTonalButton(
+            onClick = { me.ash.reader.brief.ui.LedeHaptics.tick(); WhatsNew.dismiss(); LedeTour.showMe = n.target },
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        ) { Text("Try it", maxLines = 1, softWrap = false) }
+    }
+}

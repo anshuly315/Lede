@@ -120,15 +120,18 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     // Lede: "Show me" in the what's-new tour opens its page from wherever the tour was opened
     // (Settings → What's new included): back to Feeds, then the page on top.
     androidx.compose.runtime.LaunchedEffect(me.ash.reader.brief.tour.LedeTour.showMe) {
-        val page = when (me.ash.reader.brief.tour.LedeTour.showMe) {
-            me.ash.reader.brief.tour.LedeTour.Target.ForYou -> me.ash.reader.brief.app.LedeOverlay.Page.Discover
-            me.ash.reader.brief.tour.LedeTour.Target.Briefing -> me.ash.reader.brief.app.LedeOverlay.Page.Front
-            null -> return@LaunchedEffect
-        }
+        val target = me.ash.reader.brief.tour.LedeTour.showMe ?: return@LaunchedEffect
         me.ash.reader.brief.tour.LedeTour.showMe = null
         while (backStack.size > 1) backStack.removeLastOrNull()
         backStack[0] = Route.Feeds
-        me.ash.reader.brief.app.LedeOverlay.open(page)
+        when (target) {
+            me.ash.reader.brief.tour.LedeTour.Target.ForYou -> me.ash.reader.brief.app.LedeOverlay.open(me.ash.reader.brief.app.LedeOverlay.Page.Discover)
+            me.ash.reader.brief.tour.LedeTour.Target.Briefing -> me.ash.reader.brief.app.LedeOverlay.open(me.ash.reader.brief.app.LedeOverlay.Page.Front)
+            // Lede (9 Dec): What's new's Try it on a setting opens its page over Feeds; Back returns to Feeds.
+            me.ash.reader.brief.tour.LedeTour.Target.AddAccount -> backStack.add(Route.AddAccounts)
+            me.ash.reader.brief.tour.LedeTour.Target.ColorAndStyle -> backStack.add(Route.ColorAndStyle)
+            me.ash.reader.brief.tour.LedeTour.Target.HelpAndInfo -> backStack.add(Route.TipsAndSupport)
+        }
     }
 
     // Lede (adaptive UI): with no story open, the story list shows on its own, full width, even on Expanded

@@ -82,11 +82,10 @@ import kotlinx.coroutines.launch
  * in Lede" shows it again. The first-run tour is BriefTour.
  */
 object LedeTour {
-    private const val WHATS_NEW_ID = "1.1-c"
 
     enum class Art { ForYou, Briefing, Summary, Voices, Accounts, Topics, Looks, Backup, Triage, Hold }
     /** Where "Show me" goes (the Feeds page picks it up). */
-    enum class Target { ForYou, Briefing }
+    enum class Target { ForYou, Briefing, AddAccount, ColorAndStyle, HelpAndInfo } // Lede (9 Dec): What's new's Try it opens settings pages too
 
     data class Card(val art: Art, val kicker: String, val title: String, val text: String, val target: Target? = null)
 
@@ -131,15 +130,13 @@ object LedeTour {
         val p = prefs(context)
         val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
         val fresh = info != null && info.firstInstallTime == info.lastUpdateTime
-        // A fresh install already gets the first-run tour (BriefTour); it skips these pages.
-        if (p.getString("whats_new_seen", null) != WHATS_NEW_ID) {
-            if (!fresh) { heading = "What’s new in Lede"; cards = whatsNew }
-            p.edit { putString("whats_new_seen", WHATS_NEW_ID) }
-        }
+        // Lede (owner, 9 Dec): What's new is now its own page (WhatsNew.kt): every release since the last one
+        // seen, five highlights with Try it, the rest behind See all. A fresh install gets the first-run tour.
+        WhatsNew.checkOnLaunch(context, fresh)
     }
 
     /** Settings → About → What's new. */
-    fun showWhatsNew() { heading = "What’s new in Lede"; cards = whatsNew }
+    fun showWhatsNew() = WhatsNew.open()
 
     /** After the first-run tour, and Settings → Help & info → What Lede can do. */
     fun showFeatures() { heading = "What Lede can do"; cards = whatLedeCanDo }
