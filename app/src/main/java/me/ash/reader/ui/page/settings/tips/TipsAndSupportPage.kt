@@ -174,7 +174,7 @@ fun TipsAndSupportPage(
             var summaries by remember { mutableStateOf(me.ash.reader.brief.ai.SummaryCache.usage(context)) }
             me.ash.reader.brief.ui.LedeAdvanced.init(context)
             me.ash.reader.brief.ui.LedeFillColumn(Modifier.fillMaxSize().navigationBarsPadding(), gap = 14.dp) { // Brief You (Lede, owner, 7 Dec): relaxed, nothing cut off; scrolls a little if needed
-                me.ash.reader.ui.component.base.DisplayText(text = "Help & about", desc = "")
+                me.ash.reader.ui.component.base.DisplayText(text = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.tips_and_support), desc = "")
                 Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
                     androidx.compose.material3.Surface(
                         modifier = Modifier.fillMaxWidth().pointerInput(Unit) {
@@ -253,17 +253,20 @@ fun TipsAndSupportPage(
                 }
                 Column(Modifier.fillMaxWidth()) {
                     me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "About")
-                    me.ash.reader.brief.ui.LedeTileGrid(
-                        columns = 3,
-                        tiles = listOf(
-                            me.ash.reader.brief.ui.LedeTile(Icons.Outlined.NewReleases, "What's new") { me.ash.reader.brief.tour.LedeTour.showWhatsNew() },
-                            me.ash.reader.brief.ui.LedeTile(Icons.Rounded.TouchApp, "Take the tour") { showTour = true },
-                            me.ash.reader.brief.ui.LedeTile(Icons.Rounded.TipsAndUpdates, "Hints again") {
+                    // Lede (owner, 9 Dec): one matching set of four tiles (same size, icon tile, title and line).
+                    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AboutTile(Icons.Outlined.AutoAwesome, "What Lede can do", "Its features, one card each", Modifier.weight(1f)) { me.ash.reader.brief.tour.LedeTour.showFeatures() }
+                            AboutTile(Icons.Outlined.NewReleases, "What's new", "In this version", Modifier.weight(1f)) { me.ash.reader.brief.tour.LedeTour.showWhatsNew() }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AboutTile(Icons.Rounded.TouchApp, "Take the tour", "Topics, a look, holds", Modifier.weight(1f)) { showTour = true }
+                            AboutTile(Icons.Rounded.TipsAndUpdates, "Hints again", "Show the tips once more", Modifier.weight(1f)) {
                                 me.ash.reader.brief.tour.BriefHints.reset(context)
                                 context.showToast(context.getString(R.string.hint_reset_done))
-                            },
-                        ),
-                    )
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(6.dp))
                     me.ash.reader.brief.ui.SettingGroup {
                         me.ash.reader.ui.page.settings.SettingItem(
@@ -312,6 +315,29 @@ fun TipsAndSupportPage(
     }
     if (showTour) { // Brief You
         me.ash.reader.brief.tour.BriefTourDialog(onDismiss = { showTour = false }, onSetUpAi = navigateToAiModel)
+    }
+}
+
+/** Lede (owner, 9 Dec): one About tile; all four share its size, icon tile and type. */
+@Composable
+private fun AboutTile(icon: ImageVector, title: String, line: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val (fill, border) = me.ash.reader.brief.ui.lookCardFill()
+    androidx.compose.material3.Surface(
+        onClick = { me.ash.reader.brief.ui.LedeHaptics.tap(); onClick() },
+        color = fill, border = border,
+        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+        modifier = modifier.height(112.dp),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(if (paper) scheme.surfaceContainerHighest else scheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = if (paper) scheme.onSurface else scheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.weight(1f))
+            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(line, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
     }
 }
 

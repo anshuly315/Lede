@@ -52,11 +52,9 @@ fun StartFeedsTriageSections() {
     var initialFilterDialogVisible by remember { mutableStateOf(false) }
 
     androidx.compose.foundation.layout.Column {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.on_start),
-                    )
                     val feedsOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Feeds page layout", stringResource(R.string.always_expand), "Saved folder look", "Watch & listen", "Trending on the Front page", "Trending: where it looks", "Hide Discover", "Hide Front page", "Podcast Index key", "Add feeds: order of More topics", "Add feeds: show suggested sites"))
+                    // Lede (owner, 9 Dec): hold the words "On start" for the Feeds page, Front page, Discover and Add feeds options
+                    me.ash.reader.brief.ui.RevealSubtitle(stringResource(R.string.on_start), open = feedsOpen.value, onToggle = { feedsOpen.value = !feedsOpen.value })
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
                     SettingItem(
                         title = stringResource(R.string.initial_page),
@@ -69,7 +67,6 @@ fun StartFeedsTriageSections() {
                         title = "Start page",
                         desc = me.ash.reader.brief.ui.LedeGestures.startPage.label,
                         onClick = { ledeStartPageDialog = true },
-                        onLongClick = { feedsOpen.value = !feedsOpen.value }, revealOpen = feedsOpen.value, // Lede (owner, 9 Dec): hold for the Feeds page, Front page, Discover and Add feeds options
                     ) {}
                     SettingItem(
                         title = stringResource(R.string.initial_filter),

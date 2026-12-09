@@ -463,7 +463,9 @@ fun DisplayModeTiles() {
     val context = LocalContext.current
     BriefLook.init(context)
     val classic = BriefStyle.design == DesignStyle.Classic
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Article display mode")
+    // Lede (owner, 9 Dec): hold the words "Article display mode" for uneven layouts, mixed folders and the inline "more"
+    val listsOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("\"more\" at the end of a story's text", "Uneven layouts", "Folders show each feed's own look"))
+    me.ash.reader.brief.ui.RevealSubtitle("Article display mode", open = listsOpen.value, onToggle = { listsOpen.value = !listsOpen.value })
     // Lede: eight layouts, four to a row.
     ListMode.entries.chunked(4).forEach { rowModes ->
     Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
@@ -497,6 +499,7 @@ fun DisplayModeTiles() {
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
     )
     Spacer(Modifier.height(16.dp))
+    me.ash.reader.brief.ui.HoldOptions(listsOpen.value, "Layouts") { ListHoldOptions() }
 }
 
 @Composable

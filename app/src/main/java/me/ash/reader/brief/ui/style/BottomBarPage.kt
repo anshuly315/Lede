@@ -115,7 +115,9 @@ fun BottomBarPage(onBack: () -> Unit) {
                 }
                 item {
                     // Lede: "Look" (was a second "Style"); the compact bar is one of the bar styles.
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Look")
+                    // Lede (owner, 9 Dec): hold the word "Look" for bar motion, sliding tabs and the pill's glow
+                    val barOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.bar_motion), "Sliding tabs", "Glow around the bar's pill"))
+                    me.ash.reader.brief.ui.RevealSubtitle("Look", open = barOpen.value, onToggle = { barOpen.value = !barOpen.value })
                     SettingGroup {
                         SettingItem(
                             title = "Bar style",
@@ -163,6 +165,7 @@ fun BottomBarPage(onBack: () -> Unit) {
                     }
                     }
                     }
+                    me.ash.reader.brief.ui.HoldOptions(barOpen.value, "Bar motion") { BottomBarHoldOptions() }
                     // Lede: the article page's bar has its own height.
                     Spacer(Modifier.height(16.dp))
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Article page bar")

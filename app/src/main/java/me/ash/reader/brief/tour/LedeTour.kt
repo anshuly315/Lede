@@ -4,6 +4,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
@@ -24,6 +26,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -79,7 +82,7 @@ import kotlinx.coroutines.launch
 object LedeTour {
     private const val WHATS_NEW_ID = "1.1-c"
 
-    enum class Art { ForYou, Briefing, Summary, Voices, Accounts, Topics, Looks, Backup }
+    enum class Art { ForYou, Briefing, Summary, Voices, Accounts, Topics, Looks, Backup, Triage, Hold }
     /** Where "Show me" goes (the Feeds page picks it up). */
     enum class Target { ForYou, Briefing }
 
@@ -89,14 +92,33 @@ object LedeTour {
     // so people who saw the last set see this one once.
     val whatsNew = listOf(
         Card(Art.Accounts, "Sync", "Your feeds, wherever they live", "Keep them on this phone, or sign in to your own server (FreshRSS, Miniflux and others) or a reader service. Settings → Feeds & sync → Add an account."),
-        Card(Art.Topics, "Add feeds", "Topics, countries, interests", "Add feeds has topic pages and feeds by country. Take the tour again in Help & about to pick from fifty interests, each a folder of feeds you can untick."),
+        Card(Art.Topics, "Add feeds", "Topics, countries, interests", "Add feeds has topic pages and feeds by country. Take the tour again in Help & info to pick from fifty interests, each a folder of feeds you can untick."),
         Card(Art.Briefing, "Front page", "Trending across your sites", "Swipe up at the end of your feeds: today’s stories, who covers them, what is trending today and this week, and Ask AI.", Target.Briefing),
         Card(Art.ForYou, "Discover", "A quieter Discover", "One line for your topics and an options sheet for edition, order and following a search as a feed. Swipe past All to open it.", Target.ForYou),
         Card(Art.Looks, "Look", "Expressive, Classic, E-ink", "Each look now carries through shapes, motion, menus and fonts. Pick one in Settings → Colour & style; ten more reading fonts are there too."),
         Card(Art.Backup, "Backup", "An online copy, and your stars", "Turn on Online copy and your phone’s Google backup keeps the newest Lede backup. Starred articles export as Markdown, CSV or JSON."),
     )
 
+    /**
+     * Lede (owner, 9 Dec): "What Lede can do": after the first-run tour (instead of What's new), and from
+     * Settings → Help & info. One card per feature, each with a one-line example.
+     */
+    val whatLedeCanDo = listOf(
+        Card(Art.Briefing, "Front page", "Today across your sites", "Swipe up at the end of your feeds: the day’s stories, who covers them and what is trending.", Target.Briefing),
+        Card(Art.ForYou, "Discover", "Stories beyond your feeds", "Swipe past All: one line of topics, an edition, and any search kept as a feed.", Target.ForYou),
+        Card(Art.Summary, "AI summaries and Ask AI", "Sum it up, on this phone", "Tap the sparkle on a story for a summary; hold it to pick the style. Ask AI answers from your feeds."),
+        Card(Art.Triage, "Triage", "Clear a backlog, one card at a time", "Swipe right to mark a story read, left to star it, up to open it and down to skip."),
+        Card(Art.Voices, "Read aloud", "Listen while you walk", "Press play on any story; pick a voice, a speed and a sleep timer."),
+        Card(Art.Backup, "Offline copies and backup", "Your reading, kept safe", "Stories are saved to read offline; Back up everything moves feeds, stars and settings to a new phone."),
+        Card(Art.Looks, "Looks", "Expressive, Classic, E-ink", "Change the whole app’s shapes, motion and colours in Settings → Color & style."),
+        Card(Art.Hold, "Hold for more", "Most things do more when held", "Hold a story for save, share and mark read; hold a dotted word in Settings for its hidden options."),
+    )
+
     var cards by mutableStateOf<List<Card>>(emptyList())
+        private set
+
+    /** The heading over the cards: What's new, or What Lede can do. */
+    var heading by mutableStateOf("What’s new in Lede")
         private set
 
     /** Set by "Show me"; the Feeds page opens it and clears this. */
@@ -109,13 +131,16 @@ object LedeTour {
         val fresh = info != null && info.firstInstallTime == info.lastUpdateTime
         // A fresh install already gets the first-run tour (BriefTour); it skips these pages.
         if (p.getString("whats_new_seen", null) != WHATS_NEW_ID) {
-            if (!fresh) cards = whatsNew
+            if (!fresh) { heading = "What’s new in Lede"; cards = whatsNew }
             p.edit { putString("whats_new_seen", WHATS_NEW_ID) }
         }
     }
 
     /** Settings → About → What's new. */
-    fun showWhatsNew() { cards = whatsNew }
+    fun showWhatsNew() { heading = "What’s new in Lede"; cards = whatsNew }
+
+    /** After the first-run tour, and Settings → Help & info → What Lede can do. */
+    fun showFeatures() { heading = "What Lede can do"; cards = whatLedeCanDo }
 
     fun dismiss() { cards = emptyList() }
 
@@ -172,7 +197,7 @@ fun LedeTourHost() {
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("What’s new in Lede", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (dark) Color.White else Navy, modifier = Modifier.weight(1f))
+                    Text(LedeTour.heading, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (dark) Color.White else Navy, modifier = Modifier.weight(1f))
                     if (pager.currentPage < shown.lastIndex) TextButton(onClick = { LedeTour.dismiss() }) { Text("Skip", color = sub) }
                     else Spacer(Modifier.height(48.dp))
                 }
@@ -223,6 +248,8 @@ private fun TourArt(art: LedeTour.Art, dark: Boolean) {
         LedeTour.Art.Topics -> TopicsArt(dark)
         LedeTour.Art.Looks -> LooksArt()
         LedeTour.Art.Backup -> BackupArt(dark)
+        LedeTour.Art.Triage -> IconArt(androidx.compose.material.icons.Icons.Outlined.Style, "Star", "Read")
+        LedeTour.Art.Hold -> IconArt(androidx.compose.material.icons.Icons.Outlined.TouchApp, "Save", "Share")
     }
 }
 
@@ -448,6 +475,24 @@ private fun BackupArt(dark: Boolean) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** Lede (9 Dec): a plain picture for a feature card: a big icon on the brand blue, with two tiles. */
+@Composable
+private fun IconArt(icon: androidx.compose.ui.graphics.vector.ImageVector, left: String, right: String) {
+    Column(
+        Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Blue, Navy))).padding(22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(Modifier.size(96.dp).clip(RoundedCornerShape(30.dp)).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(52.dp))
+        }
+        Row(Modifier.padding(top = 22.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ArtTile(icon, left, on = true, modifier = Modifier.width(110.dp))
+            ArtTile(icon, right, on = false, modifier = Modifier.width(110.dp))
         }
     }
 }

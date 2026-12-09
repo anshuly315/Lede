@@ -139,7 +139,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                             RYSwitch(activated = me.ash.reader.brief.ui.LedeAdvanced.descriptions) { me.ash.reader.brief.ui.LedeAdvanced.setDescriptions(context, !me.ash.reader.brief.ui.LedeAdvanced.descriptions) }
                         }
                         // Lede (owner, 6 Dec evening): hidden again with seven taps' worth of ease; everything set here stays.
-                        SettingItem(title = "Hide Advanced settings", desc = "Takes this page out of Settings; your changes here stay. Tap the version in Help & about seven times to bring it back", icon = Icons.Outlined.VisibilityOff, onClick = {
+                        SettingItem(title = "Hide Advanced settings", desc = "Takes this page out of Settings; your changes here stay. Tap the version in Help & info seven times to bring it back", icon = Icons.Outlined.VisibilityOff, onClick = {
                             me.ash.reader.brief.ui.LedeAdvanced.set(context, false)
                             onBack()
                         }) {}

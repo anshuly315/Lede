@@ -223,10 +223,9 @@ fun ReadingStylePage(
 
                 // Advanced
                 item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.advanced)
-                    )
+                    // Lede (owner, 9 Dec): hold the word "Advanced" for Up next, Reopen last, media and links
+                    val readingOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Reopen the last article", "Up next card", "Play YouTube in Lede", "Videos as cards"))
+                    me.ash.reader.brief.ui.RevealSubtitle(stringResource(R.string.advanced), open = readingOpen.value, onToggle = { readingOpen.value = !readingOpen.value })
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
                     SettingItem(
                         title = stringResource(R.string.title),
@@ -253,6 +252,7 @@ fun ReadingStylePage(
                         onClick = navigateToReadingPageVideo, // Brief You: the Videos page works now
                     ) {}
                     } // Brief You
+                    me.ash.reader.brief.ui.HoldOptions(readingOpen.value, "Reading extras") { me.ash.reader.brief.ui.style.ReadingHoldOptions() }
                 }
 
                 item {

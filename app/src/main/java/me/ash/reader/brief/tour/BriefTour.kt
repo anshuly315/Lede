@@ -136,6 +136,7 @@ private const val WELCOME = 6 // Lede (owner, 6 Dec): a welcome first, before an
 fun BriefFirstRun(onNavigateToFeeds: () -> Unit, onNavigateToAi: () -> Unit) {
     val context = LocalContext.current
     BriefTour(firstRun = true) { setUpAi ->
+        me.ash.reader.brief.tour.LedeTour.showFeatures() // Lede (owner, 9 Dec): what the app can do, after the first-run tour
         // Saved outside this screen: the tour leaves the screen stack next, which would cancel
         // its own coroutines.
         val appContext = context.applicationContext

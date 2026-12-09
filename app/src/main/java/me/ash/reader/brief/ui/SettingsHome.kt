@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BugReport
@@ -101,11 +102,12 @@ fun FlatSettingsHome(
     val languages = HomeEntry(Icons.Rounded.Language, stringResource(R.string.languages), "App, AI and translation", c(0xFF3949AB, 0xFF9FA8DA), onLanguages)
     val ai = HomeEntry(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_settings), "Models, providers, actions", c(0xFFF4511E, 0xFFFFAB91), onAi)
     val readAloud = HomeEntry(Icons.Rounded.RecordVoiceOver, "Read aloud", "Voices, speed, sleep timer", c(0xFFD81B60, 0xFFF48FB1)) { go(Route.ReadAloud) }
-    val start = HomeEntry(Icons.Rounded.Notifications, "Start & notifications", "On start, Feeds page, Triage, alerts", c(0xFFE53935, 0xFFEF9A9A)) { go(Route.Notifications) }
+    val start = HomeEntry(Icons.Rounded.Notifications, stringResource(R.string.start_and_feeds), "On start, Feeds page, Triage, alerts", c(0xFFE53935, 0xFFEF9A9A)) { go(Route.Notifications) }
     val filters = HomeEntry(Icons.Rounded.FilterAlt, stringResource(R.string.filters_settings), "Keywords to hide or show", c(0xFFF9A825, 0xFFFFE082), onFilters)
     val stats = HomeEntry(Icons.Rounded.Insights, stringResource(R.string.stats_title), "Your reading in numbers", c(0xFF43A047, 0xFFA5D6A7)) { go(Route.ReadingStats) }
     val feeds = HomeEntry(Icons.Rounded.Sync, "Feeds & sync", "Refresh, backup, import, export", c(0xFF1E88E5, 0xFF64B5F6), onAccounts)
-    val help = HomeEntry(Icons.Rounded.Lightbulb, stringResource(R.string.tips_and_support), "Tour, updates, report a bug", c(0xFF546E7A, 0xFFB0BEC5), onTips)
+    val help = HomeEntry(Icons.AutoMirrored.Rounded.HelpOutline, // Lede (owner, 9 Dec): a question in a circle, not a light bulb
+         stringResource(R.string.tips_and_support), "Tour, updates, report a bug", c(0xFF546E7A, 0xFFB0BEC5), onTips)
     // Advanced shows only once it is unlocked (seven taps on the version in Help & about).
     val advanced = if (LedeAdvanced.unlocked) HomeEntry(Icons.Rounded.Tune, stringResource(R.string.hidden_settings), "Fine controls", c(0xFF5E35B1, 0xFFB39DDB)) { go(Route.HiddenSettings) } else null
     if (LedeAdvanced.settingsLook == SettingsLook.Tiles) {

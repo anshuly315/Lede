@@ -178,7 +178,9 @@ fun ColorAndStylePage(
                     val style = me.ash.reader.brief.ui.style.BriefStyle
                     // Lede: glass is a layer on Classic and Expressive; E-ink (a design of its own, picked above) has none.
                     val glassOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Glass looks and fine-tuning"))
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Surfaces")
+                    // Lede (owner, 9 Dec): hold the word "Surfaces" for the glass looks and fine-tuning
+                    if (style.paper) Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Surfaces")
+                    else me.ash.reader.brief.ui.RevealSubtitle("Surfaces", open = glassOpen.value, onToggle = { glassOpen.value = !glassOpen.value })
                     me.ash.reader.brief.ui.SettingGroup {
                         if (!style.paper) SettingItem(
                             title = stringResource(R.string.glass_effect_title),
@@ -190,7 +192,6 @@ fun ColorAndStylePage(
                                 else -> "Off · frosted, see-through bars"
                             },
                             onClick = { if (!style.paper) me.ash.reader.brief.ui.style.BriefStyle.setGlass(ctx, !glassOn) },
-                            onLongClick = { glassOpen.value = !glassOpen.value }, revealOpen = glassOpen.value, // Lede (owner, 9 Dec): hold for fine-tuning
                         ) {
                             RYSwitch(activated = glassOn && !style.paper, enable = !style.paper) { me.ash.reader.brief.ui.style.BriefStyle.setGlass(ctx, !glassOn) }
                         }
@@ -213,19 +214,7 @@ fun ColorAndStylePage(
                 item { Spacer(modifier = Modifier.height(24.dp)) }
                 item {
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Pages and text") // Lede: the pages with their own settings, last (owner, 7 Dec: rows again)
-                    // Lede (owner, 9 Dec): rows held for the options that were folds in Advanced settings.
-                    val listsOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("\"more\" at the end of a story's text", "Uneven layouts", "Folders show each feed's own look"))
-                    val barOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf(stringResource(R.string.bar_motion), "Sliding tabs", "Glow around the bar's pill"))
-                    val readingOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Reopen the last article", "Up next card", "Play YouTube in Lede", "Videos as cards"))
-                    val backStackHere = me.ash.reader.brief.ui.LocalBackStack.current
                     me.ash.reader.brief.ui.SettingGroup {
-                        SettingItem(
-                            title = "Lists",
-                            desc = "Layout, what each story shows, pictures, text size",
-                            icon = Icons.AutoMirrored.Outlined.ViewList,
-                            onClick = { @Suppress("UNCHECKED_CAST") (backStackHere as? MutableList<Any>)?.add(me.ash.reader.ui.page.nav3.key.Route.FlowPageStyle) },
-                            onLongClick = { listsOpen.value = !listsOpen.value }, revealOpen = listsOpen.value,
-                        ) {}
                         SettingItem(
                             title = stringResource(R.string.basic_fonts),
                             desc = fonts.toDesc(context),
@@ -236,18 +225,13 @@ fun ColorAndStylePage(
                             title = stringResource(R.string.bottom_bar),
                             icon = Icons.Outlined.ViewDay,
                             onClick = navigateToBottomBar,
-                            onLongClick = { barOpen.value = !barOpen.value }, revealOpen = barOpen.value,
                         ) {}
                         SettingItem(
                             title = stringResource(R.string.reading_page),
                             icon = Icons.Outlined.ChromeReaderMode,
                             onClick = navigateToReadingPageStyle,
-                            onLongClick = { readingOpen.value = !readingOpen.value }, revealOpen = readingOpen.value,
                         ) {}
                     }
-                    me.ash.reader.brief.ui.HoldOptions(listsOpen.value, "Lists") { me.ash.reader.brief.ui.style.ListHoldOptions() }
-                    me.ash.reader.brief.ui.HoldOptions(barOpen.value, "Bottom bar") { me.ash.reader.brief.ui.style.BottomBarHoldOptions() }
-                    me.ash.reader.brief.ui.HoldOptions(readingOpen.value, "Reading page") { me.ash.reader.brief.ui.style.ReadingHoldOptions() }
                     Spacer(modifier = Modifier.height(24.dp))
                 }
                 item {
