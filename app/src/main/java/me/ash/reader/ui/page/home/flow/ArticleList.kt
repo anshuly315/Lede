@@ -298,7 +298,8 @@ private fun ledeListRow(
     val look = me.ash.reader.brief.list.ListLook.current()
     val listKey = me.ash.reader.brief.list.LocalListKey.current // Lede (9 Dec, 2D)
     // Lede (adaptive UI, phase 3): two columns of stories in one pane on Medium windows (600–839 dp).
-    val columns = cell != null && me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.width == me.ash.reader.brief.ui.adaptive.WidthClass.Medium && // Lede
+    // Lede (phone test, 9 Dec): also a list alone on a wide window, where one column ran 1100 dp wide.
+    val columns = cell != null && (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.width == me.ash.reader.brief.ui.adaptive.WidthClass.Medium || me.ash.reader.brief.ui.adaptive.LedeWideList.alone) && // Lede
         me.ash.reader.brief.ui.adaptive.LedeAdaptivePrefs.twoColumns && !me.ash.reader.brief.eink.PaperList.on // Lede
     fun picture(a: me.ash.reader.domain.model.article.Article) =
         me.ash.reader.brief.reading.FeedContent.listImage(a.img, a.link) ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(a.link)

@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +51,12 @@ fun PaperHero(item: ArticleWithFeed, onClick: () -> Unit) {
     ) {
         a.img?.takeIf { it.isNotBlank() }?.let { img ->
             me.ash.reader.ui.component.base.RYAsyncImage(
-                modifier = Modifier.fillMaxWidth().height(200.dp),
+                // Lede (phone test, 9 Dec): 200 dp tall on a phone as before; elsewhere the phone's shape (about 16:9), so a
+                // narrow pane doesn't cut the sides off and a wide list isn't a thin strip.
+                modifier = Modifier.fillMaxWidth().then(
+                    if (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isCompact && !me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes) Modifier.height(200.dp)
+                    else Modifier.heightIn(max = 360.dp).aspectRatio(16f / 9f)
+                ),
                 data = img,
                 contentScale = ContentScale.Crop,
             )

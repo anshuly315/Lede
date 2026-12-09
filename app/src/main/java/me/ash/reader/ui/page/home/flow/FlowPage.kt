@@ -379,7 +379,10 @@ fun FlowPage(
     me.ash.reader.brief.list.ListThemed(ledeListKey) { // Brief You (Lede): the list's own theme, and its key for the rows
     Box(modifier = Modifier.fillMaxSize()) {
         RYScaffold(
-            contentMaxWidth = null, // Lede (adaptive UI, phase 3): the story list uses the whole width (two columns on Medium)
+            // Lede (adaptive UI, phase 3): the story list uses the whole width (two columns on Medium and, alone, on wide windows).
+            // Lede (phone test, 9 Dec): a list alone that stays in one column (E-ink, or two columns off) is capped and centred, not 1100 dp wide.
+            contentMaxWidth = if (me.ash.reader.brief.ui.adaptive.LedeWideList.alone && me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isExpanded &&
+                (me.ash.reader.brief.eink.PaperList.on || !me.ash.reader.brief.ui.adaptive.LedeAdaptivePrefs.twoColumns)) me.ash.reader.brief.ui.adaptive.LedeWidth.Form + 80.dp else null, // Lede
             containerTonalElevation = articleListTonalElevation.value.dp,
             topBar = {
                 MaterialTheme(
