@@ -93,6 +93,8 @@ class AccountChoice(
     /** The project's own app icon, packed with the app (res/drawable-nodpi/logo_*.webp; sources in assets/licenses/ServiceLogos.txt). */
     val logo: Int? = null,
     val icon: ImageVector = Icons.Outlined.Dns,
+    /** Lede (9 Dec): the grey example in the empty address box, this row's own instead of FreshRSS's demo server. */
+    val example: String = "",
 )
 
 /** What the add-account dialogs start with, set by the row that opened them. */
@@ -100,25 +102,29 @@ object AccountPreset {
     var name by mutableStateOf("")
     var server by mutableStateOf("")
     var hint by mutableStateOf("")
+    var example by mutableStateOf("")
 
-    fun set(c: AccountChoice?) { name = c?.name.orEmpty(); server = c?.server.orEmpty(); hint = c?.hint.orEmpty() }
+    fun set(c: AccountChoice?) { name = c?.name.orEmpty(); server = c?.server.orEmpty(); hint = c?.hint.orEmpty(); example = c?.example.orEmpty() }
+
+    /** The grey example in the empty address box: the service's own address, the row's example, or [fallback]. */
+    fun placeholder(fallback: String): String = server.ifBlank { example.ifBlank { fallback } }
 }
 
 internal val selfHosted = listOf(
     AccountChoice("FreshRSS", "Google Reader API", AccountApi.FreshRss, hint = "Your FreshRSS address ending in /api/greader.php, and its API password", drawable = R.drawable.ic_freshrss, brand = 0xFF0062BE),
-    AccountChoice("Miniflux", "Google Reader API", AccountApi.GoogleReader, hint = "Your Miniflux address (turn on Google Reader in its Settings → Integrations)", logo = R.drawable.logo_miniflux),
-    AccountChoice("Tiny Tiny RSS", "With its Fever plugin", AccountApi.Fever, hint = "Your address ending in /plugins.local/fever/ (or /plugins/fever/)", logo = R.drawable.logo_ttrss),
-    AccountChoice("CommaFeed", "Google Reader API", AccountApi.GoogleReader, hint = "The Google Reader address shown in CommaFeed's settings", logo = R.drawable.logo_commafeed),
-    AccountChoice("FeedFerret", "Google Reader API", AccountApi.GoogleReader, hint = "The Google Reader address shown in FeedFerret's settings", logo = R.drawable.logo_feedferret),
-    AccountChoice("Fusion", "Fever", AccountApi.Fever, hint = "Your Fusion address with its Fever path, and the Fever user name and password set on the server", logo = R.drawable.logo_fusion),
-    AccountChoice("Other server: Fever", "Yarr and anything else that speaks Fever", AccountApi.Fever, drawable = R.drawable.ic_fever, brand = 0xFFD9363E, icon = Icons.Outlined.Thermostat),
-    AccountChoice("Other server: Google Reader", "Any compatible server", AccountApi.GoogleReader, icon = Icons.Outlined.Key),
+    AccountChoice("Miniflux", "Google Reader API", AccountApi.GoogleReader, hint = "Your Miniflux address (turn on Google Reader in its Settings → Integrations)", logo = R.drawable.logo_miniflux, example = "https://miniflux.example.com/"),
+    AccountChoice("Tiny Tiny RSS", "With its Fever plugin", AccountApi.Fever, hint = "Your address ending in /plugins.local/fever/ (or /plugins/fever/)", logo = R.drawable.logo_ttrss, example = "https://example.com/tt-rss/plugins.local/fever/"),
+    AccountChoice("CommaFeed", "Google Reader API", AccountApi.GoogleReader, hint = "The Google Reader address shown in CommaFeed's settings", logo = R.drawable.logo_commafeed, example = "https://commafeed.example.com/"),
+    AccountChoice("FeedFerret", "Google Reader API", AccountApi.GoogleReader, hint = "The Google Reader address shown in FeedFerret's settings", logo = R.drawable.logo_feedferret, example = "https://feedferret.example.com/"),
+    AccountChoice("Fusion", "Fever", AccountApi.Fever, hint = "Your Fusion address with its Fever path, and the Fever user name and password set on the server", logo = R.drawable.logo_fusion, example = "https://fusion.example.com/fever/"),
+    AccountChoice("Other server: Fever", "Yarr and anything else that speaks Fever", AccountApi.Fever, drawable = R.drawable.ic_fever, brand = 0xFFD9363E, icon = Icons.Outlined.Thermostat, example = "https://example.com/fever/"),
+    AccountChoice("Other server: Google Reader", "Any compatible server", AccountApi.GoogleReader, icon = Icons.Outlined.Key, example = "https://example.com/greader/"),
 )
 
 internal val services = listOf(
     AccountChoice("BazQux", "Your \"Mobile login\" name and password", AccountApi.GoogleReader, server = "https://www.bazqux.com/", site = "bazqux.com", icon = Icons.Outlined.Cloud),
     AccountChoice("The Old Reader", "E-mail and password", AccountApi.GoogleReader, server = "https://theoldreader.com/", site = "theoldreader.com", icon = Icons.Outlined.Cloud),
-    AccountChoice("CommaFeed", "commafeed.com account", AccountApi.GoogleReader, hint = "The Google Reader address shown in CommaFeed's settings", logo = R.drawable.logo_commafeed, site = "commafeed.com", icon = Icons.Outlined.Cloud),
+    AccountChoice("CommaFeed", "commafeed.com account", AccountApi.GoogleReader, hint = "The Google Reader address shown in CommaFeed's settings", logo = R.drawable.logo_commafeed, site = "commafeed.com", icon = Icons.Outlined.Cloud, example = "https://www.commafeed.com/"),
     AccountChoice("Inoreader", "Needs its own code", AccountApi.Later, drawable = R.drawable.ic_inoreader, brand = 0xFF1875F3, site = "inoreader.com", icon = Icons.Outlined.Cloud),
     AccountChoice("Feedbin", "Needs its own code", AccountApi.Later, logo = R.drawable.logo_feedbin, site = "feedbin.com", icon = Icons.Outlined.Cloud),
     AccountChoice("Feedly", "Needs its own code", AccountApi.Later, drawable = R.drawable.ic_feedly, brand = 0xFF2BB24C, site = "feedly.com", icon = Icons.Outlined.Cloud),

@@ -101,7 +101,7 @@ fun AddFeverAccountDialog(
                     value = feverServerUrl,
                     onValueChange = { feverServerUrl = it },
                     label = stringResource(R.string.server_url),
-                    placeholder = "https://demo.freshrss.org/api/fever.php",
+                    placeholder = me.ash.reader.brief.accounts.AccountPreset.placeholder("https://demo.freshrss.org/api/fever.php"), // Brief You (Lede): the chosen service's own address
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 )
                 if (me.ash.reader.brief.accounts.AccountPreset.hint.isNotBlank()) Text(me.ash.reader.brief.accounts.AccountPreset.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
