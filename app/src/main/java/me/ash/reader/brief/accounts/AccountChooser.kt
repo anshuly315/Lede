@@ -1,5 +1,11 @@
 package me.ash.reader.brief.accounts
 
+import androidx.compose.material.icons.rounded.Check
+import me.ash.reader.brief.ui.selectedLook
+import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -139,9 +145,6 @@ fun AccountChooser(
     val paper = BriefStyle.paper
     val classic = !paper && BriefStyle.design == DesignStyle.Classic
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val corner = if (paper) 4.dp else if (classic) 10.dp else 22.dp
-    val boxFill = if (paper || classic) Color.Transparent else scheme.surfaceContainer
-    val boxEdge = if (paper) scheme.onSurface.copy(alpha = 0.55f) else if (classic) scheme.outlineVariant else Color.Transparent
     Surface(color = scheme.surface, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             // The banner: the app's colour running into a brighter corner, with the accent line along its lower edge.
@@ -179,73 +182,9 @@ fun AccountChooser(
                     Text("Lede reads your feeds wherever they are kept.", style = MaterialTheme.typography.bodyMedium, color = title.copy(alpha = 0.88f), modifier = Modifier.padding(top = 8.dp))
                 }
             }
-            // The three tabs.
-            Row(
-                Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(if (paper) 4.dp else if (classic) 8.dp else 18.dp))
-                    .background(boxFill).border(1.dp, if (paper || classic) boxEdge else scheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(if (paper) 4.dp else if (classic) 8.dp else 18.dp)).padding(4.dp),
-            ) {
-                listOf(Triple("Local", Icons.Outlined.PhoneAndroid, 0), Triple("Self host", Icons.Outlined.Dns, 1), Triple("Service", Icons.Outlined.Cloud, 2)).forEach { (label, icon, i) ->
-                    val on = tab == i
-                    Column(
-                        Modifier.weight(1f).heightIn(min = 60.dp).clip(RoundedCornerShape(if (paper) 2.dp else if (classic) 6.dp else 14.dp))
-                            .background(if (on) scheme.primary else Color.Transparent).clickable { tab = i }.padding(vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(icon, contentDescription = null, tint = if (on) scheme.onPrimary else scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = if (on) scheme.onPrimary else scheme.onSurface, modifier = Modifier.padding(top = 3.dp))
-                    }
-                }
-            }
-            val box = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(corner)).background(boxFill)
-                .then(if (boxEdge != Color.Transparent) Modifier.border(1.dp, boxEdge, RoundedCornerShape(corner)) else Modifier)
-            when (tab) {
-                0 -> Column(box.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Tile(Icons.Outlined.PhoneAndroid, scheme.primary, scheme.onPrimary)
-                        Text("Keep it on this phone", style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f).padding(start = 12.dp))
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Benefit(Icons.Outlined.Lock, "No sign-in. Nothing leaves your phone.")
-                    Benefit(Icons.Outlined.AutoAwesome, "Everything works: Discover, Saved, Add feeds, the AI.")
-                    Benefit(Icons.Outlined.Backup, "Move to another phone with a backup file.")
-                    Button(onClick = onLocal, modifier = Modifier.padding(top = 10.dp).fillMaxWidth().height(52.dp)) { Text(if (firstRun) "Start reading" else "Add a local account") }
-                }
-                else -> Column(box.padding(vertical = 6.dp)) {
-                    val list = if (tab == 1) selfHosted else services
-                    // The same heading the Local card has, so the three tabs read as one page.
-                    Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Tile(if (tab == 1) Icons.Outlined.Dns else Icons.Outlined.Cloud, scheme.primary, scheme.onPrimary)
-                        Text(if (tab == 1) "Use your own server" else "Use a reader service", style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f).padding(start = 12.dp))
-                    }
-                    HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = scheme.outlineVariant.copy(alpha = 0.6f))
-                    list.forEachIndexed { i, c ->
-                        if (i > 0) HorizontalDivider(Modifier.padding(start = 72.dp, end = 14.dp), color = scheme.outlineVariant.copy(alpha = 0.6f))
-                        val later = c.api == AccountApi.Later
-                        Row(
-                            Modifier.fillMaxWidth().then(if (later) Modifier else Modifier.clickable { onPick(c) }).padding(horizontal = 14.dp, vertical = 6.dp).heightIn(min = 44.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            ChoiceIcon(c)
-                            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                                Text(c.name, style = MaterialTheme.typography.titleMedium, color = if (later) scheme.onSurfaceVariant else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(c.how, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            if (later) Text("Later", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant,
-                                modifier = Modifier.clip(RoundedCornerShape(9.dp)).border(1.dp, scheme.outlineVariant, RoundedCornerShape(9.dp)).padding(horizontal = 8.dp, vertical = 3.dp))
-                            else Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = scheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-            Text(
-                when (tab) {
-                    0 -> "You can add a server or a service later in Settings → Feeds & sync."
-                    1 -> "Lede asks for the server's address and your login, and checks them before it starts."
-                    else -> "Lede asks for your login and checks it before it starts."
-                },
-                style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
-            )
+            // Lede (owner, 9 Dec, option B): no tabs. Three cards: "On this phone" first and open, then "My server"
+            // and "A service", which grow in place to show their rows. Only one is open at a time.
+            ChooserCards(firstRun, onLocal, onPick, opened = tab, onOpen = { tab = it })
         }
     }
 }
@@ -329,4 +268,194 @@ fun AccountChooserHost(
     me.ash.reader.ui.page.settings.accounts.addition.AddFeverAccountDialog({}, onAdded)
     me.ash.reader.ui.page.settings.accounts.addition.AddGoogleReaderAccountDialog({}, onAdded)
     me.ash.reader.ui.page.settings.accounts.addition.AddFreshRSSAccountDialog({}, onAdded)
+}
+
+
+/** How a card opens and folds: a spring in Expressive, a plain ease in Classic, at once in E-ink or with motion off. */
+@Composable
+private fun <T> chooserSpec(): androidx.compose.animation.core.FiniteAnimationSpec<T> {
+    val f = me.ash.reader.brief.ui.style.LedeMotion.factor
+    return when {
+        BriefStyle.paper || me.ash.reader.brief.ui.style.LedeMotion.still || f <= 0f -> androidx.compose.animation.core.snap()
+        BriefStyle.design == DesignStyle.Classic -> androidx.compose.animation.core.tween((300 * f).toInt(), easing = androidx.compose.animation.core.FastOutSlowInEasing)
+        else -> androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 380f / f.coerceAtLeast(0.25f))
+    }
+}
+
+/** A card that rises 16 dp and fades in, [index] × 60 ms after the page opens (once). */
+@Composable
+private fun Modifier.arrive(index: Int): Modifier {
+    val f = me.ash.reader.brief.ui.style.LedeMotion.factor
+    val instant = BriefStyle.paper || me.ash.reader.brief.ui.style.LedeMotion.still || f <= 0f
+    val shown = rememberSaveable { mutableStateOf(instant) }
+    val p = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (shown.value) 1f else 0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (!shown.value) {
+            kotlinx.coroutines.delay((index * 60 * f).toLong())
+            p.animateTo(1f, androidx.compose.animation.core.tween((320 * f).toInt(), easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            shown.value = true
+        }
+    }
+    return this.graphicsLayer { alpha = p.value; translationY = (1f - p.value) * 16.dp.toPx() }
+}
+
+@Composable
+private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (AccountChoice) -> Unit, opened: Int, onOpen: (Int) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = BriefStyle.paper
+    val classic = !paper && BriefStyle.design == DesignStyle.Classic
+    val big = RoundedCornerShape(if (paper) 4.dp else if (classic) 14.dp else 26.dp)
+    val small = RoundedCornerShape(if (paper) 4.dp else if (classic) 12.dp else 22.dp)
+    fun open(i: Int) { if (opened != i) { me.ash.reader.brief.ui.LedeHaptics.tick(); onOpen(i) } }
+    Column(Modifier.padding(horizontal = 20.dp)) {
+        // 1. On this phone (recommended).
+        val phoneOpen = opened == 0
+        Column(
+            Modifier.arrive(0).fillMaxWidth()
+                .then(if (phoneOpen && !paper) Modifier.shadow(10.dp, big, ambientColor = scheme.primary.copy(alpha = 0.25f), spotColor = scheme.primary.copy(alpha = 0.25f)) else Modifier)
+                .clip(big)
+                .then(
+                    if (paper) Modifier.background(scheme.surface)
+                    else Modifier.background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(scheme.primaryContainer, scheme.surface, 0.35f), scheme.secondaryContainer)))
+                )
+                .then(if (phoneOpen) Modifier.border(me.ash.reader.brief.ui.SelectedLook.Ring, if (paper) scheme.onSurface else scheme.primary, big) else Modifier.border(1.dp, if (paper) scheme.onSurface else scheme.outlineVariant.copy(alpha = 0.6f), big))
+                .drawBehind {
+                    if (!paper) drawCircle(Color.White.copy(alpha = 0.18f), radius = size.width * 0.32f, center = Offset(size.width * 0.98f, size.height * 0.02f))
+                }
+                .clickable { open(0) }
+                .animateContentSize(chooserSpec())
+                .padding(18.dp),
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "RECOMMENDED",
+                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
+                        color = if (paper) scheme.surface else scheme.onTertiaryContainer,
+                        modifier = Modifier.clip(RoundedCornerShape(if (paper) 2.dp else 8.dp))
+                            .background(if (paper) scheme.onSurface else scheme.tertiaryContainer).padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                    Text(
+                        "On this phone",
+                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = if (phoneOpen) 24.sp else 20.sp),
+                        color = if (paper) scheme.onSurface else scheme.onSecondaryContainer,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                    if (phoneOpen) Text(
+                        "Private and ready now. Add a server or a service later if you want.",
+                        style = MaterialTheme.typography.bodyMedium, color = (if (paper) scheme.onSurface else scheme.onSecondaryContainer).copy(alpha = 0.8f),
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+                PhoneArt(Modifier.padding(start = 12.dp).size(width = if (phoneOpen) 72.dp else 44.dp, height = if (phoneOpen) 96.dp else 58.dp))
+            }
+            if (phoneOpen) {
+                Spacer(Modifier.height(12.dp))
+                Tick("No sign-in, nothing leaves your phone")
+                Tick("Discover, Saved, Add feeds and AI all work")
+                Tick("A backup file moves it to a new phone")
+                Button(onClick = onLocal, modifier = Modifier.padding(top = 12.dp).fillMaxWidth().height(52.dp)) { Text(if (firstRun) "Start reading" else "Add a local account") }
+            }
+        }
+
+        Text(
+            "ALREADY USE A READER?",
+            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = scheme.onSurfaceVariant,
+            modifier = Modifier.arrive(1).padding(start = 6.dp, top = 22.dp, bottom = 10.dp),
+        )
+        listOf(
+            Triple(1, "My server", "FreshRSS, Miniflux, Tiny Tiny RSS…"),
+            Triple(2, "A service", "BazQux, The Old Reader, CommaFeed"),
+        ).forEach { (i, title, line) ->
+            val on = opened == i
+            Column(
+                Modifier.arrive(i + 1).padding(bottom = 10.dp).fillMaxWidth().clip(small)
+                    .background(if (paper) scheme.surface else scheme.surfaceContainer)
+                    .selectedLook(on, small, hairline = true)
+                    .animateContentSize(chooserSpec()),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { open(if (on) 0 else i) }.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(if (paper) 4.dp else 12.dp)).background(if (paper) scheme.surfaceContainerHighest else scheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                        Icon(if (i == 1) Icons.Outlined.Dns else Icons.Outlined.Cloud, contentDescription = null, tint = if (paper) scheme.onSurface else scheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
+                    }
+                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on), color = me.ash.reader.brief.ui.SelectedLook.content(on))
+                        Text(line, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    val turn by androidx.compose.animation.core.animateFloatAsState(if (on) 90f else 0f, chooserSpec(), label = "chevron")
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.graphicsLayer { rotationZ = turn })
+                }
+                if (on) {
+                    Column(
+                        Modifier.padding(start = 10.dp, end = 10.dp, bottom = 10.dp).fillMaxWidth().clip(RoundedCornerShape(if (paper) 2.dp else 16.dp))
+                            .background(scheme.surface)
+                            .then(if (paper) Modifier.border(1.dp, scheme.onSurface.copy(alpha = 0.5f), RoundedCornerShape(2.dp)) else Modifier)
+                            .padding(vertical = 4.dp),
+                    ) {
+                        val list = if (i == 1) selfHosted else services
+                        list.forEachIndexed { k, c ->
+                            if (k > 0) HorizontalDivider(Modifier.padding(start = 70.dp, end = 12.dp), color = scheme.outlineVariant.copy(alpha = 0.6f))
+                            val later = c.api == AccountApi.Later
+                            Row(
+                                Modifier.fillMaxWidth().then(if (later) Modifier else Modifier.clickable { onPick(c) }).padding(horizontal = 12.dp, vertical = 6.dp).heightIn(min = 44.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                ChoiceIcon(c)
+                                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                                    Text(c.name, style = MaterialTheme.typography.titleMedium, color = if (later) scheme.onSurfaceVariant else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(c.how, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                if (later) Text("Later", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant,
+                                    modifier = Modifier.clip(RoundedCornerShape(9.dp)).border(1.dp, scheme.outlineVariant, RoundedCornerShape(9.dp)).padding(horizontal = 8.dp, vertical = 3.dp))
+                                else Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = scheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    Text("Lede checks your login before it starts.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun Tick(text: String) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = BriefStyle.paper
+    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(22.dp).clip(RoundedCornerShape(50)).background(if (paper) scheme.onSurface else scheme.primary), contentAlignment = Alignment.Center) {
+            Icon(androidx.compose.material.icons.Icons.Rounded.Check, contentDescription = null, tint = if (paper) scheme.surface else scheme.onPrimary, modifier = Modifier.size(15.dp))
+        }
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = if (paper) scheme.onSurface else scheme.onSecondaryContainer, modifier = Modifier.padding(start = 10.dp))
+    }
+}
+
+/** A small drawn phone: a rounded outline tilted -6°, three feed rows (a coloured line and a grey bar), a soft shadow. */
+@Composable
+private fun PhoneArt(modifier: Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = BriefStyle.paper
+    val ink = if (paper) scheme.onSurface else androidx.compose.ui.graphics.lerp(scheme.onSecondaryContainer, Color(0xFF14213D), 0.4f)
+    val lines = if (paper) listOf(scheme.onSurface, scheme.onSurface.copy(alpha = 0.6f), scheme.onSurface.copy(alpha = 0.35f))
+        else listOf(scheme.primary, me.ash.reader.brief.brand.LedeOrange, scheme.tertiary)
+    val bar = (if (paper) scheme.onSurface else scheme.onSurfaceVariant).copy(alpha = 0.35f)
+    Canvas(modifier.graphicsLayer { rotationZ = -6f }) {
+        val w = size.width; val h = size.height
+        val r = androidx.compose.ui.geometry.CornerRadius(w * 0.18f)
+        if (!paper) drawRoundRect(Color.Black.copy(alpha = 0.12f), topLeft = Offset(w * 0.06f, h * 0.05f), size = size, cornerRadius = r)
+        drawRoundRect(if (paper) scheme.surface else Color.White, cornerRadius = r)
+        drawRoundRect(ink, cornerRadius = r, style = Stroke(w * 0.05f))
+        val left = w * 0.18f; val right = w * 0.82f
+        for (k in 0 until 3) {
+            val y = h * (0.24f + k * 0.22f)
+            drawLine(lines[k], Offset(left, y - h * 0.04f), Offset(left, y + h * 0.06f), strokeWidth = w * 0.05f, cap = StrokeCap.Round)
+            drawLine(bar, Offset(left + w * 0.12f, y - h * 0.01f), Offset(right, y - h * 0.01f), strokeWidth = w * 0.06f, cap = StrokeCap.Round)
+            drawLine(bar.copy(alpha = bar.alpha * 0.6f), Offset(left + w * 0.12f, y + h * 0.05f), Offset(right - w * 0.18f, y + h * 0.05f), strokeWidth = w * 0.045f, cap = StrokeCap.Round)
+        }
+        drawLine(ink.copy(alpha = 0.5f), Offset(w * 0.4f, h * 0.92f), Offset(w * 0.6f, h * 0.92f), strokeWidth = w * 0.04f, cap = StrokeCap.Round)
+    }
 }
