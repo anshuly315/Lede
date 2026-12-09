@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.Icon
@@ -111,7 +113,13 @@ private val examples = listOf(
  * [onFill] puts text in the box and keeps it focused.
  */
 @Composable
-fun SearchHelper(onPasteFollow: () -> Unit, onFill: (String) -> Unit) {
+fun SearchHelper(
+    onPasteFollow: () -> Unit,
+    onFill: (String) -> Unit,
+    onTopic: (FeedCatalogue.Category) -> Unit = {}, // Lede (owner, 9 Dec): Popular topics open the topic's page
+    onFollow: (FeedCatalogue.Entry) -> Unit = {}, // Lede (owner, 9 Dec): Most followed sites
+    onOptions: (String) -> Unit = {},
+) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { AddFeedsRecent.init(context) }
     var hasClip by remember { mutableStateOf(clipboardHasText(context)) }
@@ -173,7 +181,80 @@ fun SearchHelper(onPasteFollow: () -> Unit, onFill: (String) -> Unit) {
                 }
             }
         }
+        PopularBelow(onTopic, onFollow, onOptions)
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+/**
+ * Lede (owner, 9 Dec, option B of the mockup): under the helper, Popular topics (the Explore topics'
+ * own list, in its order) and Most followed sites (Lede's hand-picked Popular list, in its order,
+ * leaving out sites already followed), so the space above the keyboard always has something to tap.
+ */
+@Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+private fun PopularBelow(onTopic: (FeedCatalogue.Category) -> Unit, onFollow: (FeedCatalogue.Entry) -> Unit, onOptions: (String) -> Unit) {
+    val context = LocalContext.current
+    val topics = remember { ExploreTrending.order(context).take(8) }
+    if (topics.isNotEmpty()) {
+        HelperLabel("POPULAR TOPICS")
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            topics.forEach { c ->
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onTopic(c) },
+                ) {
+                    Text(
+                        androidx.compose.ui.res.stringResource(c.title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
+                }
+            }
+        }
+    }
+    val followed = LocalFollowed.current
+    val following = LocalFollowing.current
+    val sites = remember(followed) { FeedCatalogue.popular(context).filter { !FollowKey.isFollowed(it.url, followed) }.take(5) }
+    if (sites.isNotEmpty()) {
+        HelperLabel("MOST FOLLOWED SITES")
+        Column(verticalArrangement = Arrangement.spacedBy(Group.Gap)) {
+            sites.forEachIndexed { i, e ->
+                val busy = e.url in following
+                Surface(
+                    shape = groupShape(i, sites.size),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth().clip(groupShape(i, sites.size))
+                        .combinedClickable(enabled = !busy, onLongClick = { onOptions(e.url) }, onClick = { onFollow(e) }),
+                ) {
+                    Row(Modifier.padding(start = 12.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(e.title.take(1).uppercase(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        }
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(e.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                androidx.compose.ui.res.stringResource(e.category.title) + " · " + e.shortUrl.substringBefore('/'),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(40.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                if (busy) me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                                else Icon(androidx.compose.material.icons.Icons.Outlined.Add, contentDescription = "Follow ${e.title}", tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

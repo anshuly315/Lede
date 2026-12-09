@@ -126,7 +126,7 @@ you what matters.*
   columns from 960 dp. Everything is capped and centred, never stretched. Phones held upright are unchanged.
   Two switches (hold Color & style → Lists): *Two columns of stories on wide screens* and *Navigation rail on wide screens*.
 - **Add feeds search helper**: tap the empty search box and it offers the link you copied (Paste & follow), your
-  last five searches and what you can type (a link, r/, @, a podcast). The page closes the way it opened,
+  last five searches, what you can type (a link, r/, @, a podcast), popular topics and the most followed sites you don't follow yet. The page closes the way it opened,
   shrinking back into the + button, a back swipe following your finger.
 - **Upright videos** (YouTube Shorts) get an upright picture in story lists and in Watch & listen.
 - **Languages** (after Smart RSS): the app's language, the language the AI writes in, and the language

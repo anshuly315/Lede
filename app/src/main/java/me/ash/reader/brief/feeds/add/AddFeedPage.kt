@@ -464,6 +464,9 @@ fun AddFeedPage(
                                 }
                             },
                             onFill = { text -> error = null; linkState.edit { replace(0, length, text) }; focusSearch() },
+                            onTopic = { c -> focusManager.clearFocus(); pages.add(AddPage.Topic(c.id)) }, // Lede (9 Dec): as the Explore tile does
+                            onFollow = { e -> follow(e.url, e.title) }, // Lede (9 Dec): as a result row does
+                            onOptions = { optionsFor = it },
                         )
                     }
                     if (query.isNotBlank()) {
