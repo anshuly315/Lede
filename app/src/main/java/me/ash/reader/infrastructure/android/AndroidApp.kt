@@ -149,6 +149,8 @@ class AndroidApp : Application(), Configuration.Provider {
                     .invokeOnCompletion {
                         rssService.get().doSyncOneTime(accountService.getCurrentAccountId())
                     }
+            } else {
+                runCatching { accountService.moveStarterFeed() } // Lede (9 Dec): the starter feed's new address
             }
         }
     }

@@ -8,6 +8,10 @@ import timber.log.Timber
 @Dao
 interface FeedDao {
 
+    /** Lede (9 Dec): moves a feed to a new address (the starter feed, when its files move). */
+    @Query("UPDATE feed SET url = :newUrl, icon = :newIcon WHERE url = :oldUrl")
+    suspend fun moveUrl(oldUrl: String, newUrl: String, newIcon: String)
+
     @Query(
         """
         UPDATE feed SET groupId = :targetGroupId

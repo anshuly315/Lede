@@ -95,7 +95,7 @@ fun UpdateDialog(
                     when (downloadingState) { // Brief You
                         is me.ash.reader.brief.update.UpdateDownload.State.Ready -> context.installLatestApk() // Brief You
                         else -> if (newVersionDownloadUrl.isNotBlank()) me.ash.reader.brief.update.UpdateDownload.start(context, newVersionDownloadUrl) // Brief You
-                        else context.openURL("${context.getString(R.string.github_link)}/releases/latest", OpenLinkPreference.AutoPreferCustomTabs) // Brief You
+                        else context.openURL("${context.getString(R.string.releases_link)}/releases/latest", OpenLinkPreference.AutoPreferCustomTabs) // Brief You
                     }
                 }
             ) {

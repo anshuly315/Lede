@@ -107,7 +107,7 @@ private fun LedeRow(articleWithFeed: ArticleWithFeed, content: @androidx.compose
 
 /** One story's row (Lede, 9 Dec: moved here from both branches above, unchanged but for the rhythm's wide and flipped rows). */
 @androidx.compose.runtime.Composable
-private fun ArticleRow(
+private fun androidx.compose.foundation.lazy.LazyItemScope.ArticleRow( // Lede: in a lazy item, for the row motion
     pagingItems: LazyPagingItems<ArticleFlowItem>,
     index: Int,
     articleWithFeed: ArticleWithFeed,

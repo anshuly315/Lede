@@ -7,5 +7,5 @@
     <color name="ic_launcher_background">#13213F</color>
     <!-- Nightly builds come from the single Nightly prerelease, so they don't offer Lede's
          releases as updates. -->
-    <string name="update_link" translatable="false">https://api.github.com/repos/anshuly315/Lede/releases/tags/nightly</string>
+    <string name="update_link" translatable="false">https://api.github.com/repos/anshuly315/Lede-releases/releases/tags/nightly</string>
 </resources>

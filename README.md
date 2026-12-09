@@ -6,8 +6,8 @@
 
 <img alt="Lede: intelligent, beautiful RSS reading, powered by AI" src=".github/assets/brand/hero.jpg" width="100%">
 <p>
-<a href="../../releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/download-dark.svg"><img alt="Download APK" src=".github/assets/badges/download-light.svg" height="56"></picture></a>
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/anshuly315/Lede"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/obtainium-dark.svg"><img alt="Get it on Obtainium" src=".github/assets/badges/obtainium-light.svg" height="56"></picture></a>
+<a href="https://github.com/anshuly315/Lede-releases/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/download-dark.svg"><img alt="Download APK" src=".github/assets/badges/download-light.svg" height="56"></picture></a>
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/anshuly315/Lede-releases"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/obtainium-dark.svg"><img alt="Get it on Obtainium" src=".github/assets/badges/obtainium-light.svg" height="56"></picture></a>
 </p>
 </div>
 
@@ -369,7 +369,8 @@ Android 8.0 or newer, 64-bit ARM phones.
 ## Building
 Test builds are made in Android Studio (`./gradlew assembleGithubDebug`, installs as *Lede Dev*); commits
 to `lede-test` carry `[skip ci]`. GitHub Actions makes the *Lede Nightly* test build (installs next to
-Lede) and releases. Signing needs the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` and
+Lede) and releases, published to the public [Lede-releases](https://github.com/anshuly315/Lede-releases) repository
+(which also holds the starter feed) with the secret `RELEASES_TOKEN`. Signing needs the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` and
 `KEY_ALIAS`. Developers and AI assistants: read [HANDOVER.md](HANDOVER.md) first.
 
 ## Brand

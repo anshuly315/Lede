@@ -166,8 +166,11 @@ jobs:
             - name: Publish Nightly
               # Test builds: the one Nightly prerelease, replaced by each one (never "latest").
               if: inputs.nightly
+              # Lede (9 Dec): published to the public Lede-releases repository, so this one can be
+              # private. RELEASES_TOKEN: a fine-grained token with Contents read/write on Lede-releases.
               env:
-                  GH_TOKEN: ${{ github.token }}
+                  GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+                  RELEASES_REPO: anshuly315/Lede-releases
               run: |
                   apk=$(ls app/build/outputs/apk/github/nightly/*.apk | head -1)
                   readyou=$(grep -m1 'versionName = "' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
@@ -177,19 +180,20 @@ jobs:
                       echo "### Changes"
                       git log -1 --format='%s%n%n%b' | grep -vE '^(Co-Authored-By|Claude-Session):'
                   } > notes.md
-                  gh release delete nightly --cleanup-tag --yes 2>/dev/null || true
-                  gh release create nightly "$apk" \
+                  gh release delete nightly --repo "$RELEASES_REPO" --cleanup-tag --yes 2>/dev/null || true
+                  gh release create nightly "$apk" --repo "$RELEASES_REPO" \
                       --title "Lede Nightly ${readyou}.${CI_BUILD_NUMBER}" \
                       --notes-file notes.md \
-                      --target "$GITHUB_SHA" \
                       --prerelease \
                       --latest=false
 
             - name: Publish release
               # Only main is released.
               if: ${{ !inputs.nightly && github.ref_name == 'main' }}
+              # Lede (9 Dec): published to Lede-releases, as the Nightly above.
               env:
-                  GH_TOKEN: ${{ github.token }}
+                  GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+                  RELEASES_REPO: anshuly315/Lede-releases
               run: |
                   apk=$(ls app/build/outputs/apk/github/release/*.apk | head -1)
                   # Read You's version (from its line in the build file) plus the build number:
@@ -201,7 +205,7 @@ jobs:
                   if git fetch -q --no-tags https://github.com/Ashinch/ReadYou.git main; then
                       included=$(git log -1 --format=%cd --date=format:'%b %-d, %Y' "$(git merge-base HEAD FETCH_HEAD)")
                   fi
-                  checked=$(gh api "repos/${{ github.repository }}/actions/workflows/sync.yaml/runs?status=success&per_page=1" \
+                  checked=$(GH_TOKEN="${{ github.token }}" gh api "repos/${{ github.repository }}/actions/workflows/sync.yaml/runs?status=success&per_page=1" \
                       -q '.workflow_runs[0].updated_at // empty' 2>/dev/null | cut -c1-10 || true)
                   [ -n "$checked" ] && checked=$(date -d "$checked" '+%b %-d, %Y') || checked="never"
                   {
@@ -214,8 +218,7 @@ jobs:
                       echo "### Latest change"
                       git log -1 --format='%s%n%n%b' | grep -vE '^(Co-Authored-By|Claude-Session):'
                   } > notes.md
-                  gh release create "$tag" "$apk" \
+                  gh release create "$tag" "$apk" --repo "$RELEASES_REPO" \
                       --title "Lede ${tag%.*} (build ${CI_BUILD_NUMBER})" \
                       --notes-file notes.md \
-                      --target "$GITHUB_SHA" \
                       --latest

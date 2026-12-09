@@ -1060,3 +1060,28 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
   (`feedLineInGutter`, no layout change) for Text/Magazine/Headlines/Social/Audio; on cards beside the text under
   the photo (`feedLineAtStart`). Pictures layout has none. View menu → On each story → "Feed colour line"
   (`ListStyle.colourLine`, on by default, per list or for all).
+
+### 9 Dec 2026: downloads move to Lede-releases (so this repository can go private)
+
+The installed app read two things from this repository: the update check (releases) and the
+starter "Lede" feed (`.github/assets/feed/`). Both now point at the public repository
+**anshuly315/Lede-releases**, so this one can be made private without breaking installed copies:
+
+- `update_link` (main, github, nightly and debug values, and every translation, which still pointed
+  at Read You) reads `api.github.com/repos/anshuly315/Lede-releases/releases/...`; the release page
+  links in the update card and dialog use the new `releases_link`. Help & about links stay here.
+- The starter feed is at `raw.githubusercontent.com/anshuly315/Lede-releases/main/feed/lede.xml`
+  (icon and pictures beside it). `AccountService.moveStarterFeed()` runs at start-up and moves an
+  existing install's starter feed to the new address. **Edit the feed in Lede-releases from now on**;
+  the copy in `.github/assets/feed/` here is no longer read.
+- `build.yaml` publishes Nightly and releases to Lede-releases with the secret `RELEASES_TOKEN`
+  (it no longer passes `--target`, since the commit is not in that repository).
+
+Owner's checklist, in order:
+1. Create the token: github.com/settings/personal-access-tokens → Fine-grained → Generate new token;
+   Repository access: only `anshuly315/Lede-releases`; Permissions → Contents: Read and write.
+2. Add it here: Lede → Settings → Secrets and variables → Actions → New repository secret, name
+   `RELEASES_TOKEN`.
+3. Push this change and run a release (and a Nightly), so the published APKs know the new addresses.
+4. Give installed copies time to update (everyone on the new version), then make Lede private.
+   Older copies keep checking the old address and will stop seeing updates once it is private.

@@ -176,13 +176,13 @@ fun ArticleItem(
     // Brief You: view mode, density, picture size and corners (Flow page settings).
     me.ash.reader.brief.ui.style.BriefLook.init(androidx.compose.ui.platform.LocalContext.current) // Brief You
     val leadCard = LocalLeadStoryCard.current // Lede
+    val pictureLeft = me.ash.reader.brief.ui.style.BriefLook.imageLeft != me.ash.reader.brief.list.LocalFlipPicture.current // Lede (9 Dec, 2B): the rhythm flips every sixth row
+    val look = me.ash.reader.brief.list.ListLook.current() // Brief You (Lede): the View menu's choices for this list
     // Lede (9 Dec): the story's text ends with "more", which opens it out with more of the article's own text.
     me.ash.reader.brief.list.InlineMore.init(androidx.compose.ui.platform.LocalContext.current)
     val inlineMore = me.ash.reader.brief.list.InlineMore.on && articleId != null && look.showDesc
     val openedOut = inlineMore && me.ash.reader.brief.list.InlineMore.isOpen(articleId)
     val longer = if (openedOut) remember(articleId) { me.ash.reader.brief.list.InlineMore.excerpt(articleId!!, rawHtml, shortDescription) } else ""
-    val pictureLeft = me.ash.reader.brief.ui.style.BriefLook.imageLeft != me.ash.reader.brief.list.LocalFlipPicture.current // Lede (9 Dec, 2B): the rhythm flips every sixth row
-    val look = me.ash.reader.brief.list.ListLook.current() // Brief You (Lede): the View menu's choices for this list
     val lookMode = look.mode // Brief You (Lede)
     val wideVideo = videoCard || (lookMode == me.ash.reader.brief.ui.style.ListMode.Video && imgData != null) // Brief You (Lede): the Video layout shows every picture wide
     val lookCards = wideVideo || leadCard || lookMode == me.ash.reader.brief.ui.style.ListMode.Cards && me.ash.reader.brief.ui.style.BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic // Brief You: no cards in Classic (Lede: videos are always cards)

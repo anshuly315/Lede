@@ -112,14 +112,26 @@ constructor(
         feedDao.insert(initialFeed)
     }
 
+    /**
+     * Lede (9 Dec): the starter feed moved from the source repository to Lede-releases, so the
+     * source can be private. Copies installed before then still point at the old address.
+     */
+    suspend fun moveStarterFeed() {
+        feedDao.moveUrl(
+            oldUrl = "https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/lede.xml",
+            newUrl = STARTER_FEED_URL,
+            newIcon = STARTER_FEED_ICON,
+        )
+    }
+
     private fun getInitialFeed(account: Account, group: Group): Feed =
         Feed(
             id = account.id!!.spacerDollar(UUID.randomUUID().toString()),
             // Lede: the starter feed is Lede's own (welcome and tips, with pictures), kept in the
-            // repository at .github/assets/feed/ on main.
+            // public Lede-releases repository at feed/ on main (9 Dec; it was in the source repo).
             name = "Lede",
-            icon = "https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/icon.png",
-            url = "https://raw.githubusercontent.com/anshuly315/Lede/main/.github/assets/feed/lede.xml",
+            icon = STARTER_FEED_ICON,
+            url = STARTER_FEED_URL,
             groupId = group.id,
             accountId = account.id,
         )
@@ -163,3 +175,6 @@ constructor(
         context.dataStore.put(DataStoreKey.currentAccountType, account.type.id)
     }
 }
+
+private const val STARTER_FEED_URL = "https://raw.githubusercontent.com/anshuly315/Lede-releases/main/feed/lede.xml" // Lede (9 Dec)
+private const val STARTER_FEED_ICON = "https://raw.githubusercontent.com/anshuly315/Lede-releases/main/feed/icon.png" // Lede (9 Dec)

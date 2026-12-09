@@ -5,5 +5,5 @@
     <string name="read_you" translatable="false">Lede Dev</string>
     <!-- A mint green behind the usual mark, so Dev is easy to tell apart. -->
     <color name="ic_launcher_background">#CFEBDB</color>
-    <string name="update_link" translatable="false">https://api.github.com/repos/anshuly315/Lede/releases/tags/nightly</string>
+    <string name="update_link" translatable="false">https://api.github.com/repos/anshuly315/Lede-releases/releases/tags/nightly</string>
 </resources>
