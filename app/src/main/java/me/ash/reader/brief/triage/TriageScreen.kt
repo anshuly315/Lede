@@ -191,6 +191,7 @@ import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import me.ash.reader.brief.ui.FilledTonalButton // Brief You
+import me.ash.reader.brief.ui.rowTitle
 /** How long a finger must stay still on a card before the long-press glow starts. */
 private const val CHARGE_DELAY_MS = 180L
 
@@ -2737,7 +2738,7 @@ private fun TriagePlacesSheet(
                             }
                             Text(
                                 text = place.name,
-                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp),
+                                style = MaterialTheme.typography.rowTitle,
                                 fontWeight = if (here) FontWeight.SemiBold else null,
                                 color =
                                     when {

@@ -85,7 +85,7 @@ object SettingsHeaderPrefs {
 @Composable
 internal fun isLedeColour(): Boolean {
     val c = MaterialTheme.colorScheme.primaryContainer
-    val lede = Color(0xFF2D7FF9)
+    val lede = LedeBrand.Blue
     return kotlin.math.abs(c.red - lede.red) + kotlin.math.abs(c.green - lede.green) + kotlin.math.abs(c.blue - lede.blue) < 0.03f
 }
 
