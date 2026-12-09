@@ -978,10 +978,20 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
         (Android's limit is 25 MB per app). A copy that Android brought back is told from one made here by
         `files/cloud_backup/made_by` against an id in `noBackupFilesDir`; it is offered once when the app opens
         (`OnlineCopyRestorePrompt` at the end of `AppEntry`) and stays as a row in Feeds & sync until answered.
-        Google Drive and WebDAV are greyed "Later" rows there. **Not tried on a phone**: the real test is turning it
+        Google Drive and WebDAV were greyed "Later" rows there; since 9 Dec they are the cloud rows below. **Not tried on a phone**: the real test is turning it
         on, waiting for a Google backup (or `adb shell bmgr backupnow com.ay.lede.nightly`), reinstalling.
         Drive, when it comes, needs the owner to make a Google Cloud project (OAuth client for `com.ay.lede` and the
         signing key; FeedMe uses the `drive.appdata` scope through Google Play services).
+      - **Cloud backup (owner, 9 Dec: "all four")**: `brief/backup/cloud/`. `CloudBackup.uploadAll` is called by
+        `AutoBackup.run` with the same zip and name it writes to the folder, for every connected `CloudTarget`
+        (`GoogleDriveTarget`, `OneDriveTarget`, `DropboxTarget`, `WebDavTarget`), then prunes to *keep* by name. A folder is
+        no longer required when a cloud is connected; the work then also needs a network. Rows: `CloudBackupRows` under
+        Online copy (in place of the "Later" rows). Sign-in: Drive through Play services' `AuthorizationClient`
+        (`drive.file`, no key; Google matches package + SHA-1); Dropbox and OneDrive through the browser with PKCE,
+        coming back to `lede.cloud://dropbox|onedrive` (`CloudAuthActivity`); Nextcloud/WebDAV with an app password
+        (OkHttp MKCOL/PUT/PROPFIND/DELETE). Tokens in prefs `lede_cloud_backup`, left out of Android's backup and of
+        Lede's file. Keys in `CloudKeys.kt` (blank = "Needs a free app key first"). Owner's one-time setup:
+        `docs/cloud-backup-setup.md`. Restore needs nothing new (pick the zip from the cloud in the file picker).
       - Seen on the phone at 22:20 (build `18ac2768`): account page fits on all three tabs with every icon; interests
         page fits with room to spare (so 20 pills now show before "N more"); Review opens and lists the feeds. Two
         defects fixed after that look, not yet on the phone: the "JSON" button broke into two lines (`PillRow` is a
