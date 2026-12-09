@@ -5,6 +5,8 @@
 
 package me.ash.reader.brief.triage
 
+import me.ash.reader.brief.ui.glassEdge
+import me.ash.reader.brief.ui.glassGlow
 import me.ash.reader.brief.motion.holdHint
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.ArrowUpward
@@ -1720,8 +1722,10 @@ private fun TriageCard(
         if (picture != null) me.ash.reader.brief.ui.sharePicture(context, picture, "triage-card", item.link)
     }
 
+    me.ash.reader.brief.ui.GlassPiece.init(context)
     Surface(
-        modifier = modifier,
+        // Lede (owner, 9 Dec): the glass pieces' shared glow (outside the card) and soft edge
+        modifier = modifier.glassGlow(MaterialTheme.colorScheme.primary, CARD_CORNER).glassEdge(RoundedCornerShape(CARD_CORNER)),
         shape = RoundedCornerShape(CARD_CORNER),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 2.dp,

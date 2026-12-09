@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui.glass
 
+import me.ash.reader.brief.ui.glassEdge
 import androidx.compose.ui.graphics.nativePaint
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -70,6 +71,10 @@ class TabPillState {
     var pressed by mutableStateOf(false)
     /** Lede (SolCube-style): the pill's centre while it travels (null at rest), for the nearby tabs to grow. */
     var travelCenter by mutableStateOf<Float?>(null)
+    /** Lede (owner, 9 Dec): where the pill is drawn (holding box's coordinates), its corner and lift, so the bar can draw its glow outside its own clip. */
+    var pillRect by mutableStateOf<Rect?>(null)
+    var pillRadius by mutableStateOf(0f)
+    var pillLift by mutableStateOf(0f)
 
     /** Lede: 0..1, how close the travelling pill is to tab [i] (1 = right on it). 0 while the pill rests. */
     fun nearness(i: Int): Float {
@@ -144,23 +149,6 @@ fun Modifier.tabPillDrag(state: TabPillState, onPick: (Int) -> Unit): Modifier =
     )
 }
 
-/**
- * Lede (Batch E, SolCube's thumb halo): a soft glow in the app's accent drawn just around the pill,
- * faint at rest and bright while a finger holds or drags it. Drawn inside the bar, so it is never clipped away.
- */
-private fun Modifier.pillGlow(color: Color, lift: Float): Modifier = drawBehind {
-    val spread = 10.dp.toPx() + 6.dp.toPx() * lift // Lede (owner, 6 Dec): stronger
-    val alpha = 0.55f + 0.4f * lift
-    drawIntoCanvas { canvas ->
-        val paint = androidx.compose.ui.graphics.Paint().apply {
-            this.color = color.copy(alpha = alpha)
-            nativePaint.maskFilter = android.graphics.BlurMaskFilter(spread, android.graphics.BlurMaskFilter.Blur.NORMAL)
-        }
-        val r = size.height / 2f
-        canvas.drawRoundRect(-spread * 0.3f, -spread * 0.3f, size.width + spread * 0.3f, size.height + spread * 0.3f, r, r, paint)
-    }
-}
-
 @Composable
 fun SlidingTabPill(
     state: TabPillState,
@@ -170,7 +158,6 @@ fun SlidingTabPill(
     color: Color,
 ) {
     if (state.local(selected) == null) return
-    val glowColor = androidx.compose.material3.MaterialTheme.colorScheme.primary // Lede (Batch E)
     val ring = me.ash.reader.brief.ui.SelectedLook.ring(true)
     val drag = state.dragCenter
     val dragging = drag != null
@@ -248,6 +235,13 @@ fun SlidingTabPill(
     val left = leftNow - liftX
     val widthPx = (rightNow + liftX - left).roundToInt().coerceAtLeast(1)
     val heightPx = (bottom - top).roundToInt().coerceAtLeast(1)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.SideEffect {
+        state.pillRect = Rect(left, top, left + widthPx, top + heightPx)
+        state.pillRadius = (shape as? androidx.compose.foundation.shape.RoundedCornerShape)
+            ?.topStart?.toPx(androidx.compose.ui.geometry.Size(widthPx.toFloat(), heightPx.toFloat()), density) ?: (heightPx / 2f)
+        state.pillLift = lift.floatValue
+    }
     Box(
         Modifier
             .offset { IntOffset(left.roundToInt(), top.roundToInt()) }
@@ -255,14 +249,13 @@ fun SlidingTabPill(
                 val pl = m.measure(Constraints.fixed(widthPx, heightPx))
                 layout(widthPx, heightPx) { pl.place(0, 0) }
             }
-            // Lede (Batch E, SolCube's thumb): a soft glow in the pill's colour that grows while a finger holds it.
-            .then(if (me.ash.reader.brief.ui.style.BriefStyle.pillGlow) Modifier.pillGlow(glowColor, lift.floatValue) else Modifier) // Lede (6 Dec): its own switch, either motion
+            // Lede (owner, 9 Dec): the glow is drawn by the bar, outside its clip (GlassPiece); see BriefFilterBar.
             .then(
                 if (backdrop != null) {
                     Modifier.drawBackdrop(
                         backdrop = backdrop,
                         shape = { shape },
-                        highlight = { Highlight(width = 1.dp, alpha = 0.55f + 0.45f * moving) },
+                        highlight = { if (me.ash.reader.brief.ui.GlassPiece.edge == 0) null else Highlight(width = 1.dp, alpha = (if (me.ash.reader.brief.ui.GlassPiece.edge == 2) 0.5f else 0.25f) + 0.35f * moving) },
                         effects = {
                             vibrancy()
                             // Lede: at rest the pill is frosted like the bar's own glass (so the text under
@@ -280,6 +273,10 @@ fun SlidingTabPill(
                     Modifier.clip(shape).background(color)
                 }
             )
-            .border(me.ash.reader.brief.ui.SelectedLook.Ring, ring, shape) // Lede (owner, 9 Dec): the shared selected ring
+            // Lede (owner, 9 Dec, pill mock-up): a soft inner highlight instead of the hard clear ring
+            .then(if (backdrop == null) Modifier.glassEdgeFor(shape, ring) else Modifier)
     )
 }
+
+/** Lede: the opaque pill's edge: the shared soft highlight, in the selected-ring colour. */
+private fun Modifier.glassEdgeFor(shape: Shape, ring: Color): Modifier = this.glassEdge(shape, ring)

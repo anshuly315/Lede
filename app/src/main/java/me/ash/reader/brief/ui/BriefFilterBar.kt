@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui
 
+import me.ash.reader.brief.ui.drawGlowRect
 import me.ash.reader.brief.motion.tabIconMotion
 import me.ash.reader.brief.ui.adaptive.ledeWideCap // Lede (adaptive UI, phase 3)
 import me.ash.reader.brief.ui.glass.tabPillDrag
@@ -97,6 +98,7 @@ fun BriefFilterBar(
     // Lede: the selected tab's pill slides (and can be dragged) between tabs, after SimpMusic's glass tab bar.
     val sliding = me.ash.reader.brief.ui.glass.BriefGlass.slidingTabs
     val pill = me.ash.reader.brief.ui.glass.rememberTabPillState()
+    me.ash.reader.brief.ui.GlassPiece.init(androidx.compose.ui.platform.LocalContext.current)
     // Lede: the pill sets off the moment a tab is touched. The real filter comes back through the
     // settings store a few frames later, which made the pill trail the finger; until it arrives the
     // tab just picked counts as selected.
@@ -208,7 +210,7 @@ fun BriefFilterBar(
                     selected = selectedIndex,
                     backdrop = if (glassBar) me.ash.reader.brief.ui.glass.GlassHost.backdrop else null,
                     shape = if (compact) RoundedCornerShape(if (classic) 16.dp else 50.dp) else if (classic) RoundedCornerShape(if (filterBarStyle != FlowFilterBarStylePreference.Icon.value) 16.dp else 8.dp) else RoundedCornerShape(50),
-                    color = if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.26f) else indicatorColor,
+                    color = if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = me.ash.reader.brief.ui.GlassPiece.tint / 100f) else indicatorColor,
                 )
             }
         }
@@ -418,6 +420,16 @@ fun BriefFilterBar(
             } // Brief You: not compact
         }
         } // Lede: the box holding the sliding pill
+    }
+    // Lede (owner, 9 Dec, pill mock-up): the pill's glow, drawn over the bar but outside its clip (a
+    // halo around the pill, never inside it), so it is not cut off or boxy in dark mode.
+    if (sliding && !compact && me.ash.reader.brief.ui.GlassPiece.glow > 0f) {
+        val glowColour = MaterialTheme.colorScheme.primary
+        Box(Modifier.matchParentSize().drawBehind {
+            pill.pillRect?.let { r ->
+                drawGlowRect(r.topLeft, r.size, pill.pillRadius, glowColour, me.ash.reader.brief.ui.GlassPiece.glow / 100f, pill.pillLift, cutOut = true)
+            }
+        })
     }
     } // Lede: SolCube expand
 

@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ai
 
+import me.ash.reader.brief.ui.glassEdge
+import me.ash.reader.brief.ui.glassGlow
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.outlined.IosShare
@@ -141,6 +143,7 @@ fun ArticleSummaryBox(
 ) {
     val context = LocalContext.current
     SummaryBox.init(context)
+    me.ash.reader.brief.ui.GlassPiece.init(context)
     val mode = SummaryBox.mode
     if (mode == SummaryBoxMode.Off || articleId == null || html.isNullOrBlank()) return
     val visible = SummaryBox.openFor == articleId || (mode == SummaryBoxMode.Auto && SummaryBox.openFor != "closed:$articleId")
@@ -184,6 +187,8 @@ fun ArticleSummaryBox(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(top = 14.dp)
+                .glassGlow(accent, me.ash.reader.brief.ui.Corner.Card) // Lede (owner, 9 Dec): the glass pieces' shared glow and edge
+                .glassEdge(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
                 .animateContentSize(spring(dampingRatio = 0.9f, stiffness = 400f)),
             shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
             color = colours.surfaceContainerHigh,

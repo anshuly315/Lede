@@ -191,7 +191,7 @@ object SettingsIndex {
         Extra("Opening animation", Route.ColorAndStyle, "Color and style › Design style (hold)", "splash start logo intro"),
         Extra("Confetti when all caught up", Route.ColorAndStyle, "Color and style › Design style (hold)", "celebration zero unread"),
         Extra("Bar motion", Route.BottomBar, "Bottom bar › Look (hold)", "hide scroll bottom bar"),
-        Extra("Glow around the bar's pill", Route.BottomBar, "Bottom bar › Look (hold)", "halo glow pill"),
+        Extra("Glow", Route.BottomBar, "Bottom bar › Look (hold)", "halo glow pill edge tint glass"),
         Extra("Glass looks and fine-tuning", Route.ColorAndStyle, "Color and style › Surfaces (hold)", "blur tint refraction"),
         Extra("\"more\" at the end of a story's text", Route.FlowPageStyle, "Lists page › Article display mode (hold)", "inline more read more expand"),
         Extra("Up next card", Route.ReadingPageStyle, "Reading page › Advanced (hold)", "next article end"),

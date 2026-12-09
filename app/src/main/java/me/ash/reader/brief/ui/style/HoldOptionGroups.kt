@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ui.style
 
+import me.ash.reader.brief.ui.selectedLookClip
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.Animation
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BlurOn
@@ -118,8 +120,26 @@ fun BottomBarHoldOptions() {
     SettingItem(title = "Sliding tabs", desc = "The chosen tab's pill slides and stretches between tabs; drag it to switch", icon = Icons.Outlined.SwipeRight, onClick = { bg.setSlidingTabs(context, !bg.slidingTabs) }) {
         RYSwitch(activated = bg.slidingTabs) { bg.setSlidingTabs(context, !bg.slidingTabs) }
     }
-    SettingItem(title = "Glow around the bar's pill", desc = "A soft halo in your colour, brighter while you drag it", icon = Icons.Outlined.LightMode, onClick = { BriefStyle.setPillGlow(context, !BriefStyle.pillGlow) }) {
-        RYSwitch(activated = BriefStyle.pillGlow) { BriefStyle.setPillGlow(context, !BriefStyle.pillGlow) }
+    // Lede (owner, 9 Dec, pill mock-up): the pill's edge, glow and tint; the AI gist box and the
+    // Triage card use the same edge and glow (GlassPiece). The bar preview at the top follows along.
+    val gp = me.ash.reader.brief.ui.GlassPiece.also { it.init(context) }
+    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp)) {
+        Text("Edge", style = MaterialTheme.typography.labelLarge, modifier = androidx.compose.ui.Modifier.padding(start = 4.dp, top = 8.dp, bottom = 6.dp))
+        androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            gp.edgeNames.forEachIndexed { i, name ->
+                val on = gp.edge == i
+                androidx.compose.foundation.layout.Box(
+                    androidx.compose.ui.Modifier.weight(1f).height(44.dp)
+                        .then(androidx.compose.ui.Modifier.selectedLookClip(on, androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small)))
+                        .clickable { me.ash.reader.brief.ui.LedeHaptics.tap(); gp.setEdge(context, i) },
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) { Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on), color = me.ash.reader.brief.ui.SelectedLook.content(on)) }
+            }
+        }
+        Spacer(androidx.compose.ui.Modifier.height(6.dp))
+        LookSlider(icon = Icons.Outlined.LightMode, label = "Glow", value = gp.glow, range = 0f..100f, steps = 9, onChange = { gp.setGlow(context, it) }, unit = "%")
+        LookSlider(icon = Icons.Outlined.BlurOn, label = "Glow size", value = gp.glowSize, range = 4f..28f, steps = 11, onChange = { gp.setGlowSize(context, it) })
+        LookSlider(icon = Icons.Outlined.Palette, label = "Pill tint", value = gp.tint, range = 10f..50f, steps = 7, onChange = { gp.setTint(context, it) }, unit = "%")
     }
     RadioDialog(
         visible = barMotionDialog,
