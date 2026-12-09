@@ -38,7 +38,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.ash.reader.brief.ui.style.BriefStyle // Brief You
-import me.ash.reader.brief.motion.ElasticPull // Brief You (Lede, 8 Dec motion batch)
 import me.ash.reader.brief.ui.style.DesignStyle // Brief You
 import me.ash.reader.ui.page.home.reading.PullToLoadDefaults
 import me.ash.reader.ui.page.home.reading.PullToLoadState
@@ -157,8 +156,7 @@ fun BoxScope.PullToSyncIndicator(
     val tint = if (failed) colours.error else colours.primary
     val pull = { fraction.coerceIn(0f, 1f) }
     when {
-        me.ash.reader.brief.motion.MotionExtras.pull == me.ash.reader.brief.motion.PullStyle.Elastic && !BriefStyle.paper -> // Brief You (Lede, 8 Dec motion batch): elastic pull
-            ElasticPull(pull = fraction, syncing = showIndeterminateIndicator, color = tint, onColor = if (failed) colours.onError else colours.onPrimary) // Brief You
+        // Lede (owner, 9 Dec): the Elastic pull is gone; every look uses its own pull below.
         BriefStyle.paper -> Box(
             place.size(40.dp)
                 .background(colours.surface, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))

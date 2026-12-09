@@ -190,7 +190,6 @@ object SettingsIndex {
         Extra("Motion level", Route.ColorAndStyle, "Color and style › Design style (hold)", "animation speed reduce motion"),
         Extra("Animation style", Route.ColorAndStyle, "Color and style › Design style (hold)", "expressive classic eink motion"),
         Extra("Opening animation", Route.ColorAndStyle, "Color and style › Design style (hold)", "splash start logo intro"),
-        Extra("Pull to sync", Route.ColorAndStyle, "Color and style › Design style (hold)", "refresh animation"),
         Extra("Confetti when all caught up", Route.ColorAndStyle, "Color and style › Design style (hold)", "celebration zero unread"),
         Extra("Bar motion", Route.BottomBar, "Bottom bar › Look (hold)", "hide scroll bottom bar"),
         Extra("Glow around the bar's pill", Route.BottomBar, "Bottom bar › Look (hold)", "halo glow pill"),

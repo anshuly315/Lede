@@ -27,9 +27,6 @@ enum class OpenStyle(val label: String) { Grow("The story grows out of its row")
 /** Lede (9 Dec, Yalantis Koloda): how Triage's card stack looks. */
 enum class TriageDeck(val label: String) { Single("One card waiting behind"), Deck("A deck, two more cards peeking out") }
 
-/** Lede (8 Dec motion batch): what pulling down to sync looks like on the article lists. */
-enum class PullStyle(val label: String) { Look("Follows the look"), Elastic("Elastic") }
-
 /**
  * Lede (8 Dec motion batch, from the fantastic-ios-animation list): the few motion choices that
  * are rarely changed and live in Advanced settings → Motion. Everything else in the batch simply
@@ -39,8 +36,6 @@ object MotionExtras {
     private const val FILE = "lede_motion_extras"
     private var ready = false
 
-    var pull by mutableStateOf(PullStyle.Look)
-        private set
     var hold by mutableStateOf(HoldStyle.Jelly)
         private set
     var deck by mutableStateOf(TriageDeck.Single)
@@ -58,7 +53,6 @@ object MotionExtras {
     fun init(context: Context) {
         if (ready) return
         val p = prefs(context)
-        pull = PullStyle.entries.firstOrNull { it.name == p.getString("pull", null) } ?: PullStyle.Look
         confetti = p.getBoolean("confetti", false)
         hold = HoldStyle.entries.firstOrNull { it.name == p.getString("hold", null) } ?: HoldStyle.Jelly
         tilt = p.getBoolean("tilt", false)
@@ -67,7 +61,6 @@ object MotionExtras {
         ready = true
     }
 
-    fun setPull(context: Context, value: PullStyle) { init(context); pull = value; prefs(context).edit { putString("pull", value.name) } }
     fun setHold(context: Context, value: HoldStyle) { init(context); hold = value; prefs(context).edit { putString("hold", value.name) } }
     fun setTilt(context: Context, value: Boolean) { init(context); tilt = value; prefs(context).edit { putBoolean("tilt", value) } }
     fun setOpen(context: Context, value: OpenStyle) { init(context); open = value; prefs(context).edit { putString("open", value.name) } }
@@ -87,12 +80,6 @@ fun MotionExtrasRows() {
         desc = MotionExtras.hold.label,
         icon = Icons.Outlined.TouchApp,
         onClick = { MotionExtras.setHold(context, HoldStyle.entries[(MotionExtras.hold.ordinal + 1) % HoldStyle.entries.size]) },
-    ) {}
-    SettingItem(
-        title = "Pull to sync",
-        desc = MotionExtras.pull.label + ". Elastic stretches the top edge like a sheet of liquid",
-        icon = Icons.Outlined.Refresh,
-        onClick = { MotionExtras.setPull(context, PullStyle.entries[(MotionExtras.pull.ordinal + 1) % PullStyle.entries.size]) },
     ) {}
     SettingItem(
         title = "Opening a story",

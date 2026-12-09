@@ -163,7 +163,7 @@ private fun ThemeTiles(selected: Int, onPick: (Int) -> Unit) {
     val options = listOf(
         "Light" to Icons.Outlined.LightMode,
         "Dark" to Icons.Outlined.DarkMode,
-        "AMOLED black" to Icons.Outlined.Brightness1,
+        "AMOLED" to Icons.Outlined.Brightness1,
     )
     Row(Modifier.padding(horizontal = 16.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEachIndexed { i, (label, icon) ->
@@ -201,7 +201,7 @@ private fun DayNightLooksRow(system: Boolean, darkTheme: DarkThemePreference, am
     me.ash.reader.brief.list.ListLook.init(context)
     @Suppress("UNUSED_VARIABLE") val looksVersion = me.ash.reader.brief.list.ListLook.version
     val dayName = me.ash.reader.brief.list.ListLook.theme(null).label
-    val nightName = if (amoledOn) "AMOLED black" else "Dark"
+    val nightName = if (amoledOn) "AMOLED" else "Dark"
     Column {
         SettingItem(
             title = "Day and night looks",
@@ -240,7 +240,7 @@ private fun DayNightChoices(day: Boolean, night: Boolean) {
         if (night) {
             Text("At night", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = if (day) 8.dp else 0.dp, bottom = 2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Dark" to false, "AMOLED black" to true).forEach { (name, black) ->
+                listOf("Dark" to false, "AMOLED" to true).forEach { (name, black) ->
                     me.ash.reader.brief.ui.LedeFilterChip(
                         selected = amoled.value == black,
                         onClick = { (if (black) me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.ON else me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.OFF).put(context, scope) },
@@ -297,7 +297,7 @@ fun DayNightLooks() {
             }
             Text("At night", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Dark" to false, "AMOLED black" to true).forEach { (name, black) ->
+                listOf("Dark" to false, "AMOLED" to true).forEach { (name, black) ->
                     me.ash.reader.brief.ui.LedeFilterChip(
                         selected = amoled.value == black,
                         onClick = { (if (black) amoledOn else amoledOff).put(context, scope) },
