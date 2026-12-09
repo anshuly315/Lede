@@ -109,7 +109,10 @@ fun BottomBar(
         contentAlignment = Alignment.BottomCenter,
     ) {
         // Lede: Classic Material 3 has a plain full-width bar at the bottom; Expressive keeps the pill.
-        val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+        // Beside the list (two panes) every look floats its bar inside the story's pane, like the list's own bar,
+        // so no full-width box with an edge on the seam (owner, phone test 9 Dec).
+        val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic &&
+            !me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes
         AnimatedVisibility(
             visible = isShow,
             modifier = if (classic) Modifier else Modifier.navigationBarsPadding().padding(bottom = FloatingBarGap),

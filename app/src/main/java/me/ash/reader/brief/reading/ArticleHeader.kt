@@ -59,14 +59,16 @@ fun BriefArticleHero(
     scrolled: () -> Float = { 0f },
 ) {
     val corners = LocalReadingImageRoundedCorners.current
+    // Beside the list, or on any wide screen (where the 280 dp cap cropped it and it ran over the feed's name): whole.
+    val whole = me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes || !me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isCompact
     val still = me.ash.reader.brief.ui.style.LedeMotion.factor <= 0f || me.ash.reader.brief.ui.style.BriefStyle.paper
     RYAsyncImage(
         modifier =
             Modifier.fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .padding(top = 8.dp, bottom = 8.dp)
-                .heightIn(max = 280.dp)
-                .aspectRatio(16f / 10f)
+                // Lede (phone test, 9 Dec): beside the list the pane is narrow, so the picture shows whole, in its own shape.
+                .then(if (whole) Modifier.heightIn(max = 420.dp) else Modifier.heightIn(max = 280.dp).aspectRatio(16f / 10f))
                 // Lede (9 Dec, #27, idea from YouXianMing's ScrollBlurImageView demo; Lede's own code):
                 // as you read down, the picture moves up at half the speed of the text and gently
                 // blurs (Android 12+) and fades, so the words scroll over it. Still with motion off.
@@ -87,7 +89,7 @@ fun BriefArticleHero(
         scale = Scale.FILL,
         precision = Precision.INEXACT,
         size = SIZE_1000,
-        contentScale = ContentScale.Crop,
+        contentScale = if (whole) ContentScale.FillWidth else ContentScale.Crop,
         contentDescription = title,
     )
 }

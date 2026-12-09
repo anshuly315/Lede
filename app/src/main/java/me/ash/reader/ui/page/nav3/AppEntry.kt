@@ -138,6 +138,9 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     val scaffoldDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo())
         .copy(defaultPanePreferredWidth = me.ash.reader.brief.ui.adaptive.listPaneWidth(me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current)) // Lede (adaptive UI, phase 3): the list beside an article is 400 dp (440 from 1200 dp)
         .let { if (ledeListAlone && it.maxHorizontalPartitions > 1) it.copy(maxHorizontalPartitions = 1) else it } // Lede
+        // Lede (phone test, 9 Dec): under 840 dp (a foldable held upright, a small tablet) a story beside a 400 dp
+        // list was only about 300 dp wide, its picture cut off: one pane there, the story full width, as on a phone.
+        .let { if (!me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isExpanded && it.maxHorizontalPartitions > 1) it.copy(maxHorizontalPartitions = 1) else it } // Lede
 
     val navigator =
         rememberListDetailPaneScaffoldNavigator<ArticleData>(
@@ -147,6 +150,13 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     val ledeNoStory = navigator.currentDestination?.pane != ListDetailPaneScaffoldRole.Detail // Lede
     androidx.compose.runtime.SideEffect { me.ash.reader.brief.ui.adaptive.LedeListAlone.active = ledeListAlone; (!ledeListAlone && scaffoldDirective.maxHorizontalPartitions > 1).let { if (me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes != it) me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes = it }; if (ledeNoStoryShown != ledeNoStory) ledeNoStoryShown = ledeNoStory } // Lede
     LaunchedEffect(ledeNoStory) { if (!ledeNoStory) me.ash.reader.brief.ui.adaptive.LedeListAlone.opening = false } // Lede: the story has opened
+    // Lede (phone test, 9 Dec): the navigator only moves its panes on a navigation, so a new directive (the list on
+    // its own after Back, folding, turning a tablet) left the old panes on screen: a narrow list beside an empty side.
+    // Seeking back by nothing moves them to the value the directive gives now.
+    LaunchedEffect(navigator.scaffoldValue) { navigator.seekBack(androidx.compose.material3.adaptive.navigation.BackNavigationBehavior.PopUntilScaffoldValueChange, 0f) } // Lede
+    LaunchedEffect(me.ash.reader.brief.ui.adaptive.LedeListAlone.opening) { // Lede (phone test, 9 Dec): a story that never opened doesn't leave the list narrow
+        if (me.ash.reader.brief.ui.adaptive.LedeListAlone.opening) { kotlinx.coroutines.delay(1500L); me.ash.reader.brief.ui.adaptive.LedeListAlone.opening = false } // Lede
+    } // Lede
 
     val backPreviewRunning = rememberBackPreviewRunning() // Brief You
     BriefNavigationHost(backStack) { // Brief You: back preview, shared filter bar

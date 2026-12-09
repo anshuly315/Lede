@@ -457,7 +457,11 @@ private fun LooksArt() {
         @Composable
         fun page(name: String, bg: Color, ink: Color, corner: Int, fill: Color?, edge: Color?) {
             Column(Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(16.dp)).background(bg).padding(12.dp)) {
-                Text(name, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = ink)
+                // Lede (owner, 9 Dec): on a narrow phone (360 dp) "Expressive" was cut off: one line, a little smaller only when it has to be.
+                Text(
+                    name, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = ink, maxLines = 1, softWrap = false,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize),
+                )
                 Spacer(Modifier.height(10.dp))
                 for (w in listOf(1f, 0.8f, 0.9f)) {
                     Box(
