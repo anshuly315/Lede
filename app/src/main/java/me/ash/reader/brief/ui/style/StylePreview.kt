@@ -1,5 +1,8 @@
 package me.ash.reader.brief.ui.style
 
+import me.ash.reader.brief.motion.holdHint
+import androidx.compose.material.icons.outlined.Animation
+
 import me.ash.reader.brief.ui.selectedLookClip
 
 import kotlinx.coroutines.launch
@@ -195,7 +198,7 @@ private fun Chip(color: Color, classic: Boolean = false) =
  * sideways (or tap a dot). The page that settles is the design. Each page draws its own design.
  */
 @Composable
-fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false) {
+fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, holdSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     BriefStyle.init(context)
     // Lede: three pages: Classic, Expressive and E-ink (null). E-ink keeps Classic's flat shapes underneath.
@@ -250,6 +253,10 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false) {
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Lede (owner, 9 Dec): hold the design tiles for Motion; the small motion icon wears the hold ring.
+            if (holdSource != null) Box(Modifier.size(32.dp).holdHint(true, holdSource), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Animation, contentDescription = "Hold for motion options", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            }
             designs.forEachIndexed { i, d ->
                 val on = pager.currentPage == i
                 Row(
@@ -382,3 +389,4 @@ fun DesignSlimStrip(modifier: Modifier = Modifier) {
         }
     }
 }
+

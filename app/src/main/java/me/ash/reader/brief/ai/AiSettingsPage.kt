@@ -164,18 +164,21 @@ fun AiSettingsPage(
                 if (only == null) item { // Lede (from Brief You): load the on-phone model at start, or when first used
                     val switchCtx = androidx.compose.ui.platform.LocalContext.current
                     me.ash.reader.brief.ui.LedeSwitches.init(switchCtx)
+                    val aiOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Where the AI summary shows", "Summary length and style in the box", "Pocket AI look", "Plain headlines"))
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "At start")
                     me.ash.reader.brief.ui.SettingGroup {
                         me.ash.reader.ui.page.settings.SettingItem(
                             title = "Prepare the model at start",
                             desc = "Loads the model when the app opens, so the first summary is quick. Off, it loads when first used and saves memory.",
                             onClick = { me.ash.reader.brief.ui.LedeSwitches.setPrepareAi(switchCtx, !me.ash.reader.brief.ui.LedeSwitches.prepareAi) },
+                            onLongClick = { aiOpen.value = !aiOpen.value }, // Lede (owner, 9 Dec): hold for the AI options that were in Advanced
                         ) {
                             me.ash.reader.ui.component.base.RYSwitch(activated = me.ash.reader.brief.ui.LedeSwitches.prepareAi) {
                                 me.ash.reader.brief.ui.LedeSwitches.setPrepareAi(switchCtx, !me.ash.reader.brief.ui.LedeSwitches.prepareAi)
                             }
                         }
                     }
+                    me.ash.reader.brief.ui.HoldOptions(aiOpen.value, "Summaries and Pocket AI") { me.ash.reader.brief.ui.style.AiHoldOptions() }
                     Spacer(modifier = Modifier.height(20.dp))
                 }
                 if (only == null) item { // Lede: optional online providers, folded (owner, 6 Dec evening)

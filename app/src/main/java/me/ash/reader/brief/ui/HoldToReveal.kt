@@ -6,6 +6,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 
 /**
  * Lede (owner, 9 Dec): hold anywhere on a card (its buttons included) to show or hide its hidden
@@ -42,3 +44,34 @@ fun Modifier.holdToReveal(
             }
         }
     }
+
+/**
+ * Lede (owner, 9 Dec): whether a row's held options are open. Kept across scrolling, and opened by
+ * itself when the settings search lands on one of [keys] (the titles inside).
+ */
+@androidx.compose.runtime.Composable
+fun rememberHoldOpen(keys: List<String>): androidx.compose.runtime.MutableState<Boolean> {
+    val open = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val searched = me.ash.reader.brief.search.SettingsSearch.target
+    androidx.compose.runtime.LaunchedEffect(searched) { if (searched != null && searched in keys) open.value = true }
+    return open
+}
+
+/**
+ * Lede (owner, 9 Dec): the options a held row unfolds, in place under it: a slim heading and the rows
+ * in a joined card, sliding open.
+ */
+@androidx.compose.runtime.Composable
+fun HoldOptions(open: Boolean, title: String = "More options", content: @androidx.compose.runtime.Composable () -> Unit) {
+    androidx.compose.animation.AnimatedVisibility(visible = open) {
+        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(top = 8.dp, bottom = 4.dp)) {
+            androidx.compose.material3.Text(
+                title,
+                style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                modifier = androidx.compose.ui.Modifier.padding(start = 28.dp, bottom = 6.dp),
+            )
+            SettingGroup { content() }
+        }
+    }
+}

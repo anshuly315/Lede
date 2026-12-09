@@ -163,7 +163,7 @@ object SettingsIndex {
         Extra("Swipe between articles", Route.Interaction, "Interaction", "gesture next previous"),
         Extra("Pull on the article", Route.Interaction, "Interaction", "gesture next previous"),
         Extra("Pull down at the top", Route.Interaction, "Interaction", "gesture refresh close"),
-        Extra("Reopen the last article", Route.HiddenSettings, "Advanced settings", "resume continue"),
+        Extra("Reopen the last article", Route.ColorAndStyle, "Color and style › Reading page (hold)", "resume continue"),
         // AI
         Extra("Online AI", Route.AiModel, "AI", "api key gemini openai claude provider cloud base url"),
         Extra("Model", Route.AiModel, "AI › Online AI", "gemini gpt llm"),
@@ -179,11 +179,33 @@ object SettingsIndex {
         Extra("Pronunciation", Route.ReadAloud, "Read aloud", "say word name pronounce"),
         Extra("Equalizer", Route.ReadAloud, "Read aloud", "bass treble vocal warm sound"),
         Extra("Settings header", Route.HiddenSettings, "Advanced settings", "banner plain compact title"),
-        Extra("Uneven layouts", Route.HiddenSettings, "Advanced settings › Lists and Feeds page", "pinboard masonry columns rhythm magazine cards text tiles"), // Lede (9 Dec)
-        Extra("Folders show each feed's own look", Route.HiddenSettings, "Advanced settings › Lists and Feeds page", "mixed folder layout per feed"), // Lede (9 Dec)
+        Extra("Uneven layouts", Route.ColorAndStyle, "Color and style › Lists (hold)", "pinboard masonry columns rhythm magazine cards text tiles"), // Lede (9 Dec)
+        Extra("Folders show each feed's own look", Route.ColorAndStyle, "Color and style › Lists (hold)", "mixed folder layout per feed"), // Lede (9 Dec)
         Extra("Second language", Route.ReadAloud, "Read aloud", "speech tts bilingual"),
         Extra("Sleep timer", Route.ReadAloud, "Read aloud", "stop reading after"),
         Extra("Phone's speech settings", Route.ReadAloud, "Read aloud", "not working install voices tts"),
+        // Lede (owner, 9 Dec): options held open under the row they belong to (they were folds in Advanced settings)
+        Extra("Motion level", Route.ColorAndStyle, "Color and style › Design style (hold)", "animation speed reduce motion"),
+        Extra("Animation style", Route.ColorAndStyle, "Color and style › Design style (hold)", "expressive classic eink motion"),
+        Extra("Opening animation", Route.ColorAndStyle, "Color and style › Design style (hold)", "splash start logo intro"),
+        Extra("Pull to sync", Route.ColorAndStyle, "Color and style › Design style (hold)", "refresh animation"),
+        Extra("Confetti when all caught up", Route.ColorAndStyle, "Color and style › Design style (hold)", "celebration zero unread"),
+        Extra("Bar motion", Route.ColorAndStyle, "Color and style › Bottom bar (hold)", "hide scroll bottom bar"),
+        Extra("Glow around the bar's pill", Route.ColorAndStyle, "Color and style › Bottom bar (hold)", "halo glow pill"),
+        Extra("Glass looks and fine-tuning", Route.ColorAndStyle, "Color and style › Glass effect (hold)", "blur tint refraction"),
+        Extra("\"more\" at the end of a story's text", Route.ColorAndStyle, "Color and style › Lists (hold)", "inline more read more expand"),
+        Extra("Up next card", Route.ColorAndStyle, "Color and style › Reading page (hold)", "next article end"),
+        Extra("Feeds page layout", Route.Notifications, "Start & notifications › Start page (hold)", "folders grid standard"),
+        Extra("Saved folder look", Route.Notifications, "Start & notifications › Start page (hold)", "bookmark starred card"),
+        Extra("Watch & listen", Route.Notifications, "Start & notifications › Start page (hold)", "youtube podcasts top bottom"),
+        Extra("Trending on the Front page", Route.Notifications, "Start & notifications › Start page (hold)", "trending story"),
+        Extra("Hide Discover", Route.Notifications, "Start & notifications › Start page (hold)", "for you remove"),
+        Extra("Hide Front page", Route.Notifications, "Start & notifications › Start page (hold)", "briefing remove"),
+        Extra("Podcast Index key", Route.Notifications, "Start & notifications › Start page (hold)", "podcasts search indie api"),
+        Extra("Add feeds: order of More topics", Route.Notifications, "Start & notifications › Start page (hold)", "topics sort"),
+        Extra("Where the AI summary shows", Route.AiModel, "AI › Prepare the model (hold)", "summary box placement"),
+        Extra("Pocket AI look", Route.AiModel, "AI › Prepare the model (hold)", "brain star icon"),
+        Extra("Plain headlines", Route.AiModel, "AI › Prepare the model (hold)", "clickbait titles rewrite"),
         // Synonyms for older pages
         Extra("Fonts", Route.ColorAndStyle, "Color and style", "typeface typography text"),
         // Lede (9 Dec): shown by holding the Colour card; the page opens them when the search picks one.
