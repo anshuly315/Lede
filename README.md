@@ -101,13 +101,13 @@ you what matters.*
   story picture flies on a **curve**; stories can **part** around the one you open; the article **arrives in steps**;
   loading shows **shimmering placeholders**; the reading picture **drifts and softens** as you read; list pictures
   **shift** as you scroll; Discover's top picture **drifts slowly**; the player pill shows **bouncing bars** and its
-  title **fills** as it plays. Advanced settings → Motion adds the **Pinboard** Pictures layout, **Opening a story**
+  title **fills** as it plays. Advanced settings → Motion adds **Opening a story**
   and **Tilt pictures with the phone** (off by default).
-- **Uneven and mixed layouts** (Advanced settings → Motion, all off by default): **Cards** in two uneven
-  columns (stories without a picture become text cards), **Magazine with a rhythm** (a wide story, two rows, a
-  pair side by side, then a row with the picture on the other side), **Text** as a pinboard of tiles tinted with
-  the feed's colour, and **Folders show each feed's own look**: in a folder, a feed with its own layout keeps it,
-  so one list mixes Pictures, Headlines, Cards and the rest.
+- **Uneven layouts** (Advanced settings → Lists and Feeds page, *Even* by default): one choice of *Pictures only*
+  (the **pinboard**), *Pictures and Cards* (cards in two uneven columns; stories without a picture become text
+  cards) or *All layouts* (also **Magazine with a rhythm**: a wide story, two rows, a pair, then a row with the
+  picture on the other side; and **Text** as a pinboard of tiles in the feed's colour). Beside it, **Folders show
+  each feed's own look**: in a folder, a feed with its own layout keeps it, so one list mixes looks.
 - **"more" at the end of a story's text** (Advanced settings → Lists and Feeds page, off by default): the story's
   own text in the list ends with a small **more**. Tap it and the story opens out with a longer part of the
   article's own text (no AI), ending with **Read full story**.

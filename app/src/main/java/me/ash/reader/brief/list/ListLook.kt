@@ -186,6 +186,7 @@ object ListLook {
 
     fun init(context: Context) {
         if (ready) return
+        ListShapes.init(context) // Lede (9 Dec)
         val p = prefs(context)
         p.all.forEach { (k, v) ->
             when {
@@ -251,7 +252,7 @@ object ListLook {
      * folder, with "Folders show each feed's own look" on, and only for a feed with choices of its own.
      */
     fun rowFeed(listKey: String?, feedId: String?): String? {
-        if (!me.ash.reader.brief.motion.MotionExtras.mixedFolder || listKey?.startsWith("group:") != true || feedId == null) return null
+        if (!ListShapes.mixedFolder || listKey?.startsWith("group:") != true || feedId == null) return null
         val k = "feed:$feedId"
         return k.takeIf { hasOwn(it) || isAutoCards(feedId) }
     }
