@@ -860,8 +860,8 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
     - `brief/accounts/AccountChooser.kt`: the page (banner, tabs Local / Self host / Service, rows) and the lists
       `selfHosted` and `services`. A row is an `AccountChoice` (name, API, address to fill in, hint, icon).
       **Adding a server or service that speaks Fever or Google Reader is one line in those lists.** Rows with
-      `AccountApi.Later` (Inoreader, Feedbin, Feedly, NewsBlur) are shown greyed: each needs its own API code,
-      and Inoreader and Feedly need a developer key.
+      `AccountApi.Later` would be shown greyed; none are listed now: Inoreader, Feedbin, Feedly and NewsBlur
+      (each needs its own API code; Inoreader and Feedly a developer key) were removed by the owner on 9 Dec 2026.
     - Owner (21:56, on the phone): Local looked like a different page from Self host and Service. The banner used to
       shrink on those two (smaller title, no second line) and only Local's card had a heading. Now the banner is the
       same on all three and each card starts with the same kind of heading (icon tile + serif title).
