@@ -1,5 +1,10 @@
 package me.ash.reader.brief.list
 
+import androidx.compose.material.icons.outlined.DensityLarge
+import androidx.compose.material.icons.outlined.DensitySmall
+import androidx.compose.foundation.layout.width
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.sp
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -180,9 +185,25 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Label("Font", { open(Route.FlowPageStyle, null) })
                             FontPicker(font) { f -> edit { it.copy(font = f) } }
-                            Spacer(Modifier.weight(1f))
-                            MiniStepper("${fontPct.toInt()}%", fontPct > 80f, fontPct < 140f,
-                                { setFontPct(context, key, fontPct - 5f) }, { setFontPct(context, key, fontPct + 5f) })
+                        }
+                        // Lede (owner, 9 Dec): what Text size and Line spacing do, shown on two sample stories drawn
+                        // with the list's own text styles; they change as the sliders move.
+                        ViewTextSample(fontPct, line, font, showDesc, mode)
+                        TextSlider(
+                            label = "Text size · titles and previews · ${fontPct.roundToInt()}%",
+                            value = fontPct, range = 80f..140f, step = 5f,
+                            start = { Text("A", style = MaterialTheme.typography.labelMedium) },
+                            end = { Text("A", style = MaterialTheme.typography.titleLarge) },
+                        ) { setFontPct(context, key, it) }
+                        TextSlider(
+                            label = "Line spacing · previews and long titles · ${"%.1f".format(line / 100f)}×",
+                            value = line, range = 80f..180f, step = 10f,
+                            start = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.DensitySmall, null, modifier = Modifier.size(18.dp)) },
+                            end = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.DensityLarge, null, modifier = Modifier.size(22.dp)) },
+                        ) { v -> edit { it.copy(lineHeightPct = v) } }
+                        when {
+                            mode == ListMode.Headlines -> MutedNote("Headlines show one line per story, so line spacing has no effect here.")
+                            !showDesc -> MutedNote("Previews are off, so line spacing only shows on titles that wrap to two lines.")
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 4.dp))
                         MarginsPicture(side, gap, padH, padV,
@@ -192,11 +213,6 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                             onPadV = { x -> edit { it.copy(padV = x) } },
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
-                        ValueRow("Line-height", { open(Route.FlowPageStyle, null) }) {
-                            MiniStepper("${line.toInt()}%", line > 80f, line < 180f,
-                                { edit { it.copy(lineHeightPct = (line - 10f).coerceAtLeast(80f)) } },
-                                { edit { it.copy(lineHeightPct = (line + 10f).coerceAtMost(180f)) } })
-                        }
                         // Lede: the per-list theme stays, last. Lede (owner, 8 Dec): at night it offers the
                         // night looks (Dark or AMOLED black, for the whole app) instead of showing greyed-out
                         // day looks. Holding the row opens Colour & style, as before.
@@ -620,5 +636,69 @@ private fun MarginsPicture(side: Float, gap: Float, padH: Float, padV: Float, on
             onValueChange = { sets[pick](kotlin.math.round(it)) },
             valueRange = 0f..maxes[pick],
         )
+    }
+}
+
+/** Lede (owner, 9 Dec): a slider with a label saying what it changes and its value; a light tick per step. */
+@Composable
+private fun TextSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, step: Float, start: @Composable () -> Unit, end: @Composable () -> Unit, onChange: (Float) -> Unit) {
+    var last by remember { mutableStateOf(value) }
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { start() }
+            androidx.compose.material3.Slider(
+                value = value.coerceIn(range),
+                onValueChange = { raw ->
+                    val v = (Math.round((raw - range.start) / step) * step + range.start).coerceIn(range)
+                    if (v != last) { last = v; me.ash.reader.brief.ui.LedeHaptics.tick(); onChange(v) }
+                },
+                valueRange = range,
+                steps = ((range.endInclusive - range.start) / step).roundToInt() - 1,
+                modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+            )
+            Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { end() }
+        }
+    }
+}
+
+@Composable
+private fun MutedNote(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+}
+
+/**
+ * Two sample stories drawn with the list's text styles at this size, line spacing and font: a feed
+ * colour line, the title, a preview (when previews are on) and the time. Headlines show one line each.
+ */
+@Composable
+private fun ViewTextSample(fontPct: Float, linePct: Float, font: ListFont, showDesc: Boolean, mode: ListMode) {
+    val scheme = MaterialTheme.colorScheme
+    fun androidx.compose.ui.text.TextStyle.sized(): androidx.compose.ui.text.TextStyle {
+        val scaled = copy(fontSize = fontSize * (fontPct / 100f), lineHeight = lineHeight * (fontPct / 100f) * (linePct / 100f))
+        return font.family?.let { scaled.copy(fontFamily = it) } ?: scaled
+    }
+    val stories = listOf(
+        Triple("Night trains are back across Europe, and the new sleepers are full", "Operators add routes as more people swap short flights for a bed and a morning arrival in the city centre.", "2 h"),
+        Triple("A small museum finds a lost map in its own attic", "Curators were clearing boxes for a move when they found the 1790 survey folded inside a ledger.", "5 h"),
+    )
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        stories.forEachIndexed { i, (title, desc, time) ->
+            Row(verticalAlignment = if (mode == ListMode.Headlines) Alignment.CenterVertically else Alignment.Top) {
+                Box(Modifier.padding(top = 2.dp).width(3.dp).height(if (mode == ListMode.Headlines) 18.dp else 40.dp).clip(RoundedCornerShape(2.dp)).background(if (i == 0) scheme.primary else scheme.tertiary))
+                Spacer(Modifier.width(10.dp))
+                if (mode == ListMode.Headlines) {
+                    Text(title, style = MaterialTheme.typography.bodyLarge.sized(), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(time, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+                } else Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium.merge(lineHeight = 22.sp).sized(), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    if (showDesc) Text(desc, style = MaterialTheme.typography.bodySmall.sized(), color = scheme.onSurfaceVariant, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                    Text(time, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
     }
 }

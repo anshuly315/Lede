@@ -164,6 +164,7 @@ fun LedeTourHost() {
     ) {
         val shown = remember(cards.isNotEmpty()) { cards }
         if (shown.isEmpty()) return@AnimatedVisibility
+        androidx.activity.compose.BackHandler { LedeTour.dismiss() } // Lede (9 Dec): Back closes the cards instead of the page under them
         val pager = rememberPagerState { shown.size }
         val scope = rememberCoroutineScope()
         val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f

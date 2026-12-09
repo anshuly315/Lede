@@ -58,6 +58,8 @@ These are the owner's standing preferences. A new assistant should follow them.
 4. **Watch every build to the end.** After a push, follow the GitHub Actions run until it
    finishes; read failures, fix them, push again, and report the result (and the release name).
 5. **Plain language** in replies: what changed and what the owner will notice, not jargon.
+6. **Hidden options in Lede open only on a long hold, never a tap** (owner, 9 Dec). The word that
+   holds them wears a dotted pill (`RevealTitle` / `RevealSubtitle` in `brief/ui/RevealTitle.kt`).
 6. **Commit messages:** a short title, then bullet points of what changed for the user. Commits
    have been authored as `Claude <noreply@anthropic.com>` (owner's choice); keep or change that
    as the owner prefers.
@@ -267,7 +269,7 @@ Other places worth knowing:
 | `brief/motion/` second batch (9 Dec) | `ThemeReveal` (wraps `AppTheme` in MainActivity: snapshot of the old look, circle cut from the last tap), `StepIn` (reading headline then text), `ListMotion.partAround` (Explode-style "stories part", `MotionExtras.open`), arc path in `PictureFlight`, `Shimmer` (`SkeletonRows/Article/Lines` replace spinners in Discover, Briefing, transcripts, reading page), `PinboardRow` in ListLayouts (`MotionExtras.pinboard`, shortest-column-first), `Parallax` (`listParallax` on list pictures, `tiltWithPhone` with a rotation sensor only while shown, `slowDrift` Ken Burns), `BriefArticleHero(scrolled=)` drift and blur, `PlayingMotion` (`PlayingBars`, `FillText` in NowPlayingPill). YouXianMing/Animations has no licence: ideas only. |
 | `brief/motion/` gestures + haptics (9 Dec) | `briefExitTransition` in PaneTransitions folds the article towards its row (predictive back seeks it). `GestureHaptics` (Composition primitives, Android 12+, falls back to `LedeHaptics`): `resist` (PullToSync/PullToLoad), `swell` (FeedsPage folder, AI box), `land` (FollowButton, Triage undo), `hum` + `Modifier.dragWobble()` (FeedArrangeInPage). `DateScroller` replaces FlowPage's scroll indicator.  Shake to undo was removed (owner, 9 Dec). `LedeMotion.style`/`effectiveStyle`/`still` (Animation style; motion files check `LedeMotion.still`, not `BriefStyle.paper`). Inbox zero also fires from BriefFlowOverlays when the Unread list's last unread story is read. `Modifier.holdHint(enabled, interaction)` (HoldHint.kt): dotted ring plus a ring that fills over the long-press time, on hold-able round buttons (TopBarButtons segments, Triage share/auto-advance, Feeds expand/sort); `LocalHoldHint provides false` in the article's BriefTopBar, and the reading bar has none (owner). Tab ticks in CompactMorphTabs/`tabPillDrag`; fine seeking in PlayerUi `SeekBar`. |
 | Uneven layouts, mixed folders, inline "more" (9 Dec) | `brief/list/ListShapes.kt` (one `UnevenLayouts` choice: Pictures pinboard, Cards and Text in uneven columns via `UnevenLayouts.kt`, Magazine rhythm; `mixedFolder`), grouping in `ArticleList.kt` `ledeListRow` (runs of one day in one layout, positions cached in `RunPositions`), per-feed look in folders through `LocalRowFeed` / `ListLook.rowFeed`, `InlineMore.kt` (feed text ends with "more", opens out with the article's own paragraphs). Settings in Advanced → Lists and Feeds page. |
-| Long setting text (9 Dec) | `SettingItem.kt` descriptions wrap to 5 lines (`descMaxLines`), titles to 2; `SheetParts.kt` `ChoiceRow` subtitles to 5. Tour art and pages: `brief/tour/BriefTour.kt` (`MorphingArt` turns one Expressive shape per page, 24 s per turn; `TourArt` colours per page), replayable from Help & about → Take the tour. |
+| Long setting text (9 Dec) | `SettingItem.kt` descriptions wrap to 5 lines (`descMaxLines`), titles to 2; `SheetParts.kt` `ChoiceRow` subtitles to 5. Tour art and pages: `brief/tour/BriefTour.kt` (four pages in one `TourPage` frame; `MorphingArt` draws each page's shape in and, in Expressive, breathes it), replayable from Help & info → Take the tour. |
 | `brief/tour/Interests.kt` | **What do you read about?** (8 Dec; replaced `TopicPicker.kt`): tour page `TOPICS`. Fifty interests as pills (`InterestPickerContent`), the first 17 shown, then "N more"; a card with the count opens **Review** (a sheet where each interest opens to its feeds with ticks). Data: `assets/interests.json`, made by `tools/make_interests.py` from NewsBlur's Android onboarding catalogue (MIT; up to 15 feeds an interest, kinds rss / newsletter / youtube / podcast / reddit). Reddit starts unticked. Next calls `Interests.apply`: follows the ticked feeds four at a time through `SubscribeViewModel.quickFollow(folderName = …)`, which finds or makes the folder only when a feed really goes there (YouTube and podcasts still go to their own folders), adds the interests' names to Discover's topics and their nearest Lede topics to the front of More topics. |
 
 ## 5. Builds, versions and releases
@@ -1101,3 +1103,37 @@ Owner's checklist, in order:
   Fidelity / Tonal spot mix); the dialog now says so on its first row.
 - **Hold ring**: `holdHint` (from lede-gestures) is on every `SettingItem` with `onLongClick` (its icon
   tile) and on a palette circle beside the Colour title; `holdToReveal(interaction)` feeds the ring.
+
+### 9 Dec 2026, night (lede-test-build)
+- **One selected look** (`brief/ui/Selected.kt`): `SelectedLook` (soft secondaryContainer fill, 2 dp
+  primary ring, bold label; E-ink grey fill and ink ring), `Modifier.selectedLook`, and `LedeFilterChip`,
+  which the app imports as `FilterChip`. Tiles, chips, swatches, choice rows and the bar's pill use it.
+- **Hidden options on a held word** (`brief/ui/RevealTitle.kt`): `RevealTitle(text, open, onToggle)`
+  draws a dotted pill round the word; a long hold (never a tap) unfolds the options under the card with
+  `LedeHaptics.reveal()`; the outline fills while held and stays solid with a soft fill while open.
+  `RevealSubtitle` is the section-title version. A `SettingItem` with `onLongClick` puts its title in
+  the pill (pass `revealOpen`); the row and its icon no longer react to a hold. Open states use
+  `rememberHoldOpen(keys)` (`HoldToReveal.kt`): fresh on each visit to the page, and opened by Settings
+  search when it lands on one of `keys`. The panels are `HoldOptions(open, title) { … }`; their rows live
+  in `brief/ui/style/HoldOptionGroups.kt` (moved out of Advanced settings).
+  Words that hold options: Color & style → Design style (Motion), Theme mode (day and night), Colour
+  (scheme style, contrast), Surfaces (glass looks and fine-tuning); Bottom bar → Look (bar motion,
+  sliding tabs, pill glow); Reading page → Advanced (up next, reopen last, media and links); Lists →
+  Article display mode (uneven layouts, mixed folders, inline "more"); Startup & alerts → On start
+  (Feeds page, Front page, Discover, Trending, Add feeds extras); AI model → At start (summary box,
+  Pocket AI look, plain headlines, AI instructions). Advanced keeps Settings look, header,
+  Descriptions and Hide Advanced.
+- **Opening tour** (`BriefTour.kt`): four pages (Welcome with Restore, What do you read about, Make it
+  yours, Hold for more) in one `TourPage` frame and one card surface (`TourCardShape`). Topics are
+  `InterestTiles` (`Interests.kt`), two columns, "All N topics" unfolds the rest. Restore's result is a
+  small line under the buttons.
+- **What Lede can do** (`LedeTour.whatLedeCanDo`, `LedeTour.showFeatures()`): one card per feature,
+  shown after the first-run tour and from Help & info. Updates still show What's new (`WHATS_NEW_ID`).
+  Back now closes the cards.
+- **Renames**: Help & about → **Help & info** (question-mark icon; About is four matching tiles);
+  Start & notifications → **Startup & alerts**, so the page title fits at full size (`DisplayText`
+  shrinks titles that don't fit on one line, down to 22 sp; keep page names short).
+- **View menu** (`brief/list/ViewMenu.kt`): Text size (titles and previews, 80–140 %) and Line spacing
+  (line height of every list text; seen on previews and wrapped titles, 0.8–1.8×) are labelled sliders
+  with a tick per step, over a live two-story sample (`ViewTextSample`) drawn with the list's styles; a
+  muted line says when line spacing can't show (Headlines, or previews off).
