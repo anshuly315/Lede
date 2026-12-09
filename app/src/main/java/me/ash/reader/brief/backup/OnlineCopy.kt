@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudDone
-import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.AddToDrive
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,7 +55,7 @@ import me.ash.reader.ui.page.settings.SettingItem
  * What Lede cannot do: decide when Android uploads (usually overnight, on Wi-Fi, charging), or see
  * whether it has. Android allows 25 MB per app, so a copy over [MAX] is not kept.
  *
- * Google Drive and WebDAV are planned as further choices (mock-up "Backup · online copy and export").
+ * Under it, the cloud services that automatic backups can also go to (see [me.ash.reader.brief.backup.cloud.CloudBackup]).
  */
 object OnlineCopy {
     private const val PREFS = "online_copy"
@@ -208,8 +206,7 @@ fun OnlineCopyItems(accountId: Int, viewModel: BackupViewModel = hiltViewModel()
             TextButton(onClick = { copyNow() }, enabled = !busy) { Text("Update") }
         }
     }
-    SettingItem(enabled = false, title = "Google Drive", desc = "Later", icon = Icons.Outlined.AddToDrive, onClick = {}) {}
-    SettingItem(enabled = false, title = "WebDAV", desc = "Later · Nextcloud, Koofr or your own server", icon = Icons.Outlined.Dns, onClick = {}) {}
+    me.ash.reader.brief.backup.cloud.CloudBackupRows() // Lede (owner, 9 Dec): Google Drive, OneDrive, Dropbox, Nextcloud
     OnlineCopyRestoreDialog(visible = askRestore, onDone = { askRestore = false; waiting = OnlineCopy.waiting(context) }, viewModel = viewModel)
 }
 

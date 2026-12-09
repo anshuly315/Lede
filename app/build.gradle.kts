@@ -223,6 +223,7 @@ dependencies {
     implementation(libs.retrofit.gson)
     implementation(libs.profileinstaller)
     implementation(libs.work.runtime.ktx)
+    implementation(libs.play.services.auth) // Lede: Google Drive backup sign-in
     implementation(libs.datastore.preferences)
     implementation(libs.room.paging)
     implementation(libs.room.common)

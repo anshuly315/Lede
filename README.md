@@ -309,8 +309,10 @@ you what matters.*
   and Restore, automatic backup, Feeds only (OPML) and Settings only, each with two buttons, and
   **Starred articles** as Markdown, CSV or JSON for other apps. **Online copy** (off until you turn it
   on): the newest backup is kept where your phone's own Google backup picks it up, with no sign-in, and
-  Lede offers to restore it when you install on a new phone. Google Drive and WebDAV are planned. Clear
-  all articles sits apart, in red.
+  Lede offers to restore it when you install on a new phone. Under it, **Google Drive, OneDrive,
+  Dropbox and Nextcloud** (or any WebDAV server): each automatic backup also goes to the ones you sign
+  in to, keeping the same number of copies (Drive, OneDrive and Dropbox need a one-time free app
+  registration: [docs/cloud-backup-setup.md](docs/cloud-backup-setup.md)). Clear all articles sits apart, in red.
 - **Help & about** (after Smart RSS's Tips & Support): the app card with *Check for updates*; What's
   new, the tour, hints, *Report a bug*, source code and licences; storage (clear the cache, saved AI
   summaries). Troubleshooting is gone, its parts split between these two pages.

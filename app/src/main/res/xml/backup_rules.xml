@@ -7,4 +7,5 @@
     <exclude domain="file" path="models/" />
     <exclude domain="file" path="offline/" />
     <exclude domain="sharedpref" path="brief_online_ai.xml" />
+    <exclude domain="sharedpref" path="lede_cloud_backup.xml" />
 </full-backup-content>

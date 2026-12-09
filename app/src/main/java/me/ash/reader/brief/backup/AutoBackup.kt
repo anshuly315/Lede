@@ -26,6 +26,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.hilt.work.HiltWorker
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.NetworkType
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -39,6 +40,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ash.reader.R
+import me.ash.reader.brief.backup.cloud.CloudBackup
 import me.ash.reader.brief.ui.NumberSheet
 import me.ash.reader.domain.service.AccountService
 import me.ash.reader.ui.component.base.RadioDialog
@@ -55,7 +57,7 @@ import me.ash.reader.ui.page.settings.SettingItem
 object AutoBackup {
     private const val PREFS = "auto_backup"
     private const val WORK = "auto_backup"
-    private const val NAME_PREFIX = "Lede-backup-"
+    internal const val NAME_PREFIX = "Lede-backup-"
 
     enum class Frequency { Off, Daily, Weekly }
 
@@ -107,7 +109,8 @@ object AutoBackup {
     fun schedule(context: Context) {
         val frequency = frequency(context)
         val manager = WorkManager.getInstance(context)
-        if (frequency == Frequency.Off || folder(context) == null) {
+        val cloud = CloudBackup.anyConnected(context) // Lede: cloud services count as a place to back up to
+        if (frequency == Frequency.Off || (folder(context) == null && !cloud)) {
             manager.cancelUniqueWork(WORK)
             return
         }
@@ -115,37 +118,53 @@ object AutoBackup {
         val request =
             PeriodicWorkRequestBuilder<AutoBackupWorker>(days, TimeUnit.DAYS)
                 .setConstraints(
-                    Constraints.Builder().setRequiresCharging(true).setRequiresBatteryNotLow(true).build()
+                    Constraints.Builder()
+                        .setRequiresCharging(true)
+                        .setRequiresBatteryNotLow(true)
+                        .apply { if (cloud) setRequiredNetworkType(NetworkType.CONNECTED) }
+                        .build()
                 )
                 .build()
         manager.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
-    /** Makes one backup into the folder, then deletes the oldest beyond [keep]. False when it failed. */
+    /**
+     * Makes one backup into the folder and to every connected cloud service (Lede), then deletes the
+     * oldest beyond [keep] in each. False when any of them failed; the backup still counts as made
+     * when at least one place took it.
+     */
     suspend fun run(context: Context, service: BackupService, accountId: Int): Boolean =
         withContext(Dispatchers.IO) {
-            val tree =
-                folder(context)
-                    ?: return@withContext false.also {
-                        prefs(context).edit { putLong("fail_time", System.currentTimeMillis()) }
-                    }
+            val tree = folder(context)
+            val cloud = CloudBackup.anyConnected(context)
+            if (tree == null && !cloud) {
+                prefs(context).edit { putLong("fail_time", System.currentTimeMillis()) }
+                return@withContext false
+            }
             runCatching {
                     val bytes = service.create(accountId)
                     check(bytes.isNotEmpty())
-                    val resolver = context.contentResolver
-                    val parent =
-                        DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
                     val name =
                         NAME_PREFIX + SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US).format(Date()) + ".zip"
-                    val doc = DocumentsContract.createDocument(resolver, parent, "application/zip", name)
-                    checkNotNull(doc)
-                    checkNotNull(resolver.openOutputStream(doc)).use { it.write(bytes) }
-                    prefs(context).edit {
+                    val folderOk =
+                        tree == null ||
+                            runCatching {
+                                    val resolver = context.contentResolver
+                                    val parent =
+                                        DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+                                    val doc = DocumentsContract.createDocument(resolver, parent, "application/zip", name)
+                                    checkNotNull(doc)
+                                    checkNotNull(resolver.openOutputStream(doc)).use { it.write(bytes) }
+                                    prune(context, tree)
+                                }
+                                .isSuccess
+                    val cloudOk = CloudBackup.uploadAll(context, name, bytes, NAME_PREFIX, keep(context))
+                    val anyOk = (tree != null && folderOk) || CloudBackup.connected(context).any { CloudBackup.lastFailure(context, it) == null }
+                    if (anyOk) prefs(context).edit {
                         putLong("last_time", System.currentTimeMillis())
                         putLong("last_size", bytes.size.toLong())
                     }
-                    prune(context, tree)
-                    true
+                    folderOk && cloudOk
                 }
                 .getOrDefault(false)
                 .also { ok ->
@@ -231,7 +250,7 @@ fun AutoBackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltView
                     frequency = AutoBackup.Frequency.Weekly
                     AutoBackup.setFrequency(context, frequency)
                 }
-            } else if (AutoBackup.folder(context) == null) {
+            } else if (AutoBackup.folder(context) == null && !CloudBackup.anyConnected(context)) {
                 // Cancelled with no folder yet: nothing could run, so it goes back to Off.
                 frequency = AutoBackup.Frequency.Off
                 AutoBackup.setFrequency(context, frequency)
@@ -248,7 +267,12 @@ fun AutoBackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltView
         SettingItem(
             title = stringResource(R.string.auto_backup_folder),
             icon = Icons.Outlined.FolderOpen,
-            desc = folder?.let { AutoBackup.folderLabel(it) } ?: stringResource(R.string.auto_backup_no_folder),
+            desc =
+                (folder?.let { AutoBackup.folderLabel(it) } ?: stringResource(R.string.auto_backup_no_folder)) +
+                    // Lede: the cloud services it also goes to (Advanced settings → Cloud backup)
+                    CloudBackup.changes.intValue.let { _ ->
+                        CloudBackup.connected(context).takeIf { it.isNotEmpty() }?.joinToString(prefix = " · also ") { it.title }.orEmpty()
+                    },
             onClick = { picker.launch(folder) },
         ) {}
         SettingItem(
@@ -278,7 +302,7 @@ fun AutoBackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltView
                     ) + " · " + Formatter.formatShortFileSize(context, size)
                 } ?: stringResource(R.string.auto_backup_none),
             onClick = {
-                if (folder == null) picker.launch(null)
+                if (folder == null && !CloudBackup.anyConnected(context)) picker.launch(null)
                 else if (!running) {
                     running = true
                     viewModel.backupNow(accountId) { ok ->
@@ -303,7 +327,7 @@ fun AutoBackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltView
                     frequency = it
                     AutoBackup.setFrequency(context, it)
                     // On with no folder yet: pick one now.
-                    if (it != AutoBackup.Frequency.Off && AutoBackup.folder(context) == null) {
+                    if (it != AutoBackup.Frequency.Off && AutoBackup.folder(context) == null && !CloudBackup.anyConnected(context)) {
                         picker.launch(null)
                     }
                 }
