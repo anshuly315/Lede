@@ -28,7 +28,7 @@ Last updated: 5 December 2026.
 - Phones: Android 8.0+ (minSdk 26), 64-bit ARM only.
 - The owner: a psychiatrist in India who reads mostly English; Local account; tests on a vivo phone
   (Android 17). Builds are checked only through GitHub Actions.
-- Brief You is only *followed*: `sync.yaml` reads its new commits into a `brief-you-sync` branch.
+- Lede is its own app (owner, 9 Dec 2026). Brief You is only watched by hand for ideas; there is no automatic sync.
 
 ### Kept on purpose
 The `// Brief You` comments (the fork's marker, see §3) and new `// Lede` comments, the `brief/`
@@ -122,40 +122,17 @@ These are the owner's standing preferences. A new assistant should follow them.
 
 ---
 
-## 3. How the fork is organised (important)
+## 3. Lede is its own app (owner, 9 Dec 2026)
 
-Brief You stays mergeable with Read You's ongoing development. Three rules make that work:
+Lede started from Read You and Brief You but is no longer kept merge-clean with either:
 
-1. **Brief You's own code lives in `app/src/main/java/me/ash/reader/brief/`** (and its own
-   resources: `res/values/strings_fork.xml`, `res/values/themes_fork.xml`, drawables named
-   `ic_shortcut_*` etc.). Read You never touches these, so they never conflict.
-2. **Read You's files are changed only with small hooks**, and **every changed block must contain
-   the words `Brief You`** (a `// Brief You` comment on the line, or `<!-- Brief You … -->`,
-   `# Brief You` in TOML). That way a merge conflict always shows whose line is whose.
-3. **Rewritten Read You files** have a Brief You copy instead; Read You's original stays unused
-   and untouched. The list is in **`.github/fork/copies.txt`** (e.g. Read You's
-   `NotificationHelper.kt` → `brief/notifications/NotificationHelper.kt`, `RYWebView.kt` →
-   `brief/webview/RYWebView.kt`, `BottomBar.kt` → `brief/reading/ReadingBar.kt`).
-
-**Checking it:** `.github/fork/fork_check.py`
-
-```sh
-# Base = the Read You commit Brief You is built on (currently d2b979cc).
-# Find it again with: git fetch https://github.com/Ashinch/ReadYou.git main && git merge-base HEAD FETCH_HEAD
-FORK_WORKTREE=1 python3 .github/fork/fork_check.py check d2b979cc   # includes uncommitted edits
-```
-
-It must say "All changes to Read You's files are marked". Every CI build runs it too (as
-warnings). About 67 Read You files have marked hooks today (MainActivity, FlowPage, FeedsPage,
-ReadingPage, SyncWorker, RssHelper, the account services, AndroidManifest, build.gradle.kts, …).
-
-**Read You updates:** the **`sync.yaml`** workflow runs daily (03:17 UTC), merges Read You's new
-commits into a **`read-you-sync`** branch and opens/updates a pull request called *Read You
-update*, with a merge-risk report (which hooked/copied files Read You changed). Nothing is built
-or released until the owner merges it. If Read You changed a file listed in `copies.txt`, copy
-the fix over into the Brief You copy by hand. If the merge conflicts, the run fails and lists the
-files. For the PR to open by itself: *Settings → Actions → General → Allow GitHub Actions to
-create and approve pull requests*.
+- **No automatic sync.** Brief You is only watched by hand for ideas; the old daily sync, the
+  fork check and `.github/fork/` are gone.
+- **Read You and Brief You files may be edited directly** where that is the cleaner way.
+- The existing `// Brief You` and `// Lede` comments, the `brief/` folder and internal names
+  (`BriefYouMark`, `briefyou://saved-for-later`, prefs names) **stay**: renaming them breaks
+  backups. New code needs no markers.
+- The **GPL-3.0 licence, copyright notices and credits stay** as they are.
 
 ---
 
@@ -308,10 +285,9 @@ or `assembleGithubNightly`.)
 | Workflow | When | What |
 | --- | --- | --- |
 | `build.yaml` "Build" | push to `main` (not when a push only changes documents: `.md` files, the README's pictures in `.github/assets` and `.github/readme`, issue templates, FUNDING or LICENSE) | Builds `githubRelease` and publishes a **GitHub release "Lede 1.0.0 (build N)"** (tag `1.0.0.N`), marked latest. N = this workflow's run number (also the versionCode). Release notes = the **last commit message on main** (so a merge commit with a full changelog becomes the release notes). |
-| `test.yaml` "Test build" | push to **any other branch** (not `read-you-sync`; not documents-only pushes, same list as build.yaml) | Reuses build.yaml with `nightly: true`: builds **Lede Nightly** and replaces the single **"nightly" prerelease** (its notes = that commit's message). |
+| `test.yaml` "Test build" | push to **any other branch** (not documents-only pushes, same list as build.yaml) | Reuses build.yaml with `nightly: true`: builds **Lede Nightly** and replaces the single **"nightly" prerelease** (its notes = that commit's message). |
 | `interest-icons.yaml` | push that changes `interests.json`, `tools/fetch_interest_icons.py` or the job file (lede-test only for now); by hand | Fetches an icon for every first-run interest feed and commits them to `assets/interest_icons` on the same branch. Builds nothing. |
-| `sync.yaml` | daily | Read You update pull request (see §3). |
-| `clean.yaml` | by hand only | Keeps only the latest of everything: the newest release (and the Nightly), the newest run of each workflow (none of removed workflows), the kept releases' tags, and branches with work not yet in main (merged branches are deleted; never `main` or `read-you-sync`). Starts as a dry run. |
+| `clean.yaml` | by hand only | Keeps only the latest of everything: the newest release (and the Nightly), the newest run of each workflow (none of removed workflows), the kept releases' tags, and branches with work not yet in main (merged branches are deleted; never `main`). Starts as a dry run. |
 
 Removed (Nov 2026): Read You's `build_pull_request.yaml` and `testing.yml` (they never ran: Read You update pull requests are opened by a workflow, which doesn't trigger others, and other branches are built by `test.yaml`), and `notification-preview.yml` with its script and the Nightly-only `DigestPreviewReceiver` (a one-off for the digest screenshots; in the git history if notifications change again).
 
@@ -346,7 +322,7 @@ The build also lists Kotlin warnings: **Brief You's own code should have 0 warni
 You's warnings are left alone on purpose).
 
 **Usual flow for a change:**
-1. `git checkout -b <topic>` from `main`; make the change; run the fork check; update README.
+1. `git checkout -b <topic>` from `main`; make the change; update README.
 2. Ask the owner → commit → push → watch the Test build → the owner tries **Brief You Nightly**.
 3. When approved: `git checkout main && git merge --no-ff <topic>` with a message like
    *"Brief You 0.16.2.N: …"* followed by a full changelog since the last release → push → watch
@@ -437,7 +413,6 @@ You's warnings are left alone on purpose).
   "Keep archived articles" removes them).
 - **Saved articles (Read Later)** are starred, so "Keep archived articles" never removes them
   until they're unstarred and read.
-- The **"Read You update"** PR can change files Brief You copied (`copies.txt`): port the fix.
 - **A draw modifier that wraps a whole list redraws every row when it changes.** The scrollbar
   thumb (shows on open, moves as rows arrive, fades after 0.8 s) re-recorded the whole article
   list each time: 10–33 ms draw frames when opening a list. The scrolled content now sits in its
@@ -520,8 +495,8 @@ You's warnings are left alone on purpose).
   `brief/ui/CoilExtras.kt`, `SingletonImageLoader.get(context)`), OkHttp 5 (`okhttp3.coroutines.executeAsync`,
   `isSuccessful`, no `Platform`), AboutLibraries 15 (`.android` plugin); `nativePaint` in place of the deprecated
   `asFrameworkPaint()`. **Compose BOM stays 2026.09.00 (Compose 1.12)**: 2026.11.01 brings
-  Compose 1.13, whose libraries need compileSdk 37.1 (checkAarMetadata fails on 37.0). Read You's unused originals in `copies.txt`
-  (NotificationHelper, ReaderImagePage) had to change too, so the fork check lists them.
+  Compose 1.13, whose libraries need compileSdk 37.1 (checkAarMetadata fails on 37.0). Read You's unused originals
+  (NotificationHelper, ReaderImagePage) had to change too.
 - **The cloud session can compile but not assemble**: `assembleGithubDebug` kills the Gradle
   daemon there (memory). Full builds happen on the laptop.
 - **`var x by mutableStateOf(...)` needs `import androidx.compose.runtime.getValue` and
