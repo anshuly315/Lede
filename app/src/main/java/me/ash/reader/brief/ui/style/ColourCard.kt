@@ -53,6 +53,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import me.ash.reader.brief.ui.holdToReveal
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -105,17 +106,23 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
     val customSelected = themeIndex == 4 && chosenNamed == null && !ledeSelected
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(chosenNamed != null || customSelected) } // Lede (9 Dec): kept when the card scrolls out of the list
     var customSheet by remember { mutableStateOf(false) }
+    // Lede (owner, 9 Dec): hold the card to show the colour scheme style and contrast (they were in Advanced).
+    var extrasShown by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val schemeTitle = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.color_scheme_style)
+    val contrastTitle = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.contrast_level)
+    val searched = me.ash.reader.brief.search.SettingsSearch.target
+    androidx.compose.runtime.LaunchedEffect(searched) { if (searched == schemeTitle || searched == contrastTitle) extrasShown = true }
     val walls = wallpaper.take(3)
     fun pickNamed(hex: String) { CustomPrimaryColorPreference.put(context, scope, hex); ThemeIndexPreference.put(context, scope, 4) }
 
     val expressive = BriefStyle.design == DesignStyle.Expressive
     val (fill, border) = me.ash.reader.brief.ui.lookCardFill()
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Colour")
+    Subtitle(modifier = Modifier.padding(horizontal = 24.dp).holdToReveal { extrasShown = !extrasShown }, text = "Colour")
     Surface(
         color = if (expressive) fill else Color.Transparent,
         border = if (expressive) border else null,
         shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).holdToReveal { extrasShown = !extrasShown },
     ) {
         Column(Modifier.padding(horizontal = 6.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row {
@@ -151,6 +158,14 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
                     Text("Less")
                 }
             }
+        }
+    }
+    androidx.compose.animation.AnimatedVisibility(visible = extrasShown) {
+        Column {
+            Spacer(Modifier.height(12.dp))
+            SchemeStyleItem()
+            Spacer(Modifier.height(8.dp))
+            ContrastSlider()
         }
     }
     if (customSheet) CustomColourSheet(start = if (customSelected) hexColour(custom) ?: Color(0xFF2E7D6E) else Color(0xFF2E7D6E), onDismiss = { customSheet = false }, onTry = { pickNamed(it) }) { hex ->

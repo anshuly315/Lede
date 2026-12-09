@@ -184,6 +184,9 @@ object SettingsIndex {
         Extra("Phone's speech settings", Route.ReadAloud, "Read aloud", "not working install voices tts"),
         // Synonyms for older pages
         Extra("Fonts", Route.ColorAndStyle, "Color and style", "typeface typography text"),
+        // Lede (9 Dec): shown by holding the Colour card; the page opens them when the search picks one.
+        Extra("Colour scheme style", Route.ColorAndStyle, "Color and style › Colour (hold)", "tonal vibrant expressive rainbow fruit salad monochrome palette color"),
+        Extra("Contrast", Route.ColorAndStyle, "Color and style › Colour (hold)", "contrast level high medium readable"),
         Extra("Dark theme", Route.DarkTheme, "Color and style", "night black amoled mode"),
         Extra("Backup", Route.Accounts, "Accounts", "restore export import save"),
     )

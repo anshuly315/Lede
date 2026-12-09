@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui.style
 
+import me.ash.reader.brief.search.searchHighlight
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
@@ -132,7 +133,7 @@ fun ContrastSlider() {
         }
     }
     val selected = BriefStyle.contrast
-    androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp)) {
+    androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp).searchHighlight(stringResource(R.string.contrast_level))) { // Lede (9 Dec): found by the settings search
         androidx.compose.material3.Surface(
             shape = androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
             color = lookCardColor(),

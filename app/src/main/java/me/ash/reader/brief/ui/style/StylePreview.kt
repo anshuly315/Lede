@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -281,40 +282,92 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false) {
 }
 
 /**
- * Lede: the preview folded into a slim strip (your colours, the design's name and a small bottom bar),
- * pinned over the Color & style page once you scroll past the big preview.
+ * Lede (owner, 9 Dec): the preview folded into a slim strip, pinned over the Color & style page once
+ * you scroll past the big preview. It is the app's bottom bar, drawn from the real bar settings (shape,
+ * compact or full, Classic flat, your colours) over a strip of colour and headlines, so the glass and
+ * its blur can be judged while you change anything further down. The design's name sits small at the start.
  */
 @Composable
 fun DesignSlimStrip(modifier: Modifier = Modifier) {
-        val c = MaterialTheme.colorScheme
-        Row(
-            modifier.fillMaxWidth().padding(horizontal = 24.dp).height(64.dp).clip(RoundedCornerShape(18.dp)).background(c.surfaceContainerLow).padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            listOf(c.primary, c.secondary, c.tertiary, c.primaryContainer).forEach { Box(Modifier.size(18.dp).clip(CircleShape).background(it)) }
-            Spacer(Modifier.weight(1f))
-            androidx.compose.material3.Text(if (BriefStyle.paper) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.eink_look) else androidx.compose.ui.res.stringResource(BriefStyle.design.title), style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant)
-            // Lede (owner, 8 Dec): the slim strip shows a small bottom bar drawn the way the app's is
-            // (glass when glass is on, over a bright stripe so the see-through shows), so the glass
-            // switch further down still has a preview on screen.
-            val glassy = BriefStyle.glass && !BriefStyle.paper
-            val barShape = if (BriefStyle.design == DesignStyle.Classic) RoundedCornerShape(6.dp) else CircleShape
-            Box(Modifier.width(112.dp).height(40.dp), contentAlignment = Alignment.Center) {
-                Row(Modifier.fillMaxWidth().height(14.dp).clip(CircleShape)) {
-                    listOf(c.primary, c.tertiary, c.secondary).forEach { Box(Modifier.weight(1f).fillMaxSize().background(it)) }
+    val c = MaterialTheme.colorScheme
+    val glassOn = me.ash.reader.brief.ui.glass.glassActive()
+    val dark = c.surface.luminance() < 0.5f
+    val classic = BriefStyle.paper || BriefStyle.design == DesignStyle.Classic
+    val compact = BriefLook.compactBar
+    val scale = 0.62f
+    val barHeight = ((if (compact) 56f else BriefLook.barHeightDp(true)) * scale).coerceIn(30f, 46f).dp
+    val classicFlat = classic && !compact
+    val barShape = when {
+        classicFlat -> RoundedCornerShape(0.dp)
+        classic -> RoundedCornerShape((BriefLook.classicBarCorner() * scale).dp)
+        else -> CircleShape
+    }
+    val backdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+    val stripShape = RoundedCornerShape(if (classic) 8.dp else 20.dp)
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 24.dp).height(68.dp).clip(stripShape).background(c.surfaceContainerLow),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Text(
+            if (BriefStyle.paper) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.eink_look) else androidx.compose.ui.res.stringResource(BriefStyle.design.title),
+            style = MaterialTheme.typography.labelMedium,
+            color = c.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(start = 16.dp, end = 12.dp).widthIn(max = 96.dp),
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            // The page behind the bar: colour and headlines, so a frosted or blurred bar has something to show.
+            Row(
+                Modifier.matchParentSize().then(if (glassOn) Modifier.layerBackdrop(backdrop) else Modifier),
+            ) {
+                val tones = if (BriefStyle.paper) listOf(c.onSurface, c.surface, c.onSurface, c.surface)
+                    else listOf(c.primary, c.tertiary, c.secondary, c.primaryContainer, c.tertiaryContainer)
+                tones.forEachIndexed { i, tone ->
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().background(tone.copy(alpha = if (glassOn) 0.9f else 0.35f)).padding(horizontal = 6.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        val ink = if (tone.luminance() > 0.5f) Color.Black.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.8f)
+                        Box(Modifier.fillMaxWidth(if (i % 2 == 0) 0.9f else 0.7f).height(5.dp).clip(CircleShape).background(ink))
+                        Box(Modifier.fillMaxWidth(0.6f).height(5.dp).clip(CircleShape).background(ink.copy(alpha = ink.alpha * 0.6f)))
+                    }
                 }
-                Row(
-                    Modifier.fillMaxSize().clip(barShape)
-                        .background(if (glassy) c.surface.copy(alpha = 0.45f) else c.secondaryContainer)
-                        .border(1.dp, if (glassy) Color.White.copy(alpha = 0.7f) else Color.Transparent, barShape),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.width(22.dp).height(12.dp).clip(CircleShape).background(c.primary))
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.6f)))
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.6f)))
+            }
+            // The bar itself.
+            Box(
+                Modifier.align(Alignment.Center)
+                    .then(
+                        when {
+                            compact -> Modifier
+                            classicFlat -> Modifier.fillMaxWidth()
+                            else -> Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+                        }
+                    )
+                    .height(barHeight)
+            ) {
+                val barContent: @Composable () -> Unit = {
+                    Row(
+                        modifier = (if (compact) Modifier.fillMaxHeight() else Modifier.fillMaxSize()).padding(horizontal = 12.dp),
+                        horizontalArrangement = if (compact) Arrangement.spacedBy(10.dp) else Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.width(28.dp).height(14.dp).clip(if (classic) RoundedCornerShape(4.dp) else CircleShape).background(c.primary))
+                        repeat(3) { Box(Modifier.size(9.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.7f))) }
+                    }
+                }
+                if (glassOn) {
+                    val g = me.ash.reader.brief.ui.glass.BriefGlass
+                    val veil = (if (dark) Color.Black else Color.White).copy(alpha = (g.frostPct() / 100f * 1.6f).coerceIn(0f, 0.9f))
+                    Box(
+                        (if (compact) Modifier else Modifier.fillMaxSize())
+                            .then(if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) Modifier.glass(backdrop, barShape) else Modifier.clip(barShape).background(veil).background(c.primaryContainer.copy(alpha = (g.tintPct() / 100f).coerceIn(0f, 0.9f))))
+                    ) { barContent() }
+                } else {
+                    Box((if (compact) Modifier else Modifier.fillMaxSize()).clip(barShape).background(c.secondaryContainer)) { barContent() }
                 }
             }
         }
+    }
 }

@@ -1030,3 +1030,22 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
   Color & style design preview). `BriefSlider` ticks at each stop of a stepped slider and at both ends of a smooth one.
   Long presses through `combinedClickable` already buzz through `LocalHapticFeedback` (`LedeHaptics.feedback`).
   AI actions' drag handle buzzes as a row lifts. **Not built or tried on a phone yet.**
+
+### 9 Dec 2026, later (lede-test-build)
+- **Color & style slim strip** (`DesignSlimStrip`, StylePreview.kt): now the bottom bar itself, drawn from the bar
+  settings (compact/full, Classic flat, corners, colours) over a strip of colour and headline lines, with real glass
+  (`Modifier.glass` over a `layerBackdrop`, API 33+; a frost veil below) so the blur can be judged while scrolling.
+  The design's name sits small at the start.
+- **Hold the Colour card** (subtitle or card, `Modifier.holdToReveal` in `brief/ui/HoldToReveal.kt`: watches the
+  Initial pass, a moving finger cancels, the release after a hold is swallowed so no swatch is picked) to show
+  `SchemeStyleItem` and `ContrastSlider` under it; removed from Advanced → Look. Settings search: two `Extra`
+  entries ("Colour scheme style", "Contrast") point to Color & style, and `ColourCard` opens the extras when the
+  search target is one of them; `ContrastSlider` got `searchHighlight`.
+- **Article heading** (`Metadata.kt`): source line (icon, feed · author) above the headline, date/time · reading
+  time below it, in all looks (`LedeSourceLine` now pads below, `LedeDateLine` keeps its spacing to the body).
+- **Feed colour line** (`brief/list/FeedColourLine.kt`): `rememberFeedLineColour` = the icon accent
+  (`rememberFeedAccent`, already cached off the main thread) or a hue hashed from the feed name, themed with
+  `FeedAccent.themed`; read stories at 30 %; E-ink: ink for unread, nothing for read. Drawn in the row's side margin
+  (`feedLineInGutter`, no layout change) for Text/Magazine/Headlines/Social/Audio; on cards beside the text under
+  the photo (`feedLineAtStart`). Pictures layout has none. View menu → On each story → "Feed colour line"
+  (`ListStyle.colourLine`, on by default, per list or for all).
