@@ -137,6 +137,7 @@ fun ArticleItem(
         author = article.author, // Brief You (Lede): View menu → Show author
         articleId = article.id, // Brief You (Lede): Audio / Video layouts
         rawImg = article.img, // Brief You (Lede)
+        rawHtml = article.rawDescription, // Lede (9 Dec): the inline "more"
         onClick = { onClick(articleWithFeed) },
         onLongClick = onLongClick,
     )
@@ -159,6 +160,7 @@ fun ArticleItem(
     author: String? = null, // Brief You (Lede)
     articleId: String? = null, // Brief You (Lede)
     rawImg: String? = null, // Brief You (Lede)
+    rawHtml: String? = null, // Lede (9 Dec): the article's own text, for the inline "more"
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -172,6 +174,11 @@ fun ArticleItem(
     // Brief You: view mode, density, picture size and corners (Flow page settings).
     me.ash.reader.brief.ui.style.BriefLook.init(androidx.compose.ui.platform.LocalContext.current) // Brief You
     val leadCard = LocalLeadStoryCard.current // Lede
+    // Lede (9 Dec): the story's text ends with "more", which opens it out with more of the article's own text.
+    me.ash.reader.brief.list.InlineMore.init(androidx.compose.ui.platform.LocalContext.current)
+    val inlineMore = me.ash.reader.brief.list.InlineMore.on && articleId != null && look.showDesc
+    val openedOut = inlineMore && me.ash.reader.brief.list.InlineMore.isOpen(articleId)
+    val longer = if (openedOut) remember(articleId) { me.ash.reader.brief.list.InlineMore.excerpt(articleId!!, rawHtml, shortDescription) } else ""
     val pictureLeft = me.ash.reader.brief.ui.style.BriefLook.imageLeft != me.ash.reader.brief.list.LocalFlipPicture.current // Lede (9 Dec, 2B): the rhythm flips every sixth row
     val look = me.ash.reader.brief.list.ListLook.current() // Brief You (Lede): the View menu's choices for this list
     val lookMode = look.mode // Brief You (Lede)
@@ -411,7 +418,21 @@ fun ArticleItem(
                 }
 
                 // Description
-                if (
+                if (inlineMore && !openedOut && shortDescription.isNotBlank()) { // Lede (9 Dec): ends with "more"
+                    me.ash.reader.brief.list.TextWithMore(
+                        text = shortDescription,
+                        style = MaterialTheme.typography.bodySmall.applyTextDirection(shortDescription.requiresBidi()).forList(look),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = if (articleListDesc == FlowArticleListDescPreference.LONG) 4 else 2,
+                        onMore = {
+                            // Nothing more in the feed than the list shows: "more" opens the article.
+                            if (me.ash.reader.brief.list.InlineMore.excerpt(articleId!!, rawHtml, shortDescription).isBlank()) onClick()
+                            else me.ash.reader.brief.list.InlineMore.open(articleId)
+                        },
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                } else if (
+                    !inlineMore && // Lede (9 Dec)
                     look.showDesc && // Brief You (Lede): View menu → Show summary
                         shortDescription.isNotBlank()
                 ) {
@@ -446,6 +467,16 @@ fun ArticleItem(
                     contentScale = ContentScale.Crop,
                 )
             }
+        }
+        // Lede (9 Dec): opened out with "more": a longer part of the article's own text, then "Read full story".
+        if (openedOut && longer.isNotBlank()) {
+            me.ash.reader.brief.list.LongerText(
+                text = longer,
+                style = MaterialTheme.typography.bodyMedium.applyTextDirection(longer.requiresBidi()).forList(look),
+                color = MaterialTheme.colorScheme.onSurface,
+                onFull = onClick,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
     }
 }

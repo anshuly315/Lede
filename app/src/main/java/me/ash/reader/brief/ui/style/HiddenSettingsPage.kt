@@ -157,6 +157,10 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                         keys = listOf("List defaults", "Feeds page layout", "Saved folder look", "Watch & listen", stringResource(R.string.always_expand)),
                     ) {
                         SettingItem(title = "List defaults", desc = "Layout, what each story shows, pictures, text size", icon = Icons.AutoMirrored.Outlined.ViewList, onClick = { go(me.ash.reader.ui.page.nav3.key.Route.FlowPageStyle) }) {}
+                        me.ash.reader.brief.list.InlineMore.init(context) // Lede (9 Dec): the inline "more"
+                        SettingItem(title = "\"more\" at the end of a story's text", desc = "Tap it and the story opens out in the list with more of the article's own text, then Read full story. No AI", icon = Icons.Outlined.UnfoldMore, onClick = { me.ash.reader.brief.list.InlineMore.set(context, !me.ash.reader.brief.list.InlineMore.on) }) {
+                            RYSwitch(activated = me.ash.reader.brief.list.InlineMore.on) { me.ash.reader.brief.list.InlineMore.set(context, !me.ash.reader.brief.list.InlineMore.on) }
+                        }
                         SettingItem(title = "Feeds page layout", desc = me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.label + " · " + me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.desc, icon = Icons.Outlined.Dashboard, onClick = { feedsLayoutDialog = true }) {}
                         SettingItem(title = stringResource(R.string.always_expand), desc = "Folders on the Feeds page open when Lede starts", icon = Icons.Outlined.UnfoldMore, onClick = { (!expand).put(context, scopeX) }) {
                             RYSwitch(activated = expand.value) { (!expand).put(context, scopeX) }
