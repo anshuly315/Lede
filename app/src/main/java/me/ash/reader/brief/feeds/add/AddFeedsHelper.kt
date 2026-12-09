@@ -193,7 +193,7 @@ fun SearchHelper(
  */
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-private fun PopularBelow(onTopic: (FeedCatalogue.Category) -> Unit, onFollow: (FeedCatalogue.Entry) -> Unit, onOptions: (String) -> Unit) {
+internal fun PopularBelow(onTopic: (FeedCatalogue.Category) -> Unit, onFollow: (FeedCatalogue.Entry) -> Unit, onOptions: (String) -> Unit) {
     val context = LocalContext.current
     val topics = remember { ExploreTrending.order(context).take(8) }
     if (topics.isNotEmpty()) {

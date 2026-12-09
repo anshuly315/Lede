@@ -44,6 +44,12 @@ fun ledeRailShown(onStartup: Boolean): Boolean =
     LocalLedeWindow.current.isExpanded && LedeAdaptivePrefs.rail && !onStartup &&
         !me.ash.reader.brief.player.VideoWindow.fullscreen && !me.ash.reader.brief.player.VideoWindow.inPip
 
+/** The width the rail takes now (0 when it isn't shown), for things laid over the whole window. */
+@Composable
+fun ledeRailWidth(onStartup: Boolean): androidx.compose.ui.unit.Dp =
+    if (ledeRailShown(onStartup)) LedeWidth.Rail + LedeRailInsets.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
+    else androidx.compose.ui.unit.Dp(0f)
+
 @Composable
 fun LedeRail(onFeeds: () -> Unit) {
     val g = me.ash.reader.brief.ui.LedeGestures
@@ -61,13 +67,16 @@ fun LedeRail(onFeeds: () -> Unit) {
             onFeeds()
         }
         if (!g.hideForYou) RailItem("Discover", Icons.Outlined.Explore, selected = open == LedeOverlay.Page.Discover) {
+            onFeeds() // over a story list too: back to Feeds first, where the pages open (emulator test, 9 Dec)
             LedeOverlay.open(LedeOverlay.Page.Discover)
         }
         if (!g.hideBriefing) RailItem("Front page", Icons.Outlined.Newspaper, selected = open == LedeOverlay.Page.Front) {
+            onFeeds() // over a story list too: back to Feeds first, where the pages open (emulator test, 9 Dec)
             LedeOverlay.open(LedeOverlay.Page.Front)
         }
         Spacer(Modifier.weight(1f))
         RailItem("Settings", Icons.Outlined.Settings, selected = open == LedeOverlay.Page.Settings) {
+            onFeeds() // over a story list too: back to Feeds first, where the pages open (emulator test, 9 Dec)
             LedeOverlay.open(LedeOverlay.Page.Settings)
         }
     }

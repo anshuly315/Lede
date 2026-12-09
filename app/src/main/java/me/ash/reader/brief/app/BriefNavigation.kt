@@ -4,6 +4,8 @@ import me.ash.reader.brief.reading.screenSwitch
 import androidx.compose.animation.ContentTransform
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -83,7 +85,12 @@ fun BriefNavigationHost(backStack: NavBackStack<NavKey>, content: @Composable ()
                 host = filterBarHost,
                 top = backStack.lastOrNull(),
                 hasBar = { it == Route.Feeds || it is Route.Reading },
-                modifier = Modifier.align(Alignment.BottomCenter),
+                // Lede (adaptive UI): beside the rail, not over it (its fade washed out the rail's Settings).
+                modifier = (if (backStack.lastOrNull() is Route.Reading && me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes) // Lede (emulator test, 9 Dec): beside a story, under the list only, not over the story's own bar
+                    Modifier.align(Alignment.BottomStart).padding(start = me.ash.reader.brief.ui.adaptive.ledeRailWidth(onStartup = false))
+                        .then(Modifier.width(me.ash.reader.brief.ui.adaptive.listPaneWidth(me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current)))
+                else Modifier.align(Alignment.BottomCenter)
+                    .then(Modifier.padding(start = me.ash.reader.brief.ui.adaptive.ledeRailWidth(onStartup = backStack.lastOrNull() == Route.Startup)))),
             )
             // Takes a newspaper's picture off screen, at the screen's width.
             me.ash.reader.brief.share.NewspaperHost(newspapers)

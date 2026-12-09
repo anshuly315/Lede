@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -137,4 +139,29 @@ fun LedeColumns(phone: Int, minTile: Dp, max: Int = phone * 2, modifier: Modifie
 fun shortSafeHeight(height: Dp, share: Float = 0.45f): Dp {
     val w = LocalLedeWindow.current
     return if (w.isShort) min(height, w.heightDp * share) else height
+}
+
+/**
+ * Lede (adaptive UI): on Expanded windows the story list shows on its own (one pane) while no story is
+ * open. Before a story opens, this goes off first and the story opens a frame later, so the screen is
+ * already two panes when it does (switching to two panes with the story already open left the list
+ * pane hidden, an empty-looking screen on tablets: emulator test, 9 Dec).
+ */
+object LedeListAlone {
+    /** A story is about to open: two panes from now until it has opened. */
+    var opening by androidx.compose.runtime.mutableStateOf(false)
+
+    /** Call before opening a story: goes to two panes and waits for the two-pane frame. */
+    /** Whether the list is on its own right now (set by AppEntry); phones never wait. */
+    @Volatile var active = false
+
+    /** Two panes (list and story) on screen now: the Feeds filter bar then sits under the list only. */
+    var twoPanes by androidx.compose.runtime.mutableStateOf(false)
+
+    suspend fun leave() {
+        if (opening || !active) return
+        opening = true
+        androidx.compose.runtime.withFrameNanos { }
+        androidx.compose.runtime.withFrameNanos { }
+    }
 }
