@@ -475,6 +475,11 @@ private fun FeedIcon(feed: Interests.Feed) {
  * selected look. The most popular come first; "All N topics" at the end unfolds the rest in place.
  * The grid fills the space it is given and scrolls inside it.
  */
+/**
+ * Lede (owner, 9 Dec): the topics as two columns of tiles. Folded, the popular topics fill the space down
+ * to the buttons exactly: as many rows as fit, each stretched a little so no gap is left, then "All N
+ * topics". Unfolded, every topic in a scrolling grid.
+ */
 @Composable
 fun InterestTiles(chosen: Set<String>, onToggle: (String) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -482,42 +487,61 @@ fun InterestTiles(chosen: Set<String>, onToggle: (String) -> Unit, modifier: Mod
     var expanded by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val shape = me.ash.reader.brief.tour.TourCardShape
-    val shown = if (expanded) all else all.take(Interests.FIRST) + all.drop(Interests.FIRST).filter { it.key in chosen }
-    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(shown.size, key = { shown[it].key }) { i ->
-            val interest = shown[i]
-            val on = interest.key in chosen
-            val index = all.indexOf(interest)
-            val tint = if (BriefStyle.paper) scheme.onSurface else Interests.colour(interest, index)
-            Row(
-                Modifier.fillMaxWidth().height(68.dp).clip(shape)
-                    .background(scheme.surfaceContainerHigh, shape)
-                    .selectedLook(on, shape, hairline = false)
-                    .clickable { me.ash.reader.brief.ui.LedeHaptics.tick(); onToggle(interest.key) }
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(if (BriefStyle.paper) 4.dp else 12.dp)).background(tint), contentAlignment = Alignment.Center) {
-                    Icon(if (on) Icons.Rounded.Check else Interests.icon(interest.key), contentDescription = null, tint = if (BriefStyle.paper) scheme.surface else Color.White, modifier = Modifier.size(22.dp))
-                }
-                Text(
-                    interest.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on),
-                    color = me.ash.reader.brief.ui.SelectedLook.content(on),
-                    maxLines = 2,
-                    modifier = Modifier.padding(start = 10.dp),
-                )
+    val gap = 8.dp
+    @Composable
+    fun Tile(interest: Interests.Interest, height: androidx.compose.ui.unit.Dp, m: Modifier) {
+        val on = interest.key in chosen
+        val index = all.indexOf(interest)
+        val tint = if (BriefStyle.paper) scheme.onSurface else Interests.colour(interest, index)
+        Row(
+            m.height(height).clip(shape)
+                .background(scheme.surfaceContainerHigh, shape)
+                .selectedLook(on, shape, hairline = false)
+                .clickable { me.ash.reader.brief.ui.LedeHaptics.tick(); onToggle(interest.key) }
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(if (BriefStyle.paper) 4.dp else 12.dp)).background(tint), contentAlignment = Alignment.Center) {
+                Icon(if (on) Icons.Rounded.Check else Interests.icon(interest.key), contentDescription = null, tint = if (BriefStyle.paper) scheme.surface else Color.White, modifier = Modifier.size(22.dp))
             }
+            Text(
+                interest.name,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on),
+                color = me.ash.reader.brief.ui.SelectedLook.content(on),
+                maxLines = 2,
+                modifier = Modifier.padding(start = 10.dp),
+            )
         }
-        if (!expanded && all.size > shown.size) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+    }
+    if (expanded) {
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            items(all.size, key = { all[it].key }) { i -> Tile(all[i], 68.dp, Modifier.fillMaxWidth()) }
+        }
+        return
+    }
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+        val moreHeight = 52.dp
+        val room = maxHeight - moreHeight - gap
+        val rows = (((room + gap) / (64.dp + gap)).toInt()).coerceIn(1, 8)
+        val tile = ((room - gap * (rows - 1)) / rows).coerceAtMost(92.dp)
+        val popular = all.take(Interests.FIRST)
+        // Popular first; extra rows (on a tall screen) take the next topics, and picks from the full list stay in view.
+        val shown = (popular + all.drop(Interests.FIRST).filter { it.key in chosen } + all.drop(Interests.FIRST)).distinct().take(rows * 2)
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            shown.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    pair.forEach { Tile(it, tile, Modifier.weight(1f)) }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
             Row(
-                Modifier.fillMaxWidth().height(56.dp).clip(shape).background(scheme.surfaceContainerHigh).clickable { expanded = true }.padding(horizontal = 16.dp),
+                Modifier.fillMaxWidth().height(moreHeight).clip(shape).background(scheme.surfaceContainerHigh).clickable { expanded = true }.padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {

@@ -238,12 +238,12 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
     val arts =
         pages.map { page ->
             when (page) {
-                TOPICS -> TourArt(MaterialShapes.Cookie9Sided, scheme.primaryContainer, scheme.onPrimaryContainer, Icons.Outlined.Interests) // Lede (owner, 9 Dec): p2 gets a shape too
+                TOPICS -> TourArt(MaterialShapes.Cookie9Sided, scheme.primary, scheme.onPrimary, Icons.Outlined.Interests) // Lede (owner, 9 Dec): p2 gets a shape too
                 WELCOME -> TourArt(MaterialShapes.VerySunny, scheme.primary, scheme.onPrimary, Icons.Outlined.Newspaper) // Lede (owner, 9 Dec): blue, soft blue, orange in order
                 RESTORE -> TourArt(MaterialShapes.Sunny, scheme.secondaryContainer, scheme.onSecondaryContainer, Icons.Outlined.SettingsBackupRestore)
                 TRIAGE -> TourArt(MaterialShapes.Cookie4Sided, scheme.primary, scheme.onPrimary, Icons.Outlined.RssFeed) // Lede: your feeds
                 AI -> TourArt(MaterialShapes.Cookie9Sided, scheme.tertiaryContainer, scheme.onTertiaryContainer, Icons.Outlined.AutoAwesome)
-                CALM -> TourArt(MaterialShapes.Clover4Leaf, scheme.secondaryContainer, scheme.onSecondaryContainer, Icons.Outlined.Palette) // Lede: make it yours
+                CALM -> TourArt(MaterialShapes.Clover4Leaf, scheme.primary, scheme.onPrimary, Icons.Outlined.Palette) // Lede: make it yours
                 else -> TourArt(MaterialShapes.SoftBurst, if (me.ash.reader.brief.ui.style.BriefStyle.paper) scheme.onSurface else me.ash.reader.brief.brand.LedeOrange, if (me.ash.reader.brief.ui.style.BriefStyle.paper) scheme.surface else Color.White, Icons.Outlined.TouchApp)
             }
         }
@@ -259,7 +259,7 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
             Spacer(Modifier.height(24.dp))
             // One shape for the whole tour: as you swipe it morphs into the next page's shape,
             // its colour and icon following your finger.
-            MorphingArt(arts, position = { pager.currentPage + pager.currentPageOffsetFraction }, sizes = pages.map { if (it == WELCOME) 140.dp else 96.dp }, settled = pager.settledPage)
+            MorphingArt(arts, position = { pager.currentPage + pager.currentPageOffsetFraction }, sizes = pages.map { 104.dp } /* Lede (owner, 9 Dec): one size and one solid fill on every page, so the pages match */, settled = pager.settledPage)
             HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
                 // Lede (owner, 9 Dec): every page is one frame (TourPage): the same title, one line under it,
                 // then its content filling the space down to the dots and buttons.
@@ -295,12 +295,12 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                                 ResultLine("Following your picks; they appear on Feeds in a moment.", problem = false)
                             }
                         }
-                        CALM -> TourPage("Make it yours", "Pick a style and a colour; the sample follows along.", settledHere) {
-                            TourLookPickers()
+                        CALM -> TourPage("Make it yours", "Pick a style and a colour. Change them any time in Settings.", settledHere) {
+                            TourCard {
+                                TourLookPickers()
+                            }
                             Spacer(Modifier.height(12.dp))
                             TourSampleList()
-                            Spacer(Modifier.height(10.dp))
-                            Text("Change them any time in Settings.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                         }
                         else -> TourPage("Hold for more", "Many things in Lede do more when you hold them.", settledHere) {
                             TourCard {
@@ -732,7 +732,7 @@ interface TourEntryPoint {
 private fun TourLookPickers() {
     val context = LocalContext.current
     BriefStyle.init(context)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         val paper = BriefStyle.paper
         me.ash.reader.brief.ui.LedeFilterChip(selected = !paper && BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic, onClick = {
             BriefStyle.setPaper(context, false); BriefStyle.setDesign(context, me.ash.reader.brief.ui.style.DesignStyle.Classic)
@@ -746,11 +746,10 @@ private fun TourLookPickers() {
         }, label = { Text("E-ink") })
     }
     if (!BriefStyle.paper) {
-        Spacer(Modifier.height(6.dp))
-        // The Colour card from Color & style, pulled out to the page's edges.
+        // The Colour row from Color & style, inside the tour's card (Lede, 9 Dec: one card per page).
         Column(
             Modifier.layout { m, c ->
-                val side = 24.dp.roundToPx() - 16.dp.roundToPx() // the card's own 16 dp inset lines up with the page's 24 dp
+                val side = 16.dp.roundToPx() - 14.dp.roundToPx() // the card's own 16 dp inset lines up with the tour card's 14 dp
                 val w = c.maxWidth + side * 2
                 val placeable = m.measure(c.copy(minWidth = w, maxWidth = w))
                 layout(c.maxWidth, placeable.height) { placeable.place(-side, 0) }
