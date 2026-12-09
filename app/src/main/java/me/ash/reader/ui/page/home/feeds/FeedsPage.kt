@@ -1,6 +1,8 @@
 package me.ash.reader.ui.page.home.feeds
 
 // Brief You
+import androidx.compose.foundation.border
+import me.ash.reader.brief.ui.selectedLookClip
 import me.ash.reader.brief.ui.pinchToStep
 import me.ash.reader.brief.motion.holdHint
 import androidx.compose.material.icons.outlined.Add
@@ -390,10 +392,15 @@ fun FeedsPage(
                             if (me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout == me.ash.reader.brief.feeds.FeedsLayout.Standard) androidx.compose.foundation.layout.Box( // Brief You (Lede): only folders that open and close need this
                                 modifier = Modifier
                                     .padding(end = 8.dp)
-                                    .size(28.dp)
-                                    .clip(androidx.compose.foundation.shape.CircleShape)
-                                    .background(if (sortOpen) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent)
-                                    .holdHint(true, sortHold).combinedClickable(interactionSource = sortHold, indication = androidx.compose.material3.ripple(), // Brief You (Lede, 9 Dec): dotted ring, fills while held
+                                    .size(32.dp)
+                                    // Lede (owner, 9 Dec, option C): a soft tonal circle, no dotted ring; a ring fills only while held.
+                                    // While Sort is open: the shared selected look. E-ink: an ink outline.
+                                    .then(
+                                        if (sortOpen) Modifier.then(Modifier.selectedLookClip(true, androidx.compose.foundation.shape.CircleShape))
+                                        else if (me.ash.reader.brief.ui.style.BriefStyle.paper) Modifier.clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, MaterialTheme.colorScheme.onSurface, androidx.compose.foundation.shape.CircleShape)
+                                        else Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.secondaryContainer)
+                                    )
+                                    .holdHint(true, sortHold, dotted = false).combinedClickable(interactionSource = sortHold, indication = androidx.compose.material3.ripple(), // Brief You (Lede, 9 Dec): dotted ring, fills while held
                                         hapticFeedbackEnabled = false, // Lede: its own buzz below
                                         onClick = {
                                             if (sortOpen) sortOpen = false
@@ -414,7 +421,7 @@ fun FeedsPage(
                                             else -> Icons.Outlined.UnfoldMore
                                         },
                                         contentDescription = if (sorting) stringResource(R.string.sort_title) else stringResource(R.string.unfold_less),
-                                        tint = if (sorting) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                                        tint = if (sorting) me.ash.reader.brief.ui.SelectedLook.content(true) else if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = if (sorting) Modifier.size(20.dp) else Modifier,
                                     )
                                 }

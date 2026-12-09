@@ -31,7 +31,7 @@ import me.ash.reader.brief.ui.style.LedeMotion
 val LocalHoldHint = androidx.compose.runtime.compositionLocalOf { true }
 
 @Composable
-fun Modifier.holdHint(enabled: Boolean, interaction: InteractionSource): Modifier {
+fun Modifier.holdHint(enabled: Boolean, interaction: InteractionSource, dotted: Boolean = true): Modifier { // Lede (owner, 9 Dec): dotted = false: no ring at rest, only the fill while held
     if (!enabled || !LocalHoldHint.current) return this
     val color = MaterialTheme.colorScheme.primary
     val pressed by interaction.collectIsPressedAsState()
@@ -47,7 +47,7 @@ fun Modifier.holdHint(enabled: Boolean, interaction: InteractionSource): Modifie
         val inset = 2.dp.toPx() + w / 2f
         val d = size.minDimension - inset * 2
         val topLeft = Offset((size.width - d) / 2f, (size.height - d) / 2f)
-        drawArc(
+        if (dotted) drawArc(
             color = color.copy(alpha = 0.55f),
             startAngle = 0f, sweepAngle = 360f, useCenter = false,
             topLeft = topLeft, size = Size(d, d),
