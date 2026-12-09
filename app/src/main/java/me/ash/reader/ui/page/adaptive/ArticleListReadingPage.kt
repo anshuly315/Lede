@@ -78,20 +78,22 @@ fun ArticleListReaderPage(
     // Lede (adaptive UI): the lists whose first story was already opened by itself (one per feed and filter).
     var ledeAutoOpened by rememberSaveable { androidx.compose.runtime.mutableStateOf("") } // Lede
 
-    val hiddenAnchor = remember(scaffoldDirective) { PaneExpansionAnchor.Offset.fromStart(0.dp) }
+    val hiddenAnchor = remember(scaffoldDirective.defaultPanePreferredWidth) { PaneExpansionAnchor.Offset.fromStart(0.dp) } // Lede (adaptive UI): not remade when the list-alone directive changes
 
     val expandedAnchor =
-        remember(scaffoldDirective) {
+        remember(scaffoldDirective.defaultPanePreferredWidth) { // Lede (adaptive UI): as above
             PaneExpansionAnchor.Offset.fromStart(scaffoldDirective.defaultPanePreferredWidth)
         }
 
     val paneExpansionState =
+        androidx.compose.runtime.key(scaffoldDirective.maxHorizontalPartitions) { // Lede (emulator test, 9 Dec): made afresh when the list-alone pane becomes two panes, so the list opens out instead of staying hidden
         rememberPaneExpansionState(
             initialAnchoredIndex = 1,
             anchors = listOf(hiddenAnchor, expandedAnchor),
             anchoringAnimationSpec =
                 spring(dampingRatio = 1f, stiffness = 380f, visibilityThreshold = 1f),
         )
+        } // Lede
 
     val isTwoPane =
         navigator.scaffoldValue.run {
@@ -118,7 +120,9 @@ fun ArticleListReaderPage(
         if (!isTwoPane) {
             listAlpha = 1f
             paneExpansionState.animateTo(expandedAnchor)
-        }
+        } else if (listAlpha == 1f) { // Lede (emulator test, 9 Dec): the list shown alone, then a story opens beside it: the list pane opens out
+            paneExpansionState.animateTo(expandedAnchor) // Lede
+        } // Lede
     }
 
     val contentWidth =
@@ -170,6 +174,7 @@ fun ArticleListReaderPage(
                             navigateToArticle = { id, index ->
                                 viewModel.openNow(id, index) // Brief You: started on the tap
                                 scope.launch {
+                                    me.ash.reader.brief.ui.adaptive.LedeListAlone.leave() // Lede (emulator test, 9 Dec): two panes first, then the story
                                     navigator.navigateTo(
                                         pane = ListDetailPaneScaffoldRole.Detail,
                                         contentKey = ArticleData(articleId = id, listIndex = index),

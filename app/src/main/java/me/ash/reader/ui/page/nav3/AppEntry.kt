@@ -136,7 +136,8 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
 
     // Lede (adaptive UI): with no story open, the story list shows on its own, full width, even on Expanded
     // windows (one pane), instead of beside an empty right side; a story opens the second pane.
-    var ledeListAlone by remember { androidx.compose.runtime.mutableStateOf(false) } // Lede
+    var ledeNoStoryShown by remember { androidx.compose.runtime.mutableStateOf(true) } // Lede
+    val ledeListAlone = ledeNoStoryShown && !me.ash.reader.brief.ui.adaptive.LedeListAlone.opening && me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isExpanded // Lede
     val scaffoldDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo())
         .copy(defaultPanePreferredWidth = me.ash.reader.brief.ui.adaptive.listPaneWidth(me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current)) // Lede (adaptive UI, phase 3): the list beside an article is 400 dp (440 from 1200 dp)
         .let { if (ledeListAlone && it.maxHorizontalPartitions > 1) it.copy(maxHorizontalPartitions = 1) else it } // Lede
@@ -147,7 +148,8 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
             isDestinationHistoryAware = false,
         )
     val ledeNoStory = navigator.currentDestination?.pane != ListDetailPaneScaffoldRole.Detail // Lede
-    androidx.compose.runtime.SideEffect { if (ledeListAlone != ledeNoStory) ledeListAlone = ledeNoStory } // Lede
+    androidx.compose.runtime.SideEffect { me.ash.reader.brief.ui.adaptive.LedeListAlone.active = ledeListAlone; (!ledeListAlone && scaffoldDirective.maxHorizontalPartitions > 1).let { if (me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes != it) me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes = it }; if (ledeNoStoryShown != ledeNoStory) ledeNoStoryShown = ledeNoStory } // Lede
+    LaunchedEffect(ledeNoStory) { if (!ledeNoStory) me.ash.reader.brief.ui.adaptive.LedeListAlone.opening = false } // Lede: the story has opened
 
     val backPreviewRunning = rememberBackPreviewRunning() // Brief You
     BriefNavigationHost(backStack) { // Brief You: back preview, shared filter bar
@@ -260,6 +262,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                             LaunchedEffect(key) {
                                 if (key.articleId != null) {
                                     delay(50L)
+                                    me.ash.reader.brief.ui.adaptive.LedeListAlone.leave() // Lede: two panes first, then the story
                                     navigator.navigateTo(
                                         ListDetailPaneScaffoldRole.Detail,
                                         ArticleData(key.articleId),

@@ -419,7 +419,7 @@ fun AddFeedPage(
                     val nbContext = androidx.compose.ui.platform.LocalContext.current
                     androidx.compose.runtime.LaunchedEffect(Unit) { NewsBlurCatalogue.all(nbContext) } // Lede (8 Dec): so the search covers it
                     androidx.activity.compose.BackHandler(enabled = searchFocused && query.isEmpty()) { focusManager.clearFocus() }
-                    if (ledeTwo) SourceButtons(startTab) { pick -> startTab = pick } else { // Lede (adaptive UI): the topics go in the right column
+                    if (ledeTwo) { SourceButtons(startTab) { pick -> startTab = pick }; PopularBelow(onTopic = { c -> pages.add(AddPage.Topic(c.id)) }, onFollow = { e -> follow(e.url, e.title) }, onOptions = { optionsFor = it }) } else { // Lede (emulator test, 9 Dec): popular topics and sites fill the left column // Lede (adaptive UI): the topics go in the right column
                     androidx.compose.animation.AnimatedVisibility(
                         visible = query.isBlank() && !searchFocused,
                         enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260, delayMillis = 60)),
@@ -1077,7 +1077,13 @@ private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onOpti
 private fun Results(query: String, onAdd: (url: String, title: String) -> Unit, onOptions: (String) -> Unit) {
     val context = LocalContext.current
     val detected = remember(query) { FeedSourceResolver.detect(query) }
-    val found = remember(query) { FeedCatalogue.find(context, query) }
+    // Lede (emulator test, 9 Dec): searched off the main thread, a moment after typing stops (the 65,000 NewsBlur sites took seconds per letter and froze the page).
+    val searched by androidx.compose.runtime.produceState<List<FeedCatalogue.Entry>?>(null, query) {
+        value = null
+        kotlinx.coroutines.delay(150)
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { FeedCatalogue.find(context, query) }
+    }
+    val found = searched.orEmpty()
     val looksLikeAddress = remember(query) { query.trim().let { it.startsWith("http", true) || ('.' in it && ' ' !in it) } }
 
     Column {
@@ -1105,7 +1111,7 @@ private fun Results(query: String, onAdd: (url: String, title: String) -> Unit, 
             ResultRow(Icons.Outlined.RssFeed, stringResource(R.string.add_page_hint_site), query.trim(), busy = query in LocalFollowing.current, onLong = { onOptions(query) }) { onAdd(query, query.trim()) }
         }
         found.forEach { e -> SiteRow(e, onOptions = { onOptions(e.url) }) { onAdd(e.url, e.title) } }
-        if (found.isEmpty() && detected == null && !looksLikeAddress) {
+        if (searched?.isEmpty() == true && detected == null && !looksLikeAddress) { // Lede: not while still searching
             Text(
                 stringResource(R.string.add_page_no_results),
                 style = MaterialTheme.typography.bodyMedium,
