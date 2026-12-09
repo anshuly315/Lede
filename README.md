@@ -93,16 +93,23 @@ you what matters.*
   sheets **grow out of the button** you tapped while the page behind **steps back**; short messages **drop in** from
   the top as a card in the app's look; each bottom-bar icon **moves its own way**; the tour's dots and What's new
   bars **stretch** with your finger; **Follow** shrinks into a spinner and opens out as *Following ✓*. In Advanced
-  settings → Motion: similar stories can **unfold** under their lead story, pull to sync can be **elastic**, and
-  **confetti** when you're all caught up (off by default). Also: list titles **morph** from one to the next; holding
-  the AI button **fans out** Pocket AI's styles (Bullets, Like I'm 5, Emoji, Other side, AI settings); the Add feeds
+  settings → Motion: pull to sync can be **elastic**, and
+  **confetti** when you're all caught up (off by default). Also: list titles **morph** from one to the next; turning
+  on the AI button gives it a blue **sparkle burst** like the star's, and holding it opens AI settings; the Add feeds
   source buttons **pop up** one by one; and in Advanced settings the hold menu can **flip in** row by row and Triage
   can show its cards as a **deck**. Second batch (9 Dec): switching light and dark **spreads from your tap**; the
   story picture flies on a **curve**; stories can **part** around the one you open; the article **arrives in steps**;
   loading shows **shimmering placeholders**; the reading picture **drifts and softens** as you read; list pictures
   **shift** as you scroll; Discover's top picture **drifts slowly**; the player pill shows **bouncing bars** and its
   title **fills** as it plays. Advanced settings → Motion adds the **Pinboard** Pictures layout, **Opening a story**
-  and **Tilt pictures with the phone** (off by default).
+  and **Tilt pictures with the phone** (off by default). Gestures and haptics (9 Dec): swiping back **folds the
+  article into its row**; a **date scroll bar** you can drag shows the day in a bubble with a tick per day; pulls
+  **tick harder** as they near the point where they act; opening a folder **swells**; Follow and a returned Triage
+  card land with a soft **thud**; a row being arranged **wobbles and hums**; a slide across the bottom bar
+  **ticks** on each tab; in the player, slide up off the seek bar for **half or quarter-speed seeking**; and in
+  Advanced settings → Motion, **Shake to undo** (off by default) takes back the last star or read change. The AI
+  styles are now *Simple* and *Playful* (Poem was dropped), similar stories always use the sideways strip, sheets
+  open plainly, and the tick on a followed source in Add feeds asks before unfollowing.
 - **Languages** (after Smart RSS): the app's language, the language the AI writes in, and the language
   articles are translated into, in one card that fits the screen. Each list shows your preferred languages (English, Hindi,
   Spanish, Portuguese, French, German); **More languages…** opens the rest.
@@ -137,7 +144,7 @@ you what matters.*
 - **Summary length and styles** (ideas from Artifact): the summary in the article is *Short* (the gist
   and three points). Turn on *Summary length and style in the box* in Advanced settings → AI for a
   "Short · Normal ▾" pill: one menu picks *Short*, *Standard* or *Detailed*, or rewrites the summary as
-  *Explain like I'm 5*, *Emoji*, *Bullet points*, a *Poem* or *Other side*, in place; each style's words
+  *Simple*, *Playful*, *Bullet points* or *Other side*, in place; each style's words
   can be edited in Settings → AI actions. *Ask about it* opens straight to the question box, with the
   summary as plain text above.
 - **Rewrite clickbait title**: hold a story in a list and the AI writes a plain title. It shows in the
@@ -375,14 +382,15 @@ AMWaveTransition and BubbleTransition (Andrea Mazzini), JTNumberScrollAnimatedVi
 DisplaySwitcher and Koloda (Yalantis), folding-cell, preview-transition and animated-tab-bar (Ramotion),
 RQShineLabel (gk), DOFavoriteButton (Daiki Okumura), ZFDragableModalTransition (Amornchai Kanokpullwad),
 SwiftMessages (SwiftKick Mobile), DGElasticPullToRefresh (Danil Gontovnik), TKRubberIndicator (TBXark),
-TKSubmitTransition (Takuya Okamoto), SAConfettiView (Sudeep Agarwal), AwesomeMenu (levey), PopMenu (Cali Castle),
+TKSubmitTransition (Takuya Okamoto), SAConfettiView (Sudeep Agarwal), PopMenu (Cali Castle),
 and TOMSMorphingLabel (Tom König) with LTMorphingLabel (Lex Tang); the flip-in hold menu follows Yalantis'
 Context-Menu.iOS (Apache-2.0). Their timings, curves and keyframes were rewritten in Compose, with no iOS code
 shipped (licences in `assets/licenses/MotionLibraries-MIT.txt`). The second batch follows
 [Material-Animations](https://github.com/lgvalle/Material-Animations) (Luis G. Valle, MIT), Facebook's Shimmer (BSD),
 CHTCollectionViewWaterfallLayout (Nelson Tai), TLMotionEffect (Javier Venegas) and JSAnimatedImagesView (Javier Soto),
 all MIT, plus ideas only from [YouXianMing's Animations](https://github.com/YouXianMing/Animations), which has no
-licence, so none of its code was used.
+licence, so none of its code was used. The gestures and haptics batch follows compose-flight, android/platform-samples'
+haptics samples and Square's seismic (all Apache-2.0) and nanihadesuka's LazyColumnScrollbar (MIT), rewritten.
 Podcast search and charts follow [GlassCast](https://github.com/anixitea/GlassCast-for-Android)'s use of
 Apple's iTunes Search API (GPL-3.0). Layouts studied by looking at other apps, with no code copied:
 Inoreader (Discover and Add feeds), NewsBlur (source cards, Web Feed, Google News), Smart RSS (Help & about,

@@ -218,11 +218,15 @@ fun FlowPage(
                 articleId = article.article.id,
                 isStarred = !article.article.isStarred,
             )
+            me.ash.reader.brief.motion.UndoLast.set(if (article.article.isStarred) "Unstarred" else "Starred") { viewModel.updateStarredStatus(articleId = article.article.id, isStarred = article.article.isStarred) } // Brief You (Lede, #39): shake to undo
         }
     }
 
     val onToggleRead: (ArticleWithFeed) -> Unit = remember {
-        { articleWithFeed -> viewModel.diffMapHolder.updateDiff(articleWithFeed) }
+        { articleWithFeed ->
+            viewModel.diffMapHolder.updateDiff(articleWithFeed)
+            me.ash.reader.brief.motion.UndoLast.set("Read state changed") { viewModel.diffMapHolder.updateDiff(articleWithFeed) } // Brief You (Lede, #39): shake to undo
+        }
     }
 
     val sortByEarliest =
@@ -769,8 +773,7 @@ fun FlowPage(
                                         },
                                     )
                                     .nestedScroll(scrollBehavior.nestedScrollConnection)
-                                    .fillMaxSize()
-                                    .drawVerticalScrollIndicator(listState),
+                                    .fillMaxSize(), // Brief You (Lede, #34): the draggable DateScroller replaces the drawn indicator
                             state = listState,
                         ) {
                             ArticleList(
@@ -799,6 +802,17 @@ fun FlowPage(
                                 )
                             }
                         }
+                        // Brief You (Lede, 9 Dec, #34): drag the thumb to fly through the days, with a date bubble.
+                        me.ash.reader.brief.motion.DateScroller( // Brief You
+                            state = listState,
+                            dayAt = { at -> // Brief You
+                                var d: String? = null
+                                var n = at.coerceAtMost(pagingItems.itemCount - 1)
+                                while (n >= 0 && d == null) { d = (pagingItems.peek(n) as? me.ash.reader.domain.model.article.ArticleFlowItem.Date)?.date; n-- }
+                                d
+                            }, // Brief You
+                            modifier = Modifier.align(Alignment.TopEnd), // Brief You
+                        ) // Brief You
                     }
                 }
             },

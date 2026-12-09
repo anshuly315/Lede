@@ -153,6 +153,8 @@ fun ArticleSummaryBox(
     LaunchedEffect(articleId, visible) {
         if (visible) viewModel.startBox(SummaryRequest.Article(articleId = articleId, title = title, html = html), length)
     }
+    // Lede (9 Dec, #36): a swell as the box opens from the AI button (not when it opens on its own).
+    LaunchedEffect(visible) { if (visible && SummaryBox.openFor == articleId) me.ash.reader.brief.motion.GestureHaptics.swell() }
     val result by viewModel.action.collectAsState()
     val text = result?.second.orEmpty()
     val done = result?.third == true

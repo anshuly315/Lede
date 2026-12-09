@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds
 
+import me.ash.reader.brief.motion.dragWobble
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -183,6 +184,7 @@ private fun ArrangeRows(rows: List<ArrangeRow>, deleteLabel: String, onOrder: (L
                 Box(
                     Modifier.fillMaxWidth().height(56.dp).zIndex(if (lifted) 1f else 0f)
                         .offset { IntOffset(0, if (lifted) dragY.toInt() else 0) }
+                        .then(if (lifted) Modifier.dragWobble() else Modifier) // Lede (9 Dec, #38): wobbles while dragged
                         .clip(RoundedCornerShape(14.dp))
                         .background(if (slide.value < 0f) MaterialTheme.colorScheme.errorContainer else Color.Transparent),
                 ) {
@@ -230,6 +232,7 @@ private fun ArrangeRows(rows: List<ArrangeRow>, deleteLabel: String, onOrder: (L
                                 ) { change, amount ->
                                     change.consume()
                                     dragY += amount.y
+                                    me.ash.reader.brief.motion.GestureHaptics.hum(kotlin.math.abs(amount.y) / 40f) // Lede (#38): a hum while it moves
                                     val i = latest.indexOfFirst { it.id == row.id }
                                     if (i < 0) return@detectDragGestures
                                     val to = when {
