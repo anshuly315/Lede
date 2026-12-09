@@ -70,6 +70,7 @@ fun CompactMorphTabs(
 ) {
     val spring = me.ash.reader.brief.ui.style.BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.SolCube
     val glowColor = androidx.compose.material3.MaterialTheme.colorScheme.primary // Brief You (Lede)
+    val ringColor = me.ash.reader.brief.ui.SelectedLook.ring(true)
     val motion = if (spring) spring<Float>(dampingRatio = 0.72f, stiffness = 520f) else spring<Float>(dampingRatio = 1f, stiffness = 700f)
     // Lede: one position for the pill, which a finger can also drag along the bar (it lands on the
     // nearest tab when the finger lifts), so a swipe over the bar moves the pill and not the page.
@@ -147,6 +148,16 @@ fun CompactMorphTabs(
                 size = Size(pillWidth.dp.toPx(), size.height),
                 cornerRadius = CornerRadius(pillShapeRadius.toPx().coerceAtMost(size.height / 2f)),
             )
+            run { // Lede (owner, 9 Dec): the shared selected ring (Selected.kt)
+                val w = me.ash.reader.brief.ui.SelectedLook.Ring.toPx()
+                drawRoundRect(
+                    ringColor,
+                    topLeft = Offset(pillLeft.dp.toPx() + w / 2, w / 2),
+                    size = Size(pillWidth.dp.toPx() - w, size.height - w),
+                    cornerRadius = CornerRadius((pillShapeRadius.toPx() - w / 2).coerceAtMost(size.height / 2f)),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(w),
+                )
+            }
         },
     ) {
         tabs.forEachIndexed { i, tab ->

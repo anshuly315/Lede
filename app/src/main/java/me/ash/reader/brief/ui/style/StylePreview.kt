@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ui.style
 
+import me.ash.reader.brief.ui.selectedLookClip
+
 import kotlinx.coroutines.launch
 
 import androidx.compose.foundation.clickable
@@ -251,21 +253,20 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false) {
             designs.forEachIndexed { i, d ->
                 val on = pager.currentPage == i
                 Row(
-                    Modifier.clip(CircleShape)
-                        .background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                    Modifier.selectedLookClip(on, CircleShape) // Lede (owner, 9 Dec): the shared selected look (brief/ui/Selected.kt)
                         .clickable { scope.launch { pager.animateScrollToPage(i) } }
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline))
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) me.ash.reader.brief.ui.SelectedLook.ring(true) else MaterialTheme.colorScheme.outline))
                     androidx.compose.material3.Text(
                         // Lede: short names, so three chips fit on one line
                         when (d) { null -> "E-ink"; DesignStyle.Classic -> "Classic"; DesignStyle.Expressive -> "Expressive" },
                         maxLines = 1,
                         softWrap = false,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on)),
+                        color = me.ash.reader.brief.ui.SelectedLook.content(on),
                     )
                 }
             }

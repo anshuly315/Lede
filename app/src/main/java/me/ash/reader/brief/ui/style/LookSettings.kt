@@ -9,7 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BrandingWatermark
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material3.FilterChip
+import me.ash.reader.brief.ui.LedeFilterChip as FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

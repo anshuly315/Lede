@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ui.style
 
+import me.ash.reader.brief.ui.selectedLook
+
 import androidx.compose.foundation.verticalScroll
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -214,7 +216,8 @@ private fun Swatch(
         }
         Box(
             Modifier.size(38.dp)
-                .then(if (selected) Modifier.border(2.dp, scheme.primary, CircleShape).padding(4.dp) else Modifier)
+                // Lede (owner, 9 Dec): the shared selected look: soft halo, 2 dp ring (brief/ui/Selected.kt)
+                .then(if (selected) Modifier.selectedLook(true, CircleShape).padding(4.dp) else Modifier)
                 .clip(CircleShape)
                 .then(
                     when {
@@ -228,7 +231,7 @@ private fun Swatch(
             if (icon != null && colour == null) Icon(icon, null, modifier = Modifier.size(18.dp), tint = scheme.onSecondaryContainer)
             else if (selected && three == null) Icon(Icons.Outlined.Check, null, tint = if ((colour ?: Color.Black).luminanceSimple() > 0.6f) Color.Black else Color.White, modifier = Modifier.size(16.dp))
         }
-        Text(name, style = MaterialTheme.typography.labelSmall, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+        Text(name, style = MaterialTheme.typography.labelSmall, fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(selected), maxLines = 1)
     }
 }
 

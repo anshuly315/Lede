@@ -126,11 +126,8 @@ fun BriefFilterBar(
     // Lede: with sliding tabs a tab lights up when the pill reaches it, not the moment it is tapped.
     fun lit(item: Filter): Boolean = if (sliding && pill.over >= 0) pill.over == Filter.values.indexOf(item) else selectedIndex == Filter.values.indexOf(item)
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val indicatorColor = if (themeIndex == 5 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        MaterialTheme.colorScheme.primaryContainer
-    } onDark MaterialTheme.colorScheme.secondaryContainer
+    // Lede (owner, 9 Dec): the shared selected look (Selected.kt): soft fill and a ring, as every picker.
+    val indicatorColor = me.ash.reader.brief.ui.SelectedLook.fill(true)
 
     val containerHeight = filterBarContainerHeight(filterBarStyle)
     // Brief You: Classic Material 3 is a flat full-width bar; Expressive is the floating rounded bar.

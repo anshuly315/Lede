@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ui.style
 
+import me.ash.reader.brief.ui.selectedLookClip
+
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.clickable
@@ -469,19 +471,19 @@ fun DisplayModeTiles() {
             val enabled = mode != ListMode.Cards || !classic
             val selected = BriefLook.mode == mode
             val c = MaterialTheme.colorScheme
-            val border by androidx.compose.animation.animateColorAsState(if (selected) c.primary else c.outlineVariant, label = "mode")
+            val border = me.ash.reader.brief.ui.SelectedLook.ring(selected) // Lede (owner, 9 Dec): the shared selected look
             Surface(
                 onClick = { if (enabled) BriefLook.setMode(context, mode) },
                 enabled = enabled,
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-                color = if (selected) c.secondaryContainer else c.surfaceContainerLow,
+                color = if (selected) me.ash.reader.brief.ui.SelectedLook.fill(true) else c.surfaceContainerLow,
                 border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, border),
                 modifier = Modifier.weight(1f).then(if (enabled) Modifier else Modifier.alpha(0.4f)),
             ) {
                 Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     ModeThumb(mode)
                     Spacer(Modifier.height(6.dp))
-                    Text(stringResource(mode.title), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    Text(stringResource(mode.title), style = MaterialTheme.typography.labelMedium.copy(fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(selected)), maxLines = 1)
                     if (!enabled) Text("Expressive only", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
                 }
             }
@@ -571,10 +573,10 @@ fun GlassLookSlider() {
                     val on = current == look
                     Column(
                         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                        modifier = Modifier.width(64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).clickable { g.apply(context, look) }.padding(vertical = 4.dp),
+                        modifier = Modifier.width(70.dp).selectedLookClip(on, androidx.compose.foundation.shape.RoundedCornerShape(14.dp), hairline = false).clickable { g.apply(context, look) }.padding(vertical = 8.dp), // Lede (owner, 9 Dec): the shared selected look
                     ) {
-                        Icon(iconOf(look), contentDescription = null, tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(look.label, style = MaterialTheme.typography.labelMedium, color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(iconOf(look), contentDescription = null, tint = if (on) me.ash.reader.brief.ui.SelectedLook.content(true) else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(look.label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on)), color = me.ash.reader.brief.ui.SelectedLook.content(on))
                     }
                 }
             }

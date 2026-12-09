@@ -744,8 +744,8 @@ private fun OpeningChoices(title: String, options: List<Triple<String, androidx.
                 androidx.compose.material3.Surface(
                     onClick = { onPick(i) },
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-                    color = if (on) scheme.secondaryContainer else me.ash.reader.brief.ui.lookCardFill().first,
-                    border = if (on) androidx.compose.foundation.BorderStroke(1.5.dp, scheme.primary) else null,
+                    color = if (on) me.ash.reader.brief.ui.SelectedLook.fill(true) else me.ash.reader.brief.ui.lookCardFill().first, // Lede (owner, 9 Dec): the shared selected look
+                    border = if (on) androidx.compose.foundation.BorderStroke(me.ash.reader.brief.ui.SelectedLook.Ring, me.ash.reader.brief.ui.SelectedLook.ring(true)) else null,
                     modifier = Modifier.weight(1f),
                 ) {
                     androidx.compose.foundation.layout.Row(
@@ -755,7 +755,7 @@ private fun OpeningChoices(title: String, options: List<Triple<String, androidx.
                     ) {
                         androidx.compose.material3.Icon(icon, contentDescription = null, tint = tints.getOrNull(i) ?: if (on) scheme.primary else scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                         androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
-                        androidx.compose.material3.Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        androidx.compose.material3.Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on)), maxLines = 1)
                     }
                 }
             }

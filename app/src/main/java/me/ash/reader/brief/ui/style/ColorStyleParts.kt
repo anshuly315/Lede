@@ -226,7 +226,7 @@ private fun DayNightChoices(day: Boolean, night: Boolean) {
             Text("By day", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 me.ash.reader.brief.list.LedeTheme.entries.forEach { t ->
-                    androidx.compose.material3.FilterChip(
+                    me.ash.reader.brief.ui.LedeFilterChip(
                         selected = dayLook == t,
                         onClick = { me.ash.reader.brief.list.ListLook.setTheme(context, null, t) },
                         label = { Text(t.label, maxLines = 1) },
@@ -239,7 +239,7 @@ private fun DayNightChoices(day: Boolean, night: Boolean) {
             Text("At night", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = if (day) 8.dp else 0.dp, bottom = 2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Dark" to false, "AMOLED black" to true).forEach { (name, black) ->
-                    androidx.compose.material3.FilterChip(
+                    me.ash.reader.brief.ui.LedeFilterChip(
                         selected = amoled.value == black,
                         onClick = { (if (black) me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.ON else me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.OFF).put(context, scope) },
                         label = { Text(name, maxLines = 1) },
@@ -285,7 +285,7 @@ fun DayNightLooks() {
             Text("By day", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 me.ash.reader.brief.list.LedeTheme.entries.forEach { t ->
-                    androidx.compose.material3.FilterChip(
+                    me.ash.reader.brief.ui.LedeFilterChip(
                         selected = day == t,
                         onClick = { me.ash.reader.brief.list.ListLook.setTheme(context, null, t) },
                         label = { Text(t.label, maxLines = 1) },
@@ -296,7 +296,7 @@ fun DayNightLooks() {
             Text("At night", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Dark" to false, "AMOLED black" to true).forEach { (name, black) ->
-                    androidx.compose.material3.FilterChip(
+                    me.ash.reader.brief.ui.LedeFilterChip(
                         selected = amoled.value == black,
                         onClick = { (if (black) amoledOn else amoledOff).put(context, scope) },
                         label = { Text(name, maxLines = 1) },
@@ -320,7 +320,7 @@ private fun PaperChoices(system: Boolean, darkOn: Boolean, black: Boolean) {
             if (label != null) Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEachIndexed { i, (name, selected) ->
-                    androidx.compose.material3.FilterChip(
+                    me.ash.reader.brief.ui.LedeFilterChip(
                         selected = selected,
                         onClick = { onPick(i) },
                         label = { Text(name, maxLines = 1) },

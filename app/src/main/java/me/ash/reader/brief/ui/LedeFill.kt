@@ -225,17 +225,18 @@ fun LedeTileGrid(tiles: List<LedeTile>, columns: Int = 3, modifier: Modifier = M
                 row.forEach { t ->
                     val on = t.on == true
                     androidx.compose.material3.Surface(
-                        color = if (on) scheme.secondaryContainer else fill,
-                        border = if (on) androidx.compose.foundation.BorderStroke(1.5.dp, scheme.primary) else null,
+                        // Lede (owner, 9 Dec): the shared selected look (Selected.kt); off tiles that can be on get a hairline
+                        color = if (t.on == null) fill else SelectedLook.fill(on),
+                        border = if (t.on == null) null else androidx.compose.foundation.BorderStroke(if (on) SelectedLook.Ring else SelectedLook.Hairline, SelectedLook.ring(on)),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f).then(if (tileHeight != null) Modifier.height(tileHeight) else Modifier),
                         onClick = t.onClick,
                     ) {
                         Column(Modifier.padding(horizontal = 10.dp, vertical = 9.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(t.icon, contentDescription = null, tint = if (on) scheme.primary else scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                                Icon(t.icon, contentDescription = null, tint = if (on) SelectedLook.content(true) else scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(7.dp))
-                                Text(t.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, color = if (on) scheme.onSecondaryContainer else scheme.onSurface)
+                                Text(t.title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = SelectedLook.weight(on)), maxLines = 2, color = SelectedLook.content(on))
                             }
                             if (t.desc.isNotBlank()) Text(
                                 t.desc,

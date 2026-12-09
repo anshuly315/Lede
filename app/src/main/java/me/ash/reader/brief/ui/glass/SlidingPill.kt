@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -170,6 +171,7 @@ fun SlidingTabPill(
 ) {
     if (state.local(selected) == null) return
     val glowColor = androidx.compose.material3.MaterialTheme.colorScheme.primary // Lede (Batch E)
+    val ring = me.ash.reader.brief.ui.SelectedLook.ring(true)
     val drag = state.dragCenter
     val dragging = drag != null
     // Lede: SolCube's motion (HerrKaizer/SolCube, BottomNavPill): the pill's place is a position in tab
@@ -278,5 +280,6 @@ fun SlidingTabPill(
                     Modifier.clip(shape).background(color)
                 }
             )
+            .border(me.ash.reader.brief.ui.SelectedLook.Ring, ring, shape) // Lede (owner, 9 Dec): the shared selected ring
     )
 }

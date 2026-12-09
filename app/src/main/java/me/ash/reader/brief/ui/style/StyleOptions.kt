@@ -159,7 +159,7 @@ fun ContrastSlider() {
                             Modifier
                                 .width(64.dp)
                                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                                .border(2.dp, if (on) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                .border(if (on) me.ash.reader.brief.ui.SelectedLook.Ring else me.ash.reader.brief.ui.SelectedLook.Hairline, me.ash.reader.brief.ui.SelectedLook.ring(on), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)) // Lede (owner, 9 Dec): the shared ring; the tile is itself a preview, so no fill
                                 .semantics { contentDescription = name; this.selected = on }
                                 .clickable(role = androidx.compose.ui.semantics.Role.RadioButton) { BriefStyle.setContrast(context, level) }
                                 .padding(4.dp)

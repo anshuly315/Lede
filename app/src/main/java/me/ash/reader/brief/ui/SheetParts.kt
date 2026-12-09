@@ -189,14 +189,17 @@ fun ChoiceRow(
 ) {
     val scheme = MaterialTheme.colorScheme
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
-    val container by animateColorAsState(if (selected) scheme.primaryContainer else scheme.surfaceContainerHigh, effects, label = "choice")
-    val content by animateColorAsState(if (selected) scheme.onPrimaryContainer else scheme.onSurface, effects, label = "choiceText")
+    // Lede (owner, 9 Dec): the shared selected look (Selected.kt): soft fill, 2 dp ring, bold title and a
+    // primary tick at the end; it was a solid primaryContainer fill that swallowed the row's own colour dots.
+    val container by animateColorAsState(if (selected) (if (me.ash.reader.brief.ui.style.BriefStyle.paper) scheme.surfaceContainerHighest else scheme.secondaryContainer) else scheme.surfaceContainerHigh, effects, label = "choice")
+    val content = SelectedLook.content(selected)
     val press = rememberPressFeel(rest = 0.dp, held = 0.dp, squeezeTo = 0.98f)
     Surface(
         onClick = onClick,
         shape = shape,
         color = container,
         contentColor = content,
+        border = if (selected) androidx.compose.foundation.BorderStroke(SelectedLook.Ring, SelectedLook.ring(true)) else null,
         interactionSource = press.interaction,
         modifier = with(press) { Modifier.fillMaxWidth().squeeze() },
     ) {
@@ -211,7 +214,7 @@ fun ChoiceRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.bodyLarge.merge(titleStyle),
+                    style = MaterialTheme.typography.bodyLarge.merge(titleStyle).copy(fontWeight = SelectedLook.weight(selected)),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -219,7 +222,7 @@ fun ChoiceRow(
                     Text(
                         subtitle,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (selected) content else scheme.onSurfaceVariant,
+                        color = if (selected) content.copy(alpha = 0.85f) else scheme.onSurfaceVariant,
                         maxLines = 5, // Lede: full descriptions (owner, 9 Dec: were cut off)
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -227,7 +230,7 @@ fun ChoiceRow(
             }
             if (selected) {
                 Spacer(Modifier.width(12.dp))
-                Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(22.dp), tint = SelectedLook.ring(true))
             }
         }
     }

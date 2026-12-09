@@ -880,7 +880,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
         if (kind == FeedCatalogue.Kind.Newsletter) {
             Row(Modifier.padding(top = 10.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(null to "All", "substack" to "Substack", "medium" to "Medium", "ghost" to "Ghost").forEach { (key, label) ->
-                    androidx.compose.material3.FilterChip(selected = platform == key, onClick = { platform = key }, label = { Text(label) })
+                    me.ash.reader.brief.ui.LedeFilterChip(selected = platform == key, onClick = { platform = key }, label = { Text(label) })
                 }
             }
             NewsletterByEmail()

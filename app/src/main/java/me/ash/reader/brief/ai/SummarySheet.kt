@@ -1015,7 +1015,7 @@ private fun AiActionButtons(viewModel: SummaryViewModel) {
     androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(actions.size) { i ->
             val a = actions[i]
-            androidx.compose.material3.FilterChip(
+            me.ash.reader.brief.ui.LedeFilterChip(
                 selected = result?.first == a.name,
                 onClick = { viewModel.runAction(a) },
                 label = { Text(a.name) },
@@ -1043,7 +1043,7 @@ private fun SummaryStyleChips(viewModel: SummaryViewModel) {
     androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
         items(SummaryStyle.entries.size) { i ->
             val st = SummaryStyle.entries[i]
-            androidx.compose.material3.FilterChip(
+            me.ash.reader.brief.ui.LedeFilterChip(
                 selected = style == st,
                 onClick = { viewModel.setStyle(st, SummaryStyle.promptOf(context, st)) },
                 label = { Text(st.label) },
