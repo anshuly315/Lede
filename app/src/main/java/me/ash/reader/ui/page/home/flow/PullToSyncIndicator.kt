@@ -130,6 +130,11 @@ fun BoxScope.PullToSyncIndicator(
     }
 
 
+    // Brief You (Lede, 9 Dec, #35): ticks that tighten as the pull nears the point where it syncs.
+    LaunchedEffect(progressFlow) { // Brief You
+        progressFlow.collect { if (!showIndeterminateIndicator) me.ash.reader.brief.motion.GestureHaptics.resist(it) } // Brief You
+    } // Brief You
+
     val fraction by remember { derivedStateOf { animateOffsetFraction.value } }
     // Brief You: Classic Material 3 gets the plain round indicator, Expressive keeps the turning shape.
 

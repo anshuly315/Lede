@@ -8,7 +8,6 @@ Copyright (c) 2015 Andrea Mazzini (BubbleTransition)
 Copyright (c) 2014 Jonathan Tribouharet (JTNumberScrollAnimatedView)
 Copyright (c) 2017 Yalantis (DisplaySwitcher)
 Copyright (c) 2017 Yalantis (Koloda)
-Copyright (c) 2015 Ramotion (folding-cell)
 Copyright (c) 2016 Ramotion (preview-transition)
 Copyright (c) 2014 Ramotion (animated-tab-bar)
 Copyright (c) 2014 gk (RQShineLabel)
@@ -19,7 +18,6 @@ Copyright (c) 2015 Danil Gontovnik (DGElasticPullToRefresh)
 Copyright (c) 2015 TBXark (TKRubberIndicator)
 Copyright (c) 2015 Takuya Okamoto (TKSubmitTransition)
 Copyright (c) 2015 Sudeep Agarwal (SAConfettiView)
-Copyright (c) 2011 levey.slyfairy.com (AwesomeMenu)
 Copyright (c) 2018 Cali Castle (PopMenu)
 Copyright (c) 2014 Tom König (TOMSMorphingLabel)
 Copyright (c) Lex Tang (LTMorphingLabel)
@@ -27,12 +25,19 @@ Copyright (c) 2015 Luis G. Valle (Material-Animations)
 Copyright (c) 2012 Nelson Tai (CHTCollectionViewWaterfallLayout)
 Copyright (c) 2013 Javier Venegas (TLMotionEffect)
 Copyright (c) 2012 JaviSoto (JSAnimatedImagesView)
+Copyright (c) 2022 nanihadesuka (LazyColumnScrollbar: the date scroll bar)
 
 The flip-in hold menu follows Yalantis' Context-Menu.iOS, which is under the Apache License 2.0
 (the full text is in Roboto-Apache.txt). The loading shine follows Facebook's Shimmer, under the
 BSD licence in Shimmer-BSD.txt. A few ideas (the reading picture's drift, list picture parallax,
 playing bars, the filling title, the loading skeleton) come from YouXianMing's Animations demos,
 which have no licence; only the ideas were used, and the code is Lede's own.
+
+The gestures and haptics batch (9 Dec 2026) also follows three Apache License 2.0 projects (full
+text in Roboto-Apache.txt), rewritten, with none of their code copied: the swipe-back fold follows
+compose-flight's shared-element exit, the resist ticks, expand swell, landing thud and dragging hum
+follow the haptics samples in android/platform-samples (Copyright The Android Open Source Project),
+and shake to undo uses the shake test from Square's seismic (Copyright 2012 Square, Inc.).
 
 MIT License
 

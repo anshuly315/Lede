@@ -1335,6 +1335,7 @@ private fun TriageStack(
             launch { dragY.animateTo(0f, returnSpec) }
         }
         busy = false
+        me.ash.reader.brief.motion.GestureHaptics.land() // Lede (9 Dec, #37): the card lands back with a thud
         onReturned()
     }
 

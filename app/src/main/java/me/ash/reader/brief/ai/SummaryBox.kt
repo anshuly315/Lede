@@ -106,9 +106,6 @@ object SummaryBox {
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("mode", value.name) }
     }
 
-    /** Lede (9 Dec): a style picked from the AI button's fan-out, written as soon as the box is up. */
-    var pendingStyle by mutableStateOf<SummaryStyle?>(null)
-
     /** Lede: a pull on the article opens the box (never closes it). False when the box is off (use the sheet). */
     fun open(context: Context, articleId: String?): Boolean {
         init(context)
@@ -120,7 +117,10 @@ object SummaryBox {
     /** The AI button: opens (or closes) the box for [articleId]. False when the box is off (use the sheet). */
     fun toggle(context: Context, articleId: String?): Boolean {
         init(context)
-        if (mode == SummaryBoxMode.Off || articleId == null) return false
+        // Lede (owner, 9 Dec): the AI button never opens a pop-up sheet; set to "In a sheet", it now
+        // switches to the box in the article.
+        if (mode == SummaryBoxMode.Off) setMode(context, SummaryBoxMode.Tap)
+        if (articleId == null) return false
         openFor = if (openFor == articleId) null else articleId
         return true
     }
@@ -153,14 +153,8 @@ fun ArticleSummaryBox(
     LaunchedEffect(articleId, visible) {
         if (visible) viewModel.startBox(SummaryRequest.Article(articleId = articleId, title = title, html = html), length)
     }
-    // Lede (9 Dec): a style picked from the AI button's fan-out.
-    val pending = SummaryBox.pendingStyle
-    LaunchedEffect(pending, visible) {
-        if (pending != null && visible) {
-            SummaryBox.pendingStyle = null
-            viewModel.runBox(length, pending, if (pending == SummaryStyle.Normal) null else SummaryStyle.promptOf(context, pending))
-        }
-    }
+    // Lede (9 Dec, #36): a swell as the box opens from the AI button (not when it opens on its own).
+    LaunchedEffect(visible) { if (visible && SummaryBox.openFor == articleId) me.ash.reader.brief.motion.GestureHaptics.swell() }
     val result by viewModel.action.collectAsState()
     val text = result?.second.orEmpty()
     val done = result?.third == true

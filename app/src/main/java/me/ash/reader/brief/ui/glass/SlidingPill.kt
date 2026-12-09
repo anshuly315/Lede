@@ -123,13 +123,16 @@ fun Modifier.tabPillDrag(state: TabPillState, onPick: (Int) -> Unit): Modifier =
         }
     }
 }.pointerInput(state) {
+    var near = -1
     detectHorizontalDragGestures(
-        onDragStart = { o -> state.dragCenter = o.x },
+        onDragStart = { o -> state.dragCenter = o.x; near = state.nearest(o.x) ?: -1 },
         onHorizontalDrag = { change, dx ->
             change.consume()
             val first = state.local(state.bounds.keys.minOrNull() ?: return@detectHorizontalDragGestures)?.center?.x ?: 0f
             val last = state.local(state.bounds.keys.maxOrNull() ?: return@detectHorizontalDragGestures)?.center?.x ?: 0f
             state.dragCenter = ((state.dragCenter ?: 0f) + dx).coerceIn(minOf(first, last), maxOf(first, last))
+            // Lede (9 Dec, #40): a light tick each time the pill slides onto another tab
+            state.dragCenter?.let { state.nearest(it) }?.let { n -> if (n != near) { me.ash.reader.brief.ui.LedeHaptics.tick(); near = n } }
         },
         onDragEnd = {
             val c = state.dragCenter

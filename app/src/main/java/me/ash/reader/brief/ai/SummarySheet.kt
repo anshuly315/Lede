@@ -1,6 +1,5 @@
 package me.ash.reader.brief.ai
 
-import me.ash.reader.brief.motion.bubbleReveal
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Pause
@@ -624,7 +623,7 @@ private fun GistContainer(
 ) {
     if (!fullPage) {
         me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
-        ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState, modifier = androidx.compose.ui.Modifier.bubbleReveal()) { content() } // Lede (8 Dec motion batch): grows from the button
+        ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState) { content() } // Lede (owner, 9 Dec): the plain slide-up, no circle reveal
         return
     }
     androidx.compose.ui.window.Dialog(
@@ -1036,7 +1035,7 @@ private fun AiActionButtons(viewModel: SummaryViewModel) {
     }
 }
 
-/** Lede (from Artifact): Normal, Explain like I'm 5, Emoji, Bullet points, Poem, Other side. */
+/** Lede (from Artifact): Normal, Simple, Playful (emoji), Bullet points, Other side (owner, 9 Dec: Poem removed). */
 @Composable
 private fun SummaryStyleChips(viewModel: SummaryViewModel) {
     val context = LocalContext.current

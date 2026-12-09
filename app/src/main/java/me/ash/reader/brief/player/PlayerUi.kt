@@ -630,6 +630,7 @@ internal fun SeekBar(
 ) {
     val haptic = LocalHapticFeedback.current
     var drag by remember { mutableStateOf<Float?>(null) }
+    var fine by remember { mutableStateOf(1f) } // Lede (#41): 1, 0.5 or 0.25 of the finger's speed
     val duration by rememberUpdatedState(durationMs)
     val tick = remember { longArrayOf(-1) }
     fun dragTo(share: Float) {
@@ -657,22 +658,39 @@ internal fun SeekBar(
                 }
                 .pointerInput(enabled) {
                     if (!enabled) return@pointerInput
+                    // Lede (9 Dec, #41): fine seeking, as in Apple's players. Slide the finger up away
+                    // from the bar while dragging: past a short way the bar moves at half the finger's
+                    // speed, further up at a quarter, with a firmer tick each time the rate changes.
+                    val halfAt = 56.dp.toPx(); val quarterAt = 140.dp.toPx()
                     detectHorizontalDragGestures(
                         onDragStart = {
                             tick[0] = -1
+                            fine = 1f
                             dragTo((it.x / size.width).coerceIn(0f, 1f))
                         },
                         onDragEnd = {
                             drag?.let(onSeek)
                             drag = null
+                            fine = 1f
                         },
-                        onDragCancel = { drag = null },
-                    ) { change, _ ->
-                        dragTo((change.position.x / size.width).coerceIn(0f, 1f))
+                        onDragCancel = { drag = null; fine = 1f },
+                    ) { change, dx ->
+                        val up = -change.position.y
+                        val rate = if (up > quarterAt) 0.25f else if (up > halfAt) 0.5f else 1f
+                        if (rate != fine) { fine = rate; haptic.performHapticFeedback(HapticFeedbackType.ContextClick) }
+                        dragTo(((drag ?: 0f) + dx / size.width * rate).coerceIn(0f, 1f))
                     }
                 },
         contentAlignment = Alignment.Center,
     ) {
+        if (drag != null && fine < 1f) { // Lede (#41): says which fine rate is on, just above the bar
+            Text(
+                if (fine < 0.5f) "Quarter-speed seeking" else "Half-speed seeking",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.align(Alignment.TopCenter).offset(y = (-22).dp),
+            )
+        }
         if (!me.ash.reader.brief.ui.expressiveProgress()) {
             me.ash.reader.brief.ui.BriefLinearProgress(progress = { shown }, modifier = Modifier.fillMaxWidth()) // Lede: in the current look
         } else if (playing && moving && drag == null) {

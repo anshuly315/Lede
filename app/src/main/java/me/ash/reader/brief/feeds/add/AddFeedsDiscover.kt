@@ -595,7 +595,7 @@ private fun PageTitle(text: String, sub: String? = null) {
 
 /** The round Follow button: +, a tick when followed, or busy. */
 @Composable
-private fun FollowPill(e: FeedCatalogue.Entry, a: AddFeedsActions) {
+private fun FollowPill(e: FeedCatalogue.Entry, a: AddFeedsActions, onUnfollow: () -> Unit) {
     val followed = FollowKey.isFollowed(e.url, LocalFollowed.current)
     val busy = e.url in LocalFollowing.current
     // Lede (8 Dec motion batch): + turns into the spinner and then the tick with a small pop (TKSubmitTransition's feel).
@@ -606,7 +606,8 @@ private fun FollowPill(e: FeedCatalogue.Entry, a: AddFeedsActions) {
     ) { state ->
     when (state) {
         1 -> me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.padding(6.dp).size(24.dp), strokeWidth = 2.5.dp)
-        2 -> Box(Modifier.size(36.dp).clip(CircleShape).border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape), contentAlignment = Alignment.Center) {
+        // Lede (owner, 9 Dec): tapping the tick asks before unfollowing (it never unfollows straight away).
+        2 -> Box(Modifier.size(36.dp).clip(CircleShape).border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape).clickable(onClickLabel = "Unfollow") { onUnfollow() }, contentAlignment = Alignment.Center) {
             Icon(Icons.Outlined.Check, contentDescription = "Following", modifier = Modifier.size(18.dp))
         }
         else -> Box(Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable { a.follow(e.url, e.title) }, contentAlignment = Alignment.Center) {
@@ -744,7 +745,7 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
                     if (card && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (sideways) 2 else 1, overflow = TextOverflow.Ellipsis)
                     if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                FollowPill(e, a)
+                FollowPill(e, a) { confirmUnfollow = true }
             }
             HoldFollowMenu(e, a, menu, { confirmUnfollow = true }) { menu = false }
         }

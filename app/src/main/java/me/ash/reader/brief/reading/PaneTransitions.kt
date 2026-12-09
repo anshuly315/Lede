@@ -86,11 +86,20 @@ fun <Role : PaneScaffoldRole> PaneScaffoldMotionDataProvider<Role>.briefExitTran
     // Lede (Batch E): an article opened from a row shrinks back towards it when closed.
     val back = ArticleOrigin.y
     if (singlePane && back != null && me.ash.reader.brief.motion.HoldMenu.enabled && motion == PaneMotion.ExitToRight) {
+        // Lede (9 Dec, #33, after compose-flight's back gesture, angelomarzocchi, Apache-2.0): the page
+        // folds back into its row: it shrinks toward the row and closes up to the row's height, the
+        // reverse of how it opened. The scaffold's predictive back seeks this exit, so under the back
+        // gesture the page follows the finger and turns back if you change your mind.
         return androidx.compose.animation.scaleOut(
             tween(DURATION, easing = Emphasized),
-            targetScale = 0.86f,
+            targetScale = 0.82f,
             transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, back),
-        ) + fadeOut(tween(HALF, delayMillis = HALF / 2, easing = LinearEasing))
+        ) + androidx.compose.animation.shrinkOut(
+            tween(DURATION, easing = Emphasized),
+            shrinkTowards = androidx.compose.ui.BiasAlignment(0f, back * 2f - 1f),
+            clip = true,
+        ) { full -> androidx.compose.ui.unit.IntSize(full.width, (full.height * 0.18f).toInt().coerceAtLeast(1)) } +
+            fadeOut(tween(HALF, delayMillis = HALF, easing = LinearEasing))
     }
     return when {
         motion == PaneMotion.ExitToLeft -> exit { -(it * OFFSET_FACTOR).toInt() }

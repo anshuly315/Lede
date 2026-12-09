@@ -47,20 +47,16 @@ internal fun summarizerOf(context: Context): GemmaSummarizer =
 enum class SummaryStyle(val label: String, val prompt: String) {
     Normal("Normal", ""),
     Simple(
-        "Explain like I'm 5",
+        "Simple", // Lede (owner, 9 Dec): was "Explain like I'm 5"
         "Explain this article as if to a curious five-year-old: very short sentences, everyday words, one simple comparison. At most 6 sentences. Keep the facts right.",
     ),
     Emoji(
-        "Emoji",
+        "Playful", // Lede (owner, 9 Dec): was "Emoji"
         "Summarise this article in 4 to 6 short bullet points, each starting with one fitting emoji. Plain words, facts from the article only.",
     ),
     Bullets(
         "Bullet points",
         "Summarise this article as 5 short bullet points, most important first. One fact per bullet, no introduction.",
-    ),
-    Poem(
-        "Poem",
-        "Retell what this article reports as a short rhyming poem of 8 lines. Keep every fact true to the article; invent nothing.",
     ),
     OtherSide(
         "Other side",

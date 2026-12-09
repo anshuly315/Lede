@@ -76,7 +76,7 @@ fun LazyListScope.ArticleList(
                         onShare = onShare,
                     )
                     } // Lede: lead card
-                    groups?.members?.get(article.id)?.let { me.ash.reader.brief.motion.SimilarStories(it, onClick) } // Brief You (Lede, 8 Dec motion batch): strip or unfold
+                    groups?.members?.get(article.id)?.let { me.ash.reader.brief.list.SimilarStrip(it, onClick) } // Brief You (Lede): the sideways strip (owner, 9 Dec: always)
                     if (me.ash.reader.brief.eink.PaperList.on && index != 1) me.ash.reader.brief.eink.PaperRule() // Lede: hairline rules
                     } // Lede
                 }
@@ -122,7 +122,7 @@ fun LazyListScope.ArticleList(
                             onShare = onShare,
                         )
                         } // Lede: lead card
-                        groups?.members?.get(article.id)?.let { me.ash.reader.brief.motion.SimilarStories(it, onClick) } // Brief You (Lede, 8 Dec motion batch): strip or unfold
+                        groups?.members?.get(article.id)?.let { me.ash.reader.brief.list.SimilarStrip(it, onClick) } // Brief You (Lede): the sideways strip (owner, 9 Dec: always)
                     if (me.ash.reader.brief.eink.PaperList.on && index != 1) me.ash.reader.brief.eink.PaperRule() // Lede: hairline rules
                         } // Lede
                     }

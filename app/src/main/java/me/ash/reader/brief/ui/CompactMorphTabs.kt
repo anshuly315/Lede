@@ -114,9 +114,11 @@ fun CompactMorphTabs(
         Modifier.height((compactBarHeight() - 8f).dp)
             .pointerInput(tabs.size) {
                 var x = 0f
+                var near = -1 // Lede (9 Dec, #40): a light tick each time the finger slides onto another tab
+                fun tickAt(p: Float) { val n = kotlin.math.round(p).toInt(); if (n != near) { if (near >= 0) me.ash.reader.brief.ui.LedeHaptics.tick(); near = n } }
                 detectHorizontalDragGestures(
-                    onDragStart = { o -> dragging.value = true; x = o.x; scope.launch { anim.snapTo(posAt(x)) } },
-                    onHorizontalDrag = { change, dx -> change.consume(); x += dx; scope.launch { anim.snapTo(posAt(x)) } },
+                    onDragStart = { o -> dragging.value = true; x = o.x; near = -1; tickAt(posAt(x)); scope.launch { anim.snapTo(posAt(x)) } },
+                    onHorizontalDrag = { change, dx -> change.consume(); x += dx; tickAt(posAt(x)); scope.launch { anim.snapTo(posAt(x)) } },
                     onDragEnd = {
                         val i = kotlin.math.round(anim.value).toInt().coerceIn(0, tabs.lastIndex)
                         dragging.value = false

@@ -452,6 +452,7 @@ fun FeedsPage(
                                         groupsVisible
                                             .getOrPut(group.id, groupListExpand::value)
                                             .not()
+                                    if (groupsVisible[group.id] == true) me.ash.reader.brief.motion.GestureHaptics.swell() // Brief You (Lede, #36): a swell as the folder opens
                                 },
                                 onLongClick = {
                                     if (me.ash.reader.brief.motion.HoldMenu.enabled) { // Brief You (Lede): the folder lifts; its menu grows from it

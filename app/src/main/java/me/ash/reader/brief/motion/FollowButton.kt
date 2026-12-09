@@ -56,6 +56,7 @@ fun FollowMorphButton(
     val wasBusy = remember { booleanArrayOf(busy) }
     LaunchedEffect(busy, followed) {
         val failed = wasBusy[0] && !busy && !followed
+        if (wasBusy[0] && !busy && followed) GestureHaptics.land() // #37: lands as "Following"
         wasBusy[0] = busy
         if (failed && LedeMotion.factor > 0f) {
             for (x in floatArrayOf(-10f, 10f, -7f, 7f, -3f, 0f)) shake.animateTo(x, tween(55))

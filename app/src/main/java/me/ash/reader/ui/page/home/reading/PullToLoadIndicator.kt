@@ -87,6 +87,8 @@ fun BoxScope.PullToLoadIndicator(
                     else pulledUpIcon ?: Icons.Outlined.KeyboardArrowDown)
         val label = if (pullingDown) pulledDownLabel else pulledUpLabel
         val progress = state.absProgress.coerceIn(0f, 1f)
+        // Brief You (Lede, 9 Dec, #35): ticks that tighten as the pull nears its trigger.
+        androidx.compose.runtime.LaunchedEffect(Unit) { androidx.compose.runtime.snapshotFlow { state.absProgress }.collect { me.ash.reader.brief.motion.GestureHaptics.resist(it) } } // Brief You
         val fill by androidx.compose.animation.core.animateFloatAsState(
             if (armed) 1f else 0f,
             androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 800f),
