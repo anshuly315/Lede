@@ -307,7 +307,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                             // service); then the tour. A server account is signed in before the tour starts.
                             androidx.compose.runtime.DisposableEffect(Unit) {
                                 me.ash.reader.brief.brand.LogoAnchor.away = true // the opening's mark has no logo to land on here
-                                onDispose { me.ash.reader.brief.tour.LedeTour.dismiss(); me.ash.reader.brief.brand.LogoAnchor.away = false } // the first-run tour stands in for What's new
+                                onDispose { me.ash.reader.brief.tour.WhatsNew.dismiss(); me.ash.reader.brief.brand.LogoAnchor.away = false } // the first-run tour stands in for What's new; What Lede can do, set as the tour ends, stays (seen on the emulator, 9 Dec: it was cleared here)
                             }
                             val placeChosen = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
                             if (!placeChosen.value) me.ash.reader.brief.accounts.AccountChooserHost(

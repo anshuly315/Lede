@@ -385,8 +385,8 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
                     Modifier.fillMaxWidth().clickable { open(if (on) 0 else i) }.padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(if (paper) 4.dp else 12.dp)).background(if (paper) scheme.surfaceContainerHighest else scheme.secondaryContainer), contentAlignment = Alignment.Center) {
-                        Icon(if (i == 1) Icons.Outlined.Dns else Icons.Outlined.Cloud, contentDescription = null, tint = if (paper) scheme.onSurface else scheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(if (paper) 4.dp else 12.dp)).background(if (paper) scheme.surfaceContainerHighest else if (on) scheme.primary else scheme.secondaryContainer), contentAlignment = Alignment.Center) { // Lede (seen on the emulator): primary when open, or the tile vanishes into the selected fill
+                        Icon(if (i == 1) Icons.Outlined.Dns else Icons.Outlined.Cloud, contentDescription = null, tint = if (paper) scheme.onSurface else if (on) scheme.onPrimary else scheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on), color = me.ash.reader.brief.ui.SelectedLook.content(on))

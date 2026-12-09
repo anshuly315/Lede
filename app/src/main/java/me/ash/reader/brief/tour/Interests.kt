@@ -527,7 +527,7 @@ fun InterestTiles(chosen: Set<String>, onToggle: (String) -> Unit, modifier: Mod
     }
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
         val moreHeight = 52.dp
-        val room = maxHeight - moreHeight - gap
+        val room = maxHeight - moreHeight - gap - 10.dp // Lede: 10 dp kept clear above the page dots
         // Lede (wide screens): 3 or 4 tiles a row on an open foldable or a tablet, at most 4 rows, the tiles
         // stretching to fill the height so there is no gap above "All N topics".
         val cols = LocalTourColumns.current
