@@ -1,6 +1,8 @@
 package me.ash.reader.ui.page.home.flow
 
 // Brief You
+import me.ash.reader.brief.list.feedLineAtStart
+import me.ash.reader.brief.list.feedLineInGutter
 import me.ash.reader.brief.motion.pictureSource // Brief You (Lede)
 import me.ash.reader.brief.motion.listParallax // Brief You (Lede): pictures shift as the list scrolls
 import androidx.compose.material.icons.outlined.ArrowDownward
@@ -206,18 +208,20 @@ fun ArticleItem(
         }
     }
 
+    // Lede (owner, 9 Dec): the feed's colour as a thin line at the start of the story (View menu → Feed colour line).
+    val lineColour = if (look.colourLine) me.ash.reader.brief.list.rememberFeedLineColour(feedName, feedIconUrl, isUnread) else null
     // Brief You (Lede): the layouts with a shape of their own (View menu → Layout).
     if (!leadCard) when (lookMode) {
         me.ash.reader.brief.ui.style.ListMode.Headlines -> {
-            me.ash.reader.brief.list.HeadlineRow(look, feedName, feedIconUrl, title, timeLabel, isStarred, onClick, onLongClick, modifier.graphicsLayer { alpha = fade.value })
+            me.ash.reader.brief.list.HeadlineRow(look, feedName, feedIconUrl, title, timeLabel, isStarred, onClick, onLongClick, modifier.graphicsLayer { alpha = fade.value }.feedLineInGutter(lineColour, look.sideMargin.dp, look.gap.dp, inset = 4.dp))
             return
         }
         me.ash.reader.brief.ui.style.ListMode.Social -> {
-            me.ash.reader.brief.list.SocialRow(look, feedName, author, feedIconUrl, title, shortDescription, timeLabel, imgData, isStarred, onClick, onLongClick, modifier.graphicsLayer { alpha = fade.value })
+            me.ash.reader.brief.list.SocialRow(look, feedName, author, feedIconUrl, title, shortDescription, timeLabel, imgData, isStarred, onClick, onLongClick, modifier.graphicsLayer { alpha = fade.value }.feedLineInGutter(lineColour, look.sideMargin.dp, look.gap.dp))
             return
         }
         me.ash.reader.brief.ui.style.ListMode.Audio -> if (articleId != null) {
-            me.ash.reader.brief.list.AudioRow(look, articleId, rawImg, feedName, feedIconUrl, title, timeLabel, imgData, isStarred, onClick, onLongClick, modifier.graphicsLayer { alpha = fade.value })
+            me.ash.reader.brief.list.AudioRow(look, articleId, rawImg, feedName, feedIconUrl, title, timeLabel, imgData, isStarred, onClick, onLongClick, modifier.graphicsLayer { alpha = fade.value }.feedLineInGutter(lineColour, look.sideMargin.dp, look.gap.dp))
             return
         }
         me.ash.reader.brief.ui.style.ListMode.Pictures -> {
@@ -231,6 +235,7 @@ fun ArticleItem(
     Column(
         modifier =
             modifier
+                .feedLineInGutter(if (lookCards) null else lineColour, look.sideMargin.dp, look.gap.dp) // Lede: the feed colour line, in the side margin
                 .padding(horizontal = look.sideMargin.dp) // Brief You (Lede): View menu → side margin
                 .padding(bottom = look.gap.dp) // Brief You (Lede): gap between stories
                 .graphicsLayer { alpha = fade.value } // Lede
@@ -365,7 +370,7 @@ fun ArticleItem(
         }
 
         // Bottom
-        Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp).feedLineAtStart(if (lookCards) lineColour else null)) { // Lede: on a card the line sits beside the text, under the photo
             // (Brief You: the feed icon moved up, next to the feed name.)
             // Lede: Magazine picture on the left (Lists → Picture on the left).
             if (imgData != null && look.showImage && lookMagazine && me.ash.reader.brief.ui.style.BriefLook.imageLeft) { // Brief You (Lede): View menu

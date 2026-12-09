@@ -140,6 +140,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
     val showIcon = own.showIcon ?: gIcon
     val showName = own.showName ?: gName
     val showTime = own.showTime ?: gTime
+    val colourLine = own.colourLine ?: all.colourLine ?: true
 
     fun edit(change: (ListStyle) -> ListStyle) = ListLook.update(context, key, change)
     val open: (Route, String?) -> Unit = { route, title -> onDismiss(); openSettingsPage?.invoke(route, title) }
@@ -274,6 +275,8 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                                     if (key == null) (if (on) FlowArticleListTimePreference.ON else FlowArticleListTimePreference.OFF).put(context, scope)
                                     else edit { it.copy(showTime = on) }
                                 }, label = { Text("Time") })
+                                // Lede (owner, 9 Dec): NewsBlur's thin line in each feed's colour, bright while unread.
+                                FilterChip(selected = colourLine, onClick = { edit { it.copy(colourLine = !colourLine) } }, label = { Text("Feed colour line") })
                             }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

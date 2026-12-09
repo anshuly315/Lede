@@ -145,12 +145,12 @@ fun BriefMetadataChips(
     )
 }
 
-/** Lede: the article's feed icon, for the source line under the headline. */
+/** Lede: the article's feed icon, for the source line above the headline. */
 val LocalArticleFeedIcon = androidx.compose.runtime.compositionLocalOf<String?> { null }
 
 /**
- * Lede (like Smart RSS): the date and reading time above the headline, as pills in Material
- * Expressive and as a plain line in Classic and on e-ink.
+ * Lede: the date and time with the reading time, one line under the headline (owner, 9 Dec; it was
+ * above), as pills in Material Expressive and as a plain line in Classic and on e-ink.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -202,8 +202,8 @@ fun LedeDateLine(dateString: String, readingMinutes: Int?, titleAlign: androidx.
 }
 
 /**
- * Lede (like Smart RSS): the source under the headline, with its feed icon: a pill in Material
- * Expressive, a plain line in Classic and on e-ink.
+ * Lede: the source above the headline (owner, 9 Dec; it was under it), with its feed icon: a pill in
+ * Material Expressive, a plain line in Classic and on e-ink.
  */
 @Composable
 fun LedeSourceLine(feedName: String, author: String?, titleAlign: androidx.compose.ui.text.style.TextAlign) {
@@ -227,7 +227,7 @@ fun LedeSourceLine(feedName: String, author: String?, titleAlign: androidx.compo
             )
         }
     }
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalAlignment = align) {
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalAlignment = align) {
         if (ledePills()) {
             androidx.compose.material3.Surface(
                 shape = RoundedCornerShape(50),

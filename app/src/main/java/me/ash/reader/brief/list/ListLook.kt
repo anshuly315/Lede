@@ -74,6 +74,8 @@ data class ListStyle(
     val showIcon: Boolean? = null,
     val showName: Boolean? = null,
     val showTime: Boolean? = null,
+    /** Lede (9 Dec): the thin line in the feed's colour at the start of each story (View menu). */
+    val colourLine: Boolean? = null,
 ) {
     val isEmpty get() = this == ListStyle()
 
@@ -95,6 +97,7 @@ data class ListStyle(
         showIcon?.let { put("showIcon", it) }
         showName?.let { put("showName", it) }
         showTime?.let { put("showTime", it) }
+        colourLine?.let { put("colourLine", it) }
     }
 
     companion object {
@@ -110,6 +113,7 @@ data class ListStyle(
                 theme = LedeTheme.entries.firstOrNull { it.name == o.optString("theme") },
                 ascending = b("ascending"), showAuthor = b("showAuthor"), showDesc = b("showDesc"),
                 showImage = b("showImage"), showIcon = b("showIcon"), showName = b("showName"), showTime = b("showTime"),
+                colourLine = b("colourLine"),
             )
         }
     }
@@ -134,6 +138,7 @@ data class Look(
     val showName: Boolean,
     val showTime: Boolean,
     val show: ShowFilter,
+    val colourLine: Boolean = true,
 )
 
 /** Lede: the list on screen ("feed:<id>", "group:<id>"), or null for All / Unread / Starred of everything. */
@@ -265,6 +270,7 @@ object ListLook {
             showName = own.showName ?: LocalFlowArticleListFeedName.current.value,
             showTime = own.showTime ?: LocalFlowArticleListTime.current.value,
             show = show,
+            colourLine = own.colourLine ?: all.colourLine ?: true,
         )
     }
 }

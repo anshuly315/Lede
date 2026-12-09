@@ -50,9 +50,9 @@ fun Metadata(
                 .fillMaxWidth()
                 .padding(12.dp)
     ) {
-        // Brief You: the feed, date and reading time as chips (instead of the date line here
-        // and the feed line under the title).
-        me.ash.reader.brief.reading.LedeDateLine(dateString, readingMinutes, titleAlign) // Lede: date and time above, source below
+        // Lede (owner, 9 Dec, as in the agreed mock-up): the source (feed icon, feed name · author) above
+        // the headline, then the headline, then one line with the date and time · reading time.
+        me.ash.reader.brief.reading.LedeSourceLine(feedName, author, titleAlign)
         Text(
             modifier = Modifier.fillMaxWidth(),
             text = if (titleUpperCase.value) titleUpperCaseString else title,
@@ -66,7 +66,7 @@ fun Metadata(
                     .applyTextDirection(requiresBidi = title.requiresBidi()),
             textAlign = titleAlign,
         )
-        me.ash.reader.brief.reading.LedeSourceLine(feedName, author, titleAlign) // Lede: the source under the headline
-        // (Brief You: the feed name is in the chips above the title.)
+        androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
+        me.ash.reader.brief.reading.LedeDateLine(dateString, readingMinutes, titleAlign)
     }
 }
