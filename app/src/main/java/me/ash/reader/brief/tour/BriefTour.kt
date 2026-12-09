@@ -2,6 +2,8 @@
 
 package me.ash.reader.brief.tour
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.RssFeed
@@ -252,14 +254,62 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
         scope.launch { pager.animateScrollToPage(page) }
     }
 
+    // Lede (owner, 9 Dec, wide screens): the title and line of each page, shown in the side panel on wide windows.
+    fun headOf(k: Int): Pair<String, String> = when (k) {
+        WELCOME -> "Welcome to Lede" to "Your feeds, and the AI that sums them up, stay on this phone."
+        TOPICS -> "What do you read about?" to (if (topicsChosen.isEmpty()) "Pick a few. You can change this later." else "${topicsChosen.size} picked. You can change this later.")
+        CALM -> "Make it yours" to "Pick a style and a colour. Change them any time in Settings."
+        else -> "Hold for more" to "Many things in Lede do more when you hold them."
+    }
     Surface(color = scheme.surface, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        // Lede (owner, 9 Dec, wide screens): from 720 dp wide (a tablet, an open foldable, a phone on its side) the
+        // tour is two panels: the shape, title and line on a soft-tinted left panel, the page with its dots and
+        // buttons on the right. From 600 to 720 dp it is one column capped at 560 dp and centred. Phones as before.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
+        val wide = maxWidth >= 720.dp
+        val mid = !wide && maxWidth >= 600.dp
+        val big = maxWidth >= 1000.dp
+        val short = maxHeight < 480.dp
+        val columns = when { !wide -> 2; big -> 4; else -> 3 }
+        androidx.compose.runtime.CompositionLocalProvider(LocalTourSide provides wide, LocalTourColumns provides columns) {
+        Row(Modifier.fillMaxSize()) {
+        if (wide) {
+            Column(
+                Modifier.weight(0.42f).fillMaxHeight().background(if (BriefStyle.paper) scheme.surface else scheme.surfaceContainerLow)
+                    .padding(horizontal = if (big) 56.dp else 32.dp),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                MorphingArt(arts, position = { pager.currentPage + pager.currentPageOffsetFraction }, sizes = pages.map { if (short) 96.dp else if (big) 180.dp else 140.dp }, settled = pager.settledPage)
+                androidx.compose.animation.AnimatedContent(
+                    targetState = pages[pager.settledPage.coerceIn(0, pages.lastIndex)],
+                    transitionSpec = {
+                        val f = LedeMotion.factor
+                        if (f <= 0f) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                        else (androidx.compose.animation.fadeIn(tween((260 * f).toInt(), delayMillis = (80 * f).toInt())) + androidx.compose.animation.slideInVertically(tween((300 * f).toInt())) { it / 6 }) togetherWith androidx.compose.animation.fadeOut(tween((120 * f).toInt()))
+                    },
+                    label = "tour side title",
+                ) { k ->
+                    val (t, b) = headOf(k)
+                    Column {
+                        Title(t, compact = short)
+                        Body(b)
+                    }
+                }
+            }
+        }
+        Column(
+            Modifier.weight(if (wide) 0.58f else 1f).fillMaxHeight()
+                .then(if (mid) Modifier.wrapContentWidth().widthIn(max = 560.dp) else Modifier)
+                .then(if (wide) Modifier.padding(top = 16.dp, start = 8.dp, end = 8.dp) else Modifier),
+        ) {
+            if (!wide) {
             // Lede (owner, 8 Dec 22:26): "What do you read about?" is laid out like the pages before and after it
             // (the big shape, the big title). It fits because only a few pills show; the rest open in a sheet.
             Spacer(Modifier.height(24.dp))
             // One shape for the whole tour: as you swipe it morphs into the next page's shape,
             // its colour and icon following your finger.
             MorphingArt(arts, position = { pager.currentPage + pager.currentPageOffsetFraction }, sizes = pages.map { 104.dp } /* Lede (owner, 9 Dec): one size and one solid fill on every page, so the pages match */, settled = pager.settledPage)
+            }
             HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
                 // Lede (owner, 9 Dec): every page is one frame (TourPage): the same title, one line under it,
                 // then its content filling the space down to the dots and buttons.
@@ -433,6 +483,9 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                 )
             }
         }
+        } // Row
+        } // CompositionLocalProvider
+        } // BoxWithConstraints
     }
 
     RYDialog(
@@ -784,13 +837,23 @@ private fun TourSampleList() {
     }
 }
 
+/** Lede (wide screens): true when the tour shows its titles in a side panel. */
+private val LocalTourSide = androidx.compose.runtime.compositionLocalOf { false }
+
+/** Lede (wide screens): how many topic tiles sit in a row: 2 on phones, 3 on an open foldable, 4 on a tablet. */
+internal val LocalTourColumns = androidx.compose.runtime.compositionLocalOf { 2 }
+
 /** Lede (owner, 9 Dec): one page of the tour. Every page has the same title, one line, then [content] down to the buttons. */
 @Composable
 private fun TourPage(title: String, body: String, settled: Boolean, scrolls: Boolean = true, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val side = LocalTourSide.current
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-        Title(title, reveal = settled)
-        Body(body)
-        Spacer(Modifier.height(16.dp))
+        // On a wide window the title and line sit in the side panel instead.
+        if (!side) {
+            Title(title, reveal = settled)
+            Body(body)
+            Spacer(Modifier.height(16.dp))
+        } else Spacer(Modifier.height(8.dp))
         val scroll = rememberScrollState()
         Column(
             Modifier.weight(1f).fillMaxWidth().then(if (scrolls) Modifier.verticalScroll(scroll, enabled = scroll.maxValue > 0) else Modifier),

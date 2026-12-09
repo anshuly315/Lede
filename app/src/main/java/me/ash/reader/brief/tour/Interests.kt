@@ -516,7 +516,7 @@ fun InterestTiles(chosen: Set<String>, onToggle: (String) -> Unit, modifier: Mod
     }
     if (expanded) {
         androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(LocalTourColumns.current),
             modifier = modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(gap),
             verticalArrangement = Arrangement.spacedBy(gap),
@@ -528,16 +528,19 @@ fun InterestTiles(chosen: Set<String>, onToggle: (String) -> Unit, modifier: Mod
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
         val moreHeight = 52.dp
         val room = maxHeight - moreHeight - gap
-        val rows = (((room + gap) / (64.dp + gap)).toInt()).coerceIn(1, 8)
-        val tile = ((room - gap * (rows - 1)) / rows).coerceAtMost(92.dp)
+        // Lede (wide screens): 3 or 4 tiles a row on an open foldable or a tablet, at most 4 rows, the tiles
+        // stretching to fill the height so there is no gap above "All N topics".
+        val cols = LocalTourColumns.current
+        val rows = (((room + gap) / ((if (cols > 2) 84.dp else 64.dp) + gap)).toInt()).coerceIn(1, if (cols > 2) 4 else 8)
+        val tile = ((room - gap * (rows - 1)) / rows).coerceAtMost(if (cols > 2) 150.dp else 92.dp)
         val popular = all.take(Interests.FIRST)
         // Popular first; extra rows (on a tall screen) take the next topics, and picks from the full list stay in view.
-        val shown = (popular + all.drop(Interests.FIRST).filter { it.key in chosen } + all.drop(Interests.FIRST)).distinct().take(rows * 2)
+        val shown = (popular + all.drop(Interests.FIRST).filter { it.key in chosen } + all.drop(Interests.FIRST)).distinct().take(rows * cols)
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-            shown.chunked(2).forEach { pair ->
+            shown.chunked(cols).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                     pair.forEach { Tile(it, tile, Modifier.weight(1f)) }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    repeat(cols - pair.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
             Row(

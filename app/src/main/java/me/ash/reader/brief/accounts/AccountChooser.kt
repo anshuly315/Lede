@@ -1,5 +1,6 @@
 package me.ash.reader.brief.accounts
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.rounded.Check
 import me.ash.reader.brief.ui.selectedLook
 import androidx.compose.animation.animateContentSize
@@ -307,11 +308,13 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
     val big = RoundedCornerShape(if (paper) 4.dp else if (classic) 14.dp else 26.dp)
     val small = RoundedCornerShape(if (paper) 4.dp else if (classic) 12.dp else 22.dp)
     fun open(i: Int) { if (opened != i) { me.ash.reader.brief.ui.LedeHaptics.tick(); onOpen(i) } }
-    Column(Modifier.padding(horizontal = 20.dp)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.padding(horizontal = 20.dp)) {
+        val wide = maxWidth >= 720.dp
         // 1. On this phone (recommended).
-        val phoneOpen = opened == 0
+        val phoneOpen = opened == 0 || wide // on a wide window it stays open beside the other two
+        val phoneCard: @Composable (Modifier) -> Unit = { outer ->
         Column(
-            Modifier.arrive(0).fillMaxWidth()
+            outer.arrive(0).fillMaxWidth()
                 .then(if (phoneOpen && !paper) Modifier.shadow(10.dp, big, ambientColor = scheme.primary.copy(alpha = 0.25f), spotColor = scheme.primary.copy(alpha = 0.25f)) else Modifier)
                 .clip(big)
                 .then(
@@ -358,18 +361,22 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
             }
         }
 
+        }
+        val label: @Composable () -> Unit = {
         Text(
             "ALREADY USE A READER?",
             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = scheme.onSurfaceVariant,
             modifier = Modifier.arrive(1).padding(start = 6.dp, top = 22.dp, bottom = 10.dp),
         )
-        listOf(
+        }
+        val readers = listOf(
             Triple(1, "My server", "FreshRSS, Miniflux, Tiny Tiny RSS…"),
             Triple(2, "A service", "BazQux, The Old Reader, CommaFeed"),
-        ).forEach { (i, title, line) ->
+        )
+        val reader: @Composable (Triple<Int, String, String>, Modifier) -> Unit = { (i, title, line), outer ->
             val on = opened == i
             Column(
-                Modifier.arrive(i + 1).padding(bottom = 10.dp).fillMaxWidth().clip(small)
+                outer.arrive(i + 1).padding(bottom = 10.dp).fillMaxWidth().clip(small)
                     .background(if (paper) scheme.surface else scheme.surfaceContainer)
                     .selectedLook(on, small, hairline = true)
                     .animateContentSize(chooserSpec()),
@@ -417,6 +424,21 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
                     Text("Lede checks your login before it starts.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
                 }
             }
+        }
+        // Lede (owner, 9 Dec, wide screens): from 720 dp the three cards sit side by side, the recommended phone
+        // card wider; My server and A service grow downwards in their own columns. Phones as before.
+        if (wide) Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+            phoneCard(Modifier.weight(1.25f))
+            Column(Modifier.weight(2f)) {
+                label()
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                    readers.forEach { reader(it, Modifier.weight(1f)) }
+                }
+            }
+        } else Column {
+            phoneCard(Modifier)
+            label()
+            readers.forEach { reader(it, Modifier) }
         }
         Spacer(Modifier.height(16.dp))
     }
