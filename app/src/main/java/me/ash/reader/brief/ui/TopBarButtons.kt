@@ -2,6 +2,7 @@
 
 package me.ash.reader.brief.ui
 
+import me.ash.reader.brief.motion.holdHint
 import android.view.HapticFeedbackConstants
 import android.view.SoundEffectConstants
 import androidx.compose.animation.animateColorAsState
@@ -203,7 +204,7 @@ private fun Segment(
     ) {
         Box(
             modifier =
-                Modifier.fillMaxSize().combinedClickable(
+                Modifier.fillMaxSize().holdHint(action.onLongClick != null, interaction).combinedClickable( // Lede (9 Dec): dotted ring, fills while held
                     interactionSource = interaction,
                     indication = ripple(),
                     enabled = action.enabled,

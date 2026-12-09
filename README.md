@@ -108,7 +108,8 @@ you what matters.*
   card land with a soft **thud**; a row being arranged **wobbles and hums**; a slide across the bottom bar
   **ticks** on each tab; in the player, slide up off the seek bar for **half or quarter-speed seeking**;. Advanced settings → Animation style picks how things move: following the design (Expressive springy, Classic
   smooth with no overshoot, E-ink still) or one of them by choice; "all caught up" (and its confetti) now also comes
-  when you read the last unread story. The AI
+  when you read the last unread story. Buttons that do more when held carry a faint **dotted ring**, and a ring
+  **fills** around them while you hold (not on the article's own top and reading bars). The AI
   styles are now *Simple* and *Playful* (Poem was dropped), similar stories always use the sideways strip, sheets
   open plainly, and the tick on a followed source in Add feeds asks before unfollowing.
 - **Languages** (after Smart RSS): the app's language, the language the AI writes in, and the language
