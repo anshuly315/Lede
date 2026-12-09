@@ -309,7 +309,7 @@ you what matters.*
   live. **Local** (the default) needs no sign-in and no cloud service. **Self host** signs in to your own
   server (FreshRSS, Miniflux, Tiny Tiny RSS with its Fever plugin, CommaFeed, FeedFerret, Fusion, or any
   server that speaks Fever or the Google Reader API). **Service** signs in to BazQux, The Old Reader or
-  CommaFeed. Inoreader, Feedbin, Feedly and NewsBlur are listed as "Later": they are not available yet.
+  CommaFeed.
   More accounts can be added in Settings → Feeds & sync → Add an account; tap the logo on Feeds to switch. Each service shows the icon from its own website. BazQux and The Old Reader fill in their own address; the empty address box shows an example for the chosen server, not FreshRSS's demo.
   Export your feeds as OPML whenever you like.
 - **Feeds & sync** starts with a plain status card (last refresh, the next one, any errors, a Refresh

@@ -72,8 +72,9 @@ import me.ash.reader.brief.ui.style.DesignStyle
  * Lede (owner, 8 Dec): where the feeds are kept, as three tabs: Local (on this phone), Self host (your
  * own server) and Service (a reader service). Shown once on first run, and in Settings → Feeds & sync
  * when adding an account. Sync was taken out in November and is back with this page: the servers and
- * services listed here speak the Fever or Google Reader API, which Read You's code handles. Those
- * marked "Later" need code of their own. Mock-up: "Accounts v2" on the 8 Dec canvas.
+ * services listed here speak the Fever or Google Reader API, which Read You's code handles. Services
+ * that need code of their own (Inoreader, Feedbin, Feedly, NewsBlur) were removed (owner, 9 Dec).
+ * Mock-up: "Accounts v2" on the 8 Dec canvas.
  */
 enum class AccountApi { FreshRss, GoogleReader, Fever, Later }
 
@@ -125,10 +126,6 @@ internal val services = listOf(
     AccountChoice("BazQux", "Your \"Mobile login\" name and password", AccountApi.GoogleReader, server = "https://www.bazqux.com/", site = "bazqux.com", icon = Icons.Outlined.Cloud),
     AccountChoice("The Old Reader", "E-mail and password", AccountApi.GoogleReader, server = "https://theoldreader.com/", site = "theoldreader.com", icon = Icons.Outlined.Cloud),
     AccountChoice("CommaFeed", "commafeed.com account", AccountApi.GoogleReader, hint = "The Google Reader address shown in CommaFeed's settings", logo = R.drawable.logo_commafeed, site = "commafeed.com", icon = Icons.Outlined.Cloud, example = "https://www.commafeed.com/"),
-    AccountChoice("Inoreader", "Needs its own code", AccountApi.Later, drawable = R.drawable.ic_inoreader, brand = 0xFF1875F3, site = "inoreader.com", icon = Icons.Outlined.Cloud),
-    AccountChoice("Feedbin", "Needs its own code", AccountApi.Later, logo = R.drawable.logo_feedbin, site = "feedbin.com", icon = Icons.Outlined.Cloud),
-    AccountChoice("Feedly", "Needs its own code", AccountApi.Later, drawable = R.drawable.ic_feedly, brand = 0xFF2BB24C, site = "feedly.com", icon = Icons.Outlined.Cloud),
-    AccountChoice("NewsBlur", "Needs its own code", AccountApi.Later, logo = R.drawable.logo_newsblur, site = "newsblur.com", icon = Icons.Outlined.Cloud),
 )
 
 @Composable
@@ -244,7 +241,7 @@ fun AccountChooser(
                 when (tab) {
                     0 -> "You can add a server or a service later in Settings → Feeds & sync."
                     1 -> "Lede asks for the server's address and your login, and checks them before it starts."
-                    else -> "The services marked Later each need code of their own; they are not available yet."
+                    else -> "Lede asks for your login and checks it before it starts."
                 },
                 style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),

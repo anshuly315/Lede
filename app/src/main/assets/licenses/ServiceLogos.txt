@@ -8,8 +8,6 @@ logo_miniflux.webp   Miniflux        github.com/miniflux/v2      internal/ui/sta
 logo_commafeed.webp  CommaFeed       github.com/Athou/commafeed  commafeed-client/public/app-icon-192.png     Apache-2.0
 logo_fusion.webp     Fusion          github.com/0x2E/fusion      frontend/public/icon-192.png                 MIT
 logo_ttrss.webp      Tiny Tiny RSS   github.com/tt-rss/tt-rss    images/icon-192.png                          GPL-3.0
-logo_feedbin.webp    Feedbin         github.com/feedbin/feedbin  app/assets/images/icon-manifest.png          MIT
-logo_newsblur.webp   NewsBlur        github.com/samuelclay/NewsBlur  blog/assets/newsblur_logo_512.png        MIT
 logo_feedferret.webp FeedFerret      github.com/moby3012/feedferret  docs/android/play_store_512.png          AGPL-3.0
 
 ic_freshrss, ic_fever, ic_feedly and ic_inoreader came with Read You.
