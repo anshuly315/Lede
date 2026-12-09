@@ -220,7 +220,7 @@ fun ChoiceRow(
                         subtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (selected) content else scheme.onSurfaceVariant,
-                        maxLines = 3, // Lede: full descriptions
+                        maxLines = 5, // Lede: full descriptions (owner, 9 Dec: were cut off)
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

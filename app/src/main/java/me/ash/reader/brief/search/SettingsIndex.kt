@@ -179,6 +179,8 @@ object SettingsIndex {
         Extra("Pronunciation", Route.ReadAloud, "Read aloud", "say word name pronounce"),
         Extra("Equalizer", Route.ReadAloud, "Read aloud", "bass treble vocal warm sound"),
         Extra("Settings header", Route.HiddenSettings, "Advanced settings", "banner plain compact title"),
+        Extra("Uneven layouts", Route.HiddenSettings, "Advanced settings › Lists and Feeds page", "pinboard masonry columns rhythm magazine cards text tiles"), // Lede (9 Dec)
+        Extra("Folders show each feed's own look", Route.HiddenSettings, "Advanced settings › Lists and Feeds page", "mixed folder layout per feed"), // Lede (9 Dec)
         Extra("Second language", Route.ReadAloud, "Read aloud", "speech tts bilingual"),
         Extra("Sleep timer", Route.ReadAloud, "Read aloud", "stop reading after"),
         Extra("Phone's speech settings", Route.ReadAloud, "Read aloud", "not working install voices tts"),

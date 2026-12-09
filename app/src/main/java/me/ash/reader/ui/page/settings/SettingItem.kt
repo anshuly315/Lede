@@ -54,7 +54,7 @@ fun SettingItem(
     /** The title's color; the usual one when unspecified. */ // Brief You
     titleColor: Color = Color.Unspecified,
     /** How many lines the description may take before it ends with "…". */
-    descMaxLines: Int = 3,
+    descMaxLines: Int = 5, // Lede (owner, 9 Dec): long explanations were cut off
     /** Brief You: an icon is picked from the title when none is given (not for tick-mark choice rows). */
     autoIcon: Boolean = true,
     /** Lede (9 Dec): a long press, for rows that show hidden options when held. Buzzes with [LedeHaptics.reveal]. */
@@ -109,7 +109,7 @@ fun SettingItem(
                 Text(
                     text = title,
                     color = titleColor, // Brief You
-                    maxLines = if (desc == null) 2 else 1,
+                    maxLines = 2, // Lede (owner, 9 Dec): long titles wrap instead of being cut off
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp) // Brief You: 16 sp, like every row
                 )
