@@ -101,22 +101,22 @@ you what matters.*
   story picture flies on a **curve**; stories can **part** around the one you open; the article **arrives in steps**;
   loading shows **shimmering placeholders**; the reading picture **drifts and softens** as you read; list pictures
   **shift** as you scroll; Discover's top picture **drifts slowly**; the player pill shows **bouncing bars** and its
-  title **fills** as it plays. Advanced settings → Motion adds the **Pinboard** Pictures layout, **Opening a story**
+  title **fills** as it plays. Advanced settings → Motion adds **Opening a story**
   and **Tilt pictures with the phone** (off by default). Gestures and haptics (9 Dec): swiping back **folds the
   article into its row**; a **date scroll bar** you can drag shows the day in a bubble with a tick per day; pulls
   **tick harder** as they near the point where they act; opening a folder **swells**; Follow and a returned Triage
   card land with a soft **thud**; a row being arranged **wobbles and hums**; a slide across the bottom bar
-  **ticks** on each tab; in the player, slide up off the seek bar for **half or quarter-speed seeking**;. Advanced settings → Animation style picks how things move: following the design (Expressive springy, Classic
+  **ticks** on each tab; in the player, slide up off the seek bar for **half or quarter-speed seeking**. Advanced settings → Animation style picks how things move: following the design (Expressive springy, Classic
   smooth with no overshoot, E-ink still) or one of them by choice; "all caught up" (and its confetti) now also comes
   when you read the last unread story. Buttons that do more when held carry a faint **dotted ring**, and a ring
   **fills** around them while you hold (not on the article's own top and reading bars). The AI
   styles are now *Simple* and *Playful* (Poem was dropped), similar stories always use the sideways strip, sheets
   open plainly, and the tick on a followed source in Add feeds asks before unfollowing.
-- **Uneven and mixed layouts** (Advanced settings → Motion, all off by default): **Cards** in two uneven
-  columns (stories without a picture become text cards), **Magazine with a rhythm** (a wide story, two rows, a
-  pair side by side, then a row with the picture on the other side), **Text** as a pinboard of tiles tinted with
-  the feed's colour, and **Folders show each feed's own look**: in a folder, a feed with its own layout keeps it,
-  so one list mixes Pictures, Headlines, Cards and the rest.
+- **Uneven layouts** (Advanced settings → Lists and Feeds page, *Even* by default): one choice of *Pictures only*
+  (the **pinboard**), *Pictures and Cards* (cards in two uneven columns; stories without a picture become text
+  cards) or *All layouts* (also **Magazine with a rhythm**: a wide story, two rows, a pair, then a row with the
+  picture on the other side; and **Text** as a pinboard of tiles in the feed's colour). Beside it, **Folders show
+  each feed's own look**: in a folder, a feed with its own layout keeps it, so one list mixes looks.
 - **"more" at the end of a story's text** (Advanced settings → Lists and Feeds page, off by default): the story's
   own text in the list ends with a small **more**. Tap it and the story opens out with a longer part of the
   article's own text (no AI), ending with **Read full story**.

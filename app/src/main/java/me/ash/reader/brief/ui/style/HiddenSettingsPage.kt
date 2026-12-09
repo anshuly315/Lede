@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FolderOpen // Lede (9 Dec)
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -80,6 +81,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
     var boxDialog by remember { mutableStateOf(false) }
     var headerDialog by remember { mutableStateOf(false) } // Lede: Settings header style
     var feedsLayoutDialog by remember { mutableStateOf(false) } // Lede: Feeds page layout
+    var unevenDialog by remember { mutableStateOf(false) } // Lede (9 Dec): Uneven layouts
     var topicOrderDialog by remember { mutableStateOf(false) } // Lede (Batch D): More topics order
     var trendingDialog by remember { mutableStateOf(false) } // Lede: Trending source
     val backStack = me.ash.reader.brief.ui.LocalBackStack.current
@@ -151,12 +153,17 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                     me.ash.reader.brief.ui.LedeFold(
                         icon = Icons.Outlined.ViewAgenda, title = "Lists and Feeds page",
                         summary = me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.label + " · Saved " + me.ash.reader.brief.feeds.SavedPrefs.style.label + " · Watch & listen at the " + (if (me.ash.reader.brief.feeds.MediaFolders.place == me.ash.reader.brief.feeds.WatchListenPlace.Top) "top" else "bottom"),
-                        keys = listOf("List defaults", "Feeds page layout", "Saved folder look", "Watch & listen", stringResource(R.string.always_expand)),
+                        keys = listOf("List defaults", "Uneven layouts", "Folders show each feed's own look", "Feeds page layout", "Saved folder look", "Watch & listen", stringResource(R.string.always_expand)),
                     ) {
                         SettingItem(title = "List defaults", desc = "Layout, what each story shows, pictures, text size", icon = Icons.AutoMirrored.Outlined.ViewList, onClick = { go(me.ash.reader.ui.page.nav3.key.Route.FlowPageStyle) }) {}
                         me.ash.reader.brief.list.InlineMore.init(context) // Lede (9 Dec): the inline "more"
                         SettingItem(title = "\"more\" at the end of a story's text", desc = "Tap it and the story opens out in the list with more of the article's own text, then Read full story. No AI", icon = Icons.Outlined.UnfoldMore, onClick = { me.ash.reader.brief.list.InlineMore.set(context, !me.ash.reader.brief.list.InlineMore.on) }) {
                             RYSwitch(activated = me.ash.reader.brief.list.InlineMore.on) { me.ash.reader.brief.list.InlineMore.set(context, !me.ash.reader.brief.list.InlineMore.on) }
+                        }
+                        val shapes = me.ash.reader.brief.list.ListShapes.also { it.init(context) } // Lede (9 Dec): the uneven layouts and mixed folders, cleaned up into two rows
+                        SettingItem(title = "Uneven layouts", desc = shapes.uneven.label + " · " + shapes.uneven.desc, icon = Icons.Outlined.Dashboard, onClick = { unevenDialog = true }) {}
+                        SettingItem(title = "Folders show each feed's own look", desc = "A feed with a layout of its own keeps it inside its folder, so one list mixes looks", icon = Icons.Outlined.FolderOpen, onClick = { shapes.setMixedFolder(context, !shapes.mixedFolder) }) {
+                            RYSwitch(activated = shapes.mixedFolder) { shapes.setMixedFolder(context, !shapes.mixedFolder) }
                         }
                         SettingItem(title = "Feeds page layout", desc = me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.label + " · " + me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.desc, icon = Icons.Outlined.Dashboard, onClick = { feedsLayoutDialog = true }) {}
                         SettingItem(title = stringResource(R.string.always_expand), desc = "Folders on the Feeds page open when Lede starts", icon = Icons.Outlined.UnfoldMore, onClick = { (!expand).put(context, scopeX) }) {
@@ -312,6 +319,16 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
             }
         },
     ) { trendingDialog = false }
+
+    RadioDialog( // Lede (9 Dec)
+        visible = unevenDialog,
+        title = "Uneven layouts",
+        options = me.ash.reader.brief.list.UnevenLayouts.entries.map {
+            RadioDialogOption(text = it.label, desc = it.desc, selected = it == me.ash.reader.brief.list.ListShapes.uneven) {
+                me.ash.reader.brief.list.ListShapes.setUneven(context, it)
+            }
+        },
+    ) { unevenDialog = false }
 
     RadioDialog(
         visible = feedsLayoutDialog,

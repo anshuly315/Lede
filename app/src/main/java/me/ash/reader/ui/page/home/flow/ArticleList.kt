@@ -179,16 +179,26 @@ private const val ROW_NORMAL = 1 // drawn the usual way
 private const val ROW_WIDE = 2 // the Magazine rhythm's wide story: drawn as a card
 private const val ROW_FLIPPED = 3 // the Magazine rhythm's row with the picture on the other side
 
+/** Lede (9 Dec): each story's place in its run, for the list as it is now (cleared when anything that moves them changes). */
+private object RunPositions {
+    private var signature = ""
+    private val positions = HashMap<String, Int>()
+    fun forList(sig: String): HashMap<String, Int> {
+        if (sig != signature) { signature = sig; positions.clear() }
+        return positions
+    }
+}
+
 /** Lede (9 Dec): layouts that draw stories in groups. */
 private enum class Grouping { None, Pairs, Pinboard, UnevenCards, UnevenText, Rhythm }
 
 private fun groupingOf(mode: me.ash.reader.brief.ui.style.ListMode): Grouping {
-    val x = me.ash.reader.brief.motion.MotionExtras
+    val u = me.ash.reader.brief.list.ListShapes.uneven // Lede (9 Dec): one choice, Advanced settings → Lists and Feeds page
     return when (mode) {
-        me.ash.reader.brief.ui.style.ListMode.Pictures -> if (x.pinboard) Grouping.Pinboard else Grouping.Pairs
-        me.ash.reader.brief.ui.style.ListMode.Cards -> if (x.unevenCards) Grouping.UnevenCards else Grouping.None
-        me.ash.reader.brief.ui.style.ListMode.Text -> if (x.unevenText) Grouping.UnevenText else Grouping.None
-        me.ash.reader.brief.ui.style.ListMode.Magazine -> if (x.magazineRhythm) Grouping.Rhythm else Grouping.None
+        me.ash.reader.brief.ui.style.ListMode.Pictures -> if (u.pictures) Grouping.Pinboard else Grouping.Pairs
+        me.ash.reader.brief.ui.style.ListMode.Cards -> if (u.cards) Grouping.UnevenCards else Grouping.None
+        me.ash.reader.brief.ui.style.ListMode.Text -> if (u.text) Grouping.UnevenText else Grouping.None
+        me.ash.reader.brief.ui.style.ListMode.Magazine -> if (u.magazine) Grouping.Rhythm else Grouping.None
         else -> Grouping.None
     }
 }
@@ -220,13 +230,22 @@ private fun ledeListRow(
     val grouping = groupOf(articleWithFeed)
     if (grouping == Grouping.None) return ROW_NORMAL
     // Where this story sits in its run: the day's stories that pass the filter, in the same layout.
+    // Lede (9 Dec): positions are kept, so a row only walks back to the nearest row already worked out
+    // instead of to the start of the day each time (long days scrolled slowly in Pictures).
+    val cache = RunPositions.forList("$listKey|${look.show}|${me.ash.reader.brief.list.ListLook.mode(listKey)}|${me.ash.reader.brief.list.ListShapes.uneven}|${me.ash.reader.brief.list.ListShapes.mixedFolder}|${pagingItems.itemCount}")
     var position = 0
     var i = index - 1
     while (i >= 0) {
         val prev = pagingItems.peek(i) as? ArticleFlowItem.Article ?: break
-        if (ok(prev.articleWithFeed)) { if (groupOf(prev.articleWithFeed) != grouping) break; position++ }
+        if (ok(prev.articleWithFeed)) {
+            if (groupOf(prev.articleWithFeed) != grouping) break
+            val known = cache[prev.articleWithFeed.article.id]
+            if (known != null) { position += known + 1; break }
+            position++
+        }
         i--
     }
+    cache[articleWithFeed.article.id] = position
     /** The next [count] stories of the run after this one, with their places in the list. */
     fun following(count: Int): List<Pair<ArticleWithFeed, Int>> {
         val out = mutableListOf<Pair<ArticleWithFeed, Int>>()
