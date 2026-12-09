@@ -161,7 +161,16 @@ fun PillRow(title: String, desc: String, pills: List<Pair<String, () -> Unit>>, 
         Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         // Lede (8 Dec, seen on the phone): three pills did not fit and "JSON" broke into two lines. Pills now move to
         // a second line whole, and their words never break.
-        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        // Lede (owner, 9 Dec): three or more pills share one line in equal widths (Markdown · CSV · JSON), with
+        // slimmer side padding so none of them wraps or moves to a second line.
+        if (pills.size >= 3) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp)
+            pills.forEachIndexed { i, (label, action) ->
+                val m = Modifier.weight(1f)
+                if (primaryFirst && i == 0) androidx.compose.material3.Button(onClick = action, modifier = m, contentPadding = pad) { Text(label, maxLines = 1, softWrap = false) }
+                else androidx.compose.material3.FilledTonalButton(onClick = action, modifier = m, contentPadding = pad) { Text(label, maxLines = 1, softWrap = false) }
+            }
+        } else @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             pills.forEachIndexed { i, (label, action) ->
                 if (primaryFirst && i == 0) androidx.compose.material3.Button(onClick = action) { Text(label, maxLines = 1, softWrap = false) }
