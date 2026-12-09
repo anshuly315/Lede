@@ -241,6 +241,20 @@ fun ArticleItem(
         else -> {}
     }
     val videoLength = if (wideVideo && !videoCard) me.ash.reader.brief.list.rememberVideoLength(articleId, rawImg) else null // Brief You (Lede)
+    if (wideVideo && imgData != null && tallVideo && !leadCard) { // Lede (owner, 9 Dec): an upright video on its own: the upright picture with the title beside it
+        val readAlpha = when (articleListReadIndicator) { // Lede
+            FlowArticleReadIndicatorPreference.None -> 1f // Lede
+            FlowArticleReadIndicatorPreference.AllRead -> if (isUnread) 1f else 0.5f // Lede
+            FlowArticleReadIndicatorPreference.ExcludingStarred -> if (isUnread || isStarred) 1f else 0.5f // Lede
+        } // Lede
+        me.ash.reader.brief.list.TallVideoRow( // Lede
+            look, feedName, feedIconUrl, title, timeLabel, imgData, me.ash.reader.brief.list.rememberVideoLength(articleId, rawImg), // Lede
+            lookCorner, lookImage, onClick, onLongClick, // Lede
+            modifier.feedLineInGutter(lineColour, look.sideMargin.dp, look.gap.dp).graphicsLayer { alpha = fade.value * readAlpha } // Lede
+                .clearAndSetSemantics { contentDescription = rowDescription; this.onClick(label = null) { rowClick(); true }; if (rowLongClick != null) this.onLongClick(label = null) { rowLongClick(); true } }, // Lede
+        ) // Lede
+        return // Lede
+    } // Lede
 
     Column(
         modifier =
@@ -343,9 +357,7 @@ fun ArticleItem(
         }
 
         // Brief You: a card's picture, above the title (its height follows the picture size setting)
-        if (wideVideo && imgData != null && tallVideo) { // Lede (owner, 9 Dec): an upright video gets an upright frame
-            me.ash.reader.brief.list.TallVideoPicture(imgData, lookCorner, Modifier.padding(top = 8.dp)) // Lede
-        } else if (wideVideo && imgData != null) { // Brief You (Lede): View menu
+        if (wideVideo && imgData != null) { // Brief You (Lede): View menu
             // Lede: a YouTube video: the whole 16:9 picture with a play mark.
             Box(
                 modifier = Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)),

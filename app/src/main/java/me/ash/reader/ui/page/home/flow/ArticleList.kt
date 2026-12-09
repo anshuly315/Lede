@@ -202,6 +202,66 @@ private object RunPositions {
     }
 }
 
+/**
+ * Lede (owner, 9 Dec): upright videos (YouTube Shorts) shown as video cards. Two or more in a row
+ * are paired two to a row (the first of a pair draws both, the second draws nothing, as in the
+ * Pictures layout); a Short on its own, or an odd one left over, is drawn the usual way, which for
+ * a Short is the upright picture with the title beside it.
+ */
+@androidx.compose.runtime.Composable
+private fun ledeShortsRow(
+    pagingItems: LazyPagingItems<ArticleFlowItem>,
+    index: Int,
+    articleWithFeed: ArticleWithFeed,
+    diffMap: Map<String, Diff>,
+    onClick: (ArticleWithFeed, Int) -> Unit,
+    listKey: String?,
+    look: me.ash.reader.brief.list.Look,
+    ok: (ArticleWithFeed) -> Boolean,
+    picture: (me.ash.reader.domain.model.article.Article) -> Any?,
+): Int {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val cards = me.ash.reader.brief.webview.LedeYouTube.cards(context)
+    fun isShort(a: ArticleWithFeed) = me.ash.reader.brief.webview.LedeYouTube.isShortLink(a.article.link) && picture(a.article) != null &&
+        (cards && me.ash.reader.brief.webview.LedeYouTube.videoId(a.article.link) != null ||
+            me.ash.reader.brief.list.ListLook.rowMode(listKey, a.feed.id) == me.ash.reader.brief.ui.style.ListMode.Video) &&
+        groupingOf(me.ash.reader.brief.list.ListLook.rowMode(listKey, a.feed.id)) == Grouping.None
+    if (!isShort(articleWithFeed)) return ROW_NORMAL
+    // Where this Short sits in its run of Shorts (positions kept, as for the other groups).
+    val cache = RunPositions.forList("shorts|$listKey|${look.show}|${me.ash.reader.brief.list.ListLook.mode(listKey)}|${me.ash.reader.brief.list.ListShapes.mixedFolder}|${pagingItems.itemCount}")
+    var position = 0
+    var i = index - 1
+    while (i >= 0) {
+        val prev = pagingItems.peek(i) as? ArticleFlowItem.Article ?: break
+        if (ok(prev.articleWithFeed)) {
+            if (!isShort(prev.articleWithFeed)) break
+            val known = cache[prev.articleWithFeed.article.id]
+            if (known != null) { position += known + 1; break }
+            position++
+        }
+        i--
+    }
+    cache[articleWithFeed.article.id] = position
+    if (position % 2 == 1) return ROW_DONE // drawn beside the Short before it
+    var next: Pair<ArticleWithFeed, Int>? = null
+    var j = index + 1
+    while (j < pagingItems.itemCount) {
+        val n = pagingItems.peek(j) as? ArticleFlowItem.Article ?: break
+        if (ok(n.articleWithFeed)) { if (isShort(n.articleWithFeed)) next = n.articleWithFeed to j; break }
+        j++
+    }
+    if (next == null) return ROW_NORMAL // on its own: the upright picture with the title beside it
+    @androidx.compose.runtime.Composable
+    fun tile(a: ArticleWithFeed, at: Int, m: Modifier) = me.ash.reader.brief.list.ShortTile(
+        look = look, title = a.article.title, feedName = a.feed.name, picture = picture(a.article)!!,
+        lengthMs = me.ash.reader.brief.list.rememberVideoLength(a.article.id, a.article.img),
+        isUnread = diffMap[a.article.id]?.isUnread ?: a.article.isUnread, onClick = { onClick(a, at) }, modifier = m,
+    )
+    val (b, bAt) = next
+    me.ash.reader.brief.list.PictureRow(look, left = { m -> tile(articleWithFeed, index, m) }, right = { m -> tile(b, bAt, m) })
+    return ROW_DONE
+}
+
 /** Lede (9 Dec): layouts that draw stories in groups. */
 private enum class Grouping { None, Pairs, Pinboard, UnevenCards, UnevenText, Rhythm, Columns } // Lede (phase 3): Columns, two stories to a row on Medium windows
 
@@ -248,7 +308,7 @@ private fun ledeListRow(
     fun groupOf(a: ArticleWithFeed) = groupingOf(me.ash.reader.brief.list.ListLook.rowMode(listKey, a.feed.id))
         .let { if (columns && it == Grouping.None) Grouping.Columns else it } // Lede (phase 3)
     val grouping = groupOf(articleWithFeed)
-    if (grouping == Grouping.None) return ROW_NORMAL
+    if (grouping == Grouping.None) return ledeShortsRow(pagingItems, index, articleWithFeed, diffMap, onClick, listKey, look, ::ok, ::picture) // Lede (owner, 9 Dec): Shorts that follow each other go two to a row
     // Where this story sits in its run: the day's stories that pass the filter, in the same layout.
     // Lede (9 Dec): positions are kept, so a row only walks back to the nearest row already worked out
     // instead of to the start of the day each time (long days scrolled slowly in Pictures).

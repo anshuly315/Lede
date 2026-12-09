@@ -128,7 +128,7 @@ you what matters.*
 - **Add feeds search helper**: tap the empty search box and it offers the link you copied (Paste & follow), your
   last five searches, what you can type (a link, r/, @, a podcast), popular topics and the most followed sites you don't follow yet. The page closes the way it opened,
   shrinking back into the + button, a back swipe following your finger.
-- **Upright videos** (YouTube Shorts) get an upright picture in story lists and in Watch & listen.
+- **Upright videos** (YouTube Shorts): on its own, a Short shows its upright picture with the title beside it; Shorts that follow each other go two to a row. Wide videos keep the wide card; Watch & listen has narrow upright tiles.
 - **Languages** (after Smart RSS): the app's language, the language the AI writes in, and the language
   articles are translated into, in one card that fits the screen. Each list shows your preferred languages (English, Hindi,
   Spanish, Portuguese, French, German); **More languages…** opens the rest.
