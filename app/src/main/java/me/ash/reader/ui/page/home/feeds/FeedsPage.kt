@@ -1,6 +1,7 @@
 package me.ash.reader.ui.page.home.feeds
 
 // Brief You
+import me.ash.reader.brief.motion.holdHint
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.UnfoldLess
 import androidx.compose.material.icons.outlined.UnfoldMore
@@ -371,6 +372,7 @@ fun FeedsPage(
                                 style = MaterialTheme.typography.labelLarge,
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                            val sortHold = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() } // Brief You (Lede, 9 Dec): for the hold ring
                             if (sortOpen) Text(
                                 "Done", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(end = 6.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { sortOpen = false }.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -387,7 +389,7 @@ fun FeedsPage(
                                     .size(28.dp)
                                     .clip(androidx.compose.foundation.shape.CircleShape)
                                     .background(if (sortOpen) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent)
-                                    .combinedClickable(
+                                    .holdHint(true, sortHold).combinedClickable(interactionSource = sortHold, indication = androidx.compose.material3.ripple(), // Brief You (Lede, 9 Dec): dotted ring, fills while held
                                         hapticFeedbackEnabled = false, // Lede: its own buzz below
                                         onClick = {
                                             if (sortOpen) sortOpen = false

@@ -59,12 +59,9 @@ fun InboxZeroCelebration(visible: Boolean, onFinished: () -> Unit, modifier: Mod
     val fade = remember { Animatable(1f) }
     val context = LocalContext.current
     LaunchedEffect(Unit) {
-        val animationScale =
-            android.provider.Settings.Global.getFloat(
-                context.contentResolver,
-                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f,
-            )
+        // Lede (9 Dec): follows the app's own App animations setting, not only Android's scale
+        // (with Android's scale at 0 but Lede on Full, the celebration and its confetti never showed).
+        val animationScale = me.ash.reader.brief.ui.style.LedeMotion.factor
         if (animationScale == 0f) {
             onFinished()
             return@LaunchedEffect

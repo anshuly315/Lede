@@ -22,6 +22,17 @@ enum class MotionLevel(val title: Int, val desc: Int) {
 }
 
 /**
+ * Lede (owner, 9 Dec): how the app moves, beside how fast. Follow the design by default
+ * (Expressive look → springy, Classic → smooth with no overshoot, E-ink → still), or pick one.
+ */
+enum class MotionStyle(val label: String) {
+    Design("Follow the design"),
+    Expressive("Expressive · springy, with a little overshoot"),
+    Classic("Classic · smooth and quick, no overshoot"),
+    Still("E-ink · nothing moves, changes appear at once"),
+}
+
+/**
  * Lede: one speed for every animation in the app. Compose times its animations by the
  * [MotionDurationScale] in the window's recomposer; Android's own one reads "Animator duration
  * scale" from Developer options. [install] gives the window ours instead, which reads the setting
@@ -43,8 +54,32 @@ object LedeMotion {
         if (ready) return
         app = context.applicationContext
         level = MotionLevel.entries.firstOrNull { it.name == prefs(context).getString("level", null) } ?: MotionLevel.System
+        style = MotionStyle.entries.firstOrNull { it.name == prefs(context).getString("style", null) } ?: MotionStyle.Design
         ready = true
     }
+
+    var style by mutableStateOf(MotionStyle.Design)
+        private set
+
+    fun setStyle(context: Context, value: MotionStyle) {
+        init(context)
+        style = value
+        prefs(context).edit { putString("style", value.name) }
+    }
+
+    /** The style in use: [style], or the one that goes with the current design. */
+    val effectiveStyle: MotionStyle
+        get() = when (style) {
+            MotionStyle.Design -> when {
+                BriefStyle.paper -> MotionStyle.Still
+                BriefStyle.design == DesignStyle.Expressive -> MotionStyle.Expressive
+                else -> MotionStyle.Classic
+            }
+            else -> style
+        }
+
+    /** True when the motion style is E-ink: decorative motion stays still. */
+    val still: Boolean get() = effectiveStyle == MotionStyle.Still
 
     fun set(context: Context, value: MotionLevel) {
         init(context)
@@ -55,14 +90,17 @@ object LedeMotion {
     /** The factor every animation's duration is multiplied by now. */
     val factor: Float
         get() = when (level) {
-            MotionLevel.System -> if (BriefStyle.paper) 0f else systemScale() // Lede (owner, 8 Dec): E-ink is still, unless a speed is chosen
-            MotionLevel.Full -> 1f
-            MotionLevel.Fast -> 0.55f
+            MotionLevel.System -> if (still) 0f else systemScale() * classicTrim // Lede (owner, 8 Dec): E-ink is still, unless a speed is chosen
+            MotionLevel.Full -> 1f * classicTrim
+            MotionLevel.Fast -> 0.55f * classicTrim
             MotionLevel.Off -> 0f
         }
 
+    /** Lede (9 Dec): Classic motion is a touch quicker than Expressive's springs. */
+    private val classicTrim: Float get() = if (effectiveStyle == MotionStyle.Classic) 0.85f else 1f
+
     /** Lede (owner, 8 Dec): bounce and wobble belong to Expressive; Classic settles without overshoot and E-ink does not move. */
-    val bouncy: Boolean get() = factor > 0f && !BriefStyle.paper && BriefStyle.design == DesignStyle.Expressive
+    val bouncy: Boolean get() = factor > 0f && effectiveStyle == MotionStyle.Expressive
 
     /** [expressive] (a spring's damping ratio below 1) in Expressive; no bounce (1) in Classic and E-ink. */
     fun bounce(expressive: Float): Float = if (bouncy) expressive else 1f

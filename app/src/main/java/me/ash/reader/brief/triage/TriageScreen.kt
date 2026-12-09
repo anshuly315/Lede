@@ -5,6 +5,7 @@
 
 package me.ash.reader.brief.triage
 
+import me.ash.reader.brief.motion.holdHint
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Check
@@ -1757,6 +1758,7 @@ private fun TriageCard(
                     // tonal button, so it stands out from the card like the buttons below.
                     val sharedContent = LocalSharedContent.current
                     val haptic = LocalHapticFeedback.current
+                    val shareHold = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                     Spacer(Modifier.width(8.dp))
                     Box(
                         modifier =
@@ -1771,7 +1773,10 @@ private fun TriageCard(
                                         0.4f,
                                     )
                                 )
+                                .holdHint(true, shareHold) // Lede (9 Dec): dotted ring, fills while held
                                 .combinedClickable(
+                                    interactionSource = shareHold,
+                                    indication = androidx.compose.material3.ripple(),
                                     onClickLabel = stringResource(R.string.share),
                                     onLongClickLabel = stringResource(R.string.triage_share_picture),
                                     onLongClick = {
@@ -2395,6 +2400,7 @@ private fun TriageTopButtons(
     others: List<TopBarAction>,
 ) {
     val haptic = LocalHapticFeedback.current
+    val playHold = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     // 0: a segment of the pill, 1: its own circle.
     val detach by animateFloatAsState(
         if (running) 1f else 0f,
@@ -2416,7 +2422,10 @@ private fun TriageTopButtons(
                 Modifier.size(width = androidx.compose.ui.unit.lerp(48.dp, 40.dp, t), height = 40.dp)
                     .clip(RoundedCornerShape(topStart = lead, bottomStart = lead, topEnd = trail, bottomEnd = trail))
                     .background(container)
+                    .holdHint(true, playHold) // Lede (9 Dec): dotted ring, fills while held
                     .combinedClickable(
+                        interactionSource = playHold,
+                        indication = androidx.compose.material3.ripple(),
                         onClick = onToggle,
                         onLongClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)

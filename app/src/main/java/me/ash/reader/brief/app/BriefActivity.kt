@@ -181,7 +181,6 @@ fun BriefRoot(playSplash: Boolean, content: @Composable () -> Unit) {
         }
         me.ash.reader.brief.motion.PictureFlightHost() // Lede (8 Dec motion batch): the story's picture grows into the article
         me.ash.reader.brief.motion.LedeToastHost() // Lede (8 Dec motion batch): messages drop in from the top
-        me.ash.reader.brief.motion.ShakeToUndo() // Lede (9 Dec, #39): shake the phone to undo the last star or read change
         }
         // Lede: "Play opening" in Advanced settings plays it again.
         val replay = me.ash.reader.brief.splash.OpeningPrefs.replay

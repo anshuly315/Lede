@@ -70,7 +70,7 @@ private val InOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 @Composable
 fun Modifier.bubbleReveal(): Modifier {
     val origin = remember { TapOrigin.recent() }
-    if (origin == null || LedeMotion.factor == 0f || me.ash.reader.brief.ui.style.BriefStyle.paper) return this
+    if (origin == null || LedeMotion.factor == 0f || me.ash.reader.brief.ui.style.LedeMotion.still) return this
     val radius = remember { Animatable(0f) }
     var corner by remember { mutableStateOf(Offset.Zero) }
     var full by remember { mutableStateOf(Size.Zero) }
@@ -115,7 +115,7 @@ object SheetDepth {
     /** 0 = no sheet, 1 = a sheet is open, animated. */
     @Composable
     fun depth(): State<Float> = animateFloatAsState(
-        if (open > 0 && LedeMotion.factor > 0f && !me.ash.reader.brief.ui.style.BriefStyle.paper) 1f else 0f,
+        if (open > 0 && LedeMotion.factor > 0f && !me.ash.reader.brief.ui.style.LedeMotion.still) 1f else 0f,
         spring(dampingRatio = 1f, stiffness = 500f),
         label = "sheetDepth",
     )

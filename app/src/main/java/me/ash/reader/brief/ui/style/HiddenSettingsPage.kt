@@ -75,6 +75,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
     var openingDialog by remember { mutableStateOf(false) }
     var openingPick by remember { mutableStateOf<String?>(null) } // Lede (owner, 6 Dec): style, ring, reveal or background
     var motionDialog by remember { mutableStateOf(false) }
+    var motionStyleDialog by remember { mutableStateOf(false) } // Lede (9 Dec)
     var barMotionDialog by remember { mutableStateOf(false) }
     var boxDialog by remember { mutableStateOf(false) }
     var headerDialog by remember { mutableStateOf(false) } // Lede: Settings header style
@@ -121,6 +122,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                         keys = listOf("Opening animation", "Sliding tabs", "Glow around the bar's pill", "Pull to sync", "Confetti when all caught up"),
                     ) {
                         SettingItem(title = stringResource(R.string.motion_level), desc = stringResource(LedeMotion.level.title), icon = Icons.Outlined.Speed, onClick = { motionDialog = true }) {}
+                        SettingItem(title = "Animation style", desc = LedeMotion.style.label.substringBefore(" ·") + (if (LedeMotion.style == MotionStyle.Design) " · now " + LedeMotion.effectiveStyle.label.substringBefore(" ·") else ""), icon = Icons.Outlined.Speed, onClick = { motionStyleDialog = true }) {} // Lede (9 Dec): Expressive, Classic or E-ink motion
                         SettingItem(title = "Opening animation", desc = stringResource(BriefStyle.opening.title) + " · " + me.ash.reader.brief.splash.OpeningPrefs.style.label + ". Style, ring, reveal, background and a preview", icon = Icons.Outlined.Slideshow, onClick = { go(me.ash.reader.ui.page.nav3.key.Route.Opening) }) {}
                         SettingItem(title = stringResource(R.string.bar_motion), desc = stringResource(BriefStyle.barMotion.title), icon = Icons.Outlined.Swipe, onClick = { barMotionDialog = true }) {}
                         val bg = me.ash.reader.brief.ui.glass.BriefGlass
@@ -360,6 +362,14 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
             ) { LedeMotion.set(context, it) }
         },
     ) { motionDialog = false }
+
+    RadioDialog( // Lede (9 Dec)
+        visible = motionStyleDialog,
+        title = "Animation style",
+        options = MotionStyle.entries.map {
+            RadioDialogOption(text = it.label, selected = it == LedeMotion.style) { LedeMotion.setStyle(context, it) }
+        },
+    ) { motionStyleDialog = false }
 
     RadioDialog(
         visible = barMotionDialog,

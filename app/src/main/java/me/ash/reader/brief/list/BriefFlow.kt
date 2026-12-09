@@ -173,6 +173,24 @@ fun BriefFlowOverlays(
     // An empty list says so (Starred with nothing starred, a caught-up Unread list…).
     EmptyListState(pagingItems, filterUiState.filter, searching = !filterUiState.searchContent.isNullOrBlank())
 
+    // Lede (9 Dec, owner: "confetti is not opening up"): inbox zero used to come only from "mark all
+    // as read". It now also comes when you read the last unread story on the Unread list one by one.
+    if (pagingItems != null) {
+        val listKey = filterUiState.copy(searchContent = null)
+        val unreadLeft by remember(listKey) {
+            androidx.compose.runtime.derivedStateOf {
+                if (!filterUiState.filter.isUnread() || !filterUiState.searchContent.isNullOrBlank()) -1
+                else if (!pagingItems.loadState.append.endOfPaginationReached) -1
+                else pagingItems.itemSnapshotList.items.count { it is ArticleFlowItem.Article && viewModel.diffMapHolder.checkIfUnread(it.articleWithFeed) }
+            }
+        }
+        var lastUnread by remember(listKey) { androidx.compose.runtime.mutableIntStateOf(-1) }
+        LaunchedEffect(unreadLeft) {
+            if (lastUnread > 0 && unreadLeft == 0 && !state.showTriage) state.celebrate = true
+            if (unreadLeft >= 0) lastUnread = unreadLeft
+        }
+    }
+
     if (state.celebrate) {
         // Only when nothing is unread anywhere: marking one feed or group as read while others
         // still have unread articles is not inbox zero.

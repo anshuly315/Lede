@@ -109,6 +109,7 @@ fun BriefTopBar(
     /** Lede (owner, 6 Dec): the read aloud button, left of Translate (it was in the reading bar). */
     readAloud: (@Composable () -> Unit)? = null,
 ) {
+    androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.motion.LocalHoldHint provides false) { // Lede (owner, 9 Dec): no hold rings on the article's top bar
     val context = LocalContext.current
     val sharedContent = LocalSharedContent.current
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current // Lede
@@ -314,4 +315,5 @@ fun BriefTopBar(
             // No divider line under the bar here: the progress bar already marks its edge.
         }
     }
+    } // Lede: LocalHoldHint
 }

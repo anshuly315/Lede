@@ -6,7 +6,6 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Style
-import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material.icons.outlined.OpenInFull
@@ -56,9 +55,6 @@ object MotionExtras {
     /** #26: the Pictures layout as a pinboard (two uneven columns) instead of even pairs. */
     var pinboard by mutableStateOf(false)
         private set
-    /** #39: shake the phone to undo the last mark read / star (off by default). */
-    var shakeUndo by mutableStateOf(false)
-        private set
     /** Lede (9 Dec, 2A): the Cards layout in two uneven columns, like the pinboard. */
     var unevenCards by mutableStateOf(false)
         private set
@@ -85,7 +81,6 @@ object MotionExtras {
         confetti = p.getBoolean("confetti", false)
         hold = HoldStyle.entries.firstOrNull { it.name == p.getString("hold", null) } ?: HoldStyle.Jelly
         tilt = p.getBoolean("tilt", false)
-        shakeUndo = p.getBoolean("shakeUndo", false)
         pinboard = p.getBoolean("pinboard", false)
         unevenCards = p.getBoolean("uneven_cards", false)
         magazineRhythm = p.getBoolean("magazine_rhythm", false)
@@ -103,7 +98,6 @@ object MotionExtras {
         if (value != pinboard) ListMotion.layoutChanged()
         pinboard = value; prefs(context).edit { putBoolean("pinboard", value) }
     }
-    fun setShakeUndo(context: Context, value: Boolean) { init(context); shakeUndo = value; prefs(context).edit { putBoolean("shakeUndo", value) } }
     fun setUnevenCards(context: Context, value: Boolean) { init(context); if (value != unevenCards) ListMotion.layoutChanged(); unevenCards = value; prefs(context).edit { putBoolean("uneven_cards", value) } }
     fun setMagazineRhythm(context: Context, value: Boolean) { init(context); if (value != magazineRhythm) ListMotion.layoutChanged(); magazineRhythm = value; prefs(context).edit { putBoolean("magazine_rhythm", value) } }
     fun setUnevenText(context: Context, value: Boolean) { init(context); if (value != unevenText) ListMotion.layoutChanged(); unevenText = value; prefs(context).edit { putBoolean("uneven_text", value) } }
@@ -186,14 +180,6 @@ fun MotionExtrasRows() {
         icon = Icons.Outlined.Style,
         onClick = { MotionExtras.setDeck(context, TriageDeck.entries[(MotionExtras.deck.ordinal + 1) % TriageDeck.entries.size]) },
     ) {}
-    SettingItem(
-        title = "Shake to undo",
-        desc = "Shake the phone to undo the last story you marked read or starred (within 30 seconds)",
-        icon = Icons.Outlined.Vibration,
-        onClick = { MotionExtras.setShakeUndo(context, !MotionExtras.shakeUndo) },
-    ) {
-        RYSwitch(activated = MotionExtras.shakeUndo) { MotionExtras.setShakeUndo(context, !MotionExtras.shakeUndo) }
-    }
     SettingItem(
         title = "Tilt pictures with the phone",
         desc = "Big pictures shift a little as you tilt the phone, like a window. Uses the motion sensor",

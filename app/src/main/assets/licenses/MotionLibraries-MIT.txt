@@ -33,11 +33,10 @@ BSD licence in Shimmer-BSD.txt. A few ideas (the reading picture's drift, list p
 playing bars, the filling title, the loading skeleton) come from YouXianMing's Animations demos,
 which have no licence; only the ideas were used, and the code is Lede's own.
 
-The gestures and haptics batch (9 Dec 2026) also follows three Apache License 2.0 projects (full
+The gestures and haptics batch (9 Dec 2026) also follows two Apache License 2.0 projects (full
 text in Roboto-Apache.txt), rewritten, with none of their code copied: the swipe-back fold follows
 compose-flight's shared-element exit, the resist ticks, expand swell, landing thud and dragging hum
-follow the haptics samples in android/platform-samples (Copyright The Android Open Source Project),
-and shake to undo uses the shake test from Square's seismic (Copyright 2012 Square, Inc.).
+follow the haptics samples in android/platform-samples (Copyright The Android Open Source Project).
 
 MIT License
 

@@ -32,7 +32,7 @@ fun Modifier.tabIconMotion(move: TabMove, selected: Boolean): Modifier {
     LaunchedEffect(selected) {
         val was = previous[0]
         previous[0] = selected
-        if (selected && !was && LedeMotion.factor > 0f && !me.ash.reader.brief.ui.style.BriefStyle.paper) {
+        if (selected && !was && LedeMotion.factor > 0f && !me.ash.reader.brief.ui.style.LedeMotion.still) {
             t.snapTo(0f)
             t.animateTo(1f, tween(500, easing = LinearEasing))
         }
