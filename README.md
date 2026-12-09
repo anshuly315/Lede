@@ -97,7 +97,12 @@ you what matters.*
   **confetti** when you're all caught up (off by default). Also: list titles **morph** from one to the next; holding
   the AI button **fans out** Pocket AI's styles (Bullets, Like I'm 5, Emoji, Other side, AI settings); the Add feeds
   source buttons **pop up** one by one; and in Advanced settings the hold menu can **flip in** row by row and Triage
-  can show its cards as a **deck**.
+  can show its cards as a **deck**. Second batch (9 Dec): switching light and dark **spreads from your tap**; the
+  story picture flies on a **curve**; stories can **part** around the one you open; the article **arrives in steps**;
+  loading shows **shimmering placeholders**; the reading picture **drifts and softens** as you read; list pictures
+  **shift** as you scroll; Discover's top picture **drifts slowly**; the player pill shows **bouncing bars** and its
+  title **fills** as it plays. Advanced settings → Motion adds the **Pinboard** Pictures layout, **Opening a story**
+  and **Tilt pictures with the phone** (off by default).
 - **Languages** (after Smart RSS): the app's language, the language the AI writes in, and the language
   articles are translated into, in one card that fits the screen. Each list shows your preferred languages (English, Hindi,
   Spanish, Portuguese, French, German); **More languages…** opens the rest.
@@ -373,7 +378,11 @@ SwiftMessages (SwiftKick Mobile), DGElasticPullToRefresh (Danil Gontovnik), TKRu
 TKSubmitTransition (Takuya Okamoto), SAConfettiView (Sudeep Agarwal), AwesomeMenu (levey), PopMenu (Cali Castle),
 and TOMSMorphingLabel (Tom König) with LTMorphingLabel (Lex Tang); the flip-in hold menu follows Yalantis'
 Context-Menu.iOS (Apache-2.0). Their timings, curves and keyframes were rewritten in Compose, with no iOS code
-shipped (licences in `assets/licenses/MotionLibraries-MIT.txt`).
+shipped (licences in `assets/licenses/MotionLibraries-MIT.txt`). The second batch follows
+[Material-Animations](https://github.com/lgvalle/Material-Animations) (Luis G. Valle, MIT), Facebook's Shimmer (BSD),
+CHTCollectionViewWaterfallLayout (Nelson Tai), TLMotionEffect (Javier Venegas) and JSAnimatedImagesView (Javier Soto),
+all MIT, plus ideas only from [YouXianMing's Animations](https://github.com/YouXianMing/Animations), which has no
+licence, so none of its code was used.
 Podcast search and charts follow [GlassCast](https://github.com/anixitea/GlassCast-for-Android)'s use of
 Apple's iTunes Search API (GPL-3.0). Layouts studied by looking at other apps, with no code copied:
 Inoreader (Discover and Add feeds), NewsBlur (source cards, Web Feed, Google News), Smart RSS (Help & about,

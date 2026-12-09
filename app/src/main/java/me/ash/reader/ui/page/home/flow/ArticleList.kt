@@ -189,6 +189,27 @@ private fun ledeListRow(
         if (ok(prev.articleWithFeed)) position++
         i--
     }
+    // Brief You (Lede, #26): the Pinboard look takes six stories at a time into its two columns.
+    if (me.ash.reader.brief.motion.MotionExtras.pinboard) {
+        if (position % 6 != 0) return false
+        val group = mutableListOf(articleWithFeed to index)
+        var j = index + 1
+        while (j < pagingItems.itemCount && group.size < 6) {
+            val next = pagingItems.peek(j) as? ArticleFlowItem.Article ?: break
+            if (ok(next.articleWithFeed)) group += next.articleWithFeed to j
+            j++
+        }
+        me.ash.reader.brief.list.PinboardRow(look, group.map { (a, at) ->
+            a.article.id to @androidx.compose.runtime.Composable { m: Modifier, r: Float ->
+                me.ash.reader.brief.list.PictureTile(
+                    look = look, title = a.article.title, feedName = a.feed.name, picture = picture(a.article),
+                    isUnread = diffMap[a.article.id]?.isUnread ?: a.article.isUnread,
+                    onClick = { onClick(a, at) }, modifier = m, ratio = r,
+                )
+            }
+        }) // Brief You
+        return false
+    } // Brief You
     if (position % 2 == 1) return false
     var partnerIndex = index + 1
     var partner: ArticleWithFeed? = null

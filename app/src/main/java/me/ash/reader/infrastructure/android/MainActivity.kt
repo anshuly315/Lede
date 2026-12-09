@@ -121,7 +121,11 @@ class MainActivity : AppCompatActivity() {
                     val subscribeViewModel: SubscribeViewModel = hiltViewModel()
 
                     ProvideCompositionLocals {
-                        AppTheme(useDarkTheme = LocalDarkTheme.current.isDarkTheme()) {
+                        me.ash.reader.brief.motion.ThemeReveal( // Brief You (Lede, 9 Dec): the new look spreads from your tap
+                            dark = LocalDarkTheme.current.isDarkTheme(),
+                            key = me.ash.reader.infrastructure.preference.LocalThemeIndex.current to me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme.current.value, // Brief You
+                        ) { revealDark -> // Brief You
+                        AppTheme(useDarkTheme = revealDark) { // Brief You (Lede): see ThemeReveal
                             val isFirstLaunch = remember { isFirstLaunch }
                             val initialPage = remember { initialPage }
                             val launchAction = intent.getLaunchAction()
@@ -161,6 +165,7 @@ class MainActivity : AppCompatActivity() {
                             NewIntentHandlerEffect(backStack, subscribeViewModel)
                             BriefRoot(playSplash) { AppEntry(backStack) } // Brief You
                         }
+                        } // Brief You (Lede): ThemeReveal
                     }
                 }
             }

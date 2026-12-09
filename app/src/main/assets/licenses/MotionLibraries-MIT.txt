@@ -23,9 +23,16 @@ Copyright (c) 2011 levey.slyfairy.com (AwesomeMenu)
 Copyright (c) 2018 Cali Castle (PopMenu)
 Copyright (c) 2014 Tom König (TOMSMorphingLabel)
 Copyright (c) Lex Tang (LTMorphingLabel)
+Copyright (c) 2015 Luis G. Valle (Material-Animations)
+Copyright (c) 2012 Nelson Tai (CHTCollectionViewWaterfallLayout)
+Copyright (c) 2013 Javier Venegas (TLMotionEffect)
+Copyright (c) 2012 JaviSoto (JSAnimatedImagesView)
 
 The flip-in hold menu follows Yalantis' Context-Menu.iOS, which is under the Apache License 2.0
-(the full text is in Roboto-Apache.txt).
+(the full text is in Roboto-Apache.txt). The loading shine follows Facebook's Shimmer, under the
+BSD licence in Shimmer-BSD.txt. A few ideas (the reading picture's drift, list picture parallax,
+playing bars, the filling title, the loading skeleton) come from YouXianMing's Animations demos,
+which have no licence; only the ideas were used, and the code is Lede's own.
 
 MIT License
 

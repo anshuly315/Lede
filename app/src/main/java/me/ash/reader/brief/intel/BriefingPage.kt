@@ -226,7 +226,7 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                         }
                     }
                 }
-                if (loading) item { BriefLoading() }
+                if (loading) item { me.ash.reader.brief.motion.SkeletonRows(5) } // Lede (9 Dec, #25)
                 else if (stories.isEmpty()) item {
                     Text("No stories in this time range yet.", Modifier.padding(24.dp), style = MaterialTheme.typography.bodyMedium)
                 }
