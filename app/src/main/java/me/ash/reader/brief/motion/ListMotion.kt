@@ -59,6 +59,7 @@ object ListMotion {
     var morphing by mutableStateOf(false)
         private set
     private val scope = MainScope()
+    private val frameScope = kotlinx.coroutines.CoroutineScope(androidx.compose.ui.platform.AndroidUiDispatcher.Main)
     private var morphJob: kotlinx.coroutines.Job? = null
 
     /** Called when a list's layout is changed (ListLook.setMode). */
@@ -77,7 +78,7 @@ object ListMotion {
         if (MotionExtras.open != OpenStyle.Part || LedeMotion.factor <= 0f) return
         partY = y
         partJob?.cancel()
-        partJob = MainScope().launch {
+        partJob = frameScope.launch { // Lede (9 Dec): an animation needs the UI frame clock (MainScope has none: crashed opening a story)
             part.snapTo(0f)
             part.animateTo(1f, tween((380 * LedeMotion.factor).toInt().coerceAtLeast(1), easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)))
             delay((900 * LedeMotion.factor).toLong())
