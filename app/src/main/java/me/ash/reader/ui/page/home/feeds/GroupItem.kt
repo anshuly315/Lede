@@ -34,6 +34,7 @@ import me.ash.reader.domain.model.group.GroupWithFeed
 import me.ash.reader.ui.page.home.feeds.drawer.group.GroupOptionViewModel
 import me.ash.reader.ui.theme.Shape32
 import me.ash.reader.ui.theme.ShapeTop32
+import me.ash.reader.brief.ui.rowTitle // Brief You (Lede): design system type role
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -102,7 +103,7 @@ fun GroupItem(
             Text(
                 modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp), // Brief You: after the tile
                 text = group.name,
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp), // Brief You: 16 sp, like every row
+                style = MaterialTheme.typography.rowTitle, // Brief You (Lede): the row title role, 16 sp like every row
                 color = MaterialTheme.colorScheme.onSurface, // Brief You
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

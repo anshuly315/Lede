@@ -244,7 +244,7 @@ private fun barAccent(light: Long, dark: Long): androidx.compose.ui.graphics.Col
 }
 
 /** Lede: the colour of a starred article's star. */
-val StarGold = androidx.compose.ui.graphics.Color(0xFFFFC107)
+val StarGold = me.ash.reader.brief.ui.LedeBrand.StarGold
 
 /**
  * One icon in the bar: no label, the bar's content colour, dimmed when it can't be used. Lede: a

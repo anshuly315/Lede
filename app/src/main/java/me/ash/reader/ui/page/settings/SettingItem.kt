@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import me.ash.reader.brief.search.searchHighlight // Brief You
 import me.ash.reader.ui.theme.palette.LocalTonalPalettes
 import me.ash.reader.ui.theme.palette.onDark
+import me.ash.reader.brief.ui.rowTitle // Brief You (Lede): design system type role
 
 val LocalInteractionSources = compositionLocalOf<MutableInteractionSource?> { null }
 
@@ -118,7 +119,7 @@ fun SettingItem(
                     color = titleColor, // Brief You
                     maxLines = 2, // Lede (owner, 9 Dec): long titles wrap instead of being cut off
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp) // Brief You: 16 sp, like every row
+                    style = MaterialTheme.typography.rowTitle // Brief You (Lede): the row title role, 16 sp like every row
                 )
                 desc?.let {
                     Text(

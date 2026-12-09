@@ -56,9 +56,9 @@ const val LEDE_COLOUR = "lede"
 
 fun String.isLedeColour(): Boolean = isBlank() || equals(LEDE_COLOUR, ignoreCase = true)
 
-private val LedeBlue = Color(0xFF2D7FF9)
-private val LedeOrange = Color(0xFFF25200)
-private val LedeNavy = Color(0xFF0E244D)
+private val LedeBlue = LedeBrand.Blue // Lede: brand colours live in LedeTokens.kt
+private val LedeOrange = LedeBrand.Orange
+private val LedeNavy = LedeBrand.Navy
 
 /** The color picker's options, in its order: 4 presets, your color, then the wallpaper's. */
 @Composable
