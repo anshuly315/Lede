@@ -41,6 +41,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width // Lede
+import androidx.compose.foundation.layout.fillMaxHeight // Lede
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -224,8 +226,9 @@ fun FeedsPage(
     // Back, and leaving Back unhandled lets the predictive "back to home" animation play.
     BackHandler(Build.VERSION.SDK_INT < Build.VERSION_CODES.S) { context.findActivity()?.moveTaskToBack(false) }
 
+    var ledeSideHas by remember { mutableStateOf(false) } // Lede (adaptive UI): the side column has something to show
     RYScaffold(
-        contentMaxWidth = me.ash.reader.brief.ui.adaptive.LedeWidth.List, // Lede (adaptive UI, phase 3)
+        contentMaxWidth = if (me.ash.reader.brief.feeds.feedsSideColumn() && ledeSideHas) me.ash.reader.brief.ui.adaptive.LedeWidth.FeedsWithSide else me.ash.reader.brief.ui.adaptive.LedeWidth.List, // Lede (adaptive UI, phase 3; owner 9 Dec: the side column)
         topBarTonalElevation = topBarTonalElevation.value.dp,
         //        containerTonalElevation = groupListTonalElevation.value.dp,
         topBar = {
@@ -319,8 +322,24 @@ fun FeedsPage(
                 val groupWithFeedList = allButSaved.filter { me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) == null } // Brief You (Lede)
                 me.ash.reader.brief.ui.ScrollEdgeTicks(listState) // Lede (9 Dec): a light tick at the list's ends
                 val ledeTileColumns = me.ash.reader.brief.ui.adaptive.ledeColumns(minOf(me.ash.reader.brief.ui.adaptive.ledeWindow.widthDp, me.ash.reader.brief.ui.adaptive.LedeWidth.List) - 32.dp, phone = 2, minTile = 180.dp, max = 4) // Lede (adaptive UI, phase 3): folder tiles, two across on a phone
+<<<<<<< HEAD
                 me.ash.reader.brief.ui.FeedDensity.init(context) // Lede (owner, 9 Dec): pinch the page for Compact, Standard or Roomy
                 LazyColumn(modifier = Modifier.fillMaxSize().pinchToStep { d -> me.ash.reader.brief.ui.FeedDensity.set(context, me.ash.reader.brief.ui.FeedDensity.level + d) }.drawVerticalScrollIndicator(listState), state = listState) { // Brief You (Lede): the glass source is the pager around the three pages (BriefFeedsPages)
+=======
+                // Brief You (Lede): the Feeds page layout chosen in Advanced settings; Standard is Read You's list below.
+                val feedsActions = me.ash.reader.brief.feeds.FeedsActions(
+                    openGroup = { group -> feedsViewModel.changeFilter(filterState.copy(group = group, feed = null)); navigationToFlow() },
+                    openFeed = { feed -> feedsViewModel.changeFilter(filterState.copy(feed = feed, group = null)); navigationToFlow() },
+                    groupOptions = { group -> ledeGroupOptions.fetchGroup(groupId = group.id); scope.launch { groupDrawerState.show() } },
+                    feedOptions = { feed -> scope.launch { ledeFeedOptions.fetchFeed(feedId = feed.id) }; scope.launch { feedDrawerState.show() } },
+                )
+                val ledeOpenMedia: (me.ash.reader.domain.model.group.Group, String) -> Unit = { g, id -> feedsViewModel.changeFilter(filterState.copy(group = g, feed = null)); navigateToArticle(id) } // Brief You (Lede)
+                val ledeSideItems = mediaGroups.isNotEmpty() || (savedFolder != null && filterState.filter.isStarred()) // Lede: an empty side column would only leave the right half blank
+                androidx.compose.runtime.SideEffect { if (ledeSideHas != ledeSideItems) ledeSideHas = ledeSideItems } // Lede
+                val ledeSide = ledeSideItems && me.ash.reader.brief.feeds.feedsSideColumn() // Lede (adaptive UI, owner 9 Dec): Saved, Watch & listen and the recap on the right
+                androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) { // Lede
+                LazyColumn(modifier = (if (ledeSide) Modifier.weight(1f).fillMaxHeight() else Modifier.fillMaxSize()).drawVerticalScrollIndicator(listState), state = listState) { // Brief You (Lede): the glass source is the pager around the three pages (BriefFeedsPages)
+>>>>>>> 2a69bbf9
                     item {
                         if (me.ash.reader.brief.ui.style.BriefStyle.showLogo) {
                             // Lede: the logo lives in the top bar now (always visible); just a little air here.
@@ -343,9 +362,9 @@ fun FeedsPage(
                             navigationToFlow()
                         }
                     }
-                    item { me.ash.reader.brief.stats.HomeRecapTeaser() } // Brief You: last month's recap (first week)
+                    if (!ledeSide) item { me.ash.reader.brief.stats.HomeRecapTeaser() } // Brief You: last month's recap (first week)
                     me.ash.reader.brief.feeds.SavedPrefs.init(context) // Brief You (Lede): Saved's look
-                    if (savedFolder != null && filterState.filter.isStarred() && me.ash.reader.brief.feeds.SavedPrefs.style == me.ash.reader.brief.feeds.SavedStyle.Slim) item(key = "lede-saved-slim") { // Lede (owner, 6 Dec): Starred tab only // Brief You (Lede)
+                    if (!ledeSide && savedFolder != null && filterState.filter.isStarred() && me.ash.reader.brief.feeds.SavedPrefs.style == me.ash.reader.brief.feeds.SavedStyle.Slim) item(key = "lede-saved-slim") { // Lede: !ledeSide // Lede (owner, 6 Dec): Starred tab only // Brief You (Lede)
                         me.ash.reader.brief.feeds.SavedSlimRow(
                             group = savedFolder,
                             unread = savedGroup?.feeds?.sumOf { it.important } ?: 0,
@@ -432,15 +451,7 @@ fun FeedsPage(
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
-                    // Brief You (Lede): the Feeds page layout chosen in Advanced settings; Standard is Read You's list below.
-                    val feedsActions = me.ash.reader.brief.feeds.FeedsActions(
-                        openGroup = { group -> feedsViewModel.changeFilter(filterState.copy(group = group, feed = null)); navigationToFlow() },
-                        openFeed = { feed -> feedsViewModel.changeFilter(filterState.copy(feed = feed, group = null)); navigationToFlow() },
-                        groupOptions = { group -> ledeGroupOptions.fetchGroup(groupId = group.id); scope.launch { groupDrawerState.show() } },
-                        feedOptions = { feed -> scope.launch { ledeFeedOptions.fetchFeed(feedId = feed.id) }; scope.launch { feedDrawerState.show() } },
-                    )
-                    val ledeOpenMedia: (me.ash.reader.domain.model.group.Group, String) -> Unit = { g, id -> feedsViewModel.changeFilter(filterState.copy(group = g, feed = null)); navigateToArticle(id) } // Brief You (Lede)
-                    if (me.ash.reader.brief.feeds.MediaFolders.place == me.ash.reader.brief.feeds.WatchListenPlace.Top) watchAndListen(mediaGroups, feedsActions, ledeOpenMedia) // Brief You (Lede)
+                    if (!ledeSide && me.ash.reader.brief.feeds.MediaFolders.place == me.ash.reader.brief.feeds.WatchListenPlace.Top) watchAndListen(mediaGroups, feedsActions, ledeOpenMedia) // Brief You (Lede)
                     when (me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout) { // Brief You (Lede)
                     me.ash.reader.brief.feeds.FeedsLayout.CompactList -> compactFeedsList(groupWithFeedList, feedsActions) // Brief You (Lede)
                     me.ash.reader.brief.feeds.FeedsLayout.FolderTiles -> folderTiles(groupWithFeedList, feedsActions, ledeTileColumns) // Brief You (Lede); Lede (adaptive UI): columns
@@ -521,8 +532,8 @@ fun FeedsPage(
                     } // Brief You (Lede)
                     } // Brief You (Lede)
 
-                    if (me.ash.reader.brief.feeds.MediaFolders.place == me.ash.reader.brief.feeds.WatchListenPlace.Bottom) watchAndListen(mediaGroups, feedsActions, ledeOpenMedia) // Brief You (Lede)
-                    if (savedFolder != null && filterState.filter.isStarred() && me.ash.reader.brief.feeds.SavedPrefs.style == me.ash.reader.brief.feeds.SavedStyle.Bookmark) item(key = "lede-saved-bookmark") { // Lede (owner, 6 Dec): Starred tab only // Brief You (Lede)
+                    if (!ledeSide && me.ash.reader.brief.feeds.MediaFolders.place == me.ash.reader.brief.feeds.WatchListenPlace.Bottom) watchAndListen(mediaGroups, feedsActions, ledeOpenMedia) // Brief You (Lede)
+                    if (!ledeSide && savedFolder != null && filterState.filter.isStarred() && me.ash.reader.brief.feeds.SavedPrefs.style == me.ash.reader.brief.feeds.SavedStyle.Bookmark) item(key = "lede-saved-bookmark") { // Lede: !ledeSide // Lede (owner, 6 Dec): Starred tab only // Brief You (Lede)
                         me.ash.reader.brief.feeds.SavedBookmarkCard(
                             group = savedFolder,
                             parts = savedGroup?.feeds.orEmpty(),
@@ -543,6 +554,24 @@ fun FeedsPage(
                         )
                     }
                 }
+                // Lede (adaptive UI, owner 9 Dec): the side column on wide screens: the recap, Saved and Watch & listen.
+                if (ledeSide) LazyColumn(Modifier.width(me.ash.reader.brief.ui.adaptive.LedeWidth.FeedsSide).fillMaxHeight()) { // Lede
+                    item { Spacer(Modifier.height(12.dp)) } // Lede
+                    item { me.ash.reader.brief.stats.HomeRecapTeaser() } // Lede
+                    if (savedFolder != null && filterState.filter.isStarred()) item(key = "lede-saved-side") { // Lede: Starred tab only, as on a phone
+                        me.ash.reader.brief.feeds.SavedBookmarkCard( // Lede
+                            group = savedFolder,
+                            parts = savedGroup?.feeds.orEmpty(),
+                            onOpen = { feedsViewModel.changeFilter(filterState.copy(group = savedFolder, feed = null)); navigationToFlow() },
+                            onOpenPart = { feed -> feedsViewModel.changeFilter(filterState.copy(feed = feed, group = null)); navigationToFlow() },
+                            onLongClick = { ledeGroupOptions.fetchGroup(groupId = savedFolder.id); scope.launch { groupDrawerState.show() } },
+                            modifier = Modifier.padding(top = 14.dp),
+                        ) // Lede
+                    } // Lede
+                    watchAndListen(mediaGroups, feedsActions, ledeOpenMedia) // Lede
+                    item { Spacer(Modifier.height(128.dp)) } // Lede
+                } // Lede
+                } // Lede: Row
             }
         },
         bottomBar = {

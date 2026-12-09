@@ -249,7 +249,7 @@ object ListLook {
     /** The layout in use for [key], as pinching and the menu see it. */
     fun mode(key: String?): ListMode {
         val feedId = key?.takeIf { it.startsWith("feed:") }?.removePrefix("feed:")
-        return style(key).mode ?: if (isAutoCards(feedId)) ListMode.Cards else BriefLook.mode
+        return style(key).mode ?: if (isAutoCards(feedId)) ListMode.Cards else BriefLook.effectiveMode // Lede (adaptive UI): Cards on a wide list until a layout is picked
     }
 
     /**

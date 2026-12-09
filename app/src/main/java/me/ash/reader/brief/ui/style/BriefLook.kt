@@ -147,7 +147,7 @@ object BriefLook {
             ListMode.Cards -> { listFontPct = 110f + 10f * inside; imageSize = 50f + 40f * inside }
             else -> {}
         }
-        if (changeMode) mode = newMode
+        if (changeMode) { mode = newMode; modePicked = true }
         prefs(context).edit {
             if (changeMode) putString("mode", newMode.name)
             putFloat("listFontPct", listFontPct); putFloat("imageSize", imageSize)
@@ -198,6 +198,7 @@ object BriefLook {
         if (ready) return
         val prefs = prefs(context)
         mode = ListMode.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: ListMode.Magazine
+        modePicked = prefs.contains("mode")
         density = ListDensity.entries.firstOrNull { it.name == prefs.getString("density", null) } ?: ListDensity.Comfortable
         imageSize = prefs.getFloat("imageSize", IMAGE_DEFAULT).coerceIn(48f, 140f)
         corner = prefs.getFloat("corner", CORNER_DEFAULT).coerceIn(0f, 32f)
@@ -218,8 +219,16 @@ object BriefLook {
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
+    /** Lede (adaptive UI, owner 9 Dec): a layout has been picked; until then a wide list starts in Cards. */
+    var modePicked by mutableStateOf(false)
+        private set
+
+    /** The layout a list without its own uses: the pick, or Cards for a list alone on a wide screen (600 dp and up). */
+    val effectiveMode: ListMode
+        get() = if (!modePicked && me.ash.reader.brief.ui.adaptive.LedeWideList.alone) ListMode.Cards else mode
+
     fun setMode(context: Context, value: ListMode) {
-        init(context); mode = value
+        init(context); mode = value; modePicked = true
         prefs(context).edit { putString("mode", value.name) }
     }
 

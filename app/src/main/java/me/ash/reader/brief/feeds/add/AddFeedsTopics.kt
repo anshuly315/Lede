@@ -190,20 +190,21 @@ private val sourceButtons = listOf(
  */
 @Composable
 fun SourceButtons(selected: Int, onPick: (Int) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    // Lede (owner, 9 Dec): each button on its own tile, like the topic tiles (same fill, corners and 8 dp gaps).
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         sourceButtons.chunked(4).forEachIndexed { rowAt, row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEachIndexed { at, b ->
                     val i = rowAt * 4 + at
                     val on = selected == i + 1
                     Column(
                         // The chosen button by look: a soft tint of its colour in Expressive, an outline in Classic, an ink outline (no colour) in E-ink.
-                        Modifier.weight(1f).popIn(i).height(40.dp).clip(AddLook.r(12)) // owner, 8 Dec 23:18: a little smaller. Lede (9 Dec): tiles pop up one by one (PopMenu)
+                        Modifier.weight(1f).popIn(i).height(44.dp) // owner, 8 Dec 23:18: a little smaller. Lede (9 Dec): tiles pop up one by one (PopMenu)
                             .then(when {
-                                !on -> Modifier
-                                AddLook.paper -> Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, AddLook.r(12))
-                                AddLook.classic -> Modifier.border(1.dp, b.colour, AddLook.r(12))
-                                else -> Modifier.background(b.colour.copy(alpha = 0.14f))
+                                !on -> Modifier.addTile(AddLook.r(14))
+                                AddLook.paper -> Modifier.addTile(AddLook.r(14)).border(2.dp, MaterialTheme.colorScheme.onSurface, AddLook.r(14))
+                                AddLook.classic -> Modifier.addTile(AddLook.r(14)).border(1.5.dp, b.colour, AddLook.r(14))
+                                else -> Modifier.clip(AddLook.r(14)).background(b.colour.copy(alpha = 0.16f))
                             })
                             .clickable(onClickLabel = b.label) { onPick(if (on) 0 else i + 1) },
                         horizontalAlignment = Alignment.CenterHorizontally,

@@ -66,6 +66,8 @@ object FeedsLayoutPrefs {
         if (ready) return
         val name = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("layout", null)
         layout = FeedsLayout.entries.firstOrNull { it.name == name } ?: FeedsLayout.Standard
+        val w = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("wide", null) // Lede (adaptive UI)
+        wide = FeedsWideLayout.entries.firstOrNull { it.name == w } ?: FeedsWideLayout.SideColumn
         ready = true
     }
 
@@ -73,7 +75,27 @@ object FeedsLayoutPrefs {
         layout = value
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("layout", value.name) }
     }
+
+    /** Lede (adaptive UI, owner 9 Dec): the Feeds page on wide screens (840 dp and up, with the rail). */
+    var wide by mutableStateOf(FeedsWideLayout.SideColumn)
+        private set
+
+    fun setWide(context: Context, value: FeedsWideLayout) {
+        wide = value
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("wide", value.name) }
+    }
 }
+
+/** Lede (adaptive UI, owner 9 Dec): how the Feeds page uses a wide screen. Phones always have one column. */
+enum class FeedsWideLayout(val label: String, val desc: String) {
+    SideColumn("Folders + side column", "Saved, Watch & listen and the monthly recap in a column on the right"),
+    OneColumn("One centred column", "Everything in one column in the middle, as on a phone"),
+}
+
+/** Saved, Watch & listen and the recap go in the side column: a wide window, and that layout picked. */
+@androidx.compose.runtime.Composable
+fun feedsSideColumn(): Boolean =
+    me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isExpanded && FeedsLayoutPrefs.wide == FeedsWideLayout.SideColumn
 
 /** What a row on the Feeds page can do, whatever the layout. */
 class FeedsActions(

@@ -41,23 +41,30 @@ object LedeWidth {
     val ListPane = 400.dp
     /** …on very wide windows (1200 dp and up). */
     val ListPaneWide = 440.dp
+    /** …on an open foldable (840 to 999 dp), so the story beside it is over 400 dp. */
+    val ListPaneNarrow = 340.dp
     /** Navigation rail. */
     val Rail = 88.dp
     /** Discover and the Front page in two columns: their cap, and the content width they need first. */
     val TwoColumn = 1040.dp
     val TwoColumnMin = 960.dp
+    /** Discover and the Front page go two columns sooner (owner, 9 Dec: on an open foldable too). */
+    val PageTwoColumnMin = 720.dp
+    /** The Feeds page's side column on wide screens (owner, 9 Dec), and the page's cap with it. */
+    val FeedsSide = 340.dp
+    val FeedsWithSide = 1000.dp
 }
 
 /**
  * Discover and the Front page, from the list's own width (beside the rail, if it shows): two
- * columns from 960 dp (a tablet on its side; an unfolded phone of about 860 dp stays one column),
+ * columns from 720 dp (an open foldable beside the rail, or a tablet; owner, 9 Dec),
  * and the side padding that centres the content at 1040 dp, or at 640 dp in one column.
  * On a phone the width is under 640 dp, so one column and no side padding, exactly as before.
  */
 class LedePageColumns(val two: Boolean, val side: Dp)
 
 fun ledePageColumns(width: Dp): LedePageColumns {
-    val two = width >= LedeWidth.TwoColumnMin
+    val two = width >= LedeWidth.PageTwoColumnMin
     val cap = if (two) LedeWidth.TwoColumn else LedeWidth.List
     return LedePageColumns(two, ((width - cap) / 2).coerceAtLeast(0.dp))
 }
@@ -71,7 +78,11 @@ object LedeAdaptiveSpace {
 }
 
 /** Width of the story list beside an article. */
-fun listPaneWidth(window: LedeWindow): Dp = if (window.widthDp >= 1200.dp) LedeWidth.ListPaneWide else LedeWidth.ListPane
+fun listPaneWidth(window: LedeWindow): Dp = when { // Lede (phone test, 9 Dec): an open foldable (840-999 dp) gives the story more room
+    window.widthDp >= 1200.dp -> LedeWidth.ListPaneWide
+    window.widthDp < 1000.dp -> LedeWidth.ListPaneNarrow
+    else -> LedeWidth.ListPane
+}
 
 /**
  * Caps this content at [max] and centres it, on Medium and Expanded windows only. The caller's
@@ -164,4 +175,13 @@ object LedeListAlone {
         androidx.compose.runtime.withFrameNanos { }
         androidx.compose.runtime.withFrameNanos { }
     }
+}
+
+/**
+ * Lede (adaptive UI, owner 9 Dec): the story list has a wide screen (600 dp and up) to itself, so until a layout is
+ * picked it starts in Cards, in two uneven columns ([me.ash.reader.brief.ui.style.BriefLook.effectiveMode]). Beside a
+ * story, and on phones, it is false: Magazine as before.
+ */
+object LedeWideList {
+    var alone by androidx.compose.runtime.mutableStateOf(false)
 }

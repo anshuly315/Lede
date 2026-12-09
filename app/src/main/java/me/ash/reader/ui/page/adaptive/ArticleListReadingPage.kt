@@ -159,6 +159,8 @@ fun ArticleListReaderPage(
                     Box(modifier = Modifier.alpha(animatedListAlpha)) {
                         // Lede (adaptive UI, phase 3): beside an article, the list sees its own pane's width (one
                         // call either way, so the list keeps its place when the window changes between them).
+                        val ledeWideAlone = !isTwoPane && me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.widthDp >= 600.dp // Lede
+                        androidx.compose.runtime.SideEffect { if (me.ash.reader.brief.ui.adaptive.LedeWideList.alone != ledeWideAlone) me.ash.reader.brief.ui.adaptive.LedeWideList.alone = ledeWideAlone } // Lede: Cards by default there
                         me.ash.reader.brief.ui.adaptive.ProvidePaneWidth( // Lede
                             if (isTwoPane) scaffoldDirective.defaultPanePreferredWidth else me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.widthDp, // Lede
                         ) { // Lede

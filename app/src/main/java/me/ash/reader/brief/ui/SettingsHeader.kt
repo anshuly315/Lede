@@ -181,6 +181,8 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
     val hue = hueOf(scheme.primary)
     val accentLine = scheme.tertiary
     // White status bar icons over the banner while this page is shown.
+    // Lede (phone test, 9 Dec): not beside a settings page (two panes): the icons sit over that light page.
+    val inPanes = LocalSettingsSelected.current != null
     val view = LocalView.current
     val context = LocalContext.current
     DisposableEffect(Unit) {
@@ -189,7 +191,7 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
         val window = (c as? Activity)?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
         val before = controller?.isAppearanceLightStatusBars
-        controller?.isAppearanceLightStatusBars = false // every banner is dark at the top (E-ink: an ink block)
+        controller?.isAppearanceLightStatusBars = inPanes && scheme.surface.luminance() > 0.5f // every banner is dark at the top (E-ink: an ink block); in two panes the icons sit over the light page
         onDispose { if (before != null) controller.isAppearanceLightStatusBars = before }
     }
     val page = scheme.surface
@@ -333,14 +335,22 @@ fun SettingsStickySearch(listState: androidx.compose.foundation.lazy.LazyListSta
     val look = headerLook()
     val lightPage = scheme.surface.luminance() > 0.5f
     val view = LocalView.current
+    val LocalSettingsSelectedNow = LocalSettingsSelected.current // Lede
     // Also when the banner comes back into the list while the box is still pinned (the banner turns the icons white as it appears).
     val bannerShown by remember(listState) { androidx.compose.runtime.derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.index == 0 } } }
     androidx.compose.runtime.LaunchedEffect(pinned, bannerShown, kind) {
         var c = context
         while (c is ContextWrapper && c !is Activity) c = c.baseContext
         val window = (c as? Activity)?.window ?: return@LaunchedEffect
-        // The bars are dark bands, except Glass's frosted pill over the page.
-        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = pinned && kind == BannerKind.Glass && lightPage
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = ((pinned && kind == BannerKind.Glass) || LocalSettingsSelectedNow != null) && lightPage // the bars are dark bands, except Glass's frosted pill; beside a settings page (two panes) the icons sit over that light page
+    }
+    // Lede (phone test, 9 Dec): leaving Settings puts the icons back as the page below wants them (they stayed white over Add feeds).
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            var c = context
+            while (c is ContextWrapper && c !is Activity) c = c.baseContext
+            (c as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = scheme.surface.luminance() > 0.5f }
+        }
     }
     val still = BriefStyle.paper || me.ash.reader.brief.ui.style.LedeMotion.factor == 0f
     androidx.compose.animation.AnimatedVisibility(
