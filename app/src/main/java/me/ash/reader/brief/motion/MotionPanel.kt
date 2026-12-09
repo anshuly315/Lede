@@ -1,0 +1,235 @@
+package me.ash.reader.brief.motion
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.OpenInFull
+import androidx.compose.material.icons.outlined.ScreenRotation
+import androidx.compose.material.icons.outlined.Slideshow
+import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import kotlinx.coroutines.delay
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.SelectedLook
+import me.ash.reader.brief.ui.selectedLookClip
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.brief.ui.style.MotionLevel
+import me.ash.reader.ui.component.base.RYSwitch
+import me.ash.reader.ui.component.base.RadioDialog
+import me.ash.reader.ui.component.base.RadioDialogOption
+import me.ash.reader.ui.page.settings.SettingItem
+
+/**
+ * Lede (owner, 9 Dec, motion mock-up): the shorter Motion panel held open under "Design style".
+ * A small looping preview (a story opening in the chosen style), Full / Fast / Off, then four
+ * compact tiles that each open their choices. How things move (springy, smooth or still) follows
+ * the design style, so there is no separate "Animation style" any more.
+ */
+@Composable
+fun MotionPanel(onOpening: () -> Unit) {
+    val context = LocalContext.current
+    MotionExtras.init(context)
+    LedeMotion.init(context)
+    me.ash.reader.brief.splash.OpeningPrefs.init(context)
+    var sheet by remember { mutableStateOf<String?>(null) }
+
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        MotionPreview()
+        Spacer(Modifier.height(12.dp))
+        SpeedRow()
+        Spacer(Modifier.height(12.dp))
+        val tiles = listOf(
+            Triple("Opening a story", MotionExtras.open.label, Icons.Outlined.OpenInFull) to { sheet = "open" },
+            Triple("Triage cards", MotionExtras.deck.label, Icons.Outlined.Style) to { sheet = "deck" },
+            Triple("Hold menu", MotionExtras.hold.label, Icons.Outlined.TouchApp) to { sheet = "hold" },
+            Triple("Opening animation", me.ash.reader.brief.splash.OpeningPrefs.style.label, Icons.Outlined.Slideshow) to onOpening,
+        )
+        tiles.chunked(2).forEachIndexed { r, row ->
+            if (r > 0) Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { (t, click) -> MotionTile(t.first, t.second, t.third, Modifier.weight(1f), click) }
+            }
+        }
+    }
+    Spacer(Modifier.height(4.dp))
+    SettingItem(
+        title = "Tilt pictures with the phone",
+        desc = "Big pictures shift a little as you tilt the phone. Uses the motion sensor",
+        icon = Icons.Outlined.ScreenRotation,
+        onClick = { MotionExtras.setTilt(context, !MotionExtras.tilt) },
+    ) { RYSwitch(activated = MotionExtras.tilt) { MotionExtras.setTilt(context, !MotionExtras.tilt) } }
+    SettingItem(
+        title = "Confetti when all caught up",
+        desc = "A short burst in your colours when the last unread story is read",
+        icon = Icons.Outlined.AutoAwesome,
+        onClick = { MotionExtras.setConfetti(context, !MotionExtras.confetti) },
+    ) { RYSwitch(activated = MotionExtras.confetti) { MotionExtras.setConfetti(context, !MotionExtras.confetti) } }
+
+    RadioDialog(
+        visible = sheet == "open", title = "Opening a story",
+        options = OpenStyle.entries.map { RadioDialogOption(text = it.label, selected = it == MotionExtras.open) { MotionExtras.setOpen(context, it) } },
+    ) { sheet = null }
+    RadioDialog(
+        visible = sheet == "deck", title = "Triage cards",
+        options = TriageDeck.entries.map { RadioDialogOption(text = it.label, selected = it == MotionExtras.deck) { MotionExtras.setDeck(context, it) } },
+    ) { sheet = null }
+    RadioDialog(
+        visible = sheet == "hold", title = "Hold menu",
+        options = HoldStyle.entries.map { RadioDialogOption(text = it.label, selected = it == MotionExtras.hold) { MotionExtras.setHold(context, it) } },
+    ) { sheet = null }
+}
+
+/** Full / Fast / Off in the shared selected look. "System" (Android's own speed) shows as Full. */
+@Composable
+private fun SpeedRow() {
+    val context = LocalContext.current
+    val shape = RoundedCornerShape(Corner.Small)
+    val picks = listOf(MotionLevel.Full to "Full", MotionLevel.Fast to "Fast", MotionLevel.Off to "Off")
+    val current = if (LedeMotion.level == MotionLevel.System) MotionLevel.Full else LedeMotion.level
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        picks.forEach { (level, label) ->
+            val on = level == current
+            Box(
+                Modifier.weight(1f).height(44.dp)
+                    .selectedLookClip(on, shape)
+                    .clickable { LedeHaptics.tap(); LedeMotion.set(context, level) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = SelectedLook.weight(on), color = SelectedLook.content(on))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MotionTile(title: String, value: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier
+            .clip(RoundedCornerShape(Corner.Small))
+            .background(scheme.surfaceContainerHigh)
+            .clickable { LedeHaptics.tap(); onClick() }
+            .padding(12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(8.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            value.substringBefore(","), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, minLines = 2,
+        )
+    }
+}
+
+/**
+ * A list of three stories; the middle one opens into a card and closes again, over and over, in the
+ * chosen "Opening a story" style (grows out of its row, or the others part around it). Springy in
+ * Expressive, smooth in Classic; still (shown open) in E-ink or with motion Off.
+ */
+@Composable
+private fun MotionPreview() {
+    val scheme = MaterialTheme.colorScheme
+    val still = LedeMotion.factor == 0f
+    val part = MotionExtras.open == OpenStyle.Part
+    val p = remember { Animatable(0f) }
+    LaunchedEffect(still, LedeMotion.bouncy, LedeMotion.level, part) {
+        if (still) { p.snapTo(1f); return@LaunchedEffect }
+        p.snapTo(0f)
+        while (true) {
+            delay(900)
+            p.animateTo(1f, if (LedeMotion.bouncy) spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow) else tween(420))
+            delay(1300)
+            p.animateTo(0f, tween(320))
+        }
+    }
+    val h = 112.dp
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().height(h).clip(RoundedCornerShape(Corner.Small)).background(scheme.surfaceContainerLow),
+    ) {
+        val w = maxWidth
+        val t = p.value
+        val rowH = 22.dp
+        val gap = 10.dp
+        val top0 = (h - rowH * 3 - gap * 2) / 2
+        // the other two rows: fade (grow) or slide out to the edges (part)
+        val push: Dp = if (part) lerp(0.dp, 40.dp, t.coerceIn(0f, 1.2f)) else 0.dp
+        val others = if (part) 1f else (1f - t).coerceIn(0f, 1f)
+        PreviewRow(top0 - push, w, rowH, others, scheme.surfaceContainerHighest)
+        PreviewRow(top0 + (rowH + gap) * 2 + push, w, rowH, others, scheme.surfaceContainerHighest)
+        // the middle story opens into a card
+        val y = lerp(top0 + rowH + gap, 10.dp, t)
+        val ch = lerp(rowH, h - 20.dp, t)
+        val inset = lerp(14.dp, 10.dp, t)
+        Box(
+            Modifier.offset(x = inset, y = y).width(w - inset * 2).height(ch)
+                .clip(RoundedCornerShape(lerp(6.dp, 14.dp, t.coerceIn(0f, 1f))))
+                .background(if (BriefStyle.paper) scheme.surfaceContainerHighest else scheme.primaryContainer),
+        ) {
+            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                Box(Modifier.fillMaxWidth(0.6f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(scheme.onPrimaryContainer.copy(alpha = 0.55f)))
+                if (t > 0.35f) {
+                    val a = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f)
+                    repeat(3) { i ->
+                        Spacer(Modifier.height(8.dp))
+                        Box(Modifier.fillMaxWidth(if (i == 2) 0.5f else 0.9f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(scheme.onPrimaryContainer.copy(alpha = 0.25f * a)))
+                    }
+                }
+            }
+        }
+        Text(
+            if (still) "Changes appear at once" else if (part) "The others part around it" else "The story grows out of its row",
+            style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, textAlign = TextAlign.End,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun PreviewRow(y: Dp, w: Dp, h: Dp, alpha: Float, color: androidx.compose.ui.graphics.Color) {
+    if (alpha <= 0f) return
+    Box(
+        Modifier.offset(x = 14.dp, y = y).width(w - 28.dp).height(h)
+            .clip(RoundedCornerShape(6.dp)).background(color.copy(alpha = color.alpha * alpha)),
+    )
+}

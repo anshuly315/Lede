@@ -149,7 +149,7 @@ fun ColorAndStylePage(
                 // unfolded, and it ended up half-folded over the colours you had just opened.
                 item {
                     // Lede (owner, 9 Dec): hold the design tiles for Motion (it was a fold in Advanced settings).
-                    val motionOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Motion level", "Animation style", "Opening animation", "Hold menu", "Opening a story", "Triage cards", "Tilt pictures with the phone", "Confetti when all caught up"))
+                    val motionOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Motion level", "Opening animation", "Hold menu", "Opening a story", "Triage cards", "Tilt pictures with the phone", "Confetti when all caught up"))
                     Column(modifier = Modifier.fillMaxWidth()) {
                         // Lede (owner, 9 Dec): hold the words "Design style" for Motion
                         me.ash.reader.brief.ui.RevealSubtitle("Design style", open = motionOpen.value, onToggle = { motionOpen.value = !motionOpen.value })

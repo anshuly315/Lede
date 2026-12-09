@@ -86,30 +86,10 @@ fun MotionHoldOptions() {
     val add = me.ash.reader.brief.feeds.add.AddFeedsPrefs
     val scopeX = androidx.compose.runtime.rememberCoroutineScope()
     val expand = me.ash.reader.infrastructure.preference.LocalFeedsGroupListExpand.current
-    var motionDialog by remember { mutableStateOf(false) }
-    var motionStyleDialog by remember { mutableStateOf(false) }
     @Suppress("UNUSED_VARIABLE") val unused = listOf(add, scopeX, expand, g)
-    SettingItem(title = stringResource(R.string.motion_level), desc = stringResource(LedeMotion.level.title), icon = Icons.Outlined.Speed, onClick = { motionDialog = true }) {}
-    SettingItem(title = "Animation style", desc = LedeMotion.style.label.substringBefore(" ·") + (if (LedeMotion.style == MotionStyle.Design) " · now " + LedeMotion.effectiveStyle.label.substringBefore(" ·") else ""), icon = Icons.Outlined.Speed, onClick = { motionStyleDialog = true }) {} // Lede (9 Dec): Expressive, Classic or E-ink motion
-    SettingItem(title = "Opening animation", desc = stringResource(BriefStyle.opening.title) + " · " + me.ash.reader.brief.splash.OpeningPrefs.style.label + ". Style, ring, reveal, background and a preview", icon = Icons.Outlined.Slideshow, onClick = { go(me.ash.reader.ui.page.nav3.key.Route.Opening) }) {}
-    me.ash.reader.brief.motion.MotionExtrasRows() // Lede (8 Dec motion batch): similar stories, pull to sync, confetti
-    RadioDialog(
-        visible = motionDialog,
-        title = stringResource(R.string.motion_level),
-        options = MotionLevel.entries.map {
-            RadioDialogOption(
-                text = stringResource(it.title) + " · " + stringResource(it.desc),
-                selected = it == LedeMotion.level,
-            ) { LedeMotion.set(context, it) }
-        },
-    ) { motionDialog = false }
-    RadioDialog( // Lede (9 Dec)
-        visible = motionStyleDialog,
-        title = "Animation style",
-        options = MotionStyle.entries.map {
-            RadioDialogOption(text = it.label, selected = it == LedeMotion.style) { LedeMotion.setStyle(context, it) }
-        },
-    ) { motionStyleDialog = false }
+    // Lede (owner, 9 Dec, motion mock-up): the shorter panel. Speed is Full / Fast / Off; how things
+    // move follows the design style, so "Animation style" is no longer a row of its own.
+    me.ash.reader.brief.motion.MotionPanel(onOpening = { go(me.ash.reader.ui.page.nav3.key.Route.Opening) })
 }
 
 /** Held from Color & style → Bottom bar: how the bar and its pill move. */
