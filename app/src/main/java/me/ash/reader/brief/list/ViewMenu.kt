@@ -1,6 +1,5 @@
 package me.ash.reader.brief.list
 
-import me.ash.reader.brief.motion.bubbleReveal
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -156,7 +155,6 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         scrimColor = Color.Black.copy(alpha = 0.12f), // light, so the list behind stays readable as the preview
-        modifier = Modifier.bubbleReveal(), // Lede (8 Dec motion batch): grows from the ⋮ button
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             Column(Modifier.padding(horizontal = 24.dp)) {

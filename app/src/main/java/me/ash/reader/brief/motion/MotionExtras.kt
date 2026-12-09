@@ -9,7 +9,6 @@ import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material.icons.outlined.OpenInFull
-import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,9 +17,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.page.settings.SettingItem
-
-/** Lede (8 Dec motion batch): how a lead story's similar stories show. */
-enum class SimilarStyle(val label: String) { Strip("Sideways strip"), Unfold("Unfold underneath") }
 
 /** Lede (9 Dec): how the hold menu opens. */
 enum class HoldStyle(val label: String) { Jelly("Grows with a wobble"), Flip("Flip in, row by row") }
@@ -43,14 +39,9 @@ object MotionExtras {
     private const val FILE = "lede_motion_extras"
     private var ready = false
 
-    var similar by mutableStateOf(SimilarStyle.Strip)
-        private set
     var pull by mutableStateOf(PullStyle.Look)
         private set
     var hold by mutableStateOf(HoldStyle.Jelly)
-        private set
-    /** Pocket AI's actions fan out from the AI pill when it is held (on by default). */
-    var fan by mutableStateOf(true)
         private set
     var deck by mutableStateOf(TriageDeck.Single)
         private set
@@ -69,11 +60,9 @@ object MotionExtras {
     fun init(context: Context) {
         if (ready) return
         val p = prefs(context)
-        similar = SimilarStyle.entries.firstOrNull { it.name == p.getString("similar", null) } ?: SimilarStyle.Strip
         pull = PullStyle.entries.firstOrNull { it.name == p.getString("pull", null) } ?: PullStyle.Look
         confetti = p.getBoolean("confetti", false)
         hold = HoldStyle.entries.firstOrNull { it.name == p.getString("hold", null) } ?: HoldStyle.Jelly
-        fan = p.getBoolean("fan", true)
         tilt = p.getBoolean("tilt", false)
         pinboard = p.getBoolean("pinboard", false)
         open = OpenStyle.entries.firstOrNull { it.name == p.getString("open", null) } ?: OpenStyle.Grow
@@ -81,10 +70,8 @@ object MotionExtras {
         ready = true
     }
 
-    fun setSimilar(context: Context, value: SimilarStyle) { init(context); similar = value; prefs(context).edit { putString("similar", value.name) } }
     fun setPull(context: Context, value: PullStyle) { init(context); pull = value; prefs(context).edit { putString("pull", value.name) } }
     fun setHold(context: Context, value: HoldStyle) { init(context); hold = value; prefs(context).edit { putString("hold", value.name) } }
-    fun setFan(context: Context, value: Boolean) { init(context); fan = value; prefs(context).edit { putBoolean("fan", value) } }
     fun setPinboard(context: Context, value: Boolean) {
         init(context)
         if (value != pinboard) ListMotion.layoutChanged()
@@ -103,12 +90,6 @@ object MotionExtras {
 fun MotionExtrasRows() {
     val context = LocalContext.current
     MotionExtras.init(context)
-    SettingItem(
-        title = "Similar stories",
-        desc = MotionExtras.similar.label + ". Unfold opens them under the lead story like folded paper",
-        icon = Icons.Outlined.UnfoldMore,
-        onClick = { MotionExtras.setSimilar(context, SimilarStyle.entries[(MotionExtras.similar.ordinal + 1) % SimilarStyle.entries.size]) },
-    ) {}
     SettingItem(
         title = "Hold menu",
         desc = MotionExtras.hold.label,
@@ -148,14 +129,6 @@ fun MotionExtrasRows() {
         onClick = { MotionExtras.setTilt(context, !MotionExtras.tilt) },
     ) {
         RYSwitch(activated = MotionExtras.tilt) { MotionExtras.setTilt(context, !MotionExtras.tilt) }
-    }
-    SettingItem(
-        title = "Pocket AI fan-out",
-        desc = "Hold the AI button and its styles fly out around it. Off: holding opens AI settings",
-        icon = Icons.Outlined.AutoAwesome,
-        onClick = { MotionExtras.setFan(context, !MotionExtras.fan) },
-    ) {
-        RYSwitch(activated = MotionExtras.fan) { MotionExtras.setFan(context, !MotionExtras.fan) }
     }
     SettingItem(
         title = "Confetti when all caught up",
