@@ -14,6 +14,14 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.LaunchedEffect
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.brief.motion.holdHint
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.outlined.Interests
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Matrix
@@ -165,7 +173,7 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
     // The two pages with Later (bringing a backup over, setting up AI) come first, together.
     // Lede (owner, 6 Dec): welcome first, then the three pages with Later (topics, a backup, AI), then
     // what's different; the last page keeps the agreement.
-    val pages = remember { listOf(WELCOME, TOPICS, RESTORE, AI, TRIAGE, CALM, HOLD) }
+    val pages = remember { listOf(WELCOME, TOPICS, CALM, HOLD) } // Lede (owner, 9 Dec): four pages; Restore is a button on the first
     val pager = rememberPagerState { pages.size }
     val aiPage = pages.indexOf(AI)
     var setUpAi by rememberSaveable { mutableStateOf(false) }
@@ -210,7 +218,7 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                 restored = ok
                 if (ok) {
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    pager.animateScrollToPage(pages.indexOf(RESTORE) + 1)
+                    pager.animateScrollToPage(pages.indexOf(WELCOME) + 1)
                 } else {
                     haptic.performHapticFeedback(HapticFeedbackType.Reject)
                 }
@@ -229,13 +237,13 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
     val arts =
         pages.map { page ->
             when (page) {
-                WELCOME -> TourArt(MaterialShapes.VerySunny, scheme.primary, scheme.onPrimary, Icons.Outlined.Newspaper)
+                TOPICS -> TourArt(MaterialShapes.Cookie9Sided, scheme.primaryContainer, scheme.onPrimaryContainer, Icons.Outlined.Interests) // Lede (owner, 9 Dec): p2 gets a shape too
+                WELCOME -> TourArt(MaterialShapes.VerySunny, scheme.primary, scheme.onPrimary, Icons.Outlined.Newspaper) // Lede (owner, 9 Dec): blue, soft blue, orange in order
                 RESTORE -> TourArt(MaterialShapes.Sunny, scheme.secondaryContainer, scheme.onSecondaryContainer, Icons.Outlined.SettingsBackupRestore)
                 TRIAGE -> TourArt(MaterialShapes.Cookie4Sided, scheme.primary, scheme.onPrimary, Icons.Outlined.RssFeed) // Lede: your feeds
                 AI -> TourArt(MaterialShapes.Cookie9Sided, scheme.tertiaryContainer, scheme.onTertiaryContainer, Icons.Outlined.AutoAwesome)
-                TOPICS -> TourArt(MaterialShapes.Flower, scheme.primaryContainer, scheme.onPrimaryContainer, Icons.Outlined.RssFeed) // Lede
                 CALM -> TourArt(MaterialShapes.Clover4Leaf, scheme.secondaryContainer, scheme.onSecondaryContainer, Icons.Outlined.Palette) // Lede: make it yours
-                else -> TourArt(MaterialShapes.SoftBurst, scheme.primaryContainer, scheme.onPrimaryContainer, Icons.Outlined.TouchApp)
+                else -> TourArt(MaterialShapes.SoftBurst, if (me.ash.reader.brief.ui.style.BriefStyle.paper) scheme.onSurface else me.ash.reader.brief.brand.LedeOrange, if (me.ash.reader.brief.ui.style.BriefStyle.paper) scheme.surface else Color.White, Icons.Outlined.TouchApp)
             }
         }
     fun go(page: Int) {
@@ -247,91 +255,60 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             // Lede (owner, 8 Dec 22:26): "What do you read about?" is laid out like the pages before and after it
             // (the big shape, the big title). It fits because only a few pills show; the rest open in a sheet.
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(24.dp))
             // One shape for the whole tour: as you swipe it morphs into the next page's shape,
             // its colour and icon following your finger.
-            MorphingArt(arts, position = { pager.currentPage + pager.currentPageOffsetFraction })
+            MorphingArt(arts, position = { pager.currentPage + pager.currentPageOffsetFraction }, sizes = pages.map { if (it == WELCOME) 140.dp else 96.dp }, settled = pager.settledPage)
             HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
-                // Scrolls only if the page is taller than the screen; otherwise dragging up or
-                // down does nothing (no stretch).
-                val scroll = rememberScrollState()
-                Column(
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .graphicsLayer {
-                                // The text moves with its page and fades out quickly as it
-                                // leaves, so the last page is gone before the next one settles.
-                                val offset = (pager.currentPage - page) + pager.currentPageOffsetFraction
-                                alpha = 1f - (kotlin.math.abs(offset) * 1.6f).coerceIn(0f, 1f)
-                            }
-                            .verticalScroll(scroll, enabled = scroll.maxValue > 0)
-                            .padding(horizontal = 28.dp),
+                // Lede (owner, 9 Dec): every page is one frame (TourPage): the same title, one line under it,
+                // then its content filling the space down to the dots and buttons.
+                val settledHere = pager.settledPage == page
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        // The text moves with its page and fades out quickly as it leaves.
+                        val offset = (pager.currentPage - page) + pager.currentPageOffsetFraction
+                        alpha = 1f - (kotlin.math.abs(offset) * 1.6f).coerceIn(0f, 1f)
+                    }
                 ) {
                     when (pages[page]) {
-                        WELCOME -> { // Lede
-                            Title("Welcome to Lede")
-                            Body("Your own news reader. Your feeds stay on this phone, and the AI that sums them up runs here too.")
-                            Spacer(Modifier.height(16.dp))
-                            WelcomeRow(Icons.Outlined.RssFeed, "Sites, YouTube, Reddit, podcasts and newsletters, in one place", first = true, last = false)
-                            WelcomeRow(Icons.Outlined.AutoAwesome, "Short summaries, translation and read aloud, on your phone", first = false, last = false)
-                            WelcomeRow(Icons.Outlined.Lock, "No account needed, no ads, nothing tracked", first = false, last = true)
-                            Spacer(Modifier.height(24.dp))
-                        }
-                        RESTORE -> {
-                            Title(stringResource(R.string.tour_restore_title))
-                            Body(stringResource(R.string.tour_restore_text))
-                            if (restoring) {
-                                Spacer(Modifier.height(16.dp))
-                                ResultLine(stringResource(R.string.tour_restoring), problem = false, busy = true)
-                            } else restored?.let { ok ->
-                                Spacer(Modifier.height(16.dp))
-                                ResultLine(
-                                    if (ok) restoredWhat ?: stringResource(R.string.tour_restore_done) else stringResource(R.string.tour_restore_failed),
-                                    problem = !ok,
-                                )
+                        WELCOME -> TourPage("Welcome to Lede", "Your feeds, and the AI that sums them up, stay on this phone.", settledHere) {
+                            TourCard {
+                                TourCardRow(Icons.Outlined.Interests, "Pick what you read about")
+                                TourCardRow(Icons.Outlined.Palette, "Choose a look (change it any time)")
+                                TourCardRow(Icons.Outlined.TouchApp, "Hold things for more")
                             }
                         }
-                        TOPICS -> { // Lede (8 Dec: interests as pills, with Review; was TopicPicker)
-                            Title("What do you read about?")
-                            Body("Pick a few. You can change this later.")
-                            Spacer(Modifier.height(14.dp))
-                            InterestPills(chosen = topicsChosen, onToggle = { k -> topicsChosen = if (k in topicsChosen) topicsChosen - k else topicsChosen + k })
+                        TOPICS -> TourPage(
+                            "What do you read about?",
+                            if (topicsChosen.isEmpty()) "Pick a few. You can change this later." else "${topicsChosen.size} picked. You can change this later.",
+                            settledHere,
+                            scrolls = false,
+                        ) {
+                            InterestTiles(
+                                chosen = topicsChosen,
+                                onToggle = { k -> topicsChosen = if (k in topicsChosen) topicsChosen - k else topicsChosen + k },
+                                modifier = Modifier.weight(1f),
+                            )
                             if (topicsApplied) {
-                                Spacer(Modifier.height(12.dp))
+                                Spacer(Modifier.height(8.dp))
                                 ResultLine("Following your picks; they appear on Feeds in a moment.", problem = false)
                             }
-                            Spacer(Modifier.height(24.dp))
                         }
-                        TRIAGE -> {
-                            Title(stringResource(R.string.tour_triage_title))
-                            Body(stringResource(R.string.tour_triage_text))
-                        }
-                        AI -> {
-                            Title(stringResource(R.string.tour_ai_title))
-                            Body(stringResource(R.string.tour_ai_text))
-                            Spacer(Modifier.height(16.dp))
-                            PhoneLine(phone, setUpAi)
-                        }
-                        CALM -> {
-                            Title(stringResource(R.string.tour_calm_title))
-                            Body(stringResource(R.string.tour_calm_text))
-                        }
-                        else -> {
-                            Title(stringResource(R.string.tour_hold_title))
-                            Body(stringResource(R.string.tour_hold_text))
+                        CALM -> TourPage("Make it yours", "Pick a style and a colour; the sample follows along.", settledHere) {
+                            TourLookPickers()
+                            Spacer(Modifier.height(12.dp))
+                            TourSampleList()
                             Spacer(Modifier.height(10.dp))
-                            listOf(
-                                    R.string.tour_hold_sparkle,
-                                    R.string.tour_hold_star,
-                                    R.string.tour_hold_next,
-                                    R.string.tour_hold_listen,
-                                    R.string.tour_hold_triage,
-                                )
-                                .forEachIndexed { i, res ->
-                                    HoldRow(stringResource(res), first = i == 0, last = i == 4)
-                                }
+                            Text("Change them any time in Settings.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                        }
+                        else -> TourPage("Hold for more", "Many things in Lede do more when you hold them.", settledHere) {
+                            TourCard {
+                                TourHoldRow("Hold a story: save, share, mark read, open in browser", live = true)
+                                TourHoldRow("Hold the AI button: pick a summary style")
+                                TourHoldRow("Hold a word with a dotted outline in Settings: more options unfold in place")
+                            }
                             if (firstRun) {
-                                Spacer(Modifier.height(20.dp))
+                                Spacer(Modifier.height(16.dp))
                                 Text(
                                     text = stringResource(R.string.brief_tos_tips),
                                     style = MaterialTheme.typography.bodyMedium,
@@ -346,7 +323,6 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                                     Text(stringResource(R.string.terms_of_service))
                                 }
                             }
-                            Spacer(Modifier.height(24.dp))
                         }
                     }
                 }
@@ -368,8 +344,14 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                     idle = MaterialTheme.colorScheme.outlineVariant,
                 )
             }
-            // Two buttons, Skip (or Later) and Next; on the last page Skip shrinks away and Next
-            // grows to fill the row, its words changing as it does.
+            // Lede (owner, 9 Dec): the buttons fade in last, once, after the first page's shape and title.
+            val buttonsIn = remember { androidx.compose.animation.core.Animatable(0f) }
+            LaunchedEffect(Unit) {
+                val f = LedeMotion.factor
+                if (f <= 0f) buttonsIn.snapTo(1f) else { kotlinx.coroutines.delay((420 * f).toLong()); buttonsIn.animateTo(1f, tween((260 * f).toInt())) }
+            }
+            // Two buttons in the same place on every page: Restore (first page) or Skip on the left, Next on the
+            // right; on the last page Skip shrinks away and Next grows into Start reading.
             val split by
                 animateFloatAsState(
                     if (last) 0f else 1f,
@@ -377,7 +359,7 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                     label = "tour buttons",
                 )
             BoxWithConstraints(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp)
+                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = if (kind == WELCOME && (restoring || restored != null)) 4.dp else 20.dp).graphicsLayer { alpha = buttonsIn.value }
             ) {
                 val half = (maxWidth - 12.dp) / 2
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -389,40 +371,37 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                                 },
                             contentAlignment = Alignment.CenterStart,
                         ) {
-                            // On the AI and Restore pages, Later moves on to the next page;
-                            // elsewhere Skip goes to the last one.
-                            val later = kind == AI || kind == TOPICS || (kind == RESTORE && restored != true)
+                            val restoreHere = kind == WELCOME && restored != true
                             TourButton(
-                                text = stringResource(if (later) R.string.tour_later else R.string.tour_skip),
+                                text = when {
+                                    restoreHere && restoring -> stringResource(R.string.tour_restoring)
+                                    restoreHere -> stringResource(R.string.tour_restore)
+                                    else -> stringResource(R.string.tour_skip)
+                                },
                                 kind = TourButtonKind.Tonal,
                                 modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(half),
                             ) {
-                                if (!last) go(if (later) pager.currentPage + 1 else pages.lastIndex)
+                                when {
+                                    restoreHere && restoring -> Unit
+                                    restoreHere -> {
+                                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                        restoreLauncher.launch(arrayOf("*/*")) // a zip backup, or a JSON settings file
+                                    }
+                                    !last -> go(pages.lastIndex)
+                                }
                             }
                         }
                         Spacer(Modifier.width(12.dp * split))
                     }
                     TourButton(
-                        text =
-                            when {
-                                last -> stringResource(if (firstRun) R.string.tour_agree_start else R.string.tour_done)
-                                kind == AI -> stringResource(R.string.tour_set_up_ai)
-                                kind == RESTORE && restoring -> stringResource(R.string.tour_restoring)
-                                kind == RESTORE && restored != true -> stringResource(R.string.tour_restore)
-                                else -> stringResource(R.string.tour_next)
-                            },
+                        text = when { last -> "Start reading"; kind == TOPICS && topicsChosen.isNotEmpty() && !topicsApplied -> "Next · ${topicsChosen.size} picked"; else -> stringResource(R.string.tour_next) },
                         kind = TourButtonKind.Filled,
                         modifier = Modifier.weight(1f),
                     ) {
                         when {
                             last -> {
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                onDone(setUpAi)
-                            }
-                            kind == AI -> {
-                                haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
-                                setUpAi = true
-                                scope.launch { pager.animateScrollToPage(aiPage + 1) }
+                                onDone(false)
                             }
                             kind == TOPICS && topicsChosen.isNotEmpty() && !topicsApplied -> { // Lede: follow the ticked feeds
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -433,15 +412,24 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
                                 topicsApplied = true
                                 go(pager.currentPage + 1)
                             }
-                            kind == RESTORE && restoring -> Unit // already restoring
-                            kind == RESTORE && restored != true -> {
-                                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                restoreLauncher.launch(arrayOf("*/*")) // a zip backup, or a JSON settings file
-                            }
                             else -> go(pager.currentPage + 1)
                         }
                     }
                 }
+            }
+            // Lede (owner, 9 Dec): Restore's outcome as a small line under the buttons, not a big red bar.
+            if (kind == WELCOME && (restoring || restored != null)) {
+                Text(
+                    when {
+                        restoring -> stringResource(R.string.tour_restoring)
+                        restored == true -> restoredWhat ?: stringResource(R.string.tour_restore_done)
+                        else -> "That file isn't a Lede backup. Try another one."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (restored == false) scheme.error else scheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 14.dp),
+                )
             }
         }
     }
@@ -466,7 +454,15 @@ private fun BriefTour(firstRun: Boolean, onDone: (setUpAi: Boolean) -> Unit) {
 }
 
 @Composable
-private fun Title(text: String, compact: Boolean = false) {
+private fun Title(text: String, compact: Boolean = false, reveal: Boolean = true) {
+    // Lede (owner, 9 Dec): the title rises 16 dp and fades in, 100 ms after its page settles
+    val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(reveal) {
+        if (reveal && shown.value < 1f) {
+            val f = me.ash.reader.brief.ui.style.LedeMotion.factor
+            if (f <= 0f) shown.snapTo(1f) else { kotlinx.coroutines.delay((100 * f).toLong()); shown.animateTo(1f, tween((300 * f).toInt(), easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+        }
+    }
     Text(
         text = text,
         style =
@@ -477,7 +473,10 @@ private fun Title(text: String, compact: Boolean = false) {
                 lineHeight = if (compact) 32.sp else 38.sp,
             ),
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(top = if (compact) 10.dp else 36.dp),
+        modifier = Modifier.padding(top = if (compact) 10.dp else 28.dp).graphicsLayer {
+            alpha = shown.value
+            translationY = (1f - shown.value) * 16.dp.toPx()
+        },
     )
 }
 
@@ -497,10 +496,18 @@ private fun Body(text: String) {
  * crossing over.
  */
 @Composable
-private fun MorphingArt(arts: List<TourArt>, position: () -> Float, small: () -> Float = { 0f }) {
-    val turn by
+private fun MorphingArt(arts: List<TourArt>, position: () -> Float, sizes: List<androidx.compose.ui.unit.Dp>, settled: Int) {
+    // Lede (owner, 9 Dec): no slow spin any more; in Expressive the shape breathes (1.0 to 1.03 over 4 s).
+    val expressive = BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive && !BriefStyle.paper && LedeMotion.factor > 0f
+    val breathe by
         rememberInfiniteTransition(label = "tour art")
-            .animateFloat(0f, 360f, infiniteRepeatable(tween(24_000, easing = LinearEasing)), label = "turn")
+            .animateFloat(1f, if (expressive) 1.03f else 1f, infiniteRepeatable(tween(2_000, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "breathe")
+    // Each page's shape draws in when the page settles: it grows from 0.6 and fades in (about 450 ms).
+    val drawIn = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(settled) {
+        val f = LedeMotion.factor
+        if (f <= 0f) drawIn.snapTo(1f) else { drawIn.snapTo(0f); drawIn.animateTo(1f, tween((450 * f).toInt(), easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+    }
     val at = position().coerceIn(0f, (arts.size - 1).toFloat())
     val from = at.toInt().coerceAtMost(arts.size - 1)
     val to = (from + 1).coerceAtMost(arts.size - 1)
@@ -508,13 +515,17 @@ private fun MorphingArt(arts: List<TourArt>, position: () -> Float, small: () ->
     val morph = remember(from, to) { Morph(arts[from].polygon, arts[to].polygon) }
     val shape = remember(morph, t) { MorphShape(morph, t) }
     val container = androidx.compose.ui.graphics.lerp(arts[from].container, arts[to].container, t)
-    val s = small()
-    Box(Modifier.fillMaxWidth().height(androidx.compose.ui.unit.lerp(220.dp, 76.dp, s)), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier.size(androidx.compose.ui.unit.lerp(190.dp, 64.dp, s))
+    val size = androidx.compose.ui.unit.lerp(sizes[from], sizes[to], t)
+    Box(Modifier.fillMaxWidth().height(size + 24.dp), contentAlignment = Alignment.Center) {
+        if (size > 1.dp) Box(
+            Modifier.size(size)
                 .graphicsLayer {
-                    // Turns slowly, and a quarter turn more over each swipe.
-                    rotationZ = turn + at * 90f
+                    // A quarter turn over each swipe; the breathe and the draw-in on top.
+                    rotationZ = at * 90f
+                    val grow = (0.6f + 0.4f * drawIn.value) * breathe
+                    scaleX = grow
+                    scaleY = grow
+                    alpha = drawIn.value
                 }
                 .clip(shape)
                 .background(container),
@@ -527,8 +538,8 @@ private fun MorphingArt(arts: List<TourArt>, position: () -> Float, small: () ->
                     contentDescription = null,
                     tint = arts[i].content,
                     modifier =
-                        Modifier.size(androidx.compose.ui.unit.lerp(72.dp, 30.dp, s)).graphicsLayer {
-                            rotationZ = -(turn + at * 90f)
+                        Modifier.size(size * 0.38f).graphicsLayer {
+                            rotationZ = -(at * 90f)
                             alpha = if (from == to) 1f else amount
                             val grow = 0.6f + 0.4f * (if (from == to) 1f else amount)
                             scaleX = grow
@@ -710,4 +721,147 @@ private fun Dots(current: Int, count: Int) {
 @dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
 interface TourEntryPoint {
     fun backupService(): me.ash.reader.brief.backup.BackupService
+}
+
+/**
+ * Lede (owner, 9 Dec): "Make it yours": the real design style and colour pickers. A tap changes the
+ * app's theme at once, so the sample list under them changes too.
+ */
+@Composable
+private fun TourLookPickers() {
+    val context = LocalContext.current
+    BriefStyle.init(context)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        val paper = BriefStyle.paper
+        me.ash.reader.brief.ui.LedeFilterChip(selected = !paper && BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic, onClick = {
+            BriefStyle.setPaper(context, false); BriefStyle.setDesign(context, me.ash.reader.brief.ui.style.DesignStyle.Classic)
+        }, label = { Text("Classic") })
+        me.ash.reader.brief.ui.LedeFilterChip(selected = !paper && BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive, onClick = {
+            BriefStyle.setPaper(context, false); BriefStyle.setDesign(context, me.ash.reader.brief.ui.style.DesignStyle.Expressive)
+        }, label = { Text("Expressive") })
+        me.ash.reader.brief.ui.LedeFilterChip(selected = paper, onClick = {
+            if (BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic) BriefStyle.setDesign(context, me.ash.reader.brief.ui.style.DesignStyle.Classic)
+            BriefStyle.setPaper(context, true)
+        }, label = { Text("E-ink") })
+    }
+    if (!BriefStyle.paper) {
+        Spacer(Modifier.height(6.dp))
+        // The Colour card from Color & style, pulled out to the page's edges.
+        Column(
+            Modifier.layout { m, c ->
+                val side = 24.dp.roundToPx() - 16.dp.roundToPx() // the card's own 16 dp inset lines up with the page's 24 dp
+                val w = c.maxWidth + side * 2
+                val placeable = m.measure(c.copy(minWidth = w, maxWidth = w))
+                layout(c.maxWidth, placeable.height) { placeable.place(-side, 0) }
+            }
+        ) {
+            me.ash.reader.brief.ui.style.ColourCard(wallpaper = emptyList())
+        }
+    }
+}
+
+/** Three sample stories drawn in the current theme and design: a feed colour line, two lines of text, a picture. */
+@Composable
+private fun TourSampleList() {
+    val scheme = MaterialTheme.colorScheme
+    val classic = BriefStyle.paper || BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val lines = listOf(scheme.primary, scheme.tertiary, scheme.secondary)
+    Column(
+        Modifier.fillMaxWidth().clip(TourCardShape).background(scheme.surfaceContainerHigh).padding(vertical = 6.dp),
+    ) {
+        lines.forEachIndexed { i, line ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(4.dp).height(40.dp).clip(CircleShape).background(line))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Box(Modifier.fillMaxWidth(if (i == 1) 0.7f else 0.9f).height(10.dp).clip(CircleShape).background(scheme.onSurface.copy(alpha = 0.75f)))
+                    Box(Modifier.fillMaxWidth(if (i == 2) 0.45f else 0.6f).height(8.dp).clip(CircleShape).background(scheme.onSurfaceVariant.copy(alpha = 0.45f)))
+                }
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(if (classic) 4.dp else 12.dp)).background(scheme.primaryContainer))
+            }
+        }
+    }
+}
+
+/** Lede (owner, 9 Dec): one page of the tour. Every page has the same title, one line, then [content] down to the buttons. */
+@Composable
+private fun TourPage(title: String, body: String, settled: Boolean, scrolls: Boolean = true, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+        Title(title, reveal = settled)
+        Body(body)
+        Spacer(Modifier.height(16.dp))
+        val scroll = rememberScrollState()
+        Column(
+            Modifier.weight(1f).fillMaxWidth().then(if (scrolls) Modifier.verticalScroll(scroll, enabled = scroll.maxValue > 0) else Modifier),
+            content = content,
+        )
+    }
+}
+
+/** The tour's one card surface (also the topic tiles' and the sample list's). */
+internal val TourCardShape @Composable get() = RoundedCornerShape(if (BriefStyle.paper) 6.dp else if (BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) 12.dp else 22.dp)
+
+@Composable
+private fun TourCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(TourCardShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(vertical = 6.dp),
+        content = content,
+    )
+}
+
+/** A row in a tour card: a soft-fill icon tile and one line. */
+@Composable
+private fun TourCardRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
+    val scheme = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(if (BriefStyle.paper) scheme.surfaceContainerHighest else scheme.secondaryContainer), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Icon(icon, null, tint = if (BriefStyle.paper) scheme.onSurface else scheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+    }
+}
+
+/**
+ * One row of "Hold for more", with a dotted hold ring on its icon. The [live] one really holds: the
+ * ring fills, the phone buzzes and a small sample menu opens. A tap does nothing (holds are never taps).
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun TourHoldRow(text: String, live: Boolean = false) {
+    val scheme = MaterialTheme.colorScheme
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .then(
+                        if (live) Modifier.combinedClickable(
+                            interactionSource = source,
+                            indication = androidx.compose.foundation.LocalIndication.current,
+                            hapticFeedbackEnabled = false,
+                            onLongClick = { me.ash.reader.brief.ui.LedeHaptics.reveal(); menu = true },
+                            onClick = {},
+                        ) else Modifier
+                    )
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(if (BriefStyle.paper) scheme.surfaceContainerHighest else scheme.secondaryContainer).holdHint(true, source), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.Icon(Icons.Outlined.TouchApp, null, tint = if (BriefStyle.paper) scheme.onSurface else scheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text(text, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+                if (live) Text("Try it: hold this row", style = MaterialTheme.typography.bodySmall, color = scheme.primary)
+            }
+        }
+        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            listOf("Save", "Share", "Mark as read", "Open in browser").forEach { item ->
+                androidx.compose.material3.DropdownMenuItem(text = { Text(item) }, onClick = { menu = false })
+            }
+        }
+    }
 }

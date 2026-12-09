@@ -52,6 +52,8 @@ import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.SportsSoccer
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ExpandMore
+import me.ash.reader.brief.ui.selectedLook
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Checkbox
@@ -467,3 +469,62 @@ private fun FeedIcon(feed: Interests.Feed) {
         }
     }
 }
+
+/**
+ * Lede (owner, 9 Dec): the tour's topics as tiles in two columns (icon tile + name), using the one
+ * selected look. The most popular come first; "All N topics" at the end unfolds the rest in place.
+ * The grid fills the space it is given and scrolls inside it.
+ */
+@Composable
+fun InterestTiles(chosen: Set<String>, onToggle: (String) -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val all = remember { Interests.all(context) }
+    var expanded by remember { mutableStateOf(false) }
+    val scheme = MaterialTheme.colorScheme
+    val shape = me.ash.reader.brief.tour.TourCardShape
+    val shown = if (expanded) all else all.take(Interests.FIRST) + all.drop(Interests.FIRST).filter { it.key in chosen }
+    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(shown.size, key = { shown[it].key }) { i ->
+            val interest = shown[i]
+            val on = interest.key in chosen
+            val index = all.indexOf(interest)
+            val tint = if (BriefStyle.paper) scheme.onSurface else Interests.colour(interest, index)
+            Row(
+                Modifier.fillMaxWidth().height(68.dp).clip(shape)
+                    .background(scheme.surfaceContainerHigh, shape)
+                    .selectedLook(on, shape, hairline = false)
+                    .clickable { me.ash.reader.brief.ui.LedeHaptics.tick(); onToggle(interest.key) }
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(if (BriefStyle.paper) 4.dp else 12.dp)).background(tint), contentAlignment = Alignment.Center) {
+                    Icon(if (on) Icons.Rounded.Check else Interests.icon(interest.key), contentDescription = null, tint = if (BriefStyle.paper) scheme.surface else Color.White, modifier = Modifier.size(22.dp))
+                }
+                Text(
+                    interest.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on),
+                    color = me.ash.reader.brief.ui.SelectedLook.content(on),
+                    maxLines = 2,
+                    modifier = Modifier.padding(start = 10.dp),
+                )
+            }
+        }
+        if (!expanded && all.size > shown.size) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+            Row(
+                Modifier.fillMaxWidth().height(56.dp).clip(shape).background(scheme.surfaceContainerHigh).clickable { expanded = true }.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Text("All ${all.size} topics", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.primary)
+                Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = scheme.primary, modifier = Modifier.padding(start = 4.dp).size(20.dp))
+            }
+        }
+    }
+}
+
