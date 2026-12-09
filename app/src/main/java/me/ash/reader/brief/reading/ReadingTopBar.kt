@@ -2,7 +2,7 @@ package me.ash.reader.brief.reading
 
 // Brief You's copy of Read You's reading-page top bar (ui/page/home/reading/TopBar.kt), which it
 // rewrote: tonal buttons, the article title and time left once scrolled, and a wavy progress bar.
-// Read You's original stays untouched; see .github/fork/copies.txt.
+// Read You's original stays untouched.
 
 import androidx.compose.material.icons.automirrored.outlined.MenuOpen
 import androidx.compose.material.icons.outlined.Close

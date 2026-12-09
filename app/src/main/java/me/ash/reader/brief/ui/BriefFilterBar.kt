@@ -10,7 +10,7 @@ import me.ash.reader.brief.ui.glass.tabPillNear
 
 // Brief You's copy of Read You's filter bar (ui/component/FilterBar.kt), which it rewrote: a
 // taller, floating bar with rounded corners and a fade behind it. Read You's original stays
-// untouched; see .github/fork/copies.txt.
+// untouched.
 
 import android.os.Build
 import kotlinx.coroutines.launch
