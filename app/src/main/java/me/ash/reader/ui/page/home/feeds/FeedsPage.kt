@@ -225,6 +225,7 @@ fun FeedsPage(
 
     var ledeSideHas by remember { mutableStateOf(false) } // Lede (adaptive UI): the side column has something to show
     RYScaffold(
+        softWhere = me.ash.reader.brief.ui.SoftWhere.App, // Lede (owner, 10 Dec): Whole app only
         contentMaxWidth = if (me.ash.reader.brief.feeds.feedsSideColumn() && ledeSideHas) me.ash.reader.brief.ui.adaptive.LedeWidth.FeedsWithSide else me.ash.reader.brief.ui.adaptive.LedeWidth.List, // Lede (adaptive UI, phase 3; owner 9 Dec: the side column)
         topBarTonalElevation = topBarTonalElevation.value.dp,
         //        containerTonalElevation = groupListTonalElevation.value.dp,

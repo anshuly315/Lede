@@ -555,27 +555,13 @@ private fun androidx.compose.foundation.layout.RowScope.BarSearch(
 }
 
 /**
- * Lede (owner, 9 Dec, SetGlassTop): behind the Settings home with glass on, a soft wash so the
- * frosted cards look like glass: the top tinted, fading into the page, and two big soft blobs.
+ * Lede (owner, 9 Dec, SetGlassTop; 10 Dec: a choice): behind the Settings home, the soft background (Color & style →
+ * hold Surfaces → Soft background; Settings by default, never on E-ink or AMOLED).
  */
 @Composable
 fun SettingsGlassWash(modifier: Modifier = Modifier) {
     SettingsHeaderPrefs.init(LocalContext.current)
-    if (SettingsHeaderPrefs.style != SettingsHeaderStyle.Banner || bannerKind() != BannerKind.Glass) return
-    val scheme = MaterialTheme.colorScheme
-    val light = scheme.surface.luminance() > 0.5f
-    val themed = !isLedeColour()
-    val hue = hueOf(scheme.primary)
-    val tint = if (themed) (if (light) hsv(hue, 0.12f, 0.98f) else hsv(hue, 0.55f, 0.19f)) else if (light) Color(0xFFDCE7FB) else Color(0xFF0E1830)
-    Canvas(modifier) {
-        val w = size.width; val h = size.height
-        drawRect(Brush.verticalGradient(0f to tint, 0.55f to Color.Transparent, endY = h))
-        val b1 = Offset(w * 0.15f, h * 0.72f)
-        drawCircle(Brush.radialGradient(listOf(scheme.primary.copy(alpha = 0.25f), Color.Transparent), center = b1, radius = w * 0.7f), radius = w * 0.7f, center = b1)
-        val b2 = Offset(w * 0.9f, h * 0.85f)
-        val accent = if (themed) scheme.tertiary else Color(0xFFFF8A2A)
-        drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.15f), Color.Transparent), center = b2, radius = w * 0.6f), radius = w * 0.6f, center = b2)
-    }
+    SoftBackgroundLayer(SoftWhere.Settings, modifier)
 }
 
 /** Big, faint, overlapping curved panes, like light on layered glass (top right and behind the title). */

@@ -1,5 +1,7 @@
 package me.ash.reader.ui.component.base
 
+import androidx.compose.ui.draw.drawBehind
+import me.ash.reader.brief.ui.drawSoftBackground
 import androidx.compose.foundation.layout.Box // Brief You
 import androidx.compose.runtime.CompositionLocalProvider // Brief You
 import androidx.compose.runtime.remember // Brief You
@@ -41,8 +43,12 @@ fun RYScaffold(
     bottomBar: (@Composable () -> Unit)? = null,
     floatingActionButton: (@Composable () -> Unit)? = null,
     contentMaxWidth: Dp? = me.ash.reader.brief.ui.adaptive.LedeWidth.Form, // Lede (adaptive UI, phase 3): pages are capped and centred on wider windows (null: full width)
+    softWhere: me.ash.reader.brief.ui.SoftWhere = me.ash.reader.brief.ui.SoftWhere.Settings, // Lede (owner, 10 Dec): which pages the soft background may show behind
     content: @Composable () -> Unit = {},
 ) {
+    // Lede (owner, 10 Dec): the soft background (Color & style → hold Surfaces) behind the page; rows keep their own surfaces.
+    val soft = me.ash.reader.brief.ui.softBackgroundOn(softWhere)
+    val softColours = if (soft) me.ash.reader.brief.ui.softColours() else null
     // Brief You: the page's big title moves into the top bar as you scroll (like the article list).
     val collapsingTitle = remember { CollapsingTitle() } // Brief You
     CompositionLocalProvider(LocalCollapsingTitle provides collapsingTitle) { // Brief You
@@ -54,9 +60,10 @@ fun RYScaffold(
                     topBarTonalElevation,
                     color = containerColor,
                 )
-            ),
+            ).then(if (softColours != null) Modifier.drawBehind { drawSoftBackground(softColours) } else Modifier),
         containerColor =
-            MaterialTheme.colorScheme.surfaceColorAtElevation(
+            if (softColours != null) Color.Transparent
+            else MaterialTheme.colorScheme.surfaceColorAtElevation(
                 containerTonalElevation,
                 color = containerColor,
             ) onDark MaterialTheme.colorScheme.surface,

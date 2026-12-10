@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BrandingWatermark
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Gradient
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LightMode
@@ -431,4 +432,12 @@ fun GlassHoldOptions() {
     val backStack = me.ash.reader.brief.ui.LocalBackStack.current
     @Suppress("UNCHECKED_CAST")
     SettingItem(title = "Glass looks and fine-tuning", desc = "Looks, blur, tint, refraction, where the glass shows", icon = Icons.Outlined.BlurOn, onClick = { (backStack as? MutableList<Any>)?.add(me.ash.reader.ui.page.nav3.key.Route.Glass) }) {}
+    // Lede (owner, 10 Dec): the soft page gradient from the Glass Settings mock-ups, as a choice. Tap to switch.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val soft = me.ash.reader.brief.ui.SoftBackgroundPrefs
+    soft.init(context)
+    SettingItem(title = "Soft background", desc = soft.mode.label + " · " + soft.mode.desc + ". Tap to switch", icon = Icons.Outlined.Gradient, onClick = {
+        val all = me.ash.reader.brief.ui.SoftBackground.entries
+        soft.set(context, all[(soft.mode.ordinal + 1) % all.size])
+    }) {}
 }
