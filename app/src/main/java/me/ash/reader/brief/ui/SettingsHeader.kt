@@ -434,7 +434,9 @@ private fun BandScrolledBar(kind: BannerKind, look: HeaderLook, query: String, o
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = if (eink) einkTitle else Color.White) }
             val dark = !lightPage
             when (kind) {
-                BannerKind.Classic -> BarSearch(query, onQueryChange, RoundedCornerShape(12.dp), Color.White.copy(alpha = 0.94f), Color(0xFF1B1F27), null)
+                BannerKind.Classic -> if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) BarSearch(query, onQueryChange, RoundedCornerShape(12.dp), Color.White.copy(alpha = 0.94f), Color(0xFF1B1F27), null)
+                    // Lede (owner, 10 Dec): at night the box matches the one on the page (surfaceContainer, outline), not white
+                    else BarSearch(query, onQueryChange, RoundedCornerShape(12.dp), MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface, androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline))
                 BannerKind.Eink -> BarSearch(query, onQueryChange, RoundedCornerShape(4.dp), Color.Transparent, einkTitle, androidx.compose.foundation.BorderStroke(1.5.dp, einkTitle))
                 else -> BarSearch(
                     query, onQueryChange, RoundedCornerShape(50),
