@@ -65,10 +65,10 @@ enum class SettingsHeaderStyle(val label: String, val desc: String) {
 }
 
 /** Lede: the chosen Settings header style. */
-object SettingsHeaderPrefs {
 /** Lede: whether Settings' scrolled bar is showing (the banner then leaves the status bar icons to it). */
 internal object SettingsBarState { var pinned = false }
 
+object SettingsHeaderPrefs {
     var style by androidx.compose.runtime.mutableStateOf(SettingsHeaderStyle.Banner)
         private set
     private var ready = false
@@ -205,10 +205,12 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
     val einkBlock = if (page.luminance() > 0.5f) ink else Color(0xFF2B2B2B)
     val einkTitle = if (page.luminance() > 0.5f) page else ink
     val searchBandDp = if (kind == BannerKind.Eink) 96.dp else 88.dp
-    Box(Modifier.fillMaxWidth()) {
+    val wavy = kind == BannerKind.Expressive || kind == BannerKind.Glass
+    // Lede (owner, 10 Dec): Expressive and Glass are laid out as on the mock-ups: 330 dp and 272 dp tall from the top of the screen.
+    Box(Modifier.fillMaxWidth().then(if (wavy) Modifier.height(if (kind == BannerKind.Glass) 272.dp else 330.dp) else Modifier)) {
         Canvas(Modifier.matchParentSize()) {
             val w = size.width
-            val h = size.height - searchBandDp.toPx() // where the banner's edge is drawn
+            val h = size.height - searchBandDp.toPx() // where the banner's edge is drawn (Classic and E-ink)
             val whole = Path().apply { addRect(androidx.compose.ui.geometry.Rect(0f, 0f, w, size.height)) }
             when (kind) {
                 BannerKind.Classic -> {
@@ -222,8 +224,6 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                     val rule = if (themed) accentLine else LedeOrange
                     val rw = 3.dp.toPx()
                     drawRect(rule, topLeft = Offset(0f, h - rw), size = androidx.compose.ui.geometry.Size(w, rw))
-                    val r = 32.dp.toPx()
-                    drawArc(rule, startAngle = 180f, sweepAngle = 90f, useCenter = true, topLeft = Offset(w - r, h - r), size = androidx.compose.ui.geometry.Size(r * 2, r * 2))
                     // Lede (owner, 10 Dec: "classic looks too plain"): rings spreading from the orange mark in the
                     // bottom-right corner, 1 dp white, 14 % inside to 4 % outside, kept inside the band.
                     val corner = Offset(w, h)
@@ -235,10 +235,12 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                         }
                     }
                     // The mark: a solid 32 dp quarter, a 2 dp gap, then a thin 1.5 dp arc at 40 dp.
-                }
-                BannerKind.Eink -> {
+                    val r = 32.dp.toPx()
+                    drawArc(rule, startAngle = 180f, sweepAngle = 90f, useCenter = true, topLeft = Offset(w - r, h - r), size = androidx.compose.ui.geometry.Size(r * 2, r * 2))
                     val ra = 40.dp.toPx()
                     drawArc(rule, startAngle = 180f, sweepAngle = 90f, useCenter = false, topLeft = Offset(w - ra, h - ra), size = androidx.compose.ui.geometry.Size(ra * 2, ra * 2), style = Stroke(1.5.dp.toPx()))
+                }
+                BannerKind.Eink -> {
                     drawRect(einkBlock, size = androidx.compose.ui.geometry.Size(w, h))
                     einkHalftone(w, h, 40.dp.toPx())
                     drawRect(page, topLeft = Offset(0f, h), size = androidx.compose.ui.geometry.Size(w, size.height - h))
@@ -248,25 +250,46 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                 }
                 BannerKind.Expressive, BannerKind.Glass -> {
                     val (c0, c1, glow) = bannerColours(kind, look, themed, hue)
+                    // Lede (owner, 10 Dec: match the mock-ups): x is laid out on a 390 dp-wide phone and stretched to
+                    // this width; y is in dp from the top of the screen (status bar included).
+                    fun X(v: Float) = v / 390f * w
+                    fun Y(v: Float) = v.dp.toPx()
+                    val glass = kind == BannerKind.Glass
                     val edge = Path().apply {
-                        moveTo(0f, 0.975f * h)
-                        cubicTo(0.23f * w, 1.05f * h, 0.436f * w, 0.99f * h, 0.59f * w, 0.90f * h)
-                        cubicTo(0.744f * w, 0.818f * h, 0.846f * w, 0.752f * h, w, 0.727f * h)
+                        if (glass) {
+                            // A straight-ish rise from (0, 226) to (390, 166); the frosted search box sits across it.
+                            moveTo(0f, Y(226f))
+                            cubicTo(X(130f), Y(214f), X(260f), Y(188f), w, Y(166f))
+                        } else {
+                            // Sinks first (y 236 to 250 around x 90), then climbs through (230, 218) to (390, 176).
+                            moveTo(0f, Y(236f))
+                            cubicTo(X(35f), Y(246f), X(62f), Y(251f), X(90f), Y(250f))
+                            cubicTo(X(150f), Y(248f), X(190f), Y(233f), X(230f), Y(218f))
+                            cubicTo(X(290f), Y(196f), X(345f), Y(180f), w, Y(176f))
+                        }
                     }
                     val above = Path().apply { addPath(edge); lineTo(w, 0f); lineTo(0f, 0f); close() }
                     val below = Path().apply { addPath(edge); lineTo(w, size.height); lineTo(0f, size.height); close() }
-                    val glass = kind == BannerKind.Glass
                     clipPath(if (glass) whole else above) {
                         drawRect(Brush.linearGradient(listOf(c0, c1), start = Offset(0f, 0f), end = Offset(w, size.height)))
-                        val gc = Offset(w * 0.85f, h * 0.62f)
+                        val gc = Offset(X(330f), Y(150f))
                         drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.55f), Color.Transparent), center = gc, radius = w * 0.6f), radius = w * 0.6f, center = gc)
-                        glassPanes(w, h)
-                        cookie(Offset(0.815f * w, 0.24f * h), 0.246f * w, Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.16f))
-                        cookie(Offset(0.815f * w, 0.24f * h), 0.149f * w, Color.White.copy(alpha = 0.05f), null)
+                        // Faint panes: three rings off the top-right corner and one on the left (fill 3.5 %, stroke 10 %).
+                        val paneFill = Color.White.copy(alpha = 0.035f)
+                        val paneEdge = Color.White.copy(alpha = 0.10f)
+                        for ((cx, cy, rr) in listOf(Triple(398f, -12f, 328f), Triple(398f, -12f, 242f), Triple(398f, -12f, 164f), Triple(117f, 140f, 187f))) {
+                            val c = Offset(X(cx), Y(cy))
+                            drawCircle(paneFill, radius = X(rr), center = c)
+                            drawCircle(paneEdge, radius = X(rr), center = c, style = Stroke(1.dp.toPx()))
+                        }
+                        // The big 9-lobed cookie (R 96) partly cut off by the top, and a smaller filled one (R 58) inside it.
+                        val cc = Offset(X(318f), Y(58f))
+                        cookie(cc, X(96f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.16f))
+                        cookie(cc, X(58f), Color.White.copy(alpha = 0.07f), null)
                         if (!glass && look == HeaderLook.Dark && !themed) {
                             // Two thin orange lines across the top, as in the dark placeholder.
-                            val t1 = Path().apply { moveTo(-w * 0.05f, h * 0.20f); cubicTo(w * 0.25f, h * 0.10f, w * 0.50f, h * 0.38f, w * 1.05f, h * 0.45f) }
-                            val t2 = Path().apply { moveTo(w * 0.55f, -h * 0.02f); cubicTo(w * 0.62f, h * 0.20f, w * 0.80f, h * 0.30f, w * 1.05f, h * 0.36f) }
+                            val t1 = Path().apply { moveTo(-w * 0.05f, Y(50f)); cubicTo(w * 0.25f, Y(25f), w * 0.50f, Y(95f), w * 1.05f, Y(112f)) }
+                            val t2 = Path().apply { moveTo(w * 0.55f, -Y(5f)); cubicTo(w * 0.62f, Y(50f), w * 0.80f, Y(75f), w * 1.05f, Y(90f)) }
                             for (t in listOf(t1, t2)) {
                                 drawPath(t, Color(0xFFFFA866).copy(alpha = 0.18f), style = Stroke(6.dp.toPx(), cap = StrokeCap.Round))
                                 drawPath(t, Color(0xFFFFB27A).copy(alpha = 0.85f), style = Stroke(1.4.dp.toPx(), cap = StrokeCap.Round))
@@ -275,7 +298,7 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                     }
                     if (glass) {
                         // Frosted below the edge: the page's colour, from 45 % to 92 %.
-                        drawPath(below, Brush.verticalGradient(listOf(page.copy(alpha = 0.45f), page.copy(alpha = 0.92f)), startY = 0.727f * h, endY = size.height))
+                        drawPath(below, Brush.verticalGradient(listOf(page.copy(alpha = 0.45f), page.copy(alpha = 0.92f)), startY = Y(166f), endY = size.height))
                         val line = if (themed) Brush.horizontalGradient(listOf(accentLine.copy(alpha = 0.6f), accentLine, Color.White))
                         else Brush.horizontalGradient(listOf(Color(0xFFBFD5FF), Color(0xFFFFB07A), Color(0xFFFF9A50), Color(0xFFE8F0FF)))
                         softGlow(edge, line, 12.dp.toPx(), 0.50f)
@@ -312,7 +335,7 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
             }
             val classic = kind == BannerKind.Classic
             val eink = kind == BannerKind.Eink
-            Text(
+            if (!wavy) Text(
                 title,
                 style = MaterialTheme.typography.displayMedium.copy(
                     fontFamily = FontFamily.Serif,
@@ -324,7 +347,23 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                 modifier = Modifier.padding(start = 24.dp, top = if (classic || eink) 20.dp else 24.dp, bottom = if (eink) 46.dp else if (classic) 34.dp else 40.dp), // Lede (owner, 6 Dec evening): slimmer, so Settings fits one page
             )
             if (eink) androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 8.dp))
-            HeaderSearch(query, onQueryChange, if (kind == BannerKind.Glass) HeaderLook.Glass else look, kind)
+            if (!wavy) HeaderSearch(query, onQueryChange, look, kind)
+        }
+        if (wavy) {
+            // Title top at 112 dp (Glass 108); the search box's top at 262 dp (Glass 196, across the edge).
+            val glass = kind == BannerKind.Glass
+            Text(
+                title,
+                style = MaterialTheme.typography.displayMedium.copy(
+                    fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 52.sp,
+                    shadow = Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 3f), 10f),
+                ),
+                color = Color.White,
+                modifier = Modifier.padding(start = 24.dp, top = if (glass) 96.dp else 100.dp), // the font's own leading puts the letters ~12 dp lower
+            )
+            Box(Modifier.padding(top = if (glass) 188.dp else 254.dp)) {
+                HeaderSearch(query, onQueryChange, if (glass) HeaderLook.Glass else look, kind, fill = if (!glass && look == HeaderLook.Light && !themed) Color(0xFFE6EAF3) else null)
+            }
         }
     }
 }
@@ -357,6 +396,8 @@ fun SettingsStickySearch(listState: androidx.compose.foundation.lazy.LazyListSta
     val LocalSettingsSelectedNow = LocalSettingsSelected.current // Lede
     // Also when the banner comes back into the list while the box is still pinned (the banner turns the icons white as it appears).
     val bannerShown by remember(listState) { androidx.compose.runtime.derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.index == 0 } } }
+    androidx.compose.runtime.SideEffect { SettingsBarState.pinned = pinned }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SettingsBarState.pinned = false } }
     androidx.compose.runtime.LaunchedEffect(pinned, bannerShown, kind) {
         var c = context
         while (c is ContextWrapper && c !is Activity) c = c.baseContext
@@ -406,14 +447,16 @@ private fun BandScrolledBar(kind: BannerKind, look: HeaderLook, query: String, o
                 BannerKind.Classic -> {
                     val (c0, c1, _) = bannerColours(kind, look, themed, hue)
                     drawRect(Brush.verticalGradient(listOf(c0, c1)))
+                    // Lede (owner, 10 Dec): the banner's rings, smaller and at half strength.
+                    clipRect(0f, 0f, w, h - 3.dp.toPx()) {
+                        listOf(32, 56, 80).forEachIndexed { i, rd -> drawCircle(Color.White.copy(alpha = 0.07f - 0.025f * i), radius = rd.dp.toPx(), center = Offset(w, h), style = Stroke(1.dp.toPx())) }
+                    }
                     drawRect(rule, topLeft = Offset(0f, h - 3.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 3.dp.toPx()))
                 }
                 BannerKind.Eink -> {
                     val rules = 4.dp.toPx() + 5.dp.toPx() + 1.5.dp.toPx()
                     val bh = h - rules
                     drawRect(einkBlock, size = androidx.compose.ui.geometry.Size(w, bh))
-    androidx.compose.runtime.SideEffect { SettingsBarState.pinned = pinned }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SettingsBarState.pinned = false } }
                     drawRect(LedeOrange, topLeft = Offset(0f, bh - 4.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 4.dp.toPx()))
                     drawRect(page, topLeft = Offset(0f, bh), size = androidx.compose.ui.geometry.Size(w, rules))
                     drawRect(ink, topLeft = Offset(0f, bh + 5.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 1.5.dp.toPx()))
@@ -447,10 +490,6 @@ private fun BandScrolledBar(kind: BannerKind, look: HeaderLook, query: String, o
         ) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = if (eink) einkTitle else Color.White) }
             val dark = !lightPage
-                    // Lede (owner, 10 Dec): the banner's rings, smaller and at half strength.
-                    clipRect(0f, 0f, w, h - 3.dp.toPx()) {
-                        listOf(32, 56, 80).forEachIndexed { i, rd -> drawCircle(Color.White.copy(alpha = 0.07f - 0.025f * i), radius = rd.dp.toPx(), center = Offset(w, h), style = Stroke(1.dp.toPx())) }
-                    }
             when (kind) {
                 BannerKind.Classic -> if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) BarSearch(query, onQueryChange, RoundedCornerShape(12.dp), Color.White.copy(alpha = 0.94f), Color(0xFF1B1F27), null)
                     // Lede (owner, 10 Dec): at night the box matches the one on the page (surfaceContainer, outline), not white
@@ -471,7 +510,7 @@ private fun BandScrolledBar(kind: BannerKind, look: HeaderLook, query: String, o
 private fun GlassScrolledBar(query: String, onQueryChange: (String) -> Unit, onBack: () -> Unit, light: Boolean) {
     val page = MaterialTheme.colorScheme.surface
     Box(Modifier.fillMaxWidth()) {
-        // A soft scrim behind the status bar, fading out by about 124 dp.
+        // A scrim behind the status bar and the pill, fading out by about 124 dp.
         Canvas(Modifier.fillMaxWidth().height(124.dp)) {
             drawRect(Brush.verticalGradient(0f to page.copy(alpha = 0.97f), 0.45f to page.copy(alpha = 0.9f), 1f to Color.Transparent)) // Lede (phone check, 10 Dec): firmer, so rows don't show under the status bar
         }
@@ -602,7 +641,7 @@ private fun DrawScope.einkHalftone(w: Float, h: Float, band: Float) {
 
 /** The search box under the banner: a pill (Expressive), a 12 dp box (Classic), outlined ink (E-ink), frosted (Glass). */
 @Composable
-private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: HeaderLook, kind: BannerKind) {
+private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: HeaderLook, kind: BannerKind, fill: Color? = null) {
     val scheme = MaterialTheme.colorScheme
     val glass = look == HeaderLook.Glass
     val eink = kind == BannerKind.Eink
@@ -610,6 +649,7 @@ private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: H
     val light = scheme.surface.luminance() > 0.5f
     val shape = RoundedCornerShape(when { eink -> 4.dp; classic -> 12.dp; else -> 50.dp })
     val container = when {
+        fill != null -> fill
         glass -> Color.White.copy(alpha = 0.22f)
         eink -> Color.Transparent
         classic -> if (light) Color.White else scheme.surfaceContainer
