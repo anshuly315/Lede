@@ -225,8 +225,9 @@ private fun AiSortSheet(
             )
         }
 
+        // Grouped here, in composition, so the lazy list never re-reads `chosen` against a stale `placed`.
+        val byFolder = placed.mapNotNull { p -> folderOf(p)?.let { it to p } }.groupBy({ it.first }, { it.second })
         LazyColumn(Modifier.weight(1f, fill = false).padding(top = 12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-            val byFolder = placed.groupBy { folderOf(it)!! }
             byFolder.forEach { (folder, list) ->
                 item(key = "f-$folder") {
                     val isNew = existing.none { it.equals(folder, true) }
