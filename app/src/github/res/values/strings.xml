@@ -5,10 +5,10 @@
 
     <!-- Lede's own links (the same names as Read You's, so its code is left untouched).
          Updates come from Lede's releases, never Read You's or Brief You's. -->
-    <string name="github_link" translatable="false">https://github.com/anshuly315/Lede</string>
+    <string name="github_link" translatable="false">https://github.com/anshuly315/Lede-releases</string>
     <string name="update_link" translatable="false">https://api.github.com/repos/anshuly315/Lede-releases/releases/latest</string>
-    <string name="issue_tracer_url" translatable="false">https://github.com/anshuly315/Lede/issues</string>
-    <string name="wiki_link" translatable="false">https://github.com/anshuly315/Lede#readme</string>
+    <string name="issue_tracer_url" translatable="false">https://github.com/anshuly315/Lede-releases/issues</string>
+    <string name="wiki_link" translatable="false">https://github.com/anshuly315/Lede-releases#readme</string>
     <!-- No Telegram group: empty hides the button in Tips & support. -->
     <string name="telegram_link" translatable="false"></string>
 
