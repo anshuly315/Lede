@@ -6,8 +6,9 @@ import me.ash.reader.brief.ui.selectedLookClip
 import me.ash.reader.brief.ui.pinchToStep
 import me.ash.reader.brief.motion.holdHint
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.UnfoldLess
-import androidx.compose.material.icons.outlined.UnfoldMore
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.automirrored.outlined.Sort
 import me.ash.reader.brief.ui.CollapsedTitle // Brief You
 import me.ash.reader.brief.feeds.compactFeedsList // Brief You (Lede)
 import me.ash.reader.brief.feeds.folderTiles // Brief You (Lede)
@@ -15,7 +16,6 @@ import me.ash.reader.brief.feeds.folderChips // Brief You (Lede)
 import me.ash.reader.brief.feeds.FeedsHoldItems // Brief You (Lede)
 import me.ash.reader.brief.motion.holdCapture // Brief You (Lede)
 import android.os.Build
-import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.FilterAlt
 import me.ash.reader.brief.feeds.BriefFeedsPages
 import me.ash.reader.brief.feeds.rememberBriefFeedsPager
@@ -428,14 +428,16 @@ fun FeedsPage(
                                     ),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                androidx.compose.animation.Crossfade(targetState = sortOpen, label = "expandOrSort") { sorting ->
+                                androidx.compose.animation.Crossfade(targetState = sortOpen to hasGroupVisible, label = "expandOrSort") { (sorting, open) ->
                                     Icon(
                                         imageVector = when {
                                             sorting -> Icons.AutoMirrored.Outlined.Sort
-                                            hasGroupVisible -> Icons.Outlined.UnfoldLess
-                                            else -> Icons.Outlined.UnfoldMore
+                                            // Lede (owner, 10 Dec): folder icons. Open folder = folders are open, a tap folds them;
+                                            // closed folder = folded, a tap opens them all.
+                                            open -> Icons.Outlined.FolderOpen
+                                            else -> Icons.Outlined.Folder
                                         },
-                                        contentDescription = if (sorting) stringResource(R.string.sort_title) else stringResource(R.string.unfold_less),
+                                        contentDescription = if (sorting) stringResource(R.string.sort_title) else if (open) "Fold all folders" else "Open all folders",
                                         tint = if (sorting) me.ash.reader.brief.ui.SelectedLook.content(true) else if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = if (sorting) Modifier.size(20.dp) else Modifier,
                                     )
