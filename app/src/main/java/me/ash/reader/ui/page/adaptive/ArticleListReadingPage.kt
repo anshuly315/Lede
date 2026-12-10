@@ -14,6 +14,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight // Lede
+import androidx.compose.foundation.background // Lede
 import androidx.compose.foundation.text.LocalBackgroundTextMeasurementExecutor
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
@@ -141,11 +143,12 @@ fun ArticleListReaderPage(
     val animatedContentWidth by animateDpAsState(contentWidth)
     val animatedListAlpha by animateFloatAsState(listAlpha)
 
+    androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.ui.adaptive.LocalDeskOpenId provides navigator.currentDestination?.takeIf { it.pane == ListDetailPaneScaffoldRole.Detail && isTwoPane }?.contentKey?.articleId) { // Lede (owner, 10 Dec): the open story's row is marked in the list beside it
     NavigableListDetailPaneScaffold(
         navigator = navigator,
         modifier = modifier,
         defaultBackBehavior = backBehavior,
-        paneExpansionDragHandle = { Spacer(modifier = Modifier.width(2.dp)) },
+        paneExpansionDragHandle = { androidx.compose.foundation.layout.Box(Modifier.width(1.dp).fillMaxHeight().background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant)) }, // Lede (owner, 10 Dec): a visible line between the list and the story
         paneExpansionState = paneExpansionState,
         listPane = {
             if (navigationAction == NavigationAction.ExpandList) {
@@ -270,4 +273,5 @@ fun ArticleListReaderPage(
             }
         },
     )
+    } // Lede: LocalDeskOpenId
 }

@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.home.flow
 
+import androidx.compose.foundation.background // Lede
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -145,7 +146,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.ArticleRow( // Lede: 
     } // Lede
     val plan = ledeListRow(pagingItems, index, articleWithFeed, diffMap, onClick, groups?.hidden, cell) // Brief You (Lede): Show filter / Pictures pairs / uneven layouts (phase 3: and two columns)
     if (plan == ROW_DONE) return
-    androidx.compose.foundation.layout.Column(ledeRowMotion(pagingItems, index)) { // Brief You (Lede): wave in, layout morph
+    androidx.compose.foundation.layout.Column(ledeRowMotion(pagingItems, index).then(if (me.ash.reader.brief.ui.adaptive.LocalDeskOpenId.current == article.id) Modifier.background(androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)) else Modifier)) { // Lede (owner, 10 Dec): the story open beside the list is marked // Brief You (Lede): wave in, layout morph
     if (me.ash.reader.brief.eink.PaperList.on && index == 1) { // Lede: E-ink hero for the first story
         me.ash.reader.brief.eink.PaperHero(articleWithFeed) { onClick(articleWithFeed, index) }
     } else

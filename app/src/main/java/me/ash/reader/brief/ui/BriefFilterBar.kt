@@ -72,7 +72,7 @@ fun compactBarHeight(): Float =
 /** A tall bar, like a music player's. Taller than the stock navigation bar. */
 fun filterBarContainerHeight(filterBarStyle: Int): Dp =
     // Brief You: the height can be set (Color & Style > Bottom bar); automatic is 88/76 dp, or 72 in Classic.
-    if (me.ash.reader.brief.ui.style.BriefLook.compactBar) compactBarHeight().dp else me.ash.reader.brief.ui.style.BriefLook.barHeightDp(filterBarStyle != FlowFilterBarStylePreference.Icon.value).dp
+    if (me.ash.reader.brief.ui.style.BriefLook.compactBar) compactBarHeight().dp else me.ash.reader.brief.ui.style.BriefLook.barHeightDp(filterBarStyle != FlowFilterBarStylePreference.Icon.value).dp.let { if (me.ash.reader.brief.ui.adaptive.LedeShortWindow.on) minOf(it, me.ash.reader.brief.ui.adaptive.LedeEdgeBarHeight) else it } // Lede (phone test, 10 Dec): a phone on its side keeps a 64 dp bar, not a quarter of the screen
 
 /**
  * The gap under everything that floats at the bottom of the screen: the reading page's pill (above
@@ -94,6 +94,7 @@ fun BriefFilterBar(
 ) {
     val view = LocalView.current
     val themeIndex = LocalThemeIndex.current
+    @Suppress("NAME_SHADOWING") val filterBarStyle = if (me.ash.reader.brief.ui.adaptive.LedeShortWindow.on) FlowFilterBarStylePreference.Icon.value else filterBarStyle // Lede (phone test, 10 Dec): icons only on a phone on its side, the labels had no room
     me.ash.reader.brief.ui.glass.BriefGlass.init(view.context)
     val glassBar = me.ash.reader.brief.ui.glass.BriefGlass.barGlass && me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.GlassHost.backdrop != null
     // Lede: the selected tab's pill slides (and can be dragged) between tabs, after SimpMusic's glass tab bar.
