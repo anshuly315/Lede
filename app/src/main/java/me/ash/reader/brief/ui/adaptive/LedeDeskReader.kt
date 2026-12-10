@@ -66,7 +66,7 @@ fun DeskReaderPage(
                         viewModel = viewModel,
                         onNavigateUp = onBack,
                         isTwoPane = false,
-                        showFilterBar = true,
+                        showFilterBar = !open, // the story has its own bar (List above) or lies over the list (cards)
                         navigateToArticle = { id, index ->
                             viewModel.openNow(id, index)
                             scope.launch {

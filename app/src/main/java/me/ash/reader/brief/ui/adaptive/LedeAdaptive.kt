@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -184,4 +185,28 @@ object LedeListAlone {
  */
 object LedeWideList {
     var alone by androidx.compose.runtime.mutableStateOf(false)
+}
+
+/**
+ * Lede (owner, 10 Dec): in Classic, the bottom bars run edge to edge with a thin double rule on top and
+ * their buttons spread evenly, on a phone held sideways (a short window) and wherever the list and the
+ * story sit side by side; there the two bars meet at one height, with an upright rule where the list ends.
+ * Other looks (Expressive, E-ink, glass) and Classic on an upright phone keep their bars.
+ */
+@androidx.compose.runtime.Composable
+fun ledeClassicEdgeBar(): Boolean =
+    me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic &&
+        !me.ash.reader.brief.ui.style.BriefStyle.paper && !me.ash.reader.brief.ui.glass.glassActive() &&
+        (LocalLedeWindow.current.isShort || LedeListAlone.twoPanes)
+
+/** The edge-to-edge bars' height (above the navigation bar), the same for both so they line up. */
+val LedeEdgeBarHeight = 64.dp
+
+/** The edge-to-edge bar's double rule along its top, and an upright rule at its end (the list's bar beside a story). */
+fun Modifier.ledeEdgeRules(color: androidx.compose.ui.graphics.Color, endRule: Boolean = false): Modifier = drawWithContent {
+    drawContent()
+    val w = 1.dp.toPx()
+    drawRect(color, topLeft = androidx.compose.ui.geometry.Offset.Zero, size = androidx.compose.ui.geometry.Size(size.width, w))
+    drawRect(color, topLeft = androidx.compose.ui.geometry.Offset(0f, 3.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width, w))
+    if (endRule) drawRect(color, topLeft = androidx.compose.ui.geometry.Offset(size.width - w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height))
 }

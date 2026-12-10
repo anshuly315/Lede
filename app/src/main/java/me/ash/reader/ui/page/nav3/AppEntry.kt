@@ -148,7 +148,8 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
             isDestinationHistoryAware = false,
         )
     val ledeNoStory = navigator.currentDestination?.pane != ListDetailPaneScaffoldRole.Detail // Lede
-    androidx.compose.runtime.SideEffect { me.ash.reader.brief.ui.adaptive.LedeListAlone.active = ledeListAlone; (!ledeListAlone && scaffoldDirective.maxHorizontalPartitions > 1).let { if (me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes != it) me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes = it }; if (ledeNoStoryShown != ledeNoStory) ledeNoStoryShown = ledeNoStory } // Lede
+    val ledeDeskNow = me.ash.reader.brief.ui.adaptive.ledeDeskLayout() // Lede (owner, 9 Dec): the cards and List above show no side-by-side panes
+    androidx.compose.runtime.SideEffect { me.ash.reader.brief.ui.adaptive.LedeListAlone.active = ledeListAlone; (!ledeListAlone && scaffoldDirective.maxHorizontalPartitions > 1 && ledeDeskNow != me.ash.reader.brief.ui.adaptive.TabletLayout.SidebarCards && ledeDeskNow != me.ash.reader.brief.ui.adaptive.TabletLayout.ListAbove).let { if (me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes != it) me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes = it }; if (ledeNoStoryShown != ledeNoStory) ledeNoStoryShown = ledeNoStory } // Lede
     LaunchedEffect(ledeNoStory) { if (!ledeNoStory) me.ash.reader.brief.ui.adaptive.LedeListAlone.opening = false } // Lede: the story has opened
     // Lede (phone test, 9 Dec): the navigator only moves its panes on a navigation, so a new directive (the list on
     // its own after Back, folding, turning a tablet) left the old panes on screen: a narrow list beside an empty side.
