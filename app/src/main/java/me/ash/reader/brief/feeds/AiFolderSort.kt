@@ -81,7 +81,8 @@ class AiFolderSorter @Inject constructor(
     /** The names of the folders (not the main one), for the review sheet's "your folder" and Change. */
     suspend fun folderNames(): List<String> = withContext(Dispatchers.IO) {
         val defaultId = defaultGroupId()
-        rssService.get().queryAllGroupWithFeeds().map { it.group }.filter { it.id != defaultId }.map { it.name }
+        // An empty folder (its last feed unfollowed) isn't offered: it would only steer the AI.
+        rssService.get().queryAllGroupWithFeeds().filter { it.group.id != defaultId && it.feeds.isNotEmpty() }.map { it.group.name }
     }
 
     fun defaultGroupId(): String = accountService.getCurrentAccountId().getDefaultGroupId()
@@ -93,7 +94,8 @@ class AiFolderSorter @Inject constructor(
     suspend fun suggest(scope: Scope, progress: (Int, Int) -> Unit = { _, _ -> }): List<Pick> = withContext(Dispatchers.IO) {
         val all = rssService.get().queryAllGroupWithFeeds()
         val defaultId = defaultGroupId()
-        val folders = all.map { it.group }.filter { it.id != defaultId }
+        // Empty folders are left out, so the AI isn't steered towards a folder with nothing in it.
+        val folders = all.filter { it.group.id != defaultId && it.feeds.isNotEmpty() }.map { it.group }
         val feeds = all.flatMap { it.feeds }
             .filter { !it.url.startsWith("briefyou://") } // Saved Articles stays where it is
             .filter { scope == Scope.All || it.groupId == defaultId }
@@ -182,7 +184,7 @@ class AiFolderSorter @Inject constructor(
                 val picks = suggest(Scope.Unsorted).filter { FollowKey.of(it.feed.url) == key && it.folder != null }
                 if (picks.isEmpty()) return@launch
                 apply(picks)
-                withContext(Dispatchers.Main) { say("Filed ${picks.first().feed.name} in ${picks.first().folder}") }
+                withContext(Dispatchers.Main) { say("Filed ${picks.first().feed.label()} in ${picks.first().folder}") }
             }
         }
     }
@@ -219,7 +221,7 @@ class AiFolderSorter @Inject constructor(
         append("Existing folders: ").append(if (folders.isEmpty()) "(none yet)" else folders.joinToString(", ")).append('\n')
         append("Feeds:\n")
         feeds.forEachIndexed { i, (f, heads) ->
-            append(i + 1).append(". ").append(f.name.take(80)).append(" (").append(f.url.hostOnly()).append(")\n")
+            append(i + 1).append(". ").append(f.label().take(80)).append(" (").append(f.url.hostOnly()).append(")\n")
             if (heads.isNotEmpty()) append("   Headlines: ").append(heads.joinToString("; ")).append('\n')
         }
     }
@@ -249,6 +251,10 @@ class AiFolderSorter @Inject constructor(
         }
     }
 }
+
+/** A feed's name, or its site (danluu.com) when the feed has no title of its own. */
+fun Feed.label(): String =
+    name.ifBlank { url.removePrefix("https://").removePrefix("http://").removePrefix("www.").substringBefore('/') }
 
 /** For places that aren't screens with a view model (Add feeds' follow, the Feeds page card). */
 @dagger.hilt.EntryPoint

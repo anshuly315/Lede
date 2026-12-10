@@ -296,7 +296,7 @@ private fun AiSortSheet(
         var typed by remember(p) { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { changeFor = null },
-            title = { Text(p.feed.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+            title = { Text(p.feed.label(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
             text = {
                 LazyColumn(Modifier.heightIn(max = 380.dp)) {
                     items(options) { name ->
@@ -341,9 +341,9 @@ private fun AiSortSheet(
 private fun PickRow(p: AiFolderSorter.Pick, ticked: Boolean?, onTick: (Boolean) -> Unit, onChange: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().clickable(onClick = onChange).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        FeedIcon(feedName = p.feed.name, iconUrl = p.feed.icon, size = 30.dp)
+        FeedIcon(feedName = p.feed.label(), iconUrl = p.feed.icon, size = 30.dp)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(p.feed.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(p.feed.label(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 when (p.source) { AiFolderSorter.Source.Ai -> "AI · ${p.why}"; else -> p.why },
                 style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
