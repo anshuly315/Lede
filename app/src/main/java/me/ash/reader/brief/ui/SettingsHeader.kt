@@ -307,7 +307,7 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                     shadow = if (eink || classic) null else Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 3f), 10f),
                 ),
                 color = if (eink) einkTitle else Color.White,
-                modifier = Modifier.padding(start = 24.dp, top = if (classic || eink) 20.dp else 24.dp, bottom = if (classic || eink) 34.dp else 40.dp), // Lede (owner, 6 Dec evening): slimmer, so Settings fits one page
+                modifier = Modifier.padding(start = 24.dp, top = if (classic || eink) 20.dp else 24.dp, bottom = if (eink) 46.dp else if (classic) 34.dp else 40.dp), // Lede (owner, 6 Dec evening): slimmer, so Settings fits one page
             )
             if (eink) androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 8.dp))
             HeaderSearch(query, onQueryChange, if (kind == BannerKind.Glass) HeaderLook.Glass else look, kind)
