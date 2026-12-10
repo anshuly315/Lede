@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -223,8 +224,21 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                     drawRect(rule, topLeft = Offset(0f, h - rw), size = androidx.compose.ui.geometry.Size(w, rw))
                     val r = 32.dp.toPx()
                     drawArc(rule, startAngle = 180f, sweepAngle = 90f, useCenter = true, topLeft = Offset(w - r, h - r), size = androidx.compose.ui.geometry.Size(r * 2, r * 2))
+                    // Lede (owner, 10 Dec: "classic looks too plain"): rings spreading from the orange mark in the
+                    // bottom-right corner, 1 dp white, 14 % inside to 4 % outside, kept inside the band.
+                    val corner = Offset(w, h)
+                    clipRect(0f, 0f, w, h - rw) {
+                        val radii = listOf(64, 104, 144, 184, 224, 264)
+                        radii.forEachIndexed { i, rd ->
+                            val a = 0.14f - (0.10f * i / (radii.size - 1))
+                            drawCircle(Color.White.copy(alpha = a), radius = rd.dp.toPx(), center = corner, style = Stroke(1.dp.toPx()))
+                        }
+                    }
+                    // The mark: a solid 32 dp quarter, a 2 dp gap, then a thin 1.5 dp arc at 40 dp.
                 }
                 BannerKind.Eink -> {
+                    val ra = 40.dp.toPx()
+                    drawArc(rule, startAngle = 180f, sweepAngle = 90f, useCenter = false, topLeft = Offset(w - ra, h - ra), size = androidx.compose.ui.geometry.Size(ra * 2, ra * 2), style = Stroke(1.5.dp.toPx()))
                     drawRect(einkBlock, size = androidx.compose.ui.geometry.Size(w, h))
                     einkHalftone(w, h, 40.dp.toPx())
                     drawRect(page, topLeft = Offset(0f, h), size = androidx.compose.ui.geometry.Size(w, size.height - h))
@@ -433,6 +447,10 @@ private fun BandScrolledBar(kind: BannerKind, look: HeaderLook, query: String, o
         ) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = if (eink) einkTitle else Color.White) }
             val dark = !lightPage
+                    // Lede (owner, 10 Dec): the banner's rings, smaller and at half strength.
+                    clipRect(0f, 0f, w, h - 3.dp.toPx()) {
+                        listOf(32, 56, 80).forEachIndexed { i, rd -> drawCircle(Color.White.copy(alpha = 0.07f - 0.025f * i), radius = rd.dp.toPx(), center = Offset(w, h), style = Stroke(1.dp.toPx())) }
+                    }
             when (kind) {
                 BannerKind.Classic -> if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) BarSearch(query, onQueryChange, RoundedCornerShape(12.dp), Color.White.copy(alpha = 0.94f), Color(0xFF1B1F27), null)
                     // Lede (owner, 10 Dec): at night the box matches the one on the page (surfaceContainer, outline), not white
