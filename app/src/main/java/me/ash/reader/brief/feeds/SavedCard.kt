@@ -8,8 +8,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.KeyboardArrowDown // Lede: Outlined
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.draw.drawBehind
@@ -33,7 +33,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.filled.Bookmark // Lede: the saved mark is Filled
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -136,7 +136,7 @@ fun SavedBookmarkCard(
     val rust = if (paper) scheme.onSurface else Rust
     val ink = if (paper) scheme.onSurface else if (dark) Color(0xFFFFCFA8) else Color(0xFF7A3E0E)
     val chip = if (paper) scheme.surfaceContainerHigh else if (dark) Color(0xFF3A2A1D) else Color(0xFFF6DCC4)
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small) // Lede: follows Classic and E-ink
     Column(
         modifier
             .padding(horizontal = 16.dp)
@@ -148,7 +148,7 @@ fun SavedBookmarkCard(
             .padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = rust, modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.Bookmark, contentDescription = null, tint = rust, modifier = Modifier.size(20.dp))
             Text(group.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = ink, modifier = Modifier.weight(1f).padding(start = 10.dp))
             val n = parts.sumOf { it.important }
             if (n > 0) Text("$n", style = MaterialTheme.typography.labelMedium, color = ink)
@@ -162,7 +162,7 @@ fun SavedBookmarkCard(
                         color = ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clip(RoundedCornerShape(50)).background(chip).clickable { onOpenPart(feed) }.padding(horizontal = 10.dp, vertical = 5.dp),
+                        modifier = Modifier.clip(me.ash.reader.brief.ui.Corner.Full).background(chip).clickable { onOpenPart(feed) }.padding(horizontal = 10.dp, vertical = 5.dp),
                     )
                 }
             }
@@ -188,19 +188,19 @@ fun SavedSlimRow(
         modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(18.dp))) // Lede: follows Classic and E-ink
             .background(scheme.surfaceContainerHigh)
     ) {
         Row(
             Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = onLongClick).padding(start = 14.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else Rust, modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.Bookmark, contentDescription = null, tint = if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else Rust, modifier = Modifier.size(20.dp))
             Text(group.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 10.dp))
             if (unread > 0) Text("$unread", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             IconButton(onClick = { SavedPrefs.setOpen(context, !open) }) {
                 Icon(
-                    if (open) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                    if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
                     contentDescription = if (open) "Close Saved" else "Show saved stories",
                     tint = scheme.onSurfaceVariant,
                 )
@@ -227,17 +227,17 @@ private fun SavedStrip(group: Group, onOpenArticle: (String) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(articles, key = { it.id }) { a ->
-            Column(Modifier.width(104.dp).clip(RoundedCornerShape(12.dp)).clickable { onOpenArticle(a.id) }) {
+            Column(Modifier.width(104.dp).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(12.dp, eink = 2.dp))).clickable { onOpenArticle(a.id) }) {
                 val picture = me.ash.reader.brief.reading.FeedContent.listImage(a.img, a.link) ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(a.link)
                 if (picture != null) {
                     me.ash.reader.ui.component.base.RYAsyncImage(
-                        modifier = Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(10.dp)),
+                        modifier = Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(10.dp, eink = 2.dp))),
                         data = picture,
                         contentScale = ContentScale.Crop,
                     )
                 } else {
-                    Box(Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(10.dp)).background(scheme.surface), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = (if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else Rust).copy(alpha = 0.6f))
+                    Box(Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(10.dp, eink = 2.dp))).background(scheme.surface), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Bookmark, contentDescription = null, tint = (if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else Rust).copy(alpha = 0.6f))
                     }
                 }
                 Text(

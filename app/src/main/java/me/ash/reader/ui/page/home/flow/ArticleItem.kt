@@ -38,9 +38,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.FiberManualRecord
 import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material.icons.rounded.CheckCircleOutline
-import androidx.compose.material.icons.rounded.FiberManualRecord
-import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.outlined.CheckCircleOutline // Brief You (Lede): Outlined, Filled only when on
+import androidx.compose.material.icons.filled.FiberManualRecord
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -101,7 +101,6 @@ import me.ash.reader.ui.component.swipe.SwipeableActionsBox
 import me.ash.reader.ui.ext.requiresBidi
 import me.ash.reader.ui.ext.surfaceColorAtElevation
 import me.ash.reader.ui.page.settings.color.flow.generateArticleWithFeedPreview
-import me.ash.reader.ui.theme.Shape20
 import me.ash.reader.brief.ui.applyTextDirection // Brief You
 import me.ash.reader.ui.theme.palette.onDark
 
@@ -263,7 +262,7 @@ fun ArticleItem(
                 .padding(horizontal = look.sideMargin.dp) // Brief You (Lede): View menu → side margin
                 .padding(bottom = look.gap.dp) // Brief You (Lede): gap between stories
                 .graphicsLayer { alpha = fade.value } // Lede
-                .clip(if (lookCards) androidx.compose.foundation.shape.RoundedCornerShape(lookCorner) else Shape20) // Brief You: cards use the corner setting
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(if (lookCards) lookCorner else me.ash.reader.brief.ui.Corner.row(20.dp))) // Brief You: cards use the corner setting; Lede: rows follow Classic and E-ink
                 .then(if (lookCards) Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow) else Modifier) // Brief You
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(horizontal = look.padH.dp, vertical = look.padV.dp) // Brief You: density (Lede: View menu → inside)
@@ -377,7 +376,7 @@ fun ArticleItem(
                         style = MaterialTheme.typography.labelSmall,
                         color = androidx.compose.ui.graphics.Color.White,
                         modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.72f), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.72f), me.ash.reader.brief.ui.Corner.Full) // Lede (design system): a pill
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }
@@ -513,7 +512,7 @@ fun StarredIcon(modifier: Modifier = Modifier) {
         modifier = modifier
             .size(iconSize)
             .padding(end = 2.dp),
-        imageVector = Icons.Rounded.Star,
+        imageVector = Icons.Filled.Star,
         contentDescription = stringResource(R.string.starred),
         tint = me.ash.reader.brief.reading.StarGold, // Lede: gold, as on the reading bar
     )
@@ -748,10 +747,10 @@ private fun swipeActionIcon(
     val swipeToEndAction = LocalArticleListSwipeEndAction.current
 
     val starImageVector =
-        remember(isStarred) { if (isStarred) Icons.Outlined.StarOutline else Icons.Rounded.Star }
+        remember(isStarred) { if (isStarred) Icons.Outlined.StarOutline else Icons.Filled.Star }
 
     val readImageVector =
-        remember(isRead) { if (isRead) Icons.Outlined.Circle else Icons.Rounded.CheckCircleOutline }
+        remember(isRead) { if (isRead) Icons.Outlined.Circle else Icons.Outlined.CheckCircleOutline }
 
     return remember(direction) {
         when (direction) {
@@ -824,11 +823,11 @@ fun ArticleItemMenuContent(
     onItemClick: (() -> Unit)? = null,
 ) {
     val starImageVector =
-        remember(isStarred) { if (isStarred) Icons.Outlined.StarOutline else Icons.Rounded.Star }
+        remember(isStarred) { if (isStarred) Icons.Outlined.StarOutline else Icons.Filled.Star }
 
     val readImageVector =
         remember(isRead) {
-            if (isRead) Icons.Outlined.FiberManualRecord else Icons.Rounded.FiberManualRecord
+            if (isRead) Icons.Outlined.FiberManualRecord else Icons.Filled.FiberManualRecord
         }
 
     val starText =
@@ -966,7 +965,8 @@ private fun swipeActionColors(): SwipeColors {
     val dark = scheme.surface.red * 0.2126f + scheme.surface.green * 0.7152f + scheme.surface.blue * 0.0722f < 0.5f
     val read = SwipeColor(scheme.primaryContainer, scheme.onPrimaryContainer, scheme.primary)
     val star =
-        if (dark) SwipeColor(Color(0xFF5C4300), Color(0xFFFFE08A), Color(0xFFF2C14E))
-        else SwipeColor(Color(0xFFFFE08A), Color(0xFF3D2E00), Color(0xFFB8860B))
+        if (me.ash.reader.brief.ui.style.BriefStyle.paper) SwipeColor(scheme.surfaceContainerHigh, scheme.onSurface, scheme.onSurface) // Lede (design system): ink, no yellow on E-ink
+        else if (dark) SwipeColor(Color(0xFF5C4300), Color(0xFFFFE08A), me.ash.reader.brief.ui.LedeBrand.StarGold) // Lede: the star's own gold
+        else SwipeColor(Color(0xFFFFE08A), Color(0xFF3D2E00), Color(0xFFB8860B)) // darker gold, readable on the pale container
     return SwipeColors(read, star)
 }

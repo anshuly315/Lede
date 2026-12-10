@@ -226,10 +226,10 @@ private fun SlimFeedRow(feed: Feed, actions: FeedsActions) {
 private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modifier) {
     val (group, feeds) = gwf
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(18.dp)), // Lede: follows Classic and E-ink
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(18.dp)))
             .combinedClickable(onClick = { actions.openGroup(group) }, onLongClick = { actions.groupOptions(group) }),
     ) {
         Column(Modifier.padding(14.dp)) {
@@ -272,7 +272,7 @@ private fun FolderChip(gwf: GroupWithFeed, selected: Boolean, actions: FeedsActi
     val colours = MaterialTheme.colorScheme
     Row(
         Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(me.ash.reader.brief.ui.Corner.Full)
             .background(if (selected) colours.secondaryContainer else colours.surfaceContainerHigh)
             .combinedClickable(
                 onClick = { if (selected) actions.openGroup(group) else FeedsLayoutPrefs.chipGroup = group.id },
