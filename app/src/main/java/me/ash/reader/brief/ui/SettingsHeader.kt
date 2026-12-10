@@ -134,8 +134,9 @@ private fun bannerColours(kind: BannerKind, look: HeaderLook, themed: Boolean, h
     val night = look != HeaderLook.Light
     return when (kind) {
         BannerKind.Classic -> if (themed) {
-            if (night) Triple(hsv(hue, 0.85f, 0.16f), hsv(hue, 0.80f, 0.32f), Color.White) else Triple(hsv(hue, 0.85f, 0.25f), hsv(hue, 0.80f, 0.45f), Color.White)
-        } else if (night) Triple(Color(0xFF071431), Color(0xFF10295C), Color.White) else Triple(Color(0xFF0B1F45), Color(0xFF173C82), Color.White)
+            // Lede (owner, 10 Dec, Bold rings): a deeper band at night, for the moon and stars.
+            if (night) Triple(hsv(hue, 0.85f, 0.09f), hsv(hue, 0.82f, 0.20f), Color.White) else Triple(hsv(hue, 0.85f, 0.25f), hsv(hue, 0.80f, 0.45f), Color.White)
+        } else if (night) Triple(Color(0xFF040A1C), Color(0xFF0A1938), Color.White) else Triple(Color(0xFF0B1F45), Color(0xFF173C82), Color.White)
         BannerKind.Glass -> if (themed) {
             if (night) Triple(hsv(hue, 0.85f, 0.30f), hsv(hue, 0.70f, 0.70f), hsv(hue, 0.55f, 0.80f)) else Triple(hsv(hue, 0.80f, 0.50f), hsv(hue, 0.65f, 0.86f), hsv(hue, 0.45f, 0.95f))
         } else if (night) Triple(Color(0xFF0C2457), Color(0xFF2F5FC0), Color(0xFF4F7FDA)) else Triple(Color(0xFF15387F), Color(0xFF3D74DA), Color(0xFF6A98EE))
@@ -204,7 +205,9 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
     val ink = scheme.onSurface
     val einkBlock = if (page.luminance() > 0.5f) ink else Color(0xFF2B2B2B)
     val einkTitle = if (page.luminance() > 0.5f) page else ink
-    val searchBandDp = if (kind == BannerKind.Eink) 96.dp else 88.dp
+    // Lede (owner, 10 Dec, ClassicBanB with glass): the frosted search box straddles the bottom rule, its top 27 dp above it.
+    val classicGlass = kind == BannerKind.Classic && me.ash.reader.brief.ui.glass.glassActive()
+    val searchBandDp = if (kind == BannerKind.Eink) 96.dp else if (classicGlass) 45.dp else 88.dp
     val wavy = kind == BannerKind.Expressive || kind == BannerKind.Glass
     // Lede (owner, 10 Dec): Expressive and Glass are laid out as on the mock-ups: 330 dp and 272 dp tall from the top of the screen.
     Box(Modifier.fillMaxWidth().then(if (wavy) Modifier.height(if (kind == BannerKind.Glass) 272.dp else 330.dp) else Modifier)) {
@@ -215,6 +218,7 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
             when (kind) {
                 BannerKind.Classic -> {
                     val (c0, c1, _) = bannerColours(kind, look, themed, hue)
+                    val night = look != HeaderLook.Light
                     drawRect(Brush.verticalGradient(listOf(c0, c1), endY = h), size = androidx.compose.ui.geometry.Size(w, h))
                     val tr = Offset(w, 0f)
                     drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), center = tr, radius = w * 0.7f), size = androidx.compose.ui.geometry.Size(w, h))
@@ -223,22 +227,16 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                     drawLine(Color.White.copy(alpha = 0.28f), Offset(24.dp.toPx(), y), Offset(w - 48.dp.toPx(), y), 1.dp.toPx())
                     val rule = if (themed) accentLine else LedeOrange
                     val rw = 3.dp.toPx()
+                    // Lede (owner, 10 Dec, ClassicBanB "Bold rings"): filled rings from the band's bottom-right corner,
+                    // a gold sun by day and a pale moon with stars at night (the same in every app colour).
+                    clipRect(0f, 0f, w, h - rw) { classicSunMoon(Offset(w, h), w, h, night, themed, hue, c0) }
+                    if (night) drawRect(Brush.verticalGradient(listOf(Color.Transparent, rule.copy(alpha = 0.28f)), startY = h - rw - 12.dp.toPx(), endY = h - rw), topLeft = Offset(0f, h - rw - 12.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 12.dp.toPx()))
                     drawRect(rule, topLeft = Offset(0f, h - rw), size = androidx.compose.ui.geometry.Size(w, rw))
-                    // Lede (owner, 10 Dec: "classic looks too plain"): rings spreading from the orange mark in the
-                    // bottom-right corner, 1 dp white, 14 % inside to 4 % outside, kept inside the band.
-                    val corner = Offset(w, h)
-                    clipRect(0f, 0f, w, h - rw) {
-                        val radii = listOf(64, 104, 144, 184, 224, 264)
-                        radii.forEachIndexed { i, rd ->
-                            val a = 0.14f - (0.10f * i / (radii.size - 1))
-                            drawCircle(Color.White.copy(alpha = a), radius = rd.dp.toPx(), center = corner, style = Stroke(1.dp.toPx()))
-                        }
+                    if (classicGlass) {
+                        // Under the band, its colour fades into the page over 90 dp.
+                        val fade = 90.dp.toPx()
+                        drawRect(Brush.verticalGradient(listOf(c1.copy(alpha = 0.55f), Color.Transparent), startY = h, endY = h + fade), topLeft = Offset(0f, h), size = androidx.compose.ui.geometry.Size(w, fade))
                     }
-                    // The mark: a solid 32 dp quarter, a 2 dp gap, then a thin 1.5 dp arc at 40 dp.
-                    val r = 32.dp.toPx()
-                    drawArc(rule, startAngle = 180f, sweepAngle = 90f, useCenter = true, topLeft = Offset(w - r, h - r), size = androidx.compose.ui.geometry.Size(r * 2, r * 2))
-                    val ra = 40.dp.toPx()
-                    drawArc(rule, startAngle = 180f, sweepAngle = 90f, useCenter = false, topLeft = Offset(w - ra, h - ra), size = androidx.compose.ui.geometry.Size(ra * 2, ra * 2), style = Stroke(1.5.dp.toPx()))
                 }
                 BannerKind.Eink -> {
                     drawRect(einkBlock, size = androidx.compose.ui.geometry.Size(w, h))
@@ -347,7 +345,7 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                 modifier = Modifier.padding(start = 24.dp, top = if (classic || eink) 20.dp else 24.dp, bottom = if (eink) 46.dp else if (classic) 34.dp else 40.dp), // Lede (owner, 6 Dec evening): slimmer, so Settings fits one page
             )
             if (eink) androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 8.dp))
-            if (!wavy) HeaderSearch(query, onQueryChange, look, kind)
+            if (!wavy) HeaderSearch(query, onQueryChange, look, kind, frost = classicGlass)
         }
         if (wavy) {
             // Title top at 112 dp (Glass 108); the search box's top at 262 dp (Glass 196, across the edge).
@@ -447,9 +445,15 @@ private fun BandScrolledBar(kind: BannerKind, look: HeaderLook, query: String, o
                 BannerKind.Classic -> {
                     val (c0, c1, _) = bannerColours(kind, look, themed, hue)
                     drawRect(Brush.verticalGradient(listOf(c0, c1)))
-                    // Lede (owner, 10 Dec): the banner's rings, smaller and at half strength.
+                    // Lede (owner, 10 Dec, ClassicBanB): the banner's corner, small: two rings at half strength
+                    // (58 and 40 dp) and a 22 dp sun by day, moon at night.
+                    val night = look != HeaderLook.Light
                     clipRect(0f, 0f, w, h - 3.dp.toPx()) {
-                        listOf(32, 56, 80).forEachIndexed { i, rd -> drawCircle(Color.White.copy(alpha = 0.07f - 0.025f * i), radius = rd.dp.toPx(), center = Offset(w, h), style = Stroke(1.dp.toPx())) }
+                        val k = Offset(w, h)
+                        val rings = classicRings(night, themed, hue)
+                        drawCircle(rings[1].copy(alpha = 0.5f), radius = 58.dp.toPx(), center = k)
+                        drawCircle(rings[3].copy(alpha = 0.5f), radius = 40.dp.toPx(), center = k)
+                        if (night) classicMoon(k, 22.dp.toPx()) else classicSun(k, 22.dp.toPx())
                     }
                     drawRect(rule, topLeft = Offset(0f, h - 3.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 3.dp.toPx()))
                 }
@@ -484,7 +488,7 @@ private fun BandScrolledBar(kind: BannerKind, look: HeaderLook, query: String, o
         }
         val eink = kind == BannerKind.Eink
         androidx.compose.foundation.layout.Row(
-            Modifier.fillMaxWidth().statusBarsPadding().height(barH).padding(end = 16.dp)
+            Modifier.fillMaxWidth().statusBarsPadding().height(barH).padding(end = if (kind == BannerKind.Classic) 34.dp else 16.dp) // Classic: room for the corner sun/moon
                 .then(if (kind == BannerKind.Expressive) Modifier.padding(bottom = 12.dp) else Modifier),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
@@ -600,6 +604,59 @@ private fun DrawScope.glassPanes(w: Float, h: Float) {
     drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), center = hc, radius = w * 0.35f), radius = w * 0.35f, center = hc)
 }
 
+/** Classic's rings, outer to inner (radii 330, 262, 200, 142 dp), by day or at night, Lede's blue or the app's hue. */
+private fun classicRings(night: Boolean, themed: Boolean, hue: Float): List<Color> = when {
+    !night && !themed -> listOf(Color(0xFF183F88), Color(0xFF1C468F), Color(0xFF214E98), Color(0xFF2757A2))
+    !night -> listOf(hsv(hue, 0.80f, 0.47f), hsv(hue, 0.78f, 0.51f), hsv(hue, 0.76f, 0.555f), hsv(hue, 0.73f, 0.60f))
+    !themed -> listOf(Color(0xFF081530), Color(0xFF0B1B3E), Color(0xFF0F234C), Color(0xFF132B5A))
+    else -> listOf(hsv(hue, 0.85f, 0.14f), hsv(hue, 0.85f, 0.19f), hsv(hue, 0.85f, 0.24f), hsv(hue, 0.85f, 0.30f))
+}
+
+/** The gold sun, a disc of radius [r] on [k] (shown as a quarter in the corner). */
+private fun DrawScope.classicSun(k: Offset, r: Float) =
+    drawCircle(Brush.radialGradient(0f to Color(0xFFFFE48F), 0.55f to Color(0xFFFFB53F), 1f to Color(0xFFFF7A1A), center = k, radius = r), radius = r, center = k)
+
+/** The pale moon, a disc of radius [r] on [k], with craters scaled from the 60 dp moon. */
+private fun DrawScope.classicMoon(k: Offset, r: Float) {
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF8E8), Color(0xFFE6DBC2)), center = k, radius = r), radius = r, center = k)
+    val s = r / 60.dp.toPx()
+    val crater = Color(0xFFCFC2A6).copy(alpha = 0.55f)
+    for ((dx, dy, cr) in listOf(Triple(-20f, -40f, 6f), Triple(-42f, -17f, 4.5f), Triple(-13f, -14f, 3.2f), Triple(-34f, -34f, 2.4f)))
+        drawCircle(crater, radius = cr.dp.toPx() * s, center = Offset(k.x + dx.dp.toPx() * s, k.y + dy.dp.toPx() * s))
+}
+
+/**
+ * Lede (owner, 10 Dec, ClassicBanB "Bold rings"): four filled rings on the band's corner [k]; by day sunlight and a
+ * gold sun with two arcs, at night a dark disc, a moon glow, the moon with two cream arcs and twelve small stars
+ * (kept clear of the title). [w] × [bandH] is the band. The caller clips to the band.
+ */
+private fun DrawScope.classicSunMoon(k: Offset, w: Float, bandH: Float, night: Boolean, themed: Boolean, hue: Float, c0: Color) {
+    val dp = 1.dp.toPx()
+    classicRings(night, themed, hue).zip(listOf(330f, 262f, 200f, 142f)).forEach { (c, r) -> drawCircle(c, radius = r * dp, center = k) }
+    if (!night) {
+        drawCircle(Brush.radialGradient(0f to Color(0xFFFFB84D).copy(alpha = 0.42f), 0.6f to Color(0xFFFFB84D).copy(alpha = 0.10f), 1f to Color.Transparent, center = k, radius = 192 * dp), radius = 192 * dp, center = k)
+        classicSun(k, 60 * dp)
+        drawCircle(Color(0xFFFFB53F), radius = 70 * dp, center = k, style = Stroke(2 * dp))
+        drawCircle(Color(0xFFFFF4E2).copy(alpha = 0.55f), radius = 78 * dp, center = k, style = Stroke(1 * dp))
+    } else {
+        drawCircle(c0, radius = 96 * dp, center = k)
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFDCE6FF).copy(alpha = 0.30f), Color.Transparent), center = k, radius = 156 * dp), radius = 156 * dp, center = k)
+        classicMoon(k, 60 * dp)
+        drawCircle(Color(0xFFF4ECDA).copy(alpha = 0.70f), radius = 70 * dp, center = k, style = Stroke(1.5f * dp))
+        drawCircle(Color(0xFFF4ECDA).copy(alpha = 0.35f), radius = 78 * dp, center = k, style = Stroke(1 * dp))
+        for ((fx, fy, r, a) in ClassicStars) drawCircle(Color.White.copy(alpha = a), radius = r * dp, center = Offset(fx * w, fy * bandH))
+    }
+}
+
+private data class Star(val fx: Float, val fy: Float, val r: Float, val a: Float)
+
+/** Twelve stars: along the top and over the right side, away from "Settings" (lower left). */
+private val ClassicStars = listOf(
+    Star(0.08f, 0.12f, 1.0f, 0.6f), Star(0.22f, 0.07f, 0.8f, 0.5f), Star(0.38f, 0.15f, 1.2f, 0.8f), Star(0.52f, 0.06f, 0.7f, 0.45f),
+    Star(0.60f, 0.22f, 1.0f, 0.7f), Star(0.70f, 0.10f, 1.3f, 0.9f), Star(0.82f, 0.18f, 0.8f, 0.55f), Star(0.93f, 0.08f, 1.1f, 0.75f),
+    Star(0.66f, 0.42f, 0.8f, 0.5f), Star(0.80f, 0.34f, 1.0f, 0.65f), Star(0.58f, 0.56f, 0.7f, 0.4f), Star(0.90f, 0.28f, 0.9f, 0.6f),
+)
+
 /** Material 3's nine-lobed "cookie": r = R(1 + 0.075·cos 9θ), turned 0.2 rad. */
 private fun DrawScope.cookie(c: Offset, r: Float, fill: Color, stroke: Color?) {
     val path = Path()
@@ -641,15 +698,16 @@ private fun DrawScope.einkHalftone(w: Float, h: Float, band: Float) {
 
 /** The search box under the banner: a pill (Expressive), a 12 dp box (Classic), outlined ink (E-ink), frosted (Glass). */
 @Composable
-private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: HeaderLook, kind: BannerKind, fill: Color? = null) {
+private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: HeaderLook, kind: BannerKind, fill: Color? = null, frost: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
-    val glass = look == HeaderLook.Glass
+    val light = scheme.surface.luminance() > 0.5f
+    val glass = look == HeaderLook.Glass || frost // frost: Classic with glass, white text on a frosted box
     val eink = kind == BannerKind.Eink
     val classic = kind == BannerKind.Classic
-    val light = scheme.surface.luminance() > 0.5f
     val shape = RoundedCornerShape(when { eink -> 4.dp; classic -> 12.dp; else -> 50.dp })
     val container = when {
         fill != null -> fill
+        frost -> if (light) Color(18, 36, 84).copy(alpha = 0.22f) else Color(20, 24, 36).copy(alpha = 0.35f)
         glass -> Color.White.copy(alpha = 0.22f)
         eink -> Color.Transparent
         classic -> if (light) Color.White else scheme.surfaceContainer
@@ -657,6 +715,7 @@ private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: H
         else -> scheme.surfaceContainerHigh
     }
     val outline = when {
+        frost -> androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = if (light) 0.55f else 0.25f))
         glass -> androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.5f))
         eink -> androidx.compose.foundation.BorderStroke(1.5.dp, scheme.onSurface)
         classic -> androidx.compose.foundation.BorderStroke(1.dp, if (light) scheme.outlineVariant else scheme.outline)
@@ -666,7 +725,7 @@ private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: H
         value = query,
         onValueChange = onQueryChange,
         modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp)
-            .then(if (classic && light) Modifier.shadow(1.dp, shape) else Modifier)
+            .then(if (classic && light && !frost) Modifier.shadow(1.dp, shape) else Modifier)
             .then(if (outline != null) Modifier.border(outline, shape) else Modifier),
         singleLine = true,
         shape = shape,
