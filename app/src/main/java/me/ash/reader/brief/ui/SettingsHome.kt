@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.outlined.AccountCircle
@@ -101,6 +102,7 @@ fun FlatSettingsHome(
     val gestures = HomeEntry(Icons.Rounded.TouchApp, "Gestures", "Swipes, pulls, haptics", c(0xFF00897B, 0xFF4DB6AC), onInteraction, route = Route.Interaction)
     val languages = HomeEntry(Icons.Rounded.Language, stringResource(R.string.languages), "App, AI and translation", c(0xFF3949AB, 0xFF9FA8DA), onLanguages, route = Route.Languages)
     val ai = HomeEntry(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_settings), "Models, providers, actions", c(0xFFF4511E, 0xFFFFAB91), onAi, route = Route.AiModel)
+    val widgets = HomeEntry(Icons.Rounded.Widgets, "Widgets", "Home-screen widgets, day and night, colours", c(0xFF00838F, 0xFF80DEEA), onClick = { go(Route.Widgets) }, route = Route.Widgets) // Lede (10 Dec)
     val readAloud = HomeEntry(Icons.Rounded.RecordVoiceOver, "Read aloud", "Voices, speed, sleep timer", c(0xFFD81B60, 0xFFF48FB1), onClick = { go(Route.ReadAloud) }, route = Route.ReadAloud)
     val start = HomeEntry(Icons.Rounded.Notifications, stringResource(R.string.start_and_feeds), "On start, Feeds page, Triage, alerts", c(0xFFE53935, 0xFFEF9A9A), onClick = { go(Route.Notifications) }, route = Route.Notifications)
     val filters = HomeEntry(Icons.Rounded.FilterAlt, stringResource(R.string.filters_settings), "Keywords to hide or show", c(0xFFF9A825, 0xFFFFE082), onFilters, route = Route.Filters)
@@ -119,6 +121,7 @@ fun FlatSettingsHome(
                     HomeTile(gestures, HomeTileSize.Half, Modifier.weight(1f))
                     HomeTile(languages, HomeTileSize.Half, Modifier.weight(1f))
                 }
+                HomeTile(widgets, HomeTileSize.Full) // Lede (10 Dec)
             }
             HomeGroup("Reading & AI") {
                 HomeTile(ai, HomeTileSize.Full)
@@ -141,7 +144,7 @@ fun FlatSettingsHome(
     // Lede (owner, 7 Dec): the settings home is the earlier list again (four short groups, a badge, a name and
     // a short line). The lines are short so none is cut off, and Advanced → Descriptions hides them all.
     Column(modifier.padding(top = 4.dp)) {
-        HomeSection("Look & feel", listOf(colorStyle, gestures, languages))
+        HomeSection("Look & feel", listOf(colorStyle, gestures, languages, widgets)) // Lede (10 Dec): Widgets
         HomeSection("Reading & AI", listOf(ai, readAloud, start, filters, stats))
         HomeSection("Feeds", listOf(feeds))
         HomeSection("Help", listOfNotNull(help, advanced))

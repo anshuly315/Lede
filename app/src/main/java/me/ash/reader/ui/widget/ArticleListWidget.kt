@@ -92,8 +92,9 @@ class ArticleListWidget() : GlanceAppWidget() {
         val repository = WidgetRepository.get(context)
         val config = repository.getDefaultConfig()
         val data = withContext(Dispatchers.IO) { repository.getData(config.dataSource).first() }
+        val style = LedeWidgetStyle.get(context) // Lede (10 Dec): Settings → Widgets
         provideContent {
-            GlanceTheme {
+            LedeWidgetTheme(context, style) {
                 WidgetContainer {
                     ArticleList(data.title, data.articles, config.dataSource, config.theme, unread = data.unread)
                 }
@@ -109,16 +110,19 @@ class ArticleListWidget() : GlanceAppWidget() {
 
         val initialData =
             withContext(Dispatchers.IO) { repository.getData(initialConfig.dataSource).first() }
+        val styleFlow = LedeWidgetStyle.flow(context) // Lede (10 Dec): Settings → Widgets
+        val initialStyle = styleFlow.first()
 
         provideContent {
             val config = configFlow.collectAsStateValue(initialConfig)
             val (theme, dataSource) = config
+            val style = styleFlow.collectAsStateValue(initialStyle)
 
             val data =
                 remember(dataSource) { repository.getData(dataSource) }
                     .collectAsStateValue(initialData)
 
-            GlanceTheme { WidgetContainer { ArticleList(data.title, data.articles, dataSource, theme, unread = data.unread) } }
+            LedeWidgetTheme(context, style) { WidgetContainer { ArticleList(data.title, data.articles, dataSource, theme, unread = data.unread) } }
         }
     }
 }
@@ -129,7 +133,7 @@ fun WidgetContainer(modifier: GlanceModifier = GlanceModifier, content: @Composa
     Box(
         modifier
             .fillMaxSize()
-            .background(GlanceTheme.colors.surface)
+            .background(widgetBackground()) // Lede (10 Dec): solid or see-through, day or night (Settings → Widgets)
             .appWidgetBackground()
             .widgetCornerRadius(),
         content = { content() },
@@ -265,7 +269,7 @@ fun ListHeader(title: String, unread: Int, dataSource: DataSource) {
         )
         Text(
             text = if (unread > 0) "$title · $unread" else title,
-            style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface),
+            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.tertiary), // Lede (10 Dec): the accent, as in the mock-up
             maxLines = 1,
             modifier = GlanceModifier.defaultWeight().padding(start = 8.dp),
         )
@@ -293,11 +297,17 @@ fun ArticleItem(article: Article, theme: Theme, modifier: GlanceModifier = Glanc
         Theme.SansSerif -> FontFamily.SansSerif
     }
     // Lede (round 7, after Smart RSS): the feed's icon, the title, the feed and how old it is, and a small picture.
+    // Lede (10 Dec): with Pictures off (Settings → Widgets, the default) a small unread dot instead, as in the mock-up.
+    val look = LocalWidgetLook.current
+    val pictures = look?.style?.pictures ?: true
+    val titleFamily = if (look?.style?.serif == true) FontFamily.Serif else family
     androidx.glance.layout.Row(
         modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        if (article.icon != null) {
+        if (!pictures) {
+            Box(GlanceModifier.padding(top = 6.dp)) { Box(GlanceModifier.size(7.dp).cornerRadius(4.dp).background(GlanceTheme.colors.primary)) {} }
+        } else if (article.icon != null) {
             Image(
                 provider = ImageProvider(article.icon),
                 contentDescription = null,
@@ -309,7 +319,7 @@ fun ArticleItem(article: Article, theme: Theme, modifier: GlanceModifier = Glanc
         Column(GlanceModifier.defaultWeight().padding(start = 10.dp, end = 8.dp)) {
             Text(
                 text = article.title,
-                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface, fontFamily = family),
+                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface, fontFamily = titleFamily),
                 maxLines = 2,
             )
             Text(
@@ -318,7 +328,7 @@ fun ArticleItem(article: Article, theme: Theme, modifier: GlanceModifier = Glanc
                 maxLines = 1,
             )
         }
-        if (article.thumb != null) {
+        if (pictures && article.thumb != null && LocalSize.current.width >= 220.dp) {
             Image(
                 provider = ImageProvider(article.thumb),
                 contentDescription = null,

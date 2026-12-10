@@ -43,6 +43,20 @@ import me.ash.reader.R
 import me.ash.reader.infrastructure.android.MainActivity
 import me.ash.reader.ui.ext.collectAsStateValue
 import timber.log.Timber
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.glance.LocalSize
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.layout.Row
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.width
+import androidx.glance.text.TextAlign
+import kotlinx.coroutines.flow.combine
 
 @AndroidEntryPoint
 class ArticleCardWidgetReceiver : GlanceAppWidgetReceiver() {
@@ -56,7 +70,9 @@ class ArticleCardWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 class ArticleCardWidget() : GlanceAppWidget() {
-    override val sizeMode: SizeMode = SizeMode.Single
+    // Lede (10 Dec): resizable; a picture on top with the text under it when there is room, the
+    // picture behind the text when small.
+    override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
         runCatching {
@@ -64,21 +80,13 @@ class ArticleCardWidget() : GlanceAppWidget() {
                 val config = repository.getDefaultConfig()
                 val data =
                     withContext(Dispatchers.IO) { repository.getData(config.dataSource).first() }
-                val article =
-                    data.articles.let {
-                        it.firstOrNull { !it.imgUrl.isNullOrEmpty() } ?: it.firstOrNull()
-                    }
+                val article = cardOrder(data.articles).firstOrNull()
                 val bitmap = repository.fetchBitmap(article?.imgUrl)
+                val style = LedeWidgetStyle.get(context)
 
                 provideContent {
-                    GlanceTheme {
-                        GlanceTheme {
-                            ArticleCard(
-                                article = article,
-                                dataSource = config.dataSource,
-                                bitmap = bitmap,
-                            )
-                        }
+                    LedeWidgetTheme(context, style) {
+                        ArticleCard(article = article, dataSource = config.dataSource, bitmap = bitmap)
                     }
                 }
             }
@@ -91,43 +99,65 @@ class ArticleCardWidget() : GlanceAppWidget() {
         val widgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
 
         val initialConfig = repository.getConfig(widgetId)
+        val configFlow = repository.getConfigFlow(widgetId)
+        val indexFlow = context.widgetDataStore.data.map { it[cardIndexKey(widgetId)] ?: 0 }
+        val styleFlow = LedeWidgetStyle.flow(context)
+        val initialStyle = styleFlow.first()
 
         val initialData =
             withContext(Dispatchers.IO) { repository.getData(initialConfig.dataSource).first() }
-
-        val configFlow = repository.getConfigFlow(widgetId)
-
-        val initialArticle =
-            withContext(Dispatchers.IO) {
-                initialData.articles.let {
-                    it.firstOrNull { !it.imgUrl.isNullOrEmpty() } ?: it.firstOrNull()
-                }
-            }
-
+        val initialIndex = indexFlow.first()
+        val initialArticle = pick(cardOrder(initialData.articles), initialIndex)
         val initialBitmap = repository.fetchBitmap(initialArticle?.imgUrl)
 
         provideContent {
             val (_, dataSource) = configFlow.collectAsStateValue(initialConfig)
+            val style = styleFlow.collectAsStateValue(initialStyle)
 
             val articleFlow =
-                remember(dataSource) { repository.getData(dataSource) }
-                    .map {
-                        it.articles.let {
-                            it.firstOrNull { !it.imgUrl.isNullOrEmpty() } ?: it.firstOrNull()
-                        }
-                    }
+                remember(dataSource) {
+                    repository.getData(dataSource).combine(indexFlow) { data, i -> pick(cardOrder(data.articles), i) }
+                }
 
             val article = articleFlow.collectAsStateValue(initialArticle)
 
             val bitmap =
-                articleFlow
-                    .map { repository.fetchBitmap(it?.imgUrl) }
+                remember(dataSource) { articleFlow.map { repository.fetchBitmap(it?.imgUrl) } }
                     .collectAsStateValue(initialBitmap)
 
-            GlanceTheme { ArticleCard(article = article, dataSource = dataSource, bitmap = bitmap) }
+            LedeWidgetTheme(context, style) { ArticleCard(article = article, dataSource = dataSource, bitmap = bitmap) }
         }
     }
 }
+
+/** Lede (10 Dec): articles with a picture first, then the rest, newest first in each. */
+internal fun cardOrder(articles: List<Article>): List<Article> =
+    articles.filter { !it.imgUrl.isNullOrEmpty() } + articles.filter { it.imgUrl.isNullOrEmpty() }
+
+private fun pick(list: List<Article>, index: Int): Article? =
+    if (list.isEmpty()) null else list[Math.floorMod(index, list.size)]
+
+internal fun cardIndexKey(widgetId: Int) = intPreferencesKey("card_index_$widgetId")
+
+/** Lede (10 Dec): the card's Next: the next article in the list (round again at the end). */
+class CardNextAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val widgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
+        context.widgetDataStore.edit { it[cardIndexKey(widgetId)] = (it[cardIndexKey(widgetId)] ?: 0) + 1 }
+        ArticleCardWidget().update(context, glanceId)
+    }
+}
+
+/** Lede (10 Dec): the card's Mark read: this article is marked read (through the account), the next one shows. */
+class CardMarkReadAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val id = parameters[ArticleIdKey] ?: return
+        runCatching { LedeWidgetData.markRead(context, id) }.onFailure { Timber.w(it, "widget: mark read") }
+        ArticleCardWidget().update(context, glanceId)
+    }
+}
+
+internal val ArticleIdKey = ActionParameters.Key<String>("lede_article_id")
 
 @SuppressLint("RestrictedApi")
 @Composable
@@ -137,79 +167,111 @@ fun ArticleCard(
     dataSource: DataSource,
     modifier: GlanceModifier = GlanceModifier,
 ) {
-
     val context = LocalContext.current
-
-    val titleColor =
-        if (bitmap != null) Color.White else GlanceTheme.colors.onSurface.getColor(context)
-
-    val feedColor =
-        if (bitmap != null) Color.White else GlanceTheme.colors.primary.getColor(context)
-
+    val size = LocalSize.current
+    val look = LocalWidgetLook.current
     val parameters = makeActionParameters(article, dataSource)
+    val tall = size.height >= 200.dp && size.width >= 180.dp
 
-    // create your AppWidget here
     WidgetContainer(modifier = modifier) {
-        Box(
-            contentAlignment = Alignment.BottomStart,
-            modifier =
-                GlanceModifier.fillMaxSize()
-                    .clickable(actionStartActivity<MainActivity>(parameters)),
-        ) {
-            if (bitmap != null) {
-                Spacer(
-                    modifier =
-                        GlanceModifier.fillMaxSize()
-                            .background(
-                                imageProvider = ImageProvider(bitmap),
-                                contentScale = ContentScale.Crop,
-                            )
-                )
-                Spacer(
-                    modifier =
-                        GlanceModifier.fillMaxSize()
-                            .background(imageProvider = ImageProvider(R.drawable.scrim_gradient))
+        if (article == null) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity<MainActivity>(parameters)),
+            ) {
+                Text(
+                    context.getString(R.string.no_unread_articles),
+                    style = TextStyle(color = GlanceTheme.colors.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                    modifier = GlanceModifier.padding(12.dp),
                 )
             }
-
-            Column(GlanceModifier.padding(12.dp)) {
-                if (article == null) {
-                    Text(
-                        context.getString(R.string.no_unread_articles),
-                        style =
-                            TextStyle(
-                                color = ColorProvider(feedColor),
-                                fontFamily = FontFamily.SansSerif,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                        modifier = GlanceModifier.padding(bottom = 8.dp, start = 4.dp),
-                    )
-                } else {
-                    Text(
-                        article.feedName,
-                        style =
-                            TextStyle(
-                                color = ColorProvider(feedColor),
-                                fontFamily = FontFamily.SansSerif,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                        maxLines = 1,
-                    )
+        } else if (tall) {
+            // Picture on top (about 45 %), then feed, title, a line of text and the three buttons.
+            Column(GlanceModifier.fillMaxSize()) {
+                if (bitmap != null) {
+                    Box(
+                        contentAlignment = Alignment.TopStart,
+                        modifier = GlanceModifier.fillMaxWidth().height(size.height * 0.42f)
+                            .clickable(actionStartActivity<MainActivity>(parameters)),
+                    ) {
+                        Spacer(GlanceModifier.fillMaxSize().background(imageProvider = ImageProvider(bitmap), contentScale = ContentScale.Crop))
+                        Box(GlanceModifier.padding(10.dp)) {
+                            Text(
+                                article.feedName,
+                                style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                                modifier = GlanceModifier.background(GlanceTheme.colors.surface).cornerRadius(12.dp).padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+                Column(
+                    GlanceModifier.defaultWeight().fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp)
+                        .clickable(actionStartActivity<MainActivity>(parameters))
+                ) {
+                    if (bitmap == null) {
+                        Text(article.feedName, style = TextStyle(color = GlanceTheme.colors.tertiary, fontSize = 12.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                    }
                     Text(
                         article.title,
-                        style =
-                            TextStyle(
-                                color = ColorProvider(titleColor),
-                                fontFamily = FontFamily.Serif,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
+                        style = TextStyle(color = GlanceTheme.colors.onSurface, fontFamily = look?.headlineFont ?: FontFamily.SansSerif, fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                        maxLines = 3,
+                    )
+                    if (article.desc.isNotBlank() && size.height >= 260.dp) {
+                        Text(
+                            article.desc,
+                            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp),
+                            maxLines = 2,
+                            modifier = GlanceModifier.padding(top = 4.dp),
+                        )
+                    }
+                }
+                Row(GlanceModifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp, top = 6.dp)) {
+                    CardChip("Open", primary = true, GlanceModifier.clickable(actionStartActivity<MainActivity>(parameters)))
+                    Spacer(GlanceModifier.width(6.dp))
+                    CardChip("Next", primary = false, GlanceModifier.clickable(actionRunCallback<CardNextAction>()))
+                    Spacer(GlanceModifier.width(6.dp))
+                    CardChip("Mark read", primary = false, GlanceModifier.clickable(actionRunCallback<CardMarkReadAction>(actionParametersOf(ArticleIdKey to article.id))))
+                }
+            }
+        } else {
+            // Small: the picture behind the text, as before.
+            Box(
+                contentAlignment = Alignment.BottomStart,
+                modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity<MainActivity>(parameters)),
+            ) {
+                if (bitmap != null) {
+                    Spacer(GlanceModifier.fillMaxSize().background(imageProvider = ImageProvider(bitmap), contentScale = ContentScale.Crop))
+                    Spacer(GlanceModifier.fillMaxSize().background(imageProvider = ImageProvider(R.drawable.scrim_gradient)))
+                }
+                val titleColor = if (bitmap != null) ColorProvider(Color.White) else GlanceTheme.colors.onSurface
+                val feedColor = if (bitmap != null) ColorProvider(Color.White) else GlanceTheme.colors.tertiary
+                Column(GlanceModifier.padding(12.dp)) {
+                    Text(article.feedName, style = TextStyle(color = feedColor, fontSize = 12.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                    Text(
+                        article.title,
+                        style = TextStyle(color = titleColor, fontFamily = look?.headlineFont ?: FontFamily.Serif, fontSize = 16.sp, fontWeight = FontWeight.Bold),
                         maxLines = 6,
                     )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun CardChip(label: String, primary: Boolean, modifier: GlanceModifier) {
+    Text(
+        label,
+        style = TextStyle(
+            color = if (primary) GlanceTheme.colors.onPrimaryContainer else GlanceTheme.colors.onSurface,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+        ),
+        maxLines = 1,
+        modifier = modifier
+            .background(if (primary) GlanceTheme.colors.primaryContainer else GlanceTheme.colors.surfaceVariant)
+            .cornerRadius(14.dp)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+    )
 }

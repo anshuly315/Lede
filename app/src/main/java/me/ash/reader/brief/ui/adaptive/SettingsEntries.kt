@@ -112,6 +112,7 @@ fun settingsEntry(
         Route.ReadingPageVideo -> entry(key) { ReadingVideoPage(onBack = onBack) }
         Route.Interaction -> entry(key) { InteractionPage(onBack = onBack) }
         Route.ReadAloud -> entry(key) { me.ash.reader.brief.readaloud.ReadAloudSettingsPage(onBack = onBack) } // Lede
+        Route.Widgets -> entry(key) { me.ash.reader.ui.widget.WidgetsSettingsPage(onBack = onBack) } // Lede (10 Dec)
         Route.Notifications -> entry(key) { me.ash.reader.brief.notifications.NotificationsPage(onBack = onBack) } // Brief You (Lede)
         Route.AiActions -> entry(key) { me.ash.reader.brief.ai.AiActionsPage(onBack = onBack) } // Lede
         Route.BriefingPrompts -> entry(key) { AiSettingsPage(onBack = onBack, only = "prompts") } // Lede

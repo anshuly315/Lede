@@ -119,6 +119,7 @@ constructor(
                     id = article.id,
                     date = article.date.time, // Lede (round 7)
                     feedIcon = feed.icon,
+                    desc = article.shortDescription, // Lede (10 Dec): the card's line under the title
                 )
             }
         }
@@ -201,4 +202,5 @@ data class Article(
     val feedIcon: String? = null,
     val thumb: Bitmap? = null,
     val icon: Bitmap? = null,
+    val desc: String = "", // Lede (10 Dec)
 )

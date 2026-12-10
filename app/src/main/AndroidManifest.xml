@@ -241,6 +241,66 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/article_card_widget_info" />
         </receiver>
+        <!-- Lede (10 Dec) -->
+        <receiver
+            android:name=".ui.widget.BriefingWidgetReceiver"
+            android:label="@string/widget_briefing_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lede_briefing_widget_info" />
+        </receiver>
+        <!-- Lede (10 Dec) -->
+        <receiver
+            android:name=".ui.widget.WorthReadingWidgetReceiver"
+            android:label="@string/widget_worth_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lede_worth_widget_info" />
+        </receiver>
+        <!-- Lede (10 Dec) -->
+        <receiver
+            android:name=".ui.widget.ReadLaterWidgetReceiver"
+            android:label="@string/widget_readlater_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lede_readlater_widget_info" />
+        </receiver>
+        <!-- Lede (10 Dec) -->
+        <receiver
+            android:name=".ui.widget.ListenWidgetReceiver"
+            android:label="@string/widget_listen_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lede_listen_widget_info" />
+        </receiver>
+        <!-- Lede (10 Dec) -->
+        <receiver
+            android:name=".ui.widget.ReadingWeekWidgetReceiver"
+            android:label="@string/widget_week_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lede_week_widget_info" />
+        </receiver>
     </application>
 
 </manifest>

@@ -128,6 +128,7 @@ object SettingsIndex {
         // Pages
         Extra("Glass", Route.Glass, "Color and style", "liquid blur frosted crystal transparent effect", isPage = true),
         Extra("Read aloud", Route.ReadAloud, "", "voice speech tts listen speak audio", isPage = true),
+        Extra("Widgets", Route.Widgets, "", "home screen widget headlines card briefing read later listen streak night day colours", isPage = true), // Lede (10 Dec)
         Extra("AI actions", Route.AiActions, "AI", "prompts templates explain", isPage = true),
         Extra("AI instructions", Route.BriefingPrompts, "AI", "daily brief", isPage = true),
         Extra("Saved words", Route.SavedWords, "Languages", "learn vocabulary flashcards", isPage = true),
