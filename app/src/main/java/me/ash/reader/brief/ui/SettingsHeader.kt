@@ -453,13 +453,13 @@ private fun GlassScrolledBar(query: String, onQueryChange: (String) -> Unit, onB
     Box(Modifier.fillMaxWidth()) {
         // A soft scrim behind the status bar, fading out by about 124 dp.
         Canvas(Modifier.fillMaxWidth().height(124.dp)) {
-            drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0.85f), page.copy(alpha = 0.5f), Color.Transparent)))
+            drawRect(Brush.verticalGradient(0f to page.copy(alpha = 0.97f), 0.45f to page.copy(alpha = 0.9f), 1f to Color.Transparent)) // Lede (phone check, 10 Dec): firmer, so rows don't show under the status bar
         }
         val shape = RoundedCornerShape(28.dp)
         androidx.compose.foundation.layout.Row(
             Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().height(56.dp)
                 .shadow(8.dp, shape)
-                .background(if (light) Color.White.copy(alpha = 0.55f) else Color(40, 44, 56).copy(alpha = 0.60f), shape)
+                .background(if (light) Color.White.copy(alpha = 0.84f) else Color(40, 44, 56).copy(alpha = 0.90f), shape) // Lede (phone check, 10 Dec): frosted but readable; rows showed through the search text
                 .border(1.dp, if (light) Color.White.copy(alpha = 0.90f) else Color.White.copy(alpha = 0.14f), shape)
                 .padding(end = 8.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
