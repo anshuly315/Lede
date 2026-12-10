@@ -1,5 +1,7 @@
 package me.ash.reader.brief.list
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.DensityLarge
 import androidx.compose.material.icons.outlined.DensitySmall
 import androidx.compose.foundation.layout.width
@@ -147,6 +149,24 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
     val colourLine = own.colourLine ?: all.colourLine ?: true
 
     fun edit(change: (ListStyle) -> ListStyle) = ListLook.update(context, key, change)
+    // Lede (owner, 10 Dec): one path for each part, used by the chips and the Layout preview alike;
+    // for All lists the app-wide settings change, for one list only its own look does.
+    val toggle: (String) -> Unit = { part ->
+        when (part) {
+            "author" -> edit { it.copy(showAuthor = !showAuthor) }
+            "desc" -> { val on = !showDesc
+                if (key == null) (if (on) FlowArticleListDescPreference.SHORT else FlowArticleListDescPreference.NONE).put(context, scope) else edit { it.copy(showDesc = on) } }
+            "image" -> { val on = !showImage
+                if (key == null) (if (on) FlowArticleListImagePreference.ON else FlowArticleListImagePreference.OFF).put(context, scope) else edit { it.copy(showImage = on) } }
+            "icon" -> { val on = !showIcon
+                if (key == null) (if (on) FlowArticleListFeedIconPreference.ON else FlowArticleListFeedIconPreference.OFF).put(context, scope) else edit { it.copy(showIcon = on) } }
+            "name" -> { val on = !showName
+                if (key == null) (if (on) FlowArticleListFeedNamePreference.ON else FlowArticleListFeedNamePreference.OFF).put(context, scope) else edit { it.copy(showName = on) } }
+            "time" -> { val on = !showTime
+                if (key == null) (if (on) FlowArticleListTimePreference.ON else FlowArticleListTimePreference.OFF).put(context, scope) else edit { it.copy(showTime = on) } }
+            "line" -> edit { it.copy(colourLine = !colourLine) }
+        }
+    }
     val open: (Route, String?) -> Unit = { route, title -> onDismiss(); openSettingsPage?.invoke(route, title) }
 
     // Lede (owner, 6 Dec, after FeedMe's View sheet): a half-height sheet over a dimmed list, so the list
@@ -177,26 +197,62 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.heightDp * 0.62f) /* adaptive UI */).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 12.dp), // Lede (owner, 6 Dec evening): as tall as its content, no scrolling
             ) {
-            AnimatedContent(targetState = tab, label = "viewTab") { t ->
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Lede (owner, 10 Dec): Style and Layout keep the same height. Both tabs are measured, the taller
+            // one sets the height, and only the chosen tab is placed (so only it draws and takes touches).
+            val tabFade = remember { androidx.compose.animation.core.Animatable(1f) }
+            LaunchedEffect(tab) { tabFade.snapTo(0f); tabFade.animateTo(1f, androidx.compose.animation.core.tween(180)) }
+            androidx.compose.ui.layout.Layout(
+                content = { for (t in 0..1) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (t == 0) {
                         // Lede (owner, 6 Dec evening): Font and Size share a row; the four margins are one small
                         // drawing of a story row with a slider, so the sheet fits without scrolling.
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Label("Font", { open(Route.FlowPageStyle, null) })
-                            FontPicker(font) { f -> edit { it.copy(font = f) } }
+                        // Lede (owner, 10 Dec): the theme sits beside the font drop-down instead of at the bottom.
+                        // At night it offers Dark / AMOLED; on paper it shows the day looks greyed out.
+                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column {
+                                Caption("Font", { open(Route.FlowPageStyle, null) })
+                                FontPicker(font) { f -> edit { it.copy(font = f) } }
+                            }
+                            Column(Modifier.weight(1f)) {
+                            Caption("Theme", { open(Route.ColorAndStyle, null) })
+                            val themeMod = Modifier.fillMaxWidth().height(40.dp)
+                            if (me.ash.reader.brief.ui.style.BriefStyle.paper) {
+                                JoinedChoices(
+                                    count = LedeTheme.entries.size, selected = LedeTheme.entries.indexOf(theme), onPick = {},
+                                    modifier = themeMod.graphicsLayer { alpha = 0.38f },
+                                ) { i, on -> JoinedLabel(LedeTheme.entries[i].label, on) }
+                            } else if (dark) {
+                                val amoled = me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme.current.value
+                                val nightScope = androidx.compose.runtime.rememberCoroutineScope()
+                                JoinedChoices(
+                                    count = 2, selected = if (amoled) 1 else 0,
+                                    onPick = { i ->
+                                        (if (i == 1) me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.ON
+                                        else me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.OFF).put(context, nightScope)
+                                    },
+                                    modifier = themeMod,
+                                ) { i, on -> JoinedLabel(if (i == 0) "Dark" else "AMOLED", on) }
+                            } else {
+                                JoinedChoices(
+                                    count = LedeTheme.entries.size,
+                                    selected = LedeTheme.entries.indexOf(theme),
+                                    onPick = { i -> edit { it.copy(theme = LedeTheme.entries[i]) } },
+                                    modifier = themeMod,
+                                ) { i, on -> JoinedLabel(LedeTheme.entries[i].label, on) }
+                            }
+                            }
                         }
                         // Lede (owner, 9 Dec): what Text size and Line spacing do, shown on two sample stories drawn
                         // with the list's own text styles; they change as the sliders move.
                         ViewTextSample(fontPct, line, font, showDesc, mode)
                         TextSlider(
-                            label = "Text size · titles and previews · ${fontPct.roundToInt()}%",
+                            name = "Text size", hint = "titles and previews", valueText = "${fontPct.roundToInt()}%",
                             value = fontPct, range = 80f..140f, step = 5f,
                             start = { Text("A", style = MaterialTheme.typography.labelMedium) },
                             end = { Text("A", style = MaterialTheme.typography.titleLarge) },
                         ) { setFontPct(context, key, it) }
                         TextSlider(
-                            label = "Line spacing · previews and long titles · ${"%.1f".format(line / 100f)}×",
+                            name = "Line spacing", hint = "previews and long titles", valueText = "${"%.1f".format(line / 100f)}×",
                             value = line, range = 80f..180f, step = 10f,
                             start = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.DensitySmall, null, modifier = Modifier.size(18.dp)) },
                             end = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.DensityLarge, null, modifier = Modifier.size(22.dp)) },
@@ -212,40 +268,6 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                             onPadH = { x -> edit { it.copy(padH = x) } },
                             onPadV = { x -> edit { it.copy(padV = x) } },
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
-                        // Lede: the per-list theme stays, last. Lede (owner, 8 Dec): at night it offers the
-                        // night looks (Dark or AMOLED black, for the whole app) instead of showing greyed-out
-                        // day looks. Holding the row opens Colour & style, as before.
-                        if (me.ash.reader.brief.ui.style.BriefStyle.paper) {
-                            ValueRow("Theme · by day only", { open(Route.ColorAndStyle, null) }) {
-                                JoinedChoices(
-                                    count = LedeTheme.entries.size, selected = LedeTheme.entries.indexOf(theme), onPick = {},
-                                    modifier = Modifier.widthIn(max = 230.dp).height(40.dp).graphicsLayer { alpha = 0.38f },
-                                ) { i, on -> JoinedLabel(LedeTheme.entries[i].label, on) }
-                            }
-                        } else if (dark) {
-                            val amoled = me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme.current.value
-                            val nightScope = androidx.compose.runtime.rememberCoroutineScope()
-                            ValueRow("Theme · night", { open(Route.ColorAndStyle, null) }) {
-                                JoinedChoices(
-                                    count = 2, selected = if (amoled) 1 else 0,
-                                    onPick = { i ->
-                                        (if (i == 1) me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.ON
-                                        else me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.OFF).put(context, nightScope)
-                                    },
-                                    modifier = Modifier.widthIn(max = 230.dp).height(40.dp),
-                                ) { i, on -> JoinedLabel(if (i == 0) "Dark" else "AMOLED", on) }
-                            }
-                        } else {
-                            ValueRow("Theme", { open(Route.ColorAndStyle, null) }) {
-                                JoinedChoices(
-                                    count = LedeTheme.entries.size,
-                                    selected = LedeTheme.entries.indexOf(theme),
-                                    onPick = { i -> edit { it.copy(theme = LedeTheme.entries[i]) } },
-                                    modifier = Modifier.widthIn(max = 230.dp).height(40.dp),
-                                ) { i, on -> JoinedLabel(LedeTheme.entries[i].label, on) }
-                            }
-                        }
                     } else {
                         // Lede (owner, 6 Dec evening): Order and Layout share a row.
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -259,44 +281,36 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                             }, modifier = Modifier.weight(1f).height(40.dp)) { i, on -> JoinedLabel(if (i == 0) "Newest" else "Oldest", on) }
                             LayoutPicker(mode) { m -> ListLook.setMode(context, key, m) }
                         }
+                        // Lede (owner, 10 Dec): one sample story in this layout; tap a part to show or hide it.
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                            Label("Preview", null)
+                            Text("tap a part to show or hide it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
+                        }
+                        LayoutPreview(mode, StoryParts(showAuthor, showDesc, showImage, showIcon, showName, showTime, colourLine, toggle))
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
                         // Lede (owner, 6 Dec): pills instead of six switches; a lit pill is shown on each story.
                         Section("On each story", { open(Route.FlowPageStyle, null) }) {
                             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(selected = showAuthor, onClick = { edit { it.copy(showAuthor = !showAuthor) } }, label = { Text("Author") })
-                                FilterChip(selected = showDesc, onClick = {
-                                    val on = !showDesc
-                                    if (key == null) (if (on) FlowArticleListDescPreference.SHORT else FlowArticleListDescPreference.NONE).put(context, scope)
-                                    else edit { it.copy(showDesc = on) }
-                                }, label = { Text("Summary") })
-                                FilterChip(selected = showImage, onClick = {
-                                    val on = !showImage
-                                    if (key == null) (if (on) FlowArticleListImagePreference.ON else FlowArticleListImagePreference.OFF).put(context, scope)
-                                    else edit { it.copy(showImage = on) }
-                                }, label = { Text("Thumbnail") })
-                                FilterChip(selected = showIcon, onClick = {
-                                    val on = !showIcon
-                                    if (key == null) (if (on) FlowArticleListFeedIconPreference.ON else FlowArticleListFeedIconPreference.OFF).put(context, scope)
-                                    else edit { it.copy(showIcon = on) }
-                                }, label = { Text("Feed icon") })
-                                FilterChip(selected = showName, onClick = {
-                                    val on = !showName
-                                    if (key == null) (if (on) FlowArticleListFeedNamePreference.ON else FlowArticleListFeedNamePreference.OFF).put(context, scope)
-                                    else edit { it.copy(showName = on) }
-                                }, label = { Text("Feed name") })
-                                FilterChip(selected = showTime, onClick = {
-                                    val on = !showTime
-                                    if (key == null) (if (on) FlowArticleListTimePreference.ON else FlowArticleListTimePreference.OFF).put(context, scope)
-                                    else edit { it.copy(showTime = on) }
-                                }, label = { Text("Time") })
+                                FilterChip(selected = showAuthor, onClick = { toggle("author") }, label = { Text("Author") })
+                                FilterChip(selected = showDesc, onClick = { toggle("desc") }, label = { Text("Summary") })
+                                FilterChip(selected = showImage, onClick = { toggle("image") }, label = { Text("Thumbnail") })
+                                FilterChip(selected = showIcon, onClick = { toggle("icon") }, label = { Text("Feed icon") })
+                                FilterChip(selected = showName, onClick = { toggle("name") }, label = { Text("Feed name") })
+                                FilterChip(selected = showTime, onClick = { toggle("time") }, label = { Text("Time") })
                                 // Lede (owner, 9 Dec): NewsBlur's thin line in each feed's colour, bright while unread.
-                                FilterChip(selected = colourLine, onClick = { edit { it.copy(colourLine = !colourLine) } }, label = { Text("Feed colour line") })
+                                FilterChip(selected = colourLine, onClick = { toggle("line") }, label = { Text("Feed colour line") })
                             }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Section("Show", null) { ShowChips() }
                     }
-                }
+                } },
+                modifier = Modifier.graphicsLayer { alpha = tabFade.value },
+            ) { measurables, constraints ->
+                val placeables = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
+                val height = placeables.maxOf { it.height }
+                layout(constraints.maxWidth, height) { placeables[tab].placeRelative(0, 0) }
             }
             if (key != null && ListLook.hasOwn(key)) {
                 Spacer(Modifier.height(12.dp))
@@ -641,10 +655,16 @@ private fun MarginsPicture(side: Float, gap: Float, padH: Float, padV: Float, on
 
 /** Lede (owner, 9 Dec): a slider with a label saying what it changes and its value; a light tick per step. */
 @Composable
-private fun TextSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, step: Float, start: @Composable () -> Unit, end: @Composable () -> Unit, onChange: (Float) -> Unit) {
+private fun TextSlider(name: String, hint: String, valueText: String, value: Float, range: ClosedFloatingPointRange<Float>, step: Float, start: @Composable () -> Unit, end: @Composable () -> Unit, onChange: (Float) -> Unit) {
     var last by remember { mutableStateOf(value) }
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        // Lede (owner, 10 Dec): name, a short hint, and the value in a small pill, on one line.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp, end = 8.dp))
+            Text(valueText, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 8.dp, vertical = 2.dp))
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { start() }
             androidx.compose.material3.Slider(
@@ -668,8 +688,8 @@ private fun MutedNote(text: String) {
 }
 
 /**
- * Two sample stories drawn with the list's text styles at this size, line spacing and font: a feed
- * colour line, the title, a preview (when previews are on) and the time. Headlines show one line each.
+ * Lede (owner, 10 Dec): one sample story drawn with the list's text styles at this size, line spacing and
+ * font: the feed colour line, a meta line (feed icon, name, time), the title and (when on) the preview.
  */
 @Composable
 private fun ViewTextSample(fontPct: Float, linePct: Float, font: ListFont, showDesc: Boolean, mode: ListMode) {
@@ -678,26 +698,91 @@ private fun ViewTextSample(fontPct: Float, linePct: Float, font: ListFont, showD
         val scaled = copy(fontSize = fontSize * (fontPct / 100f), lineHeight = lineHeight * (fontPct / 100f) * (linePct / 100f))
         return font.family?.let { scaled.copy(fontFamily = it) } ?: scaled
     }
-    val stories = listOf(
-        Triple("Night trains are back across Europe, and the new sleepers are full", "Operators add routes as more people swap short flights for a bed and a morning arrival in the city centre.", "2 h"),
-        Triple("A small museum finds a lost map in its own attic", "Curators were clearing boxes for a move when they found the 1790 survey folded inside a ledger.", "5 h"),
-    )
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    val headlines = mode == ListMode.Headlines
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerHigh)
+            .height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        stories.forEachIndexed { i, (title, desc, time) ->
-            Row(verticalAlignment = if (mode == ListMode.Headlines) Alignment.CenterVertically else Alignment.Top) {
-                Box(Modifier.padding(top = 2.dp).width(3.dp).height(if (mode == ListMode.Headlines) 18.dp else 40.dp).clip(RoundedCornerShape(2.dp)).background(if (i == 0) scheme.primary else scheme.tertiary))
-                Spacer(Modifier.width(10.dp))
-                if (mode == ListMode.Headlines) {
-                    Text(title, style = MaterialTheme.typography.bodyLarge.sized(), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Text(time, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
-                } else Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium.merge(lineHeight = 22.sp).sized(), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    if (showDesc) Text(desc, style = MaterialTheme.typography.bodySmall.sized(), color = scheme.onSurfaceVariant, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-                    Text(time, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
-                }
+        Box(Modifier.fillMaxHeight().width(3.dp).clip(RoundedCornerShape(2.dp)).background(scheme.primary))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(14.dp).clip(RoundedCornerShape(4.dp)).background(scheme.tertiary))
+                Text("The Verge · 2 h", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp))
+            }
+            Text(SAMPLE_TITLE, style = (if (headlines) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium.merge(lineHeight = 22.sp)).sized(),
+                maxLines = if (headlines) 1 else 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            if (showDesc && !headlines) Text(SAMPLE_DESC, style = MaterialTheme.typography.bodySmall.sized(), color = scheme.onSurfaceVariant, maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+private const val SAMPLE_TITLE = "Night trains are back across Europe, and the new sleepers are full"
+private const val SAMPLE_DESC = "Operators add routes as more people swap short flights for a bed and a morning arrival in the city centre."
+
+/** Lede (owner, 10 Dec): a small caption above a control; holding it opens the matching settings page. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Caption(text: String, onLongClick: () -> Unit) {
+    Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(6.dp)).combinedClickable(onClick = {}, onLongClick = onLongClick).padding(horizontal = 2.dp))
+}
+
+/** The parts of a story the Layout tab's preview can show; each toggles the same setting as its chip. */
+private class StoryParts(
+    val author: Boolean, val desc: Boolean, val image: Boolean, val icon: Boolean, val name: Boolean, val time: Boolean, val line: Boolean,
+    val toggle: (String) -> Unit,
+)
+
+/**
+ * Lede (owner, 10 Dec): one sample story in the chosen layout showing the parts that are on; parts that
+ * are off are faint ghosts. Tapping a part shows or hides it, the same as its chip below.
+ */
+@Composable
+private fun LayoutPreview(mode: ListMode, p: StoryParts) {
+    val scheme = MaterialTheme.colorScheme
+    fun Modifier.part(on: Boolean, id: String) = this
+        .graphicsLayer { alpha = if (on) 1f else 0.15f }
+        .clip(RoundedCornerShape(4.dp))
+        .clickable { me.ash.reader.brief.ui.LedeHaptics.tick(); p.toggle(id) }
+    @Composable fun Thumb(m: Modifier) = Box(m.part(p.image, "image").clip(RoundedCornerShape(10.dp)).background(
+        Brush.linearGradient(listOf(scheme.primaryContainer, scheme.tertiaryContainer))))
+    @Composable fun Meta() = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.part(p.icon, "icon").size(16.dp).background(scheme.tertiary, RoundedCornerShape(4.dp)))
+        Text("The Verge", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.part(p.name, "name"))
+        Text("Jane Doe", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.part(p.author, "author"))
+        Spacer(Modifier.weight(1f))
+        Text("2 h", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.part(p.time, "time"))
+    }
+    @Composable fun Title(lines: Int) = Text(SAMPLE_TITLE, style = MaterialTheme.typography.titleSmall, maxLines = lines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    @Composable fun Desc() = Text(SAMPLE_DESC, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.part(p.desc, "desc"))
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerHighest)
+            .height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(10.dp),
+    ) {
+        Box(Modifier.part(p.line, "line").fillMaxHeight().width(8.dp), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.fillMaxHeight().width(3.dp).background(scheme.primary, RoundedCornerShape(2.dp)))
+        }
+        Spacer(Modifier.width(6.dp))
+        when (mode) {
+            ListMode.Headlines -> Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.part(p.icon, "icon").size(16.dp).background(scheme.tertiary, RoundedCornerShape(4.dp)))
+                Box(Modifier.weight(1f)) { Title(1) }
+                Text("2 h", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.part(p.time, "time"))
+            }
+            ListMode.Cards, ListMode.Video, ListMode.Pictures -> Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Thumb(Modifier.fillMaxWidth().height(if (mode == ListMode.Pictures) 120.dp else 96.dp))
+                Meta(); Title(2); if (mode != ListMode.Pictures) Desc()
+            }
+            ListMode.Magazine -> Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Thumb(Modifier.size(84.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { Meta(); Title(2); Desc() }
+            }
+            else -> Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { Meta(); Title(2); Desc() }
+                Thumb(Modifier.size(64.dp))
             }
         }
     }
