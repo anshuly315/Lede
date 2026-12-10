@@ -70,6 +70,12 @@ fun ArticleListReaderPage(
     // which rebuilt every visible row (a new value for the whole list) and left a thread behind.
     val textMeasureExecutor = remember { Executors.newSingleThreadExecutor() } // Brief You
     androidx.compose.runtime.DisposableEffect(textMeasureExecutor) { onDispose { textMeasureExecutor.shutdown() } } // Brief You
+    // Lede (adaptive UI, owner 9 Dec): Sidebar + cards and List above, story below, on tablets (see LedeDesk).
+    val ledeDesk = me.ash.reader.brief.ui.adaptive.ledeDeskLayout() // Lede
+    if (ledeDesk == me.ash.reader.brief.ui.adaptive.TabletLayout.SidebarCards || ledeDesk == me.ash.reader.brief.ui.adaptive.TabletLayout.ListAbove) { // Lede
+        me.ash.reader.brief.ui.adaptive.DeskReaderPage(ledeDesk, navigator, sharedTransitionScope, animatedVisibilityScope, viewModel, textMeasureExecutor, onBack, onNavigateToStylePage, onNavigateToAiSettings) // Lede
+        return // Lede
+    } // Lede
 
     // Lede (adaptive UI): on Expanded windows Back from a story goes to the list (shown on its own, see AppEntry),
     // not past it to Feeds; phones and Medium windows as before.

@@ -137,6 +137,12 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.ArticleRow( // Lede: 
             groups?.members?.get(a.article.id)?.let { me.ash.reader.brief.list.SimilarStrip(it, onClick) } // Lede
         } // Lede
     } // Lede
+    if (me.ash.reader.brief.ui.adaptive.LocalDeskLines.current) { // Lede (owner, 9 Dec): List above, story below on tablets: one line for a story
+        if (!me.ash.reader.brief.list.ListLook.current().show.passes(article.id, article.link, article.img, articleWithFeed.feed.id, me.ash.reader.brief.reading.FeedContent.listImage(article.img, article.link) ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(article.link))) return // Lede
+        me.ash.reader.brief.ui.adaptive.DeskLineRow(article.title, articleWithFeed.feed.name, article.date, diffMap[article.id]?.isUnread ?: article.isUnread, // Lede
+            selected = me.ash.reader.brief.ui.adaptive.LocalDeskOpenId.current == article.id, onClick = { onClick(articleWithFeed, index) }) // Lede
+        return // Lede
+    } // Lede
     val plan = ledeListRow(pagingItems, index, articleWithFeed, diffMap, onClick, groups?.hidden, cell) // Brief You (Lede): Show filter / Pictures pairs / uneven layouts (phase 3: and two columns)
     if (plan == ROW_DONE) return
     androidx.compose.foundation.layout.Column(ledeRowMotion(pagingItems, index)) { // Brief You (Lede): wave in, layout morph
@@ -263,7 +269,7 @@ private fun ledeShortsRow(
 }
 
 /** Lede (9 Dec): layouts that draw stories in groups. */
-private enum class Grouping { None, Pairs, Pinboard, UnevenCards, UnevenText, Rhythm, Columns } // Lede (phase 3): Columns, two stories to a row on Medium windows
+private enum class Grouping { None, Pairs, Pinboard, UnevenCards, UnevenText, Rhythm, Columns, Grid } // Lede (phase 3; Grid: Sidebar + cards, owner 9 Dec): Columns, two stories to a row on Medium windows
 
 private fun groupingOf(mode: me.ash.reader.brief.ui.style.ListMode): Grouping {
     val u = me.ash.reader.brief.list.ListShapes.effective // Lede (9 Dec): one choice, Advanced settings → Lists and Feeds page
@@ -297,6 +303,7 @@ private fun ledeListRow(
 ): Int {
     val look = me.ash.reader.brief.list.ListLook.current()
     val listKey = me.ash.reader.brief.list.LocalListKey.current // Lede (9 Dec, 2D)
+    val deskGrid = me.ash.reader.brief.ui.adaptive.LocalDeskGrid.current // Lede (owner, 9 Dec): stories to a row in Sidebar + cards
     // Lede (adaptive UI, phase 3): two columns of stories in one pane on Medium windows (600–839 dp).
     // Lede (phone test, 9 Dec): also a list alone on a wide window, where one column ran 1100 dp wide.
     val columns = cell != null && (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.width == me.ash.reader.brief.ui.adaptive.WidthClass.Medium || me.ash.reader.brief.ui.adaptive.LedeWideList.alone) && // Lede
@@ -308,12 +315,13 @@ private fun ledeListRow(
     if (!ok(articleWithFeed)) return ROW_DONE
     fun groupOf(a: ArticleWithFeed) = groupingOf(me.ash.reader.brief.list.ListLook.rowMode(listKey, a.feed.id))
         .let { if (columns && it == Grouping.None) Grouping.Columns else it } // Lede (phase 3)
+        .let { if (deskGrid > 0) Grouping.Grid else it } // Lede (owner, 9 Dec): Sidebar + cards on tablets
     val grouping = groupOf(articleWithFeed)
     if (grouping == Grouping.None) return ledeShortsRow(pagingItems, index, articleWithFeed, diffMap, onClick, listKey, look, ::ok, ::picture) // Lede (owner, 9 Dec): Shorts that follow each other go two to a row
     // Where this story sits in its run: the day's stories that pass the filter, in the same layout.
     // Lede (9 Dec): positions are kept, so a row only walks back to the nearest row already worked out
     // instead of to the start of the day each time (long days scrolled slowly in Pictures).
-    val cache = RunPositions.forList("$listKey|${look.show}|${me.ash.reader.brief.list.ListLook.mode(listKey)}|${me.ash.reader.brief.list.ListShapes.effective}|${me.ash.reader.brief.list.ListShapes.mixedFolder}|${pagingItems.itemCount}|$columns") // Lede (phase 3): |columns
+    val cache = RunPositions.forList("$listKey|${look.show}|${me.ash.reader.brief.list.ListLook.mode(listKey)}|${me.ash.reader.brief.list.ListShapes.effective}|${me.ash.reader.brief.list.ListShapes.mixedFolder}|${pagingItems.itemCount}|$columns|$deskGrid") // Lede (phase 3): |columns (owner 9 Dec: |deskGrid)
     var position = 0
     var i = index - 1
     while (i >= 0) {
@@ -393,6 +401,12 @@ private fun ledeListRow(
             }
             return ROW_DONE
         }
+        Grouping.Grid -> { // Lede (owner, 9 Dec): Sidebar + cards, a grid of picture cards
+            if (position % deskGrid != 0) return ROW_DONE // Lede: drawn in the row of the story before it
+            val row = listOf(articleWithFeed to index) + following(deskGrid - 1) // Lede
+            me.ash.reader.brief.ui.adaptive.DeskGridRow(deskGrid, row.map { (a, at) -> @androidx.compose.runtime.Composable { m: Modifier -> card(a, at, m, 16f / 10f) } }) // Lede
+            return ROW_DONE // Lede
+        } // Lede
         Grouping.Columns -> { // Lede (phase 3): two stories to a row, each with its usual row look
             if (position % 2 == 1) return ROW_DONE // Lede: drawn beside the story before it
             val p = following(1).firstOrNull() // Lede
