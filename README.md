@@ -7,12 +7,6 @@
 <img alt="Lede: intelligent, beautiful RSS reading, powered by AI" src=".github/assets/brand/hero.jpg" width="100%">
 
 <p>
-<a href="https://github.com/anshuly315/Lede-releases/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/download-dark.svg"><img alt="Download APK" src=".github/assets/badges/download-light.svg" height="56"></picture></a>
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/anshuly315/Lede-releases"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/badges/obtainium-dark.svg"><img alt="Get it on Obtainium" src=".github/assets/badges/obtainium-light.svg" height="56"></picture></a>
-</p>
-
-<p>
-<a href="https://github.com/anshuly315/Lede-releases/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/anshuly315/Lede-releases?label=release&color=1E5BD8"></a>
 <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white">
 <img alt="Kotlin and Jetpack Compose" src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white">
 <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-0B2545"></a>
@@ -158,9 +152,8 @@ The highlights are below. **[Everything Lede does](docs/FEATURES.md)** lists eve
 
 ## Get started
 
-1. **Install**: download the APK from the [latest release](https://github.com/anshuly315/Lede-releases/releases/latest),
-   or add Lede to [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/anshuly315/Lede-releases)
-   to get updates automatically. Lede also checks for updates itself (*Help & info → Check for updates*).
+1. **Install**: Lede is not publicly released yet. Test builds are made from this repository
+   (see [Building](#building)).
 2. **Choose where your feeds live**: this phone (the default, no sign-in), your own server, or a service.
 3. **Pick what you read about**: tap topics on the first-run screen, or import an OPML file.
 4. **Set up the AI** (optional): *Settings → AI features* → download the Gemma model once (a large file,
@@ -180,7 +173,8 @@ The highlights are below. **[Everything Lede does](docs/FEATURES.md)** lists eve
 
 Lede is written in Kotlin with Jetpack Compose. Test builds are made in Android Studio
 (`./gradlew assembleGithubDebug`, installs as *Lede Dev* next to Lede). GitHub Actions makes the
-*Lede Nightly* build and releases, published to [Lede-releases](https://github.com/anshuly315/Lede-releases).
+*Lede Nightly* build. [Lede-releases](https://github.com/anshuly315/Lede-releases) is the public showcase
+and holds the starter feed.
 Signing needs the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` and `KEY_ALIAS`, and
 publishing needs `RELEASES_TOKEN`.
 
