@@ -280,19 +280,10 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                             drawCircle(paneFill, radius = X(rr), center = c)
                             drawCircle(paneEdge, radius = X(rr), center = c, style = Stroke(1.dp.toPx()))
                         }
-                        // The big 9-lobed cookie (R 96) partly cut off by the top, and a smaller filled one (R 58) inside it.
-                        val cc = Offset(X(318f), Y(58f))
-                        cookie(cc, X(96f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.16f))
-                        cookie(cc, X(58f), Color.White.copy(alpha = 0.07f), null)
-                        if (!glass && look == HeaderLook.Dark && !themed) {
-                            // Two thin orange lines across the top, as in the dark placeholder.
-                            val t1 = Path().apply { moveTo(-w * 0.05f, Y(50f)); cubicTo(w * 0.25f, Y(25f), w * 0.50f, Y(95f), w * 1.05f, Y(112f)) }
-                            val t2 = Path().apply { moveTo(w * 0.55f, -Y(5f)); cubicTo(w * 0.62f, Y(50f), w * 0.80f, Y(75f), w * 1.05f, Y(90f)) }
-                            for (t in listOf(t1, t2)) {
-                                drawPath(t, Color(0xFFFFA866).copy(alpha = 0.18f), style = Stroke(6.dp.toPx(), cap = StrokeCap.Round))
-                                drawPath(t, Color(0xFFFFB27A).copy(alpha = 0.85f), style = Stroke(1.4.dp.toPx(), cap = StrokeCap.Round))
-                            }
-                        }
+                        // Lede (owner, 10 Dec, ExprSunDay / ExprMoonNight): a gold sun by day, a pale crescent moon and
+                        // stars at night, centred at (314, 74); the same in every app colour.
+                        val sc = Offset(X(314f), Y(74f))
+                        if (look == HeaderLook.Light) expressiveSun(sc) else expressiveMoon(sc, w, Y(236f), dim = look == HeaderLook.Amoled)
                     }
                     if (glass) {
                         // Frosted below the edge: the page's colour, from 45 % to 92 %.
@@ -604,6 +595,38 @@ private fun DrawScope.glassPanes(w: Float, h: Float) {
     drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), center = hc, radius = w * 0.35f), radius = w * 0.35f, center = hc)
 }
 
+/** Expressive and Glass by day: a warm glow, a halo cookie (R 92) and the sun, a cookie (R 50) lit from its upper left. */
+private fun DrawScope.expressiveSun(c: Offset) {
+    val dp = 1.dp.toPx()
+    drawCircle(Brush.radialGradient(0f to Color(0xFFFFC45A).copy(alpha = 0.45f), 0.5f to Color(0xFFFFB84D).copy(alpha = 0.12f), 1f to Color.Transparent, center = c, radius = 170 * dp), radius = 170 * dp, center = c)
+    cookie(c, 92 * dp, Color(255, 196, 90).copy(alpha = 0.12f), Color(255, 214, 140).copy(alpha = 0.38f))
+    val lit = Offset(c.x - 10 * dp, c.y - 12 * dp)
+    drawPath(cookiePath(c, 50 * dp), Brush.radialGradient(0f to Color(0xFFFFEAA0), 0.55f to Color(0xFFFFB940), 1f to Color(0xFFFF8A1A), center = lit, radius = 62 * dp))
+}
+
+/** Expressive and Glass at night: fourteen stars over the banner (down to [bandH]), a glow, a faint halo cookie and a crescent moon. */
+private fun DrawScope.expressiveMoon(c: Offset, w: Float, bandH: Float, dim: Boolean) {
+    val dp = 1.dp.toPx()
+    for ((fx, fy, r, a) in ExpressiveStars) drawCircle(Color.White.copy(alpha = a), radius = r * dp, center = Offset(fx * w, fy * bandH))
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFDCE6FF).copy(alpha = if (dim) 0.14f else 0.28f), Color.Transparent), center = c, radius = 150 * dp), radius = 150 * dp, center = c)
+    cookie(c, 92 * dp, Color(220, 230, 255).copy(alpha = 0.05f), Color(220, 230, 255).copy(alpha = 0.16f))
+    val disc = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, 46 * dp)) }
+    val cut = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(c.x + 22 * dp, c.y - 16 * dp), 40 * dp)) }
+    val crescent = Path().apply { op(disc, cut, androidx.compose.ui.graphics.PathOperation.Difference) }
+    drawPath(crescent, Brush.radialGradient(listOf(Color(0xFFFFF8E8), Color(0xFFE3D7BC)), center = c, radius = 46 * dp))
+    val crater = Color(0xFFCFC2A6).copy(alpha = 0.55f)
+    for ((dx, dy, r) in listOf(Triple(-28f, 10f, 4f), Triple(-18f, 26f, 3f), Triple(-32f, -8f, 2.5f)))
+        drawCircle(crater, radius = r * dp, center = Offset(c.x + dx * dp, c.y + dy * dp))
+}
+
+/** Fourteen stars over Expressive's and Glass's banner, away from "Settings" (lower left). */
+private val ExpressiveStars = listOf(
+    Star(0.06f, 0.10f, 1.0f, 0.6f), Star(0.18f, 0.18f, 0.8f, 0.5f), Star(0.30f, 0.08f, 1.2f, 0.8f), Star(0.42f, 0.20f, 0.7f, 0.45f),
+    Star(0.52f, 0.11f, 1.0f, 0.7f), Star(0.60f, 0.30f, 0.9f, 0.6f), Star(0.95f, 0.12f, 1.1f, 0.75f), Star(0.97f, 0.42f, 0.8f, 0.55f),
+    Star(0.66f, 0.55f, 1.0f, 0.65f), Star(0.78f, 0.62f, 0.7f, 0.4f), Star(0.90f, 0.58f, 1.2f, 0.8f), Star(0.86f, 0.72f, 0.8f, 0.5f),
+    Star(0.70f, 0.78f, 0.9f, 0.55f), Star(0.12f, 0.30f, 0.7f, 0.4f),
+)
+
 /** Classic's rings, outer to inner (radii 330, 262, 200, 142 dp), by day or at night, Lede's blue or the app's hue. */
 private fun classicRings(night: Boolean, themed: Boolean, hue: Float): List<Color> = when {
     !night && !themed -> listOf(Color(0xFF183F88), Color(0xFF1C468F), Color(0xFF214E98), Color(0xFF2757A2))
@@ -659,6 +682,12 @@ private val ClassicStars = listOf(
 
 /** Material 3's nine-lobed "cookie": r = R(1 + 0.075·cos 9θ), turned 0.2 rad. */
 private fun DrawScope.cookie(c: Offset, r: Float, fill: Color, stroke: Color?) {
+    val path = cookiePath(c, r)
+    drawPath(path, fill)
+    if (stroke != null) drawPath(path, stroke, style = Stroke(1.2.dp.toPx()))
+}
+
+private fun cookiePath(c: Offset, r: Float): Path {
     val path = Path()
     val n = 180
     for (i in 0..n) {
@@ -669,8 +698,7 @@ private fun DrawScope.cookie(c: Offset, r: Float, fill: Color, stroke: Color?) {
         if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
     }
     path.close()
-    drawPath(path, fill)
-    if (stroke != null) drawPath(path, stroke, style = Stroke(1.2.dp.toPx()))
+    return path
 }
 
 /** A soft glow along [path]: three wide, faint strokes (the look of a ~5 dp blur). */
