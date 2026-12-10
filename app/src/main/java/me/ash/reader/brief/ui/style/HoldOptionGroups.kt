@@ -436,7 +436,8 @@ fun GlassHoldOptions() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val soft = me.ash.reader.brief.ui.SoftBackgroundPrefs
     soft.init(context)
-    SettingItem(title = "Soft background", desc = soft.mode.label + " · " + soft.mode.desc + ". Tap to switch", icon = Icons.Outlined.Gradient, onClick = {
+    // Lede (owner, 10 Dec): never on E-ink, so the choice isn't offered there.
+    if (!me.ash.reader.brief.ui.style.BriefStyle.paper) SettingItem(title = "Soft background", desc = soft.mode.label + " · " + soft.mode.desc + ". Tap to switch", icon = Icons.Outlined.Gradient, onClick = {
         val all = me.ash.reader.brief.ui.SoftBackground.entries
         soft.set(context, all[(soft.mode.ordinal + 1) % all.size])
     }) {}
