@@ -192,7 +192,7 @@ fun TipsAndSupportPage(
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ) {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(modifier = Modifier.size(72.dp).clip(bgShape), contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier.size(108.dp).clip(bgShape), contentAlignment = Alignment.Center) { // Lede (owner, 10 Dec): 1.5x bigger (was 72 dp)
                                 // Lede: the full sparkle glass picture (the Play Store art), cut to its badge.
                                 Image(
                                     modifier = Modifier.matchParentSize(),
