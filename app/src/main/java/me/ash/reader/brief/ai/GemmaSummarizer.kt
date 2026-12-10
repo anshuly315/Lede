@@ -387,6 +387,9 @@ constructor(
             numbered,
         )
 
+    /** Lede (10 Dec): AI folder sort (brief/feeds/AiFolderSort.kt): one "number: folder" line per feed. */
+    fun folderSuggestions(systemPrompt: String, feeds: String): Flow<String> = generate(systemPrompt, feeds)
+
     /** Streams a gist of many articles (for example everything in a group). */
     fun gist(groupName: String?, items: List<GistItem>, detailed: Boolean = false): Flow<String> {
         // Lede (owner, 5 Dec): Detailed: an overview, then each topic with its articles and how they differ.

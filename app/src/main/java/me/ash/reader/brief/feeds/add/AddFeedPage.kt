@@ -194,6 +194,8 @@ fun AddFeedPage(
             viewModel.quickFollow(link, targetGroup, fullContent, notify) { problem, feedLink ->
                 followingNow = followingNow - text
                 if (problem == null) FollowAliases.put(context, text, feedLink ?: link) // Lede (6 Dec)
+                // Lede (10 Dec): "File new feeds by themselves" (AI folder sort) moves it where it fits.
+                if (problem == null && feedLink != null) me.ash.reader.brief.feeds.aiFolderSorter(context).afterFollow(feedLink, targetGroup, toast)
                 when {
                     onResult != null -> onResult(feedLink)
                     problem != null || feedLink == null -> toast(problem ?: "Couldn't follow this")
