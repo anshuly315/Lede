@@ -65,6 +65,9 @@ enum class SettingsHeaderStyle(val label: String, val desc: String) {
 
 /** Lede: the chosen Settings header style. */
 object SettingsHeaderPrefs {
+/** Lede: whether Settings' scrolled bar is showing (the banner then leaves the status bar icons to it). */
+internal object SettingsBarState { var pinned = false }
+
     var style by androidx.compose.runtime.mutableStateOf(SettingsHeaderStyle.Banner)
         private set
     private var ready = false
@@ -192,7 +195,9 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
         val before = controller?.isAppearanceLightStatusBars
         controller?.isAppearanceLightStatusBars = inPanes && scheme.surface.luminance() > 0.5f // every banner is dark at the top (E-ink: an ink block); in two panes the icons sit over the light page
-        onDispose { if (before != null) controller.isAppearanceLightStatusBars = before }
+        // Lede (phone check, 10 Dec): not while the scrolled bar is showing; the list drops the banner after the bar has
+        // set its icons, and restoring here turned them dark on the dark bar.
+        onDispose { if (before != null && !SettingsBarState.pinned) controller.isAppearanceLightStatusBars = before }
     }
     val page = scheme.surface
     val ink = scheme.onSurface
@@ -342,7 +347,9 @@ fun SettingsStickySearch(listState: androidx.compose.foundation.lazy.LazyListSta
         var c = context
         while (c is ContextWrapper && c !is Activity) c = c.baseContext
         val window = (c as? Activity)?.window ?: return@LaunchedEffect
-        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = ((pinned && kind == BannerKind.Glass) || LocalSettingsSelectedNow != null) && lightPage // the bars are dark bands, except Glass's frosted pill; beside a settings page (two panes) the icons sit over that light page
+        val want = ((pinned && kind == BannerKind.Glass) || LocalSettingsSelectedNow != null) && lightPage // the bars are dark bands, except Glass's frosted pill; beside a settings page (two panes) the icons sit over that light page
+        // Set again over the next frames: the list may drop the banner (and its own status bar setting) a frame later.
+        repeat(3) { WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = want; androidx.compose.runtime.withFrameNanos { } }
     }
     // Lede (phone test, 9 Dec): leaving Settings puts the icons back as the page below wants them (they stayed white over Add feeds).
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -391,6 +398,8 @@ private fun BandScrolledBar(kind: BannerKind, look: HeaderLook, query: String, o
                     val rules = 4.dp.toPx() + 5.dp.toPx() + 1.5.dp.toPx()
                     val bh = h - rules
                     drawRect(einkBlock, size = androidx.compose.ui.geometry.Size(w, bh))
+    androidx.compose.runtime.SideEffect { SettingsBarState.pinned = pinned }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SettingsBarState.pinned = false } }
                     drawRect(LedeOrange, topLeft = Offset(0f, bh - 4.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 4.dp.toPx()))
                     drawRect(page, topLeft = Offset(0f, bh), size = androidx.compose.ui.geometry.Size(w, rules))
                     drawRect(ink, topLeft = Offset(0f, bh + 5.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 1.5.dp.toPx()))
