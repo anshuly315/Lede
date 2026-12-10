@@ -1,14 +1,15 @@
 name: "Build"
-# Builds main and publishes it as a release. Only main runs this workflow, so its run number (the
-# build number and version code) goes up by one per release. Other branches are built by
-# test.yaml, which reuses this workflow for Brief You Nightly (its own app, published as the one
-# "Nightly" prerelease).
+# Builds the APK. Only main runs this workflow, so its run number (the build number and version
+# code) goes up by one per build. Other branches are built by test.yaml, which reuses this
+# workflow for Lede Nightly.
+# Lede (10 Dec): the repository is private and nothing is published any more. Each run's APK is
+# kept as the run's artifact (Lede-APK-<commit>), on this repository's Actions page.
 on:
     push:
         branches:
             - main
         # A commit that only changes documents (README, HANDOVER…), the README's pictures or the
-        # repository's GitHub pages makes no release.
+        # repository's GitHub pages makes no build.
         paths-ignore:
             - "**.md"
             - ".github/assets/**"
@@ -20,7 +21,7 @@ on:
     workflow_call:
         inputs:
             nightly:
-                description: "Build Lede Nightly and publish it as the Nightly prerelease"
+                description: "Build Lede Nightly"
                 type: boolean
                 default: false
 
@@ -148,55 +149,3 @@ jobs:
                   name: brief-schemas-${{ github.sha }}
                   path: app/schemas/
                   if-no-files-found: ignore
-
-            - name: Publish Nightly
-              # Test builds: the one Nightly prerelease, replaced by each one (never "latest").
-              if: inputs.nightly
-              # Lede (9 Dec): published to the public Lede-releases repository, so this one can be
-              # private. RELEASES_TOKEN: a fine-grained token with Contents read/write on Lede-releases.
-              env:
-                  GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-                  RELEASES_REPO: anshuly315/Lede-releases
-              run: |
-                  apk=$(ls app/build/outputs/apk/github/nightly/*.apk | head -1)
-                  readyou=$(grep -m1 'versionName = "' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
-                  {
-                      echo "Lede Nightly: a test build of \`${{ github.ref_name }}\` at ${GITHUB_SHA::7}. It installs next to Lede, with its own data."
-                      echo
-                      echo "### Changes"
-                      git log -1 --format='%s%n%n%b' | grep -vE '^(Co-Authored-By|Claude-Session):'
-                  } > notes.md
-                  gh release delete nightly --repo "$RELEASES_REPO" --cleanup-tag --yes 2>/dev/null || true
-                  gh release create nightly "$apk" --repo "$RELEASES_REPO" \
-                      --title "Lede Nightly ${readyou}.${CI_BUILD_NUMBER}" \
-                      --notes-file notes.md \
-                      --prerelease \
-                      --latest=false
-
-            - name: Publish release
-              # Only main is released.
-              if: ${{ !inputs.nightly && github.ref_name == 'main' }}
-              # Lede (9 Dec): published to Lede-releases, as the Nightly above.
-              env:
-                  GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-                  RELEASES_REPO: anshuly315/Lede-releases
-              run: |
-                  apk=$(ls app/build/outputs/apk/github/release/*.apk | head -1)
-                  # Read You's version (from its line in the build file) plus the build number:
-                  # 0.16.2.102, the same as the app's version.
-                  readyou=$(grep -m1 'versionName = "' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
-                  tag="${readyou}.${CI_BUILD_NUMBER}"
-                  {
-                      # Lede: hand-written notes for this version, when there are any.
-                      if [ -f .github/release-notes.md ]; then cat .github/release-notes.md; echo; fi
-                      echo "Automatic build of \`${{ github.ref_name }}\` at ${GITHUB_SHA::7}."
-                      echo
-                      echo "Lede started from Read You and Brief You (GPL-3.0)."
-                      echo
-                      echo "### Latest change"
-                      git log -1 --format='%s%n%n%b' | grep -vE '^(Co-Authored-By|Claude-Session):'
-                  } > notes.md
-                  gh release create "$tag" "$apk" --repo "$RELEASES_REPO" \
-                      --title "Lede ${tag%.*} (build ${CI_BUILD_NUMBER})" \
-                      --notes-file notes.md \
-                      --latest
