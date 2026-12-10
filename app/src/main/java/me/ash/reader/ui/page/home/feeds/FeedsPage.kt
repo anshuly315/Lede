@@ -6,8 +6,6 @@ import me.ash.reader.brief.ui.selectedLookClip
 import me.ash.reader.brief.ui.pinchToStep
 import me.ash.reader.brief.motion.holdHint
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.FolderOpen
 import me.ash.reader.brief.ui.CollapsedTitle // Brief You
 import me.ash.reader.brief.feeds.compactFeedsList // Brief You (Lede)
 import me.ash.reader.brief.feeds.folderTiles // Brief You (Lede)
@@ -433,8 +431,8 @@ fun FeedsPage(
                                             sorting -> me.ash.reader.brief.feeds.SortFolderIcon // Lede (owner, 10 Dec): folder with arrows for Sort
                                             // Lede (owner, 10 Dec): folder icons. Open folder = folders are open, a tap folds them;
                                             // closed folder = folded, a tap opens them all.
-                                            open -> Icons.Outlined.FolderOpen
-                                            else -> Icons.Outlined.Folder
+                                            open -> me.ash.reader.brief.feeds.FolderOpenIcon
+                                            else -> me.ash.reader.brief.feeds.FolderClosedIcon
                                         },
                                         contentDescription = if (sorting) stringResource(R.string.sort_title) else if (open) "Fold all folders" else "Open all folders",
                                         tint = if (sorting) me.ash.reader.brief.ui.SelectedLook.content(true) else if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
