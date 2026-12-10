@@ -1,6 +1,7 @@
 package me.ash.reader.ui.page.home.flow
 
 // Brief You
+import me.ash.reader.brief.ui.barScrolled
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.MoreVert // Brief You (Lede)
@@ -529,7 +530,9 @@ fun FlowPage(
                             )
                         },
                         colors =
-                            TopAppBarDefaults.topAppBarColors(
+                            me.ash.reader.brief.ui.LocalSoftBar.current?.let { soft -> // Lede (owner, 10 Dec): the bar sits in the soft background
+                                TopAppBarDefaults.topAppBarColors(containerColor = me.ash.reader.brief.ui.softBarRest, scrolledContainerColor = soft.barScrolled())
+                            } ?: TopAppBarDefaults.topAppBarColors(
                                 scrolledContainerColor = scrolledTopBarContainerColor
                             ),
                     )

@@ -92,6 +92,31 @@ fun DrawScope.drawSoftBackground(c: SoftColours) {
     drawCircle(Brush.radialGradient(listOf(c.glow2, Color.Transparent), center = g2, radius = 110 * dp), radius = 110 * dp, center = g2)
 }
 
+/**
+ * Lede (owner, 10 Dec, option A): when a page shows the soft background, its top bar sits in it.
+ * Provided by RYScaffold while the soft background is showing; null otherwise (bars look as before).
+ */
+val LocalSoftBar = androidx.compose.runtime.staticCompositionLocalOf<SoftColours?> { null }
+
+/** The top bar at rest: clear, so the soft colour runs up under the status bar and the title. */
+val softBarRest: Color = Color.Transparent
+
+/** The top bar with content under it: the soft background's top colour, mostly opaque (no blur here). */
+fun SoftColours.barScrolled(): Color = tint.copy(alpha = 0.90f)
+
+/** Frosted fill and ring for the top-bar buttons on the soft background. */
+@Composable
+fun softButtonFill(): Color {
+    val scheme = MaterialTheme.colorScheme
+    return if (scheme.surface.luminance() > 0.5f) Color.White.copy(alpha = 0.55f) else scheme.surface.copy(alpha = 0.45f)
+}
+
+@Composable
+fun softButtonRing(): Color {
+    val scheme = MaterialTheme.colorScheme
+    return if (scheme.surface.luminance() > 0.5f) Color.White.copy(alpha = 0.85f) else scheme.outlineVariant.copy(alpha = 0.5f)
+}
+
 /** The soft background as a layer of its own, for pages that stack their parts in a Box. */
 @Composable
 fun SoftBackgroundLayer(where: SoftWhere, modifier: Modifier = Modifier) {

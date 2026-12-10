@@ -171,12 +171,15 @@ private fun Segment(
 ) {
     val view = LocalView.current
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
+    val softBar = me.ash.reader.brief.ui.LocalSoftBar.current != null
+    val softRing = softBar && !action.selected && me.ash.reader.brief.ui.style.BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic
     val container by
         animateColorAsState(
             // A barely-there tone, so the buttons don't pull the eye; an action that is on
             // (searching, marking as read) gets the soft accent tone.
             if (action.selected) MaterialTheme.colorScheme.secondaryContainer
             else if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) Color.Transparent // Brief You: Classic has plain icons, no button backgrounds
+            else if (softBar) me.ash.reader.brief.ui.softButtonFill() // Lede (owner, 10 Dec): frosted on the soft background
             else MaterialTheme.colorScheme.surfaceContainer,
             effects,
             label = "container",
@@ -200,6 +203,7 @@ private fun Segment(
             ),
         color = container,
         contentColor = content,
+        border = if (softRing) androidx.compose.foundation.BorderStroke(1.dp, me.ash.reader.brief.ui.softButtonRing()) else null,
         modifier = Modifier.size(width = width, height = height),
     ) {
         Box(

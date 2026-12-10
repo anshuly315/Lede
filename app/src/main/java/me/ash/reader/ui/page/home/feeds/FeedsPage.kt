@@ -1,6 +1,7 @@
 package me.ash.reader.ui.page.home.feeds
 
 // Brief You
+import me.ash.reader.brief.ui.barScrolled
 import androidx.compose.foundation.border
 import me.ash.reader.brief.ui.selectedLookClip
 import me.ash.reader.brief.ui.pinchToStep
@@ -298,7 +299,9 @@ fun FeedsPage(
                     )
                 },
                 colors =
-                    TopAppBarDefaults.topAppBarColors(
+                    me.ash.reader.brief.ui.LocalSoftBar.current?.let { soft -> // Lede (owner, 10 Dec): the bar sits in the soft background
+                        TopAppBarDefaults.topAppBarColors(containerColor = me.ash.reader.brief.ui.softBarRest, scrolledContainerColor = soft.barScrolled())
+                    } ?: TopAppBarDefaults.topAppBarColors(
                         containerColor =
                             if (MaterialTheme.colorScheme.surface == androidx.compose.ui.graphics.Color.Black) androidx.compose.ui.graphics.Color.Black // Lede: AMOLED
                             else MaterialTheme.colorScheme.surfaceColorAtElevation(

@@ -2,6 +2,7 @@ package me.ash.reader.ui.component.base
 
 import androidx.compose.ui.draw.drawBehind
 import me.ash.reader.brief.ui.drawSoftBackground
+import me.ash.reader.brief.ui.barScrolled
 import androidx.compose.foundation.layout.Box // Brief You
 import androidx.compose.runtime.CompositionLocalProvider // Brief You
 import androidx.compose.runtime.remember // Brief You
@@ -52,6 +53,7 @@ fun RYScaffold(
     // Brief You: the page's big title moves into the top bar as you scroll (like the article list).
     val collapsingTitle = remember { CollapsingTitle() } // Brief You
     CompositionLocalProvider(LocalCollapsingTitle provides collapsingTitle) { // Brief You
+    androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.ui.LocalSoftBar provides softColours) { // Lede (owner, 10 Dec): bars sit in the soft background
     Scaffold(
         modifier =
             modifier.background(
@@ -76,7 +78,9 @@ fun RYScaffold(
                     navigationIcon = { navigationIcon?.invoke() },
                     actions = { actions?.invoke(this) },
                     colors =
-                        TopAppBarDefaults.topAppBarColors(
+                        // Lede (owner, 10 Dec): on the soft background the bar is clear at rest and takes the soft top colour when scrolled.
+                        if (softColours != null) TopAppBarDefaults.topAppBarColors(containerColor = me.ash.reader.brief.ui.softBarRest, scrolledContainerColor = softColours.barScrolled())
+                        else TopAppBarDefaults.topAppBarColors(
                             // Lede: on AMOLED black the top bar stays black, so it doesn't sit on
                             // the page as a grey slab.
                             containerColor =
@@ -106,5 +110,6 @@ fun RYScaffold(
         floatingActionButton = { floatingActionButton?.invoke() },
         floatingActionButtonPosition = floatingActionButtonPosition,
     )
+    } // Lede: LocalSoftBar
     } // Brief You
 }
