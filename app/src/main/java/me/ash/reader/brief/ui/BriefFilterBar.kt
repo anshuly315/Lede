@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import me.ash.reader.brief.ui.adaptive.ledeEdgeRules // Lede
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -138,9 +139,10 @@ fun BriefFilterBar(
     me.ash.reader.brief.ui.style.BriefLook.init(LocalView.current.context)
     val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
 
-    val compactBar = me.ash.reader.brief.ui.style.BriefLook.compactBar
+    val edge = me.ash.reader.brief.ui.adaptive.ledeClassicEdgeBar() // Lede (owner, 10 Dec): Classic edge to edge on a phone on its side and beside a story
+    val compactBar = me.ash.reader.brief.ui.style.BriefLook.compactBar && !edge // Lede: && !edge
     // A compact bar floats (rounded, a little above the bottom), in Classic too.
-    val insideInsets = classic && !compactBar && me.ash.reader.brief.ui.style.BriefLook.barBottom == 0f
+    val insideInsets = classic && !compactBar && (me.ash.reader.brief.ui.style.BriefLook.barBottom == 0f || edge) // Lede: || edge
     // A fade to black behind the bar: clear at the top, fully black from the bottom of the bar down
     // to the screen edge, so nothing shows below the bar. On a light theme it fades into the page
     // color instead, since black would look harsh there.
@@ -150,7 +152,7 @@ fun BriefFilterBar(
 
     // Brief You: a floating bar with rounded corners (not a full-width strip, and not a pill). It
     // sits right on top of the system gesture area, with side margins and a little room above.
-    val compact = me.ash.reader.brief.ui.style.BriefLook.compactBar
+    val compact = me.ash.reader.brief.ui.style.BriefLook.compactBar && !edge // Lede: && !edge
     Box(
         contentAlignment = Alignment.Center,
         modifier =
@@ -169,7 +171,7 @@ fun BriefFilterBar(
                 })
                 // Brief You: a flat Classic bar with no gap below it draws itself down to the screen edge (insets inside it).
                 .then(if (insideInsets) Modifier else Modifier.windowInsetsPadding(NavigationBarDefaults.windowInsets))
-                .padding(start = me.ash.reader.brief.ui.style.BriefLook.barSideDp().dp, end = me.ash.reader.brief.ui.style.BriefLook.barSideDp().dp, top = if (classic && !compactBar) 0.dp else FILTER_BAR_TOP_PADDING, bottom = if (classic && compactBar) maxOf(me.ash.reader.brief.ui.style.BriefLook.barBottom, 8f).dp else me.ash.reader.brief.ui.style.BriefLook.barBottom.dp)
+                .then(if (edge) Modifier else Modifier.padding(start = me.ash.reader.brief.ui.style.BriefLook.barSideDp().dp, end = me.ash.reader.brief.ui.style.BriefLook.barSideDp().dp, top = if (classic && !compactBar) 0.dp else FILTER_BAR_TOP_PADDING, bottom = if (classic && compactBar) maxOf(me.ash.reader.brief.ui.style.BriefLook.barBottom, 8f).dp else me.ash.reader.brief.ui.style.BriefLook.barBottom.dp)) // Lede: no margins edge to edge
     ) {
     val barColor = if (classic) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceColorAtElevation(filterBarTonalElevation)
     // Brief You: glass when the switch is on (needs a glass source on the page behind it).
@@ -181,7 +183,7 @@ fun BriefFilterBar(
         androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.62f), stiffness = 420f),
         label = "barGrow",
     )
-    Box(Modifier.then(if (compact) Modifier else Modifier.ledeWideCap(me.ash.reader.brief.ui.adaptive.LedeWidth.List)).graphicsLayer { // Lede (adaptive UI, phase 3): the full bar is capped at 640 dp and centred on wider windows
+    Box(Modifier.then(if (compact || edge) Modifier else Modifier.ledeWideCap(me.ash.reader.brief.ui.adaptive.LedeWidth.List)).graphicsLayer { // Lede (adaptive UI, phase 3): the full bar is capped at 640 dp and centred on wider windows
         scaleX = 1f + 0.05f * barGrow
         scaleY = 1f + 0.14f * barGrow
         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) // grows upward from its bottom edge
@@ -189,13 +191,14 @@ fun BriefFilterBar(
     me.ash.reader.brief.ui.glass.GlassOrSurface(
         color = barColor,
         contentColor = MaterialTheme.colorScheme.contentColorFor(barColor),
-        shape = RoundedCornerShape(if (classic && !compactBar) me.ash.reader.brief.ui.style.BriefLook.classicBarCorner().dp else if (classic) 22.dp else 32.dp), // Brief You: same shape type for both designs
+        shape = RoundedCornerShape(if (edge) 0.dp else if (classic && !compactBar) me.ash.reader.brief.ui.style.BriefLook.classicBarCorner().dp else if (classic) 22.dp else 32.dp), // Brief You: same shape type for both designs
         shadowElevation = if (classic && !compactBar) 0.dp else if (classic) 2.dp else 6.dp,
         enabled = me.ash.reader.brief.ui.glass.BriefGlass.barGlass, // Lede: Glass → Where the glass shows
     ) {
         Box(
             modifier = Modifier
                 .then(if (compact) Modifier else Modifier.fillMaxWidth())
+                .then(if (edge) Modifier.ledeEdgeRules(MaterialTheme.colorScheme.outlineVariant, endRule = me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes) else Modifier) // Lede
                 .then(if (sliding) Modifier.tabPillOrigin(pill).tabPillDrag(pill) { i ->
                 Filter.values.getOrNull(i)?.let { picked ->
                     if (me.ash.reader.brief.ui.LedeGestures.haptics) me.ash.reader.brief.ui.LedeHaptics.tick()
@@ -228,9 +231,9 @@ fun BriefFilterBar(
                 .then(if (compact) Modifier.widthIn(min = compactMin) else Modifier)
                 .then(if (insideInsets) Modifier.windowInsetsPadding(NavigationBarDefaults.windowInsets) else Modifier)
                 .then(if (compact) Modifier.padding(horizontal = 6.dp) else Modifier.fillMaxWidth())
-                .defaultMinSize(minHeight = if (compact) 56.dp else containerHeight)
+                .then(if (edge) Modifier.height(me.ash.reader.brief.ui.adaptive.LedeEdgeBarHeight) else Modifier.defaultMinSize(minHeight = if (compact) 56.dp else containerHeight)) // Lede: one height with the story's bar
                 .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = if (edge) Arrangement.SpaceEvenly else Arrangement.spacedBy(if (compact) 4.dp else 8.dp, Alignment.CenterHorizontally), // Lede: spread edge to edge
             verticalAlignment = Alignment.CenterVertically,
         ) {
 

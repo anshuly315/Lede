@@ -47,6 +47,7 @@ fun ledeRailShown(onStartup: Boolean): Boolean =
 /** The width the rail takes now (0 when it isn't shown), for things laid over the whole window. */
 @Composable
 fun ledeRailWidth(onStartup: Boolean): androidx.compose.ui.unit.Dp =
+    if (ledeDeskLayout(onStartup) != null) deskSidebarWidth() else // the tablet layouts' sidebar (owner, 9 Dec)
     if (ledeRailShown(onStartup)) LedeWidth.Rail + LedeRailInsets.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
     else androidx.compose.ui.unit.Dp(0f)
 

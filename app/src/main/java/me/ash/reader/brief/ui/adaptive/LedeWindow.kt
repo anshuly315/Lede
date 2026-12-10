@@ -98,8 +98,13 @@ fun rememberLedeWindow(): LedeWindow {
             isOccluding = it.isOccluding,
         )
     }
+    // A phone on its side (about 880 x 405 dp) is wide but short: never Expanded, so no rail, sidebar or
+    // side-by-side panes on a screen 400 dp tall (owner, 10 Dec). It is Medium: one pane, capped widths.
+    val widthClass = LedeWindow.widthClassOf(widthDp).let {
+        if (it == WidthClass.Expanded && heightDp.value < LedeWindow.HEIGHT_MEDIUM_DP) WidthClass.Medium else it
+    }
     return LedeWindow(
-        width = LedeWindow.widthClassOf(widthDp),
+        width = widthClass,
         height = LedeWindow.heightClassOf(heightDp),
         widthDp = widthDp,
         heightDp = heightDp,

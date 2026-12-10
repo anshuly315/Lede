@@ -226,8 +226,14 @@ fun FeedsPageHoldOptions() {
     SettingItem(title = "Feeds page layout", desc = me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.label + " · " + me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout.desc, icon = Icons.Outlined.Dashboard, onClick = { feedsLayoutDialog = true }) {}
     me.ash.reader.brief.ui.FeedDensity.init(context)
     SettingItem(title = "Feeds density", desc = me.ash.reader.brief.ui.FeedDensity.names[me.ash.reader.brief.ui.FeedDensity.level] + ". Or pinch the Feeds page: out for roomier, in for tighter", icon = Icons.Outlined.UnfoldMore, onClick = { me.ash.reader.brief.ui.FeedDensity.set(context, (me.ash.reader.brief.ui.FeedDensity.level + 1) % 3) }) {} // Lede (owner, 9 Dec)
+    // Lede (owner, 9 Dec): desktop-style layouts on tablets and open foldables (840 dp and up).
+    me.ash.reader.brief.ui.adaptive.LedeDeskPrefs.init(context)
+    SettingItem(title = "Tablet layout", desc = me.ash.reader.brief.ui.adaptive.LedeDeskPrefs.layout.label + " · " + me.ash.reader.brief.ui.adaptive.LedeDeskPrefs.layout.desc + ". Tap to switch", icon = Icons.Outlined.Dashboard, onClick = {
+        val all = me.ash.reader.brief.ui.adaptive.TabletLayout.entries
+        me.ash.reader.brief.ui.adaptive.LedeDeskPrefs.setLayout(context, all[(me.ash.reader.brief.ui.adaptive.LedeDeskPrefs.layout.ordinal + 1) % all.size])
+    }) {}
     // Lede (adaptive UI, owner 9 Dec): the Feeds page on wide screens (tablets, open foldables).
-    SettingItem(title = "Feeds page on wide screens", desc = me.ash.reader.brief.feeds.FeedsLayoutPrefs.wide.label + " · " + me.ash.reader.brief.feeds.FeedsLayoutPrefs.wide.desc + ". Tap to switch", icon = Icons.Outlined.Dashboard, onClick = {
+    SettingItem(title = "Feeds page on wide screens", desc = me.ash.reader.brief.feeds.FeedsLayoutPrefs.wide.label + " · " + me.ash.reader.brief.feeds.FeedsLayoutPrefs.wide.desc + ". Classic tablet layout. Tap to switch", icon = Icons.Outlined.Dashboard, onClick = {
         val all = me.ash.reader.brief.feeds.FeedsWideLayout.entries
         me.ash.reader.brief.feeds.FeedsLayoutPrefs.setWide(context, all[(me.ash.reader.brief.feeds.FeedsLayoutPrefs.wide.ordinal + 1) % all.size])
     }) {}
