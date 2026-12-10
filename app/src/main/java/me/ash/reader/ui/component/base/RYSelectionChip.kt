@@ -71,7 +71,8 @@ fun RYSelectionChip(
         interactionSource = interactionSource,
         border = border,
         enabled = enabled,
-        shape = shape,
+        // Lede (owner, 10 Dec): E-ink chips are nearly square, like its other controls.
+        shape = if (me.ash.reader.brief.ui.style.BriefStyle.paper) androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Inner) else shape,
         onClick = {
             focusManager.clearFocus()
             onClick()

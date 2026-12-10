@@ -103,6 +103,8 @@ fun LedeFilterChip(
         enabled = enabled,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
+        // Lede (owner, 10 Dec): E-ink chips are nearly square, like its other controls.
+        shape = if (BriefStyle.paper) androidx.compose.foundation.shape.RoundedCornerShape(Corner.Inner) else androidx.compose.material3.FilterChipDefaults.shape,
         colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
             selectedContainerColor = SelectedLook.fill(true),
             selectedLabelColor = SelectedLook.content(true),
