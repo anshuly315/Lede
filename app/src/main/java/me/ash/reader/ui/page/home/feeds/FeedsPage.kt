@@ -6,8 +6,6 @@ import me.ash.reader.brief.ui.selectedLookClip
 import me.ash.reader.brief.ui.pinchToStep
 import me.ash.reader.brief.motion.holdHint
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.UnfoldLess
-import androidx.compose.material.icons.outlined.UnfoldMore
 import me.ash.reader.brief.ui.CollapsedTitle // Brief You
 import me.ash.reader.brief.feeds.compactFeedsList // Brief You (Lede)
 import me.ash.reader.brief.feeds.folderTiles // Brief You (Lede)
@@ -15,7 +13,6 @@ import me.ash.reader.brief.feeds.folderChips // Brief You (Lede)
 import me.ash.reader.brief.feeds.FeedsHoldItems // Brief You (Lede)
 import me.ash.reader.brief.motion.holdCapture // Brief You (Lede)
 import android.os.Build
-import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.FilterAlt
 import me.ash.reader.brief.feeds.BriefFeedsPages
 import me.ash.reader.brief.feeds.rememberBriefFeedsPager
@@ -401,7 +398,7 @@ fun FeedsPage(
                             if (me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout != me.ash.reader.brief.feeds.FeedsLayout.Standard) androidx.compose.foundation.layout.Box(
                                 Modifier.padding(end = 8.dp).size(28.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { sortOpen = !sortOpen },
                                 contentAlignment = Alignment.Center,
-                            ) { Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = stringResource(R.string.sort_title), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) }
+                            ) { Icon(me.ash.reader.brief.feeds.SortFolderIcon, contentDescription = stringResource(R.string.sort_title), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) }
                             // Lede (owner, 9 Dec): the top bar's Sort button is gone. Holding expand-all turns it into a
                             // sort icon and opens the sort settings below; a tap on it (or Done) closes them again.
                             if (me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout == me.ash.reader.brief.feeds.FeedsLayout.Standard) androidx.compose.foundation.layout.Box( // Brief You (Lede): only folders that open and close need this
@@ -428,16 +425,18 @@ fun FeedsPage(
                                     ),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                androidx.compose.animation.Crossfade(targetState = sortOpen, label = "expandOrSort") { sorting ->
+                                androidx.compose.animation.Crossfade(targetState = sortOpen to hasGroupVisible, label = "expandOrSort") { (sorting, open) ->
                                     Icon(
                                         imageVector = when {
-                                            sorting -> Icons.AutoMirrored.Outlined.Sort
-                                            hasGroupVisible -> Icons.Outlined.UnfoldLess
-                                            else -> Icons.Outlined.UnfoldMore
+                                            sorting -> me.ash.reader.brief.feeds.SortFolderIcon // Lede (owner, 10 Dec): folder with arrows for Sort
+                                            // Lede (owner, 10 Dec): folder icons. Open folder = folders are open, a tap folds them;
+                                            // closed folder = folded, a tap opens them all.
+                                            open -> me.ash.reader.brief.feeds.FolderOpenIcon
+                                            else -> me.ash.reader.brief.feeds.FolderClosedIcon
                                         },
-                                        contentDescription = if (sorting) stringResource(R.string.sort_title) else stringResource(R.string.unfold_less),
+                                        contentDescription = if (sorting) stringResource(R.string.sort_title) else if (open) "Fold all folders" else "Open all folders",
                                         tint = if (sorting) me.ash.reader.brief.ui.SelectedLook.content(true) else if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = if (sorting) Modifier.size(20.dp) else Modifier,
+                                        modifier = Modifier, // Lede: Sort and the folders share one size, so the fade reads as the folder gaining arrows
                                     )
                                 }
                             }

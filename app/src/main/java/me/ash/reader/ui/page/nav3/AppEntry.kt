@@ -139,7 +139,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     var ledeNoStoryShown by remember { androidx.compose.runtime.mutableStateOf(true) } // Lede
     val ledeListAlone = ledeNoStoryShown && !me.ash.reader.brief.ui.adaptive.LedeListAlone.opening && me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isExpanded // Lede
     val scaffoldDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo())
-        .copy(defaultPanePreferredWidth = me.ash.reader.brief.ui.adaptive.listPaneWidth(me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current)) // Lede (adaptive UI, phase 3): the list beside an article is 400 dp (440 from 1200 dp)
+        .copy(defaultPanePreferredWidth = if (me.ash.reader.brief.ui.adaptive.ledeDeskLayout() == me.ash.reader.brief.ui.adaptive.TabletLayout.ThreePanes) me.ash.reader.brief.ui.adaptive.LedeWidth.ListPaneNarrow else me.ash.reader.brief.ui.adaptive.listPaneWidth(me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current)) // Lede (owner, 9 Dec): Three panes, a 340 dp list beside the sidebar // Lede (adaptive UI, phase 3): the list beside an article is 400 dp (440 from 1200 dp)
         .let { if (ledeListAlone && it.maxHorizontalPartitions > 1) it.copy(maxHorizontalPartitions = 1) else it } // Lede
         // Lede (phone test, 9 Dec): under 840 dp (a foldable held upright, a small tablet) a story beside a 400 dp
         // list was only about 300 dp wide, its picture cut off: one pane there, the story full width, as on a phone.
@@ -151,7 +151,8 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
             isDestinationHistoryAware = false,
         )
     val ledeNoStory = navigator.currentDestination?.pane != ListDetailPaneScaffoldRole.Detail // Lede
-    androidx.compose.runtime.SideEffect { me.ash.reader.brief.ui.adaptive.LedeListAlone.active = ledeListAlone; (!ledeListAlone && scaffoldDirective.maxHorizontalPartitions > 1).let { if (me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes != it) me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes = it }; if (ledeNoStoryShown != ledeNoStory) ledeNoStoryShown = ledeNoStory } // Lede
+    val ledeDeskNow = me.ash.reader.brief.ui.adaptive.ledeDeskLayout() // Lede (owner, 9 Dec): the cards and List above show no side-by-side panes
+    androidx.compose.runtime.SideEffect { me.ash.reader.brief.ui.adaptive.LedeListAlone.active = ledeListAlone; (!ledeListAlone && scaffoldDirective.maxHorizontalPartitions > 1 && ledeDeskNow != me.ash.reader.brief.ui.adaptive.TabletLayout.SidebarCards && ledeDeskNow != me.ash.reader.brief.ui.adaptive.TabletLayout.ListAbove).let { if (me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes != it) me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes = it }; if (ledeNoStoryShown != ledeNoStory) ledeNoStoryShown = ledeNoStory } // Lede
     LaunchedEffect(ledeNoStory) { if (!ledeNoStory) me.ash.reader.brief.ui.adaptive.LedeListAlone.opening = false } // Lede: the story has opened
     // Lede (phone test, 9 Dec): the navigator only moves its panes on a navigation, so a new directive (the list on
     // its own after Back, folding, turning a tablet) left the old panes on screen: a narrow list beside an empty side.
@@ -170,7 +171,22 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     androidx.compose.runtime.LaunchedEffect(Unit) { me.ash.reader.brief.foryou.ForYouFetcher.warmPicture(warmContext.applicationContext) }
     // Lede (adaptive UI, phase 3): on Expanded windows the navigation rail sits left of everything, so pages slide in beside it.
     val railShown = me.ash.reader.brief.ui.adaptive.ledeRailShown(onStartup = backStack.lastOrNull() == Route.Startup) // Lede
+    // Lede (owner, 9 Dec): the tablet layouts (Three panes, Sidebar + cards, List above) have a sidebar in place of the rail.
+    val ledeDesk = me.ash.reader.brief.ui.adaptive.ledeDeskLayout(onStartup = backStack.lastOrNull() == Route.Startup) // Lede
+    val ledeDeskActions = remember(backStack) { me.ash.reader.brief.ui.adaptive.DeskActions( // Lede
+        openList = { me.ash.reader.brief.app.LedeOverlay.close(); me.ash.reader.brief.app.LedeOverlay.articleFromPage = false // Lede
+            if (!(backStack.size == 2 && (backStack.lastOrNull() as? Route.Reading)?.articleId == null && backStack.lastOrNull() is Route.Reading)) { // Lede: the list already shows the new filter
+                while (backStack.size > 1) backStack.removeLastOrNull(); backStack[0] = Route.Feeds; backStack.add(Route.Reading(null)) } }, // Lede
+        toFeeds = { me.ash.reader.brief.app.LedeOverlay.articleFromPage = false; while (backStack.size > 1) backStack.removeLastOrNull(); backStack[0] = Route.Feeds }, // Lede
+        addFeeds = { while (backStack.size > 1) backStack.removeLastOrNull(); backStack[0] = Route.Feeds; subscribeViewModel.showDrawer() }, // Lede
+    ) } // Lede
+    var ledeDeskStarted by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) } // Lede
+    LaunchedEffect(ledeDesk != null) { // Lede: the tablet layouts start in the story list, not the Feeds page
+        if (ledeDesk != null && !ledeDeskStarted && backStack.size == 1 && backStack[0] == Route.Feeds && !me.ash.reader.brief.app.LedeOverlay.isOpen) backStack.add(Route.Reading(null)) // Lede
+        if (ledeDesk != null) ledeDeskStarted = true // Lede
+    } // Lede
     androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) { // Lede
+    if (ledeDesk != null) me.ash.reader.brief.ui.adaptive.LedeSidebar(folded = me.ash.reader.brief.ui.adaptive.deskSidebarFolded(), actions = ledeDeskActions) else // Lede
     if (railShown) me.ash.reader.brief.ui.adaptive.LedeRail(onFeeds = { // Lede
         me.ash.reader.brief.app.LedeOverlay.articleFromPage = false // Lede
         while (backStack.size > 1) backStack.removeLastOrNull() // Lede
@@ -178,7 +194,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     }) // Lede
     androidx.compose.foundation.layout.Box( // Lede
         Modifier.weight(1f).fillMaxSize() // Lede
-            .then(if (railShown) Modifier.consumeWindowInsets(me.ash.reader.brief.ui.adaptive.LedeRailInsets.only(androidx.compose.foundation.layout.WindowInsetsSides.Start)) else Modifier) // Lede: the rail took the start-side insets
+            .then(if (railShown || ledeDesk != null) Modifier.consumeWindowInsets(me.ash.reader.brief.ui.adaptive.LedeRailInsets.only(androidx.compose.foundation.layout.WindowInsetsSides.Start)) else Modifier) // Lede: the rail took the start-side insets
     ) { // Lede
     // Lede: Discover and the Front page as pages laid over Feeds (see LedeOverlay).
     me.ash.reader.brief.app.LedeOverlayHost(
@@ -369,6 +385,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
         )
     }
     } // Lede: overlay host
+    if (ledeDesk != null) me.ash.reader.brief.ui.adaptive.DeskSidebarOverlay(ledeDeskActions) // Lede (owner, 9 Dec): the folded sidebar opened over the list
     } // Lede: rail's Box
     } // Lede: rail's Row
     } // Brief You

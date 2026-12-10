@@ -2,6 +2,8 @@
 
 package me.ash.reader.brief.reading
 
+import me.ash.reader.brief.ui.adaptive.ledeEdgeRules // Lede
+
 import me.ash.reader.brief.motion.starBurst
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Headphones
@@ -111,8 +113,9 @@ fun BottomBar(
         // Lede: Classic Material 3 has a plain full-width bar at the bottom; Expressive keeps the pill.
         // Beside the list (two panes) every look floats its bar inside the story's pane, like the list's own bar,
         // so no full-width box with an edge on the seam (owner, phone test 9 Dec).
+        val ledeEdge = me.ash.reader.brief.ui.adaptive.ledeClassicEdgeBar() // Lede
         val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic &&
-            !me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes
+            !me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes || ledeEdge // Lede (owner, 10 Dec): edge to edge on a phone on its side, and in Classic beside the list too
         AnimatedVisibility(
             visible = isShow,
             modifier = if (classic) Modifier else Modifier.navigationBarsPadding().padding(bottom = FloatingBarGap),
@@ -142,9 +145,10 @@ fun BottomBar(
                 overText = true, // Lede: "Stay readable" over the article
             ) {
                 Row(
-                    modifier = if (classic) Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 4.dp)
+                    modifier = if (ledeEdge) Modifier.fillMaxWidth().ledeEdgeRules(MaterialTheme.colorScheme.outlineVariant).navigationBarsPadding().height(me.ash.reader.brief.ui.adaptive.LedeEdgeBarHeight) // Lede: one height with the list's bar, the double rule on top
+                    else if (classic) Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 4.dp)
                     else Modifier.padding(horizontal = me.ash.reader.brief.ui.style.BriefLook.readingBarPadding.dp, vertical = 4.dp),
-                    horizontalArrangement = if (classic) Arrangement.SpaceAround else Arrangement.spacedBy((me.ash.reader.brief.ui.style.BriefLook.readingBarPadding * 0.6f).dp),
+                    horizontalArrangement = if (ledeEdge) Arrangement.SpaceEvenly else if (classic) Arrangement.SpaceAround else Arrangement.spacedBy((me.ash.reader.brief.ui.style.BriefLook.readingBarPadding * 0.6f).dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // Lede (owner, 6 Dec): ‹ Previous · AI · Full article (centre) · Star · Next ›. Read aloud moved to

@@ -1,0 +1,481 @@
+package me.ash.reader.brief.ui.adaptive
+
+import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Subject
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.FiberManualRecord
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.MenuOpen
+import androidx.compose.material.icons.outlined.Newspaper
+import androidx.compose.material.icons.outlined.RssFeed
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SmartDisplay
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import me.ash.reader.brief.app.LedeOverlay
+import me.ash.reader.domain.model.general.Filter
+import me.ash.reader.domain.model.group.Group
+import me.ash.reader.ui.ext.collectAsStateValue
+import me.ash.reader.ui.page.home.feeds.FeedsViewModel
+import kotlin.math.roundToInt
+
+/*
+ * Lede (adaptive UI, owner 9 Dec): desktop-style layouts on tablets and open foldables (840 dp and up),
+ * like a desktop RSS reader. Under "Tablet layout" (hold next to Feeds page layout):
+ *  - Three panes (default): a sidebar (Unread, Starred, All, Saved, Watch & listen, folders), the folder's
+ *    stories, then the story.
+ *  - Sidebar + cards: the sidebar beside a grid of picture cards; a story slides in from the right over them.
+ *  - List above, story below: one-line stories on top, the story underneath, with a line to drag between.
+ *  - Classic: the rail, the Feeds page, then the stories beside the story (as before).
+ * The sidebar folds to a strip of icons (remembered); under 1000 dp or upright it is folded and opens over
+ * the list. Phones and windows under 840 dp never see any of this.
+ */
+
+enum class TabletLayout(val label: String, val desc: String) {
+    ThreePanes("Three panes", "Folders on the left, then the stories, then the story"),
+    SidebarCards("Sidebar + cards", "Folders on the left and the stories as picture cards; a story slides in over them"),
+    ListAbove("List above, story below", "One line for each story on top, the story underneath"),
+    Classic("Classic", "The rail, the Feeds page, then the stories beside the story"),
+}
+
+object LedeDeskPrefs {
+    private const val FILE = "lede_desk"
+    private var ready = false
+
+    var layout by mutableStateOf(TabletLayout.ThreePanes)
+        private set
+
+    /** The sidebar folded to a strip of icons, by choice (it is always folded under 1000 dp or upright). */
+    var folded by mutableStateOf(false)
+        private set
+
+    /** List above, story below: the list's share of the height. */
+    var split by mutableFloatStateOf(0.4f)
+        private set
+
+    fun init(context: Context) {
+        if (ready) return
+        val p = prefs(context)
+        layout = TabletLayout.entries.firstOrNull { it.name == p.getString("layout", null) } ?: TabletLayout.ThreePanes
+        folded = p.getBoolean("folded", false)
+        split = p.getFloat("split", 0.4f)
+        ready = true
+    }
+
+    fun setLayout(context: Context, value: TabletLayout) {
+        init(context); layout = value; prefs(context).edit { putString("layout", value.name) }
+    }
+
+    fun setFolded(context: Context, value: Boolean) {
+        init(context); folded = value; prefs(context).edit { putBoolean("folded", value) }
+    }
+
+    fun setSplit(context: Context, value: Float) {
+        init(context); split = value.coerceIn(0.2f, 0.75f); prefs(context).edit { putFloat("split", split) }
+    }
+
+    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+}
+
+object LedeDesk {
+    /** The folded sidebar opened over the list. */
+    var sidebarOpen by mutableStateOf(false)
+    const val SIDEBAR = 236
+    const val STRIP = 72
+}
+
+/** Sidebar + cards: stories to a row (0: not the grid). */
+val LocalDeskGrid = compositionLocalOf { 0 }
+
+/** List above, story below: one line for each story. */
+val LocalDeskLines = compositionLocalOf { false }
+
+/** The story open now, to mark its line. */
+val LocalDeskOpenId = compositionLocalOf<String?> { null }
+
+/** The tablet layout in use now, or null (phones, under 840 dp, Classic, the first run, a full-screen video). */
+@Composable
+fun ledeDeskLayout(onStartup: Boolean = false): TabletLayout? {
+    LedeDeskPrefs.init(LocalContext.current)
+    if (!LocalLedeWindow.current.isExpanded || onStartup) return null
+    if (me.ash.reader.brief.player.VideoWindow.fullscreen || me.ash.reader.brief.player.VideoWindow.inPip) return null
+    return LedeDeskPrefs.layout.takeIf { it != TabletLayout.Classic }
+}
+
+/** Room for the open sidebar: 1000 dp and up, held sideways. */
+@Composable
+fun deskSidebarRoom(): Boolean = LocalLedeWindow.current.let { it.widthDp >= 1000.dp && it.widthDp > it.heightDp }
+
+@Composable
+fun deskSidebarFolded(): Boolean = LedeDeskPrefs.folded || !deskSidebarRoom()
+
+/** The sidebar's width now, with the start-side insets it takes. */
+@Composable
+fun deskSidebarWidth(): Dp =
+    (if (deskSidebarFolded()) LedeDesk.STRIP.dp else LedeDesk.SIDEBAR.dp) +
+        LedeRailInsets.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
+
+class DeskActions(
+    /** Shows the story list (the filter is already set). */
+    val openList: () -> Unit,
+    /** Back to the Feeds page (Discover, the Front page and Settings open over it). */
+    val toFeeds: () -> Unit,
+    val addFeeds: () -> Unit,
+)
+
+/**
+ * The sidebar: in place of the rail ([overlay] false), or opened over the list from the folded strip.
+ */
+@Composable
+fun LedeSidebar(folded: Boolean, actions: DeskActions, overlay: Boolean = false) {
+    val context = LocalContext.current
+    val feeds: FeedsViewModel = hiltViewModel()
+    val filterState = feeds.filterStateFlow.collectAsStateValue()
+    val groups = feeds.groupWithFeedsListFlow.collectAsStateValue()
+    me.ash.reader.brief.feeds.MediaFolders.init(context)
+    val g = me.ash.reader.brief.ui.LedeGestures
+    val page = LedeOverlay.page.takeIf { LedeOverlay.progress > 0.5f || LedeOverlay.isOpen }
+    val inList = page == null
+    val saved = groups.firstOrNull { me.ash.reader.brief.feeds.isSavedGroup(it.group) }
+    val media = groups.filter { it !== saved && me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) != null }
+    val folders = groups.filter { it !== saved && me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) == null }
+    val room = deskSidebarRoom()
+    // A phone on its side: everything scrolls together, so the folders get room.
+    val short = LocalLedeWindow.current.isShort
+    val bottomRows: @Composable () -> Unit = {
+        SideRow(folded, "All feeds", Icons.Outlined.RssFeed, false) { LedeDesk.sidebarOpen = false; LedeOverlay.close(); actions.toFeeds() }
+        if (!g.hideForYou) SideRow(folded, "Discover", Icons.Outlined.Explore, page == LedeOverlay.Page.Discover) {
+            LedeDesk.sidebarOpen = false; actions.toFeeds(); LedeOverlay.open(LedeOverlay.Page.Discover)
+        }
+        if (!g.hideBriefing) SideRow(folded, "Front page", Icons.Outlined.Newspaper, page == LedeOverlay.Page.Front) {
+            LedeDesk.sidebarOpen = false; actions.toFeeds(); LedeOverlay.open(LedeOverlay.Page.Front)
+        }
+        SideRow(folded, "Add feeds", Icons.Outlined.Add, false) { LedeDesk.sidebarOpen = false; LedeOverlay.close(); actions.addFeeds() }
+        SideRow(folded, "Settings", Icons.Outlined.Settings, page == LedeOverlay.Page.Settings) {
+            LedeDesk.sidebarOpen = false; actions.toFeeds(); LedeOverlay.open(LedeOverlay.Page.Settings)
+        }
+    }
+
+    fun pick(f: Filter? = null, group: Group? = null) {
+        feeds.changeFilter(
+            if (group == null) filterState.copy(filter = f ?: filterState.filter, group = null, feed = null)
+            else filterState.copy(group = group, feed = null),
+        )
+        LedeDesk.sidebarOpen = false
+        actions.openList()
+    }
+    fun isTop(f: Filter) = inList && filterState.group == null && filterState.feed == null && filterState.filter == f
+    fun isGroup(group: Group) = inList && filterState.group?.id == group.id && filterState.feed == null
+
+    val line = MaterialTheme.colorScheme.outlineVariant
+    val startInset = if (overlay) 0.dp else LedeRailInsets.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
+    Column(
+        Modifier
+            .width((if (folded) LedeDesk.STRIP.dp else LedeDesk.SIDEBAR.dp) + startInset)
+            .fillMaxHeight()
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .then(if (overlay) Modifier else Modifier.drawWithContent {
+                drawContent()
+                drawRect(line, topLeft = androidx.compose.ui.geometry.Offset(size.width - 1.dp.toPx(), 0f), size = androidx.compose.ui.geometry.Size(1.dp.toPx(), size.height))
+            })
+            .windowInsetsPadding(LedeRailInsets)
+            .padding(horizontal = if (folded) 8.dp else 12.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = {
+                if (overlay) LedeDesk.sidebarOpen = false
+                else if (room) LedeDeskPrefs.setFolded(context, !LedeDeskPrefs.folded)
+                else LedeDesk.sidebarOpen = true
+            }) {
+                Icon(if (folded) Icons.Outlined.Menu else Icons.Outlined.MenuOpen, contentDescription = if (folded) "Open the sidebar" else "Fold the sidebar")
+            }
+            if (!folded) Text("Lede", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp))
+        }
+        LazyColumn(Modifier.weight(1f)) {
+            item { SideRow(folded, "Unread", Icons.Outlined.FiberManualRecord, isTop(Filter.Unread)) { pick(Filter.Unread) } }
+            item { SideRow(folded, "Starred", Icons.Outlined.StarOutline, isTop(Filter.Starred)) { pick(Filter.Starred) } }
+            item { SideRow(folded, "All", Icons.AutoMirrored.Outlined.Subject, isTop(Filter.All)) { pick(Filter.All) } }
+            if (saved != null) item { SideRow(folded, "Saved", Icons.Outlined.Bookmark, isGroup(saved.group), count(saved.feeds)) { pick(group = saved.group) } }
+            if (media.isNotEmpty()) {
+                item { SideHeading(folded, "WATCH & LISTEN") }
+                items(media, key = { "m" + it.group.id }) { m ->
+                    val icon = if (me.ash.reader.brief.feeds.MediaFolders.kindOf(m.group) == me.ash.reader.brief.feeds.MediaFolders.Kind.Audio) Icons.Outlined.Headphones else Icons.Outlined.SmartDisplay
+                    SideRow(folded, m.group.name, icon, isGroup(m.group), count(m.feeds)) { pick(group = m.group) }
+                }
+            }
+            if (folders.isNotEmpty()) {
+                item { SideHeading(folded, "FOLDERS") }
+                items(folders, key = { "f" + it.group.id }) { f ->
+                    SideRow(folded, f.group.name, Icons.Outlined.Folder, isGroup(f.group), count(f.feeds)) { pick(group = f.group) }
+                }
+            }
+            if (short) item { Column(Modifier.padding(top = 12.dp)) { bottomRows() } }
+        }
+        if (!short) bottomRows()
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+private fun count(feeds: List<me.ash.reader.domain.model.feed.Feed>): Int = feeds.sumOf { it.important }
+
+@Composable
+private fun SideHeading(folded: Boolean, text: String) {
+    if (folded) {
+        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.width(24.dp).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        }
+    } else Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 6.dp),
+    )
+}
+
+@Composable
+private fun SideRow(folded: Boolean, label: String, icon: ImageVector, selected: Boolean, count: Int = 0, onClick: () -> Unit) {
+    val bg = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+    val fg = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
+    if (folded) {
+        Box(
+            Modifier.fillMaxWidth().height(48.dp).padding(vertical = 2.dp).clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(22.dp)) }
+        return
+    }
+    Row(
+        Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
+        Text(
+            label, style = MaterialTheme.typography.bodyLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = 14.dp),
+            fontWeight = if (selected) FontWeight.SemiBold else null,
+        )
+        if (count > 0) Text(count.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The folded sidebar opened over the list, with a dimmed list behind it. */
+@Composable
+fun DeskSidebarOverlay(actions: DeskActions) {
+    if (LedeDesk.sidebarOpen) BackHandler { LedeDesk.sidebarOpen = false }
+    AnimatedVisibility(LedeDesk.sidebarOpen, enter = fadeIn(), exit = fadeOut()) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { LedeDesk.sidebarOpen = false })
+    }
+    AnimatedVisibility(
+        LedeDesk.sidebarOpen,
+        enter = slideInHorizontally { -it } + fadeIn(),
+        exit = slideOutHorizontally { -it } + fadeOut(),
+    ) {
+        LedeSidebar(folded = false, actions = actions, overlay = true)
+    }
+}
+
+/**
+ * Sidebar + cards and List above, story below: the list and the story together, in place of the
+ * two side-by-side panes.
+ */
+@Composable
+fun DeskListStory(
+    layout: TabletLayout,
+    storyOpen: Boolean,
+    onClose: () -> Unit,
+    list: @Composable () -> Unit,
+    story: @Composable () -> Unit,
+) {
+    val context = LocalContext.current
+    if (storyOpen) BackHandler { onClose() }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val width = maxWidth
+        val height = maxHeight
+        if (layout == TabletLayout.SidebarCards) {
+            val columns = when { width < height -> 2; deskSidebarFolded() && LedeDeskPrefs.folded -> 4; else -> 3 }
+            androidx.compose.runtime.CompositionLocalProvider(LocalDeskGrid provides columns) {
+                ProvidePaneWidth(width) { list() }
+            }
+            AnimatedVisibility(storyOpen, enter = fadeIn(tween(220)), exit = fadeOut(tween(220))) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClose() })
+            }
+            val sheet = if (width < height) width * 0.9f else maxOf(width * 0.62f, minOf(width, 560.dp))
+            val density = LocalDensity.current
+            var drag by remember { mutableFloatStateOf(0f) }
+            AnimatedVisibility(
+                storyOpen,
+                modifier = Modifier.align(Alignment.CenterEnd),
+                enter = slideInHorizontally(tween(280)) { it },
+                exit = slideOutHorizontally(tween(240)) { it },
+            ) {
+                Box(
+                    Modifier
+                        .width(sheet)
+                        .fillMaxHeight()
+                        .offset { IntOffset(drag.roundToInt(), 0) }
+                        .draggable(
+                            orientation = Orientation.Horizontal,
+                            state = rememberDraggableState { d -> drag = (drag + d).coerceAtLeast(0f) },
+                            onDragStopped = { v ->
+                                val far = drag > with(density) { 120.dp.toPx() } || v > 1500f
+                                if (far) onClose()
+                                drag = 0f
+                            },
+                        )
+                        .background(MaterialTheme.colorScheme.surface),
+                ) { story() }
+            }
+        } else {
+            val split = LedeDeskPrefs.split
+            var live by remember { mutableFloatStateOf(split) }
+            val density = LocalDensity.current
+            Column(Modifier.fillMaxSize()) {
+                val listHeight = if (storyOpen) height * live else height
+                Box(Modifier.fillMaxWidth().height(listHeight)) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalDeskLines provides true) {
+                        ProvidePaneWidth(width) { list() }
+                    }
+                }
+                if (storyOpen) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(14.dp)
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .draggable(
+                                orientation = Orientation.Vertical,
+                                state = rememberDraggableState { d ->
+                                    live = (live + with(density) { d.toDp() } / height).coerceIn(0.2f, 0.75f)
+                                },
+                                onDragStopped = { LedeDeskPrefs.setSplit(context, live) },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.width(40.dp).height(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outline))
+                    }
+                    Box(Modifier.fillMaxWidth().weight(1f)) { story() }
+                }
+            }
+        }
+    }
+}
+
+/** List above, story below: one line for a story (unread dot, feed, title, time). */
+@Composable
+fun DeskLineRow(
+    title: String,
+    feedName: String,
+    date: java.util.Date,
+    isUnread: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val now = remember { System.currentTimeMillis() }
+    val time = remember(date) {
+        android.text.format.DateUtils.getRelativeTimeSpanString(
+            date.time, now, android.text.format.DateUtils.MINUTE_IN_MILLIS, android.text.format.DateUtils.FORMAT_ABBREV_RELATIVE,
+        ).toString()
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(if (isUnread) MaterialTheme.colorScheme.primary else Color.Transparent))
+        Text(
+            feedName, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(150.dp),
+        )
+        Text(
+            title, style = MaterialTheme.typography.bodyMedium,
+            color = if (isUnread) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = if (isUnread) FontWeight.SemiBold else null,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        )
+        Text(time, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+/** Sidebar + cards: one row of the grid. */
+@Composable
+fun DeskGridRow(columns: Int, cells: List<@Composable (Modifier) -> Unit>) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        for (i in 0 until columns) {
+            val c = cells.getOrNull(i)
+            if (c != null) c(Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+        }
+    }
+}

@@ -6,6 +6,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -98,6 +100,9 @@ fun rememberLedeWindow(): LedeWindow {
             isOccluding = it.isOccluding,
         )
     }
+    // A phone on its side (about 880 x 405 dp) is Expanded too, and gets the tablet layout (owner, 10 Dec); its short
+    // height only slims the bars (see LedeShortWindow).
+    androidx.compose.runtime.SideEffect { LedeShortWindow.on = heightDp.value < LedeWindow.HEIGHT_MEDIUM_DP }
     return LedeWindow(
         width = LedeWindow.widthClassOf(widthDp),
         height = LedeWindow.heightClassOf(heightDp),
@@ -128,3 +133,8 @@ fun ProvidePaneWidth(widthDp: Dp, content: @Composable () -> Unit) {
 /** Shorthand for screens. */
 val ledeWindow: LedeWindow
     @Composable @ReadOnlyComposable get() = LocalLedeWindow.current
+
+/** A short window now (a phone on its side), for code that isn't composable (the bar's height). */
+object LedeShortWindow {
+    var on by androidx.compose.runtime.mutableStateOf(false)
+}

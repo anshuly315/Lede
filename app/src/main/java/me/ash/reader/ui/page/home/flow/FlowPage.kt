@@ -448,7 +448,7 @@ fun FlowPage(
                             }
                             } // Brief You (Lede): MorphingText
                         },
-                        expandedHeight = 172.dp,
+                        expandedHeight = if (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort || me.ash.reader.brief.ui.adaptive.LocalDeskLines.current) 64.dp else 172.dp, // Lede (phone test, 10 Dec): a phone on its side keeps the slim bar, the stories start at once
                         scrollBehavior = scrollBehavior,
                         // Material 3 Expressive: tonal buttons, the actions connected into one // Brief You
                         // pill. An action that is on (marking as read, searching) is filled.

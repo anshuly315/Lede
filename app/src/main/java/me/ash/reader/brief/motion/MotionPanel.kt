@@ -216,13 +216,14 @@ private fun MotionPreview() {
                 }
             }
         }
-        Text(
-            if (still) "Changes appear at once" else if (part) "The others part around it" else "The story grows out of its row",
-            style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, textAlign = TextAlign.End,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 4.dp),
-        )
     }
+    // Lede (phone check, 10 Dec): the caption sits under the preview; inside it, the rows ran over it.
+    Text(
+        if (still) "Changes appear at once" else if (part) "The others part around it" else "The story grows out of its row",
+        style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, textAlign = TextAlign.End,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier.fillMaxWidth().padding(end = 10.dp, top = 4.dp),
+    )
 }
 
 @Composable
