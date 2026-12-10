@@ -167,6 +167,8 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
     // Lede (owner, 10 Dec): one path for each part, used by the chips and the Layout preview alike;
     // for All lists the app-wide settings change, for one list only its own look does.
     val toggle: (String) -> Unit = { part ->
+        // Lede (10 Dec): a log line per toggle, to trace a Thumbnail that switched off during a test.
+        android.util.Log.d("LedeView", "toggle $part key=$key author=$showAuthor desc=$showDesc image=$showImage icon=$showIcon name=$showName time=$showTime line=$colourLine")
         when (part) {
             "author" -> edit { it.copy(showAuthor = !showAuthor) }
             "desc" -> { val on = !showDesc
