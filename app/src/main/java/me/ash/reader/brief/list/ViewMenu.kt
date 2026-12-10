@@ -1,5 +1,20 @@
 package me.ash.reader.brief.list
 
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Notes
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Label
+import androidx.compose.material.icons.outlined.RssFeed
+import me.ash.reader.brief.ui.selectedLookClip
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.DensityLarge
@@ -182,6 +197,12 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
         sheetState = sheetState,
         scrimColor = Color.Black.copy(alpha = 0.12f), // light, so the list behind stays readable as the preview
     ) {
+        // Lede (owner, 10 Dec): no needless scrolling. The body is as tall as the taller tab; it only scrolls when
+        // that would not fit under the status bar, the sheet's header (handle, title, scope chip, tabs) and 16 dp.
+        val statusTop = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(this).toDp() }
+        val navBottom = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(this).toDp() }
+        val headerDp = 22.dp + 48.dp + (if (listKey != null) 40.dp else 0.dp) + 12.dp + 48.dp
+        val bodyCap = (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.heightDp - statusTop - navBottom - headerDp - 16.dp).coerceAtLeast(160.dp)
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             Column(Modifier.padding(horizontal = 24.dp)) {
                 Box(Modifier.fillMaxWidth()) {
@@ -195,7 +216,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                 JoinedChoices(count = 2, selected = tab, onPick = { tab = it }, modifier = Modifier.height(48.dp)) { i, on -> JoinedLabel(if (i == 0) "Style" else "Layout", on) }
             }
             Column(
-                Modifier.fillMaxWidth().heightIn(max = (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.heightDp * 0.62f) /* adaptive UI */).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 12.dp), // Lede (owner, 6 Dec evening): as tall as its content, no scrolling
+                Modifier.fillMaxWidth().heightIn(max = bodyCap).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 12.dp), // Lede (owner, 6 Dec evening): as tall as its content, no scrolling
             ) {
             // Lede (owner, 10 Dec): Style and Layout keep the same height. Both tabs are measured, the taller
             // one sets the height, and only the chosen tab is placed (so only it draws and takes touches).
@@ -288,22 +309,26 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                                 textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
                         }
                         LayoutPreview(mode, StoryParts(showAuthor, showDesc, showImage, showIcon, showName, showTime, colourLine, toggle))
+                        // Lede (owner, 10 Dec, option A): icon tiles in two rows instead of chips; same settings, same path.
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
-                        // Lede (owner, 6 Dec): pills instead of six switches; a lit pill is shown on each story.
-                        Section("On each story", { open(Route.FlowPageStyle, null) }) {
-                            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(selected = showAuthor, onClick = { toggle("author") }, label = { Text("Author") })
-                                FilterChip(selected = showDesc, onClick = { toggle("desc") }, label = { Text("Summary") })
-                                FilterChip(selected = showImage, onClick = { toggle("image") }, label = { Text("Thumbnail") })
-                                FilterChip(selected = showIcon, onClick = { toggle("icon") }, label = { Text("Feed icon") })
-                                FilterChip(selected = showName, onClick = { toggle("name") }, label = { Text("Feed name") })
-                                FilterChip(selected = showTime, onClick = { toggle("time") }, label = { Text("Time") })
-                                // Lede (owner, 9 Dec): NewsBlur's thin line in each feed's colour, bright while unread.
-                                FilterChip(selected = colourLine, onClick = { toggle("line") }, label = { Text("Feed colour line") })
-                            }
+                        TilesHeader("On each story", "tap to show or hide", { open(Route.FlowPageStyle, null) })
+                        TilesCaption("TOP LINE")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OptionTile("Feed icon", androidx.compose.material.icons.Icons.Outlined.RssFeed, showIcon, Modifier.weight(1f)) { toggle("icon") }
+                            OptionTile("Feed name", androidx.compose.material.icons.Icons.Outlined.Label, showName, Modifier.weight(1f)) { toggle("name") }
+                            OptionTile("Author", androidx.compose.material.icons.Icons.Outlined.Person, showAuthor, Modifier.weight(1f)) { toggle("author") }
+                            OptionTile("Time", androidx.compose.material.icons.Icons.Outlined.Schedule, showTime, Modifier.weight(1f)) { toggle("time") }
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Section("Show", null) { ShowChips() }
+                        TilesCaption("STORY")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OptionTile("Summary", androidx.compose.material.icons.Icons.Outlined.Notes, showDesc, Modifier.weight(1f)) { toggle("desc") }
+                            OptionTile("Thumbnail", androidx.compose.material.icons.Icons.Outlined.Image, showImage, Modifier.weight(1f)) { toggle("image") }
+                            // Lede (owner, 9 Dec): NewsBlur's thin line in each feed's colour, bright while unread.
+                            OptionTile("Colour line", colourLineIcon(), colourLine, Modifier.weight(1f), keepColours = true) { toggle("line") }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
+                        TilesHeader("Show", "one at a time", null)
+                        ShowTiles()
                     }
                 } },
                 modifier = Modifier.graphicsLayer { alpha = tabFade.value },
@@ -534,11 +559,75 @@ private fun LayoutPicker(mode: ListMode, onPick: (ListMode) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ShowChips() {
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun ShowTiles() {
+    val icons = mapOf(
+        ShowFilter.Everything to androidx.compose.material.icons.Icons.Outlined.Layers, ShowFilter.Pictures to androidx.compose.material.icons.Icons.Outlined.Image,
+        ShowFilter.Media to androidx.compose.material.icons.Icons.Outlined.PlayCircle, ShowFilter.Long to androidx.compose.material.icons.Icons.AutoMirrored.Outlined.MenuBook,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.selectableGroup()) {
         ShowFilter.entries.forEach { f ->
-            FilterChip(selected = ListLook.show == f, onClick = { ListLook.show = f }, label = { Text(f.label) })
+            OptionTile(f.label, icons.getValue(f), ListLook.show == f, Modifier.weight(1f), height = 58.dp, radio = true) { ListLook.show = f }
         }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TilesHeader(title: String, hint: String, onLongClick: (() -> Unit)?) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Label(title, onLongClick)
+        Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun TilesCaption(text: String) {
+    Text(text, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp))
+}
+
+/**
+ * Lede (owner, 10 Dec, option A): an icon above a short label in the shared selected look; off tiles
+ * sit on the lowest surface with a hairline and a dimmed icon and label. A light tick on each tap.
+ */
+@Composable
+private fun OptionTile(
+    label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, on: Boolean, modifier: Modifier,
+    height: androidx.compose.ui.unit.Dp = 52.dp, radio: Boolean = false, keepColours: Boolean = false, onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small)
+    val scheme = MaterialTheme.colorScheme
+    val tint = if (on) me.ash.reader.brief.ui.SelectedLook.content(true) else scheme.onSurfaceVariant.copy(alpha = 0.75f)
+    val click = { me.ash.reader.brief.ui.LedeHaptics.tick(); onClick() }
+    val pick = if (radio) Modifier.selectable(selected = on, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = click)
+        else Modifier.toggleable(value = on, role = androidx.compose.ui.semantics.Role.Checkbox, onValueChange = { click() })
+    Column(
+        modifier.height(height)
+            .then(if (on) Modifier else Modifier.background(scheme.surfaceContainerLowest, shape))
+            .selectedLookClip(on, shape)
+            .then(pick)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        androidx.compose.material3.Icon(icon, null, tint = if (keepColours) Color.Unspecified else tint,
+            modifier = Modifier.size(19.dp).graphicsLayer { alpha = if (keepColours && !on) 0.75f else 1f })
+        Text(label, fontSize = 11.5.sp, lineHeight = 13.sp, maxLines = 2, color = tint, fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+/** Lede (owner, 10 Dec): the colour line part: a thick bar in the app colour beside three short lines. */
+@Composable
+private fun colourLineIcon(): androidx.compose.ui.graphics.vector.ImageVector {
+    val bar = MaterialTheme.colorScheme.primary
+    val lines = MaterialTheme.colorScheme.onSurfaceVariant
+    return remember(bar, lines) {
+        androidx.compose.ui.graphics.vector.ImageVector.Builder("ColourLine", 24.dp, 24.dp, 24f, 24f).apply {
+            addPath(androidx.compose.ui.graphics.vector.PathParser().parsePathString("M4 4h3.5v16H4z").toNodes(), fill = androidx.compose.ui.graphics.SolidColor(bar))
+            addPath(androidx.compose.ui.graphics.vector.PathParser().parsePathString("M11 7h9M11 12h9M11 17h6").toNodes(),
+                stroke = androidx.compose.ui.graphics.SolidColor(lines), strokeLineWidth = 2f, strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round)
+        }.build()
     }
 }
 
