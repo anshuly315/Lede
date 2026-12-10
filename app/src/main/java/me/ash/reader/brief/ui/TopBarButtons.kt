@@ -62,7 +62,7 @@ private val CircleSize = 40.dp
 private val SquircleCorner = 12.dp
 // Brief You: Classic Material 3 has squarer buttons.
 private val OuterCorner get() = if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) 8.dp else 20.dp
-private val InnerCorner get() = if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) 2.dp else 6.dp
+private val InnerCorner get() = Corner.Inner // Lede (design system): 2 dp Classic, 6 dp Expressive, 2 dp E-ink
 private val GroupGap = 2.dp
 
 /** A single tonal circle button (Settings, Back) with an optional red dot. Pressed, it becomes a squircle. */
@@ -232,7 +232,7 @@ private fun Segment(
             Icon(
                 imageVector = action.icon,
                 contentDescription = action.description,
-                modifier = Modifier.size(22.dp).alpha(if (action.enabled) 1f else 0.38f),
+                modifier = Modifier.size(22.dp).alpha(if (action.enabled) 1f else LedeAlpha.Disabled),
             )
         }
     }

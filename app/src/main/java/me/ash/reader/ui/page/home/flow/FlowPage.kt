@@ -16,6 +16,7 @@ import me.ash.reader.brief.ui.SharedFilterBarSlot
 import me.ash.reader.brief.ui.TonalCircleButton
 import me.ash.reader.brief.ui.TopBarAction
 import me.ash.reader.brief.ui.TopBarButtonGroup
+import me.ash.reader.brief.ui.barTitle // Lede: design system type role
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -392,11 +393,7 @@ fun FlowPage(
                     typography =
                         MaterialTheme.typography.copy(
                             headlineMedium = MaterialTheme.typography.displaySmall,
-                            titleLarge =
-                                MaterialTheme.typography.titleLarge.merge(
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Medium,
-                                ),
+                            titleLarge = MaterialTheme.typography.barTitle, // Brief You (Lede): the collapsed bar title role, 18 sp Medium
                         ),
                 ) {
                     LargeTopAppBar(
@@ -887,10 +884,10 @@ fun FlowPage(
                     .padding(start = 20.dp, end = 20.dp, bottom = 96.dp),
             ) {
                 me.ash.reader.brief.ui.glass.GlassOrSurface(
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), // Lede (design system): floating buttons
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    shadowElevation = 4.dp,
+                    shadowElevation = me.ash.reader.brief.ui.LedeElevation.Floating,
                     enabled = me.ash.reader.brief.ui.glass.BriefGlass.fabGlass,
                 ) {
                     Box(
