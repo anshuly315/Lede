@@ -80,6 +80,15 @@ fun filterBarContainerHeight(filterBarStyle: Int): Dp =
  */
 val FloatingBarGap = 12.dp
 
+// Lede (design system): the bar's own Classic values, kept as they are (Corner's Classic steps differ).
+/** Classic's floating (compact) bar. */
+private val ClassicCompactBarCorner = 22.dp
+private val ClassicCompactBarShadow = 2.dp
+/** Classic's pill around a tab with a name, and the compact bar's pills. */
+private val ClassicPillCorner = 16.dp
+/** Classic's small square behind an icon-only tab. */
+private val ClassicIconPillCorner = 8.dp
+
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun BriefFilterBar(
@@ -189,8 +198,8 @@ fun BriefFilterBar(
     me.ash.reader.brief.ui.glass.GlassOrSurface(
         color = barColor,
         contentColor = MaterialTheme.colorScheme.contentColorFor(barColor),
-        shape = RoundedCornerShape(if (classic && !compactBar) me.ash.reader.brief.ui.style.BriefLook.classicBarCorner().dp else if (classic) 22.dp else 32.dp), // Brief You: same shape type for both designs
-        shadowElevation = if (classic && !compactBar) 0.dp else if (classic) 2.dp else 6.dp,
+        shape = RoundedCornerShape(if (classic && !compactBar) me.ash.reader.brief.ui.style.BriefLook.classicBarCorner().dp else if (classic) ClassicCompactBarCorner else 32.dp), // Brief You: same shape type for both designs
+        shadowElevation = if (classic && !compactBar) 0.dp else if (classic) ClassicCompactBarShadow else LedeElevation.Floating,
         enabled = me.ash.reader.brief.ui.glass.BriefGlass.barGlass, // Lede: Glass → Where the glass shows
     ) {
         Box(
@@ -209,7 +218,7 @@ fun BriefFilterBar(
                     state = pill,
                     selected = selectedIndex,
                     backdrop = if (glassBar) me.ash.reader.brief.ui.glass.GlassHost.backdrop else null,
-                    shape = if (compact) RoundedCornerShape(if (classic) 16.dp else 50.dp) else if (classic) RoundedCornerShape(if (filterBarStyle != FlowFilterBarStylePreference.Icon.value) 16.dp else 8.dp) else RoundedCornerShape(50),
+                    shape = if (compact) RoundedCornerShape(if (classic) ClassicPillCorner else 50.dp) else if (classic) RoundedCornerShape(if (filterBarStyle != FlowFilterBarStylePreference.Icon.value) ClassicPillCorner else ClassicIconPillCorner) else Corner.Full,
                     color = if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = me.ash.reader.brief.ui.GlassPiece.tint / 100f) else indicatorColor,
                 )
             }
@@ -244,7 +253,7 @@ fun BriefFilterBar(
                     content = MaterialTheme.colorScheme.onSurfaceVariant,
                     labelStyle = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
                     labelGap = me.ash.reader.brief.ui.style.BriefLook.labelGap.dp,
-                    pillShapeRadius = if (classic) 16.dp else 50.dp,
+                    pillShapeRadius = if (classic) ClassicPillCorner else 50.dp,
                 ) { i ->
                     view.playSoundEffect(SoundEffectConstants.CLICK)
                     if (me.ash.reader.brief.ui.LedeGestures.haptics) me.ash.reader.brief.ui.LedeHaptics.tick()
@@ -274,7 +283,7 @@ fun BriefFilterBar(
                             pickNow(latestSelect)
                         },
                         selected = selected,
-                        shape = RoundedCornerShape(if (classic) 16.dp else 50.dp),
+                        shape = RoundedCornerShape(if (classic) ClassicPillCorner else 50.dp),
                         color = chip,
                         modifier = Modifier
                             .tabPillSlot(pill, Filter.values.indexOf(item))
@@ -372,7 +381,7 @@ fun BriefFilterBar(
                         BarIndicator(
                             selected = filter == item,
                             pressed = pressed,
-                            shape = if (classic) RoundedCornerShape(8.dp) else RoundedCornerShape(50),
+                            shape = if (classic) RoundedCornerShape(ClassicIconPillCorner) else Corner.Full,
                             color = if (sliding) Color.Transparent else if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f) else indicatorColor,
                             modifier = if (wholeTab) Modifier else Modifier.tabPillSlot(pill, Filter.values.indexOf(item)),
                         ) {

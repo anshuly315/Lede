@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -105,7 +106,7 @@ fun FlowActionsFab(
             shadowElevation = (6f + 4f * dock).dp, // Lede: stands out more while docked
             enabled = me.ash.reader.brief.ui.glass.BriefGlass.fabGlass, // Lede: Glass → Where the glass shows
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.clip(CircleShape), verticalAlignment = Alignment.CenterVertically) { // Lede (design system): press ripples stay inside the pill, also on glass
                 FabSegment(
                     icon = Icons.Outlined.AutoAwesome,
                     label = stringResource(R.string.flow_fab_gist),
