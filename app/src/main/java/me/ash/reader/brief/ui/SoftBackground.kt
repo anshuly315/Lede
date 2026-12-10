@@ -64,7 +64,27 @@ fun softBackgroundOn(where: SoftWhere): Boolean {
 }
 
 /** The colours for [drawSoftBackground]: the top tint, and the two glows (primary, then the accent). */
-class SoftColours(val tint: Color, val glow1: Color, val glow2: Color)
+class SoftColours(val tint: Color, val glow1: Color, val glow2: Color, val look: SoftLook = SoftLook.Expressive)
+
+/**
+ * Lede (owner, 10 Dec, top bar A in four looks): the soft background and its top bar differ by design
+ * (Expressive or Classic) and by whether Glass is on.
+ */
+enum class SoftLook(val classic: Boolean, val glass: Boolean) {
+    Expressive(false, false), ExpressiveGlass(false, true), Classic(true, false), ClassicGlass(true, true)
+}
+
+@Composable
+fun softLook(): SoftLook {
+    val glass = me.ash.reader.brief.ui.glass.glassActive()
+    val classic = BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    return when {
+        classic && glass -> SoftLook.ClassicGlass
+        classic -> SoftLook.Classic
+        glass -> SoftLook.ExpressiveGlass
+        else -> SoftLook.Expressive
+    }
+}
 
 @Composable
 fun softColours(): SoftColours {
@@ -74,7 +94,19 @@ fun softColours(): SoftColours {
     val hue = hueOf(scheme.primary)
     val tint = if (themed) (if (light) hsv(hue, 0.12f, 0.98f) else hsv(hue, 0.55f, 0.19f)) else if (light) Color(0xFFDCE7FB) else Color(0xFF0E1830)
     val accent = if (themed) scheme.tertiary else Color(0xFFFF8A2A)
-    return SoftColours(tint, scheme.primary.copy(alpha = if (light) 0.22f else 0.28f), accent.copy(alpha = if (light) 0.16f else 0.14f))
+    // Lede (owner, 10 Dec): Expressive with Glass keeps the Glass gradient (blue, orange glow). Expressive without
+    // Glass: the app colour with a faint tertiary glow. Classic (either): warm paper cream with faint ink and accent glows.
+    return when (val look = softLook()) {
+        SoftLook.ExpressiveGlass -> SoftColours(tint, scheme.primary.copy(alpha = if (light) 0.22f else 0.28f), accent.copy(alpha = if (light) 0.16f else 0.14f), look)
+        SoftLook.Classic, SoftLook.ClassicGlass -> SoftColours(
+            if (light) Color(0xFFF6EEDF) else Color(0xFF1C1912),
+            scheme.onSurface.copy(alpha = if (light) 0.06f else 0.08f),
+            (if (themed) scheme.tertiary else Color(0xFFFF8A2A)).copy(alpha = if (light) 0.10f else 0.08f), look)
+        SoftLook.Expressive -> SoftColours(
+            if (light) hsv(hue, 0.14f, 0.97f) else hsv(hue, 0.50f, 0.18f),
+            scheme.primary.copy(alpha = if (light) 0.20f else 0.24f),
+            scheme.tertiary.copy(alpha = if (light) 0.14f else 0.12f), look)
+    }
 }
 
 /**
@@ -101,18 +133,53 @@ val LocalSoftBar = androidx.compose.runtime.staticCompositionLocalOf<SoftColours
 /** The top bar at rest: clear, so the soft colour runs up under the status bar and the title. */
 val softBarRest: Color = Color.Transparent
 
-/** The top bar with content under it: the soft background's top colour, mostly opaque (no blur here). */
-fun SoftColours.barScrolled(): Color = tint.copy(alpha = 0.90f)
+/**
+ * The top bar with content under it: solid without Glass; with Glass the mock-ups' blurred bar, here the same tint
+ * at 90 % since the top bar has no backdrop to blur yet.
+ */
+fun SoftColours.barScrolled(): Color = if (look.glass) tint.copy(alpha = 0.90f) else tint
+
+/**
+ * Lede (owner, 10 Dec): what the bar draws under itself. At rest Classic has a thin double rule (ink 25 %, inset 16 dp).
+ * Scrolled ([scrolled] 0..1): the bar fill, then Classic's 1 dp ink line (55 %), a 2 dp gap and a 3 dp accent rule;
+ * Expressive Glass a hairline; Expressive a soft 2 dp shadow below the bar.
+ */
+fun DrawScope.drawSoftBar(c: SoftColours, scrolled: Float, ink: Color, accent: Color) {
+    val w = size.width; val h = size.height; val dp = 1.dp.toPx()
+    if (scrolled > 0f) drawRect(c.barScrolled().copy(alpha = c.barScrolled().alpha * scrolled), size = size)
+    if (c.look.classic) {
+        val inset = 16 * dp * (1f - scrolled)
+        if (scrolled < 1f) {
+            val a = 0.25f * (1f - scrolled)
+            drawLine(ink.copy(alpha = a), Offset(inset, h - dp / 2), Offset(w - inset, h - dp / 2), dp)
+            drawLine(ink.copy(alpha = a), Offset(inset, h - 3.5f * dp), Offset(w - inset, h - 3.5f * dp), dp)
+        }
+        if (scrolled > 0f) {
+            drawRect(ink.copy(alpha = 0.55f * scrolled), Offset(0f, h - 6 * dp), androidx.compose.ui.geometry.Size(w, dp))
+            drawRect(c.tint.copy(alpha = scrolled), Offset(0f, h - 5 * dp), androidx.compose.ui.geometry.Size(w, 2 * dp))
+            drawRect(accent.copy(alpha = scrolled), Offset(0f, h - 3 * dp), androidx.compose.ui.geometry.Size(w, 3 * dp))
+        }
+    } else if (scrolled > 0f) {
+        if (c.look.glass) drawLine(ink.copy(alpha = me.ash.reader.brief.ui.LedeAlpha.Hairline * scrolled), Offset(0f, h - dp / 2), Offset(w, h - dp / 2), dp)
+        else drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.10f * scrolled), Color.Transparent), startY = h, endY = h + 4 * dp),
+            Offset(0f, h), androidx.compose.ui.geometry.Size(w, 4 * dp))
+    }
+}
 
 /** Frosted fill and ring for the top-bar buttons on the soft background. */
 @Composable
-fun softButtonFill(): Color {
+fun softButtonFill(look: SoftLook): Color {
     val scheme = MaterialTheme.colorScheme
-    return if (scheme.surface.luminance() > 0.5f) Color.White.copy(alpha = 0.55f) else scheme.surface.copy(alpha = 0.45f)
+    return when (look) {
+        SoftLook.Expressive -> scheme.secondaryContainer.copy(alpha = 0.72f) // tonal, on the app colour
+        else -> if (scheme.surface.luminance() > 0.5f) Color.White.copy(alpha = 0.55f) else scheme.surface.copy(alpha = 0.45f) // frosted
+    }
 }
 
+/** A fine ring on Glass buttons only; null for the other looks. (Classic draws plain icons, no fill or ring.) */
 @Composable
-fun softButtonRing(): Color {
+fun softButtonRing(look: SoftLook): Color? {
+    if (look != SoftLook.ExpressiveGlass) return null
     val scheme = MaterialTheme.colorScheme
     return if (scheme.surface.luminance() > 0.5f) Color.White.copy(alpha = 0.85f) else scheme.outlineVariant.copy(alpha = 0.5f)
 }

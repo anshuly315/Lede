@@ -1,8 +1,11 @@
 package me.ash.reader.ui.component.base
 
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import me.ash.reader.brief.ui.drawSoftBackground
 import me.ash.reader.brief.ui.barScrolled
+import me.ash.reader.brief.ui.drawSoftBar
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Box // Brief You
 import androidx.compose.runtime.CompositionLocalProvider // Brief You
 import androidx.compose.runtime.remember // Brief You
@@ -70,7 +73,16 @@ fun RYScaffold(
                 color = containerColor,
             ) onDark MaterialTheme.colorScheme.surface,
         topBar = {
-            Box(Modifier.measuresTitleBar(collapsingTitle)) { // Brief You
+            // Lede (owner, 10 Dec, top bar A): on the soft background the bar draws its own fill and rules, by look. It
+            // counts as scrolled once the page's big title has gone under it (pages with a scroll-linked bar also fill
+            // through the TopAppBar's scrolled colour).
+            val ink = MaterialTheme.colorScheme.onSurface
+            val ruleAccent = if (me.ash.reader.brief.ui.isLedeColour()) me.ash.reader.brief.brand.LedeOrange else MaterialTheme.colorScheme.tertiary
+            val scrolled by androidx.compose.animation.core.animateFloatAsState(
+                if (softColours != null && collapsingTitle.reporter != null && collapsingTitle.shown < 0.5f) 1f else 0f,
+                androidx.compose.animation.core.tween(150), label = "softBar")
+            Box(Modifier.measuresTitleBar(collapsingTitle).then( // Brief You
+                if (softColours != null) Modifier.drawBehind { drawSoftBar(softColours, scrolled, ink, ruleAccent) } else Modifier)) {
             if (topBar != null) topBar()
             else if (navigationIcon != null || actions != null) {
                 TopAppBar(
