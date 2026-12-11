@@ -154,7 +154,8 @@ fun openHoldMenu(capture: HoldCapture, onTap: (() -> Unit)? = null, content: @Co
 fun Modifier.holdMenuBackdrop(): Modifier =
     if (android.os.Build.VERSION.SDK_INT >= 31) this.graphicsLayer {
         // read here, in the layer, so the app's content is only redrawn (not recomposed) as it blurs
-        val r = 14.dp.toPx() * HoldMenu.depth
+        // Lede (owner, 11 Dec): no blur in E-ink (no glass there); the scrim alone dims the page.
+        val r = if (me.ash.reader.brief.ui.style.BriefStyle.paper) 0f else 14.dp.toPx() * HoldMenu.depth
         renderEffect = if (r > 0.5f) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
     } else this
 
@@ -225,7 +226,13 @@ private fun HoldMenuLayer() {
     val plate = (if (dark) Color.Black else Color.White).copy(alpha = if (android.os.Build.VERSION.SDK_INT >= 31) 0.55f else 0.88f)
     val hairline = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f)
     val scrim = if (dark) Color.Black.copy(alpha = 0.32f) else Color.Black.copy(alpha = 0.12f)
-    val cardShape = RoundedCornerShape(20.dp)
+    // Lede (owner, 11 Dec): E-ink: a flat paper card, a 1 dp ink hairline, small corners and no shadow.
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val ink = MaterialTheme.colorScheme.onSurface
+    val cardShape = if (paper) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small) else RoundedCornerShape(20.dp)
+    val menuShape = if (paper) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small) else RoundedCornerShape(18.dp)
+    val edge = if (paper) 1.dp else 0.5.dp
+    val edgeColor = if (paper) ink else hairline
     val pad = 8.dp
     val insets = WindowInsets.safeDrawing
     var origin by remember { mutableStateOf(Offset.Zero) }
@@ -248,16 +255,16 @@ private fun HoldMenuLayer() {
             )
             Box(
                 Modifier
-                    .shadow(20.dp, cardShape, clip = false)
+                    .shadow(if (paper) 0.dp else 20.dp, cardShape, clip = false)
                     .pointerInput(Unit) {}
                     .clip(cardShape)
-                    .background(plate)
-                    .border(0.5.dp, hairline, cardShape)
+                    .background(if (paper) MaterialTheme.colorScheme.surface else plate)
+                    .border(edge, edgeColor, cardShape)
                     .then(if (shown.onTap != null) Modifier.clickable(enabled = open) { close(); shown.onTap?.invoke() } else Modifier)
                     .padding(pad),
             ) {
                 shown.image?.let {
-                    Image(it, null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)))
+                    Image(it, null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize().clip(if (paper) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Inner) else RoundedCornerShape(12.dp)))
                 }
             }
             Column(
@@ -276,9 +283,9 @@ private fun HoldMenuLayer() {
                             }
                         }
                     }
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh) // Lede (owner, 6 Dec): the menu card solid, always readable
-                    .border(0.5.dp, hairline, RoundedCornerShape(18.dp))
+                    .clip(menuShape)
+                    .background(if (paper) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh) // Lede (owner, 6 Dec): the menu card solid, always readable
+                    .border(edge, edgeColor, menuShape)
                     .verticalScroll(rememberScrollState())
                     .padding(vertical = 6.dp),
             ) {

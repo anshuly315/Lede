@@ -86,9 +86,10 @@ val FloatingBarGap = 12.dp
 private val ClassicCompactBarCorner = 22.dp
 private val ClassicCompactBarShadow = 2.dp
 /** Classic's pill around a tab with a name, and the compact bar's pills. */
-private val ClassicPillCorner = 16.dp
+// Lede (owner, 11 Dec): E-ink (Classic underneath) gets the nearly square Corner.Inner instead.
+private val ClassicPillCorner get() = if (me.ash.reader.brief.ui.style.BriefStyle.paper) Corner.Inner else 16.dp
 /** Classic's small square behind an icon-only tab. */
-private val ClassicIconPillCorner = 8.dp
+private val ClassicIconPillCorner get() = if (me.ash.reader.brief.ui.style.BriefStyle.paper) Corner.Inner else 8.dp
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable

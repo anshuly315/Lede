@@ -85,7 +85,7 @@ fun GroupItem(
                 modifier = Modifier
                     .padding(start = 12.dp)
                     .size(30.dp)
-                    .clip(CircleShape)
+                    .clip(me.ash.reader.brief.ui.Corner.Pill) // Lede (owner, 11 Dec): nearly square in E-ink
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                     // Lede (owner, 8 Dec): hold the arrow to arrange by dragging, on the page: this folder's feeds while it is open, the folders while it is closed.
                     .combinedClickable(onClick = { onExpanded() }, onLongClick = { arrowHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); me.ash.reader.brief.feeds.FeedArrange.target = if (isExpanded()) group.id else "" }),
