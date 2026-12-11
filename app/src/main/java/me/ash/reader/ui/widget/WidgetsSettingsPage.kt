@@ -2,6 +2,7 @@ package me.ash.reader.ui.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Intent
 import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -50,6 +57,15 @@ fun WidgetsSettingsPage(onBack: () -> Unit) {
     val appSource = me.ash.reader.brief.ui.currentThemeColorSource()
     val appColour = LedeWidgetStyle.appColourValue(appSource)
     fun save(new: WidgetStyle) = scope.launch { LedeWidgetStyle.save(context, new) }
+
+    // Lede (11 Dec, owner): the widgets already on the home screen, each with its feed or folder;
+    // read again whenever this page comes back (after a widget is added or its source changed).
+    var refresh by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        refresh++
+        onPauseOrDispose {}
+    }
+    val placed by produceState(emptyList<PlacedWidget>(), refresh) { value = placedWidgets(context) }
 
     // The widgets follow the app's colour as it is when this page is open.
     LaunchedEffect(appColour, style.colours) {
@@ -127,6 +143,24 @@ fun WidgetsSettingsPage(onBack: () -> Unit) {
                             ) {}
                         }
                     }
+                    if (placed.isNotEmpty()) {
+                        Spacer(Modifier.height(18.dp))
+                        Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "On your home screen")
+                        SettingGroup {
+                            placed.forEach { w ->
+                                SettingItem(
+                                    title = w.title,
+                                    desc = "Shows ${w.source}. Tap to pick a feed or folder",
+                                    onClick = {
+                                        context.startActivity(
+                                            Intent(context, WidgetConfigActivity::class.java)
+                                                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, w.appWidgetId)
+                                        )
+                                    },
+                                ) {}
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(8.dp))
                     SettingGroup {
                         SettingItem(
@@ -163,6 +197,29 @@ private fun <T> Choices(title: String, options: List<Triple<String, String, T>>,
         Spacer(Modifier.height(18.dp))
     }
 }
+
+/** Lede (11 Dec): a widget on the home screen whose feed or folder can be picked. */
+private class PlacedWidget(val appWidgetId: Int, val title: String, val source: String)
+
+private suspend fun placedWidgets(context: android.content.Context): List<PlacedWidget> =
+    withContext(Dispatchers.IO) {
+        runCatching {
+            val manager = AppWidgetManager.getInstance(context)
+            val repo = WidgetRepository.get(context)
+            LedeWidgetKind.receivers.flatMap { receiver ->
+                val ids = manager.getAppWidgetIds(ComponentName(context, receiver))
+                val kind = LedeWidgetKind.of(receiver.name)
+                ids.mapIndexed { i, id ->
+                    val name = repo.sourceName(repo.getConfig(id).dataSource)
+                    PlacedWidget(
+                        appWidgetId = id,
+                        title = kind.title + if (ids.size > 1) " ${i + 1}" else "",
+                        source = if (name == null) "all feeds" else "“$name”",
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
 
 private class WidgetInfo(val name: String, val desc: String, val receiver: Class<*>)
 

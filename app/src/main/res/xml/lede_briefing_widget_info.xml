@@ -1,5 +1,7 @@
-<!-- Lede (10 Dec): resizable; drawn in the look from Settings → Widgets -->
+<!-- Lede (10 Dec): resizable; 11 Dec: a feed or folder can be picked (WidgetConfigActivity); drawn in the look from Settings → Widgets -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="me.ash.reader.ui.widget.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
     android:description="@string/widget_briefing_desc"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minWidth="180dp"

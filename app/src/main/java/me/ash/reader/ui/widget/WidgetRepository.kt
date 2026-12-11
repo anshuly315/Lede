@@ -86,6 +86,16 @@ constructor(
             }
         }
 
+    /**
+     * Lede (11 Dec, owner): the folder's or feed's name for a widget's title, or null for "all feeds".
+     */
+    suspend fun sourceName(dataSource: DataSource): String? =
+        when (dataSource) {
+            is DataSource.Account -> null
+            is DataSource.Feed -> feedDao.queryById(dataSource.feedId)?.name
+            is DataSource.Group -> groupDao.queryById(dataSource.groupId)?.name
+        }
+
     fun getDefaultConfig() = WidgetConfig.default(accountService.getCurrentAccountId())
 
     suspend fun writeConfig(widgetId: Int, config: WidgetConfig) =
@@ -188,6 +198,14 @@ constructor(
         }
     }
 }
+
+/** Lede (11 Dec): whether an article belongs to a widget's chosen feed or folder ("all" for an account). */
+fun DataSource.includes(article: me.ash.reader.domain.model.article.ArticleWithFeed): Boolean =
+    when (this) {
+        is DataSource.Account -> true
+        is DataSource.Feed -> article.feed.id == feedId
+        is DataSource.Group -> article.feed.groupId == groupId
+    }
 
 data class NamedDataSource(val name: String, val dataSource: DataSource)
 

@@ -112,10 +112,11 @@ object LedeWidgetData {
     }
 
     /** The day's stories, the ones most outlets carry first (Lede's Briefing, no AI needed). */
-    suspend fun briefing(context: Context, limit: Int = 6): List<WidgetStory> = withContext(Dispatchers.IO) {
+    suspend fun briefing(context: Context, source: DataSource? = null, limit: Int = 6): List<WidgetStory> = withContext(Dispatchers.IO) {
         runCatching {
             val d = deps(context)
             val recent = d.briefDao().queryRecentForFilters(d.accountService().getCurrentAccountId(), Date(System.currentTimeMillis() - 86_400_000L), 600)
+                .filter { source?.includes(it) ?: true } // Lede (11 Dec): a folder or feed picked for this widget
             StoryClusters.group(recent)
                 .sortedWith(compareByDescending<me.ash.reader.brief.intel.Story> { it.sources }.thenByDescending { it.lead.article.date.time })
                 .take(limit)
@@ -124,24 +125,38 @@ object LedeWidgetData {
     }
 
     /** The AI's picks after the last refresh (empty when "AI picks after each refresh" is off or found none). */
-    suspend fun worthReading(context: Context): List<WidgetPick> = withContext(Dispatchers.IO) {
+    suspend fun worthReading(context: Context, source: DataSource? = null): List<WidgetPick> = withContext(Dispatchers.IO) {
         runCatching {
             val d = deps(context)
             val (_, items) = d.featuredPicks().latest() ?: return@runCatching emptyList()
             items.mapNotNull { (id, why) ->
-                d.articleDao().queryById(id)?.let { WidgetPick(id, it.article.title, it.feed.name, why, minutes(it)) }
+                d.articleDao().queryById(id)
+                    ?.takeIf { source?.includes(it) ?: true } // Lede (11 Dec)
+                    ?.let { WidgetPick(id, it.article.title, it.feed.name, why, minutes(it)) }
             }
         }.onFailure { Timber.w(it, "widget: worth reading") }.getOrDefault(emptyList())
     }
 
     /** Starred articles not read yet, newest first. */
-    suspend fun readLater(context: Context): ReadLaterData = withContext(Dispatchers.IO) {
+    suspend fun readLater(context: Context, source: DataSource? = null): ReadLaterData = withContext(Dispatchers.IO) {
         runCatching {
             val d = deps(context)
-            val unread = d.briefDao().queryStarredPage(d.accountService().getCurrentAccountId(), 200, 0).filter { it.article.isUnread }
+            val unread = d.briefDao().queryStarredPage(d.accountService().getCurrentAccountId(), 200, 0)
+                .filter { it.article.isUnread && (source?.includes(it) ?: true) } // Lede (11 Dec)
             ReadLaterData(unread.size, unread.take(8).map { WidgetPick(it.article.id, it.article.title, it.feed.name, "", minutes(it)) })
         }.onFailure { Timber.w(it, "widget: read later") }.getOrDefault(ReadLaterData(0, emptyList()))
     }
+
+    /**
+     * Lede (11 Dec, owner): the feed or folder picked for this widget (Settings → Widgets → On your
+     * home screen, or the launcher's widget settings), and its name for the title (null = all feeds).
+     */
+    suspend fun source(context: Context, id: GlanceId): Pair<DataSource?, String?> = runCatching {
+        val repo = WidgetRepository.get(context)
+        val appWidgetId = androidx.glance.appwidget.GlanceAppWidgetManager(context).getAppWidgetId(id)
+        val ds = repo.getConfig(appWidgetId).dataSource
+        if (ds is DataSource.Account) null to null else ds to repo.sourceName(ds)
+    }.getOrDefault(null to null)
 
     fun week(context: Context): WeekData {
         val data = runCatching { ReadingStats.load(context) }.getOrNull() ?: return WeekData(0, 0, 0, List(7) { 0 })
@@ -216,7 +231,7 @@ private fun Chip(text: String) {
         text,
         style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSecondaryContainer),
         maxLines = 1,
-        modifier = GlanceModifier.background(GlanceTheme.colors.secondaryContainer).cornerRadius(10.dp).padding(horizontal = 8.dp, vertical = 3.dp),
+        modifier = GlanceModifier.background(GlanceTheme.colors.secondaryContainer).cornerRadius(10.dp).padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }
 
@@ -227,8 +242,21 @@ private fun EmptyNote(text: String) {
 
 /** How many rows of [rowHeight] fit under a title line, at least one. */
 @Composable
-private fun rowsThatFit(rowHeight: Dp, top: Dp = 44.dp): Int =
-    ((LocalSize.current.height - top) / rowHeight).toInt().coerceAtLeast(1)
+private fun rowsThatFit(rowHeight: Dp, top: Dp = 58.dp): Int = rowsLeft(rowHeight, top).coerceAtLeast(1)
+
+/**
+ * Lede (11 Dec): rows of [rowHeight] that fit below [top] (the frame's 14 dp top and bottom and the
+ * title line), grown by the phone's text size, so no last row is cut at the bottom edge.
+ */
+@Composable
+private fun rowsLeft(rowHeight: Dp, top: Dp): Int {
+    val scale = androidx.glance.LocalContext.current.resources.configuration.fontScale.coerceAtLeast(1f)
+    return ((LocalSize.current.height - top * scale) / (rowHeight * scale)).toInt().coerceAtLeast(0)
+}
+
+/** Lede (11 Dec): "Briefing · Tech" when the widget shows one folder or feed. */
+private fun titleWith(title: String, sourceName: String?): String =
+    if (sourceName.isNullOrBlank()) title else "$title · $sourceName"
 
 private fun age(time: Long): String {
     val m = ((System.currentTimeMillis() - time) / 60_000).coerceAtLeast(0)
@@ -267,20 +295,22 @@ class BriefingWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val stories = LedeWidgetData.briefing(context)
-        ledeContent(context) { BriefingContent(context, stories) }
+        val (source, name) = LedeWidgetData.source(context, id)
+        val stories = LedeWidgetData.briefing(context, source)
+        ledeContent(context) { BriefingContent(context, stories, name) }
     }
 }
 
 @Composable
-private fun BriefingContent(context: Context, stories: List<WidgetStory>) {
+private fun BriefingContent(context: Context, stories: List<WidgetStory>, sourceName: String? = null) {
     Frame(openApp()) {
-        WidgetTitle("Briefing", trailing = if (stories.isNotEmpty()) "today" else null)
+        WidgetTitle(titleWith("Briefing", sourceName), trailing = if (stories.isNotEmpty()) "today" else null)
         if (stories.isEmpty()) {
             EmptyNote("No stories yet today. They appear after the next refresh.")
         } else {
             val wide = LocalSize.current.width >= 250.dp
-            stories.take(rowsThatFit(58.dp)).forEach { s ->
+            // Lede (11 Dec): a row is two headline lines, the source line with its chip, and the gap (was 58 dp: the last "sources" chip was cut).
+            stories.take(rowsThatFit(70.dp)).forEach { s ->
                 Column(GlanceModifier.fillMaxWidth().padding(bottom = 8.dp).clickable(openArticle(context, s.id))) {
                     Headline(s.title, lines = 2)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -306,15 +336,16 @@ class WorthReadingWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val picks = LedeWidgetData.worthReading(context)
-        ledeContent(context) { WorthReadingContent(context, picks) }
+        val (source, name) = LedeWidgetData.source(context, id)
+        val picks = LedeWidgetData.worthReading(context, source)
+        ledeContent(context) { WorthReadingContent(context, picks, name) }
     }
 }
 
 @Composable
-private fun WorthReadingContent(context: Context, picks: List<WidgetPick>) {
+private fun WorthReadingContent(context: Context, picks: List<WidgetPick>, sourceName: String? = null) {
     Frame(openApp()) {
-        WidgetTitle("Worth reading today", icon = R.drawable.ic_widget_auto_awesome, tinted = true)
+        WidgetTitle(if (sourceName == null) "Worth reading today" else titleWith("Worth reading", sourceName), icon = R.drawable.ic_widget_auto_awesome, tinted = true)
         if (picks.isEmpty()) {
             EmptyNote("No picks yet. Turn on AI picks after each refresh in Settings → AI → AI actions.")
         } else {
@@ -327,8 +358,9 @@ private fun WorthReadingContent(context: Context, picks: List<WidgetPick>) {
                     Meta(first.why, lines = 2)
                 }
             }
-            val more = (rowsThatFit(52.dp, top = 150.dp) - 0).coerceAtMost(picks.size - 1)
-            if (LocalSize.current.height >= 220.dp) {
+            // Lede (11 Dec): only whole rows under the first pick (it takes about 190 dp with the title).
+            val more = rowsLeft(64.dp, top = 190.dp).coerceAtMost(picks.size - 1)
+            if (more > 0) {
                 picks.drop(1).take(more).forEach { p ->
                     Column(GlanceModifier.fillMaxWidth().padding(top = 10.dp).clickable(openArticle(context, p.id))) {
                         Headline(p.title, lines = 2)
@@ -350,22 +382,23 @@ class ReadLaterWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val data = LedeWidgetData.readLater(context)
-        ledeContent(context) { ReadLaterContent(context, data) }
+        val (source, name) = LedeWidgetData.source(context, id)
+        val data = LedeWidgetData.readLater(context, source)
+        ledeContent(context) { ReadLaterContent(context, data, name) }
     }
 }
 
 @Composable
-private fun ReadLaterContent(context: Context, data: ReadLaterData) {
+private fun ReadLaterContent(context: Context, data: ReadLaterData, sourceName: String? = null) {
     Frame(openApp()) {
-        WidgetTitle("Read later · ${data.count}", icon = R.drawable.ic_widget_bookmark, tinted = true)
+        WidgetTitle(titleWith("Read later", sourceName) + " · ${data.count}", icon = R.drawable.ic_widget_bookmark, tinted = true)
         if (data.items.isEmpty()) {
             EmptyNote("Nothing saved. Star an article, or share a page to Lede's Read later.")
         } else {
-            val rows = rowsThatFit(52.dp)
+            val rows = rowsThatFit(64.dp) // Lede (11 Dec): was 52 dp, too small for two lines and the source line
             data.items.take(rows).forEachIndexed { i, p ->
                 Column(GlanceModifier.fillMaxWidth().padding(bottom = 8.dp).clickable(openArticle(context, p.id))) {
-                    Headline(p.title, lines = if (rows == 1) 3 else 2)
+                    Headline(p.title, lines = 2)
                     Meta((if (i == 0) "Next of ${data.count} · " else "") + p.feedName + " · " + p.minutes + " min")
                 }
             }

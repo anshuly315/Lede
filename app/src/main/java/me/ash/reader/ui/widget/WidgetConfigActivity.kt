@@ -84,9 +84,9 @@ class WidgetConfigActivity : ComponentActivity() {
 
         val appWidgetId = glanceManager.getAppWidgetId(glanceId)
 
-        val cardIds = runBlocking { glanceManager.getGlanceIds(ArticleCardWidget::class.java) }
-
-        val isCard = cardIds.contains(glanceId)
+        // Lede (11 Dec, owner): Briefing, Worth reading and Read later can show one folder or feed too.
+        val provider = appWidgetManager.getAppWidgetInfo(appWidgetId)?.provider?.className.orEmpty()
+        val kind = LedeWidgetKind.of(provider)
 
         val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
         setResult(Activity.RESULT_CANCELED, resultValue)
@@ -112,7 +112,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                 elevation = FloatingActionButtonDefaults.loweredElevation(),
                                 containerColor = MaterialTheme.colorScheme.primaryFixed,
                                 contentColor = MaterialTheme.colorScheme.onPrimaryFixedVariant,
-                                onClick = { updateWidget(config, glanceId, appWidgetId, isCard) },
+                                onClick = { updateWidget(config, glanceId, appWidgetId, kind) },
                             ) {
                                 Icon(
                                     Icons.Outlined.Done,
@@ -134,7 +134,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                                 bottom = 24.dp,
                                                 end = 24.dp,
                                             ),
-                                        text = stringResource(R.string.widget_settings),
+                                        text = kind.title,
                                         style =
                                             MaterialTheme.typography.displaySmall.merge(
                                                 fontWeight = FontWeight.Bold,
@@ -149,7 +149,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
-                                if (!isCard) {
+                                if (kind == LedeWidgetKind.Headlines) {
                                     item { Subtitle(stringResource(R.string.theme)) }
                                     item {
                                         ThemePicker(
@@ -160,7 +160,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                         }
                                     }
                                 }
-                                item { Subtitle(text = stringResource(R.string.data_source)) }
+                                item { Subtitle(text = "Show articles from") }
 
                                 items(dataSources) { (name, dataSource) ->
                                     SingleChoiceItem(
@@ -169,8 +169,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                         title = name,
                                         description =
                                             when (dataSource) {
-                                                is DataSource.Account ->
-                                                    stringResource(R.string.account)
+                                                is DataSource.Account -> "All feeds" // Lede (11 Dec)
                                                 is DataSource.Feed -> stringResource(R.string.feed)
                                                 is DataSource.Group ->
                                                     stringResource(R.string.folder)
@@ -190,16 +189,12 @@ class WidgetConfigActivity : ComponentActivity() {
         config: WidgetConfig,
         glanceId: GlanceId,
         appWidgetId: Int,
-        isCard: Boolean,
+        kind: LedeWidgetKind,
     ) {
         lifecycleScope
             .launch {
                 repository.writeConfig(appWidgetId, config)
-                if (isCard) {
-                    ArticleCardWidget().update(this@WidgetConfigActivity, id = glanceId)
-                } else {
-                    ArticleListWidget().update(this@WidgetConfigActivity, id = glanceId)
-                }
+                runCatching { kind.widget().update(this@WidgetConfigActivity, id = glanceId) }
             }
             .invokeOnCompletion {
                 val resultValue =
@@ -207,6 +202,43 @@ class WidgetConfigActivity : ComponentActivity() {
                 setResult(RESULT_OK, resultValue)
                 finish()
             }
+    }
+}
+
+/** Lede (11 Dec): the widgets whose feed or folder can be picked, by their receiver's class name. */
+enum class LedeWidgetKind(val title: String) {
+    Headlines("Headlines"),
+    Card("Article card"),
+    Briefing("Briefing"),
+    Worth("Worth reading"),
+    ReadLater("Read later");
+
+    fun widget(): androidx.glance.appwidget.GlanceAppWidget =
+        when (this) {
+            Headlines -> ArticleListWidget()
+            Card -> ArticleCardWidget()
+            Briefing -> BriefingWidget()
+            Worth -> WorthReadingWidget()
+            ReadLater -> ReadLaterWidget()
+        }
+
+    companion object {
+        fun of(receiverClass: String): LedeWidgetKind =
+            when (receiverClass) {
+                ArticleCardWidgetReceiver::class.java.name -> Card
+                BriefingWidgetReceiver::class.java.name -> Briefing
+                WorthReadingWidgetReceiver::class.java.name -> Worth
+                ReadLaterWidgetReceiver::class.java.name -> ReadLater
+                else -> Headlines
+            }
+
+        val receivers: List<Class<*>> = listOf(
+            ArticleListWidgetReceiver::class.java,
+            ArticleCardWidgetReceiver::class.java,
+            BriefingWidgetReceiver::class.java,
+            WorthReadingWidgetReceiver::class.java,
+            ReadLaterWidgetReceiver::class.java,
+        )
     }
 }
 
