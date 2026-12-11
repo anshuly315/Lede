@@ -132,9 +132,11 @@ fun settingsEntry(
                     navigateToLicenseList = { nav.add(Route.LicenseList) },
                     navigateToAiModel = { nav.add(Route.AiModel) }, // Brief You
                     navigateToHidden = { nav.add(Route.HiddenSettings) }, // Lede
+                    navigateToPrivacy = { nav.add(Route.PrivacyPolicy) }, // Lede
                 )
             }
         Route.LicenseList -> entry(key) { LicenseListPage(onBack = onBack) }
+        Route.PrivacyPolicy -> entry(key) { me.ash.reader.brief.about.PrivacyPolicyPage(onBack = onBack) } // Lede
         else -> null
     }
 }

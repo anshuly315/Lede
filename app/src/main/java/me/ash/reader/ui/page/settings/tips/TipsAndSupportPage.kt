@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material.icons.rounded.TouchApp // Brief You
 import androidx.compose.material.icons.rounded.VolunteerActivism
@@ -109,6 +110,7 @@ fun TipsAndSupportPage(
     navigateToLicenseList: () -> Unit,
     navigateToAiModel: () -> Unit = {}, // Brief You
     navigateToHidden: () -> Unit = {}, // Lede
+    navigateToPrivacy: () -> Unit = {}, // Lede (owner, 10 Dec): Privacy policy
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -275,11 +277,17 @@ fun TipsAndSupportPage(
                             icon = Icons.Outlined.BugReport,
                             onClick = { context.openURL(context.getString(R.string.issue_tracer_url), OpenLinkPreference.AutoPreferCustomTabs) },
                         ) {}
+                        me.ash.reader.ui.page.settings.SettingItem(
+                            title = "Privacy policy",
+                            desc = "No account, no ads, no analytics; what Lede connects to and why",
+                            icon = Icons.Outlined.Shield,
+                            onClick = navigateToPrivacy,
+                        ) {}
                     }
                 }
                 if (me.ash.reader.ui.ext.isGitHub) Column(Modifier.fillMaxWidth()) {
                     me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Updates")
-                    me.ash.reader.brief.ui.SettingGroup { me.ash.reader.brief.update.UpdateCheckSetting() }
+                    me.ash.reader.brief.ui.SettingGroup { me.ash.reader.brief.update.UpdateCheckSetting(); me.ash.reader.brief.update.ObtainiumSetting() } // Lede (owner, 11 Dec): Obtainium
                 }
                 Column(Modifier.fillMaxWidth()) {
                     me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Storage")
