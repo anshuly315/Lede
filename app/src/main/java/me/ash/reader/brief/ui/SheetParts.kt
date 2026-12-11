@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Remove
@@ -136,6 +137,7 @@ fun BriefSlider(
         track = { sliderState: androidx.compose.material3.SliderState ->
             val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f)
             val fraction = ((sliderState.value - valueRange.start) / span).coerceIn(0f, 1f)
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(trackHeight)) {
             androidx.compose.foundation.layout.Box(
                 Modifier
                     .fillMaxWidth()
@@ -150,6 +152,18 @@ fun BriefSlider(
                         .height(trackHeight)
                         .background(active)
                 )
+            }
+            // Lede (owner, 11 Dec): a faint mark at each stop of a stepped slider, the same in every look: dots on the
+            // rounded tracks (Expressive, Glass), short ticks across the line (Classic, E-ink).
+            if (steps > 0) androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+                val w = size.width; val h = size.height; val dp = 1.dp.toPx()
+                for (i in 1..steps) {
+                    val x = i / (steps + 1f) * w
+                    val on = x <= fraction * w
+                    if (classic || paper) drawLine(if (on) active else inactive, Offset(x, h / 2 - 4 * dp), Offset(x, h / 2 + 4 * dp), dp)
+                    else drawCircle(if (on) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f) else active.copy(alpha = 0.55f), 1.5f * dp, Offset(x, h / 2))
+                }
+            }
             }
         },
     )

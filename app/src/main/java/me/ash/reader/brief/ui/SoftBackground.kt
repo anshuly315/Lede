@@ -114,9 +114,15 @@ fun softColours(): SoftColours {
  * glow 260 dp wide at (70, 510) dp and an accent glow 220 dp wide by the right edge at 670 dp. Radial gradients, no blur,
  * so it's cheap and works on every Android version.
  */
-fun DrawScope.drawSoftBackground(c: SoftColours) {
+fun DrawScope.drawSoftBackground(c: SoftColours, top: Float = 0f) {
     val w = size.width; val h = size.height
-    drawRect(Brush.verticalGradient(0f to c.tint, 0.6f to c.tint.copy(alpha = 0f), endY = h))
+    // Lede (owner, 11 Dec): [top] > 0 (the Classic Settings banner's lower edge): solid tint down to it, and the fade
+    // starts there, so the soft colour begins where the banner ends instead of half-faded under it.
+    if (top > 0f) {
+        drawRect(c.tint, size = androidx.compose.ui.geometry.Size(w, top))
+        drawRect(Brush.verticalGradient(0f to c.tint, 1f to c.tint.copy(alpha = 0f), startY = top, endY = top + 0.45f * h),
+            topLeft = Offset(0f, top), size = androidx.compose.ui.geometry.Size(w, 0.45f * h))
+    } else drawRect(Brush.verticalGradient(0f to c.tint, 0.6f to c.tint.copy(alpha = 0f), endY = h))
     val dp = 1.dp.toPx()
     val g1 = Offset(70 * dp, 510 * dp)
     drawCircle(Brush.radialGradient(listOf(c.glow1, Color.Transparent), center = g1, radius = 130 * dp), radius = 130 * dp, center = g1)
@@ -186,8 +192,8 @@ fun softButtonRing(look: SoftLook): Color? {
 
 /** The soft background as a layer of its own, for pages that stack their parts in a Box. */
 @Composable
-fun SoftBackgroundLayer(where: SoftWhere, modifier: Modifier = Modifier) {
+fun SoftBackgroundLayer(where: SoftWhere, modifier: Modifier = Modifier, top: Float = 0f) {
     if (!softBackgroundOn(where)) return
     val c = softColours()
-    Canvas(modifier) { drawSoftBackground(c) }
+    Canvas(modifier) { drawSoftBackground(c, top) }
 }
