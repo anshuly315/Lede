@@ -2,8 +2,10 @@ name: "Build"
 # Builds the APK. Only main runs this workflow, so its run number (the build number and version
 # code) goes up by one per build. Other branches are built by test.yaml, which reuses this
 # workflow for Lede Nightly.
-# Lede (10 Dec): the repository is private and nothing is published any more. Each run's APK is
-# kept as the run's artifact (Lede-APK-<commit>), on this repository's Actions page.
+# Lede (11 Dec): APKs are published as releases of this (private) repository, for Obtainium:
+# each Nightly as its own prerelease "nightly-<version>" (the newest 3 are kept), each main build
+# as the latest release "<version>". Nothing goes to Lede-releases any more. Each run's APK is
+# also kept as the run's artifact (Lede-APK-<commit>), on this repository's Actions page.
 on:
     push:
         branches:
@@ -149,3 +151,63 @@ jobs:
                   name: brief-schemas-${{ github.sha }}
                   path: app/schemas/
                   if-no-files-found: ignore
+
+            - name: Publish Nightly
+              # Test builds: a prerelease of their own in this repository (never "latest"), for
+              # Obtainium with "include prereleases". Only the newest 3 Nightlies are kept.
+              if: inputs.nightly
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  REPO: ${{ github.repository }}
+              run: |
+                  apk=$(ls app/build/outputs/apk/github/nightly/*.apk | head -1)
+                  readyou=$(grep -m1 'versionName = "' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+                  tag="nightly-${readyou}.${CI_BUILD_NUMBER}"
+                  {
+                      echo "Lede Nightly: a test build of \`${{ github.ref_name }}\` at ${GITHUB_SHA::7}. It installs next to Lede, with its own data."
+                      echo
+                      echo "### Changes"
+                      git log -1 --format='%s%n%n%b' | grep -vE '^(Co-Authored-By|Claude-Session):'
+                  } > notes.md
+                  gh release create "$tag" "$apk" --repo "$REPO" \
+                      --target "$GITHUB_SHA" \
+                      --title "Lede Nightly ${readyou}.${CI_BUILD_NUMBER}" \
+                      --notes-file notes.md \
+                      --prerelease \
+                      --latest=false
+                  # Keep the newest 3 Nightlies: delete the older ones and their tags.
+                  gh release list --repo "$REPO" --limit 200 --json tagName,createdAt \
+                      --jq '[.[] | select(.tagName | startswith("nightly-"))] | sort_by(.createdAt) | reverse | .[3:] | .[].tagName' \
+                      | while read -r old; do
+                          [ -n "$old" ] || continue
+                          echo "Deleting old Nightly $old"
+                          gh release delete "$old" --repo "$REPO" --cleanup-tag --yes || true
+                      done
+
+            - name: Publish release
+              # Only main is released, as this repository's latest release.
+              if: ${{ !inputs.nightly && github.ref_name == 'main' }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  REPO: ${{ github.repository }}
+              run: |
+                  apk=$(ls app/build/outputs/apk/github/release/*.apk | head -1)
+                  # Read You's version (from its line in the build file) plus the build number:
+                  # 0.16.2.102, the same as the app's version.
+                  readyou=$(grep -m1 'versionName = "' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+                  tag="${readyou}.${CI_BUILD_NUMBER}"
+                  {
+                      # Lede: hand-written notes for this version, when there are any.
+                      if [ -f .github/release-notes.md ]; then cat .github/release-notes.md; echo; fi
+                      echo "Automatic build of \`${{ github.ref_name }}\` at ${GITHUB_SHA::7}."
+                      echo
+                      echo "Lede started from Read You and Brief You (GPL-3.0)."
+                      echo
+                      echo "### Latest change"
+                      git log -1 --format='%s%n%n%b' | grep -vE '^(Co-Authored-By|Claude-Session):'
+                  } > notes.md
+                  gh release create "$tag" "$apk" --repo "$REPO" \
+                      --target "$GITHUB_SHA" \
+                      --title "Lede ${tag%.*} (build ${CI_BUILD_NUMBER})" \
+                      --notes-file notes.md \
+                      --latest
