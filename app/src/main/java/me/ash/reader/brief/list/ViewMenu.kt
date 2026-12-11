@@ -11,6 +11,7 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Label
 import androidx.compose.material.icons.outlined.RssFeed
+import androidx.compose.material.icons.outlined.Restore
 import me.ash.reader.brief.ui.selectedLookClip
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectableGroup
@@ -79,6 +80,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -203,7 +205,8 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
         // that would not fit under the status bar, the sheet's header (handle, title, scope chip, tabs) and 16 dp.
         val statusTop = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(this).toDp() }
         val navBottom = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(this).toDp() }
-        val headerDp = 22.dp + 48.dp + (if (listKey != null) 40.dp else 0.dp) + 12.dp + 48.dp
+        val hasOwnLook = key != null && ListLook.hasOwn(key)
+        val headerDp = 22.dp + 48.dp + (if (listKey != null) 40.dp else 0.dp) + (if (hasOwnLook) 38.dp else 0.dp) + 12.dp + 48.dp
         val bodyCap = (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.heightDp - statusTop - navBottom - headerDp - 16.dp).coerceAtLeast(160.dp)
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             Column(Modifier.padding(horizontal = 24.dp)) {
@@ -214,6 +217,9 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                     }
                 }
                 if (listKey != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { ScopeChip(onlyHere, listName) { onlyHere = it } }
+                // Lede (owner, 11 Dec): "Use All lists' look" sits at the top, a small reset pill under the list chip
+                // (it was at the very bottom, under the fold); shown only while this list has a look of its own.
+                if (hasOwnLook) Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) { ResetLookPill { ListLook.reset(context, key!!) } }
                 Spacer(Modifier.height(12.dp))
                 JoinedChoices(count = 2, selected = tab, onPick = { tab = it }, modifier = Modifier.height(48.dp)) { i, on -> JoinedLabel(if (i == 0) "Style" else "Layout", on) }
             }
@@ -338,12 +344,6 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                 val placeables = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
                 val height = placeables.maxOf { it.height }
                 layout(constraints.maxWidth, height) { placeables[tab].placeRelative(0, 0) }
-            }
-            if (key != null && ListLook.hasOwn(key)) {
-                Spacer(Modifier.height(12.dp))
-                TextButton(onClick = { ListLook.reset(context, key) }) {
-                    Text("Use All lists' look for $listName")
-                }
             }
             }
         }
@@ -688,12 +688,18 @@ fun AutoCardsCheck(feedId: String?, pagingItems: LazyPagingItems<ArticleFlowItem
 private fun MarginsPicture(side: Float, gap: Float, padH: Float, padV: Float, onSide: (Float) -> Unit, onGap: (Float) -> Unit, onPadH: (Float) -> Unit, onPadV: (Float) -> Unit) {
     var pick by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
     val scheme = MaterialTheme.colorScheme
-    val names = listOf("Sides", "Between", "Inside", "Inside top")
+    // Lede (owner, 11 Dec): short names without numbers so the four chips fit ("Betwee", two "Inside" before);
+    // the chosen gap's size shows in the value pill, like Text size and Line spacing.
+    val names = listOf("Sides", "Between", "Inside", "Top")
     val values = listOf(side, gap, padH, padV)
     val maxes = listOf(32f, 24f, 32f, 32f)
     val sets = listOf(onSide, onGap, onPadH, onPadV)
     Column {
-        Text("Margins", style = MaterialTheme.typography.titleSmall)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+            Text("Margins", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+            Text("tap a gap, then slide", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp, end = 8.dp))
+            ValuePill("${names[pick]} · ${values[pick].toInt()} dp")
+        }
         androidx.compose.foundation.Canvas(
             Modifier.fillMaxWidth().height(84.dp).padding(vertical = 4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
                 .background(scheme.surfaceContainerHighest)
@@ -733,14 +739,20 @@ private fun MarginsPicture(side: Float, gap: Float, padH: Float, padV: Float, on
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             names.forEachIndexed { i, n ->
-                FilterChip(selected = pick == i, onClick = { pick = i }, label = { Text("$n ${values[i].toInt()}", maxLines = 1) }, modifier = Modifier.weight(1f))
+                FilterChip(selected = pick == i, onClick = { pick = i }, label = { Text(n, maxLines = 1, softWrap = false) }, modifier = Modifier.weight(1f))
             }
         }
-        me.ash.reader.brief.ui.BriefSlider( // Lede (7 Dec): the app's own slider, per design
-            value = values[pick].coerceIn(0f, maxes[pick]),
-            onValueChange = { sets[pick](kotlin.math.round(it)) },
-            valueRange = 0f..maxes[pick],
-        )
+        // Lede (11 Dec): lined up with the Text size and Line spacing sliders (same 28 dp ends).
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.width(28.dp))
+            me.ash.reader.brief.ui.BriefSlider( // Lede (7 Dec): the app's own slider, per design
+                value = values[pick].coerceIn(0f, maxes[pick]),
+                onValueChange = { sets[pick](kotlin.math.round(it)) },
+                valueRange = 0f..maxes[pick],
+                modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+            )
+            Spacer(Modifier.width(28.dp))
+        }
     }
 }
 
@@ -753,16 +765,17 @@ private fun TextSlider(name: String, hint: String, valueText: String, value: Flo
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
             Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp, end = 8.dp))
-            Text(valueText, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 8.dp, vertical = 2.dp))
+            ValuePill(valueText)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { start() }
-            androidx.compose.material3.Slider(
+            // Lede (owner, 11 Dec): the app's own slider, as Margins uses, so all three match in every look
+            // (Material's dotted Expressive slider looked different). BriefSlider gives the haptic tick per stop.
+            me.ash.reader.brief.ui.BriefSlider(
                 value = value.coerceIn(range),
                 onValueChange = { raw ->
                     val v = (Math.round((raw - range.start) / step) * step + range.start).coerceIn(range)
-                    if (v != last) { last = v; me.ash.reader.brief.ui.LedeHaptics.tick(); onChange(v) }
+                    if (v != last) { last = v; onChange(v) }
                 },
                 valueRange = range,
                 steps = ((range.endInclusive - range.start) / step).roundToInt() - 1,
@@ -770,6 +783,47 @@ private fun TextSlider(name: String, hint: String, valueText: String, value: Flo
             )
             Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { end() }
         }
+    }
+}
+
+/** Lede (11 Dec): the small value pill beside a slider's name (Text size, Line spacing, Margins). */
+@Composable
+private fun ValuePill(text: String) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val classic = !paper && me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val shape = RoundedCornerShape(if (paper) 2.dp else if (classic) 6.dp else 10.dp)
+    Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1,
+        color = if (paper || classic) scheme.onSurface else scheme.onSecondaryContainer,
+        modifier = Modifier.clip(shape)
+            .then(if (paper || classic) Modifier.border(1.dp, scheme.outlineVariant, shape) else Modifier.background(scheme.secondaryContainer))
+            .padding(horizontal = 8.dp, vertical = 2.dp))
+}
+
+/**
+ * Lede (owner, 11 Dec, ViewFix boards): "Use All lists' look" as a small outlined pill with a reset arrow, under the
+ * list chip at the top of the View sheet. Glass: frosted; Classic 6 dp corners, E-ink 2 dp.
+ */
+@Composable
+private fun ResetLookPill(onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val glass = !paper && me.ash.reader.brief.ui.glass.glassActive()
+    val classic = !paper && me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val shape = RoundedCornerShape(if (paper) 2.dp else if (classic) 6.dp else 16.dp)
+    val light = scheme.surface.luminance() > 0.5f
+    val tint = if (paper) scheme.onSurface else scheme.primary
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.clip(shape)
+            .then(if (glass) Modifier.background(if (light) Color.White.copy(alpha = 0.5f) else scheme.surface.copy(alpha = 0.45f)) else Modifier)
+            .border(1.dp, if (glass && light) Color.White.copy(alpha = 0.9f) else if (paper) scheme.onSurface else scheme.outlineVariant, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Icon(androidx.compose.material.icons.Icons.Outlined.Restore, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+        Text("Use All lists' look", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = tint, maxLines = 1)
     }
 }
 
