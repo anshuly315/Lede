@@ -155,7 +155,7 @@ object SettingsIndex {
         Extra("Pinch to resize the list", Route.FlowPageStyle, "Color and style › Lists page", "zoom gesture size"),
         // Interaction
         Extra("Haptics", Route.Interaction, "Gestures", "vibration vibrate haptic feedback strong light"),
-        Extra("Notifications", Route.Notifications, "Startup & alerts", "feeds notify alerts digest android"),
+        Extra("Notifications", Route.NotificationAlerts, "Startup & alerts › Notifications", "feeds notify alerts digest android when times watched words test"),
         Extra("Mark as read button", Route.Interaction, "Interaction", "fab"),
         Extra("Play YouTube in Lede", Route.Interaction, "Interaction › YouTube", "video player"),
         Extra("Videos as cards", Route.Interaction, "Interaction › YouTube", "video thumbnail"),
