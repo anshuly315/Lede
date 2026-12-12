@@ -160,6 +160,17 @@ fun InteractionPage(
                         text = "Article page", // Lede
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    // Lede (owner, 12 Dec): each sideways swipe has its own action; Nothing turns it off.
+                    SettingItem(
+                        title = "Swipe left",
+                        desc = me.ash.reader.brief.ui.LedeGestures.swipeLeft.let { if (it == me.ash.reader.brief.ui.PullAction.Article) "Next article" else it.label },
+                        onClick = { ledePullDialog = "left" },
+                    ) {}
+                    SettingItem(
+                        title = "Swipe right",
+                        desc = me.ash.reader.brief.ui.LedeGestures.swipeRight.let { if (it == me.ash.reader.brief.ui.PullAction.Article) "Previous article" else it.label },
+                        onClick = { ledePullDialog = "right" },
+                    ) {}
                     SettingItem(
                         title = "Pull on the article", // Lede: the switch for both pulls below
                         desc = "Pull past the top or end of an article",
@@ -171,26 +182,14 @@ fun InteractionPage(
                     if (pullToSwitchArticle.value) {
                         SettingItem(
                             title = "Pull down at the top",
-                            desc = me.ash.reader.brief.ui.LedeGestures.pullDown.label.replace("Previous / next article", "Previous article"),
+                            desc = me.ash.reader.brief.ui.LedeGestures.pullDown.label,
                             onClick = { ledePullDialog = "down" },
                         ) {}
                         SettingItem(
                             title = "Pull up at the end",
-                            desc = me.ash.reader.brief.ui.LedeGestures.pullUp.label.replace("Previous / next article", "Next article"),
+                            desc = me.ash.reader.brief.ui.LedeGestures.pullUp.label,
                             onClick = { ledePullDialog = "up" },
                         ) {}
-                    }
-                    // Lede: swipe sideways between articles
-                    SettingItem(
-                        title = "Swipe between articles",
-                        // Lede: one way to change article at a time: sideways (pages turn sideways) or by
-                        // pulling up and down (pages move up and down).
-                        desc = if (me.ash.reader.brief.ui.LedeGestures.swipeArticles)
-                            "Swipe sideways to change article"
-                        else "Off: pull up or down changes article",
-                        onClick = { me.ash.reader.brief.ui.LedeGestures.setSwipeArticles(context, !me.ash.reader.brief.ui.LedeGestures.swipeArticles) },
-                    ) {
-                        RYSwitch(activated = me.ash.reader.brief.ui.LedeGestures.swipeArticles) { me.ash.reader.brief.ui.LedeGestures.setSwipeArticles(context, !me.ash.reader.brief.ui.LedeGestures.swipeArticles) }
                     }
                     // Lede: "Reopen the last article" is in Hidden settings now
                     } // Brief You
@@ -206,21 +205,31 @@ fun InteractionPage(
         }
     )
 
-    // Lede: what each pull does, and where the "Mark as read" button sits.
-    RadioDialog(
-        visible = ledePullDialog != null,
-        title = if (ledePullDialog == "down") "Pull down at the top" else "Pull up at the end",
-        options = me.ash.reader.brief.ui.PullAction.entries.map { a ->
-            val current = if (ledePullDialog == "down") me.ash.reader.brief.ui.LedeGestures.pullDown else me.ash.reader.brief.ui.LedeGestures.pullUp
-            RadioDialogOption(
-                text = if (a == me.ash.reader.brief.ui.PullAction.Article) (if (ledePullDialog == "down") "Previous article" else "Next article") else a.label,
-                selected = a == current,
-            ) {
-                if (ledePullDialog == "down") me.ash.reader.brief.ui.LedeGestures.setPullDown(context, a)
-                else me.ash.reader.brief.ui.LedeGestures.setPullUp(context, a)
-            }
-        },
-    ) { ledePullDialog = null }
+    // Lede: what each swipe and pull does (12 Dec: changing article is for the swipes only).
+    run {
+        val g = me.ash.reader.brief.ui.LedeGestures
+        val which = ledePullDialog
+        val sideways = which == "left" || which == "right"
+        val choices = if (sideways) me.ash.reader.brief.ui.PullAction.entries else me.ash.reader.brief.ui.PullAction.forPulls
+        val current = when (which) { "left" -> g.swipeLeft; "right" -> g.swipeRight; "down" -> g.pullDown; else -> g.pullUp }
+        RadioDialog(
+            visible = which != null,
+            title = when (which) { "left" -> "Swipe left"; "right" -> "Swipe right"; "down" -> "Pull down at the top"; else -> "Pull up at the end" },
+            options = choices.map { a ->
+                RadioDialogOption(
+                    text = if (a == me.ash.reader.brief.ui.PullAction.Article) (if (which == "left") "Next article" else "Previous article") else a.label,
+                    selected = a == current,
+                ) {
+                    when (which) {
+                        "left" -> g.setSwipeLeft(context, a)
+                        "right" -> g.setSwipeRight(context, a)
+                        "down" -> g.setPullDown(context, a)
+                        else -> g.setPullUp(context, a)
+                    }
+                }
+            },
+        ) { ledePullDialog = null }
+    }
     RadioDialog(
         visible = ledeBriefingDialog,
         title = "Open Front page from Feeds",

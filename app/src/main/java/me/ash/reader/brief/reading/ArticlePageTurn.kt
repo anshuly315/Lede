@@ -54,19 +54,25 @@ fun ArticlePageTurn(
     onLoadArticle: (String, Int) -> Unit,
 ) {
     val g = LedeGestures
-    if (!g.swipeArticles) return
+    if (!g.swipeOn) return // Lede (12 Dec): also settles a swipe set to an action (no pages beside then)
     val latestNext by rememberUpdatedState(next)
     val latestPrevious by rememberUpdatedState(previous)
     val load by rememberUpdatedState(onLoadArticle)
+    // Lede: leaving the article page mid-swipe leaves nothing moved or blocked for the next one.
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { g.pageX = 0f; g.dragging = false; g.turning = false; g.actionSwipe = null; g.actionArmed = false; g.pendingAction = null }
+    }
     // The page being handed over to the article page (shown on top until that has drawn it).
     var handover by remember { mutableStateOf<String?>(null) }
 
     // One more each way, so the page after the next is ready by the time the next one is reached.
-    LaunchedEffect(next?.index) { next?.let { viewModel.preloadBeyond(it.index, 1, count = 3) } } // Lede: 4 ready ahead
-    LaunchedEffect(previous?.index) { previous?.let { viewModel.preloadBeyond(it.index, -1, count = 2) } } // 3 behind
+    val toNext = g.swipeAction(true) == me.ash.reader.brief.ui.PullAction.Article // Lede: a swipe left turns to the next article
+    val toPrevious = g.swipeAction(false) == me.ash.reader.brief.ui.PullAction.Article
+    LaunchedEffect(next?.index, toNext) { if (toNext) next?.let { viewModel.preloadBeyond(it.index, 1, count = 3) } } // Lede: 4 ready ahead
+    LaunchedEffect(previous?.index, toPrevious) { if (toPrevious) previous?.let { viewModel.preloadBeyond(it.index, -1, count = 2) } } // 3 behind
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = constraints.maxWidth.toFloat()
-        val pages = listOfNotNull(previous?.articleId, next?.articleId, handover).distinct()
+        val pages = listOfNotNull(previous?.articleId?.takeIf { toPrevious }, next?.articleId?.takeIf { toNext }, handover).distinct()
         for (id in pages) {
             key(id) {
                 val side = when (id) {
@@ -79,7 +85,8 @@ fun ArticlePageTurn(
                     articleId = id,
                     contentPadding = contentPadding,
                     modifier = Modifier.graphicsLayer {
-                        translationX = g.pageX + side * width
+                        // Lede: a swipe set to an action moves only the article (the pages beside stay out of sight)
+                        translationX = (if (g.actionSwipe != null && side != 0) 0f else g.pageX) + side * width
                     },
                 )
             }
@@ -96,7 +103,10 @@ fun ArticlePageTurn(
                 g.pageRequest = null
                 if (towardsNext == null || destination == null) {
                     animate(g.pageX, 0f, velocity, spring(dampingRatio = 0.9f, stiffness = 800f)) { x, _ -> g.pageX = x }
+                    g.actionSwipe = null // Lede: the action's chip goes with the page back in place
+                    g.actionArmed = false
                     g.turning = false
+                    g.pendingAction?.let { a -> g.pendingAction = null; g.onGestureAction?.invoke(a) } // Lede: a swipe set to an action
                 } else {
                     animate(g.pageX, if (towardsNext) -width else width, velocity, spring(dampingRatio = 1f, stiffness = 900f)) { x, _ -> g.pageX = x } // Lede: quicker turn
                     // The turned-to page stays on top while the article page takes it (and moves with

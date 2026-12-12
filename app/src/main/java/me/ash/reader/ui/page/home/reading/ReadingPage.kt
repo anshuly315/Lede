@@ -43,6 +43,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState // Brief You
@@ -166,47 +167,50 @@ fun ReadingPage(
                 val isPreviousArticleAvailable = readerState.previousArticle != null
                 // Lede: the actions a pull on the article can do (Gestures → Article page).
                 val ledeUri = androidx.compose.ui.platform.LocalUriHandler.current
-                val ledePull: (me.ash.reader.brief.ui.PullAction, Boolean, () -> Unit) -> (() -> Unit)? = { action, articleAvailable, loadArticle ->
+                // Lede (12 Dec): what a pull or a sideways swipe set to an action does. Changing article is
+                // for the sideways swipes only (the page turn), so a pull never does it.
+                val ledeShared = me.ash.reader.infrastructure.preference.LocalSharedContent.current
+                val ledeTts = viewModel.textToSpeechManager
+                val ledeAccent = MaterialTheme.colorScheme.primary.toArgb()
+                val ledeRun: (me.ash.reader.brief.ui.PullAction) -> (() -> Unit)? = { action ->
                     when (action) {
-                        me.ash.reader.brief.ui.PullAction.Article -> if (articleAvailable && !me.ash.reader.brief.ui.LedeGestures.swipeArticles) ({ me.ash.reader.brief.ui.LedeGestures.pullChange = true; loadArticle() }) else null // Lede: sideways swiping replaces it
+                        me.ash.reader.brief.ui.PullAction.Article, me.ash.reader.brief.ui.PullAction.Off -> null
+                        me.ash.reader.brief.ui.PullAction.Star -> { { viewModel.updateStarredStatus(!readingUiState.isStarred) } }
+                        me.ash.reader.brief.ui.PullAction.UnreadBack -> { { viewModel.updateReadStatus(true); onNavAction(NavigationAction.Close) } }
+                        me.ash.reader.brief.ui.PullAction.Back -> { { onNavAction(NavigationAction.Close) } }
+                        me.ash.reader.brief.ui.PullAction.Share -> readerState.link?.takeIf { it.isNotBlank() }?.let { url -> { ledeShared.share(context, readerState.title, url) } }
                         me.ash.reader.brief.ui.PullAction.Summary -> { { if (!me.ash.reader.brief.ai.SummaryBox.open(context, readerState.articleId)) brief.showSummary = true } } // Lede: a pull only opens it
                         me.ash.reader.brief.ui.PullAction.FullText -> { { viewModel.renderFullContent() } }
                         me.ash.reader.brief.ui.PullAction.Browser -> readerState.link?.takeIf { it.isNotBlank() }?.let { url -> { runCatching { ledeUri.openUri(url) }; Unit } }
-                        me.ash.reader.brief.ui.PullAction.Off -> null
+                        me.ash.reader.brief.ui.PullAction.Listen -> readerState.content.text?.let { html -> {
+                            // Lede: starts this article, or pauses / goes on if it is the one being read
+                            when (ledeTts.stateFlow.value.takeIf { ledeTts.sourceKey == readerState.articleId }) {
+                                is me.ash.reader.brief.readaloud.TextToSpeechManager.State.Reading -> ledeTts.pause()
+                                is me.ash.reader.brief.readaloud.TextToSpeechManager.State.Paused -> ledeTts.resume()
+                                else -> ledeTts.readHtml(html, readerState.title, readerState.articleId, ledeAccent)
+                            }
+                        } }
+                        me.ash.reader.brief.ui.PullAction.Translate -> { { translate.tap() } }
                     }
                 }
-                val ledeCan: (me.ash.reader.brief.ui.PullAction, Boolean) -> Boolean = { action, articleAvailable ->
-                    when (action) {
-                        me.ash.reader.brief.ui.PullAction.Article -> articleAvailable && !me.ash.reader.brief.ui.LedeGestures.swipeArticles
-                        me.ash.reader.brief.ui.PullAction.Off -> false
-                        me.ash.reader.brief.ui.PullAction.Browser -> !readerState.link.isNullOrBlank()
-                        else -> true
-                    }
-                }
+                val ledeCan: (me.ash.reader.brief.ui.PullAction) -> Boolean = { action -> ledeRun(action) != null }
                 val ledePullIcon: (me.ash.reader.brief.ui.PullAction) -> androidx.compose.ui.graphics.vector.ImageVector? = { action ->
-                    when (action) {
-                        me.ash.reader.brief.ui.PullAction.Summary -> androidx.compose.material.icons.Icons.Outlined.AutoAwesome
-                        me.ash.reader.brief.ui.PullAction.FullText -> androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Article
-                        me.ash.reader.brief.ui.PullAction.Browser -> androidx.compose.material.icons.Icons.Outlined.OpenInBrowser
-                        else -> null
-                    }
+                    me.ash.reader.brief.ui.gestureIcon(action)
                 }
-                val ledePullLabel: (me.ash.reader.brief.ui.PullAction, Boolean) -> String = { action, up -> // Lede: under the pull icon
-                    if (action == me.ash.reader.brief.ui.PullAction.Article) (if (up) "Next article" else "Previous article")
-                    else action.label
-                }
+                val ledePullLabel: (me.ash.reader.brief.ui.PullAction, Boolean) -> String = { action, _ -> action.label } // Lede: under the pull icon
                 // Lede: a sideways flick on the article (see RYWebView) opens the next or previous one.
                 // Lede: the bar's next/previous and the card at the end cross-fade to the article (already
                 // loaded beside the page when swiping is on).
                 val turnOrLoad: (String, Int) -> Unit = { id, index ->
                     val g = me.ash.reader.brief.ui.LedeGestures
                     val towardsNext = when (id) { readerState.nextArticle?.articleId -> true; readerState.previousArticle?.articleId -> false; else -> null }
-                    if (g.swipeArticles && towardsNext != null) viewModel.useNeighbour(id) // the side page's text: no wait
+                    if (towardsNext != null && g.swipeAction(towardsNext) == me.ash.reader.brief.ui.PullAction.Article) viewModel.useNeighbour(id) // the side page's text: no wait
                     onLoadArticle(id, index)
                 }
                 androidx.compose.runtime.SideEffect {
                     me.ash.reader.brief.ui.LedeGestures.currentArticle = readerState.articleId
                     me.ash.reader.brief.ui.LedeGestures.canSwipe = { next -> if (next) isNextArticleAvailable else isPreviousArticleAvailable }
+                    me.ash.reader.brief.ui.LedeGestures.onGestureAction = { action -> ledeRun(action)?.invoke() } // Lede: a sideways swipe set to an action
                     me.ash.reader.brief.ui.LedeGestures.onSwipeArticle = { next ->
                         if (next && isNextArticleAvailable) readerState.nextArticle?.let { onLoadArticle(it.articleId, it.index) }
                         else if (!next && isPreviousArticleAvailable) readerState.previousArticle?.let { onLoadArticle(it.articleId, it.index) }
@@ -303,10 +307,9 @@ fun ReadingPage(
                                     rememberPullToLoadState(
                                         key = content,
                                         // Lede: what pulling up or down does is chosen in Gestures → Article page.
-                                        onLoadNext = ledePull(me.ash.reader.brief.ui.LedeGestures.pullUp, isNextArticleAvailable,
-                                            { readerState.nextArticle?.let { onLoadArticle(it.articleId, it.index) } }),
-                                        onLoadPrevious = ledePull(me.ash.reader.brief.ui.LedeGestures.pullDown, isPreviousArticleAvailable,
-                                            { readerState.previousArticle?.let { onLoadArticle(it.articleId, it.index) } }),
+                                        // Lede (12 Dec): actions only; a pull no longer changes article.
+                                        onLoadNext = ledeRun(me.ash.reader.brief.ui.LedeGestures.pullUp),
+                                        onLoadPrevious = ledeRun(me.ash.reader.brief.ui.LedeGestures.pullDown),
                                     )
 
                                 val listState =
@@ -430,8 +433,8 @@ fun ReadingPage(
                                                 bottom = maxOf(paddings.calculateBottomPadding(), WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 76.dp),
                                             ),
                                             state = state,
-                                            canLoadPrevious = ledeCan(me.ash.reader.brief.ui.LedeGestures.pullDown, isPreviousArticleAvailable),
-                                            canLoadNext = ledeCan(me.ash.reader.brief.ui.LedeGestures.pullUp, isNextArticleAvailable),
+                                            canLoadPrevious = ledeCan(me.ash.reader.brief.ui.LedeGestures.pullDown),
+                                            canLoadNext = ledeCan(me.ash.reader.brief.ui.LedeGestures.pullUp),
                                             pulledDownIcon = ledePullIcon(me.ash.reader.brief.ui.LedeGestures.pullDown),
                                             pulledUpIcon = ledePullIcon(me.ash.reader.brief.ui.LedeGestures.pullUp),
                                             pulledDownLabel = ledePullLabel(me.ash.reader.brief.ui.LedeGestures.pullDown, false), // Lede
@@ -452,6 +455,8 @@ fun ReadingPage(
                         onLoadArticle = onLoadArticle,
                     )
                 }
+                // Lede (12 Dec): the chip at the side while a swipe set to an action is dragged.
+                if (readerState.articleId != null) me.ash.reader.brief.ui.SwipeActionChip()
                 // Bottom Bar
                 if (readerState.articleId != null) {
                     // Brief You: Brief You's reading bar (star, AI, next, read aloud, full content).
