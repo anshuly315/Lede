@@ -5,6 +5,8 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.outlined.Download
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -257,33 +259,51 @@ fun AutoBackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltView
             }
         }
 
-    SettingItem(
-        title = stringResource(R.string.auto_backup_title),
+    // Lede (owner, 12 Dec): each row is a card of Backup & move → Everything; same actions as before.
+    me.ash.reader.brief.ui.LedeActionCard(
         icon = Icons.Outlined.Schedule,
-        desc = stringResource(frequency.label()),
+        title = stringResource(R.string.auto_backup_title),
+        desc = "A fresh backup file on its own",
+        tint = MaterialTheme.colorScheme.tertiary,
         onClick = { frequencyDialog = true },
-    ) {}
+    ) { me.ash.reader.brief.ui.LedeValuePill(stringResource(frequency.label())) { frequencyDialog = true } }
     if (frequency != AutoBackup.Frequency.Off) {
-        SettingItem(
-            title = stringResource(R.string.auto_backup_folder),
+        me.ash.reader.brief.ui.LedeActionCard(
             icon = Icons.Outlined.FolderOpen,
+            title = stringResource(R.string.auto_backup_folder),
             desc =
                 (folder?.let { AutoBackup.folderLabel(it) } ?: stringResource(R.string.auto_backup_no_folder)) +
                     // Lede: the cloud services it also goes to (Advanced settings → Cloud backup)
                     CloudBackup.changes.intValue.let { _ ->
                         CloudBackup.connected(context).takeIf { it.isNotEmpty() }?.joinToString(prefix = " · also ") { it.title }.orEmpty()
                     },
+            tint = MaterialTheme.colorScheme.tertiary,
             onClick = { picker.launch(folder) },
-        ) {}
-        SettingItem(
-            title = stringResource(R.string.auto_backup_keep),
+        ) { me.ash.reader.brief.ui.LedeCardButton(Icons.Outlined.FolderOpen, "Choose folder", { picker.launch(folder) }) }
+        me.ash.reader.brief.ui.LedeActionCard(
             icon = Icons.Outlined.Inventory2,
-            desc = pluralStringResource(R.plurals.auto_backup_keep_n, keep, keep),
+            title = stringResource(R.string.auto_backup_keep),
+            desc = "Older backups are removed",
+            tint = MaterialTheme.colorScheme.tertiary,
             onClick = { keepSheet = true },
-        ) {}
-        SettingItem(
-            title = stringResource(R.string.auto_backup_now),
+        ) { me.ash.reader.brief.ui.LedeValuePill(pluralStringResource(R.plurals.auto_backup_keep_n, keep, keep)) { keepSheet = true } }
+        val backupNow = {
+            if (folder == null && !CloudBackup.anyConnected(context)) picker.launch(null)
+            else if (!running) {
+                running = true
+                viewModel.backupNow(accountId) { ok ->
+                    running = false
+                    last = AutoBackup.last(context)
+                    failedAt = AutoBackup.failedAt(context)
+                    context.showToast(
+                        context.getString(if (ok) R.string.backup_saved else R.string.auto_backup_failed)
+                    )
+                }
+            }
+        }
+        me.ash.reader.brief.ui.LedeActionCard(
             icon = Icons.Outlined.CloudUpload,
+            title = stringResource(R.string.auto_backup_now),
             desc =
                 failedAt?.let {
                     stringResource(
@@ -301,21 +321,9 @@ fun AutoBackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltView
                         DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH,
                     ) + " · " + Formatter.formatShortFileSize(context, size)
                 } ?: stringResource(R.string.auto_backup_none),
-            onClick = {
-                if (folder == null && !CloudBackup.anyConnected(context)) picker.launch(null)
-                else if (!running) {
-                    running = true
-                    viewModel.backupNow(accountId) { ok ->
-                        running = false
-                        last = AutoBackup.last(context)
-                        failedAt = AutoBackup.failedAt(context)
-                        context.showToast(
-                            context.getString(if (ok) R.string.backup_saved else R.string.auto_backup_failed)
-                        )
-                    }
-                }
-            },
-        ) {}
+            tint = MaterialTheme.colorScheme.tertiary,
+            onClick = backupNow,
+        ) { me.ash.reader.brief.ui.LedeCardButton(Icons.Outlined.Download, "Back up now", backupNow, enabled = !running) }
     }
 
     RadioDialog(

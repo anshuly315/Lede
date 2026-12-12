@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.outlined.AddToDrive
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CloudDone
@@ -89,8 +90,10 @@ fun CloudBackupRows() {
                         }
                         ?: "On · sends the next automatic backup"
             }
-        SettingItem(title = t.title, desc = desc, icon = t.icon(), onClick = { if (on) details = t else connect(t) }) {
-            if (on) androidx.compose.material3.Icon(Icons.Outlined.CloudDone, contentDescription = "Connected", tint = MaterialTheme.colorScheme.primary)
+        // Lede (owner, 12 Dec): one card per service; + connects, the tick opens who is signed in.
+        val tap = { if (on) details = t else connect(t) }
+        me.ash.reader.brief.ui.LedeActionCard(title = t.title, desc = desc, icon = t.icon(), onClick = tap) {
+            me.ash.reader.brief.ui.LedeCardButton(if (on) Icons.Outlined.CloudDone else Icons.Rounded.Add, if (on) "Connected" else "Connect", tap)
         }
     }
 

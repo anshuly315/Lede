@@ -24,7 +24,18 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.PersonOff
-import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.rounded.Add
+import me.ash.reader.brief.ui.LedeActionCard
+import me.ash.reader.brief.ui.LedeCardButton
+import me.ash.reader.brief.ui.LedeCardColumn
+import me.ash.reader.brief.ui.LedeCardSection
+import me.ash.reader.brief.ui.LedeFoldNote
+import me.ash.reader.brief.ui.LedeValuePill
 import me.ash.reader.brief.ui.Button // Brief You
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -133,11 +144,13 @@ fun AccountDetailsPage(
             }
         },
         content = {
+            // Lede (owner, 12 Dec): the card look (LedeActionCard): a heading and one line per section, one card per
+            // setting with its action on the right. Same settings and actions as before.
             LazyColumn {
                 item {
                     // Lede (round 8): was the account type ("Local"). With several accounts (8 Dec), which one this is.
                     DisplayText(text = "Refresh & accounts", // Lede (owner, 12 Dec): Feeds & sync split; backups are on Backup & move
-                         desc = if (accountCount > 1) selectedAccount?.name.orEmpty() else "")
+                        desc = if (accountCount > 1) selectedAccount?.name.orEmpty() else "")
                     Spacer(modifier = Modifier.height(16.dp))
                     me.ash.reader.brief.settings.SyncStatusCard() // Lede (round 7): from Troubleshooting
                 }
@@ -146,108 +159,93 @@ fun AccountDetailsPage(
                     item { AccountConnection(account = selectedAccount) }
                 }
                 item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = "Refresh",
+                    fun toggle(pref: (me.ash.reader.domain.model.account.Account) -> Unit) { selectedAccount?.let(pref) }
+                    val wifi = { toggle { a -> a.id?.let { (!a.syncOnlyOnWiFi).put(it, viewModel) } } }
+                    val charging = { toggle { a -> a.id?.let { (!a.syncOnlyWhenCharging).put(it, viewModel) } } }
+                    val onStart = { toggle { a -> a.id?.let { (!a.syncOnStart).put(it, viewModel) } } }
+                    LedeCardSection("Refresh in the background", "How often Lede checks your feeds when it is closed")
+                    LedeCardColumn {
+                        // Lede (round 7): "Last updated" is in the status card above.
+                        LedeActionCard(
+                            icon = Icons.Outlined.Schedule,
+                            title = "Refresh every",
+                            desc = "Checks for new articles on its own",
+                            onClick = { syncIntervalDialogVisible = true },
+                        ) { LedeValuePill(selectedAccount?.syncInterval?.toDesc(context).orEmpty()) { syncIntervalDialogVisible = true } }
+                        LedeActionCard(
+                            icon = Icons.Outlined.Wifi,
+                            title = stringResource(R.string.only_on_wifi),
+                            desc = "Saves mobile data",
+                            onClick = wifi,
+                        ) { RYSwitch(activated = selectedAccount?.syncOnlyOnWiFi?.value == true) { wifi() } }
+                        LedeActionCard(
+                            icon = Icons.Outlined.BatteryChargingFull,
+                            title = stringResource(R.string.only_when_charging),
+                            desc = "Saves battery",
+                            onClick = charging,
+                        ) { RYSwitch(activated = selectedAccount?.syncOnlyWhenCharging?.value == true) { charging() } }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    LedeFoldNote(
+                        "Why Android may refresh a little late",
+                        "Android saves battery by holding background work until the phone is awake, charging or on Wi-Fi, so a refresh can come some minutes after its time. If refreshes come very late, set Lede's battery use to Unrestricted in the phone's app settings.",
                     )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    // Lede (round 7): "Last updated" is in the status card above.
-
-                    SettingItem(
-                        title = "Refresh every",
-                        desc = selectedAccount?.syncInterval?.toDesc(context),
-                        onClick = { syncIntervalDialogVisible = true },
-                    ) {}
-                    SettingItem(
-                        title = "Refresh when the app opens",
-                        onClick = {
-                            selectedAccount?.id?.let {
-                                (!selectedAccount.syncOnStart).put(it, viewModel)
-                            }
-                        },
-                    ) {
-                        RYSwitch(activated = selectedAccount?.syncOnStart?.value == true) {
-                            selectedAccount?.id?.let {
-                                (!selectedAccount.syncOnStart).put(it, viewModel)
-                            }
-                        }
+                    LedeCardSection("When the app opens")
+                    LedeCardColumn {
+                        LedeActionCard(
+                            icon = Icons.Outlined.Sync,
+                            title = "Refresh when the app opens",
+                            desc = "New articles are there when you start",
+                            onClick = onStart,
+                        ) { RYSwitch(activated = selectedAccount?.syncOnStart?.value == true) { onStart() } }
                     }
-                    SettingItem(
-                        title = stringResource(R.string.only_on_wifi),
-                        onClick = {
-                            selectedAccount?.id?.let {
-                                (!selectedAccount.syncOnlyOnWiFi).put(it, viewModel)
-                            }
-                        },
-                    ) {
-                        RYSwitch(activated = selectedAccount?.syncOnlyOnWiFi?.value == true) {
-                            selectedAccount?.id?.let {
-                                (!selectedAccount.syncOnlyOnWiFi).put(it, viewModel)
-                            }
-                        }
-                    }
-                    SettingItem(
-                        title = stringResource(R.string.only_when_charging),
-                        onClick = {
-                            selectedAccount?.id?.let {
-                                (!selectedAccount.syncOnlyWhenCharging).put(it, viewModel)
-                            }
-                        },
-                    ) {
-                        RYSwitch(activated = selectedAccount?.syncOnlyWhenCharging?.value == true) {
-                            selectedAccount?.id?.let {
-                                (!selectedAccount.syncOnlyWhenCharging).put(it, viewModel)
-                            }
-                        }
-                    }
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(24.dp))
                     // Lede (round 8): what is kept on the phone, in its own section; the long tips are gone.
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Articles")
-                    me.ash.reader.brief.ui.SettingGroup {
-                        SettingItem(
+                    LedeCardSection("Articles on the phone", "What Lede keeps and downloads")
+                    LedeCardColumn {
+                        LedeActionCard(
+                            icon = Icons.Outlined.Inventory2,
                             title = "Keep read articles",
-                            desc = (selectedAccount?.keepArchived?.toDesc(context) ?: "") + " · older read, unstarred articles are removed",
+                            desc = "Older read, unstarred articles are removed",
                             onClick = { keepArchivedDialogVisible = true },
-                        ) {}
+                        ) { LedeValuePill(selectedAccount?.keepArchived?.toDesc(context).orEmpty()) { keepArchivedDialogVisible = true } }
                         me.ash.reader.brief.offline.OfflineSettingsItem() // Brief You
                     }
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
-                item {
-                    // Lede (round 8): apart from the backups, in red.
-                    me.ash.reader.brief.ui.SettingGroup {
-                        SettingItem(
-                            title = stringResource(R.string.clear_all_articles),
-                            desc = "Keeps your feeds; removes every article",
-                            titleColor = MaterialTheme.colorScheme.error,
-                            onClick = { viewModel.showClearDialog() },
-                        ) {}
-                    // Lede: "Delete account" only when there is another one to fall back on (8 Dec: servers
-                    // and services are back); deleting the only account would remove every feed.
-                        if (accountCount > 1) SettingItem(
-                            title = stringResource(R.string.delete_account),
-                            desc = "Removes this account's feeds and articles from the phone",
-                            titleColor = MaterialTheme.colorScheme.error,
-                            onClick = { viewModel.showDeleteDialog() },
-                        ) {}
-                    } // Brief You
                     if (navigateToAddAccount != null) {
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Accounts")
-                        me.ash.reader.brief.ui.SettingGroup {
-                            SettingItem(
+                        LedeCardSection("Accounts", "Read feeds from your own server or a reader service")
+                        LedeCardColumn {
+                            LedeActionCard(
+                                icon = Icons.Outlined.Dns,
                                 title = "Add an account",
                                 desc = "Your own server (FreshRSS, Miniflux…) or a reader service",
-                                icon = androidx.compose.material.icons.Icons.Outlined.Dns,
                                 onClick = navigateToAddAccount,
-                            ) {}
+                            ) { LedeCardButton(Icons.Rounded.Add, "Add an account", navigateToAddAccount) }
                         }
                     }
                     Spacer(modifier = Modifier.height(24.dp))
+                    // Lede (round 8): apart from the rest, in red.
+                    LedeCardColumn {
+                        LedeActionCard(
+                            icon = Icons.Outlined.DeleteSweep,
+                            title = stringResource(R.string.clear_all_articles),
+                            desc = "Keeps your feeds; removes every article",
+                            tint = MaterialTheme.colorScheme.error,
+                            titleColor = MaterialTheme.colorScheme.error,
+                            onClick = { viewModel.showClearDialog() },
+                        )
+                        // Lede: "Delete account" only when there is another one to fall back on (8 Dec: servers
+                        // and services are back); deleting the only account would remove every feed.
+                        if (accountCount > 1) LedeActionCard(
+                            icon = Icons.Outlined.PersonOff,
+                            title = stringResource(R.string.delete_account),
+                            desc = "Removes this account's feeds and articles from the phone",
+                            tint = MaterialTheme.colorScheme.error,
+                            titleColor = MaterialTheme.colorScheme.error,
+                            onClick = { viewModel.showDeleteDialog() },
+                        )
+                    }
                 }
                 item {
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(48.dp))
                     Spacer(
                         modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)
                     )

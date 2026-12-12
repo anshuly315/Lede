@@ -1,5 +1,6 @@
 package me.ash.reader.brief.offline
 
+import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,11 +30,13 @@ fun OfflineSettingsItem() {
     val context = LocalContext.current
     var mode by remember { mutableStateOf(OfflineCopies.mode(context)) }
     var dialog by remember { mutableStateOf(false) }
-    SettingItem(
+    // Lede (owner, 12 Dec): a card of Refresh & accounts → Articles on the phone; the pill shows the choice.
+    me.ash.reader.brief.ui.LedeActionCard(
+        icon = androidx.compose.material.icons.Icons.Outlined.DownloadForOffline,
         title = stringResource(R.string.offline_copies_title),
-        desc = stringResource(mode.label()),
+        desc = "Starred articles, to read without a connection",
         onClick = { dialog = true },
-    ) {}
+    ) { me.ash.reader.brief.ui.LedeValuePill(stringResource(mode.label())) { dialog = true } }
     RadioDialog(
         visible = dialog,
         title = stringResource(R.string.offline_copies_title),

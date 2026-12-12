@@ -20,6 +20,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.FolderOpen
+import me.ash.reader.brief.ui.LedeActionCard
+import me.ash.reader.brief.ui.LedeCardButton
+import me.ash.reader.brief.ui.LedeCardColumn
+import me.ash.reader.brief.ui.LedeCardSection
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -115,24 +121,37 @@ fun BackupMovePage(
                     DisplayText(text = "Backup & move", desc = "")
                     Spacer(modifier = Modifier.height(16.dp))
                 }
+                // Lede (owner, 12 Dec): the card look (LedeActionCard), one section per kind of file.
                 item {
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Backup")
-                    me.ash.reader.brief.ui.SettingGroup {
-                        selectedAccount?.id?.let { me.ash.reader.brief.backup.BackupSettingItems(it) }
-                        selectedAccount?.id?.let { me.ash.reader.brief.backup.AutoBackupSettingItems(it) }
-                        me.ash.reader.brief.settings.PillRow(
-                            title = "Feeds only (OPML)",
+                    LedeCardSection("Feeds", "Move your feed list to or from another reader (OPML file)")
+                    LedeCardColumn {
+                        LedeActionCard(
                             icon = Icons.Outlined.SwapVert,
-                            desc = "To move your feeds to or from another reader",
-                            pills = listOf("Export" to exportFeeds, "Import" to importFeeds),
-                        )
-                        me.ash.reader.brief.settings.SettingsBackupItems()
-                        selectedAccount?.id?.let { me.ash.reader.brief.backup.StarredExportItem(it) }
+                            title = "Export feeds",
+                            desc = "Save your feed list as an OPML file",
+                            onClick = exportFeeds,
+                        ) { LedeCardButton(Icons.Outlined.Download, "Export", exportFeeds) }
+                        LedeActionCard(
+                            icon = Icons.Outlined.SwapVert,
+                            title = "Import feeds",
+                            desc = "Add feeds from an OPML file",
+                            onClick = importFeeds,
+                        ) { LedeCardButton(Icons.Outlined.FolderOpen, "Import", importFeeds) }
                     }
                     selectedAccount?.id?.let { id ->
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Online copy")
-                        me.ash.reader.brief.ui.SettingGroup { me.ash.reader.brief.backup.OnlineCopyItems(id) }
+                        LedeCardSection("Everything", "Feeds, starred articles, settings and AI setup in one file")
+                        LedeCardColumn {
+                            me.ash.reader.brief.backup.BackupSettingItems(id)
+                            me.ash.reader.brief.backup.AutoBackupSettingItems(id)
+                        }
+                    }
+                    LedeCardSection("Settings only")
+                    LedeCardColumn { me.ash.reader.brief.settings.SettingsBackupItems() }
+                    selectedAccount?.id?.let { id ->
+                        LedeCardSection("Starred articles")
+                        LedeCardColumn { me.ash.reader.brief.backup.StarredExportItem(id) }
+                        LedeCardSection("Online copy", "A copy that survives a lost or reset phone")
+                        LedeCardColumn { me.ash.reader.brief.backup.OnlineCopyItems(id) }
                     }
                 }
                 item {

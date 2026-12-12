@@ -1,10 +1,15 @@
 package me.ash.reader.brief.backup
 
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.UploadFile
+import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
 import me.ash.reader.brief.ui.TextButton // Brief You
 import androidx.compose.runtime.Composable
@@ -160,18 +165,23 @@ fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewMode
             }
         }
 
-    // Lede (owner, 6 Dec, round 8): one card, "Everything in one file", with Back up and Restore.
-    me.ash.reader.brief.settings.PillRow(
-        title = "Everything in one file",
+    // Lede (owner, 12 Dec): Back up and Restore as two cards of Backup & move → Everything (same actions).
+    val backUp = { backupLauncher.launch("Lede-backup-" + "${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.zip") }
+    val restore = { restoreLauncher.launch(arrayOf(MimeType.ANY)) }
+    me.ash.reader.brief.ui.LedeActionCard(
         icon = androidx.compose.material.icons.Icons.Outlined.Backup,
-        desc = "Feeds, folders, starred articles, filters and settings",
-        big = true,
-        primaryFirst = true,
-        pills = listOf(
-            "Back up" to { backupLauncher.launch("Lede-backup-" + "${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.zip") },
-            "Restore" to { restoreLauncher.launch(arrayOf(MimeType.ANY)) },
-        ),
-    )
+        title = stringResource(R.string.backup_everything),
+        desc = "Save everything to one file",
+        tint = MaterialTheme.colorScheme.tertiary,
+        onClick = backUp,
+    ) { me.ash.reader.brief.ui.LedeCardButton(androidx.compose.material.icons.Icons.Outlined.Download, "Back up", backUp) }
+    me.ash.reader.brief.ui.LedeActionCard(
+        icon = androidx.compose.material.icons.Icons.Outlined.SettingsBackupRestore,
+        title = stringResource(R.string.restore_from_backup),
+        desc = "Bring back a Lede backup file",
+        tint = MaterialTheme.colorScheme.tertiary,
+        onClick = restore,
+    ) { me.ash.reader.brief.ui.LedeCardButton(androidx.compose.material.icons.Icons.Outlined.UploadFile, "Restore", restore) }
 
     RYDialog(
         visible = pendingRestore != null,
@@ -251,12 +261,27 @@ fun StarredExportItem(accountId: Int, viewModel: BackupViewModel = hiltViewModel
                 }
             }
         }
-    me.ash.reader.brief.settings.PillRow(
-        title = "Starred articles",
+    // Lede (owner, 12 Dec): one card; the pill picks Markdown, CSV or JSON, the button saves the file.
+    var formatMenu by remember { mutableStateOf(false) }
+    val export = { launcher.launch("Lede-starred-${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.${format.ext}") }
+    me.ash.reader.brief.ui.LedeActionCard(
         icon = androidx.compose.material.icons.Icons.Outlined.StarOutline,
+        title = "Export starred articles",
         desc = "A list you can open in other apps",
-        pills = StarredExport.Format.entries.map { f ->
-            f.label to { format = f; launcher.launch("Lede-starred-${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.${f.ext}") }
-        },
-    )
+        tint = me.ash.reader.brief.ui.LedeBrand.StarGold,
+        onClick = export,
+    ) {
+        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.Box {
+                me.ash.reader.brief.ui.LedeValuePill(format.label) { formatMenu = true }
+                androidx.compose.material3.DropdownMenu(expanded = formatMenu, onDismissRequest = { formatMenu = false }) {
+                    StarredExport.Format.entries.forEach { f ->
+                        androidx.compose.material3.DropdownMenuItem(text = { Text(f.label) }, onClick = { format = f; formatMenu = false })
+                    }
+                }
+            }
+            androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.size(8.dp))
+            me.ash.reader.brief.ui.LedeCardButton(androidx.compose.material.icons.Icons.Outlined.Download, "Export", export)
+        }
+    }
 }

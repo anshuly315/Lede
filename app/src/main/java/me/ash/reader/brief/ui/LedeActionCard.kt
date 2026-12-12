@@ -1,0 +1,233 @@
+package me.ash.reader.brief.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import me.ash.reader.brief.search.searchHighlight
+import me.ash.reader.brief.ui.adaptive.LedeWidth
+import me.ash.reader.brief.ui.adaptive.ledeWideCap
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+
+/*
+ * Lede (owner, 12 Dec): the card look of Refresh & accounts and Backup & move. A section is a heading
+ * and one short caption; each setting is its own card: a tinted 48 dp icon tile, the title and one
+ * line, and the action on the right (a round tonal icon button, a switch, or a pill showing the
+ * current value). The card follows the look: tonal fill and large corners on Expressive, an outline
+ * and no fill on Classic, frosted on Glass, a square ink outline on E-ink.
+ */
+
+private object ActionCardLook {
+    val expressive get() = BriefStyle.design == DesignStyle.Expressive
+    val paper get() = BriefStyle.paper
+    val glass get() = BriefStyle.glass && !BriefStyle.paper
+}
+
+/** The heading of a group of action cards: the section's name and one short line. */
+@Composable
+fun LedeCardSection(title: String, caption: String? = null, modifier: Modifier = Modifier) {
+    Column(modifier.ledeWideCap(LedeWidth.Form).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 10.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        if (!caption.isNullOrBlank()) Text(
+            caption,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+}
+
+/** Cards of one section, 16 dp from the sides and 10 dp apart. */
+@Composable
+fun LedeCardColumn(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(
+        modifier.ledeWideCap(LedeWidth.Form).fillMaxWidth().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) { content() }
+}
+
+/** The card's shape in the current look. */
+@Composable
+private fun cardShape(): Shape = RoundedCornerShape(
+    when {
+        ActionCardLook.paper -> 2.dp
+        ActionCardLook.expressive -> Corner.Card
+        else -> 12.dp
+    }
+)
+
+/**
+ * One setting as a card. [onClick] is the setting's own action (the whole card stays tappable);
+ * [action] is drawn on the right. [tint] colours the icon tile; [titleColor] is for a red row.
+ */
+@Composable
+fun LedeActionCard(
+    icon: ImageVector,
+    title: String,
+    desc: String? = null,
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.primary,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
+    descLines: Int = 2,
+    action: (@Composable () -> Unit)? = null,
+) {
+    val c = MaterialTheme.colorScheme
+    val shape = cardShape()
+    val (fill, border) = when {
+        ActionCardLook.paper -> Color.Transparent to BorderStroke(1.dp, c.onSurface)
+        ActionCardLook.glass -> lookCardFill(c.surfaceContainerHigh)
+        ActionCardLook.expressive -> c.surfaceContainer to null
+        else -> Color.Transparent to BorderStroke(1.dp, c.outlineVariant)
+    }
+    Surface(
+        color = fill,
+        contentColor = c.onSurface,
+        shape = shape,
+        border = border,
+        modifier = modifier.fillMaxWidth().searchHighlight(title),
+    ) {
+        Row(
+            Modifier.fillMaxWidth()
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .heightIn(min = 76.dp)
+                .padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ActionIconTile(icon, tint)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = titleColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!desc.isNullOrBlank()) Text(
+                    desc,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = c.onSurfaceVariant,
+                    maxLines = descLines,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            if (action != null) {
+                Spacer(Modifier.width(10.dp))
+                action()
+            }
+        }
+    }
+}
+
+/** The 48 dp icon tile on the left of a card. */
+@Composable
+private fun ActionIconTile(icon: ImageVector, tint: Color) {
+    val c = MaterialTheme.colorScheme
+    val paper = ActionCardLook.paper
+    val shape = when {
+        paper -> RoundedCornerShape(2.dp)
+        ActionCardLook.expressive -> RoundedCornerShape(16.dp)
+        else -> CircleShape
+    }
+    Box(
+        Modifier.size(48.dp).clip(shape)
+            .then(if (paper) Modifier.border(1.dp, c.onSurface, shape) else Modifier.background(tint.copy(alpha = LedeAlpha.Tint))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, tint = if (paper) c.onSurface else readableOn(tint, c.surfaceContainer, 3f), modifier = Modifier.size(24.dp))
+    }
+}
+
+/** A card's round 48 dp tonal button (import, export, restore, connect). */
+@Composable
+fun LedeCardButton(icon: ImageVector, description: String, onClick: () -> Unit, enabled: Boolean = true) {
+    if (ActionCardLook.paper) {
+        androidx.compose.material3.OutlinedIconButton(
+            onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp),
+            shape = RoundedCornerShape(2.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
+        ) { Icon(icon, contentDescription = description) }
+    } else {
+        androidx.compose.material3.FilledTonalIconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
+            Icon(icon, contentDescription = description)
+        }
+    }
+}
+
+/** A card's tonal drop-down pill showing the current value (Refresh every, Keep read articles…). */
+@Composable
+fun LedeValuePill(value: String, onClick: () -> Unit) {
+    val paper = ActionCardLook.paper
+    val shape = if (paper) RoundedCornerShape(2.dp) else Corner.Full
+    Surface(
+        onClick = onClick,
+        shape = shape,
+        color = if (paper) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = if (paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
+        border = if (paper) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else null,
+    ) {
+        Row(Modifier.heightIn(min = 40.dp).padding(start = 14.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(value, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 120.dp))
+            Icon(Icons.Rounded.ArrowDropDown, null, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+/** A small fold row ("Why Android may refresh a little late"): collapsed by default, opens to [text]. */
+@Composable
+fun LedeFoldNote(title: String, text: String) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(
+        Modifier.ledeWideCap(LedeWidth.Form).fillMaxWidth().padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(if (ActionCardLook.paper) 2.dp else 12.dp))
+            .clickable { open = !open }
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary.takeUnless { ActionCardLook.paper } ?: MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+            Icon(Icons.Rounded.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp).rotate(if (open) 180f else 0f))
+        }
+        AnimatedVisibility(open) {
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
+}
