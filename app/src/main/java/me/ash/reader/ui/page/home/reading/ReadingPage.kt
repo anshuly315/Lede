@@ -217,6 +217,9 @@ fun ReadingPage(
                     // Content
                     AnimatedContent(
                         targetState = readerState,
+                        // Lede: only a new article or new text redraws the page; the < > neighbours found
+                        // later (see refreshNeighbours) update the bar without reloading the article.
+                        contentKey = { it.articleId to it.content },
                         transitionSpec = {
                             // Lede: how the article changes: a sideways swipe has already turned the page (no
                             // animation here); a pull up or down moves the pages up or down; the bar's button and
@@ -413,7 +416,7 @@ fun ReadingPage(
                                                 currentImageData = ImageData(imgUrl, altText)
                                                 showFullScreenImageViewer = true
                                             },
-                                            afterArticle = { if (me.ash.reader.brief.ui.LedeGestures.showUpNext) BriefNextArticle(nextArticle, viewModel, turnOrLoad) }, // Brief You; Lede: can be hidden
+                                            afterArticle = { if (me.ash.reader.brief.ui.LedeGestures.showUpNext) BriefNextArticle(if (readerState.articleId == articleId) readerState.nextArticle else nextArticle, viewModel, turnOrLoad) }, // Brief You; Lede: can be hidden
                                             afterHeadline = { // Brief You
                                                 me.ash.reader.brief.ai.TranslationBanner(translate) // Brief You
                                                 me.ash.reader.brief.ai.ArticleSummaryBox(readerState.articleId, readerState.title, readerState.content.text, onOpenSheet = { brief.askFirst = true; brief.showSummary = true }) // Lede: the summary under the headline; "Ask about it" opens straight to the question

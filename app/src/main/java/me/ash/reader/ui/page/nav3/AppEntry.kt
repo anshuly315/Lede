@@ -78,9 +78,12 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     val subscribeViewModel = hiltViewModel<SubscribeViewModel>()
 
     val appContext = androidx.compose.ui.platform.LocalContext.current
+    // Lede: an article screen closed straight off the back stack (see the Reading entry below).
+    val ledePanesStale = remember { booleanArrayOf(false) }
     val onBack: () -> Unit = {
         // Lede: leaving an article on purpose means it is not reopened on the next start.
         if (backStack.lastOrNull() is Route.Reading) me.ash.reader.brief.ui.LedeGestures.setLastArticle(appContext, null)
+        if ((backStack.lastOrNull() as? Route.Reading)?.articleId != null) ledePanesStale[0] = true // Lede
         me.ash.reader.brief.app.LedeOverlay.articleFromPage = false // Brief You (Lede)
         if (backStack.size == 1) backStack[0] = Route.Feeds else backStack.removeLastOrNull()
     }
@@ -311,6 +314,22 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                         ListDetailPaneScaffoldRole.Detail,
                                         ArticleData(key.articleId),
                                     )
+                                } else if (ledePanesStale[0]) {
+                                    ledePanesStale[0] = false
+                                    // Lede (phone test, 12 Dec): the list opened, but the pane navigator (shared by
+                                    // every article screen) still showed the last story. An article opened from
+                                    // Discover or the Front page closes with Back straight off its
+                                    // screen, without the navigator stepping back to the list, so the next All /
+                                    // Unread / Starred list opened on that old story, under the tab bar, with no
+                                    // < > neighbours and no page swipes. Step it back to the list first.
+                                    // (Only then: a list coming back from Settings keeps its open story.)
+                                    val pop = androidx.compose.material3.adaptive.navigation.BackNavigationBehavior.PopLatest
+                                    while (navigator.currentDestination?.pane == ListDetailPaneScaffoldRole.Detail && navigator.canNavigateBack(pop)) {
+                                        if (!navigator.navigateBack(pop)) break
+                                    }
+                                    if (navigator.currentDestination?.pane == ListDetailPaneScaffoldRole.Detail) {
+                                        navigator.navigateTo(ListDetailPaneScaffoldRole.List)
+                                    }
                                 }
                             }
 
