@@ -73,7 +73,8 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
         }
     }
 
-    androidx.compose.runtime.LaunchedEffect(seed) { if (!seed.isNullOrBlank()) analyze() }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    androidx.compose.runtime.LaunchedEffect(seed) { if (!seed.isNullOrBlank()) { keyboard?.hide(); analyze() } }
 
     /** Lede (owner, 12 Dec): the AI picks which group of links on the page are the stories. */
     fun askAi() {
