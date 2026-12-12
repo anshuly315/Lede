@@ -5,6 +5,7 @@ import me.ash.reader.brief.ui.barScrolled
 import androidx.compose.foundation.border
 import me.ash.reader.brief.ui.selectedLookClip
 import me.ash.reader.brief.ui.pinchToStep
+import me.ash.reader.brief.ui.PinchStepPill
 import me.ash.reader.brief.motion.holdHint
 import androidx.compose.material.icons.outlined.Add
 import me.ash.reader.brief.ui.CollapsedTitle // Brief You
@@ -335,8 +336,9 @@ fun FeedsPage(
                 val ledeSideItems = mediaGroups.isNotEmpty() || (savedFolder != null && filterState.filter.isStarred()) // Lede: an empty side column would only leave the right half blank
                 androidx.compose.runtime.SideEffect { if (ledeSideHas != ledeSideItems) ledeSideHas = ledeSideItems } // Lede
                 val ledeSide = ledeSideItems && me.ash.reader.brief.feeds.feedsSideColumn() // Lede (adaptive UI, owner 9 Dec): Saved, Watch & listen and the recap on the right
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) { // Lede (owner, 12 Dec): holds the pinch pill
                 androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) { // Lede
-                LazyColumn(modifier = (if (ledeSide) Modifier.weight(1f).fillMaxHeight() else Modifier.fillMaxSize()).pinchToStep { d -> me.ash.reader.brief.ui.FeedDensity.set(context, me.ash.reader.brief.ui.FeedDensity.level + d) }.drawVerticalScrollIndicator(listState), state = listState) { // Brief You (Lede): the glass source is the pager around the three pages (BriefFeedsPages)
+                LazyColumn(modifier = (if (ledeSide) Modifier.weight(1f).fillMaxHeight() else Modifier.fillMaxSize()).pinchToStep { d -> me.ash.reader.brief.feeds.FeedsPinch.step(context, d)?.let { me.ash.reader.brief.ui.PinchStep.show("Feeds ${it + 1} of ${me.ash.reader.brief.feeds.FeedsPinch.STEPS}") } } /* Lede (owner, 12 Dec): one 5-step ladder over layout and density, in every layout */.drawVerticalScrollIndicator(listState), state = listState) { // Brief You (Lede): the glass source is the pager around the three pages (BriefFeedsPages)
                     item {
                         if (me.ash.reader.brief.ui.style.BriefStyle.showLogo) {
                             // Lede: the logo lives in the top bar now (always visible); just a little air here.
@@ -571,6 +573,8 @@ fun FeedsPage(
                     item { Spacer(Modifier.height(128.dp)) } // Lede
                 } // Lede
                 } // Lede: Row
+                PinchStepPill(bottom = 120.dp) // Lede (owner, 12 Dec): "Feeds N of 5" while pinching
+                } // Lede: Box
             }
         },
         bottomBar = {
