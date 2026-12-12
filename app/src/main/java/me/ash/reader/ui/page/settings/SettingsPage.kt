@@ -1,6 +1,7 @@
 package me.ash.reader.ui.page.settings
 
 import me.ash.reader.brief.ui.pinchToStep
+import me.ash.reader.brief.ui.PinchStepPill
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -90,8 +91,12 @@ fun SettingsPage(
                         onDragCancel = { swiped = 0f },
                     ) { _, drag -> swiped += drag }
                 }).ledeWideCap(me.ash.reader.brief.ui.adaptive.LedeWidth.Form) // Lede (adaptive UI, phase 3): capped and centred on wider windows
-                    // Lede (owner, 9 Dec): pinch out for Tiles, in for List (also in Look → Settings look)
-                    .pinchToStep { d -> me.ash.reader.brief.ui.LedeAdvanced.setSettingsLook(ledeCtx, if (d > 0) me.ash.reader.brief.ui.SettingsLook.Tiles else me.ash.reader.brief.ui.SettingsLook.List) }
+                    // Lede (owner, 12 Dec): one 4-step ladder: Compact + Flat, Title + Flat, Banner + List, Banner + Tiles
+                    .pinchToStep { d ->
+                        val adv = me.ash.reader.brief.ui.LedeAdvanced
+                        adv.setSettingsStep(ledeCtx, adv.settingsStep + d)
+                        me.ash.reader.brief.ui.PinchStep.show("Settings look ${adv.settingsStep + 1} of ${adv.STEPS}")
+                    }
             ) {
                 item {
                     me.ash.reader.brief.ui.SettingsHeader(stringResource(R.string.settings), onBack, searchQuery, { searchQuery = it }) // Lede: the search bar sits in the header
@@ -148,6 +153,7 @@ fun SettingsPage(
                 }
             }
             if (searchQuery.isBlank()) me.ash.reader.brief.ui.SettingsStickySearch(listState, searchQuery, onBack) { searchQuery = it }
+            PinchStepPill() // Lede (owner, 12 Dec): "Settings look N of 4" while pinching
             } // Lede: end of the box holding the list and the pinned search
         }
     }

@@ -102,6 +102,7 @@
     <string name="in_coding">In progress</string>
     <string name="coming_soon">Coming soon</string>
     <string name="accounts">Accounts</string>
+    <string name="backup_and_move">Backup &amp; move</string>
     <string name="accounts_desc">Local, services, self-hosted</string>
     <string name="color_and_style">Color &amp; style</string>
     <string name="color_and_style_desc">Theme, color style, font size</string>

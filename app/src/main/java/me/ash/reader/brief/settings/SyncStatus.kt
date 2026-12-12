@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Save
@@ -142,13 +144,23 @@ fun SettingsBackupItems(viewModel: TroubleshootingViewModel = hiltViewModel()) {
             }
         }
     }
-    // Lede (round 8): one row, two buttons.
-    PillRow(
-        title = "Settings only",
+    // Lede (owner, 12 Dec): Save and Load as two cards of Backup & move → Settings only (same actions).
+    val save = { launchSettingsFile(context, exportLauncher) }
+    val load = { importLauncher.launch(arrayOf(MimeType.ANY)) }
+    me.ash.reader.brief.ui.LedeActionCard(
         icon = androidx.compose.material.icons.Icons.Outlined.Tune,
-        desc = "Look, reading, AI and filters. Load replaces your current settings.",
-        pills = listOf("Save" to { launchSettingsFile(context, exportLauncher) }, "Load" to { importLauncher.launch(arrayOf(MimeType.ANY)) }),
-    )
+        title = "Save settings",
+        desc = "Look, reading, AI and filters",
+        tint = MaterialTheme.colorScheme.secondary,
+        onClick = save,
+    ) { me.ash.reader.brief.ui.LedeCardButton(androidx.compose.material.icons.Icons.Outlined.Download, "Save", save) }
+    me.ash.reader.brief.ui.LedeActionCard(
+        icon = androidx.compose.material.icons.Icons.Outlined.SettingsBackupRestore,
+        title = "Load settings",
+        desc = "Replaces your current settings",
+        tint = MaterialTheme.colorScheme.secondary,
+        onClick = load,
+    ) { me.ash.reader.brief.ui.LedeCardButton(androidx.compose.material.icons.Icons.Outlined.UploadFile, "Load", load) }
 }
 
 /** Lede (round 8): a setting row whose actions are small pill buttons on the right or underneath. */

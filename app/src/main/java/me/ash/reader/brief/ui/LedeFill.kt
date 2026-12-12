@@ -183,7 +183,7 @@ fun LedeFold(
                 SettingIconTile(icon, title, Modifier.padding(end = if (classic) 24.dp else 16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.rowTitle)
-                    if (summary.isNotBlank() && me.ash.reader.brief.ui.LedeAdvanced.descriptions) Text(
+                    if (summary.isNotBlank()) Text(
                         summary,
                         style = MaterialTheme.typography.bodyMedium,
                         color = scheme.onSurfaceVariant,

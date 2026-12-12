@@ -106,15 +106,13 @@ object SettingsIndex {
         SettingsEntry(R.string.filters_add_watched, null, Route.Filters, R.string.filters_settings, listOf(R.string.filters_settings)),
         SettingsEntry(R.string.filters_add_keyword, null, Route.Filters, R.string.filters_settings, listOf(R.string.filters_settings)),
         SettingsEntry(R.string.bug_report, null, Route.TipsAndSupport, R.string.tips_and_support, listOf(R.string.tips_and_support)),
-        SettingsEntry(R.string.import_from_json, null, Route.Accounts, R.string.accounts, listOf(R.string.accounts)),
-        SettingsEntry(R.string.export_as_json, null, Route.Accounts, R.string.accounts, listOf(R.string.accounts)),
         SettingsEntry(R.string.add_accounts, R.string.add_accounts_desc, Route.Accounts, R.string.accounts, listOf(R.string.accounts)),
-        SettingsEntry(R.string.auto_backup_title, null, Route.Accounts, R.string.accounts, listOf(R.string.accounts)),
-        SettingsEntry(R.string.auto_backup_folder, null, Route.Accounts, R.string.accounts, listOf(R.string.accounts)),
-        SettingsEntry(R.string.auto_backup_keep, null, Route.Accounts, R.string.accounts, listOf(R.string.accounts)),
-        SettingsEntry(R.string.auto_backup_now, null, Route.Accounts, R.string.accounts, listOf(R.string.accounts)),
-        SettingsEntry(R.string.backup_everything, null, Route.Accounts, R.string.accounts, listOf(R.string.accounts)),
-        SettingsEntry(R.string.restore_from_backup, null, Route.Accounts, R.string.accounts, listOf(R.string.accounts)),
+        SettingsEntry(R.string.auto_backup_title, null, Route.BackupMove, R.string.backup_and_move, listOf(R.string.backup_and_move)),
+        SettingsEntry(R.string.auto_backup_folder, null, Route.BackupMove, R.string.backup_and_move, listOf(R.string.backup_and_move)),
+        SettingsEntry(R.string.auto_backup_keep, null, Route.BackupMove, R.string.backup_and_move, listOf(R.string.backup_and_move)),
+        SettingsEntry(R.string.auto_backup_now, null, Route.BackupMove, R.string.backup_and_move, listOf(R.string.backup_and_move)),
+        SettingsEntry(R.string.backup_everything, null, Route.BackupMove, R.string.backup_and_move, listOf(R.string.backup_and_move)),
+        SettingsEntry(R.string.restore_from_backup, null, Route.BackupMove, R.string.backup_and_move, listOf(R.string.backup_and_move)),
         SettingsEntry(R.string.offline_copies_title, null, Route.Accounts, R.string.accounts, listOf(R.string.accounts)),
     )
 
@@ -176,10 +174,10 @@ object SettingsIndex {
         Extra("Voice", Route.ReadAloud, "Read aloud", "speech tts accent"),
         Extra("Engine", Route.ReadAloud, "Read aloud", "speech engine tts google"),
         Extra("Lede's voices", Route.ReadAloud, "Read aloud", "piper kokoro kitten studio quick narrators natural light classic offline"),
+        Extra("Feeds page title", Route.Notifications, "Startup & alerts › Feeds page", "logo name wordmark header top of feeds"), // Lede (12 Dec)
         Extra("Start page", Route.Notifications, "Startup & alerts", "open first discover front page start"),
         Extra("Pronunciation", Route.ReadAloud, "Read aloud", "say word name pronounce"),
         Extra("Equalizer", Route.ReadAloud, "Read aloud", "bass treble vocal warm sound"),
-        Extra("Settings header", Route.HiddenSettings, "Advanced settings", "banner plain compact title"),
         Extra("Uneven layouts", Route.FlowPageStyle, "Lists page › Article display mode (hold)", "pinboard masonry columns rhythm magazine cards text tiles"), // Lede (9 Dec)
         Extra("Folders show each feed's own look", Route.FlowPageStyle, "Lists page › Article display mode (hold)", "mixed folder layout per feed"), // Lede (9 Dec)
         Extra("Two columns of stories on wide screens", Route.FlowPageStyle, "Lists page › Article display mode (hold)", "tablet foldable landscape grid columns"), // Lede (adaptive UI)
@@ -213,6 +211,16 @@ object SettingsIndex {
         Extra("Colour scheme style", Route.ColorAndStyle, "Color and style › Colour (hold)", "tonal vibrant expressive rainbow fruit salad monochrome palette color"),
         Extra("Contrast", Route.ColorAndStyle, "Color and style › Colour (hold)", "contrast level high medium readable"),
         Extra("Dark theme", Route.DarkTheme, "Color and style", "night black amoled mode"),
-        Extra("Backup", Route.Accounts, "Accounts", "restore export import save"),
+        // Lede (owner, 12 Dec): Feeds & sync split into Refresh & accounts and Backup & move
+        Extra("Backup & move", Route.BackupMove, "", "backup restore export import opml move switch reader save online copy drive", isPage = true),
+        Extra("Refresh & accounts", Route.Accounts, "", "feeds sync refresh interval wifi charging keep articles account server", isPage = true),
+        Extra("Backup", Route.BackupMove, "Backup & move", "restore export import save"),
+        Extra("Export feeds", Route.BackupMove, "Backup & move › Feeds", "opml feed list move another reader"),
+        Extra("Import feeds", Route.BackupMove, "Backup & move › Feeds", "opml feed list move another reader"),
+        Extra("Save settings", Route.BackupMove, "Backup & move › Settings only", "export json backup"),
+        Extra("Load settings", Route.BackupMove, "Backup & move › Settings only", "import json restore"),
+        Extra("Export starred articles", Route.BackupMove, "Backup & move › Starred articles", "export markdown csv json saved"),
+        Extra("Online copy", Route.BackupMove, "Backup & move", "google drive onedrive dropbox nextcloud webdav cloud"),
+        Extra("Refresh every", Route.Accounts, "Refresh & accounts", "sync interval background how often"),
     )
 }

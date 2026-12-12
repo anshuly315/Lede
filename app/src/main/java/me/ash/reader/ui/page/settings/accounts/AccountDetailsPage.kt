@@ -24,7 +24,18 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.PersonOff
-import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.rounded.Add
+import me.ash.reader.brief.ui.LedeActionCard
+import me.ash.reader.brief.ui.LedeCardButton
+import me.ash.reader.brief.ui.LedeCardColumn
+import me.ash.reader.brief.ui.LedeCardSection
+import me.ash.reader.brief.ui.LedeFoldNote
+import me.ash.reader.brief.ui.LedeValuePill
 import me.ash.reader.brief.ui.Button // Brief You
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -102,19 +113,6 @@ fun AccountDetailsPage(
     var blockListDialogVisible by remember { mutableStateOf(false) }
     var syncIntervalDialogVisible by remember { mutableStateOf(false) }
     var keepArchivedDialogVisible by remember { mutableStateOf(false) }
-    var exportOPMLModeDialogVisible by remember { mutableStateOf(false) }
-
-    val launcher =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeType.ANY)) {
-            result ->
-            viewModel.exportAsOPML(selectedAccount!!.id!!) { string ->
-                result?.let { uri ->
-                    context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                        outputStream.write(string.toByteArray())
-                    }
-                }
-            }
-        }
 
     RYScaffold(
         containerColor =
@@ -146,10 +144,13 @@ fun AccountDetailsPage(
             }
         },
         content = {
+            // Lede (owner, 12 Dec): the card look (LedeActionCard): a heading and one line per section, one card per
+            // setting with its action on the right. Same settings and actions as before.
             LazyColumn {
                 item {
                     // Lede (round 8): was the account type ("Local"). With several accounts (8 Dec), which one this is.
-                    DisplayText(text = "Feeds & sync", desc = if (accountCount > 1) selectedAccount?.name.orEmpty() else "")
+                    DisplayText(text = "Refresh & accounts", // Lede (owner, 12 Dec): Feeds & sync split; backups are on Backup & move
+                        desc = if (accountCount > 1) selectedAccount?.name.orEmpty() else "")
                     Spacer(modifier = Modifier.height(16.dp))
                     me.ash.reader.brief.settings.SyncStatusCard() // Lede (round 7): from Troubleshooting
                 }
@@ -158,142 +159,93 @@ fun AccountDetailsPage(
                     item { AccountConnection(account = selectedAccount) }
                 }
                 item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = "Refresh",
+                    fun toggle(pref: (me.ash.reader.domain.model.account.Account) -> Unit) { selectedAccount?.let(pref) }
+                    val wifi = { toggle { a -> a.id?.let { (!a.syncOnlyOnWiFi).put(it, viewModel) } } }
+                    val charging = { toggle { a -> a.id?.let { (!a.syncOnlyWhenCharging).put(it, viewModel) } } }
+                    val onStart = { toggle { a -> a.id?.let { (!a.syncOnStart).put(it, viewModel) } } }
+                    LedeCardSection("Refresh in the background", "How often Lede checks your feeds when it is closed")
+                    LedeCardColumn {
+                        // Lede (round 7): "Last updated" is in the status card above.
+                        LedeActionCard(
+                            icon = Icons.Outlined.Schedule,
+                            title = "Refresh every",
+                            desc = "Checks for new articles on its own",
+                            onClick = { syncIntervalDialogVisible = true },
+                        ) { LedeValuePill(selectedAccount?.syncInterval?.toDesc(context).orEmpty()) { syncIntervalDialogVisible = true } }
+                        LedeActionCard(
+                            icon = Icons.Outlined.Wifi,
+                            title = stringResource(R.string.only_on_wifi),
+                            desc = "Saves mobile data",
+                            onClick = wifi,
+                        ) { RYSwitch(activated = selectedAccount?.syncOnlyOnWiFi?.value == true) { wifi() } }
+                        LedeActionCard(
+                            icon = Icons.Outlined.BatteryChargingFull,
+                            title = stringResource(R.string.only_when_charging),
+                            desc = "Saves battery",
+                            onClick = charging,
+                        ) { RYSwitch(activated = selectedAccount?.syncOnlyWhenCharging?.value == true) { charging() } }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    LedeFoldNote(
+                        "Why Android may refresh a little late",
+                        "Android saves battery by holding background work until the phone is awake, charging or on Wi-Fi, so a refresh can come some minutes after its time. If refreshes come very late, set Lede's battery use to Unrestricted in the phone's app settings.",
                     )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    // Lede (round 7): "Last updated" is in the status card above.
-
-                    SettingItem(
-                        title = "Refresh every",
-                        desc = selectedAccount?.syncInterval?.toDesc(context),
-                        onClick = { syncIntervalDialogVisible = true },
-                    ) {}
-                    SettingItem(
-                        title = "Refresh when the app opens",
-                        onClick = {
-                            selectedAccount?.id?.let {
-                                (!selectedAccount.syncOnStart).put(it, viewModel)
-                            }
-                        },
-                    ) {
-                        RYSwitch(activated = selectedAccount?.syncOnStart?.value == true) {
-                            selectedAccount?.id?.let {
-                                (!selectedAccount.syncOnStart).put(it, viewModel)
-                            }
-                        }
+                    LedeCardSection("When the app opens")
+                    LedeCardColumn {
+                        LedeActionCard(
+                            icon = Icons.Outlined.Sync,
+                            title = "Refresh when the app opens",
+                            desc = "New articles are there when you start",
+                            onClick = onStart,
+                        ) { RYSwitch(activated = selectedAccount?.syncOnStart?.value == true) { onStart() } }
                     }
-                    SettingItem(
-                        title = stringResource(R.string.only_on_wifi),
-                        onClick = {
-                            selectedAccount?.id?.let {
-                                (!selectedAccount.syncOnlyOnWiFi).put(it, viewModel)
-                            }
-                        },
-                    ) {
-                        RYSwitch(activated = selectedAccount?.syncOnlyOnWiFi?.value == true) {
-                            selectedAccount?.id?.let {
-                                (!selectedAccount.syncOnlyOnWiFi).put(it, viewModel)
-                            }
-                        }
-                    }
-                    SettingItem(
-                        title = stringResource(R.string.only_when_charging),
-                        onClick = {
-                            selectedAccount?.id?.let {
-                                (!selectedAccount.syncOnlyWhenCharging).put(it, viewModel)
-                            }
-                        },
-                    ) {
-                        RYSwitch(activated = selectedAccount?.syncOnlyWhenCharging?.value == true) {
-                            selectedAccount?.id?.let {
-                                (!selectedAccount.syncOnlyWhenCharging).put(it, viewModel)
-                            }
-                        }
-                    }
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(24.dp))
                     // Lede (round 8): what is kept on the phone, in its own section; the long tips are gone.
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Articles")
-                    me.ash.reader.brief.ui.SettingGroup {
-                        SettingItem(
+                    LedeCardSection("Articles on the phone", "What Lede keeps and downloads")
+                    LedeCardColumn {
+                        LedeActionCard(
+                            icon = Icons.Outlined.Inventory2,
                             title = "Keep read articles",
-                            desc = (selectedAccount?.keepArchived?.toDesc(context) ?: "") + " · older read, unstarred articles are removed",
+                            desc = "Older read, unstarred articles are removed",
                             onClick = { keepArchivedDialogVisible = true },
-                        ) {}
+                        ) { LedeValuePill(selectedAccount?.keepArchived?.toDesc(context).orEmpty()) { keepArchivedDialogVisible = true } }
                         me.ash.reader.brief.offline.OfflineSettingsItem() // Brief You
                     }
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = "Backup", // Lede (round 7): settings backup moved here from Troubleshooting
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    selectedAccount?.id?.let { me.ash.reader.brief.backup.BackupSettingItems(it) } // Brief You (round 8: one card)
-                    selectedAccount?.id?.let { me.ash.reader.brief.backup.AutoBackupSettingItems(it) } // Brief You
-                    // Lede: import beside export (it was only in Add feeds); round 8: one row, two buttons
-                    val ledeImportContext = LocalContext.current
-                    val ledeSubscribe: me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
-                    val ledeImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                        uri?.let {
-                            ledeImportContext.contentResolver.openInputStream(it)?.let { input ->
-                                ledeSubscribe.importFromInputStream(input)
-                                android.widget.Toast.makeText(ledeImportContext, "Importing feeds…", android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }
-                    me.ash.reader.brief.settings.PillRow(
-                        title = "Feeds only (OPML)",
-                        icon = androidx.compose.material.icons.Icons.Outlined.SwapVert,
-                        desc = "To move your feeds to or from another reader",
-                        pills = listOf("Export" to { exportOPMLModeDialogVisible = true }, "Import" to { ledeImport.launch(arrayOf(me.ash.reader.ui.ext.MimeType.ANY)) }),
-                    )
-                    me.ash.reader.brief.settings.SettingsBackupItems()
-                    selectedAccount?.id?.let { me.ash.reader.brief.backup.StarredExportItem(it) } // Lede (8 Dec)
-                    } // Brief You
-                    // Lede (owner, 8 Dec): an online copy; the phone's own Google backup first, Drive and WebDAV later.
-                    selectedAccount?.id?.let { id ->
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Online copy")
-                        me.ash.reader.brief.ui.SettingGroup { me.ash.reader.brief.backup.OnlineCopyItems(id) }
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
-                    // Lede (round 8): apart from the backups, in red.
-                    me.ash.reader.brief.ui.SettingGroup {
-                        SettingItem(
-                            title = stringResource(R.string.clear_all_articles),
-                            desc = "Keeps your feeds; removes every article",
-                            titleColor = MaterialTheme.colorScheme.error,
-                            onClick = { viewModel.showClearDialog() },
-                        ) {}
-                    // Lede: "Delete account" only when there is another one to fall back on (8 Dec: servers
-                    // and services are back); deleting the only account would remove every feed.
-                        if (accountCount > 1) SettingItem(
-                            title = stringResource(R.string.delete_account),
-                            desc = "Removes this account's feeds and articles from the phone",
-                            titleColor = MaterialTheme.colorScheme.error,
-                            onClick = { viewModel.showDeleteDialog() },
-                        ) {}
-                    } // Brief You
                     if (navigateToAddAccount != null) {
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Accounts")
-                        me.ash.reader.brief.ui.SettingGroup {
-                            SettingItem(
+                        LedeCardSection("Accounts", "Read feeds from your own server or a reader service")
+                        LedeCardColumn {
+                            LedeActionCard(
+                                icon = Icons.Outlined.Dns,
                                 title = "Add an account",
                                 desc = "Your own server (FreshRSS, Miniflux…) or a reader service",
-                                icon = androidx.compose.material.icons.Icons.Outlined.Dns,
                                 onClick = navigateToAddAccount,
-                            ) {}
+                            ) { LedeCardButton(Icons.Rounded.Add, "Add an account", navigateToAddAccount) }
                         }
                     }
                     Spacer(modifier = Modifier.height(24.dp))
+                    // Lede (round 8): apart from the rest, in red.
+                    LedeCardColumn {
+                        LedeActionCard(
+                            icon = Icons.Outlined.DeleteSweep,
+                            title = stringResource(R.string.clear_all_articles),
+                            desc = "Keeps your feeds; removes every article",
+                            tint = MaterialTheme.colorScheme.error,
+                            titleColor = MaterialTheme.colorScheme.error,
+                            onClick = { viewModel.showClearDialog() },
+                        )
+                        // Lede: "Delete account" only when there is another one to fall back on (8 Dec: servers
+                        // and services are back); deleting the only account would remove every feed.
+                        if (accountCount > 1) LedeActionCard(
+                            icon = Icons.Outlined.PersonOff,
+                            title = stringResource(R.string.delete_account),
+                            desc = "Removes this account's feeds and articles from the phone",
+                            tint = MaterialTheme.colorScheme.error,
+                            titleColor = MaterialTheme.colorScheme.error,
+                            onClick = { viewModel.showDeleteDialog() },
+                        )
+                    }
                 }
                 item {
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(48.dp))
                     Spacer(
                         modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)
                     )
@@ -433,85 +385,4 @@ fun AccountDetailsPage(
         },
     )
 
-    RYDialog(
-        visible = exportOPMLModeDialogVisible,
-        title = {
-            Text(
-                text = stringResource(R.string.export_as_opml),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleLarge,
-            )
-        },
-        text = {
-            LazyColumn {
-                item {
-                    Text(text = stringResource(R.string.additional_info_desc_brief)) // Brief You: icons too
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-                items(
-                    listOf(
-                        RadioDialogOption(
-                            text = context.getString(R.string.include_additional_info),
-                            selected = uiState.exportOPMLMode == ExportOPMLMode.ATTACH_INFO,
-                        ) {
-                            viewModel.changeExportOPMLMode(ExportOPMLMode.ATTACH_INFO)
-                        },
-                        RadioDialogOption(
-                            text = context.getString(R.string.exclude),
-                            selected = uiState.exportOPMLMode == ExportOPMLMode.NO_ATTACH,
-                        ) {
-                            viewModel.changeExportOPMLMode(ExportOPMLMode.NO_ATTACH)
-                        },
-                    )
-                ) { option ->
-                    Row(
-                        modifier =
-                            Modifier.fillMaxWidth().clip(CircleShape).clickable {
-                                option.onClick()
-                            },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = option.selected, onClick = { option.onClick() })
-                        Text(
-                            modifier = Modifier.padding(start = 6.dp),
-                            text = option.text,
-                            style =
-                                MaterialTheme.typography.bodyLarge
-                                    .copy(baselineShift = BaselineShift.None)
-                                    .merge(other = option.style),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    exportOPMLModeDialogVisible = false
-                    subscriptionOPMLFileLauncher(context, launcher)
-                }
-            ) {
-                Text(stringResource(R.string.export))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { exportOPMLModeDialogVisible = false }) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
-        onDismissRequest = { exportOPMLModeDialogVisible = false },
-    )
-}
-
-private fun subscriptionOPMLFileLauncher(
-    context: Context,
-    launcher: ManagedActivityResultLauncher<String, Uri?>,
-) {
-    launcher.launch(
-        "Lede-" + // Brief You (Lede): the file is named for the app
-            "${context.getCurrentVersion()}-feeds-" +
-            "${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.opml"
-    )
 }
