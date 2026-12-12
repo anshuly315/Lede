@@ -110,24 +110,19 @@ fun AiSettingsPage(
     var languageDialog by rememberSaveable { mutableStateOf(false) } // Lede
     var allLanguagesDialog by rememberSaveable { mutableStateOf(false) } // Lede
     val summaryLanguage = viewModel.summaryLanguage.collectAsStateValue() // Lede
-    if (downloadAsk) {
-        DownloadDialog(
-            onDownload = {
-                downloadAsk = false
-                viewModel.startDownload()
-            },
-            onOpenPage = {
-                downloadAsk = false
-                context.startActivity(Intent(Intent.ACTION_VIEW, GemmaSummarizer.MODEL_PAGE.toUri()))
-            },
-            onDismiss = { downloadAsk = false },
-        )
-    }
-
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             uri?.let(viewModel::importModel)
         }
+    // Lede (owner, 12 Dec): Download and "Change size…" open the size sheet (was the one-size dialog).
+    if (downloadAsk) {
+        ModelSizeSheet(
+            current = (model as? ModelState.Ready)?.let { ModelSize.ofFile(it.sizeBytes) },
+            onDownload = { size -> viewModel.startDownload(size) },
+            onImport = { picker.launch(arrayOf("*/*")) },
+            onDismiss = { downloadAsk = false },
+        )
+    }
 
     // Read You's settings-page scaffold (deprecated by Read You, but all of Read You's settings
     // pages still use it), so this page looks like the others.
@@ -159,6 +154,7 @@ fun AiSettingsPage(
                         onImport = { picker.launch(arrayOf("*/*")) },
                         onRemove = viewModel::removeModel,
                         onCancelDownload = viewModel::cancelDownload,
+                        onChangeSize = { downloadAsk = true },
                     )
                 }
                 if (only == null) item { // Lede (from Brief You): load the on-phone model at start, or when first used
@@ -385,6 +381,7 @@ private fun ModelHero(
     onImport: () -> Unit,
     onRemove: () -> Unit,
     onCancelDownload: () -> Unit,
+    onChangeSize: () -> Unit = {},
 ) {
     // Lede: one compact row: the Lede AI mark (its ring fills while the model downloads, then it
     // pops into place), the name, what state it is in, and one action. Everything else is in ⋮.
@@ -420,7 +417,14 @@ private fun ModelHero(
                         text =
                             when (model) {
                                 is ModelState.Ready ->
-                                    stringResource(R.string.ai_model_ready, Formatter.formatShortFileSize(context, model.sizeBytes))
+                                    stringResource(
+                                        R.string.ai_model_ready,
+                                        // Lede: names the size too ("Light · 530 MB").
+                                        listOfNotNull(
+                                            ModelSize.ofFile(model.sizeBytes)?.title,
+                                            Formatter.formatShortFileSize(context, model.sizeBytes),
+                                        ).joinToString(" · "),
+                                    )
                                 is ModelState.Importing ->
                                     when {
                                         !model.downloading -> stringResource(R.string.ai_model_tile_importing_label)
@@ -429,7 +433,7 @@ private fun ModelHero(
                                             stringResource(
                                                 R.string.ai_download_progress,
                                                 (model.progress * 100).toInt(),
-                                                Formatter.formatShortFileSize(context, ModelDownload.MODEL_BYTES),
+                                                Formatter.formatShortFileSize(context, ModelDownload.size(context).bytes),
                                             )
                                         else -> stringResource(R.string.ai_download_starting)
                                     }
@@ -461,6 +465,13 @@ private fun ModelHero(
                         Icon(Icons.Outlined.MoreVert, contentDescription = null)
                     }
                     me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { // Lede: the jelly menu
+                        if (model is ModelState.Ready) { // Lede (owner, 12 Dec): pick another size
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("Change size…") },
+                                leadingIcon = { Icon(Icons.Outlined.Download, contentDescription = null) },
+                                onClick = { menu = false; onChangeSize() },
+                            )
+                        }
                         androidx.compose.material3.DropdownMenuItem(
                             text = { Text(stringResource(if (model is ModelState.Ready) R.string.ai_model_replace else R.string.ai_model_import)) },
                             leadingIcon = { Icon(Icons.Outlined.FileOpen, contentDescription = null) },
@@ -474,18 +485,24 @@ private fun ModelHero(
                             )
                         }
                         androidx.compose.material3.HorizontalDivider()
-                        // Credit for the model (Apache 2.0); opens its page.
+                        // Credit for the model; opens its page. Lede: follows the size on the phone.
+                        val onPhone = (model as? ModelState.Ready)?.let { ModelSize.ofFile(it.sizeBytes) }
+                        val credited = onPhone ?: ModelSize.Standard
                         androidx.compose.material3.DropdownMenuItem(
                             text = {
                                 Column {
-                                    Text("Runs Gemma 4 E2B by Google", style = MaterialTheme.typography.bodyMedium)
-                                    Text("Apache 2.0 licence", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                                    Text(
+                                        if (model is ModelState.Ready && onPhone == null) "Runs your own model file"
+                                        else "Runs ${credited.modelName} by Google",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    Text(credited.licence, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                                 }
                             },
                             leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
                             onClick = {
                                 menu = false
-                                context.startActivity(Intent(Intent.ACTION_VIEW, GemmaSummarizer.MODEL_PAGE.toUri()))
+                                context.startActivity(Intent(Intent.ACTION_VIEW, credited.page.toUri()))
                             },
                         )
                     }
@@ -575,73 +592,3 @@ private fun PromptCard(
     }
 }
 
-/**
- * Before downloading 2.6 GB: what this phone can expect (memory), whether there's room, and a
- * warning on mobile data. With too little room it can't start; the model page is still offered.
- */
-@Composable
-private fun DownloadDialog(onDownload: () -> Unit, onOpenPage: () -> Unit, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val check = remember { PhoneCheck.of(context) }
-    // Each row: its text and how it reads (fine, a heads-up, or something that stops it working).
-    val rows = buildList {
-        add(
-            when (check.fit) {
-                PhoneCheck.Fit.Good -> stringResource(R.string.ai_check_memory_good, check.nominalGb) to CheckTone.Ok
-                PhoneCheck.Fit.Okay -> stringResource(R.string.ai_check_memory_okay, check.nominalGb) to CheckTone.Warn
-                PhoneCheck.Fit.Poor -> stringResource(R.string.ai_check_memory_poor, check.nominalGb) to CheckTone.Bad
-            }
-        )
-        add(
-            if (check.enoughSpace)
-                stringResource(R.string.ai_check_space_ok, Formatter.formatShortFileSize(context, check.freeBytes)) to CheckTone.Ok
-            else
-                stringResource(R.string.ai_check_space_low, Formatter.formatShortFileSize(context, check.needBytes - check.freeBytes)) to CheckTone.Bad
-        )
-        if (check.metered) add(stringResource(R.string.ai_check_metered) to CheckTone.Warn)
-    }
-    InWindowAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.ai_download_title_ask)) },
-        text = {
-            Column {
-                Text(
-                    stringResource(R.string.ai_download_desc, Formatter.formatShortFileSize(context, ModelDownload.MODEL_BYTES)),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Spacer(Modifier.height(14.dp))
-                rows.forEachIndexed { i, (text, tone) ->
-                    val scheme = MaterialTheme.colorScheme
-                    // The dialog is surfaceContainerHigh, so fine rows sit one tone up to show.
-                    val (back, fore) =
-                        when (tone) {
-                            CheckTone.Ok -> scheme.surfaceContainerHighest to scheme.onSurface
-                            CheckTone.Warn -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-                            CheckTone.Bad -> scheme.errorContainer to scheme.onErrorContainer
-                        }
-                    Text(
-                        text = (if (tone == CheckTone.Ok) "✓  " else "!  ") + text,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = fore,
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .padding(vertical = me.ash.reader.brief.ui.Group.Gap / 2)
-                                .clip(me.ash.reader.brief.ui.nestedGroupShape(i, rows.size))
-                                .background(back)
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            if (check.enoughSpace) {
-                TextButton(onClick = onDownload) { Text(stringResource(R.string.ai_download_start)) }
-            } else {
-                TextButton(onClick = onOpenPage) { Text(stringResource(R.string.ai_download_page)) }
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
-}
-
-private enum class CheckTone { Ok, Warn, Bad }
