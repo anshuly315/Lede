@@ -221,8 +221,8 @@ private fun Headline(text: String, size: Int = 14, lines: Int = 2) {
 }
 
 @Composable
-private fun Meta(text: String, lines: Int = 1) {
-    Text(text, style = TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurfaceVariant), maxLines = lines)
+private fun Meta(text: String, lines: Int = 1, modifier: GlanceModifier = GlanceModifier) {
+    Text(text, style = TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurfaceVariant), maxLines = lines, modifier = modifier)
 }
 
 @Composable
@@ -265,7 +265,7 @@ private fun rowsTop(): Dp = if (isShort()) 48.dp else 58.dp
 private class RowPlan(val count: Int, val lines: Int)
 
 @Composable
-private fun planRows(tallRow: Dp, shortRow: Dp = 44.dp): RowPlan {
+private fun planRows(tallRow: Dp, shortRow: Dp = 34.dp): RowPlan {
     val tall = rowsLeft(tallRow, rowsTop())
     val short = rowsLeft(shortRow, rowsTop())
     return if (tall >= 2 || short <= tall) RowPlan(tall.coerceAtLeast(1), 2) else RowPlan(short.coerceAtLeast(1), 1)
@@ -372,12 +372,18 @@ private fun BriefingContent(context: Context, stories: List<WidgetStory>, source
             val wide = LocalSize.current.width >= 250.dp
             // Lede (11 Dec): a row is two headline lines, the source line with its chip, and the gap (was 58 dp: the last "sources" chip was cut).
             // Lede (12 Dec): one-line headlines when only one two-line row would fit (a 4×2 showed one story and an empty half).
+            // Lede (12 Dec, round 2): a one-line row measures about 29 dp plus its gap (34 dp counted, so the
+            // last row is never cut); the rows are spread over the card so the spare space isn't left at the bottom.
             val plan = planRows(70.dp)
-            stories.take(plan.count).forEach { s ->
-                Column(GlanceModifier.fillMaxWidth().padding(bottom = if (plan.lines == 1) 6.dp else 8.dp).clickable(openArticle(context, s.id))) {
+            val shown = stories.take(plan.count)
+            val spread = shown.size == plan.count && shown.size > 1
+            shown.forEachIndexed { i, s ->
+                if (i > 0) Spacer(if (spread) GlanceModifier.defaultWeight().height(4.dp) else GlanceModifier.height(8.dp))
+                Column(GlanceModifier.fillMaxWidth().clickable(openArticle(context, s.id))) {
                     Headline(s.title, lines = plan.lines)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Meta(s.feedName + " · " + age(s.date))
+                    // The feed's name gives way (…) so the "sources" chip keeps its full width.
+                    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Meta(s.feedName + " · " + age(s.date), modifier = GlanceModifier.defaultWeight())
                         if (s.sources >= 2 && wide) {
                             Spacer(GlanceModifier.width(6.dp))
                             Chip("${s.sources} sources")
@@ -385,6 +391,7 @@ private fun BriefingContent(context: Context, stories: List<WidgetStory>, source
                     }
                 }
             }
+
         }
     }
 }
@@ -456,9 +463,11 @@ private fun ReadLaterContent(context: Context, data: ReadLaterData, sourceName: 
         } else {
             // Lede (11 Dec): 64 dp rows (52 was too small for two lines and the source line);
             // Lede (12 Dec): one-line headlines when that fits more than one row.
-            val plan = planRows(64.dp, shortRow = 40.dp)
+            val plan = planRows(64.dp, shortRow = 34.dp)
+            val spread = data.items.size >= plan.count && plan.count > 1
             data.items.take(plan.count).forEachIndexed { i, p ->
-                Column(GlanceModifier.fillMaxWidth().padding(bottom = if (plan.lines == 1) 6.dp else 8.dp).clickable(openArticle(context, p.id))) {
+                if (i > 0) Spacer(if (spread) GlanceModifier.defaultWeight().height(4.dp) else GlanceModifier.height(8.dp))
+                Column(GlanceModifier.fillMaxWidth().clickable(openArticle(context, p.id))) {
                     Headline(p.title, lines = plan.lines)
                     Meta((if (i == 0) "Next of ${data.count} · " else "") + p.feedName + " · " + p.minutes + " min")
                 }
