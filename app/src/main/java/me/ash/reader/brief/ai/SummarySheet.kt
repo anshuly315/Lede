@@ -3,6 +3,7 @@ package me.ash.reader.brief.ai
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.drawWithContent
@@ -365,7 +366,16 @@ fun SummarySheet(
                             if (!summaryFolded) AiMarkdown(state.text, !state.done)
                         } else if (fullPage && gistDetailed && request is SummaryRequest.Gist) DetailedGist(state.text, !state.done) // Lede
                         else if (fullPage && request is SummaryRequest.Gist && parseLedeGist(state.text, !state.done) != null) // Lede (12 Dec): The Lede
-                            LedeGist(parseLedeGist(state.text, !state.done)!!, !state.done, viewModel.gistArticles, viewModel.source(), onOpenArticle)
+                            LedeGist(
+                                parseLedeGist(state.text, !state.done)!!, !state.done, viewModel.gistArticles, viewModel.source(), onOpenArticle,
+                                // Lede (12 Dec): the Listen pill; the same reading as the bottom bar's Read aloud.
+                                listen = LedeListen(
+                                    reading = ttsState !is TextToSpeechManager.State.Idle && ttsState !is TextToSpeechManager.State.Error,
+                                    paused = ttsState is TextToSpeechManager.State.Paused,
+                                    onToggle = { viewModel.readAloud(ledeGistSpoken(state.text), heading, pageAccent) },
+                                    onStop = { viewModel.stopReading() },
+                                ),
+                            )
                         else
                         SummaryCards(text = if (isArticle) state.text else ledeGistSpoken(state.text), streaming = !state.done) // Lede (12 Dec): no "Articles:" lines in a gist shown as before
                         // Lede: your AI actions, under an article's finished summary
@@ -637,6 +647,47 @@ private fun GistContainer(
     }
 }
 
+/** Lede (12 Dec): what The Lede's Listen pill shows and does: the summary's own read-aloud state and actions. */
+private class LedeListen(val reading: Boolean, val paused: Boolean, val onToggle: () -> Unit, val onStop: () -> Unit)
+
+/**
+ * Lede (12 Dec): a small Listen pill in The Lede's label line. Tap to start reading the gist aloud (the same
+ * path as the bottom bar's Read aloud), then to pause or play; while reading, a stop button sits beside it.
+ * Tonal in the colour looks; outlined in ink in E-ink.
+ */
+@Composable
+private fun ListenPill(listen: LedeListen) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val shape = if (paper) RoundedCornerShape(4.dp) else CircleShape
+    val fill = if (paper) Color.Transparent else scheme.secondaryContainer
+    val content = if (paper) scheme.onSurface else scheme.onSecondaryContainer
+    val border = if (paper) androidx.compose.foundation.BorderStroke(1.dp, scheme.onSurface) else null
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Surface(onClick = listen.onToggle, shape = shape, color = fill, contentColor = content, border = border) {
+            Row(Modifier.padding(start = 10.dp, end = 12.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (listen.reading && !listen.paused) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    when {
+                        !listen.reading -> "Listen"
+                        listen.paused -> "Play"
+                        else -> "Pause"
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+        if (listen.reading) Surface(onClick = listen.onStop, shape = shape, color = fill, contentColor = content, border = border) {
+            Icon(Icons.Outlined.Stop, contentDescription = "Stop reading", modifier = Modifier.padding(5.dp).size(18.dp))
+        }
+    }
+}
+
 /** Lede: the full page's top row: back, then copy, share and write again. */
 @Composable
 private fun GistPageTop(text: String?, heading: String, onBack: () -> Unit, onRegenerate: () -> Unit) {
@@ -746,7 +797,7 @@ internal fun ledeGistSpoken(text: String): String =
  * Tapping a story lists those articles; tapping one opens it.
  */
 @Composable
-private fun LedeGist(parts: LedeGistParts, streaming: Boolean, items: List<GistItem>, source: AiSource, onOpenArticle: ((String) -> Unit)?) {
+private fun LedeGist(parts: LedeGistParts, streaming: Boolean, items: List<GistItem>, source: AiSource, onOpenArticle: ((String) -> Unit)?, listen: LedeListen? = null) {
     val scheme = MaterialTheme.colorScheme
     val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
     var openStory by remember { mutableStateOf<LedeStory?>(null) }
@@ -756,12 +807,17 @@ private fun LedeGist(parts: LedeGistParts, streaming: Boolean, items: List<GistI
             AiSource.OnDevice -> "ON DEVICE"
             AiSource.None -> null
         }
-        Text(
-            listOfNotNull("THE LEDE", "${items.size} UNREAD", where).joinToString(" · "),
-            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp),
-            fontWeight = FontWeight.SemiBold,
-            color = if (paper) scheme.onSurface else scheme.primary,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                listOfNotNull("THE LEDE", "${items.size} UNREAD", where).joinToString(" · "),
+                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp),
+                fontWeight = FontWeight.SemiBold,
+                color = if (paper) scheme.onSurface else scheme.primary,
+                modifier = Modifier.weight(1f),
+            )
+            // Lede (12 Dec): Listen, once the gist is written.
+            if (listen != null && !streaming) ListenPill(listen)
+        }
         if (parts.opening.isNotBlank()) Text(
             parts.opening + if (streaming && parts.stories.isEmpty()) " ▍" else "",
             style = MaterialTheme.typography.headlineSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = FontWeight.SemiBold),
