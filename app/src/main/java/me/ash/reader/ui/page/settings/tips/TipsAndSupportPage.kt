@@ -287,7 +287,7 @@ fun TipsAndSupportPage(
                 }
                 if (me.ash.reader.ui.ext.isGitHub) Column(Modifier.fillMaxWidth()) {
                     me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Updates")
-                    me.ash.reader.brief.ui.SettingGroup { me.ash.reader.brief.update.UpdateCheckSetting(); me.ash.reader.brief.update.ObtainiumSetting() } // Lede (owner, 11 Dec): Obtainium
+                    me.ash.reader.brief.ui.SettingGroup { me.ash.reader.brief.update.UpdateCheckSetting() }
                 }
                 Column(Modifier.fillMaxWidth()) {
                     me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Storage")

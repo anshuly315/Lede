@@ -193,7 +193,7 @@ private fun openApp(): Action = actionStartActivity<MainActivity>()
 /** A widget's top line: Lede's mark (or an icon), a name in the accent colour, and an optional count. */
 @Composable
 private fun WidgetTitle(title: String, icon: Int = R.drawable.ic_launcher_pure, tinted: Boolean = false, trailing: String? = null) {
-    Row(GlanceModifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(GlanceModifier.fillMaxWidth().padding(bottom = if (isShort()) 6.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Image(
             provider = ImageProvider(icon),
             contentDescription = null,
@@ -221,8 +221,8 @@ private fun Headline(text: String, size: Int = 14, lines: Int = 2) {
 }
 
 @Composable
-private fun Meta(text: String, lines: Int = 1) {
-    Text(text, style = TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurfaceVariant), maxLines = lines)
+private fun Meta(text: String, lines: Int = 1, modifier: GlanceModifier = GlanceModifier) {
+    Text(text, style = TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurfaceVariant), maxLines = lines, modifier = modifier)
 }
 
 @Composable
@@ -235,14 +235,41 @@ private fun Chip(text: String) {
     )
 }
 
+/** Lede (12 Dec): the empty-state note, centred in the space under the title so the card isn't top-heavy. */
 @Composable
-private fun EmptyNote(text: String) {
-    Text(text, style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurfaceVariant), maxLines = 4)
+private fun androidx.glance.layout.ColumnScope.EmptyNote(text: String) {
+    Box(GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.CenterStart) {
+        Text(text, style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurfaceVariant), maxLines = 4)
+    }
 }
 
-/** How many rows of [rowHeight] fit under a title line, at least one. */
+/**
+ * Lede (12 Dec): a short widget (under 160 dp, like a 4×2 Briefing) uses a tighter frame, so the
+ * space under the title fits two rows of one-line headlines instead of one two-line row and a gap.
+ */
 @Composable
-private fun rowsThatFit(rowHeight: Dp, top: Dp = 58.dp): Int = rowsLeft(rowHeight, top).coerceAtLeast(1)
+private fun isShort(): Boolean = LocalSize.current.height < 160.dp
+
+/** The frame's padding: 14 dp, or 12 dp on a short widget. */
+@Composable
+private fun framePad(): Dp = if (isShort()) 12.dp else 14.dp
+
+/** The height taken above the rows: the frame's top and bottom and the title line. */
+@Composable
+private fun rowsTop(): Dp = if (isShort()) 48.dp else 58.dp
+
+/**
+ * Lede (12 Dec): how a list widget lays out its rows: two-line headlines when two or more such rows
+ * fit (or no more one-line rows would), otherwise one-line headlines so the card isn't half empty.
+ */
+private class RowPlan(val count: Int, val lines: Int)
+
+@Composable
+private fun planRows(tallRow: Dp, shortRow: Dp = 34.dp): RowPlan {
+    val tall = rowsLeft(tallRow, rowsTop())
+    val short = rowsLeft(shortRow, rowsTop())
+    return if (tall >= 2 || short <= tall) RowPlan(tall.coerceAtLeast(1), 2) else RowPlan(short.coerceAtLeast(1), 1)
+}
 
 /**
  * Lede (11 Dec): rows of [rowHeight] that fit below [top] (the frame's 14 dp top and bottom and the
@@ -271,7 +298,7 @@ private fun age(time: Long): String {
 @Composable
 private fun Frame(onClick: Action, content: @Composable androidx.glance.layout.ColumnScope.() -> Unit) {
     WidgetContainer {
-        Column(GlanceModifier.fillMaxSize().padding(14.dp).clickable(onClick)) { content(this) }
+        Column(GlanceModifier.fillMaxSize().padding(framePad()).clickable(onClick)) { content(this) }
     }
 }
 
@@ -285,6 +312,42 @@ private suspend fun GlanceAppWidget.ledeContent(context: Context, content: @Comp
     }
 }
 
+/** What a sourced widget drew last: its feed or folder (null = all feeds), the data and the source's name. */
+private class Sourced<T>(val source: DataSource?, val data: T, val name: String?)
+
+/**
+ * Lede (12 Dec): like [ledeContent], for a widget that shows one feed or folder. The data is loaded
+ * again inside the running widget whenever its feed or folder changes, so picking one in the picker
+ * (Done) redraws it at once; before, the data was loaded once before the widget started and
+ * update() only drew that old data again until something else redrew it.
+ */
+private suspend fun <T> GlanceAppWidget.ledeSourcedContent(
+    context: Context,
+    id: GlanceId,
+    load: suspend (DataSource?) -> T,
+    content: @Composable (data: T, sourceName: String?) -> Unit,
+) {
+    val repo = WidgetRepository.get(context)
+    val appWidgetId = androidx.glance.appwidget.GlanceAppWidgetManager(context).getAppWidgetId(id)
+    val configFlow = repo.getConfigFlow(appWidgetId)
+    val (source0, name0) = LedeWidgetData.source(context, id)
+    val first = Sourced(source0, load(source0), name0)
+    val styleFlow = LedeWidgetStyle.flow(context)
+    val initialStyle = LedeWidgetStyle.get(context)
+    provideContent {
+        val style = styleFlow.collectAsStateValue(initialStyle)
+        val picked = configFlow.collectAsStateValue(null as WidgetConfig?)?.dataSource
+        val shown = androidx.compose.runtime.produceState(first, picked) {
+            if (picked == null) return@produceState
+            val source = if (picked is DataSource.Account) null else picked
+            if (source == value.source) return@produceState
+            val name = source?.let { runCatching { repo.sourceName(it) }.getOrNull() }
+            value = Sourced(source, load(source), name)
+        }.value
+        LedeWidgetTheme(context, style) { content(shown.data, shown.name) }
+    }
+}
+
 // ---------- Briefing ----------
 
 class BriefingWidgetReceiver : GlanceAppWidgetReceiver() {
@@ -295,9 +358,7 @@ class BriefingWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val (source, name) = LedeWidgetData.source(context, id)
-        val stories = LedeWidgetData.briefing(context, source)
-        ledeContent(context) { BriefingContent(context, stories, name) }
+        ledeSourcedContent(context, id, { LedeWidgetData.briefing(context, it) }) { stories, name -> BriefingContent(context, stories, name) }
     }
 }
 
@@ -310,11 +371,19 @@ private fun BriefingContent(context: Context, stories: List<WidgetStory>, source
         } else {
             val wide = LocalSize.current.width >= 250.dp
             // Lede (11 Dec): a row is two headline lines, the source line with its chip, and the gap (was 58 dp: the last "sources" chip was cut).
-            stories.take(rowsThatFit(70.dp)).forEach { s ->
-                Column(GlanceModifier.fillMaxWidth().padding(bottom = 8.dp).clickable(openArticle(context, s.id))) {
-                    Headline(s.title, lines = 2)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Meta(s.feedName + " · " + age(s.date))
+            // Lede (12 Dec): one-line headlines when only one two-line row would fit (a 4×2 showed one story and an empty half).
+            // Lede (12 Dec, round 2): a one-line row measures about 29 dp plus its gap (34 dp counted, so the
+            // last row is never cut); the rows are spread over the card so the spare space isn't left at the bottom.
+            val plan = planRows(70.dp)
+            val shown = stories.take(plan.count)
+            val spread = shown.size == plan.count && shown.size > 1
+            shown.forEachIndexed { i, s ->
+                if (i > 0) Spacer(if (spread) GlanceModifier.defaultWeight().height(4.dp) else GlanceModifier.height(8.dp))
+                Column(GlanceModifier.fillMaxWidth().clickable(openArticle(context, s.id))) {
+                    Headline(s.title, lines = plan.lines)
+                    // The feed's name gives way (…) so the "sources" chip keeps its full width.
+                    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Meta(s.feedName + " · " + age(s.date), modifier = GlanceModifier.defaultWeight())
                         if (s.sources >= 2 && wide) {
                             Spacer(GlanceModifier.width(6.dp))
                             Chip("${s.sources} sources")
@@ -322,6 +391,7 @@ private fun BriefingContent(context: Context, stories: List<WidgetStory>, source
                     }
                 }
             }
+
         }
     }
 }
@@ -336,9 +406,7 @@ class WorthReadingWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val (source, name) = LedeWidgetData.source(context, id)
-        val picks = LedeWidgetData.worthReading(context, source)
-        ledeContent(context) { WorthReadingContent(context, picks, name) }
+        ledeSourcedContent(context, id, { LedeWidgetData.worthReading(context, it) }) { picks, name -> WorthReadingContent(context, picks, name) }
     }
 }
 
@@ -382,9 +450,7 @@ class ReadLaterWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val (source, name) = LedeWidgetData.source(context, id)
-        val data = LedeWidgetData.readLater(context, source)
-        ledeContent(context) { ReadLaterContent(context, data, name) }
+        ledeSourcedContent(context, id, { LedeWidgetData.readLater(context, it) }) { data, name -> ReadLaterContent(context, data, name) }
     }
 }
 
@@ -395,10 +461,14 @@ private fun ReadLaterContent(context: Context, data: ReadLaterData, sourceName: 
         if (data.items.isEmpty()) {
             EmptyNote("Nothing saved. Star an article, or share a page to Lede's Read later.")
         } else {
-            val rows = rowsThatFit(64.dp) // Lede (11 Dec): was 52 dp, too small for two lines and the source line
-            data.items.take(rows).forEachIndexed { i, p ->
-                Column(GlanceModifier.fillMaxWidth().padding(bottom = 8.dp).clickable(openArticle(context, p.id))) {
-                    Headline(p.title, lines = 2)
+            // Lede (11 Dec): 64 dp rows (52 was too small for two lines and the source line);
+            // Lede (12 Dec): one-line headlines when that fits more than one row.
+            val plan = planRows(64.dp, shortRow = 34.dp)
+            val spread = data.items.size >= plan.count && plan.count > 1
+            data.items.take(plan.count).forEachIndexed { i, p ->
+                if (i > 0) Spacer(if (spread) GlanceModifier.defaultWeight().height(4.dp) else GlanceModifier.height(8.dp))
+                Column(GlanceModifier.fillMaxWidth().clickable(openArticle(context, p.id))) {
+                    Headline(p.title, lines = plan.lines)
                     Meta((if (i == 0) "Next of ${data.count} · " else "") + p.feedName + " · " + p.minutes + " min")
                 }
             }

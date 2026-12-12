@@ -244,7 +244,12 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                     val rw = 3.dp.toPx()
                     // Lede (owner, 10 Dec, ClassicBanB "Bold rings"): filled rings from the band's bottom-right corner,
                     // a gold sun by day and a pale moon with stars at night (the same in every app colour).
-                    clipRect(0f, 0f, w, h - rw) { classicSunMoon(Offset(w, h), w, h, night, themed, hue, c0) }
+                    clipRect(0f, 0f, w, h - rw) {
+                        classicSunMoon(Offset(w, h), w, h, night, themed, hue, c0)
+                        // Lede (owner, 12 Dec): two clouds across the corner sun or moon, above the rule.
+                        val bandDp = h / 1.dp.toPx()
+                        bannerClouds(cloudTone(kind, classicGlass, night, themed, hue, c0), far = Triple(214f, bandDp - 132f, 62f), near = Triple(262f, bandDp - 46f, 104f))
+                    }
                     if (night) drawRect(Brush.verticalGradient(listOf(Color.Transparent, rule.copy(alpha = 0.28f)), startY = h - rw - 12.dp.toPx(), endY = h - rw), topLeft = Offset(0f, h - rw - 12.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 12.dp.toPx()))
                     drawRect(rule, topLeft = Offset(0f, h - rw), size = androidx.compose.ui.geometry.Size(w, rw))
                     if (classicGlass) {
@@ -299,6 +304,10 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                         // stars at night, centred at (314, 74); the same in every app colour.
                         val sc = Offset(X(314f), Y(74f))
                         if (look == HeaderLook.Light) expressiveSun(sc) else expressiveMoon(sc, w, Y(236f), dim = look == HeaderLook.Amoled)
+                        // Lede (owner, 12 Dec): a near and a fainter far cloud with the sun or moon.
+                        val tone = cloudTone(kind, glass, look != HeaderLook.Light, themed, hue, c0)
+                        if (look == HeaderLook.Light) bannerClouds(tone, far = Triple(168f, 62f, 64f), near = Triple(232f, 128f, 110f))
+                        else bannerClouds(tone, far = Triple(190f, 58f, 70f), near = Triple(236f, 122f, 120f))
                     }
                     if (glass) {
                         // Frosted below the edge: the page's colour, from 45 % to 92 %.
@@ -674,6 +683,83 @@ private fun DrawScope.classicSunMoon(k: Offset, w: Float, bandH: Float, night: B
         drawCircle(Color(0xFFF4ECDA).copy(alpha = 0.35f), radius = 78 * dp, center = k, style = Stroke(1 * dp))
         for ((fx, fy, r, a) in ClassicStars) drawCircle(Color.White.copy(alpha = a), radius = r * dp, center = Offset(fx * w, fy * bandH))
     }
+}
+
+/** Lede (owner, 12 Dec, "Build as drawn"): one cloud's colours; [alpha] is the near cloud's, [farAlpha] the far one's. */
+private class CloudTone(
+    val top: Color, val bottom: Color, val farBottom: Color, val alpha: Float, val farAlpha: Float,
+    val shadow: Color? = null, val rim: Color? = null, val lines: Color? = null,
+)
+
+/**
+ * The clouds' colours for [kind] by day or at [night]: solid without Glass (the underside in the banner's own blue or
+ * the app colour's hue), frosted with a fine rim with Glass. [c0] is the banner's dark colour, for the day shadow.
+ */
+private fun cloudTone(kind: BannerKind, glassy: Boolean, night: Boolean, themed: Boolean, hue: Float, c0: Color): CloudTone = when {
+    glassy && !night -> {
+        val b = if (themed) hsv(hue, 0.39f, 0.96f).copy(alpha = 0.30f) else Color(150, 185, 245).copy(alpha = 0.30f)
+        CloudTone(Color.White.copy(alpha = 0.62f), b, b, 1f, 0.8f, rim = Color.White.copy(alpha = 0.80f))
+    }
+    glassy -> {
+        val t = if (themed) hsv(hue, 0.22f, 0.96f).copy(alpha = 0.34f) else Color(190, 208, 245).copy(alpha = 0.34f)
+        val b = if (themed) hsv(hue, 0.65f, 0.67f).copy(alpha = 0.18f) else Color(60, 95, 170).copy(alpha = 0.18f)
+        CloudTone(t, b, b, 1f, 0.7f, rim = Color(220, 230, 255).copy(alpha = 0.30f))
+    }
+    kind == BannerKind.Classic && !night -> CloudTone(
+        Color(0xFFFBF3E2),
+        if (themed) hsv(hue, 0.18f, 0.89f) else Color(0xFFB9C6E2),
+        if (themed) hsv(hue, 0.28f, 0.81f) else Color(0xFF93A6CF),
+        1f, 0.85f, lines = Color.White.copy(alpha = 0.50f))
+    kind == BannerKind.Classic -> {
+        val t = if (themed) hsv(hue, 0.36f, 0.68f) else Color(0xFF6F82AE)
+        val b = if (themed) hsv(hue, 0.70f, 0.40f) else Color(0xFF1E3266)
+        CloudTone(t, b, b, 0.60f, 0.42f, lines = Color(220, 230, 255).copy(alpha = 0.30f))
+    }
+    !night -> CloudTone(
+        Color.White,
+        if (themed) hsv(hue, 0.30f, 0.96f) else Color(0xFFA9C4F6),
+        if (themed) hsv(hue, 0.40f, 0.93f) else Color(0xFF8FB0EE),
+        0.97f, 0.80f, shadow = c0.copy(alpha = 0.30f))
+    else -> {
+        val t = if (themed) hsv(hue, 0.38f, 0.80f) else Color(0xFF7E96CC)
+        val b = if (themed) hsv(hue, 0.70f, 0.56f) else Color(0xFF2A478F)
+        CloudTone(t, b, b, 0.55f, 0.38f)
+    }
+}
+
+/**
+ * Lede (owner, 12 Dec): a cloud on the mock-ups' 390-wide grid: [x] and [w] are grid units (stretched to this width),
+ * [base] is dp from the top. Four circles and a round-rect make one shape, filled with a vertical gradient from
+ * [top] to [bottom]; optional [rim] (drawn first, nudged up-left), soft [shadow] (three faint passes below) and two
+ * [lines] under it. No blur, no animation.
+ */
+private fun DrawScope.bannerCloud(x: Float, base: Float, w: Float, top: Color, bottom: Color, alpha: Float, shadow: Color?, rim: Color?, lines: Color?) {
+    val sx = size.width / 390f
+    val dp = 1.dp.toPx()
+    val cx = x * sx; val cw = w * sx; val b = base * dp
+    val h = 0.16f * cw
+    val shape = Path().apply {
+        for ((fx, fy, fr) in listOf(Triple(0.22f, 0.55f, 0.17f), Triple(0.45f, 1.15f, 0.24f), Triple(0.70f, 0.75f, 0.19f), Triple(0.86f, 0.30f, 0.12f)))
+            addOval(androidx.compose.ui.geometry.Rect(Offset(cx + fx * cw, b - fy * h), fr * cw))
+        addRoundRect(androidx.compose.ui.geometry.RoundRect(cx + 0.06f * cw, b - 0.9f * h, cx + 0.94f * cw, b, androidx.compose.ui.geometry.CornerRadius(0.45f * h)))
+    }
+    if (shadow != null) for (k in 2..4) {
+        val p = Path().apply { addPath(shape, Offset(0f, k * dp)) }
+        drawPath(p, shadow.copy(alpha = shadow.alpha / 3f * alpha))
+    }
+    if (rim != null) drawPath(Path().apply { addPath(shape, Offset(-0.6f * dp, -0.8f * dp)) }, rim.copy(alpha = rim.alpha * alpha))
+    drawPath(shape, Brush.verticalGradient(listOf(top, bottom), startY = b - 2.6f * h, endY = b), alpha = alpha)
+    if (lines != null) {
+        val l = cx + 0.06f * cw; val rw = 0.88f * cw
+        drawLine(lines.copy(alpha = lines.alpha * alpha), Offset(l + 0.10f * rw, b + 4 * dp), Offset(l + 0.90f * rw, b + 4 * dp), 1.2f * dp, StrokeCap.Round)
+        drawLine(lines.copy(alpha = lines.alpha * alpha), Offset(l + 0.30f * rw, b + 8 * dp), Offset(l + 0.75f * rw, b + 8 * dp), 1.2f * dp, StrokeCap.Round)
+    }
+}
+
+/** The far cloud, then the near one, at grid positions (x, base, w) each. */
+private fun DrawScope.bannerClouds(t: CloudTone, far: Triple<Float, Float, Float>, near: Triple<Float, Float, Float>) {
+    bannerCloud(far.first, far.second, far.third, t.top, t.farBottom, t.farAlpha * (if (t.rim != null) t.alpha else 1f), t.shadow, t.rim, t.lines)
+    bannerCloud(near.first, near.second, near.third, t.top, t.bottom, t.alpha, t.shadow, t.rim, t.lines)
 }
 
 private data class Star(val fx: Float, val fy: Float, val r: Float, val a: Float)
