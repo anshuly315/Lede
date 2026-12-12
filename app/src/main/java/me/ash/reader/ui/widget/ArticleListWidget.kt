@@ -285,7 +285,11 @@ fun ListHeader(title: String, unread: Int, dataSource: DataSource) {
 /** Lede: the widget's Refresh button refreshes the feeds, as pulling the list does. */
 class RefreshFeedsAction : androidx.glance.appwidget.action.ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: androidx.glance.action.ActionParameters) {
-        me.ash.reader.domain.service.SyncWorker.enqueueOneTimeWork(androidx.work.WorkManager.getInstance(context))
+        // Lede (12 Dec): the sync needs the account (without it the job stopped at once and nothing refreshed).
+        me.ash.reader.domain.service.SyncWorker.enqueueOneTimeWork(
+            androidx.work.WorkManager.getInstance(context),
+            androidx.work.workDataOf("accountId" to LedeWidgetData.accountId(context)),
+        )
     }
 }
 
