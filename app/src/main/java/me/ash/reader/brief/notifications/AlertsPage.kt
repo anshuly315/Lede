@@ -194,7 +194,7 @@ fun AlertsPage(onBack: () -> Unit, viewModel: NotificationsViewModel = hiltViewM
                                 title = folder,
                                 desc = when (on) {
                                     0 -> "Off"
-                                    feeds.size -> "All ${feeds.size} feeds notify"
+                                    feeds.size -> if (feeds.size == 1) "1 feed notifies" else "All ${feeds.size} feeds notify" // Lede (12 Dec fixes): no "All 1 feeds"
                                     else -> "$on of ${feeds.size} feeds notify"
                                 },
                                 autoIcon = false,
