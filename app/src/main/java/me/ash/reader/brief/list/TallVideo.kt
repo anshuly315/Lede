@@ -42,10 +42,10 @@ private val ShortCorner = 18.dp
 
 /** The upright picture with the play mark and, when known, the length bottom-right. */
 @Composable
-private fun ShortPicture(data: Any, lengthMs: Long?, modifier: Modifier = Modifier) {
-    Box(
+private fun ShortPicture(data: Any, lengthMs: Long?, modifier: Modifier = Modifier, articleId: String? = null, link: String? = null) {
+    ListVideoFrame( // Lede (12 Dec): a tap on the picture plays the Short right here
+        articleId = articleId, link = link,
         modifier = modifier.aspectRatio(9f / 16f).clip(RoundedCornerShape(ShortCorner)).background(Color.Black),
-        contentAlignment = Alignment.Center,
     ) {
         RYAsyncImage(
             modifier = Modifier.matchParentSize(),
@@ -90,6 +90,7 @@ fun TallVideoRow(
     look: Look, feedName: String, feedIconUrl: String?, title: String, timeLabel: String, picture: Any,
     lengthMs: Long?, corner: androidx.compose.ui.unit.Dp, imageSize: androidx.compose.ui.unit.Dp,
     onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier,
+    articleId: String? = null, link: String? = null,
 ) {
     val width = (140f * imageSize.value / 80f).coerceIn(110f, 180f).dp // 140 dp at the usual picture size
     Row(
@@ -103,7 +104,7 @@ fun TallVideoRow(
             .fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ShortPicture(picture, lengthMs, Modifier.width(width))
+        ShortPicture(picture, lengthMs, Modifier.width(width), articleId, link)
         Column(Modifier.weight(1f).padding(top = 4.dp)) {
             ShortPill()
             Spacer(Modifier.height(10.dp))
@@ -138,6 +139,7 @@ fun TallVideoRow(
 fun ShortTile(
     look: Look, title: String, feedName: String, picture: Any, lengthMs: Long?, isUnread: Boolean,
     onClick: () -> Unit, modifier: Modifier = Modifier,
+    articleId: String? = null, link: String? = null,
 ) {
     Column(
         modifier = modifier
@@ -145,7 +147,7 @@ fun ShortTile(
             .combinedClickable(onClick = onClick)
             .padding(4.dp),
     ) {
-        ShortPicture(picture, lengthMs, Modifier.fillMaxWidth())
+        ShortPicture(picture, lengthMs, Modifier.fillMaxWidth(), articleId, link)
         Text(
             title,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (isUnread) FontWeight.SemiBold else FontWeight.Normal),

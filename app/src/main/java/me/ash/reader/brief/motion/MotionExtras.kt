@@ -8,6 +8,7 @@ import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material.icons.outlined.OpenInFull
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -100,6 +101,15 @@ fun MotionExtrasRows() {
         onClick = { MotionExtras.setTilt(context, !MotionExtras.tilt) },
     ) {
         RYSwitch(activated = MotionExtras.tilt) { MotionExtras.setTilt(context, !MotionExtras.tilt) }
+    }
+    me.ash.reader.brief.list.ListVideo.init(context)
+    SettingItem(
+        title = "Autoplay videos in lists",
+        desc = "The video in the middle of the screen plays muted once you stop scrolling, on Wi-Fi only. Tap it for sound",
+        icon = Icons.Outlined.PlayCircle,
+        onClick = { me.ash.reader.brief.list.ListVideo.setAutoplay(context, !me.ash.reader.brief.list.ListVideo.autoplay) },
+    ) {
+        RYSwitch(activated = me.ash.reader.brief.list.ListVideo.autoplay) { me.ash.reader.brief.list.ListVideo.setAutoplay(context, !me.ash.reader.brief.list.ListVideo.autoplay) }
     }
     SettingItem(
         title = "Confetti when all caught up",

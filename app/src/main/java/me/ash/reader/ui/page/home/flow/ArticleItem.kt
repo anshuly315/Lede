@@ -140,6 +140,7 @@ fun ArticleItem(
         rawImg = article.img, // Brief You (Lede)
         rawHtml = article.rawDescription, // Lede (9 Dec): the inline "more"
         tallVideo = me.ash.reader.brief.webview.LedeYouTube.isShortLink(article.link), // Lede (owner, 9 Dec): Shorts get an upright frame
+        link = article.link, // Lede (12 Dec): videos play in the list
         onClick = { onClick(articleWithFeed) },
         onLongClick = onLongClick,
     )
@@ -164,6 +165,7 @@ fun ArticleItem(
     rawImg: String? = null, // Brief You (Lede)
     rawHtml: String? = null, // Lede (9 Dec): the article's own text, for the inline "more"
     tallVideo: Boolean = false, // Lede (owner, 9 Dec): an upright video (a YouTube Short)
+    link: String? = null, // Lede (12 Dec): the story's address, for playing its video in the list
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -249,7 +251,8 @@ fun ArticleItem(
         me.ash.reader.brief.list.TallVideoRow( // Lede
             look, feedName, feedIconUrl, title, timeLabel, imgData, me.ash.reader.brief.list.rememberVideoLength(articleId, rawImg), // Lede
             lookCorner, lookImage, onClick, onLongClick, // Lede
-            modifier.feedLineInGutter(lineColour, look.sideMargin.dp, look.gap.dp).graphicsLayer { alpha = fade.value * readAlpha } // Lede
+            articleId = articleId, link = link, // Lede (12 Dec): plays in the list
+            modifier = modifier.feedLineInGutter(lineColour, look.sideMargin.dp, look.gap.dp).graphicsLayer { alpha = fade.value * readAlpha } // Lede
                 .clearAndSetSemantics { contentDescription = rowDescription; this.onClick(label = null) { rowClick(); true }; if (rowLongClick != null) this.onLongClick(label = null) { rowLongClick(); true } }, // Lede
         ) // Lede
         return // Lede
@@ -358,9 +361,9 @@ fun ArticleItem(
         // Brief You: a card's picture, above the title (its height follows the picture size setting)
         if (wideVideo && imgData != null) { // Brief You (Lede): View menu
             // Lede: a YouTube video: the whole 16:9 picture with a play mark.
-            Box(
+            me.ash.reader.brief.list.ListVideoFrame( // Lede (12 Dec): a tap on the picture plays a YouTube video right here
+                articleId = articleId.takeIf { videoCard }, link = link,
                 modifier = Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)),
-                contentAlignment = Alignment.Center,
             ) {
                 RYAsyncImage(
                     modifier = Modifier.matchParentSize(),
@@ -601,7 +604,7 @@ fun SwipeableArticleItem(
             ArticleItem(
                 articleWithFeed = articleWithFeed,
                 isUnread = isUnread,
-                onClick = { a -> rowCapture.noteOrigin(); me.ash.reader.brief.motion.PictureFlight.launch(a.article.id); me.ash.reader.brief.motion.TapOrigin.position?.let { me.ash.reader.brief.motion.ListMotion.partAround(it.y) }; onClick(a) }, // Brief You (Lede): the article grows from this row, its picture flies in, the others part
+                onClick = { a -> me.ash.reader.brief.list.ListVideo.stop(); rowCapture.noteOrigin(); me.ash.reader.brief.motion.PictureFlight.launch(a.article.id); me.ash.reader.brief.motion.TapOrigin.position?.let { me.ash.reader.brief.motion.ListMotion.partAround(it.y) }; onClick(a) }, // Brief You (Lede): the article grows from this row, its picture flies in, the others part
                 onLongClick = onLongClick,
             )
             with(articleWithFeed.article) {

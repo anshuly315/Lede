@@ -82,18 +82,23 @@ object LedeYouTube {
      * The page that holds YouTube's player. It is loaded with an https address naming the app, so
      * YouTube knows which app embeds it (without that it refuses with "Error 153").
      */
-    fun playerHtml(id: String): String =
+    fun playerHtml(id: String, mute: Boolean = false): String =
         """
         <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
         <style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}
         iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head><body>
-        <iframe src="https://www.youtube-nocookie.com/embed/$id?autoplay=1&playsinline=1&rel=0&modestbranding=1"
+        <iframe src="https://www.youtube-nocookie.com/embed/$id?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1${if (mute) "&mute=1" else ""}"
           referrerpolicy="strict-origin-when-cross-origin"
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
         </body></html>
         """.trimIndent()
 
     const val ORIGIN = "https://com.ay.lede"
+
+    /** Lede (12 Dec): turns the sound on in [playerHtml]'s player (YouTube's iframe API, by message). */
+    const val UNMUTE_JS =
+        "(function(){var f=document.querySelector('iframe');if(!f)return;" +
+            "['unMute','playVideo'].forEach(function(c){f.contentWindow.postMessage(JSON.stringify({event:'command',func:c,args:[]}),'*')});})()"
 
     private val tallSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 

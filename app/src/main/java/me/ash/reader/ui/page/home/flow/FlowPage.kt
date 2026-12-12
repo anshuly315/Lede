@@ -179,6 +179,7 @@ fun FlowPage(
     var ledeViewOpen by remember { mutableStateOf(false) } // Brief You (Lede)
 
     val listState = rememberSaveable(pagerData, saver = LazyListState.Saver) { LazyListState(0, 0) }
+    me.ash.reader.brief.list.ListVideoAutoplay(listState) // Lede (12 Dec): videos start by themselves when the list settles (setting, off by default)
     // Brief You: Nightly stutter log: the list's first row moving by itself (not scrolled by a finger).
     if (me.ash.reader.brief.perf.PerfLog.enabled) { // Brief You
         LaunchedEffect(listState) { // Brief You

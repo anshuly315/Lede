@@ -262,7 +262,8 @@ private fun ledeShortsRow(
     fun tile(a: ArticleWithFeed, at: Int, m: Modifier) = me.ash.reader.brief.list.ShortTile(
         look = look, title = a.article.title, feedName = a.feed.name, picture = picture(a.article)!!,
         lengthMs = me.ash.reader.brief.list.rememberVideoLength(a.article.id, a.article.img),
-        isUnread = diffMap[a.article.id]?.isUnread ?: a.article.isUnread, onClick = { onClick(a, at) }, modifier = m,
+        isUnread = diffMap[a.article.id]?.isUnread ?: a.article.isUnread, onClick = { me.ash.reader.brief.list.ListVideo.stop(); onClick(a, at) }, modifier = m,
+        articleId = a.article.id, link = a.article.link, // Lede (12 Dec): plays in the list
     )
     val (b, bAt) = next
     me.ash.reader.brief.list.PictureRow(look, left = { m -> tile(articleWithFeed, index, m) }, right = { m -> tile(b, bAt, m) })
