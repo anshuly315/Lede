@@ -203,6 +203,7 @@ private fun UpdateTray(version: String, onDismiss: () -> Unit) {
                 )
             }
             Button(
+                shape = me.ash.reader.brief.ui.ledeButtonShape(),
                 enabled = downloading == null,
                 onClick = {
                     when (state) {

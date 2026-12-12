@@ -290,7 +290,7 @@ private fun LedeCard(version: String, onRead: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp),
                 )
-                FilledTonalButton(onClick = onRead, modifier = Modifier.padding(top = 8.dp)) { Text("Read the licence") }
+                FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = onRead, modifier = Modifier.padding(top = 8.dp)) { Text("Read the licence") }
             }
         }
     }
@@ -351,6 +351,7 @@ private fun LicenceSheet(o: Open, onDismiss: () -> Unit) {
             me.ash.reader.brief.ui.SheetTitle(o.title, o.line)
             if (o.url != null) {
                 FilledTonalButton(
+                    shape = me.ash.reader.brief.ui.ledeButtonShape(),
                     onClick = { context.openURL(o.url, OpenLinkPreference.AutoPreferCustomTabs) },
                     modifier = Modifier.padding(bottom = 8.dp),
                 ) {

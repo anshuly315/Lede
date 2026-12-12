@@ -235,7 +235,7 @@ fun TipsAndSupportPage(
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 modifier = Modifier.padding(top = 4.dp),
                             )
-                            androidx.compose.material3.FilledTonalButton(onClick = {
+                            androidx.compose.material3.FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = {
                                 updateViewModel.checkUpdate(
                                     { context.showToast(context.getString(R.string.checking_updates)); context.dataStore.put(DataStoreKey.skipVersionNumber, "") },
                                     { if (!it) context.showToast(context.getString(R.string.is_latest_version)) },
@@ -362,7 +362,7 @@ private fun StorageTile(icon: ImageVector, title: String, desc: String, modifier
                 Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
             }
             Spacer(Modifier.width(12.dp))
-            androidx.compose.material3.FilledTonalButton(onClick = onClear, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)) { Text("Clear") }
+            androidx.compose.material3.FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = onClear, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)) { Text("Clear") }
         }
     }
 }

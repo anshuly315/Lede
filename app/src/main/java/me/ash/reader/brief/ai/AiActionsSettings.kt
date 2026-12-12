@@ -74,7 +74,7 @@ fun AiActionsSection() {
 
     Row(Modifier.padding(start = 24.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Subtitle(text = "AI actions", modifier = Modifier.weight(1f))
-        FilledTonalButton(onClick = { adding = true }) {
+        FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { adding = true }) {
             Icon(Icons.Outlined.Add, null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text("Add")

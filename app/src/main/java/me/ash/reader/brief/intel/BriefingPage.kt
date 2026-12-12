@@ -213,7 +213,7 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                             when {
                                 p == null -> {
                                     Text("The AI picks only the stories worth your time, with a reason for each.", style = MaterialTheme.typography.bodyMedium)
-                                    Button(onClick = { viewModel.findWorthReading() }, enabled = stories.isNotEmpty()) { Text("Find them") }
+                                    Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { viewModel.findWorthReading() }, enabled = stories.isNotEmpty()) { Text("Find them") }
                                 }
                                 p.loading -> BriefLoading()
                                 else -> {
@@ -224,7 +224,7 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                                             Text("${a.feed.name} · $why", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     }
-                                    androidx.compose.material3.FilledTonalButton(onClick = { viewModel.findWorthReading() }) { Text("Pick again") }
+                                    androidx.compose.material3.FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { viewModel.findWorthReading() }) { Text("Pick again") }
                                 }
                             }
                         }

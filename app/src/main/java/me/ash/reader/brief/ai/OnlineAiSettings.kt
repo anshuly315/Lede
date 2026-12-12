@@ -261,6 +261,7 @@ fun OnlineAiCard(online: OnlineAi) {
             )
             if (config.provider.keyPage.isNotEmpty()) {
                 OutlinedButton(
+                    shape = me.ash.reader.brief.ui.ledeButtonShape(),
                     onClick = { uriHandler.openUri(config.provider.keyPage) },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
@@ -271,6 +272,7 @@ fun OnlineAiCard(online: OnlineAi) {
             }
             // Smart RSS-style "Test": one tiny request, so a wrong key or model shows here, not later.
             androidx.compose.material3.Button(
+                shape = me.ash.reader.brief.ui.ledeButtonShape(),
                 onClick = {
                     testing = true
                     testResult = null

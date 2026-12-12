@@ -357,7 +357,7 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
                 Tick("No sign-in, nothing leaves your phone")
                 Tick("Discover, Saved, Add feeds and AI all work")
                 Tick("A backup file moves it to a new phone")
-                Button(onClick = onLocal, modifier = Modifier.padding(top = 12.dp).fillMaxWidth().height(52.dp)) { Text(if (firstRun) "Start reading" else "Add a local account") }
+                Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = onLocal, modifier = Modifier.padding(top = 12.dp).fillMaxWidth().height(52.dp)) { Text(if (firstRun) "Start reading" else "Add a local account") }
             }
         }
 

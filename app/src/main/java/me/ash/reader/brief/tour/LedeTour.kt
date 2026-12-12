@@ -257,6 +257,7 @@ fun LedeTourCards(shown: List<LedeTour.Card>, heading: String, onShowMe: (LedeTo
                     val last = pager.currentPage == shown.lastIndex
                     androidx.compose.animation.AnimatedVisibility(visible = !first, enter = fadeIn(), exit = fadeOut()) {
                         Button(
+                            shape = me.ash.reader.brief.ui.ledeButtonShape(),
                             onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
                             colors = ButtonDefaults.buttonColors(containerColor = onBg.copy(alpha = 0.12f), contentColor = onBg),
                         ) { Text("Back") }
@@ -269,6 +270,7 @@ fun LedeTourCards(shown: List<LedeTour.Card>, heading: String, onShowMe: (LedeTo
                     }
                     Spacer(Modifier.width(8.dp))
                     Button(
+                        shape = me.ash.reader.brief.ui.ledeButtonShape(),
                         onClick = { if (last) onClose() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
                         colors = ButtonDefaults.buttonColors(containerColor = if (dark) Color.White else Navy, contentColor = if (dark) Navy else Color.White),
                     ) { Text(if (last) "Done" else "Next") }
