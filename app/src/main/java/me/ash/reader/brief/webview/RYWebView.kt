@@ -76,7 +76,7 @@ fun RYWebView(
             .copy(alpha = 0.35f)
             .compositeOver(Color(backgroundColor))
             .toArgb()
-    val textColor: Int = colorScheme.onSurfaceVariant.toArgb()
+    val textColor: Int = colorScheme.onSurface.toArgb() // Lede: full-contrast body text, like Chrome reading mode
     val textBold: Boolean = LocalReadingTextBold.current.value
     val textAlign: String = LocalReadingTextAlign.current.toTextAlignCSS()
     val textMargin: Int = LocalReadingTextHorizontalPadding.current
