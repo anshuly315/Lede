@@ -5,6 +5,12 @@
 
 package me.ash.reader.brief.triage
 
+import androidx.compose.material.icons.automirrored.outlined.ViewList // Lede (12 Dec)
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Style
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.border
 import me.ash.reader.brief.ui.glassEdge
 import me.ash.reader.brief.ui.glassGlow
 import me.ash.reader.brief.motion.holdHint
@@ -234,7 +240,12 @@ class TriageLoad(val cards: List<ArticleWithFeed>, val rows: Int) {
     }
 }
 
-internal data class TriageStep(val article: ArticleWithFeed, val action: TriageAction)
+internal data class TriageStep(
+    val article: ArticleWithFeed,
+    val action: TriageAction,
+    /** Lede (12 Dec): the Headlines page it was decided on (Undo takes back the whole page); -1 for a card. */
+    val page: Int = -1,
+)
 
 /** What triage can continue with once the current group or feed is done. */
 data class TriageNext(
@@ -334,6 +345,14 @@ class TriageSession(
 
     var index by mutableIntStateOf(0)
     internal val history = mutableStateListOf<TriageStep>()
+
+    /** Lede (12 Dec): Headlines mode: the page number, and the headlines kept or opened on this page. */
+    internal var headlinesPage = 0
+    internal val pageKept = mutableStateListOf<String>()
+    internal val pageOpened = mutableStateListOf<String>()
+
+    /** Lede (12 Dec): when the run started, for the end page's "N cards in M minutes". */
+    internal val startedAt = System.currentTimeMillis()
 
     /** Auto-advance is running: cards are skipped on their own after a few seconds. */
     var autoRunning by mutableStateOf(false)
@@ -800,6 +819,14 @@ private fun TriageContent(
         remember(session.groupId, session.feedId, session.visited, done) {
             if (done) findLeft(session.groupId, session.feedId, session.visited) else null
         }
+    // Lede (12 Dec): each card's reading time, for "about X min" (worked out away from the main thread).
+    val cardMinutes by androidx.compose.runtime.produceState<List<Int>?>(null, articles) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            articles.map { a -> me.ash.reader.brief.reading.readingMinutes(a.article.rawDescription) ?: 1 }
+        }
+    }
+    remember { TriageModes.init(context) }
+    val mode = TriageModes.current
     val skippedCount = history.count { it.action == TriageAction.Skip }
     // "All caught up" (and an inbox zero in Reading stats) only when nothing is unread anywhere:
     // nothing left in other groups or feeds, and no card skipped here.
@@ -877,6 +904,15 @@ private fun TriageContent(
     }
 
     fun undo() {
+        // Lede (12 Dec): a Headlines page comes back whole, with its kept headlines still kept.
+        val lastPage = history.lastOrNull()?.page ?: -1
+        if (lastPage >= 0) {
+            val kept = history.filter { it.page == lastPage && it.action == TriageAction.Save }.map { it.article.article.id }
+            while (history.lastOrNull()?.page == lastPage) undoCard(flyBack = false)
+            session.pageKept.clear(); session.pageKept.addAll(kept)
+            session.pageOpened.clear()
+            return
+        }
         if (history.isNotEmpty()) {
             undoCard(flyBack = true)
             return
@@ -1000,6 +1036,30 @@ private fun TriageContent(
         findNext(session.groupId, session.feedId, session.visited)?.let { goTo(it) }
     }
 
+    // Lede (12 Dec): Headlines mode: "Done, mark the rest read": kept ones are saved, opened ones count
+    // as opened, the rest are marked read; one step each, all on one page, so Undo takes the page back.
+    fun finishPage() {
+        val page = articles.drop(index).take(HEADLINES_PER_PAGE)
+        if (page.isEmpty()) return
+        val p = session.headlinesPage++
+        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+        ReadingStats.triaged(context, page.size)
+        page.forEach { a ->
+            val id = a.article.id
+            val action = when {
+                id in session.pageKept -> TriageAction.Save
+                id in session.pageOpened -> TriageAction.Open
+                else -> TriageAction.Read
+            }
+            if (action == TriageAction.Save) onStar(a, true)
+            onRead(a)
+            history += TriageStep(a, action, p)
+        }
+        session.pageKept.clear()
+        session.pageOpened.clear()
+        session.index = index + page.size
+    }
+
     // A confirming tap when the last card is dealt with.
     LaunchedEffect(current == null) {
         if (current == null && history.isNotEmpty()) {
@@ -1040,82 +1100,47 @@ private fun TriageContent(
             // after it, so the button only changes when the group does.
             val canJump = hasPlaces && position > 0
             val title = session.title?.takeIf { it.isNotBlank() }
-            val leftText =
-                if (current != null) pluralStringResource(R.plurals.triage_left, total - index, total - index)
-                else null
-            // A gap before the buttons, so a long group name shortens instead of pushing the count
-            // against them.
-            Column(modifier = Modifier.weight(1f).padding(start = 4.dp, end = 12.dp)) {
+            // Lede (owner, 12 Dec): one line "FOLDER · n OF m" (tap it for the run's groups), then
+            // "<count> left · about X min".
+            Column(modifier = Modifier.weight(1f).padding(start = 8.dp, end = 12.dp)) {
+                val placeLine = listOfNotNull(
+                    (title ?: stringResource(R.string.triage)).uppercase(),
+                    if (canJump && runPlaces.size > 1) "$position OF ${runPlaces.size}" else null,
+                ).joinToString(" · ")
+                val accent = if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
+                Row(
+                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).then(
+                        if (canJump && title != null && !loadingNext) Modifier.clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            sheetOpen = true
+                        } else Modifier
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = placeLine,
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                        fontWeight = FontWeight.SemiBold,
+                        color = accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (canJump && title != null) Icon(Icons.Outlined.ExpandMore, contentDescription = null, modifier = Modifier.size(14.dp), tint = accent)
+                }
+                val leftCount = (total - index).coerceAtLeast(0)
+                val minutesLeft = cardMinutes?.let { m -> m.drop(index).sum() }
                 Text(
-                    text = stringResource(R.string.triage),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontFamily = GoogleSansWideFontFamily,
+                    text = if (current == null) stringResource(R.string.triage)
+                        else listOfNotNull(
+                            pluralStringResource(R.plurals.triage_left, leftCount, leftCount),
+                            minutesLeft?.let { "about $it min" },
+                        ).joinToString(" · "),
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                if (canJump && title != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        // Without this the button would take the 48dp minimum touch height and
-                        // push this line away from "Triage".
-                        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                            Surface(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                    sheetOpen = true
-                                },
-                                enabled = !loadingNext,
-                                // Quiet, like the top-right pill: the same barely-there tone, a
-                                // little apart from "Triage", in normal weight.
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainer,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(top = 4.dp).weight(1f, fill = false),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(start = 8.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    // A plain symbol: the feed's own icon is already on every card.
-                                    Icon(
-                                        if (isFeeds) Icons.Outlined.RssFeed else Icons.Outlined.Folder,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(
-                                        text = title,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Normal,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
-                        if (leftText != null) {
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = leftText,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                // Lined up with the button, which sits a little lower.
-                                modifier = Modifier.padding(top = 4.dp),
-                            )
-                        }
-                    }
-                } else {
-                    val sub = listOfNotNull(title, leftText).joinToString(" · ")
-                    if (sub.isNotEmpty()) {
-                        Text(
-                            text = sub,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
             }
             // The same quiet joined pill as the other screens: Auto-advance, Share, Undo. While
             // auto-advance runs it leaves the pill as its own circle with the countdown ring, and
@@ -1125,6 +1150,7 @@ private fun TriageContent(
                 haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
             }
             var delayMenuOpen by remember { mutableStateOf(false) }
+            var modeMenuOpen by remember { mutableStateOf(false) }
             Box {
                 TriageTopButtons(
                     running = session.autoRunning,
@@ -1138,17 +1164,29 @@ private fun TriageContent(
                     onToggle = toggleAuto,
                     onLongPress = { delayMenuOpen = true },
                     // Share is on the card itself, so the top keeps just Play and Undo.
+                    // Lede (12 Dec): Undo moved into the dock under the cards; here, the look (Cards, Deck, Headlines).
                     others =
                         listOf(
                             TopBarAction(
-                                Icons.AutoMirrored.Outlined.Undo,
-                                stringResource(R.string.triage_undo),
-                                enabled = history.isNotEmpty() || session.canGoBack,
-                            ) {
-                                undo()
-                            },
+                                when (mode) {
+                                    TriageMode.Headlines -> androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ViewList
+                                    TriageMode.Deck -> androidx.compose.material.icons.Icons.Outlined.Layers
+                                    TriageMode.Cards -> androidx.compose.material.icons.Icons.Outlined.Style
+                                },
+                                "Triage look",
+                                selected = modeMenuOpen,
+                            ) { modeMenuOpen = true },
                         ),
                 )
+                androidx.compose.material3.DropdownMenu(expanded = modeMenuOpen, onDismissRequest = { modeMenuOpen = false }) {
+                    TriageMode.entries.forEach { m ->
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(m.label, fontWeight = if (m == mode) FontWeight.SemiBold else FontWeight.Normal) },
+                            trailingIcon = { if (m == mode) Icon(Icons.Outlined.Check, contentDescription = null) },
+                            onClick = { modeMenuOpen = false; TriageModes.set(context, m) },
+                        )
+                    }
+                }
                 AutoDelayMenu(
                     expanded = delayMenuOpen,
                     action = autoAction,
@@ -1171,7 +1209,12 @@ private fun TriageContent(
         }
         // While swiping: this group's wavy bar. Once it's done: the whole run, one piece per
         // group, and the bar turns into one into the other (see TriageBar).
-        TriageBar(
+        if (!done) TriageSegments( // Lede (owner, 12 Dec): a thin bar, one piece per place in the run
+            groupProgress = { progressAnim.value },
+            runPlaces = runPlaces,
+            visited = session.visited,
+            hereId = hereId,
+        ) else TriageBar(
             groupProgress = { progressAnim.value },
             showRun = done && runPlaces.size > 1,
             runPlaces = runPlaces,
@@ -1219,9 +1262,29 @@ private fun TriageContent(
                 loadingNext = loadingNext,
                 onNext = { next?.let { goTo(it) } },
                 onClose = onClose,
+                // Lede (12 Dec): "N cards in M minutes", and the next place's time estimate.
+                minutesSpent = ((System.currentTimeMillis() - session.startedAt) / 60_000L).toInt().coerceAtLeast(1),
+                nextMinutes = next?.let { n -> cardMinutes?.takeIf { it.isNotEmpty() }?.let { m -> (m.average() * n.unread).roundToInt().coerceAtLeast(1) } },
+            )
+        } else if (mode == TriageMode.Headlines) {
+            TriageHeadlines(
+                modifier = Modifier.weight(1f).fillMaxWidth().graphicsLayer { translationY = stackRise.value * size.height },
+                page = articles.drop(index).take(HEADLINES_PER_PAGE),
+                kept = session.pageKept,
+                opened = session.pageOpened,
+                onToggleKeep = { id -> if (id in session.pageKept) session.pageKept.remove(id) else session.pageKept.add(id) },
+                onOpen = { a ->
+                    if (a.article.id !in session.pageOpened) session.pageOpened.add(a.article.id)
+                    onOpen(a)
+                },
+                onDone = { finishPage() },
+                undoEnabled = history.isNotEmpty() || session.canGoBack,
+                onUndo = { undo() },
             )
         } else {
             TriageStack(
+                onUndo = { undo() }, // Lede (12 Dec): Undo in the dock
+                undoEnabled = history.isNotEmpty() || session.canGoBack,
                 modifier =
                     Modifier.weight(1f).fillMaxWidth().graphicsLayer {
                         translationY = stackRise.value * size.height
@@ -1287,6 +1350,8 @@ private fun TriageStack(
     onHeldChange: (Boolean) -> Unit = {},
     returnFrom: TriageAction? = null,
     onReturned: () -> Unit = {},
+    onUndo: () -> Unit = {},
+    undoEnabled: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -1603,17 +1668,25 @@ private fun TriageStack(
                     )
                 }
 
-                // Buttons
+                // Lede (owner, 12 Dec): the buttons are one dock (glass when glass is on): Save, Skip,
+                // Open, Read (the only filled one, biggest), and Undo.
+                Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
+                me.ash.reader.brief.ui.glass.GlassOrSurface(
+                    shape = RoundedCornerShape(if (me.ash.reader.brief.ui.style.BriefStyle.paper) me.ash.reader.brief.ui.Corner.Card else 36.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    enabled = me.ash.reader.brief.ui.glass.BriefGlass.fabGlass,
+                ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     ActionButton(
                         icon = Icons.Rounded.Star,
                         label = stringResource(R.string.triage_save),
-                        container = MaterialTheme.colorScheme.tertiaryContainer,
-                        content = MaterialTheme.colorScheme.onTertiaryContainer,
+                        container = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        content = MaterialTheme.colorScheme.onSurfaceVariant,
                     ) {
                         trigger(TriageAction.Save)
                     }
@@ -1628,8 +1701,8 @@ private fun TriageStack(
                     ActionButton(
                         icon = Icons.Outlined.OpenInBrowser,
                         label = stringResource(R.string.triage_open),
-                        container = MaterialTheme.colorScheme.secondaryContainer,
-                        content = MaterialTheme.colorScheme.onSecondaryContainer,
+                        container = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        content = MaterialTheme.colorScheme.onSurfaceVariant,
                     ) {
                         trigger(TriageAction.Open)
                     }
@@ -1642,6 +1715,16 @@ private fun TriageStack(
                     ) {
                         trigger(TriageAction.Read)
                     }
+                    ActionButton(
+                        icon = Icons.AutoMirrored.Outlined.Undo,
+                        label = stringResource(R.string.triage_undo),
+                        container = Color.Transparent,
+                        content = MaterialTheme.colorScheme.onSurfaceVariant,
+                        enabled = undoEnabled,
+                        onClick = onUndo,
+                    )
+                }
+                }
                 }
             }
         }
@@ -1655,19 +1738,21 @@ private fun ActionButton(
     container: Color,
     content: Color,
     big: Boolean = false,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     // Pressed, the circle squeezes into a rounded square and springs back, a little past round,
     // when let go: the same Expressive press as the back and top-bar buttons.
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val size = if (big) 68.dp else 56.dp
+    val size = if (big) 64.dp else 48.dp // Lede (12 Dec): sized for the dock
     val bounce = spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow)
     val roundness by animateFloatAsState(if (pressed) 0.55f else 1f, bounce, label = "press shape")
     val squeeze by animateFloatAsState(if (pressed) 0.94f else 1f, bounce, label = "press size")
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         FilledIconButton(
             onClick = onClick,
+            enabled = enabled,
             interactionSource = interaction,
             // Corner as a share of half the size: 1 is a circle, lower is a squarer shape. The
             // spring lets it overshoot a little on the way back.
@@ -1683,7 +1768,7 @@ private fun ActionButton(
                     contentColor = content,
                 ),
         ) {
-            Icon(icon, contentDescription = label, modifier = Modifier.size(if (big) 32.dp else 26.dp))
+            Icon(icon, contentDescription = label, modifier = Modifier.size(if (big) 30.dp else 22.dp))
         }
         Spacer(Modifier.height(4.dp))
         Text(
@@ -1827,7 +1912,7 @@ private fun TriageCard(
                 Spacer(Modifier.height(16.dp))
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif), // Lede (12 Dec): a serif headline
                     fontWeight = FontWeight.Bold,
                     maxLines = 5,
                     overflow = TextOverflow.Ellipsis,
@@ -2027,6 +2112,9 @@ private fun TriageDone(
     loadingNext: Boolean,
     onNext: () -> Unit,
     onClose: () -> Unit,
+    /** Lede (12 Dec): minutes since the run started, and about how long the next place takes. */
+    minutesSpent: Int = 0,
+    nextMinutes: Int? = null,
 ) {
     Column(
         modifier = modifier.padding(32.dp),
@@ -2083,6 +2171,24 @@ private fun TriageDone(
             }
         }
         Spacer(Modifier.height(24.dp))
+        // Lede (owner, 12 Dec): "Desk cleared", big, with "N cards in M minutes" under it.
+        if (!nothingToDo) {
+            Text(
+                "Desk cleared",
+                style = MaterialTheme.typography.displaySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif),
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            val cards = read + saved + skipped
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "$cards ${if (cards == 1) "card" else "cards"} in $minutesSpent ${if (minutesSpent == 1) "minute" else "minutes"}",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+        }
         Text(
             text =
                 when {
@@ -2103,7 +2209,7 @@ private fun TriageDone(
                         pluralStringResource(R.plurals.triage_cards_cleared, cleared, cleared)
                     }
                 },
-            style = MaterialTheme.typography.headlineMedium,
+            style = if (nothingToDo) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
             fontFamily = GoogleSansWideFontFamily,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
@@ -2162,6 +2268,15 @@ private fun TriageDone(
                 modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                // Lede (owner, 12 Dec): Read, Saved, Skipped.
+                SessionTile(
+                    Modifier.weight(1f).fillMaxHeight(),
+                    Icons.Outlined.Check,
+                    read,
+                    stringResource(R.string.triage_tile_read),
+                    MaterialTheme.colorScheme.primaryContainer,
+                    MaterialTheme.colorScheme.onPrimaryContainer,
+                )
                 SessionTile(
                     Modifier.weight(1f).fillMaxHeight(),
                     Icons.Rounded.Star,
@@ -2177,14 +2292,6 @@ private fun TriageDone(
                     stringResource(R.string.triage_tile_skipped),
                     MaterialTheme.colorScheme.surfaceContainerHigh,
                     MaterialTheme.colorScheme.onSurface,
-                )
-                SessionTile(
-                    Modifier.weight(1f).fillMaxHeight(),
-                    Icons.Outlined.Check,
-                    read,
-                    stringResource(R.string.triage_tile_read),
-                    MaterialTheme.colorScheme.primaryContainer,
-                    MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
         }
@@ -2210,8 +2317,12 @@ private fun TriageDone(
                 showCountdown(0f)
                 continueNow()
             }
-            NextCard(next = next, loading = loadingNext, returning = returning, onClick = onNext)
-            Spacer(Modifier.height(8.dp))
+            NextCard(next = next, loading = loadingNext, returning = returning, minutes = nextMinutes, onClick = onNext)
+            Spacer(Modifier.height(12.dp))
+            // Lede (owner, 12 Dec): the one main action: start the next place.
+            Button(onClick = onNext, enabled = !loadingNext, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                Text("Start ${next.name}", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             TextButton(onClick = onClose) { Text(stringResource(R.string.triage_back_to_list)) }
         } else {
             Button(onClick = onClose) { Text(stringResource(R.string.triage_back_to_list)) }
@@ -2290,6 +2401,8 @@ private fun NextCard(
     next: TriageNext,
     loading: Boolean,
     returning: Boolean = false,
+    /** Lede (12 Dec): about how long it takes, worked out from this run's cards. */
+    minutes: Int? = null,
     onClick: () -> Unit,
 ) {
     // The same press as the four buttons: the card squeezes a little, its corners tighten, and it
@@ -2368,8 +2481,8 @@ private fun NextCard(
                 )
                 Text(
                     text =
-                        if (returning) pluralStringResource(R.plurals.triage_left, next.unread, next.unread)
-                        else stringResource(R.string.triage_next_unread, next.unread),
+                        (if (returning) pluralStringResource(R.plurals.triage_left, next.unread, next.unread)
+                        else stringResource(R.string.triage_next_unread, next.unread)) + (minutes?.let { " · about $it min" } ?: ""),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -3124,3 +3237,121 @@ private fun SharePicture(article: ArticleWithFeed, summary: CardSummary?, modifi
     }
 }
 
+
+
+/** Lede (12 Dec): how many headlines a Headlines page shows. */
+private const val HEADLINES_PER_PAGE = 6
+
+/**
+ * Lede (owner, 12 Dec): the thin bar over the cards: one piece per group (or feed) of the run,
+ * finished ones full, the one you are in filling up. One piece when Triage runs on everything.
+ */
+@Composable
+private fun TriageSegments(
+    groupProgress: () -> Float,
+    runPlaces: List<TriageNext>,
+    visited: Set<String>,
+    hereId: String?,
+) {
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val fill = if (paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
+    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    val pieces = runPlaces.ifEmpty { listOf(TriageNext(hereId ?: "", "", 0)) }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).height(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        pieces.forEach { place ->
+            val here = place.id == hereId || runPlaces.isEmpty()
+            Box(
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(track)
+                    .drawWithContent {
+                        drawContent()
+                        val f = when {
+                            here -> groupProgress().coerceIn(0f, 1f)
+                            place.id in visited -> 1f
+                            else -> 0f
+                        }
+                        if (f > 0f) drawRect(fill, size = size.copy(width = size.width * f))
+                    }
+            )
+        }
+    }
+}
+
+/**
+ * Lede (owner, 12 Dec): Headlines mode: six headlines a page. The circle keeps one (it is saved),
+ * a tap on the headline opens it; "Done, mark the rest read" deals with the whole page and shows
+ * the next six. Undo takes the whole page back.
+ */
+@Composable
+private fun TriageHeadlines(
+    modifier: Modifier,
+    page: List<ArticleWithFeed>,
+    kept: List<String>,
+    opened: List<String>,
+    onToggleKeep: (String) -> Unit,
+    onOpen: (ArticleWithFeed) -> Unit,
+    onDone: () -> Unit,
+    undoEnabled: Boolean,
+    onUndo: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    Column(modifier.padding(top = 8.dp)) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap),
+        ) {
+            page.forEachIndexed { i, a ->
+                val id = a.article.id
+                val isKept = id in kept
+                val (fillColour, border) = me.ash.reader.brief.ui.lookCardFill(scheme.surfaceContainer)
+                Surface(
+                    shape = me.ash.reader.brief.ui.groupShape(i, page.size),
+                    color = fillColour,
+                    border = border,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { onToggleKeep(id) }) {
+                            Box(
+                                Modifier.size(26.dp).clip(CircleShape)
+                                    .then(if (isKept) Modifier.background(if (paper) scheme.onSurface else scheme.primary) else Modifier.border(1.5.dp, scheme.outline, CircleShape)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (isKept) Icon(Icons.Rounded.Star, contentDescription = "Kept", tint = if (paper) scheme.surface else scheme.onPrimary, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                        Column(
+                            Modifier.weight(1f).clickable { onOpen(a) }.padding(top = 12.dp, bottom = 12.dp, end = 14.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                FeedIcon(feedName = a.feed.name, iconUrl = a.feed.icon, size = 14.dp)
+                                Spacer(Modifier.width(6.dp))
+                                Text(a.feed.name, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (id in opened) Text(" · opened", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+                            }
+                            Text(
+                                a.article.title,
+                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif),
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onUndo, enabled = undoEnabled) {
+                Icon(Icons.AutoMirrored.Outlined.Undo, contentDescription = stringResource(R.string.triage_undo))
+            }
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = onDone, modifier = Modifier.weight(1f).height(52.dp)) {
+                Text(if (kept.isEmpty()) "Done, mark these read" else "Done, mark the rest read")
+            }
+        }
+    }
+}
