@@ -102,11 +102,13 @@ private fun GistCardBody(
 ) {
     // Its own view model (keyed), so the gist sheet's conversation is not disturbed.
     val vm: SummaryViewModel = hiltViewModel(key = "lede_gist_card")
-    LaunchedEffect(filter) { vm.startLine(filter) }
+    // Lede (12 Dec fixes, g): opening the card only counts the articles; the AI writes only after Write the gist.
+    LaunchedEffect(filter) { vm.prepareLine(filter) }
     val line by vm.line.collectAsStateWithLifecycle()
     val scheme = MaterialTheme.colorScheme
     val (fill, border) = me.ash.reader.brief.ui.lookCardFill(scheme.surfaceContainerHigh)
     val count = when (val l = line) {
+        is GistLine.Ready -> l.count
         is GistLine.Writing -> l.count
         is GistLine.Done -> l.count
         else -> 0
@@ -136,6 +138,11 @@ private fun GistCardBody(
                     TextButton(onClick = onAiSettings, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("Set up AI") }
                 }
                 is GistLine.Error -> Text(l.message, style = MaterialTheme.typography.bodyLarge, color = scheme.error)
+                is GistLine.Ready -> Text(
+                    "The AI writes the gist only when you ask.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                )
                 is GistLine.Done -> Text(l.text, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 is GistLine.Writing ->
                     if (l.text.isBlank()) {
@@ -148,9 +155,22 @@ private fun GistCardBody(
                 null -> {}
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onReadGist, shape = Corner.Pill) {
-                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text("Read the gist", modifier = Modifier.padding(start = 8.dp))
+                when (val l = line) {
+                    // Written: open The Lede page with it (no second AI call).
+                    is GistLine.Done -> if (l.count > 0) Button(onClick = onReadGist, shape = Corner.Pill) {
+                        Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text("Read the gist", modifier = Modifier.padding(start = 8.dp))
+                    }
+                    // Not written yet (or it failed): only this button asks the AI.
+                    is GistLine.Ready, is GistLine.Error, is GistLine.Writing -> Button(
+                        onClick = { vm.writeLine() },
+                        enabled = l !is GistLine.Writing,
+                        shape = Corner.Pill,
+                    ) {
+                        Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(if (l is GistLine.Writing) "Writing…" else "Write the gist", modifier = Modifier.padding(start = 8.dp))
+                    }
+                    GistLine.NeedsModel, null -> {}
                 }
                 OutlinedButton(onClick = onTriage, shape = Corner.Pill) {
                     Icon(Icons.Outlined.Style, contentDescription = null, modifier = Modifier.size(18.dp))

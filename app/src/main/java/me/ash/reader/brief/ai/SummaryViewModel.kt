@@ -70,9 +70,35 @@ sealed interface SummaryUiState {
 /** Lede (12 Dec): the gist card's one line, at the top of the Unread list. */
 sealed interface GistLine {
     data object NeedsModel : GistLine
+    /** Lede (12 Dec fixes, g): the card is open and knows how many articles there are; nothing is written until asked. */
+    data class Ready(val count: Int) : GistLine
     data class Writing(val count: Int, val text: String) : GistLine
     data class Done(val count: Int, val text: String) : GistLine
     data class Error(val message: String) : GistLine
+}
+
+/**
+ * Lede (12 Dec fixes, g): gists written this session, kept per list, unread set (the articles the gist is
+ * written from) and length, so a gist written from the Unread list's card is the one The Lede page shows,
+ * and closing and opening either again asks the AI nothing. Regenerate writes a new one. In memory only.
+ */
+internal object GistMemory {
+    data class Key(val filter: FilterState, val ids: List<String>, val detailed: Boolean)
+
+    private val texts = LinkedHashMap<Key, String>()
+
+    fun get(key: Key): String? = synchronized(texts) { texts[key] }
+
+    fun put(key: Key, text: String) = synchronized(texts) {
+        if (texts.size >= 12) texts.remove(texts.keys.first())
+        texts[key] = text
+    }
+
+    /** The gist's opening line, for the card: The Lede's opening sentence, else the first line without article numbers. */
+    fun firstLine(text: String, streaming: Boolean): String =
+        parseLedeGist(text, streaming)?.opening?.takeIf { it.isNotBlank() }
+            ?: ledeGistSpoken(text).lines().firstOrNull { it.isNotBlank() }?.trim()?.trimStart('•', '-', '*', ' ')
+            ?: ""
 }
 
 @HiltViewModel
@@ -306,8 +332,10 @@ constructor(
         }
         req?.let { summarizer.forgetSummary(it.articleId) }
         gistTexts.remove(_gistDetailed.value) // Lede
+        if (request is SummaryRequest.Gist) freshGist = true // Lede (12 Dec fixes, g): the one way to write the gist again
         load()
     }
+    private var freshGist = false
     private var lastStylePrompt: String? = null
 
     fun retry() = load()
@@ -363,9 +391,17 @@ constructor(
                             _state.value = SummaryUiState.Error("There are no articles in this list.")
                             return@launch
                         }
+                        // Lede (12 Dec fixes, g): a gist already written for this list and unread set (on the card,
+                        // or earlier here) is shown as it is; only Regenerate asks the AI again.
+                        val key = GistMemory.Key(req.filterState, items.map { it.articleId }, _gistDetailed.value)
+                        val fresh = freshGist.also { freshGist = false }
+                        if (!fresh) GistMemory.get(key)?.let {
+                            _state.value = SummaryUiState.Streaming(it, done = true, items.size)
+                            return@launch
+                        }
                         _state.value = SummaryUiState.Thinking(items.size)
                         val name = req.filterState.group?.name ?: req.filterState.feed?.name
-                        collect(summarizer.gist(name, items, _gistDetailed.value), articleCount = items.size)
+                        collect(summarizer.gist(name, items, _gistDetailed.value), articleCount = items.size)?.let { GistMemory.put(key, it) }
                     }
             }
         }
@@ -415,24 +451,51 @@ constructor(
     private var lineJob: Job? = null
     private var lineFilter: FilterState? = null
 
-    /** Lede (12 Dec): writes the gist card's one line for [filter], once per list (again after an error). */
-    fun startLine(filter: FilterState) {
-        val now = _line.value
-        if (filter == lineFilter && now != null && now !is GistLine.Error && now !is GistLine.NeedsModel) return
+    private var lineItems: List<GistItem> = emptyList()
+    private var lineKey: GistMemory.Key? = null
+
+    /**
+     * Lede (12 Dec fixes, g): the gist card opened for [filter]. Counts the list's articles (a database
+     * read, no AI) and shows a gist already written for this list and unread set; otherwise it waits for
+     * Write the gist ([writeLine]). Nothing here calls the summarizer.
+     */
+    fun prepareLine(filter: FilterState) {
+        if (filter == lineFilter && lineJob?.isActive == true) return // still counting or writing
         lineFilter = filter
-        lineJob?.cancel()
         if (!summarizer.canGenerate()) { _line.value = GistLine.NeedsModel; return }
-        _line.value = GistLine.Writing(0, "")
+        lineJob?.cancel()
         lineJob = viewModelScope.launch {
             val items = loadGistItems(filter)
-            if (items.isEmpty()) { _line.value = GistLine.Done(0, "Nothing unread here."); return@launch }
-            _line.value = GistLine.Writing(items.size, "")
+            lineItems = items
+            if (items.isEmpty()) { lineKey = null; _line.value = GistLine.Done(0, "Nothing unread here."); return@launch }
+            val key = GistMemory.Key(filter, items.map { it.articleId }, false)
+            lineKey = key
+            val kept = GistMemory.get(key)
+            _line.value = if (kept != null) GistLine.Done(items.size, GistMemory.firstLine(kept, false)) else GistLine.Ready(items.size)
+        }
+    }
+
+    /**
+     * Lede (12 Dec fixes, g): Write the gist on the card: writes the list's gist once (the same one The Lede
+     * page shows, so Read the gist asks the AI nothing more) and shows its opening line.
+     */
+    fun writeLine() {
+        val key = lineKey ?: return
+        val items = lineItems
+        val filter = lineFilter ?: return
+        if (lineJob?.isActive == true) return
+        if (!summarizer.canGenerate()) { _line.value = GistLine.NeedsModel; return }
+        _line.value = GistLine.Writing(items.size, "")
+        lineJob = viewModelScope.launch {
             var latest = ""
             var failed = false
-            summarizer.oneLineGist(filter.group?.name ?: filter.feed?.name, items)
+            summarizer.gist(filter.group?.name ?: filter.feed?.name, items, false)
                 .catch { e -> failed = true; _line.value = GistLine.Error(e.message ?: "The AI could not answer.") }
-                .collect { latest = it; _line.value = GistLine.Writing(items.size, it) }
-            if (!failed) _line.value = GistLine.Done(items.size, latest.lines().firstOrNull { it.isNotBlank() }?.trim()?.trimStart('•', '-', '*', ' ') ?: "")
+                .collect { latest = it; _line.value = GistLine.Writing(items.size, GistMemory.firstLine(it, true)) }
+            if (!failed && latest.isNotBlank()) {
+                GistMemory.put(key, latest)
+                _line.value = GistLine.Done(items.size, GistMemory.firstLine(latest, false))
+            }
         }
     }
 
