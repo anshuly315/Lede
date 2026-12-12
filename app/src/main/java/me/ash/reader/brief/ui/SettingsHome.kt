@@ -59,7 +59,7 @@ import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.nav3.key.Route
 
 /**
- * Lede: the settings home, in four short groups (Look & feel, Reading & AI, Feeds, Help) so it reads
+ * Lede: the settings home, in four short groups (Look & feel, Feeds, Reading & AI, Help) so it reads
  * at a glance. Each entry is a tinted icon badge, its name and a line under it. The groups follow
  * the look: joined tonal cards on Expressive (big outer corners, small ones between), a flat list
  * with hairlines on Classic, frosted cards with glass, and plain rules on e-ink.
@@ -107,32 +107,36 @@ fun FlatSettingsHome(
     val start = HomeEntry(Icons.Rounded.Notifications, stringResource(R.string.start_and_feeds), "On start, Feeds page, Triage, alerts", c(0xFFE53935, 0xFFEF9A9A), onClick = { go(Route.Notifications) }, route = Route.Notifications)
     val filters = HomeEntry(Icons.Rounded.FilterAlt, stringResource(R.string.filters_settings), "Keywords to hide or show", c(0xFFF9A825, 0xFFFFE082), onFilters, route = Route.Filters)
     val stats = HomeEntry(Icons.Rounded.Insights, stringResource(R.string.stats_title), "Your reading in numbers", c(0xFF43A047, 0xFFA5D6A7), onClick = { go(Route.ReadingStats) }, route = Route.ReadingStats)
-    val feeds = HomeEntry(Icons.Rounded.Sync, "Feeds & sync", "Refresh, backup, import, export", c(0xFF1E88E5, 0xFF64B5F6), onAccounts, route = Route.Accounts)
+    // Lede (owner, 12 Dec): Feeds & sync is split; this half keeps the route and the account page.
+    val feeds = HomeEntry(Icons.Rounded.Sync, "Refresh & accounts", "How often, what is kept, accounts", c(0xFF1E88E5, 0xFF64B5F6), onAccounts, route = Route.Accounts)
     val help = HomeEntry(Icons.AutoMirrored.Rounded.HelpOutline, // Lede (owner, 9 Dec): a question in a circle, not a light bulb
          stringResource(R.string.tips_and_support), "Tour, updates, report a bug", c(0xFF546E7A, 0xFFB0BEC5), onTips, route = Route.TipsAndSupport)
     // Advanced shows only once it is unlocked (seven taps on the version in Help & about).
     val advanced = if (LedeAdvanced.unlocked) HomeEntry(Icons.Rounded.Tune, stringResource(R.string.hidden_settings), "Fine controls", c(0xFF5E35B1, 0xFFB39DDB), onClick = { go(Route.HiddenSettings) }, route = Route.HiddenSettings) else null
     if (LedeAdvanced.settingsLook == SettingsLook.Tiles) {
         // Lede (owner, 8 Dec): the 6 Dec tile style, as a choice in Advanced → Look.
+        // Lede (owner, 12 Dec): the groups in the new order: Look & feel, Feeds, Reading & AI, Help.
         Column(modifier.padding(top = 4.dp)) {
             HomeGroup("Look & feel") {
                 HomeTile(colorStyle, HomeTileSize.Full)
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                     HomeTile(gestures, HomeTileSize.Half, Modifier.weight(1f))
-                    HomeTile(languages, HomeTileSize.Half, Modifier.weight(1f))
+                    HomeTile(widgets, HomeTileSize.Half, Modifier.weight(1f)) // Lede (10 Dec)
                 }
-                HomeTile(widgets, HomeTileSize.Full) // Lede (10 Dec)
+            }
+            HomeGroup("Feeds") {
+                HomeTile(start, HomeTileSize.Full)
+                HomeTile(feeds, HomeTileSize.Full)
+                HomeTile(filters, HomeTileSize.Full)
             }
             HomeGroup("Reading & AI") {
                 HomeTile(ai, HomeTileSize.Full)
                 HomeTile(readAloud, HomeTileSize.Full)
-                HomeTile(start, HomeTileSize.Full)
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                    HomeTile(filters, HomeTileSize.Half, Modifier.weight(1f))
+                    HomeTile(languages, HomeTileSize.Half, Modifier.weight(1f))
                     HomeTile(stats, HomeTileSize.Half, Modifier.weight(1f))
                 }
             }
-            HomeGroup("Feeds") { HomeTile(feeds, HomeTileSize.Full) }
             HomeGroup("Help") {
                 HomeTile(help, HomeTileSize.Full)
                 if (advanced != null) HomeTile(advanced, HomeTileSize.Full)
@@ -144,9 +148,10 @@ fun FlatSettingsHome(
     // Lede (owner, 7 Dec): the settings home is the earlier list again (four short groups, a badge, a name and
     // a short line). The lines are short so none is cut off, and Advanced → Descriptions hides them all.
     Column(modifier.padding(top = 4.dp)) {
-        HomeSection("Look & feel", listOf(colorStyle, gestures, languages, widgets)) // Lede (10 Dec): Widgets
-        HomeSection("Reading & AI", listOf(ai, readAloud, start, filters, stats))
-        HomeSection("Feeds", listOf(feeds))
+        // Lede (owner, 12 Dec): Look & feel, Feeds, Reading & AI, Help
+        HomeSection("Look & feel", listOf(colorStyle, gestures, widgets)) // Lede (10 Dec): Widgets
+        HomeSection("Feeds", listOf(start, feeds, filters))
+        HomeSection("Reading & AI", listOf(ai, readAloud, languages, stats))
         HomeSection("Help", listOfNotNull(help, advanced))
         Spacer(Modifier.height(24.dp))
     }
