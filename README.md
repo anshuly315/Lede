@@ -185,7 +185,9 @@ you what matters.*
 ### Read your way
 - **Opening**: the Lede mark builds itself and opens onto your feeds like a lens. Choose the ring
   colour, Lens or Shapes, and a background (none, a headline ticker or an old newspaper) in Advanced
-  settings, or keep the Classic Signal opening.
+  settings, or keep the Classic Signal opening. Or pick one of the three startup looks (Front page,
+  Night edition, Signal line): it draws its own opening, which ends in the middle, the mark growing a
+  little as it fades into your feeds; *Take the tour* follows the look.
 - **Article bars**: Read aloud and Translate at the top; Previous · Star · Full article · AI · Next at
   the bottom, and articles slide sideways the way the arrow points. Hold the star to mark read or unread.
 - **Haptics** of Lede's own, Off / Light / Strong, with Try it (Settings → Gestures): long presses, a light

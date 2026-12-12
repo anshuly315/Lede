@@ -62,7 +62,13 @@ fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     // Lede (owner, 6 Dec): the new opening ("Signal + lens") or today's, as chosen in Advanced settings.
     val context = androidx.compose.ui.platform.LocalContext.current
     OpeningPrefs.init(context)
-    if (OpeningPrefs.style == OpeningStyle.New) LedeOpening(onFinished, modifier) else ClassicSignal(onFinished, modifier)
+    // Lede (owner, 12 Dec): a startup look's opening ends in the middle (no flight to the top bar's logo).
+    val look = OpeningPrefs.style.look
+    when {
+        look != null -> me.ash.reader.brief.looks.LookOpening(look, onFinished, modifier)
+        OpeningPrefs.style == OpeningStyle.New -> LedeOpening(onFinished, modifier)
+        else -> ClassicSignal(onFinished, modifier)
+    }
 }
 
 /** Lede: the earlier opening, "Signal" (28 Nov), kept as Advanced settings → Opening animation → Classic Signal. */

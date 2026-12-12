@@ -4,6 +4,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Camera
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.CropSquare
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
@@ -102,7 +103,14 @@ import kotlin.math.sqrt
 // ---- Settings (Advanced settings → Motion → Opening animation) ----
 
 /** Lede: which opening plays. */
-enum class OpeningStyle(val label: String) { New("Expressive"), Classic("Classic") } // Lede (owner, 6 Dec evening): renamed
+enum class OpeningStyle(val label: String, val look: me.ash.reader.brief.looks.StartupLook? = null) { // Lede (owner, 6 Dec evening): renamed
+    New("Expressive"),
+    Classic("Classic"),
+    // Lede (owner, 12 Dec): the three startup looks; each also draws the tour.
+    FrontPage("Front page", me.ash.reader.brief.looks.StartupLook.FrontPage),
+    Night("Night edition", me.ash.reader.brief.looks.StartupLook.Night),
+    Signal("Signal line", me.ash.reader.brief.looks.StartupLook.Signal),
+}
 
 /** Lede: the big ring before the reveal. */
 enum class OpeningRing(val label: String) { Blue("Signal blue"), Orange("Orange"), None("No ring") }
@@ -141,7 +149,13 @@ object OpeningPrefs {
     }
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-    fun setStyle(c: Context, v: OpeningStyle) { init(c); style = v; prefs(c).edit { putString("style", v.name) } }
+    fun setStyle(c: Context, v: OpeningStyle) {
+        init(c); style = v; prefs(c).edit { putString("style", v.name) }
+        // Lede (owner, 12 Dec): picking a look here also draws the tour (Help & info → Take the tour) in it.
+        v.look?.let { me.ash.reader.brief.looks.LookPrefs.setTourLook(c, it) }
+    }
+    /** Lede (owner, 12 Dec): Pick your look's "Use <look>": that look's opening from now on, and its tour. */
+    fun useLook(c: Context, look: me.ash.reader.brief.looks.StartupLook) = setStyle(c, OpeningStyle.entries.first { it.look == look })
     fun setRing(c: Context, v: OpeningRing) { init(c); ring = v; prefs(c).edit { putString("ring", v.name) } }
     fun setReveal(c: Context, v: OpeningReveal) { init(c); reveal = v; prefs(c).edit { putString("reveal", v.name) } }
     fun setBackground(c: Context, v: OpeningBackground) { init(c); background = v; prefs(c).edit { putString("background", v.name) } }
@@ -703,7 +717,11 @@ fun OpeningPage(onBack: () -> Unit) {
                     Modifier.padding(horizontal = 16.dp).fillMaxSize()
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)),
                 ) {
-                    if (p.style == OpeningStyle.New) {
+                    val look = p.style.look
+                    if (look != null) {
+                        // Lede (owner, 12 Dec): a startup look's opening, ending in the middle, on a loop.
+                        androidx.compose.runtime.key(look) { me.ash.reader.brief.looks.LookOpening(look, onFinished = {}, preview = true) }
+                    } else if (p.style == OpeningStyle.New) {
                         // Restart the preview when a choice changes.
                         androidx.compose.runtime.key(p.ring, p.reveal, p.background) {
                             LedeOpening(onFinished = {}, preview = true)
@@ -714,7 +732,11 @@ fun OpeningPage(onBack: () -> Unit) {
                         }
                     }
                 }
-                OpeningChoices("Style", OpeningStyle.entries.map { s -> Triple(s.label, if (s == OpeningStyle.New) Icons.Outlined.AutoAwesome else Icons.Outlined.Wifi, s == p.style) }) { p.setStyle(context, OpeningStyle.entries[it]) }
+                val plain = OpeningStyle.entries.filter { it.look == null }
+                OpeningChoices("Style", plain.map { s -> Triple(s.label, if (s == OpeningStyle.New) Icons.Outlined.AutoAwesome else Icons.Outlined.Wifi, s == p.style) }) { p.setStyle(context, plain[it]) }
+                // Lede (owner, 12 Dec): the startup looks; picking one also sets the look of the tour.
+                val looks = OpeningStyle.entries.filter { it.look != null }
+                OpeningChoices("Looks", looks.map { s -> Triple(s.label, when (s) { OpeningStyle.FrontPage -> Icons.Outlined.Newspaper; OpeningStyle.Night -> Icons.Outlined.DarkMode; else -> Icons.Outlined.Wifi }, s == p.style) }, compact = true) { p.setStyle(context, looks[it]) }
                 if (p.style == OpeningStyle.New) {
                     OpeningChoices("Final ring", OpeningRing.entries.map { r -> Triple(r.label, if (r == OpeningRing.None) Icons.Outlined.RadioButtonUnchecked else Icons.Outlined.Circle, r == p.ring) },
                         tints = listOf(Color(0xFF2D7FF9), Orange2, null)) { p.setRing(context, OpeningRing.entries[it]) }
@@ -735,7 +757,7 @@ fun OpeningPage(onBack: () -> Unit) {
 }
 
 @Composable
-private fun OpeningChoices(title: String, options: List<Triple<String, androidx.compose.ui.graphics.vector.ImageVector, Boolean>>, tints: List<Color?> = emptyList(), onPick: (Int) -> Unit) {
+private fun OpeningChoices(title: String, options: List<Triple<String, androidx.compose.ui.graphics.vector.ImageVector, Boolean>>, tints: List<Color?> = emptyList(), compact: Boolean = false, onPick: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp)) {
         androidx.compose.material3.Text(title, style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
@@ -753,9 +775,11 @@ private fun OpeningChoices(title: String, options: List<Triple<String, androidx.
                         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     ) {
-                        androidx.compose.material3.Icon(icon, contentDescription = null, tint = tints.getOrNull(i) ?: if (on) scheme.primary else scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                        androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
-                        androidx.compose.material3.Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on)), maxLines = 1)
+                        if (!compact) {
+                            androidx.compose.material3.Icon(icon, contentDescription = null, tint = tints.getOrNull(i) ?: if (on) scheme.primary else scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                            androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
+                        }
+                        androidx.compose.material3.Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on)), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                 }
             }
