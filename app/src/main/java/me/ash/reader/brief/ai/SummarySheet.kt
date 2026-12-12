@@ -375,6 +375,7 @@ fun SummarySheet(
                                     onToggle = { viewModel.readAloud(ledeGistSpoken(state.text), heading, pageAccent) },
                                     onStop = { viewModel.stopReading() },
                                 ),
+                                markRead = LedeMarkRead(state.articleCount, gistMarkedRead, viewModel::markGistAsRead),
                             )
                         else
                         SummaryCards(text = if (isArticle) state.text else ledeGistSpoken(state.text), streaming = !state.done) // Lede (12 Dec): no "Articles:" lines in a gist shown as before
@@ -431,6 +432,10 @@ fun SummarySheet(
             val done = streaming?.done == true
             val actionCount =
                 streaming?.articleCount ?: (state as? SummaryUiState.Thinking)?.articleCount
+            // Lede (12 Dec fixes): The Lede layout keeps its own quiet Mark read (after the stories) and its
+            // Listen pill, so the pinned button and the bottom bar's Read aloud are left out for it.
+            val ledeLayout = !askFirst && fullPage && !gistDetailed && request is SummaryRequest.Gist &&
+                streaming != null && parseLedeGist(streaming.text, !streaming.done) != null
             // The buttons don't drag the sheet either (only the handle and title above the divider).
             if (streaming != null || state is SummaryUiState.Thinking) Column(
                 modifier =
@@ -485,7 +490,7 @@ fun SummarySheet(
                     )
                     Spacer(Modifier.height(10.dp))
                 } }
-                if (!isArticle && actionCount != null) {
+                if (!isArticle && actionCount != null && !ledeLayout) {
                     val marked = gistMarkedRead
                     Button(
                         shapes = ButtonDefaults.shapes(),
@@ -554,7 +559,7 @@ fun SummarySheet(
                     }
                     SheetSegment(
                         modifier = Modifier.weight(weightOf(1)),
-                        shape = RoundedCornerShape(8, 8, 8, 8),
+                        shape = if (ledeLayout) RoundedCornerShape(8, 50, 50, 8) else RoundedCornerShape(8, 8, 8, 8),
                         enabled = done,
                         selected = askOpen,
                         interaction = interactions[1],
@@ -571,7 +576,7 @@ fun SummarySheet(
                     // Read aloud: tap to start, then tap to pause or play. Long press: the speech
                     // settings before it starts, the speed while reading, stop while paused.
                     // While reading, a wavy ring shows how far it has got (like the reading bar).
-                    SheetSegment(
+                    if (!ledeLayout) SheetSegment(
                         modifier = Modifier.weight(weightOf(2)),
                         shape = RoundedCornerShape(8, 50, 50, 8),
                         enabled = done,
@@ -648,6 +653,9 @@ private fun GistContainer(
 }
 
 /** Lede (12 Dec): what The Lede's Listen pill shows and does: the summary's own read-aloud state and actions. */
+/** Lede (12 Dec fixes): The Lede's quiet Mark read after its stories: how many, how many were marked, the action. */
+private class LedeMarkRead(val count: Int?, val marked: Int?, val onMark: () -> Unit)
+
 private class LedeListen(val reading: Boolean, val paused: Boolean, val onToggle: () -> Unit, val onStop: () -> Unit)
 
 /**
@@ -797,7 +805,7 @@ internal fun ledeGistSpoken(text: String): String =
  * Tapping a story lists those articles; tapping one opens it.
  */
 @Composable
-private fun LedeGist(parts: LedeGistParts, streaming: Boolean, items: List<GistItem>, source: AiSource, onOpenArticle: ((String) -> Unit)?, listen: LedeListen? = null) {
+private fun LedeGist(parts: LedeGistParts, streaming: Boolean, items: List<GistItem>, source: AiSource, onOpenArticle: ((String) -> Unit)?, listen: LedeListen? = null, markRead: LedeMarkRead? = null) {
     val scheme = MaterialTheme.colorScheme
     val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
     var openStory by remember { mutableStateOf<LedeStory?>(null) }
@@ -856,6 +864,23 @@ private fun LedeGist(parts: LedeGistParts, streaming: Boolean, items: List<GistI
                         }
                     }
                 }
+            }
+        }
+        // Lede (12 Dec fixes): Mark read as a quiet text button after the last story, not pinned above the thumb.
+        if (markRead != null && !streaming && (markRead.count ?: 0) > 0) {
+            val n = markRead.count ?: 0
+            androidx.compose.material3.TextButton(
+                onClick = markRead.onMark,
+                enabled = markRead.marked == null,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            ) {
+                Icon(Icons.Outlined.DoneAll, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    if (markRead.marked == null) pluralStringResource(R.plurals.ai_gist_mark_read, n, n)
+                    else pluralStringResource(R.plurals.ai_gist_marked_read, markRead.marked, markRead.marked),
+                    style = MaterialTheme.typography.labelMedium,
+                )
             }
         }
     }
