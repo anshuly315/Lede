@@ -14,7 +14,7 @@ val LocalReadingTextLetterSpacing = compositionLocalOf { ReadingTextLetterSpacin
 
 object ReadingTextLetterSpacingPreference {
 
-    const val default = 0.5F
+    const val default = 0F // Brief You: no extra tracking by default; 0.5 sp looked loose next to Chrome reading mode (Lede)
 
     fun put(context: Context, scope: CoroutineScope, value: Float) {
         scope.launch {
