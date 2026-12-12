@@ -190,7 +190,9 @@ fun BriefFilterBar(
                 .then(if (insideInsets) Modifier else Modifier.windowInsetsPadding(NavigationBarDefaults.windowInsets))
                 .then(if (edge) Modifier else Modifier.padding(start = me.ash.reader.brief.ui.style.BriefLook.barSideDp().dp, end = me.ash.reader.brief.ui.style.BriefLook.barSideDp().dp, top = if (classic && !compactBar) 0.dp else FILTER_BAR_TOP_PADDING, bottom = if (classic && compactBar) maxOf(me.ash.reader.brief.ui.style.BriefLook.barBottom, 8f).dp else me.ash.reader.brief.ui.style.BriefLook.barBottom.dp)) // Lede: no margins edge to edge
     ) {
-    val barColor = if (classic) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceColorAtElevation(filterBarTonalElevation)
+    // Lede (owner, 13 Dec): E-ink's compact bar is flat paper (the page's own colour) in an ink line, like a card.
+    val paperCompact = paper && compactBar
+    val barColor = if (paperCompact) MaterialTheme.colorScheme.surface else if (classic) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceColorAtElevation(filterBarTonalElevation)
     // Brief You: glass when the switch is on (needs a glass source on the page behind it).
     // Lede (SolCube-style): the whole bar expands a little while a finger is on it, so the pill grows
     // inside it instead of being cut off at the bar's edge.
@@ -200,6 +202,7 @@ fun BriefFilterBar(
         androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.62f), stiffness = 420f),
         label = "barGrow",
     )
+    val compactBarShape = RoundedCornerShape(if (edge) 0.dp else if (classic && !compactBar) me.ash.reader.brief.ui.style.BriefLook.classicBarCorner().dp else if (paperCompact) Corner.Card else if (classic) ClassicCompactBarCorner else 32.dp)
     Box(Modifier.then(if (compact || edge) Modifier else Modifier.ledeWideCap(me.ash.reader.brief.ui.adaptive.LedeWidth.List)).graphicsLayer { // Lede (adaptive UI, phase 3): the full bar is capped at 640 dp and centred on wider windows
         scaleX = 1f + 0.05f * barGrow
         scaleY = 1f + 0.14f * barGrow
@@ -208,14 +211,15 @@ fun BriefFilterBar(
     me.ash.reader.brief.ui.glass.GlassOrSurface(
         color = barColor,
         contentColor = MaterialTheme.colorScheme.contentColorFor(barColor),
-        shape = RoundedCornerShape(if (edge) 0.dp else if (classic && !compactBar) me.ash.reader.brief.ui.style.BriefLook.classicBarCorner().dp else if (classic) ClassicCompactBarCorner else 32.dp), // Brief You: same shape type for both designs
-        shadowElevation = if (classic && !compactBar) 0.dp else if (classic) ClassicCompactBarShadow else LedeElevation.Floating,
-        enabled = me.ash.reader.brief.ui.glass.BriefGlass.barGlass, // Lede: Glass → Where the glass shows
+        shape = compactBarShape, // Brief You: same shape type for both designs
+        shadowElevation = if (paperCompact || (classic && !compactBar)) 0.dp else if (classic) ClassicCompactBarShadow else LedeElevation.Floating, // Lede (13 Dec): no shadow in E-ink
+        enabled = me.ash.reader.brief.ui.glass.BriefGlass.barGlass && !paper, // Lede: Glass → Where the glass shows (never in E-ink)
     ) {
         Box(
             modifier = Modifier
                 .then(if (compact) Modifier else Modifier.fillMaxWidth())
                 .then(if (edge) Modifier.ledeEdgeRules(MaterialTheme.colorScheme.outlineVariant, endRule = me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes) else Modifier) // Lede
+                .then(if (paperCompact) Modifier.border(1.5.dp, MaterialTheme.colorScheme.onSurface, compactBarShape) else Modifier) // Lede (owner, 13 Dec): the docked E-ink bar's 1.5 dp ink line, all round
                 .then(if (!edge && classic && !compactBar) Modifier.classicBarRules(paper, MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.background.luminance() < 0.5f) else Modifier) // Lede (owner, 12 Dec)
                 .then(if (sliding) Modifier.tabPillOrigin(pill).tabPillDrag(pill) { i ->
                 Filter.values.getOrNull(i)?.let { picked ->
@@ -282,7 +286,7 @@ fun BriefFilterBar(
                     val itemName = item.toName()
                     val latestClick by androidx.compose.runtime.rememberUpdatedState(filterOnClick)
                     val chip by androidx.compose.animation.animateColorAsState(
-                        targetValue = if (selected && !sliding) (if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f) else indicatorColor) else Color.Transparent,
+                        targetValue = if (paper) Color.Transparent else if (selected && !sliding) (if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f) else indicatorColor) else Color.Transparent,
                         label = "compactChip",
                     )
                     // Lede: the tab is Capy Reader's own: a plain Surface button (its click is the standard one, so
@@ -297,6 +301,7 @@ fun BriefFilterBar(
                         selected = selected,
                         shape = RoundedCornerShape(if (classic) ClassicPillCorner else 50.dp),
                         color = chip,
+                        border = if (paper && selected) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null, // Lede (13 Dec): E-ink's ink ring
                         modifier = Modifier
                             .tabPillSlot(pill, Filter.values.indexOf(item))
                             .semantics { role = androidx.compose.ui.semantics.Role.Tab },
@@ -329,9 +334,9 @@ fun BriefFilterBar(
                             // Lede: the old name fades almost at once; the new one opens on the pill's own
                             // spring and its text only shows once the pill is nearly there, so no letters
                             // sit outside the pill while it travels.
-                            enter = androidx.compose.animation.expandHorizontally(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 1400f)) +
+                            enter = if (paper) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.expandHorizontally(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 1400f)) +
                                 androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(140, delayMillis = if (sliding) 130 else 0)),
-                            exit = androidx.compose.animation.shrinkHorizontally(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 1400f)) +
+                            exit = if (paper) androidx.compose.animation.ExitTransition.None else androidx.compose.animation.shrinkHorizontally(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 1400f)) +
                                 androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(60)),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
