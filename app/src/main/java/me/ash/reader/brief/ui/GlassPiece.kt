@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui
 
+import androidx.compose.ui.graphics.nativePaint
 import android.content.Context
 import androidx.compose.foundation.border
 import androidx.compose.runtime.getValue
@@ -108,7 +109,7 @@ fun DrawScope.drawGlowRect(topLeft: Offset, size: Size, radius: Float, color: Co
         drawIntoCanvas { canvas ->
             val paint = androidx.compose.ui.graphics.Paint().apply {
                 this.color = color.copy(alpha = alpha)
-                asFrameworkPaint().maskFilter = android.graphics.BlurMaskFilter(spread, android.graphics.BlurMaskFilter.Blur.OUTER)
+                nativePaint.maskFilter = android.graphics.BlurMaskFilter(spread, android.graphics.BlurMaskFilter.Blur.OUTER)
             }
             canvas.drawRoundRect(topLeft.x, topLeft.y, topLeft.x + size.width, topLeft.y + size.height, r, r, paint)
         }
