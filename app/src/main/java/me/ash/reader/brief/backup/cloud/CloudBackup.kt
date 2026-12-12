@@ -3,13 +3,17 @@ package me.ash.reader.brief.backup.cloud
 import android.content.Context
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.core.content.edit
+import me.ash.reader.brief.backup.AutoBackup
+import me.ash.reader.ui.ext.showToast
+import me.ash.reader.ui.ext.showToastLong
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import okhttp3.Response
 
 /**
- * Lede (owner, 9 Dec): automatic backups can also go to the cloud. The same zip that
+ * Lede (owner, 9 Dec): automatic backups can also go to the cloud (since 12 Dec: Nextcloud or any WebDAV
+ * server only; the owner had Dropbox, OneDrive and Google Drive taken out). The same zip that
  * [me.ash.reader.brief.backup.AutoBackup] writes into the chosen folder is uploaded to every
  * service that is connected here (Advanced settings → Cloud backup), and older copies beyond
  * "keep" are deleted there too. Restoring needs nothing new: download the zip from the service's
@@ -37,7 +41,7 @@ object CloudBackup {
     }
 
     /** In the order the tiles show. */
-    val targets: List<CloudTarget> by lazy { listOf(GoogleDriveTarget, OneDriveTarget, DropboxTarget, WebDavTarget) }
+    val targets: List<CloudTarget> by lazy { listOf(WebDavTarget) } // Lede (owner, 12 Dec): Dropbox, OneDrive and Google Drive removed
 
     fun connected(context: Context): List<CloudTarget> = targets.filter { it.isConnected(context) }
 
@@ -104,9 +108,6 @@ interface CloudTarget {
     val id: String
     val title: String
 
-    /** False while Lede has no app key for the service (see docs/cloud-backup-setup.md). */
-    val configured: Boolean get() = true
-
     fun isConnected(context: Context): Boolean
 
     /** Who is signed in ("name@example.com"), when known. */
@@ -126,4 +127,27 @@ internal fun Response.bodyOrThrow(): String = use {
     val text = it.body?.string().orEmpty()
     if (!it.isSuccessful) throw IOException("HTTP ${it.code}: " + text.take(200))
     text
+}
+
+/** What happens once a service is connected or disconnected. */
+internal object CloudSignIn {
+    fun connected(context: Context, target: CloudTarget) {
+        CloudBackup.forgetHistory(context, target)
+        CloudBackup.changed()
+        // Cloud backups ride on the automatic backups: turn them on (weekly) if they were off.
+        if (AutoBackup.frequency(context) == AutoBackup.Frequency.Off) {
+            AutoBackup.setFrequency(context, AutoBackup.Frequency.Weekly)
+            context.showToastLong("${target.title} connected. Automatic backups are now on, weekly, while charging")
+        } else {
+            AutoBackup.schedule(context)
+            context.showToast("${target.title} connected")
+        }
+    }
+
+    /** After [CloudTarget.disconnect]. */
+    fun disconnected(context: Context, target: CloudTarget) {
+        CloudBackup.forgetHistory(context, target)
+        CloudBackup.changed()
+        AutoBackup.schedule(context)
+    }
 }

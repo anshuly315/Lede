@@ -123,21 +123,6 @@
         <receiver
             android:name="me.ash.reader.brief.notifications.DigestActionReceiver"
             android:exported="false" />
-        <!-- Lede: the browser comes back here after a Dropbox or OneDrive sign-in (cloud backup). -->
-        <activity
-            android:name="me.ash.reader.brief.backup.cloud.CloudAuthActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:launchMode="singleTask"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="lede.cloud" />
-            </intent-filter>
-        </activity>
-
         <!-- Brief You: Read later, in the Share menu: saves a shared link as a starred article. -->
         <activity
             android:name="me.ash.reader.brief.readlater.ReadLaterActivity"

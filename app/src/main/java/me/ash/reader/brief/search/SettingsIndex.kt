@@ -220,7 +220,7 @@ object SettingsIndex {
         Extra("Save settings", Route.BackupMove, "Backup & move › Settings only", "export json backup"),
         Extra("Load settings", Route.BackupMove, "Backup & move › Settings only", "import json restore"),
         Extra("Export starred articles", Route.BackupMove, "Backup & move › Starred articles", "export markdown csv json saved"),
-        Extra("Online copy", Route.BackupMove, "Backup & move", "google drive onedrive dropbox nextcloud webdav cloud"),
+        Extra("Online copy", Route.BackupMove, "Backup & move", "nextcloud webdav cloud google backup"),
         Extra("Refresh every", Route.Accounts, "Refresh & accounts", "sync interval background how often"),
     )
 }

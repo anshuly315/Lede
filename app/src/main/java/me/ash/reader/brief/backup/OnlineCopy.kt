@@ -203,7 +203,7 @@ fun OnlineCopyItems(accountId: Int, viewModel: BackupViewModel = hiltViewModel()
             onClick = { if (!busy) copyNow() },
         ) { me.ash.reader.brief.ui.LedeCardButton(Icons.Outlined.Sync, "Update", { copyNow() }, enabled = !busy) }
     }
-    me.ash.reader.brief.backup.cloud.CloudBackupRows() // Lede (owner, 9 Dec): Google Drive, OneDrive, Dropbox, Nextcloud
+    me.ash.reader.brief.backup.cloud.CloudBackupRows() // Lede (owner, 9 Dec; 12 Dec: Nextcloud / WebDAV only)
     OnlineCopyRestoreDialog(visible = askRestore, onDone = { askRestore = false; waiting = OnlineCopy.waiting(context) }, viewModel = viewModel)
 }
 
