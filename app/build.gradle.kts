@@ -36,7 +36,9 @@ if (releaseKeyPropsFile.exists()) {
 }
 
 android {
-    compileSdk = 37 // Brief You: Compose 1.12 needs it
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 } // Compose 1.13 needs 37.1
+    }
 
     defaultConfig {
         applicationId = "me.ash.reader"
