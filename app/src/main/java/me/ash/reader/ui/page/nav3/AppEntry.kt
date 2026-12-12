@@ -376,13 +376,29 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                 onDispose { me.ash.reader.brief.tour.WhatsNew.dismiss(); me.ash.reader.brief.brand.LogoAnchor.away = false } // the first-run tour stands in for What's new; What Lede can do, set as the tour ends, stays (seen on the emulator, 9 Dec: it was cleared here)
                             }
                             val placeChosen = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                            // Lede (owner, 12 Dec): then Pick your look; "Use <look>" plays that look's opening into the tour.
+                            val lookPicked = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                            val playIntro = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                            val lookContext = androidx.compose.ui.platform.LocalContext.current
                             if (!placeChosen.value) me.ash.reader.brief.accounts.AccountChooserHost(
                                 firstRun = true,
                                 onLocal = { placeChosen.value = true },
                                 onAdded = { placeChosen.value = true },
+                            ) else if (!lookPicked.value) me.ash.reader.brief.looks.LookPicker(
+                                onUse = { look ->
+                                    me.ash.reader.brief.splash.OpeningPrefs.useLook(lookContext, look)
+                                    playIntro.value = true
+                                    lookPicked.value = true
+                                },
+                                // Skip keeps today's opening; the tour is drawn in Signal line.
+                                onSkip = {
+                                    me.ash.reader.brief.looks.LookPrefs.setTourLook(lookContext, me.ash.reader.brief.looks.StartupLook.Signal)
+                                    lookPicked.value = true
+                                },
                             ) else
                             // Brief You: the tour, with Read You's agreement on its last page
                             me.ash.reader.brief.tour.BriefFirstRun(
+                                playIntro = playIntro.value,
                                 // Brief You: the tour is left behind, so the back gesture on Feeds
                                 // closes the app instead of opening the tour again.
                                 onNavigateToFeeds = {

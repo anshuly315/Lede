@@ -170,8 +170,10 @@ you what matters.*
   list and the article marked *AI title*; tap the mark for the original.
 - **See fewer on this topic**: hold a story and stories like it sink to the bottom of the Front page
   and Discover (feed lists never hide anything). Undo in Filters.
-- **First run**: where your feeds live (this phone, your own server or a service), a welcome page
-  (what Lede is, in three lines), then *What do you read about?*: fifty interests as pills you tap on
+- **First run**: where your feeds live (this phone, your own server or a service), then **Pick your
+  look**: Front page (paper and ink, a newspaper masthead), Night edition (the icon's glass on a night
+  sky) or Signal line (the Lede signal, light and warm). Its opening plays and glides into the tour,
+  which is drawn in that look. Then a welcome page (what Lede is, in three lines), then *What do you read about?*: fifty interests as pills you tap on
   and off. Each stands for up to fifteen feeds (sites, newsletters, YouTube, podcasts; Reddit starts
   unticked) that land in a folder of its own; *Review* lets you untick any of them. Discover leans
   toward your picks and they lead More topics in Add feeds. Then bringing a backup
@@ -185,7 +187,9 @@ you what matters.*
 ### Read your way
 - **Opening**: the Lede mark builds itself and opens onto your feeds like a lens. Choose the ring
   colour, Lens or Shapes, and a background (none, a headline ticker or an old newspaper) in Advanced
-  settings, or keep the Classic Signal opening.
+  settings, or keep the Classic Signal opening. Or pick one of the three startup looks (Front page,
+  Night edition, Signal line): it draws its own opening, which ends in the middle, the mark growing a
+  little as it fades into your feeds; *Take the tour* follows the look.
 - **Article bars**: Read aloud and Translate at the top; Previous · Star · Full article · AI · Next at
   the bottom, and articles slide sideways the way the arrow points. Hold the star to mark read or unread.
 - **Haptics** of Lede's own, Off / Light / Strong, with Try it (Settings → Gestures): long presses, a light
