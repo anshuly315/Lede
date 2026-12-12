@@ -35,9 +35,13 @@ import me.ash.reader.brief.feeds.WebFeed
  * the page on the phone, shows the stories it found, and follows the page as a feed.
  */
 @Composable
-fun WebFeedPane(a: AddFeedsActions) {
+fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [seed]: a site the Add box found no feed on
     val scope = rememberCoroutineScope()
-    var url by remember { mutableStateOf("") }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var url by remember(seed) { mutableStateOf(seed.orEmpty()) }
+    var html by remember { mutableStateOf<String?>(null) } // Lede (12 Dec): the page as last read, for the AI
+    var asking by remember { mutableStateOf(false) }
+    val aiReady = remember { WebFeedAi.ready(context) }
     var which by remember { mutableStateOf("") }
     var working by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<Pair<String, List<Pair<String, String>>>?>(null) }
@@ -45,7 +49,7 @@ fun WebFeedPane(a: AddFeedsActions) {
 
     fun analyze() {
         if (url.isBlank() || working) return
-        working = true; note = null; found = null
+        working = true; note = null; found = null; html = null
         val address = WebFeed.addressOf(url, which)
         scope.launch {
             val result = withContext(Dispatchers.IO) {
@@ -56,8 +60,9 @@ fun WebFeedPane(a: AddFeedsActions) {
                     }
                     try {
                         if (conn.responseCode !in 200..299) error("The site answered ${conn.responseCode}")
-                        val html = conn.inputStream.bufferedReader().use { it.readText() }
-                        val feed = WebFeed.build(address, html)
+                        val text = conn.inputStream.bufferedReader().use { it.readText() }
+                        html = text
+                        val feed = WebFeed.build(address, text)
                         feed.title to feed.entries.map { it.title to it.link }
                     } finally { conn.disconnect() }
                 }
@@ -65,6 +70,28 @@ fun WebFeedPane(a: AddFeedsActions) {
             working = false
             result.onSuccess { if (it.second.isEmpty()) note = "No list of stories found there. Try the page that lists them (News, Blog), or say which stories below." else found = it }
             result.onFailure { note = it.message ?: "Couldn't read that page" }
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(seed) { if (!seed.isNullOrBlank()) analyze() }
+
+    /** Lede (owner, 12 Dec): the AI picks which group of links on the page are the stories. */
+    fun askAi() {
+        val page = html ?: return
+        if (asking) return
+        asking = true
+        val pageUrl = WebFeed.pageOf(WebFeed.addressOf(url))
+        scope.launch {
+            val pick = WebFeedAi.pickStories(context, pageUrl, page)
+            asking = false
+            if (pick == null) note = "The AI couldn't find a list of stories on this page either."
+            else { which = pick; analyze() }
+        }
+    }
+    @Composable
+    fun AiButton() {
+        if (aiReady && html != null) androidx.compose.material3.OutlinedButton(onClick = { askAi() }, enabled = !asking && !working, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            Text(if (asking) "Asking the AI…" else "Let AI find the stories")
         }
     }
 
@@ -95,6 +122,7 @@ fun WebFeedPane(a: AddFeedsActions) {
     note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp)) }
     // Lede (owner, 8 Dec, from the RSS toolbox): when Lede can't find the stories, RSS-Bridge often
     // knows the site (it has bridges for hundreds of them); its "detect" link turns into the feed.
+    if (note != null && found == null) AiButton()
     if (note != null && url.isNotBlank()) {
         val bridge = "https://rss-bridge.org/bridge01/?action=detect&format=Atom&url=" + java.net.URLEncoder.encode(url.trim().let { if (it.startsWith("http")) it else "https://$it" }, "UTF-8")
         androidx.compose.material3.OutlinedButton(onClick = { a.follow(bridge, url.trim()) }, modifier = Modifier.fillMaxWidth()) { Text("Try RSS-Bridge instead") }
@@ -119,6 +147,7 @@ fun WebFeedPane(a: AddFeedsActions) {
         val keep = if (off.isEmpty()) which else WebFeed.hintFrom(shownStories.filterIndexed { i, _ -> i !in off }.map { it.second }, shownStories.filterIndexed { i, _ -> i in off }.map { it.second }) ?: which
         if (off.isNotEmpty() && keep.isNotBlank() && keep != which) Text("Keeping links with \"$keep\" in them.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
         Button(onClick = { a.follow(WebFeed.addressOf(url, keep), title) }, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Follow this page") }
-        Text("Wrong stories? Add words that their links share (like news/2026) above and find again.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
+        Text("Wrong stories? Add words that their links share (like news/2026) above and find again" + (if (aiReady) ", or let the AI pick them." else "."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
+        AiButton()
     }
 }

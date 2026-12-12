@@ -71,13 +71,20 @@ constructor(
 
             val parsedDirectFeed = runCatching { parseFeed(directBody, directHttpContentType) }.getOrNull()
 
+            // Lede (owner, 12 Dec): no advertised feed: look for one the site has but doesn't announce
+            // (a feed link in the page, or the usual addresses like /feed and /rss.xml).
+            val guessed =
+                if (parsedDirectFeed != null || discoverFeedLink(feedLink, directBody) != null) null
+                else FeedGuess.find(okHttpClient, feedLink, directBody) { body, type -> parseFeed(body, toHttpContentType(type)) }
+                    ?: throw IOException(NO_FEED)
+
             val resolvedFeedLink =
                 if (parsedDirectFeed != null) feedLink
-                else discoverFeedLink(feedLink, directBody)
-                    ?: throw IOException("Unable to detect RSS feed URL")
+                else guessed?.first ?: discoverFeedLink(feedLink, directBody)
+                    ?: throw IOException(NO_FEED)
 
 
-            val feed = parsedDirectFeed ?: run {
+            val feed = parsedDirectFeed ?: guessed?.second ?: run {
                 val discoveredResponse = response(okHttpClient, resolvedFeedLink)
                 if (!discoveredResponse.isSuccessful) { // Brief You
                     throw IOException(discoveredResponse.message)
@@ -97,6 +104,11 @@ constructor(
 
             SearchFeedResult(feed = feed, feedLink = resolvedFeedLink)
         }
+    }
+
+    companion object {
+        /** Lede (12 Dec): the Add feeds page offers "Make a feed from this page" on this message. */
+        const val NO_FEED = "No feed found on this site"
     }
 
     private fun toHttpContentType(contentType: String?): String =

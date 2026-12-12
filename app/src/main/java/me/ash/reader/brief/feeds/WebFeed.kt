@@ -119,7 +119,7 @@ object WebFeed {
         if (hint == WATCH) return watch(doc, page) // Lede (owner, 8 Dec): watch a page for changes
         val selector = hint.takeIf { it.startsWith(".") || it.startsWith("#") || it.contains(" ") && it.any { c -> c in ".#>[" } }
         val anchors: List<Element> =
-            if (selector != null) runCatching { doc.select(selector).flatMap { if (it.tagName() == "a") listOf(it) else it.select("a[href]") } }.getOrDefault(emptyList())
+            if (selector != null) runCatching { doc.select(selector).flatMap { if (it.tagName() == "a") listOf(it) else it.select("a[href]") }.filter { it.text().isNotBlank() } }.getOrDefault(emptyList())
             else doc.select("a[href]").filter { a ->
                 val href = a.absUrl("href")
                 val text = a.text().trim()
@@ -149,6 +149,44 @@ object WebFeed {
                 publishedDate = time ?: Date(now - i * 60_000L)
             }
         }
+    }
+
+    /** Lede (owner, 12 Dec): one group of similar links on a page, for the AI to choose from. */
+    data class Group(val selector: String, val size: Int, val samples: List<String>)
+
+    /**
+     * The groups of similar links on the page (the same kind of place, as [stories] groups them), biggest
+     * first, each with a CSS selector that finds that group again at every refresh.
+     */
+    fun groups(page: String, html: String, max: Int = 10): List<Group> {
+        val doc = Jsoup.parse(html, page)
+        val host = runCatching { URI(page).host.removePrefix("www.") }.getOrDefault("")
+        val anchors = doc.select("a[href]").filter { a ->
+            val href = a.absUrl("href")
+            href.startsWith("http") && a.text().trim().length in 12..220 && !SKIP.containsMatchIn(href) &&
+                runCatching { URI(href).host.removePrefix("www.") }.getOrDefault("").endsWith(host)
+        }
+        return anchors.groupBy { signature(it) }.values
+            .filter { it.size >= 3 }
+            .mapNotNull { g ->
+                val sel = selectorFor(g.first()) ?: return@mapNotNull null
+                // The selector must find this group again (and not much else).
+                val again = runCatching { doc.select(sel).size }.getOrDefault(0)
+                if (again < g.size || again > g.size * 3) return@mapNotNull null
+                Group(sel, g.size, g.map { it.text().trim().take(80) }.distinct().take(3))
+            }
+            .distinctBy { it.selector }
+            .sortedByDescending { it.size }
+            .take(max)
+    }
+
+    private val PLAIN_CLASS = Regex("^[A-Za-z_][A-Za-z0-9_-]{0,40}$")
+
+    /** "div.list > h2 > a": the link's tag with up to three of its parents and their plain class names. */
+    private fun selectorFor(a: Element): String? {
+        fun part(e: Element) = e.tagName() + e.classNames().filter { PLAIN_CLASS.matches(it) }.sorted().take(2).joinToString("") { ".$it" }
+        val chain = a.parents().take(3).reversed().map(::part) + "a"
+        return chain.joinToString(" > ").takeIf { it.isNotBlank() }
     }
 
     private fun inHeading(a: Element) = a.parents().take(3).any { it.tagName() in setOf("h1", "h2", "h3", "h4") } || a.selectFirst("h1, h2, h3, h4") != null

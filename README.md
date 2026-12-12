@@ -305,7 +305,11 @@ you what matters.*
   from their public page, no login), **Web page** (after NewsBlur's Web Feed: follow a page that has no
   RSS; the phone reads the page, finds its list of stories and checks it at every refresh; if it finds
   none, *Try RSS-Bridge instead*; **Watch this page for changes** makes one story whenever the page's text
-  changes, and you can untick found stories you don't want kept). Each topic page lists Lede's own picks with their
+  changes, and you can untick found stories you don't want kept; when the stories are wrong, **Let AI find
+  the stories** has the AI pick the page's story list once, and later refreshes just read the page). A site
+  typed into the box that announces no feed is searched for one it has anyway (feed links on the page,
+  then /feed, /rss.xml, /atom.xml and the like); with none at all, **Make a feed from this page** opens it
+  in Web page. Each topic page lists Lede's own picks with their
   newest stories, then **More in this topic**: the topic's sites from NewsBlur's catalogue, most followed
   first. Sites without a packed icon show their own icon, taken from the site itself (its sharpest home-screen icon or favicon), not from an icon service. **Countries** lists news sources for 25 countries (India has English, Hindi, Gujarati and Marathi papers), starting with your phone's own. The search box searches the whole catalogue, NewsBlur's 65,000 feeds included. A pasted
   Mastodon, Bluesky or Medium link still works; **Explore topics** as ten illustrated cards, the topics most in the news in the world right now, the busiest first (judged on the phone from Google News' top stories; the last order is kept for when there is no connection); **More topics** as ten tiles, two across and five down, each with its Fluent 3D icon and name; the topics picked on first run come first. The page is drawn by the look in use: soft filled boxes in Expressive, thin outlines in Classic, ink outlines without colour in E-ink (**Choose tiles** in the More topics list picks them). A **topic page** shows each site with a round **+** and its newest
