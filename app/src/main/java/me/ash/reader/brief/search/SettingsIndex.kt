@@ -159,9 +159,11 @@ object SettingsIndex {
         Extra("Mark as read button", Route.Interaction, "Interaction", "fab"),
         Extra("Play YouTube in Lede", Route.Interaction, "Interaction › YouTube", "video player"),
         Extra("Videos as cards", Route.Interaction, "Interaction › YouTube", "video thumbnail"),
-        Extra("Swipe between articles", Route.Interaction, "Interaction", "gesture next previous"),
-        Extra("Pull on the article", Route.Interaction, "Interaction", "gesture next previous"),
-        Extra("Pull down at the top", Route.Interaction, "Interaction", "gesture refresh close"),
+        Extra("Swipe left", Route.Interaction, "Interaction", "gesture next article swipe between articles star share"),
+        Extra("Swipe right", Route.Interaction, "Interaction", "gesture previous article swipe between articles star share"),
+        Extra("Pull on the article", Route.Interaction, "Interaction", "gesture summary back"),
+        Extra("Pull down at the top", Route.Interaction, "Interaction", "gesture summary close"),
+        Extra("Pull up at the end", Route.Interaction, "Interaction", "gesture back list close"),
         Extra("Reopen the last article", Route.ReadingPageStyle, "Reading page › Advanced (hold)", "resume continue"),
         // AI
         Extra("Online AI", Route.AiModel, "AI", "api key gemini openai claude provider cloud base url"),
@@ -220,7 +222,7 @@ object SettingsIndex {
         Extra("Save settings", Route.BackupMove, "Backup & move › Settings only", "export json backup"),
         Extra("Load settings", Route.BackupMove, "Backup & move › Settings only", "import json restore"),
         Extra("Export starred articles", Route.BackupMove, "Backup & move › Starred articles", "export markdown csv json saved"),
-        Extra("Online copy", Route.BackupMove, "Backup & move", "google drive onedrive dropbox nextcloud webdav cloud"),
+        Extra("Online copy", Route.BackupMove, "Backup & move", "nextcloud webdav cloud google backup"),
         Extra("Refresh every", Route.Accounts, "Refresh & accounts", "sync interval background how often"),
     )
 }

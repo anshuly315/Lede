@@ -236,7 +236,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                                     Spacer(Modifier.padding(3.dp))
                                     Text("Test", maxLines = 1)
                                 }
-                                androidx.compose.material3.OutlinedButton(onClick = { dialog = "sleep" }, modifier = Modifier.weight(1f)) {
+                                androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { dialog = "sleep" }, modifier = Modifier.weight(1f)) {
                                     Icon(Icons.Outlined.Bedtime, null)
                                     Spacer(Modifier.padding(3.dp))
                                     Text(

@@ -961,16 +961,13 @@ Options card on the same page; YouTube and Podcasts folders in a Watch & listen 
         on, waiting for a Google backup (or `adb shell bmgr backupnow com.ay.lede.nightly`), reinstalling.
         Drive, when it comes, needs the owner to make a Google Cloud project (OAuth client for `com.ay.lede` and the
         signing key; FeedMe uses the `drive.appdata` scope through Google Play services).
-      - **Cloud backup (owner, 9 Dec: "all four")**: `brief/backup/cloud/`. `CloudBackup.uploadAll` is called by
-        `AutoBackup.run` with the same zip and name it writes to the folder, for every connected `CloudTarget`
-        (`GoogleDriveTarget`, `OneDriveTarget`, `DropboxTarget`, `WebDavTarget`), then prunes to *keep* by name. A folder is
-        no longer required when a cloud is connected; the work then also needs a network. Rows: `CloudBackupRows` under
-        Online copy (in place of the "Later" rows). Sign-in: Drive through Play services' `AuthorizationClient`
-        (`drive.file`, no key; Google matches package + SHA-1); Dropbox and OneDrive through the browser with PKCE,
-        coming back to `lede.cloud://dropbox|onedrive` (`CloudAuthActivity`); Nextcloud/WebDAV with an app password
-        (OkHttp MKCOL/PUT/PROPFIND/DELETE). Tokens in prefs `lede_cloud_backup`, left out of Android's backup and of
-        Lede's file. Keys in `CloudKeys.kt` (blank = "Needs a free app key first"). Owner's one-time setup:
-        `docs/cloud-backup-setup.md`. Restore needs nothing new (pick the zip from the cloud in the file picker).
+      - **Cloud backup** (`brief/backup/cloud/`): `CloudBackup.uploadAll` is called by `AutoBackup.run` with the same zip
+        and name it writes to the folder, for every connected `CloudTarget`, then prunes to *keep* by name. A folder is not
+        required when a cloud is connected; the work then also needs a network. Card: `CloudBackupRows` under Online copy.
+        Only `WebDavTarget` (Nextcloud or any WebDAV, app password; OkHttp MKCOL/PUT/PROPFIND/DELETE). Login in prefs
+        `lede_cloud_backup`, left out of Android's backup and of Lede's file. **Owner, 12 Dec: Dropbox, OneDrive and
+        Google Drive removed** (they were built on 9 Dec, PR #2, and needed developer registrations); don't re-add
+        without asking. Restore needs nothing new (pick the zip from the cloud in the file picker).
       - Seen on the phone at 22:20 (build `18ac2768`): account page fits on all three tabs with every icon; interests
         page fits with room to spare (so 20 pills now show before "N more"); Review opens and lists the feeds. Two
         defects fixed after that look, not yet on the phone: the "JSON" button broke into two lines (`PillRow` is a

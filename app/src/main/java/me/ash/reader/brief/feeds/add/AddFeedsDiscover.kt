@@ -617,10 +617,11 @@ private fun FollowPill(e: FeedCatalogue.Entry, a: AddFeedsActions, onUnfollow: (
     when (state) {
         1 -> me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.padding(6.dp).size(24.dp), strokeWidth = 2.5.dp)
         // Lede (owner, 9 Dec): tapping the tick asks before unfollowing (it never unfollows straight away).
-        2 -> Box(Modifier.size(36.dp).clip(CircleShape).border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape).clickable(onClickLabel = "Unfollow") { onUnfollow() }, contentAlignment = Alignment.Center) {
+        // Lede (12 Dec): the follow buttons are nearly square in E-ink (Corner.Pill).
+        2 -> Box(Modifier.size(36.dp).clip(me.ash.reader.brief.ui.Corner.Pill).border(1.5.dp, MaterialTheme.colorScheme.outline, me.ash.reader.brief.ui.Corner.Pill).clickable(onClickLabel = "Unfollow") { onUnfollow() }, contentAlignment = Alignment.Center) {
             Icon(Icons.Outlined.Check, contentDescription = "Following", modifier = Modifier.size(18.dp))
         }
-        else -> Box(Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable { a.follow(e.url, e.title) }, contentAlignment = Alignment.Center) {
+        else -> Box(Modifier.size(36.dp).clip(me.ash.reader.brief.ui.Corner.Pill).background(MaterialTheme.colorScheme.primary).clickable { a.follow(e.url, e.title) }, contentAlignment = Alignment.Center) {
             Icon(Icons.Outlined.Add, contentDescription = "Follow", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
         }
     }
@@ -1220,7 +1221,7 @@ private fun NewsletterByEmail() {
                 "Make a private address at Kill the Newsletter, subscribe to the newsletter with it, then paste the feed link it gives you in the box above.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.padding(top = 4.dp),
             )
-            androidx.compose.material3.FilledTonalButton(onClick = { openLink(context, "https://kill-the-newsletter.com/") }, modifier = Modifier.padding(top = 8.dp)) { Text("Make an address") }
+            androidx.compose.material3.FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { openLink(context, "https://kill-the-newsletter.com/") }, modifier = Modifier.padding(top = 8.dp)) { Text("Make an address") }
         }
     }
 }
@@ -1238,7 +1239,7 @@ private fun TelegramPane(a: AddFeedsActions) {
             singleLine = true, shape = AddLook.r(14), modifier = Modifier.fillMaxWidth(),
         )
         if (channel.isNotBlank()) {
-            androidx.compose.material3.Button(
+            androidx.compose.material3.Button(shape = me.ash.reader.brief.ui.ledeButtonShape(),
                 onClick = { a.follow(me.ash.reader.brief.feeds.WebFeed.addressOf("https://t.me/s/$channel"), "@$channel") },
                 modifier = Modifier.padding(top = 10.dp),
             ) { Text("Follow @$channel") }
@@ -1266,7 +1267,7 @@ fun GoogleNewsPane(a: AddFeedsActions) {
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
             singleLine = true, shape = AddLook.r(14), modifier = Modifier.fillMaxWidth(),
         )
-        if (term.isNotBlank()) androidx.compose.material3.Button(
+        if (term.isNotBlank()) androidx.compose.material3.Button(shape = me.ash.reader.brief.ui.ledeButtonShape(),
             onClick = { a.follow(me.ash.reader.brief.foryou.GoogleNews.searchFeed(term.trim(), edition), "Google News: " + term.trim()) },
             modifier = Modifier.padding(top = 10.dp),
         ) { Text("Follow this search") }

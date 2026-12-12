@@ -103,7 +103,7 @@ fun AiSortSection(groups: List<GroupWithFeed>) {
                     style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp),
                 )
-                Button(onClick = { open = true }, modifier = Modifier.padding(top = 10.dp)) { Text("Suggest folders") }
+                Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { open = true }, modifier = Modifier.padding(top = 10.dp)) { Text("Suggest folders") }
             }
         }
         if (sortedOnce) {
@@ -277,8 +277,9 @@ private fun AiSortSheet(
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { job?.cancel(); onDone(null) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Not now") }
+                OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { job?.cancel(); onDone(null) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Not now") }
                 Button(
+                    shape = me.ash.reader.brief.ui.ledeButtonShape(),
                     onClick = {
                         applying = true
                         val chosenPicks = placed.filter { ticked[it.feed.id] == true }.map { it.copy(folder = folderOf(it)) }

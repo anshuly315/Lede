@@ -170,7 +170,7 @@ fun VoiceEqSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                     Spacer(Modifier.width(6.dp))
                     Text("Test")
                 }
-                androidx.compose.material3.OutlinedButton(onClick = { VoiceEq.reset(context) }, modifier = Modifier.weight(1f)) { Text("Reset") }
+                androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { VoiceEq.reset(context) }, modifier = Modifier.weight(1f)) { Text("Reset") }
             }
         }
     }

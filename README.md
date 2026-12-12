@@ -146,7 +146,7 @@ The highlights are below. **[Everything Lede does](docs/FEATURES.md)** lists eve
 ### Calm and private
 - **Your feeds stay on your phone** with a local account, or sync with your own server (FreshRSS,
   Miniflux, Tiny Tiny RSS, CommaFeed, any Fever or Google Reader API server) or BazQux and The Old Reader.
-- **Backup** in one file, automatic, with optional copies to Google Drive, OneDrive, Dropbox or Nextcloud.
+- **Backup** in one file, automatic, with an optional copy to Nextcloud or any WebDAV server.
 - **Triage** a backlog card by card, **filters** with blocked and watched words, one calm digest
   notification, **reading stats**, **Read later** from any app, and home-screen widgets.
 

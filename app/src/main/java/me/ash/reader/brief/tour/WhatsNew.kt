@@ -236,6 +236,7 @@ private fun WhatsNewPage(releases: List<WhatsNew.Release>, sinceLast: Boolean) {
                 Spacer(Modifier.height(16.dp))
             }
             Button(
+                shape = me.ash.reader.brief.ui.ledeButtonShape(),
                 onClick = { WhatsNew.dismiss() },
                 modifier = Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp).height(52.dp),
             ) { Text("Done") }
@@ -277,6 +278,7 @@ private fun Highlight(n: WhatsNew.Note, index: Int, shape: RoundedCornerShape) {
             Text(n.line, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         }
         if (n.target != null) FilledTonalButton(
+            shape = me.ash.reader.brief.ui.ledeButtonShape(),
             onClick = { me.ash.reader.brief.ui.LedeHaptics.tick(); WhatsNew.reopenAfterTry = !WhatsNew.sinceLast; WhatsNew.dismiss(); LedeTour.showMe = n.target },
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
         ) { Text("Try it", maxLines = 1, softWrap = false) }

@@ -104,8 +104,8 @@ object PrivacyPolicy {
         Section(
             "Backups (only if you turn them on)",
             listOf(
-                "Cloud backup copies your feeds, settings and saved items to the Google Drive, OneDrive, Dropbox or Nextcloud " +
-                    "account you sign in to. It goes straight to your own account; nobody else gets a copy.",
+                "Cloud backup copies your feeds, settings and saved items to the Nextcloud or WebDAV " +
+                    "server you sign in to. It goes straight to your own account; nobody else gets a copy.",
                 "Exports (OPML, settings, saved articles) are files you save and share yourself.",
             ),
         ),

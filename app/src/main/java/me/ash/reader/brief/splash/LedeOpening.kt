@@ -744,6 +744,7 @@ fun OpeningPage(onBack: () -> Unit) {
                     OpeningChoices("Background", OpeningBackground.entries.map { b -> Triple(when (b) { OpeningBackground.None -> "None"; OpeningBackground.Ticker -> "Ticker"; OpeningBackground.Newspaper -> "Newspaper" }, when (b) { OpeningBackground.None -> Icons.Outlined.CropSquare; OpeningBackground.Ticker -> Icons.Outlined.ViewStream; OpeningBackground.Newspaper -> Icons.Outlined.Newspaper }, b == p.background) }) { p.setBackground(context, OpeningBackground.entries[it]) }
                 }
                 androidx.compose.material3.Button(
+                    shape = me.ash.reader.brief.ui.ledeButtonShape(),
                     onClick = { p.replay++ },
                     modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
                 ) {

@@ -291,7 +291,7 @@ fun RYWebView(
             kotlinx.coroutines.delay(700) // pictures finishing loading
             me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
         }
-        // Lede: swipe left or right for the next or previous article (a switch in Gestures, off by
+        // Lede: swipe left or right for the next or previous article or an action (chosen in Gestures; by
         // default). Only a quick, clearly sideways flick that starts away from the screen edges counts,
         // and not when the touched part of the page can scroll sideways itself (a wide table, a
         // carousel) or the page is zoomed. The touch is never taken: the page scrolls as usual.
@@ -305,7 +305,7 @@ fun RYWebView(
                     android.view.MotionEvent.ACTION_DOWN -> {
                         downX = e.x; downY = e.y; downT = e.eventTime
                         val edge = 32 * density
-                        valid = g.swipeArticles && e.x > edge && e.x < v.width - edge
+                        valid = g.swipeOn && e.x > edge && e.x < v.width - edge
                         innerScroll[0] = false
                         // Lede: only a real sideways scroller under the finger (checked below) blocks the page turn;
                         // the whole page's width is not asked, since a loading page is briefly wider than the screen.

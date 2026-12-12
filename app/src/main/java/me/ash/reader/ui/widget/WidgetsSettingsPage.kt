@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border // Lede (12 Dec)
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.outlined.ViewList
@@ -199,7 +200,7 @@ fun WidgetsSettingsPage(onBack: () -> Unit) {
                                 icon = w.icon,
                                 onClick = { pin(context, w.receiver) },
                             ) {
-                                FilledTonalButton(onClick = { pin(context, w.receiver) }) { Text("Add") }
+                                FilledTonalButton(onClick = { pin(context, w.receiver) }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Add") } // Lede (12 Dec): square in E-ink
                             }
                         }
                     }
@@ -269,19 +270,26 @@ private fun WidgetPreview(style: WidgetStyle) {
     val surface by animateColorAsState(scheme.surface.copy(alpha = if (style.seeThrough) 0.82f else 1f), label = "previewSurface")
     val app = MaterialTheme.colorScheme
     val font = if (style.serif) FontFamily.Serif else FontFamily.SansSerif
+    // Lede (owner, 12 Dec): in E-ink the stand-in wallpaper is plain paper in a 1 dp ink frame and the widget is
+    // drawn nearly square (E-ink's card corner); its colours stay the widget's own, as on the home screen.
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val frame = if (paper) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card) else RoundedCornerShape(Group.Outer)
     Box(
         Modifier
             .padding(horizontal = 16.dp)
             .padding(bottom = 10.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Group.Outer))
-            .background(Brush.linearGradient(listOf(app.primaryContainer, app.tertiaryContainer, app.secondary)))
+            .clip(frame)
+            .then(
+                if (paper) Modifier.background(app.surfaceContainerHigh).border(1.dp, app.onSurface, frame)
+                else Modifier.background(Brush.linearGradient(listOf(app.primaryContainer, app.tertiaryContainer, app.secondary)))
+            )
             .padding(horizontal = 22.dp, vertical = 18.dp),
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(if (paper) me.ash.reader.brief.ui.Corner.Card else 20.dp))
                 .background(surface)
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

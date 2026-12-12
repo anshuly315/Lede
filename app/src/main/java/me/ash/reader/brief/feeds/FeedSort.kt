@@ -239,6 +239,7 @@ private fun SortSection(title: String, selected: SortMode, onSelect: (SortMode) 
         exit = shrinkVertically() + fadeOut(),
     ) {
         androidx.compose.material3.FilledTonalButton(
+            shape = me.ash.reader.brief.ui.ledeButtonShape(),
             onClick = { onArrange?.invoke() },
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         ) {

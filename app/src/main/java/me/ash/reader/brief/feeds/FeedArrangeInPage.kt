@@ -105,7 +105,7 @@ fun FeedArrangeSection(groups: List<GroupWithFeed>, viewModel: FeedSortViewModel
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Button(onClick = { FeedArrange.target = null }) { Text("Done") }
+            Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { FeedArrange.target = null }) { Text("Done") }
         }
         if (!folders && groups.size > 1) {
             // Which folder's feeds.

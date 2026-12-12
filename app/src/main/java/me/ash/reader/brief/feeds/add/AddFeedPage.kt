@@ -415,12 +415,17 @@ fun AddFeedPage(
 
                     // Lede (owner, 12 Dec): no feed on that site: make one from the page instead (Follow any website).
                     noFeedFor?.takeIf { it == query.trim() }?.let { site ->
-                        androidx.compose.material3.OutlinedButton(
+                        val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+                        androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(),
                             onClick = {
+                                // Lede (12 Dec, phone check): the box kept its focus and the keyboard covered Web page
+                                // until Back was pressed twice; let go of both first, then open Web page.
+                                keyboard?.hide()
+                                focusManager.clearFocus(force = true)
+                                searchFocused = false
                                 webSeed = site
                                 noFeedFor = null; error = null
                                 linkState.edit { replace(0, length, "") }
-                                focusManager.clearFocus()
                                 startTab = 7
                             },
                             modifier = Modifier.padding(top = 8.dp),

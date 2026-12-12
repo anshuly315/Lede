@@ -327,7 +327,7 @@ fun CustomColourSheet(start: Color, onDismiss: () -> Unit, onTry: (String) -> Un
                     Text("Pick from a photo")
                 }
                 Spacer(Modifier.weight(1f))
-                Button(onClick = { onUse(hexOf(colour())) }) { Text("Use") }
+                Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { onUse(hexOf(colour())) }) { Text("Use") }
             }
             Spacer(Modifier.height(12.dp))
         }

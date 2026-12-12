@@ -11,13 +11,28 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 
-/** Lede: what pulling down (or up) on an article does. */
+/**
+ * Lede: what a swipe left or right, or a pull down (or up) on an article does. [Article] (next or
+ * previous article) is offered for the sideways swipes only (owner, 12 Dec: pulls no longer change
+ * article).
+ */
 enum class PullAction(val label: String) {
-    Article("Previous / next article"),
-    Summary("AI summary"),
-    FullText("Fetch full article"),
+    Article("Next / previous article"),
+    Star("Star / unstar"),
+    UnreadBack("Mark unread & back to list"),
+    Back("Back to list"),
+    Share("Share"),
     Browser("Open in browser"),
-    Off("Nothing"),
+    Summary("AI summary"),
+    FullText("Full article"),
+    Listen("Listen (read aloud)"),
+    Translate("Translate"),
+    Off("Nothing");
+
+    companion object {
+        /** The choices for a pull (up or down): everything but changing article. */
+        val forPulls get() = entries.filter { it != Article }
+    }
 }
 
 /** Lede: the page shown when the app starts. */
@@ -44,9 +59,29 @@ object LedeGestures {
         private set
     var restoreLast by mutableStateOf(false)
         private set
-    /** Swipe left or right on an article for the next or previous one. Off by default. */
-    var swipeArticles by mutableStateOf(false)
+    /** Lede (12 Dec): what a swipe left (towards the next article) and a swipe right do. */
+    var swipeLeft by mutableStateOf(PullAction.Article)
         private set
+    var swipeRight by mutableStateOf(PullAction.Article)
+        private set
+    /** A sideways swipe does something (either way). */
+    val swipeOn: Boolean get() = swipeLeft != PullAction.Off || swipeRight != PullAction.Off
+    /** A sideways swipe turns to another article (either way): the pages beside are drawn. */
+    val swipeArticles: Boolean get() = swipeLeft == PullAction.Article || swipeRight == PullAction.Article
+    /** What the swipe towards the next article ([next], to the left) or the previous one does. */
+    fun swipeAction(next: Boolean): PullAction = if (next) swipeLeft else swipeRight
+
+    /**
+     * Lede: a sideways swipe set to an action (not to another article): the action being dragged
+     * ([actionSwipe], null when none), and whether it is past the line that fires it on release.
+     * The page moves a little ([pageX]) and springs back; [onGestureAction] (set by the article page)
+     * runs the action.
+     */
+    var actionSwipe by mutableStateOf<PullAction?>(null)
+    var actionArmed by mutableStateOf(false)
+    var onGestureAction: ((PullAction) -> Unit)? = null
+    var pendingAction: PullAction? = null
+    const val ACTION_LINE_DP = 72f
     /** Lede: the next article's card at the end of each article. On by default. */
     var showUpNext by mutableStateOf(true)
         private set
@@ -87,9 +122,9 @@ object LedeGestures {
 
     /** Lede: set by the article's web view when the touch starts on something that scrolls sideways. */
     @Volatile var flickBlocked: Boolean = false
-    var pullDown by mutableStateOf(PullAction.Article)
+    var pullDown by mutableStateOf(PullAction.Summary)
         private set
-    var pullUp by mutableStateOf(PullAction.Article)
+    var pullUp by mutableStateOf(PullAction.Back)
         private set
     var markReadFab by mutableStateOf(MarkReadFab.Off)
         private set
@@ -114,10 +149,12 @@ object LedeGestures {
         val p = prefs(context)
         haptics = p.getBoolean("haptics", true)
         restoreLast = p.getBoolean("restoreLast", false)
-        swipeArticles = p.getBoolean("swipeArticles", false)
+        swipeLeft = runCatching { PullAction.valueOf(p.getString("swipeLeft", null)!!) }.getOrDefault(PullAction.Article)
+        swipeRight = runCatching { PullAction.valueOf(p.getString("swipeRight", null)!!) }.getOrDefault(PullAction.Article)
         showUpNext = p.getBoolean("showUpNext", true)
-        pullDown = runCatching { PullAction.valueOf(p.getString("pullDown", null)!!) }.getOrDefault(PullAction.Article)
-        pullUp = runCatching { PullAction.valueOf(p.getString("pullUp", null)!!) }.getOrDefault(PullAction.Article)
+        // Lede (12 Dec): a pull no longer changes article; one saved as that becomes Nothing.
+        pullDown = runCatching { PullAction.valueOf(p.getString("pullDown", null)!!) }.getOrDefault(PullAction.Summary).let { if (it == PullAction.Article) PullAction.Off else it }
+        pullUp = runCatching { PullAction.valueOf(p.getString("pullUp", null)!!) }.getOrDefault(PullAction.Back).let { if (it == PullAction.Article) PullAction.Off else it }
         markReadFab = runCatching { MarkReadFab.valueOf(p.getString("markReadFab", null)!!) }.getOrDefault(MarkReadFab.Off)
         briefingFromFeeds = runCatching { BriefingFromFeeds.valueOf(p.getString("briefingFromFeeds", null)!!) }.getOrDefault(BriefingFromFeeds.Swipe)
         forYouFromFeeds = runCatching { ForYouFromFeeds.valueOf(p.getString("forYouFromFeeds", null)!!) }.getOrDefault(ForYouFromFeeds.Swipe)
@@ -138,7 +175,8 @@ object LedeGestures {
     fun setHideForYou(context: Context, on: Boolean) { hideForYou = on; prefs(context).edit { putBoolean("hideForYou", on) } }
     fun setMarkReadFab(context: Context, f: MarkReadFab) { markReadFab = f; prefs(context).edit { putString("markReadFab", f.name) } }
     fun setShowUpNext(context: Context, on: Boolean) { showUpNext = on; prefs(context).edit { putBoolean("showUpNext", on) } }
-    fun setSwipeArticles(context: Context, on: Boolean) { swipeArticles = on; prefs(context).edit { putBoolean("swipeArticles", on) } }
+    fun setSwipeLeft(context: Context, a: PullAction) { swipeLeft = a; prefs(context).edit { putString("swipeLeft", a.name) } }
+    fun setSwipeRight(context: Context, a: PullAction) { swipeRight = a; prefs(context).edit { putString("swipeRight", a.name) } }
     fun setRestoreLast(context: Context, on: Boolean) { restoreLast = on; prefs(context).edit { putBoolean("restoreLast", on) } }
 
     /** The article open now (kept so it can be reopened when the app starts), or null. */
@@ -163,7 +201,7 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
             val down = awaitFirstDown(requireUnconsumed = false, pass = pass)
             LedeGestures.flickBlocked = false
             val edge = 32.dp.toPx()
-            if (!LedeGestures.swipeArticles || LedeGestures.turning ||
+            if (!LedeGestures.swipeOn || LedeGestures.turning ||
                 down.position.x < edge || down.position.x > size.width - edge) return@awaitEachGesture
             // Lede: the article this watches moves with the drag (its graphicsLayer follows pageX), so
             // touch positions arrive in a frame that slides along with the finger. Adding the page's own
@@ -176,6 +214,8 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
             var end = start
             var fingers = 1
             var sideways = false
+            var actionDir = 0f // Lede: -1 or 1 while a swipe set to an action is dragged, else 0
+            val line = LedeGestures.ACTION_LINE_DP.dp.toPx()
             // Lede: decide early, at about half the system's touch slop (~4dp), so the page moves
             // under even a short swipe, as in Smart RSS.
             val slop = viewConfiguration.touchSlop * 0.5f
@@ -193,6 +233,13 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
                 // anything else is the article's scroll and this drag stops watching.
                 if (!sideways && kotlin.math.hypot(mx, my) > slop) {
                     if (fingers == 1 && !LedeGestures.flickBlocked && kotlin.math.abs(mx) > kotlin.math.abs(my) * 1.2f) {
+                        // Lede (12 Dec): what this way of swiping does: nothing (let the page have the
+                        // touch), another article (the page turn), or an action (a short pull and back).
+                        val action = LedeGestures.swipeAction(mx < 0)
+                        if (action == PullAction.Off) return@awaitEachGesture
+                        actionDir = if (action == PullAction.Article) 0f else kotlin.math.sign(mx)
+                        LedeGestures.actionSwipe = action.takeIf { it != PullAction.Article }
+                        LedeGestures.actionArmed = false
                         sideways = true
                         LedeGestures.dragging = true
                     } else return@awaitEachGesture
@@ -205,18 +252,37 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
                     // A little resistance when there's no article on that side. The page sits under
                     // the finger from the first move (nothing held back for the slop).
                     val move = mx
-                    LedeGestures.pageX = if (LedeGestures.canSwipe(move < 0)) move else move * 0.25f
+                    if (actionDir != 0f) {
+                        // An action: the page follows at half speed, only the way it started, up to a
+                        // little past the line.
+                        val m = if (kotlin.math.sign(move) == actionDir) move * 0.5f else 0f
+                        LedeGestures.pageX = m.coerceIn(-line * 1.3f, line * 1.3f)
+                        LedeGestures.actionArmed = kotlin.math.abs(LedeGestures.pageX) >= line
+                    } else {
+                        val turns = LedeGestures.swipeAction(move < 0) == PullAction.Article && LedeGestures.canSwipe(move < 0)
+                        LedeGestures.pageX = if (turns) move else move * 0.25f
+                    }
                 }
             }
             if (!sideways) return@awaitEachGesture
             LedeGestures.dragging = false
+            if (actionDir != 0f) {
+                // Lede: past the line on release runs the action; the page springs back either way.
+                val action = LedeGestures.actionSwipe
+                // It runs once the page is back in place (see ArticlePageTurn), so an action that leaves
+                // the page (back to the list) doesn't cut the spring short.
+                LedeGestures.pendingAction = if (fingers == 1 && LedeGestures.actionArmed) action else null
+                LedeGestures.turning = true
+                LedeGestures.pageRequest = LedeGestures.PageRequest.Release(0f, null)
+                return@awaitEachGesture
+            }
             val v = tracker.calculateVelocity().x
             val dx = end.x - start.x
             val next = dx < 0
             // Brief You (Lede): a deliberate turn: past a quarter of the screen, or a clear flick that way.
             val fast = kotlin.math.abs(v) > 1100f && (v < 0) == next
             val far = kotlin.math.abs(dx) > size.width * 0.25f
-            val turn = fingers == 1 && !LedeGestures.flickBlocked && (fast || far) && LedeGestures.canSwipe(next)
+            val turn = fingers == 1 && !LedeGestures.flickBlocked && (fast || far) && LedeGestures.swipeAction(next) == PullAction.Article && LedeGestures.canSwipe(next)
             LedeGestures.turning = true
             LedeGestures.pageRequest = LedeGestures.PageRequest.Release(v, if (turn) next else null)
         }

@@ -269,15 +269,19 @@ fun JoinedChoices(
             val on = i == selected
             val outer = 26.dp
             val inner = 10.dp
+            // Lede (owner, 12 Dec): E-ink draws the row nearly square in the shared selected look (ink ring on the
+            // chosen one, a hairline on the others); the other looks keep the rounded joined row.
+            val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
             val shape =
-                RoundedCornerShape(
+                if (paper) RoundedCornerShape(Corner.Inner)
+                else RoundedCornerShape(
                     topStart = if (i == 0) outer else inner,
                     bottomStart = if (i == 0) outer else inner,
                     topEnd = if (i == count - 1) outer else inner,
                     bottomEnd = if (i == count - 1) outer else inner,
                 )
-            val container by animateColorAsState(if (on) scheme.primary else scheme.surfaceContainerHigh, label = "joined")
-            val content by animateColorAsState(if (on) scheme.onPrimary else scheme.onSurface, label = "joinedText")
+            val container by animateColorAsState(if (paper) SelectedLook.fill(on) else if (on) scheme.primary else scheme.surfaceContainerHigh, label = "joined")
+            val content by animateColorAsState(if (paper) SelectedLook.content(on) else if (on) scheme.onPrimary else scheme.onSurface, label = "joinedText")
             val press = rememberPressFeel(rest = 0.dp, held = 0.dp, squeezeTo = 0.94f)
             Surface(
                 onClick = {
@@ -287,6 +291,7 @@ fun JoinedChoices(
                 shape = shape,
                 color = container,
                 contentColor = content,
+                border = if (paper) androidx.compose.foundation.BorderStroke(if (on) SelectedLook.Ring else SelectedLook.Hairline, SelectedLook.ring(on)) else null,
                 interactionSource = press.interaction,
                 modifier = with(press) { Modifier.weight(1f).height(52.dp).squeeze() },
             ) {

@@ -93,6 +93,7 @@ fun BrokenFeedsNote() {
                 }
                 // Lede (12 Dec, after Brief You): only these feeds are fetched again, not everything.
                 androidx.compose.material3.FilledTonalButton(
+                    shape = me.ash.reader.brief.ui.ledeButtonShape(),
                     onClick = {
                         FeedHealth.retry(context)
                         android.widget.Toast.makeText(context, if (broken.size == 1) "Trying it again" else "Trying them again", android.widget.Toast.LENGTH_SHORT).show()
