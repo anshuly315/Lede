@@ -71,7 +71,7 @@ fun FollowMorphButton(
         )
         val colours = MaterialTheme.colorScheme
         Surface(
-            shape = RoundedCornerShape(50),
+            shape = me.ash.reader.brief.ui.Corner.Pill, // Lede (owner, 12 Dec): nearly square in E-ink
             color = if (followed) colours.surface else colours.primary,
             contentColor = if (followed) colours.onSurface else colours.onPrimary,
             border = if (followed) BorderStroke(1.dp, colours.outline) else null,

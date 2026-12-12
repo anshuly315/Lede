@@ -91,7 +91,7 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
     }
     @Composable
     fun AiButton() {
-        if (aiReady && html != null) androidx.compose.material3.OutlinedButton(onClick = { askAi() }, enabled = !asking && !working, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        if (aiReady && html != null) androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { askAi() }, enabled = !asking && !working, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
             Text(if (asking) "Asking the AI…" else "Let AI find the stories")
         }
     }
@@ -112,10 +112,10 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
     )
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        FilledTonalButton(onClick = { analyze() }, enabled = url.isNotBlank() && !working) { Text(if (working) "Reading the page…" else "Find stories") }
+        FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { analyze() }, enabled = url.isNotBlank() && !working) { Text(if (working) "Reading the page…" else "Find stories") }
     }
     // Lede (owner, 8 Dec): or just watch the page and be told when it changes (a notice board, a results page).
-    if (url.isNotBlank()) androidx.compose.material3.OutlinedButton(
+    if (url.isNotBlank()) androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(),
         onClick = { a.follow(WebFeed.addressOf(url.trim().let { if (it.startsWith("http")) it else "https://$it" }, WebFeed.WATCH), "Watching: " + url.trim().removePrefix("https://").removePrefix("http://").substringBefore('/')) },
         modifier = Modifier.padding(top = 8.dp),
     ) { Text("Watch this page for changes") }
@@ -126,7 +126,7 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
     if (note != null && found == null) AiButton()
     if (note != null && url.isNotBlank()) {
         val bridge = "https://rss-bridge.org/bridge01/?action=detect&format=Atom&url=" + java.net.URLEncoder.encode(url.trim().let { if (it.startsWith("http")) it else "https://$it" }, "UTF-8")
-        androidx.compose.material3.OutlinedButton(onClick = { a.follow(bridge, url.trim()) }, modifier = Modifier.fillMaxWidth()) { Text("Try RSS-Bridge instead") }
+        androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { a.follow(bridge, url.trim()) }, modifier = Modifier.fillMaxWidth()) { Text("Try RSS-Bridge instead") }
         Text("RSS-Bridge is a free service that makes feeds for sites without them. It works only for the sites it knows.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
     }
     found?.let { (title, stories) ->
@@ -147,7 +147,7 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
         }
         val keep = if (off.isEmpty()) which else WebFeed.hintFrom(shownStories.filterIndexed { i, _ -> i !in off }.map { it.second }, shownStories.filterIndexed { i, _ -> i in off }.map { it.second }) ?: which
         if (off.isNotEmpty() && keep.isNotBlank() && keep != which) Text("Keeping links with \"$keep\" in them.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
-        Button(onClick = { a.follow(WebFeed.addressOf(url, keep), title) }, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Follow this page") }
+        Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { a.follow(WebFeed.addressOf(url, keep), title) }, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Follow this page") }
         Text("Wrong stories? Add words that their links share (like news/2026) above and find again" + (if (aiReady) ", or let the AI pick them." else "."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
         AiButton()
     }

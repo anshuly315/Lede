@@ -742,7 +742,11 @@ private fun MarginsPicture(side: Float, gap: Float, padH: Float, padV: Float, on
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             names.forEachIndexed { i, n ->
-                FilterChip(selected = pick == i, onClick = { pick = i }, label = { Text(n, maxLines = 1, softWrap = false) }, modifier = Modifier.weight(1f))
+                // Lede (owner, 12 Dec): "Between" was cut off (bold when chosen); the name now shrinks a little only when it doesn't fit.
+                FilterChip(selected = pick == i, onClick = { pick = i }, label = {
+                    Text(n, maxLines = 1, softWrap = false,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize, stepSize = 0.5.sp))
+                }, modifier = Modifier.weight(1f))
             }
         }
         // Lede (11 Dec): lined up with the Text size and Line spacing sliders (same 28 dp ends).

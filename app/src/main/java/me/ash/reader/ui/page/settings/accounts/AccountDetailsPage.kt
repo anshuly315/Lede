@@ -134,11 +134,16 @@ fun AccountDetailsPage(
                     navigateToFeeds()
                 },
                 shapes = ButtonDefaults.shapes(),
+                // Lede (owner, 12 Dec): E-ink: an ink outline on paper (the Classic button underneath is already square).
                 colors =
-                    ButtonDefaults.buttonColors(
+                    if (me.ash.reader.brief.ui.style.BriefStyle.paper) ButtonDefaults.buttonColors(
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ) else ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primaryFixedDim,
                         contentColor = MaterialTheme.colorScheme.onPrimaryFixedVariant,
                     ),
+                border = if (me.ash.reader.brief.ui.style.BriefStyle.paper) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else null,
             ) {
                 Text(stringResource(R.string.done))
             }

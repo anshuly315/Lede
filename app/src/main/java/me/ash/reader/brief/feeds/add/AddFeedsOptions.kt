@@ -57,7 +57,7 @@ fun FollowOptionsSheet(
             OptionRow("Full article", "Fetch the whole article, not just the feed's summary", full) { full = it }
             OptionRow("Notify me", "A notification when this site posts", notify) { notify = it }
             Spacer(Modifier.height(16.dp))
-            Button(onClick = { onFollow(group, full, notify) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Follow") }
+            Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { onFollow(group, full, notify) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Follow") }
             Spacer(Modifier.height(16.dp))
         }
     }
