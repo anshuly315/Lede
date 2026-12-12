@@ -313,14 +313,19 @@ private fun CreditRow(title: String, line: String, licence: String, shape: Round
                 if (line.isNotBlank()) Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(12.dp))
-            Surface(shape = me.ash.reader.brief.ui.Corner.Full, color = MaterialTheme.colorScheme.secondaryContainer) {
+            Surface(
+                shape = me.ash.reader.brief.ui.Corner.Full,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                // Lede: E-ink has no tonal fills, so the pill gets a hairline outline there.
+                border = if (me.ash.reader.brief.ui.style.BriefStyle.paper) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
+            ) {
                 Text(
                     licence,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp).widthIn(max = 140.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp).widthIn(max = 168.dp),
                 )
             }
         }
@@ -334,7 +339,13 @@ private fun LicenceSheet(o: Open, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val state = me.ash.reader.brief.ui.rememberFullSheetState()
     me.ash.reader.brief.motion.SheetDepth.Track()
-    val paragraphs = remember(o) { o.text.trim().split(Regex("\\n\\s*\\n")).map { it.trimEnd() }.filter { it.isNotBlank() } }
+    // Lede: licence files wrap at ~70 characters; join those single line breaks so the text reflows to the
+    // sheet's width (blank lines still separate paragraphs).
+    val paragraphs = remember(o) {
+        o.text.trim().split(Regex("\\n\\s*\\n"))
+            .map { p -> p.lines().joinToString(" ") { it.trim() }.replace(Regex(" {2,}"), " ").trim() }
+            .filter { it.isNotBlank() }
+    }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding()) {
             me.ash.reader.brief.ui.SheetTitle(o.title, o.line)
