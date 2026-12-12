@@ -245,11 +245,14 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                             Column(Modifier.weight(1f)) {
                             Caption("Theme", { open(Route.ColorAndStyle, null) })
                             val themeMod = Modifier.fillMaxWidth().height(40.dp)
-                            if (me.ash.reader.brief.ui.style.BriefStyle.paper) {
+                            if (me.ash.reader.brief.ui.style.BriefStyle.paper && !dark) {
+                                // Lede (owner, 11 Dec): E-ink by day picks its paper, White or Sepia (Color & style's own
+                                // setting); at night it shares the Dark | AMOLED row below (E-ink's Black is AMOLED).
                                 JoinedChoices(
-                                    count = LedeTheme.entries.size, selected = LedeTheme.entries.indexOf(theme), onPick = {},
-                                    modifier = themeMod.graphicsLayer { alpha = 0.38f },
-                                ) { i, on -> JoinedLabel(LedeTheme.entries[i].label, on) }
+                                    count = 2, selected = if (me.ash.reader.brief.ui.style.BriefStyle.paperWhite) 0 else 1,
+                                    onPick = { i -> me.ash.reader.brief.ui.style.BriefStyle.setPaperWhite(context, i == 0) },
+                                    modifier = themeMod,
+                                ) { i, on -> JoinedLabel(if (i == 0) "White" else "Sepia", on) }
                             } else if (dark) {
                                 val amoled = me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme.current.value
                                 val nightScope = androidx.compose.runtime.rememberCoroutineScope()
