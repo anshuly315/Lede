@@ -21,9 +21,9 @@ import me.ash.reader.brief.ui.style.BriefStyle
 /** Lede (owner, 10 Dec): where the soft page gradient from the Glass Settings mock-ups shows. */
 enum class SoftBackground(val label: String, val desc: String) {
     Off("Off", "Plain pages"),
-    GlassOnly("Glass only", "Behind Settings when glass is on"),
-    Settings("Settings", "Behind the Settings pages"),
-    WholeApp("Whole app", "Behind Feeds, story lists and Settings; never behind a story's text"),
+    GlassOnly("Glass only", "Behind Settings when glass is on, by day"),
+    Settings("Settings", "Behind the Settings pages, by day"),
+    WholeApp("Whole app", "Behind Feeds, story lists and Settings, by day; never behind a story's text"),
 }
 
 /** Which kind of page asks: a Settings page, or one of the app's own (Feeds, story lists). */
@@ -49,12 +49,15 @@ object SoftBackgroundPrefs {
     }
 }
 
-/** Whether the soft background shows on a page of kind [where]: never on E-ink (flat paper) or AMOLED (pure black). */
+/**
+ * Whether the soft background shows on a page of kind [where]: never on E-ink (flat paper) or AMOLED (pure black), and,
+ * Lede (owner, 12 Dec), only by day: on a dark theme it isn't drawn (the saved choice is kept and returns by day).
+ */
 @Composable
 fun softBackgroundOn(where: SoftWhere): Boolean {
     SoftBackgroundPrefs.init(LocalContext.current)
     val scheme = MaterialTheme.colorScheme
-    if (BriefStyle.paper || scheme.surface == Color.Black) return false
+    if (BriefStyle.paper || scheme.surface == Color.Black || scheme.surface.luminance() < 0.5f) return false
     return when (SoftBackgroundPrefs.mode) {
         SoftBackground.Off -> false
         SoftBackground.GlassOnly -> where == SoftWhere.Settings && me.ash.reader.brief.ui.glass.glassActive()
