@@ -541,6 +541,8 @@ private fun TextComposer.appendTextChildren(
                         element
                             .children()
                             .filter { it.tagName() == "li" }
+                            .map { flattenListItem(it) } // Brief You
+                            .filter { it.hasListContent() } // Brief You
                             .forEach { listItem ->
                                 withParagraph {
                                     // no break space
@@ -561,6 +563,8 @@ private fun TextComposer.appendTextChildren(
                         element
                             .children()
                             .filter { it.tagName() == "li" }
+                            .map { flattenListItem(it) } // Brief You
+                            .filter { it.hasListContent() } // Brief You
                             .forEachIndexed { i, listItem ->
                                 withParagraph {
                                     // no break space
@@ -719,6 +723,51 @@ private fun String.asFontFamily(): FontFamily? =
         "sans-serif" -> FontFamily.SansSerif
         else -> null
     }
+
+// Brief You: list items whose text sits in <p>/<div> blocks (Britannica, many CMSs) were drawn with the
+// bullet alone on a line and the text below it at the margin, because each block starts a new paragraph.
+// The blocks are unwrapped on a copy of the item and joined with line breaks instead (Lede).
+private val listItemBlocks = setOf("p", "div", "section", "header", "article", "footer") // Brief You
+
+private fun Node.isBlankText(): Boolean = this is TextNode && this.isBlank // Brief You
+
+private fun Node.meaningfulPrevious(): Node? { // Brief You
+    var n = previousSibling()
+    while (n != null && n.isBlankText()) n = n.previousSibling()
+    return n
+}
+
+private fun Node.meaningfulNext(): Node? { // Brief You
+    var n = nextSibling()
+    while (n != null && n.isBlankText()) n = n.nextSibling()
+    return n
+}
+
+private fun flattenListItem(listItem: Element): Element { // Brief You
+    val item = listItem.clone()
+    while (true) {
+        val block = item.children().firstOrNull { it.tagName() in listItemBlocks } ?: break
+        val before = block.meaningfulPrevious()
+        if (before != null && !(before is Element && before.tagName() == "br")) block.before(Element("br"))
+        val after = block.meaningfulNext()
+        if (after != null && !(after is Element && (after.tagName() == "br" || after.tagName() in listItemBlocks)))
+            block.after(Element("br"))
+        block.unwrap()
+    }
+    // No line break left at either end of the item (an empty block there would leave a blank line)
+    while (true) {
+        val first = item.childNodes().firstOrNull { !it.isBlankText() }
+        if (first is Element && first.tagName() == "br") first.remove() else break
+    }
+    while (true) {
+        val last = item.childNodes().lastOrNull { !it.isBlankText() }
+        if (last is Element && last.tagName() == "br") last.remove() else break
+    }
+    return item
+}
+
+private fun Element.hasListContent(): Boolean = // Brief You: skip empty <li>s
+    text().isNotBlank() || selectFirst("img") != null
 
 @Preview
 @Composable
