@@ -218,7 +218,7 @@ fun SettingsSearchResults(query: String, onOpen: (Route) -> Unit) {
     val mark = if (paper) {
         androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)
     } else {
-        androidx.compose.ui.text.SpanStyle(color = scheme.onPrimaryContainer, background = scheme.primaryContainer, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        androidx.compose.ui.text.SpanStyle(color = scheme.primary, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) // Lede (12 Dec fixes): subtle: the letters in the app colour, no block behind
     }
     val words = remember(query) { query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() } }
     Text(
