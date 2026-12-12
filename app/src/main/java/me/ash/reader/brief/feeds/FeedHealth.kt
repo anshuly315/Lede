@@ -43,6 +43,24 @@ object FeedHealth {
     }
 
     fun forget(context: Context, feedId: String) = worked(context, feedId)
+
+    /** Lede (12 Dec): every feed that failed at its last try (not only the ones failing for a week). */
+    fun failing(context: Context): Set<String> =
+        prefs(context).all.keys.filter { it.startsWith("since_") }.map { it.removePrefix("since_") }.toSet()
+
+    /**
+     * Lede (12 Dec, after Brief You): tries only the failing feeds again, not a full sync. A feed that
+     * loads now leaves the note by itself ([worked]).
+     */
+    fun retry(context: Context) {
+        val ids = failing(context)
+        if (ids.isEmpty()) return
+        runCatching {
+            dagger.hilt.android.EntryPointAccessors
+                .fromApplication(context.applicationContext, me.ash.reader.brief.player.BriefPlayer.Deps::class.java)
+                .rssService().get().doSyncFeedsOneTime(ids)
+        }
+    }
 }
 
 
@@ -73,6 +91,14 @@ fun BrokenFeedsNote() {
                         androidx.compose.material3.TextButton(onClick = { FeedHealth.forget(context, id) }) { androidx.compose.material3.Text("Dismiss") }
                     }
                 }
+                // Lede (12 Dec, after Brief You): only these feeds are fetched again, not everything.
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = {
+                        FeedHealth.retry(context)
+                        android.widget.Toast.makeText(context, if (broken.size == 1) "Trying it again" else "Trying them again", android.widget.Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = androidx.compose.ui.Modifier.padding(top = 8.dp),
+                ) { androidx.compose.material3.Text("Try again") }
                 androidx.compose.material3.Text(
                     "The site may have moved its feed or stopped. Hold the feed on the Feeds page to edit or remove it.",
                     style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = scheme.onTertiaryContainer, modifier = androidx.compose.ui.Modifier.padding(top = 6.dp),
