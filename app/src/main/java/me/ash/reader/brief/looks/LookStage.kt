@@ -204,12 +204,14 @@ internal fun LookStage(
     val d = density.density
     Canvas(
         modifier.fillMaxSize().graphicsLayer {
-            if (mode == StageMode.Startup) alpha = 1f - endOf(look, ms())
+            if (mode == StageMode.Startup) alpha = 1f - endOf(ms())
         },
     ) {
-        val t = ms()
+        val clock = ms()
+        // Later starts: the look plays up to its full mark (holdEnd), holds it, then ends in the middle at STARTUP_HOLD.
+        val t = if (mode == StageMode.Startup) min(clock, look.holdEnd) else clock
         val p = pos()
-        val grow = if (mode == StageMode.Startup) 1f + .06f * endOf(look, t) else 1f
+        val grow = if (mode == StageMode.Startup) 1f + .06f * endOf(clock) else 1f
         val intro = mode == StageMode.Intro
         when (look) {
             StartupLook.FrontPage -> frontPage(kit, t, p, intro, grow, topPx, bottomPx, d, paper, if (paper) surface else Paper, if (paper) inkOnPaper else Ink, pages)
@@ -220,7 +222,7 @@ internal fun LookStage(
 }
 
 /** Later starts: 0..1 through the ending in the middle. */
-private fun endOf(look: StartupLook, t: Float): Float = eIO(seg(t, look.holdEnd, look.holdEnd + END_MS))
+private fun endOf(t: Float): Float = eIO(seg(t, STARTUP_HOLD, STARTUP_HOLD + END_MS))
 
 /**
  * The wordmark from its own paths: the crop box's top-left at ([x], [y]) and [w] wide. The letters can slide
@@ -363,9 +365,10 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
     val dg = if (intro) eIO(seg(t, 1800f, 3100f)) else 0f
     val fl = eOut(seg(t, 200f, 900f))
     val pr = p.coerceIn(0f, 1f)
-    // The icon's art feathered in a circle (solid to ~45% of the radius, clear well inside the image's own edge, so no
-    // square edge shows: the mask reaches 0 at 43% of the width, and the layer is clipped to that circle as well);
-    // into the welcome page it grows past the screen and dissolves into the sky.
+    // The icon's art feathered in a circle: solid in the middle, then a long soft (bell-shaped) falloff that is fully
+    // clear at 46% of the picture's width, well inside its own edge. No clip, no disc or glow behind it: a hard clip
+    // or a straight-line falloff left a faint ring on the phone (12 Dec). Into the welcome page it grows past the
+    // screen and dissolves into the sky.
     val aw0 = min(240f * d, w * .667f)
     val acy0 = h * .372f
     val art = kit.art
@@ -380,13 +383,19 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
         if (alpha > .003f) {
             val left = acx - aw / 2f
             val topY = acy - aw / 2f
-            val m1 = mixf(.45f, .32f, dg)
+            val m1 = mixf(.30f, .22f, dg)
+            val f = { k: Float -> m1 + (1f - m1) * k } // a stop between the solid middle and the rim
             drawIntoCanvas { c ->
                 c.saveLayer(Rect(0f, 0f, w, h), Paint())
-                c.clipPath(Path().apply { addOval(Rect(Offset(acx, acy), aw * .44f)) })
                 drawImage(art, dstOffset = IntOffset(left.toInt(), topY.toInt()), dstSize = IntSize(aw.toInt().coerceAtLeast(1), aw.toInt().coerceAtLeast(1)), alpha = alpha.coerceIn(0f, 1f), filterQuality = FilterQuality.Medium)
                 drawRect(
-                    Brush.radialGradient(0f to Color.Black, m1 to Color.Black, .9f to Color.Transparent, center = Offset(acx, acy), radius = aw * .48f),
+                    Brush.radialGradient(
+                        0f to Color.Black, m1 to Color.Black,
+                        f(.2f) to Color.Black.copy(alpha = .93f), f(.4f) to Color.Black.copy(alpha = .72f),
+                        f(.6f) to Color.Black.copy(alpha = .42f), f(.8f) to Color.Black.copy(alpha = .15f),
+                        f(.92f) to Color.Black.copy(alpha = .03f), 1f to Color.Transparent,
+                        center = Offset(acx, acy), radius = aw * .46f,
+                    ),
                     topLeft = Offset(left, topY), size = Size(aw, aw), blendMode = BlendMode.DstIn,
                 )
                 c.restore()
