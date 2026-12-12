@@ -19,8 +19,6 @@
         android:maxSdkVersion="28" />
 
     <queries>
-        <!-- Lede: to tell whether Obtainium is installed (Help & info → Updates) -->
-        <package android:name="dev.imranr.obtainium" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
 

@@ -122,8 +122,17 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     androidx.compose.runtime.LaunchedEffect(me.ash.reader.brief.tour.LedeTour.showMe) {
         val target = me.ash.reader.brief.tour.LedeTour.showMe ?: return@LaunchedEffect
         me.ash.reader.brief.tour.LedeTour.showMe = null
-        while (backStack.size > 1) backStack.removeLastOrNull()
-        backStack[0] = Route.Feeds
+        val whatsNew = me.ash.reader.brief.tour.WhatsNew
+        val overlay = target == me.ash.reader.brief.tour.LedeTour.Target.ForYou || target == me.ash.reader.brief.tour.LedeTour.Target.Briefing
+        // Lede (owner, 12 Dec): from Help & info's What's new, a settings page opens on top of Help & info,
+        // so Back returns there with What's new open again (below). Discover and the Front page live over
+        // Feeds, so they still go back to Feeds first.
+        val keepStack = whatsNew.reopenAfterTry && !overlay
+        if (!keepStack) {
+            whatsNew.reopenAfterTry = false
+            while (backStack.size > 1) backStack.removeLastOrNull()
+            backStack[0] = Route.Feeds
+        }
         when (target) {
             me.ash.reader.brief.tour.LedeTour.Target.ForYou -> me.ash.reader.brief.app.LedeOverlay.open(me.ash.reader.brief.app.LedeOverlay.Page.Discover)
             me.ash.reader.brief.tour.LedeTour.Target.Briefing -> me.ash.reader.brief.app.LedeOverlay.open(me.ash.reader.brief.app.LedeOverlay.Page.Front)
@@ -131,6 +140,15 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
             me.ash.reader.brief.tour.LedeTour.Target.AddAccount -> backStack.add(Route.AddAccounts)
             me.ash.reader.brief.tour.LedeTour.Target.ColorAndStyle -> backStack.add(Route.ColorAndStyle)
             me.ash.reader.brief.tour.LedeTour.Target.HelpAndInfo -> backStack.add(Route.TipsAndSupport)
+        }
+        if (keepStack) whatsNew.returnDepth = backStack.size
+    }
+    // Lede (owner, 12 Dec): Back from the page What's new's Try it opened (stack shorter than with that page on
+    // top) opens What's new again, over Help & info.
+    androidx.compose.runtime.LaunchedEffect(backStack.size) {
+        val whatsNew = me.ash.reader.brief.tour.WhatsNew
+        if (whatsNew.reopenAfterTry && whatsNew.returnDepth > 0 && backStack.size < whatsNew.returnDepth) {
+            whatsNew.open() // clears reopenAfterTry and returnDepth
         }
     }
 

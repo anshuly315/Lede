@@ -72,6 +72,9 @@ fun RYScaffold(
                 containerTonalElevation,
                 color = containerColor,
             ) onDark MaterialTheme.colorScheme.surface,
+        // Lede (owner, 12 Dec): a Transparent container makes contentColorFor() fall back to the ambient (black) content
+        // colour, so inherited titles went near-black on dark pages; keep page text onSurface in every theme.
+        contentColor = MaterialTheme.colorScheme.onSurface,
         topBar = {
             // Lede (owner, 10 Dec, top bar A): on the soft background the bar draws its own fill and rules, by look. It
             // counts as scrolled once the page's big title has gone under it (pages with a scroll-linked bar also fill

@@ -29,7 +29,7 @@ import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -107,19 +107,15 @@ class WidgetConfigActivity : ComponentActivity() {
                         containerColor = MaterialTheme.colorScheme.surface,
                         modifier = Modifier.fillMaxSize(),
                         floatingActionButton = {
-                            MediumFloatingActionButton(
-                                shape = CircleShape,
-                                elevation = FloatingActionButtonDefaults.loweredElevation(),
-                                containerColor = MaterialTheme.colorScheme.primaryFixed,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryFixedVariant,
+                            // Lede (12 Dec): a labelled Done (the round tick had no word and hid the last row).
+                            ExtendedFloatingActionButton(
                                 onClick = { updateWidget(config, glanceId, appWidgetId, kind) },
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Done,
-                                    stringResource(R.string.done),
-                                    modifier = Modifier.size(32.dp),
-                                )
-                            }
+                                icon = { Icon(Icons.Outlined.Done, contentDescription = null) },
+                                text = { Text(stringResource(R.string.done)) },
+                                elevation = FloatingActionButtonDefaults.loweredElevation(),
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                            )
                         },
                         floatingActionButtonPosition = FabPosition.Center,
                     ) { innerPadding ->
@@ -163,20 +159,21 @@ class WidgetConfigActivity : ComponentActivity() {
                                 item { Subtitle(text = "Show articles from") }
 
                                 items(dataSources) { (name, dataSource) ->
+                                    // Lede (12 Dec): the first row reads "All feeds" (with the account under it), not the app's name.
                                     SingleChoiceItem(
                                         selected = config.dataSource == dataSource,
                                         onClick = { config = config.copy(dataSource = dataSource) },
-                                        title = name,
+                                        title = if (dataSource is DataSource.Account) "All feeds" else name,
                                         description =
                                             when (dataSource) {
-                                                is DataSource.Account -> "All feeds" // Lede (11 Dec)
+                                                is DataSource.Account -> name
                                                 is DataSource.Feed -> stringResource(R.string.feed)
                                                 is DataSource.Group ->
                                                     stringResource(R.string.folder)
                                             },
                                     )
                                 }
-                                item { Spacer(modifier = Modifier.height(120.dp)) }
+                                item { Spacer(modifier = Modifier.height(96.dp)) } // clears the Done button
                             }
                         }
                     }

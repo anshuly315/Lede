@@ -156,36 +156,27 @@ fun ThemeModeCard() {
     Spacer(Modifier.height(24.dp))
 }
 
-/** Lede (9 Dec): Light, Dark and AMOLED black as three tiles, an icon over each name. */
+/**
+ * Lede (owner, 12 Dec, "A: slim joined row"): Light, Dark and AMOLED black as one 40 dp joined row (the View sheet's
+ * JoinedChoices), a 16 dp icon beside each name, instead of three 84 dp tiles. Same choices, same [onPick].
+ */
 @Composable
 private fun ThemeTiles(selected: Int, onPick: (Int) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
     val options = listOf(
         "Light" to Icons.Outlined.LightMode,
         "Dark" to Icons.Outlined.DarkMode,
         "AMOLED" to Icons.Outlined.Brightness1,
     )
-    Row(Modifier.padding(horizontal = 16.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEachIndexed { i, (label, icon) ->
-            val on = i == selected
-            Surface(
-                onClick = { me.ash.reader.brief.ui.LedeHaptics.tap(); onPick(i) },
-                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small),
-                color = if (on) scheme.primaryContainer else scheme.surfaceContainerHighest,
-                contentColor = if (on) scheme.onPrimaryContainer else scheme.onSurface,
-                modifier = Modifier.weight(1f).height(84.dp),
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.padding(horizontal = 6.dp),
-                ) {
-                    Icon(if (on) Icons.Outlined.CheckCircle else icon, contentDescription = null, modifier = Modifier.size(24.dp))
-                    Spacer(Modifier.height(8.dp))
-                    Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
-                }
-            }
-        }
+    me.ash.reader.brief.ui.JoinedChoices(
+        count = options.size,
+        selected = selected,
+        onPick = onPick,
+        modifier = Modifier.padding(horizontal = 16.dp).padding(top = 2.dp).height(40.dp),
+    ) { i, on ->
+        val (label, icon) = options[i]
+        Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        me.ash.reader.brief.ui.JoinedLabel(label, on)
     }
 }
 
