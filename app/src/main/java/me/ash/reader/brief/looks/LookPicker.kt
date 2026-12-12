@@ -30,6 +30,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -78,6 +79,7 @@ fun LookPicker(onUse: (StartupLook) -> Unit, onSkip: () -> Unit) {
     val paper = BriefStyle.paper
     val scheme = MaterialTheme.colorScheme
     val bg = if (paper) scheme.surface else Color(0xFFF7F8FB)
+    LookSystemBars(bg.luminance() > .5f)
     val ink = if (paper) scheme.onSurface else Color(0xFF14213D)
     val muted = if (paper) scheme.onSurfaceVariant else Color(0xFF4A5878)
     val selected = looks[pager.currentPage.coerceIn(0, looks.lastIndex)]
@@ -205,6 +207,7 @@ fun LookOpening(look: StartupLook, onFinished: () -> Unit, modifier: Modifier = 
     }
     val sys = WindowInsets.systemBars.asPaddingValues()
     LookTheme(look) {
+        if (!preview) LookSystemBars(MaterialTheme.colorScheme.surface.luminance() > .5f)
         LookStage(
             look, { clock.value }, { 0f }, StageMode.Startup,
             if (preview) 0.dp else sys.calculateTopPadding(), if (preview) 0.dp else sys.calculateBottomPadding(),

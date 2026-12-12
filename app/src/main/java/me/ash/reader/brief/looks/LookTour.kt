@@ -191,6 +191,29 @@ private fun headerOf(look: StartupLook): Dp = when (look) {
 }
 
 /**
+ * Lede (phone check, 12 Dec): while a look fills the screen, the status and navigation bar icons follow its background
+ * (light icons on Night edition, dark on Front page and Signal line); the app's own setting comes back afterwards.
+ */
+@Composable
+internal fun LookSystemBars(lightBackground: Boolean) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val context = LocalContext.current
+    androidx.compose.runtime.DisposableEffect(lightBackground) {
+        var c = context
+        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        val controller = (c as? android.app.Activity)?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        val status = controller?.isAppearanceLightStatusBars
+        val nav = controller?.isAppearanceLightNavigationBars
+        controller?.isAppearanceLightStatusBars = lightBackground
+        controller?.isAppearanceLightNavigationBars = lightBackground
+        onDispose {
+            if (status != null) controller.isAppearanceLightStatusBars = status
+            if (nav != null) controller.isAppearanceLightNavigationBars = nav
+        }
+    }
+}
+
+/**
  * Lede (owner, 12 Dec): the tour drawn in [look]. The stage (background, wordmark, rules, progress) is one
  * Canvas behind; the pages, the summary card and the buttons sit on it. [introMs] is the opening's clock:
  * the welcome page rises in as the opening glides into the header. [preview] draws it small and still for
@@ -212,6 +235,7 @@ internal fun LookTourScreen(
     val pos = { pager.currentPage + pager.currentPageOffsetFraction }
     val density = LocalDensity.current
     LookTheme(look) {
+        if (!preview) LookSystemBars(MaterialTheme.colorScheme.surface.luminance() > .5f)
         Box(Modifier.fillMaxSize()) {
             LookStage(look, introMs, pos, StageMode.Intro, top, bottom, pages = kinds.size)
             BoxWithConstraints(Modifier.fillMaxSize()) {

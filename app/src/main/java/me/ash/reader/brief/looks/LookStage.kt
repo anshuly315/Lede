@@ -314,12 +314,12 @@ private fun DrawScope.frontPage(kit: Kit, t: Float, p: Float, intro: Boolean, gr
     withTransform({ scale(grow, grow, Offset(w / 2f, h * .46f)) }) {
         doubleRule(mixf(rx0, 22f * d, glide), mixf(by0, by1, glide), mixf(rw0, w - 44f * d, glide), rules, ink, d)
     }
-    // The mast stamps in (its scale settling from 1.08), the waves draw and the swish sweeps; then it glides to the header.
+    // The mast stamps in (its scale settling from 1.08) and the waves draw, with no swish; then it glides to the header.
     val sk = if (stamp < 1f) 1.08f - .08f * eOut(stamp) else 1f
     drawMark(
         kit, mixf(mx0, mx1, glide), mixf(my0, my1, glide), mixf(mw0, mw1, glide), if (paper) ink else Navy,
         lettersAlpha = min(1f, stamp * 2f), letterScale = sk,
-        inner = eOut(seg(t, 750f, 1000f)), outer = eOut(seg(t, 850f, 1150f)), swish = eOut(seg(t, 900f, 1250f)), grow = grow,
+        inner = eOut(seg(t, 750f, 1000f)), outer = eOut(seg(t, 850f, 1150f)), swish = 0f, grow = grow,
     )
     // The folio: bottom-left on the welcome page, then it glides to the top right and the page number turns.
     if (intro) {
@@ -363,7 +363,9 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
     val dg = if (intro) eIO(seg(t, 1800f, 3100f)) else 0f
     val fl = eOut(seg(t, 200f, 900f))
     val pr = p.coerceIn(0f, 1f)
-    // The icon's art with feathered edges; into the welcome page it grows past the screen and dissolves into the sky.
+    // The icon's art feathered in a circle (solid to ~45% of the radius, clear well inside the image's own edge, so no
+    // square edge shows: the mask reaches 0 at 43% of the width, and the layer is clipped to that circle as well);
+    // into the welcome page it grows past the screen and dissolves into the sky.
     val aw0 = min(240f * d, w * .667f)
     val acy0 = h * .372f
     val art = kit.art
@@ -378,13 +380,13 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
         if (alpha > .003f) {
             val left = acx - aw / 2f
             val topY = acy - aw / 2f
-            val m1 = mixf(.42f, .30f, dg)
-            val m2 = mixf(.71f, .72f, dg)
+            val m1 = mixf(.45f, .32f, dg)
             drawIntoCanvas { c ->
                 c.saveLayer(Rect(0f, 0f, w, h), Paint())
+                c.clipPath(Path().apply { addOval(Rect(Offset(acx, acy), aw * .44f)) })
                 drawImage(art, dstOffset = IntOffset(left.toInt(), topY.toInt()), dstSize = IntSize(aw.toInt().coerceAtLeast(1), aw.toInt().coerceAtLeast(1)), alpha = alpha.coerceIn(0f, 1f), filterQuality = FilterQuality.Medium)
                 drawRect(
-                    Brush.radialGradient(0f to Color.Black, m1 to Color.Black, m2 to Color.Transparent, center = Offset(left + aw / 2f, topY + aw * .45f), radius = aw * .743f),
+                    Brush.radialGradient(0f to Color.Black, m1 to Color.Black, .9f to Color.Transparent, center = Offset(acx, acy), radius = aw * .48f),
                     topLeft = Offset(left, topY), size = Size(aw, aw), blendMode = BlendMode.DstIn,
                 )
                 c.restore()
