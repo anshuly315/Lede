@@ -107,6 +107,17 @@ object FeedContent {
         // An audio or video file is no picture (Read You stored podcasts' MP3s here).
         img?.takeIf { !me.ash.reader.brief.media.MediaFiles.isMedia(it) }?.let { absoluteUrl(it, link) }
 
+    /**
+     * Lede (12 Dec): the list [picture] to show on top of an article that doesn't start with one,
+     * unless the article already shows it further down (same file name), so it isn't shown twice.
+     */
+    fun heroFallback(picture: String?, body: String): String? {
+        if (picture.isNullOrBlank()) return null
+        val name = picture.substringBefore('?').substringBefore('#').trimEnd('/').substringAfterLast('/')
+        if (name.length >= 5 && body.contains(name)) return null
+        return picture
+    }
+
     /** The article's HTML, tidied for the reader. [link] is the article's address. */
     fun forReader(html: String, link: String?, title: String? = null): String {
         if (html.isBlank()) return html

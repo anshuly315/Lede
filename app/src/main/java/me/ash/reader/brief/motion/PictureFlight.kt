@@ -24,6 +24,9 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -32,7 +35,8 @@ import kotlin.math.roundToInt
  * preview-transition (MIT). When a story with a picture is opened from the list, a copy of its
  * picture lifts off the row and grows to the full width at the top of the screen while the article
  * grows out of the row behind it (Batch E), then melts into the article. 0.42 s on the emphasized
- * curve, the same time and curve as the article's own growth. Phones only, and only with App
+ * curve, the same time and curve as the article's own growth. It lands on the reading page's own
+ * picture (12 Dec), which shows the list picture when the article doesn't start with one. Phones only, and only with App
  * animations on (closing still shrinks the article back into its row, as before).
  */
 object PictureFlight {
@@ -48,6 +52,22 @@ object PictureFlight {
     internal var flight by mutableStateOf<Flight?>(null)
     private var next = 0L
 
+    /**
+     * Lede (12 Dec): where the reading page's picture actually sits (in the window) and its corner
+     * radius in pixels, while a picture is flying: the flight lands there and melts into it, instead
+     * of landing at the very top and vanishing.
+     */
+    internal class Landing(val bounds: Rect, val cornerPx: Float)
+    internal var landing by mutableStateOf<Landing?>(null)
+
+    /** Called by the reading page's picture as it is placed. */
+    fun land(coordinates: LayoutCoordinates, cornerPx: Float) {
+        if (flight == null || !coordinates.isAttached) return
+        val b = coordinates.boundsInWindow()
+        if (b.width < 4f || b.height < 4f) return
+        landing = Landing(b, cornerPx)
+    }
+
     internal fun note(id: String, coordinates: LayoutCoordinates, data: Any?) { sources[id] = Source(coordinates, data) }
 
     /** Called as a story is opened from its row. */
@@ -57,9 +77,13 @@ object PictureFlight {
         if (!s.coordinates.isAttached || s.data == null) return
         val r = s.coordinates.boundsInWindow()
         if (r.width < 4f || r.height < 4f) return
+        landing = null
         flight = Flight(s.data, r, ++next)
     }
 }
+
+/** Lede (12 Dec): marks the reading page's picture as where the flying picture lands. */
+fun Modifier.pictureLanding(cornerPx: Float): Modifier = this.onPlaced { PictureFlight.land(it, cornerPx) }
 
 /** Marks a list picture as the one that flies when its story opens. */
 fun Modifier.pictureSource(articleId: String?, data: Any?): Modifier =
@@ -79,14 +103,27 @@ fun PictureFlightHost() {
     val windowW = with(density) { window.widthDp.toPx() }
     val columnW = with(density) { minOf(window.widthDp, me.ash.reader.brief.ui.adaptive.LedeWidth.Reading).toPx() }
     val left0 = (windowW - columnW) / 2f
-    val to = Rect(left0, 0f, left0 + columnW, columnW * 0.56f)
+    // Until the reading page's picture is placed: where it will be (under the status bar and the
+    // 64 dp top bar, 12 dp in, 16:10 up to 280 dp tall), so the flight doesn't jump when it is.
+    val statusTop = WindowInsets.statusBars.getTop(density).toFloat()
+    val inset = with(density) { 12.dp.toPx() }
+    val guessW = columnW - 2 * inset
+    val guess = Rect(left0 + inset, statusTop + with(density) { 72.dp.toPx() }, left0 + inset + guessW,
+        statusTop + with(density) { 72.dp.toPx() } + minOf(guessW / 1.6f, with(density) { 280.dp.toPx() }))
+    val landing = PictureFlight.landing
+    val to = landing?.bounds ?: guess
+    val endCorner = landing?.cornerPx ?: with(density) { 16.dp.toPx() }
     val progress = remember(f.id) { Animatable(0f) }
     val fade = remember(f.id) { Animatable(1f) }
     LaunchedEffect(f.id) {
         launch { progress.animateTo(1f, tween(420, easing = Emphasized)) }
-        kotlinx.coroutines.delay((260 * me.ash.reader.brief.ui.style.LedeMotion.factor).toLong())
-        fade.animateTo(0f, tween(260, easing = LinearEasing))
-        if (PictureFlight.flight?.id == f.id) PictureFlight.flight = null
+        // Lede (12 Dec): melt only once it has landed on the article's own picture (or, for a story
+        // whose page shows none, after a short wait), so the picture never vanishes in mid-air.
+        kotlinx.coroutines.delay((420 * me.ash.reader.brief.ui.style.LedeMotion.factor).toLong())
+        kotlinx.coroutines.withTimeoutOrNull(500) { androidx.compose.runtime.snapshotFlow { PictureFlight.landing }.first { it != null } }
+        kotlinx.coroutines.delay(120) // the article's own picture is drawn under it
+        fade.animateTo(0f, tween(220, easing = LinearEasing))
+        if (PictureFlight.flight?.id == f.id) { PictureFlight.flight = null; PictureFlight.landing = null }
     }
     Box(Modifier.fillMaxSize()) {
         val p = progress.value
@@ -101,7 +138,7 @@ fun PictureFlightHost() {
         val cy = c * c * f.from.center.y + 2 * c * p * ctrl.y + p * p * to.center.y
         val left = cx - w / 2f
         val top = cy - h / 2f
-        val corner = with(density) { (16.dp.toPx() * (1f - p)) }
+        val corner = with(density) { 16.dp.toPx() } * (1f - p) + endCorner * p
         coil3.compose.AsyncImage(
             model = f.data,
             contentDescription = null,

@@ -56,6 +56,7 @@ fun Content(
     onImageClick: ((imgUrl: String, altText: String) -> Unit)? = null,
     afterArticle: (@Composable () -> Unit)? = null, // Brief You: the next article card
     afterHeadline: (@Composable () -> Unit)? = null, // Brief You: the translation banner
+    listPicture: String? = null, // Lede: the story's list picture, shown on top when the article doesn't start with one
 ) {
     val context = LocalContext.current
     val subheadUpperCase = LocalReadingSubheadUpperCase.current
@@ -65,6 +66,9 @@ fun Content(
     val maxWidthModifier = Modifier.widthIn(max = textContentWidth)
     val uriHandler = LocalUriHandler.current
     val brief = rememberBriefArticle(content) // Brief You: picture on top, actual length
+    // Lede (12 Dec): the list picture flies to the top as a story opens; when the article itself
+    // doesn't start with a picture, that picture stays on top instead of vanishing.
+    val hero = brief.hero ?: androidx.compose.runtime.remember(listPicture, brief.body) { me.ash.reader.brief.reading.FeedContent.heroFallback(listPicture, brief.body) }
 
     // Brief You (Lede, #27): how far the article has scrolled, for the picture's drift.
     val heroScroll: () -> Float =
@@ -73,7 +77,7 @@ fun Content(
     val headline =
         @Composable {
             Column(modifier = Modifier.then(maxWidthModifier).briefHeadlinePadding()) { // Brief You
-                brief.hero?.let { BriefArticleHero(it, title, onImageClick, scrolled = heroScroll) } // Brief You (Lede): the picture drifts as you read
+                hero?.let { BriefArticleHero(it, title, onImageClick, scrolled = heroScroll) } // Brief You (Lede): the picture drifts as you read
                 DisableSelection {
                     androidx.compose.foundation.layout.Box(Modifier.stepIn(0, title)) { // Brief You (Lede): the article arrives in steps
                     Metadata(

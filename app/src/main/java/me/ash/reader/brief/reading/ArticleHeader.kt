@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import coil3.size.Precision
 import coil3.size.Scale
+import me.ash.reader.brief.motion.pictureLanding
 import me.ash.reader.infrastructure.preference.LocalReadingImageRoundedCorners
 import me.ash.reader.infrastructure.preference.LocalReadingTextHorizontalPadding
 import me.ash.reader.ui.component.base.RYAsyncImage
@@ -84,6 +85,7 @@ fun BriefArticleHero(
                     } else renderEffect = null
                 }
                 .clip(RoundedCornerShape(corners.dp.coerceAtLeast(16.dp)))
+                .pictureLanding(with(androidx.compose.ui.platform.LocalDensity.current) { corners.dp.coerceAtLeast(16.dp).toPx() }) // Lede (12 Dec): the list picture lands here as the story opens
                 .clickable { onImageClick?.invoke(url, title) },
         data = url,
         scale = Scale.FILL,
