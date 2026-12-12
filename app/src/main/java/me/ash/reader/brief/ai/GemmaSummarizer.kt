@@ -63,6 +63,8 @@ data class GistItem(
     val feedName: String,
     val title: String,
     val description: String,
+    /** Lede (12 Dec): the feed's icon, for The Lede's story cards. */
+    val feedIcon: String? = null,
 )
 
 /**
@@ -723,13 +725,16 @@ constructor(
                 "\"Where they agree or differ: \" when it has more than one article. Only use facts from " +
                 "the list, never invent details, and do not add any preamble."
 
+        // Lede (owner, 12 Dec): "The Lede": an opening sentence, then numbered stories, each with the
+        // numbers of the articles it used (SummarySheet's LedeGist reads this; anything else shows as before).
         const val DEFAULT_GIST_PROMPT =
             "You write a briefing for a news reader app. You get a numbered list of recent " +
                 "articles, each with its source in brackets, a title and a short description. " +
-                "Start with one sentence that sums up the main themes. Then group related stories and " +
-                "reply with 4 to 8 bullet points starting with \"• \", most important first. Each " +
-                "bullet is one or two sentences and may combine several articles about the same story. " +
-                "Keep the whole briefing under 200 words. Only use facts from the list and do not add " +
-                "any preamble."
+                "Reply in exactly this layout and nothing else. Line 1: one sentence that sums up the main " +
+                "themes. Then 3 to 5 stories, most important first. Each story is a line starting with its " +
+                "number and a full stop (\"1. \"), with one or two sentences that may combine several " +
+                "articles about the same story, followed by a line \"Articles: \" and the numbers of the " +
+                "articles it used, separated by commas (for example \"Articles: 2, 7, 11\"). Keep it under " +
+                "200 words. Only use facts from the list, no headings and no preamble."
     }
 }

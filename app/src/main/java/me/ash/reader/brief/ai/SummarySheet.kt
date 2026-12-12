@@ -153,6 +153,8 @@ fun SummarySheet(
     askFirst: Boolean = false,
     /** Lede (owner, 5 Dec, after Smart RSS): a whole page instead of a sheet, with Short / Detailed (the list's gist). */
     fullPage: Boolean = false,
+    /** Lede (12 Dec): opens one article (The Lede's story list); null where the sheet cannot open articles. */
+    onOpenArticle: ((String) -> Unit)? = null,
     viewModel: SummaryViewModel = hiltViewModel(key = "ai-summary"),
 ) {
     val context = LocalContext.current
@@ -215,7 +217,7 @@ fun SummarySheet(
                     .imePadding()
         ) {
             if (fullPage) GistPageTop(
-                text = (state as? SummaryUiState.Streaming)?.takeIf { it.done }?.text,
+                text = (state as? SummaryUiState.Streaming)?.takeIf { it.done }?.text?.let(::ledeGistSpoken),
                 heading = heading,
                 onBack = onDismissRequest,
                 onRegenerate = viewModel::regenerate,
@@ -362,8 +364,10 @@ fun SummarySheet(
                             }
                             if (!summaryFolded) AiMarkdown(state.text, !state.done)
                         } else if (fullPage && gistDetailed && request is SummaryRequest.Gist) DetailedGist(state.text, !state.done) // Lede
+                        else if (fullPage && request is SummaryRequest.Gist && parseLedeGist(state.text, !state.done) != null) // Lede (12 Dec): The Lede
+                            LedeGist(parseLedeGist(state.text, !state.done)!!, !state.done, viewModel.gistArticles, viewModel.source(), onOpenArticle)
                         else
-                        SummaryCards(text = state.text, streaming = !state.done)
+                        SummaryCards(text = if (isArticle) state.text else ledeGistSpoken(state.text), streaming = !state.done) // Lede (12 Dec): no "Articles:" lines in a gist shown as before
                         // Lede: your AI actions, under an article's finished summary
                         if (state.done && request is SummaryRequest.Article) AiActionButtons(viewModel)
                         // Ask this article: the questions and answers, under the summary.
@@ -563,7 +567,7 @@ fun SummarySheet(
                         enabled = done,
                         interaction = interactions[2],
                         onClick = {
-                            streaming?.let { viewModel.readAloud(it.text, heading, pageAccent) }
+                            streaming?.let { viewModel.readAloud(if (isArticle) it.text else ledeGistSpoken(it.text), heading, pageAccent) } // Lede (12 Dec): The Lede's opening and stories, without the article numbers
                         },
                         onLongClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -689,6 +693,140 @@ private fun DetailedGist(text: String, streaming: Boolean) {
                     if (differ != null) {
                         HorizontalDivider(color = scheme.outlineVariant, modifier = Modifier.padding(vertical = 8.dp))
                         AiMarkdown(differ + if (last) " ▍" else "", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Lede (12 Dec): one story of The Lede: its sentences and the gist's article numbers (1-based) it used. */
+internal class LedeStory(val text: String, val articles: List<Int>)
+
+/** Lede (12 Dec): The Lede, read from the gist: an opening sentence, then the numbered stories. */
+internal class LedeGistParts(val opening: String, val stories: List<LedeStory>)
+
+private val LedeStoryLine = Regex("""^\**(\d{1,2})[.)]\**\s+(.*)$""")
+private val LedeArticlesLine = Regex("""^[-•*\s]*\**\s*(articles?|sources?)\s*\**\s*:\s*\**\s*(.*)$""", RegexOption.IGNORE_CASE)
+
+/**
+ * Lede (12 Dec): The Lede's parts, or null when the text is not in its layout (a custom gist prompt, or
+ * a model that answered otherwise), so the sheet shows it as before. While [streaming], the opening alone
+ * is enough; finished, at least one story must name its articles.
+ */
+internal fun parseLedeGist(text: String, streaming: Boolean): LedeGistParts? {
+    val opening = mutableListOf<String>()
+    class S(val text: MutableList<String>, val articles: MutableList<Int> = mutableListOf())
+    val stories = mutableListOf<S>()
+    for (raw in text.lines()) {
+        val line = raw.trim()
+        if (line.isEmpty()) continue
+        val story = LedeStoryLine.matchEntire(line)
+        val arts = LedeArticlesLine.matchEntire(line)
+        when {
+            arts != null && stories.isNotEmpty() -> stories.last().articles += Regex("""\d+""").findAll(arts.groupValues[2]).map { it.value.toInt() }
+            story != null -> stories += S(mutableListOf(story.groupValues[2]))
+            stories.isEmpty() -> opening += line
+            else -> stories.last().text += line
+        }
+    }
+    if (opening.isEmpty() && stories.isEmpty()) return null
+    if (!streaming && (stories.isEmpty() || stories.none { it.articles.isNotEmpty() })) return null
+    if (opening.any { it.startsWith("•") || it.startsWith("- ") || it.startsWith("#") }) return null // the old bullet layout
+    return LedeGistParts(opening.joinToString(" "), stories.map { LedeStory(it.text.joinToString(" "), it.articles.distinct()) })
+}
+
+/** Lede (12 Dec): what Read aloud says for a gist in The Lede's layout: no article numbers. */
+internal fun ledeGistSpoken(text: String): String =
+    text.lines().filter { LedeArticlesLine.matchEntire(it.trim()) == null }.joinToString("\n")
+
+/**
+ * Lede (owner, 12 Dec): "The Lede": a small label, the opening sentence as a serif headline, then the
+ * stories as joined cards, each with its feeds' icons overlapping and how many articles it draws on.
+ * Tapping a story lists those articles; tapping one opens it.
+ */
+@Composable
+private fun LedeGist(parts: LedeGistParts, streaming: Boolean, items: List<GistItem>, source: AiSource, onOpenArticle: ((String) -> Unit)?) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    var openStory by remember { mutableStateOf<LedeStory?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        val where = when (source) {
+            is AiSource.Online -> "ONLINE"
+            AiSource.OnDevice -> "ON DEVICE"
+            AiSource.None -> null
+        }
+        Text(
+            listOfNotNull("THE LEDE", "${items.size} UNREAD", where).joinToString(" · "),
+            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp),
+            fontWeight = FontWeight.SemiBold,
+            color = if (paper) scheme.onSurface else scheme.primary,
+        )
+        if (parts.opening.isNotBlank()) Text(
+            parts.opening + if (streaming && parts.stories.isEmpty()) " ▍" else "",
+            style = MaterialTheme.typography.headlineSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = FontWeight.SemiBold),
+            color = scheme.onSurface,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap)) {
+            parts.stories.forEachIndexed { i, story ->
+                val arts = story.articles.mapNotNull { items.getOrNull(it - 1) }
+                val (fill, border) = me.ash.reader.brief.ui.lookCardFill(scheme.surfaceContainer)
+                Surface(
+                    shape = me.ash.reader.brief.ui.groupShape(i, parts.stories.size),
+                    color = fill,
+                    border = border,
+                    modifier = Modifier.fillMaxWidth().then(if (arts.isNotEmpty()) Modifier.clickable { openStory = story } else Modifier),
+                ) {
+                    Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("${i + 1}", style = MaterialTheme.typography.titleMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif), color = if (paper) scheme.onSurface else scheme.tertiary)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AiMarkdown(story.text + if (streaming && i == parts.stories.lastIndex) " ▍" else "", style = MaterialTheme.typography.bodyLarge)
+                            if (arts.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+                                val feeds = arts.distinctBy { it.feedName }.take(4)
+                                Box(Modifier.width((18 + 12 * (feeds.size - 1)).dp).height(20.dp)) {
+                                    feeds.forEachIndexed { f, it ->
+                                        Box(
+                                            Modifier.padding(start = (12 * f).dp).size(20.dp).clip(CircleShape).background(scheme.surface).padding(1.dp)
+                                        ) { me.ash.reader.ui.component.FeedIcon(feedName = it.feedName, iconUrl = it.feedIcon, size = 18.dp) }
+                                    }
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    if (arts.size == 1) "1 article" else "${arts.size} articles",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = scheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    openStory?.let { story ->
+        LedeStoryArticles(story.articles.mapNotNull { items.getOrNull(it - 1) }, onOpenArticle) { openStory = null }
+    }
+}
+
+/** Lede (12 Dec): the articles behind one story of The Lede, as a list; tap one to open it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LedeStoryArticles(items: List<GistItem>, onOpenArticle: ((String) -> Unit)?, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap)) {
+            Text(if (items.size == 1) "1 article" else "${items.size} articles", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
+            items.forEachIndexed { i, it ->
+                Surface(
+                    shape = me.ash.reader.brief.ui.groupShape(i, items.size),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth().then(if (onOpenArticle != null) Modifier.clickable { onDismiss(); onOpenArticle(it.articleId) } else Modifier),
+                ) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        me.ash.reader.ui.component.FeedIcon(feedName = it.feedName, iconUrl = it.feedIcon, size = 22.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text(it.feedName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(it.title, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }

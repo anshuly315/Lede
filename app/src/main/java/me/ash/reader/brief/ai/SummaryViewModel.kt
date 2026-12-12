@@ -405,7 +405,7 @@ constructor(
                     else -> articleDao.queryForGist(accountId, unread, starred, GIST_LIMIT)
                 }
             rows.map {
-                GistItem(it.article.id, it.feed.name, it.article.title, it.article.shortDescription)
+                GistItem(it.article.id, it.feed.name, it.article.title, it.article.shortDescription, it.feed.icon)
             }
         }
 
@@ -435,6 +435,9 @@ constructor(
             if (!failed) _line.value = GistLine.Done(items.size, latest.lines().firstOrNull { it.isNotBlank() }?.trim()?.trimStart('•', '-', '*', ' ') ?: "")
         }
     }
+
+    /** Lede (12 Dec): the articles the current gist was written from, in the numbered order the AI saw. */
+    val gistArticles: List<GistItem> get() = gistItems
 
     /** Marks every article the gist was based on as read (synced to the account like a swipe). */
     fun markGistAsRead() {

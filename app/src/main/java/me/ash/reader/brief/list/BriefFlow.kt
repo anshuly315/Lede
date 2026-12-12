@@ -333,6 +333,11 @@ fun BriefFlowOverlays(
             heading = stringResource(R.string.ai_gist_of, titleText),
             onDismissRequest = { state.showGist = false },
             fullPage = true, // Lede (owner, 5 Dec): a whole page, with Short / Detailed
+            onOpenArticle = { id -> // Lede (12 Dec): The Lede's stories open their articles
+                state.showGist = false
+                val index = pagingItems?.itemSnapshotList?.indexOfFirst { it is ArticleFlowItem.Article && it.articleWithFeed.article.id == id }?.coerceAtLeast(0) ?: 0
+                navigateToArticle(id, index)
+            },
         )
     }
 }
