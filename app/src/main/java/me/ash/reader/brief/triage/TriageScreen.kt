@@ -1547,33 +1547,48 @@ private fun TriageStack(
                 Box(modifier = Modifier.weight(1f).fillMaxWidth().zIndex(1f)) {
                     // Lede (9 Dec, Yalantis Koloda): the Deck look in Advanced settings → Motion.
                     val deck = me.ash.reader.brief.motion.MotionExtras.deck == me.ash.reader.brief.motion.TriageDeck.Deck
+                    // Lede (12 Dec fixes): at rest the Deck is visibly a stack: the cards are drawn a little shorter
+                    // and the next card and one blank card peek out below the top one, each narrower and lower,
+                    // scaled from their bottom edge so the peek shows. They move up one place as you drag.
+                    // E-ink: the blank card is a plain ink outline.
+                    val deckRoom = if (deck && next != null) Modifier.padding(bottom = DECK_PEEK * 2) else Modifier
                     if (deck && next != null) {
-                        // Two blank cards further down the deck; each moves up one place as you drag.
-                        for (k in 2 downTo 1) {
+                        val paperDeck = me.ash.reader.brief.ui.style.BriefStyle.paper
+                        for (k in 1 downTo 1) {
                             Surface(
                                 shape = RoundedCornerShape(CARD_CORNER),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                shadowElevation = 2.dp,
-                                modifier = Modifier.fillMaxSize().graphicsLayer {
-                                    val s = 0.93f - 0.07f * k + 0.07f * progress
+                                color = if (paperDeck) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                border = if (paperDeck) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else null,
+                                shadowElevation = if (paperDeck) 0.dp else 2.dp,
+                                modifier = Modifier.fillMaxSize().then(deckRoom).graphicsLayer {
+                                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+                                    val s = 1f - 0.06f * (k + 1) + 0.06f * progress
                                     scaleX = s
                                     scaleY = s
-                                    translationY = (k + 1 - progress) * 16.dp.toPx()
-                                    alpha = 1f - 0.25f * k + 0.25f * progress
+                                    translationY = (k + 1 - progress) * DECK_PEEK.toPx()
+                                    if (!paperDeck) alpha = 1f - 0.2f * k + 0.2f * progress
                                 },
                             ) {}
                         }
                     }
                     val backModifier =
-                        Modifier.fillMaxSize().graphicsLayer {
+                        Modifier.fillMaxSize().then(deckRoom).graphicsLayer {
                             // The next card waits behind and grows as you drag.
-                            val s = 0.93f + 0.07f * progress
-                            scaleX = s
-                            scaleY = s
-                            translationY = (1f - progress) * 16.dp.toPx()
+                            if (deck) {
+                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+                                val s = 0.94f + 0.06f * progress
+                                scaleX = s
+                                scaleY = s
+                                translationY = (1f - progress) * DECK_PEEK.toPx()
+                            } else {
+                                val s = 0.93f + 0.07f * progress
+                                scaleX = s
+                                scaleY = s
+                                translationY = (1f - progress) * 16.dp.toPx()
+                            }
                         }
                     val frontModifier =
-                        Modifier.fillMaxSize()
+                        Modifier.fillMaxSize().then(deckRoom)
                             .graphicsLayer {
                                 translationX = dragX.value
                                 translationY = dragY.value
@@ -3372,3 +3387,6 @@ internal fun estimateMinutes(cards: List<Int?>): Int? {
     if (known.size * 2 < cards.size) return null
     return (known.average() * cards.size).roundToInt().coerceAtLeast(1)
 }
+
+/** Lede (12 Dec fixes): how far each card of the Deck peeks out below the one above it. */
+private val DECK_PEEK = 11.dp
