@@ -67,6 +67,14 @@ sealed interface SummaryUiState {
     data class Error(val message: String) : SummaryUiState
 }
 
+/** Lede (12 Dec): the gist card's one line, at the top of the Unread list. */
+sealed interface GistLine {
+    data object NeedsModel : GistLine
+    data class Writing(val count: Int, val text: String) : GistLine
+    data class Done(val count: Int, val text: String) : GistLine
+    data class Error(val message: String) : GistLine
+}
+
 @HiltViewModel
 class SummaryViewModel
 @Inject
@@ -400,6 +408,33 @@ constructor(
                 GistItem(it.article.id, it.feed.name, it.article.title, it.article.shortDescription)
             }
         }
+
+    private val _line = MutableStateFlow<GistLine?>(null)
+    /** Lede (12 Dec): the gist card's line (null until asked). */
+    val line: StateFlow<GistLine?> = _line.asStateFlow()
+    private var lineJob: Job? = null
+    private var lineFilter: FilterState? = null
+
+    /** Lede (12 Dec): writes the gist card's one line for [filter], once per list (again after an error). */
+    fun startLine(filter: FilterState) {
+        val now = _line.value
+        if (filter == lineFilter && now != null && now !is GistLine.Error && now !is GistLine.NeedsModel) return
+        lineFilter = filter
+        lineJob?.cancel()
+        if (!summarizer.canGenerate()) { _line.value = GistLine.NeedsModel; return }
+        _line.value = GistLine.Writing(0, "")
+        lineJob = viewModelScope.launch {
+            val items = loadGistItems(filter)
+            if (items.isEmpty()) { _line.value = GistLine.Done(0, "Nothing unread here."); return@launch }
+            _line.value = GistLine.Writing(items.size, "")
+            var latest = ""
+            var failed = false
+            summarizer.oneLineGist(filter.group?.name ?: filter.feed?.name, items)
+                .catch { e -> failed = true; _line.value = GistLine.Error(e.message ?: "The AI could not answer.") }
+                .collect { latest = it; _line.value = GistLine.Writing(items.size, it) }
+            if (!failed) _line.value = GistLine.Done(items.size, latest.lines().firstOrNull { it.isNotBlank() }?.trim()?.trimStart('•', '-', '*', ' ') ?: "")
+        }
+    }
 
     /** Marks every article the gist was based on as read (synced to the account like a swipe). */
     fun markGistAsRead() {

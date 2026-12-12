@@ -406,6 +406,10 @@ constructor(
         return generate(withLanguage(if (detailed) DETAILED_GIST_PROMPT else gistPrompt.value), buildGistPrompt(groupName, items))
     }
 
+    /** Lede (12 Dec): one line for the gist card at the top of the Unread list. */
+    fun oneLineGist(groupName: String?, items: List<GistItem>): Flow<String> =
+        generate(withLanguage(ONE_LINE_GIST_PROMPT), buildGistPrompt(groupName, items))
+
     private fun buildGistPrompt(groupName: String?, items: List<GistItem>): String = buildString {
         if (!groupName.isNullOrBlank()) append("Group: ").append(groupName).append("\n\n")
         for ((i, item) in items.withIndex()) {
@@ -679,6 +683,12 @@ constructor(
                 "may also use general knowledge to explain terms, give background or answer " +
                 "related questions; when part of your answer is not from the article, say so " +
                 "briefly. Answer in 1 to 4 short sentences."
+
+        private const val ONE_LINE_GIST_PROMPT =
+            "You write one line for the top of a news reader's unread list. You get a numbered list of " +
+                "recent articles, each with its source in brackets, a title and a short description. Reply " +
+                "with exactly one sentence of at most 25 words that sums up the main stories. Only use facts " +
+                "from the list, no preamble, no bullet, no quotes."
 
         private const val ASK_GIST_PROMPT =
             "You answer a reader's questions about a list of news articles (titles and short " +

@@ -68,6 +68,9 @@ class BriefFlowState internal constructor(private val triage: MutableState<Boole
      */
     internal var fabHiddenByFinger by mutableStateOf(false)
 
+    /** Lede (12 Dec): the gist card is open at the top of the Unread list (the top bar's spark). */
+    var gistCardOpen by mutableStateOf(false)
+
     /** The inbox zero celebration is showing. */
     internal var celebrate by mutableStateOf(false)
 
@@ -76,6 +79,7 @@ class BriefFlowState internal constructor(private val triage: MutableState<Boole
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (source == NestedScrollSource.UserInput) {
+                    if (kotlin.math.abs(available.y) > 1f) gistCardOpen = false // Lede: scrolling folds the gist card back into the spark
                     if (available.y < -1f) fabHiddenByFinger = true
                     else if (available.y > 1f) fabHiddenByFinger = false
                 }
@@ -99,11 +103,39 @@ class BriefFlowState internal constructor(private val triage: MutableState<Boole
 fun rememberBriefFlowState(filterUiState: FilterState): BriefFlowState {
     val triage = rememberSaveable { mutableStateOf(false) }
     val state = remember { BriefFlowState(triage) }
-    LaunchedEffect(filterUiState.copy(searchContent = null)) { state.fabHiddenByFinger = false }
+    LaunchedEffect(filterUiState.copy(searchContent = null)) { state.fabHiddenByFinger = false; state.gistCardOpen = false }
     return state
 }
 
-/** The AI gist / Triage button, for the scaffold's floating action button slot. */
+/** Lede (12 Dec): starts a new Triage run on this list (the gist card's Triage button, as the old pill did). */
+fun BriefFlowState.startTriage(briefViewModel: BriefListViewModel) {
+    briefViewModel.triageSession = null
+    briefViewModel.triageResume = false
+    gistCardOpen = false
+    showTriage = true
+}
+
+/**
+ * Lede (12 Dec): the gist card at the top of the Unread list, for FlowPage (above the list, so the
+ * list's rows keep their indices).
+ */
+@Composable
+fun BriefGistCard(
+    state: BriefFlowState,
+    filterUiState: FilterState,
+    onAiSettings: () -> Unit,
+    briefViewModel: BriefListViewModel = hiltViewModel(),
+) {
+    GistCard(
+        visible = state.gistCardOpen && filterUiState.filter.isUnread(),
+        filter = filterUiState.copy(searchContent = null),
+        onReadGist = { state.gistCardOpen = false; state.showGist = true },
+        onTriage = { state.startTriage(briefViewModel) },
+        onAiSettings = { state.gistCardOpen = false; onAiSettings() },
+    )
+}
+
+/** The AI gist / Triage button, for the scaffold's floating action button slot (Lede, 12 Dec: no longer on the Unread list). */
 @Composable
 fun BriefFlowFab(
     state: BriefFlowState,

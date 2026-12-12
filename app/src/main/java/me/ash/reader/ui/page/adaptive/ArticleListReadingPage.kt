@@ -178,6 +178,7 @@ fun ArticleListReaderPage(
                             animatedVisibilityScope = animatedVisibilityScope,
                             viewModel = viewModel,
                             onNavigateUp = onBack,
+                            onNavigateToAiSettings = onNavigateToAiSettings, // Lede (12 Dec)
                             isTwoPane = isTwoPane,
                             showFilterBar = // Brief You
                                 navigator.scaffoldValue[ListDetailPaneScaffoldRole.List] ==

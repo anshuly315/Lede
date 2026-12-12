@@ -6,6 +6,8 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.MoreVert // Brief You (Lede)
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Close // Lede (12 Dec)
+import androidx.compose.material.icons.outlined.AutoAwesome // Lede (12 Dec)
 import me.ash.reader.brief.list.BriefFlowFab
 import me.ash.reader.brief.list.BriefFlowOverlays
 import me.ash.reader.brief.list.briefPullToLoadInsets
@@ -144,6 +146,7 @@ fun FlowPage(
     viewModel: ArticleListReaderViewModel,
     onNavigateUp: () -> Unit,
     navigateToArticle: (String, Int) -> Unit,
+    onNavigateToAiSettings: () -> Unit = {}, // Lede (12 Dec): the gist card's Set up AI
     ledeAutoOpenFirst: ((String) -> Boolean)? = null, // Lede (adaptive UI): two panes open the list's first story; asked once per list
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -490,6 +493,19 @@ fun FlowPage(
                                             }
                                         )
                                     }
+                                    if (filterUiState.filter.isUnread() && !onSearch) add( // Lede (12 Dec): the spark opens the gist card; ✕ while open
+                                        TopBarAction(
+                                            icon = if (brief.gistCardOpen) Icons.Outlined.Close else Icons.Outlined.AutoAwesome,
+                                            description = if (brief.gistCardOpen) "Close the gist" else stringResource(R.string.flow_fab_gist),
+                                            selected = brief.gistCardOpen,
+                                        ) {
+                                            if (brief.gistCardOpen) brief.gistCardOpen = false
+                                            else scope.launch {
+                                                if (listState.firstVisibleItemIndex != 0) listState.animateScrollToItem(0)
+                                                brief.gistCardOpen = true
+                                            }
+                                        }
+                                    )
                                     add(
                                         TopBarAction(
                                             icon = Icons.Outlined.Search,
@@ -759,6 +775,8 @@ fun FlowPage(
                             .also { currentPullToLoadState = it }
 
                     Box(modifier = Modifier.fillMaxSize().then(me.ash.reader.brief.ui.glass.rememberGlassSource()).pinchToResizeList()) { // Brief You: what the glass bar refracts
+                        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) { // Lede (12 Dec): the gist card pushes the list down
+                        me.ash.reader.brief.list.BriefGistCard(brief, filterUiState, onNavigateToAiSettings)
                         LazyColumn(
                             modifier =
                                 Modifier.nestedScroll(brief.listScroll) // Brief You
@@ -812,6 +830,7 @@ fun FlowPage(
                                 )
                             }
                         }
+                        } // Lede: the Column with the gist card
                         // Brief You (Lede, 9 Dec, #34): drag the thumb to fly through the days, with a date bubble.
                         me.ash.reader.brief.motion.DateScroller( // Brief You
                             state = listState,
@@ -826,7 +845,7 @@ fun FlowPage(
                     }
                 }
             },
-            floatingActionButton = { BriefFlowFab(brief, viewModel, filterUiState, onSearch, empty = pagingItems?.let { it.itemCount == 0 && it.loadState.refresh is androidx.paging.LoadState.NotLoading } == true) }, // Brief You (Lede: none on an empty list)
+            floatingActionButton = {}, // Lede (owner, 12 Dec): the AI gist / Triage pill gave way to the top bar's spark and the gist card (BriefFlowFab kept)
             floatingActionButtonPosition = FabPosition.Center,
             bottomBar = {
                 // Brief You: one bar for the whole app (it stays in place between screens); hidden
