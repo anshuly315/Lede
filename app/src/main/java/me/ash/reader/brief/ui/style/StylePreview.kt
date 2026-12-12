@@ -305,8 +305,11 @@ fun DesignSlimStrip(modifier: Modifier = Modifier) {
     val scale = 0.62f
     val barHeight = ((if (compact) 56f else BriefLook.barHeightDp(true)) * scale).coerceIn(30f, 46f).dp
     val classicFlat = classic && !compact
+    // Lede (owner, 13 Dec): E-ink's compact bar as the real one draws it: flat paper in a 1.5 dp ink line, 4 dp corners.
+    val paperCompact = BriefStyle.paper && compact
     val barShape = when {
         classicFlat -> RoundedCornerShape(0.dp)
+        paperCompact -> RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
         classic -> RoundedCornerShape((BriefLook.classicBarCorner() * scale).dp)
         else -> CircleShape
     }
@@ -371,11 +374,14 @@ fun DesignSlimStrip(modifier: Modifier = Modifier) {
                         horizontalArrangement = if (compact) Arrangement.spacedBy(10.dp) else Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.width(28.dp).height(14.dp).clip(if (classic) RoundedCornerShape(4.dp) else CircleShape).background(c.primary))
+                        if (paperCompact) Box(Modifier.width(28.dp).height(14.dp).border(1.5.dp, c.onSurface, RoundedCornerShape(me.ash.reader.brief.ui.Corner.Inner))) // E-ink's square ink ring
+                        else Box(Modifier.width(28.dp).height(14.dp).clip(if (classic) RoundedCornerShape(4.dp) else CircleShape).background(c.primary))
                         repeat(3) { Box(Modifier.size(9.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.7f))) }
                     }
                 }
-                if (glassOn) {
+                if (paperCompact) {
+                    Box(Modifier.clip(barShape).background(c.surface).border(1.5.dp, c.onSurface, barShape)) { barContent() }
+                } else if (glassOn) {
                     val g = me.ash.reader.brief.ui.glass.BriefGlass
                     val veil = (if (dark) Color.Black else Color.White).copy(alpha = (g.frostPct() / 100f * 1.6f).coerceIn(0f, 0.9f))
                     Box(
