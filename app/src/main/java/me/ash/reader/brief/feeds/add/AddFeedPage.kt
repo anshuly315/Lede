@@ -135,6 +135,7 @@ fun AddFeedPage(
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
+    val addKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current // Lede (12 Dec)
     val scope = rememberCoroutineScope()
     val uiState = viewModel.subscribeUiState.collectAsStateValue()
     val groups by viewModel.groupsFlow.collectAsState()
@@ -230,9 +231,12 @@ fun AddFeedPage(
         val text = query.trim()
         if (text.isBlank() || fetching || resolving) return
         AddFeedsRecent.add(context, text) // Lede (9 Dec): kept in Recent
-        focusManager.clearFocus()
+        // Lede (12 Dec, phone check): the keyboard stayed up over the result ("No feed found"); hide it and let go of the box.
+        addKeyboard?.hide()
+        focusManager.clearFocus(force = true)
         noFeedFor = null
         follow(text, text, onProblem = { problem ->
+            addKeyboard?.hide()
             error = problem
             // Lede (owner, 12 Dec): a site with no feed at all can still be followed as a web page.
             if (problem == me.ash.reader.infrastructure.rss.RssHelper.NO_FEED) noFeedFor = text
