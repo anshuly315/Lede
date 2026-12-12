@@ -88,7 +88,9 @@ object HoldMenu {
     fun close() { request = null }
 
     /** Whether the hold menu should be used (off when every animation is off). */
-    val enabled: Boolean get() = me.ash.reader.brief.ui.style.LedeMotion.factor > 0f
+    // Lede (owner, 12 Dec): E-ink is always still, but its hold menu stays (it simply appears, without motion) unless motion is set to Off.
+    val enabled: Boolean get() = me.ash.reader.brief.ui.style.LedeMotion.factor > 0f ||
+        (me.ash.reader.brief.ui.style.BriefStyle.paper && me.ash.reader.brief.ui.style.LedeMotion.level != me.ash.reader.brief.ui.style.MotionLevel.Off)
 }
 
 /** What one row needs to be lifted: where it is and a way to take its picture. */

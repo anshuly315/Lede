@@ -69,7 +69,8 @@ object LedeMotion {
 
     /** The style in use: [style], or the one that goes with the current design. */
     val effectiveStyle: MotionStyle
-        get() = when (style) {
+        // Lede (owner, 12 Dec): E-ink is always still, whatever motion style or speed is chosen (the choices are kept for the other looks).
+        get() = if (BriefStyle.paper) MotionStyle.Still else when (style) {
             MotionStyle.Design -> when {
                 BriefStyle.paper -> MotionStyle.Still
                 BriefStyle.design == DesignStyle.Expressive -> MotionStyle.Expressive
@@ -89,7 +90,7 @@ object LedeMotion {
 
     /** The factor every animation's duration is multiplied by now. */
     val factor: Float
-        get() = when (level) {
+        get() = if (BriefStyle.paper) 0f else when (level) { // Lede (owner, 12 Dec): E-ink never moves
             MotionLevel.System -> if (still) 0f else systemScale() * classicTrim // Lede (owner, 8 Dec): E-ink is still, unless a speed is chosen
             MotionLevel.Full -> 1f * classicTrim
             MotionLevel.Fast -> 0.55f * classicTrim

@@ -88,7 +88,8 @@ fun FeedsPageStylePage(
                 }
 
                 // Top Bar
-                item {
+                // Lede (owner, 12 Dec): its only row, Tonal elevation, has no effect on E-ink's paper (no surface tint), so the section hides there.
+                if (!me.ash.reader.brief.ui.style.BriefStyle.paper) item {
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = stringResource(R.string.top_bar)
@@ -157,7 +158,7 @@ fun FeedsPageStylePage(
                             filterBarPaddingDialogVisible = true
                         },
                     ) {}
-                    SettingItem(
+                    if (!me.ash.reader.brief.ui.style.BriefStyle.paper) SettingItem( // Lede (owner, 12 Dec): no effect in E-ink
                         title = stringResource(R.string.tonal_elevation),
                         desc = "${filterBarTonalElevation.value}dp",
                         onClick = {

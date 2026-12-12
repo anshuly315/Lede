@@ -78,6 +78,7 @@ object GlassPiece {
  */
 fun Modifier.glassEdge(shape: Shape, light: Color = Color.White, edge: Int = GlassPiece.edge): Modifier {
     if (edge == 0) return this
+    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return this // Lede (owner, 12 Dec): no light edge in E-ink (ink and paper only); the setting is kept
     val top = if (edge == 2) 0.70f else 0.38f
     val reach = if (edge == 2) 0.85f else 0.55f
     return this.border(

@@ -122,8 +122,22 @@ private class Resolved(val route: Route, val title: String, val desc: String, va
     val haystack = "$title $desc $path $words".lowercase()
 }
 
-private fun resolve(context: Context): List<Resolved> =
-    SettingsIndex.entries.map { e ->
+// Lede (owner, 12 Dec): settings that E-ink hides (glass, motion, the glass bar's pill, two columns, the Feeds
+// page's tonal elevation) aren't offered by search while E-ink is on.
+private val einkHiddenTitles = setOf(
+    me.ash.reader.R.string.glass_effect_title, me.ash.reader.R.string.glass_refraction,
+    me.ash.reader.R.string.glass_reading, me.ash.reader.R.string.glass_outline,
+)
+private val einkHiddenExtras = setOf(
+    "Glass looks and fine-tuning", "Two columns of stories on wide screens", "Motion level",
+    "Opening animation", "Confetti when all caught up", "Bar motion",
+)
+
+private fun resolve(context: Context): List<Resolved> {
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    return SettingsIndex.entries.filterNot { e ->
+        paper && (e.title in einkHiddenTitles || (e.title == me.ash.reader.R.string.tonal_elevation && e.route == Route.FeedsPageStyle))
+    }.map { e ->
         Resolved(
             e.route,
             context.getString(e.title),
@@ -132,7 +146,9 @@ private fun resolve(context: Context): List<Resolved> =
             e.path.let { p -> (if (e.title == e.page) p.dropLast(1) else p).joinToString(" › ") { context.getString(it) } },
             e.title == e.page,
         )
-    } + SettingsIndex.extras.map { x -> Resolved(x.route, x.title, "", x.path, x.isPage, x.words) } // Lede
+    } + SettingsIndex.extras.filterNot { x -> paper && (x.route == Route.Glass || x.title in einkHiddenExtras) }
+        .map { x -> Resolved(x.route, x.title, "", x.path, x.isPage, x.words) } // Lede
+}
 
 private fun search(all: List<Resolved>, query: String): List<Resolved> {
     val q = query.trim().lowercase()
