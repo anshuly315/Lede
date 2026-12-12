@@ -65,6 +65,8 @@ fun GistCard(
     onReadGist: () -> Unit,
     onTriage: () -> Unit,
     onAiSettings: () -> Unit,
+    /** Lede (12 Dec fixes): how many cards Triage will run on (not the gist's capped count). */
+    triageCount: Int = 0,
 ) {
     val instant = BriefStyle.paper || LedeMotion.factor <= 0f
     val spec = spring<androidx.compose.ui.unit.IntSize>(dampingRatio = LedeMotion.bounce(0.8f), stiffness = Spring.StiffnessMediumLow)
@@ -85,7 +87,7 @@ fun GistCard(
             if (instant) androidx.compose.animation.core.snap() else spring(dampingRatio = LedeMotion.bounce(0.8f), stiffness = Spring.StiffnessMediumLow),
             label = "gistCorner",
         )
-        GistCardBody(filter, RoundedCornerShape(corner), onReadGist, onTriage, onAiSettings)
+        GistCardBody(filter, RoundedCornerShape(corner), onReadGist, onTriage, onAiSettings, triageCount)
     }
 }
 
@@ -96,6 +98,7 @@ private fun GistCardBody(
     onReadGist: () -> Unit,
     onTriage: () -> Unit,
     onAiSettings: () -> Unit,
+    triageCount: Int,
 ) {
     // Its own view model (keyed), so the gist sheet's conversation is not disturbed.
     val vm: SummaryViewModel = hiltViewModel(key = "lede_gist_card")
@@ -151,7 +154,7 @@ private fun GistCardBody(
                 }
                 OutlinedButton(onClick = onTriage, shape = Corner.Pill) {
                     Icon(Icons.Outlined.Style, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(if (count > 0) "Triage $count" else "Triage", modifier = Modifier.padding(start = 8.dp))
+                    Text(if (triageCount > 0) "Triage $triageCount" else "Triage", modifier = Modifier.padding(start = 8.dp))
                 }
             }
         }

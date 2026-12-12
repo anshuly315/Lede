@@ -776,7 +776,7 @@ fun FlowPage(
 
                     Box(modifier = Modifier.fillMaxSize().then(me.ash.reader.brief.ui.glass.rememberGlassSource()).pinchToResizeList()) { // Brief You: what the glass bar refracts
                         androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) { // Lede (12 Dec): the gist card pushes the list down
-                        me.ash.reader.brief.list.BriefGistCard(brief, filterUiState, onNavigateToAiSettings)
+                        me.ash.reader.brief.list.BriefGistCard(brief, filterUiState, onNavigateToAiSettings, pagingItems = pagingItems, viewModel = viewModel)
                         LazyColumn(
                             modifier =
                                 Modifier.nestedScroll(brief.listScroll) // Brief You

@@ -296,6 +296,9 @@ class TriageSession(
     var title by mutableStateOf(title)
         private set
 
+    /** Lede (12 Dec fixes): the header's place when the run covers a whole list (Unread, All, Starred), not a group or feed. */
+    var scopeLabel: String? = null
+
     /** Groups and feeds already triaged in this session, so "next" never goes round in circles. */
     var visited by mutableStateOf(setOfNotNull(groupId, feedId))
         private set
@@ -820,9 +823,11 @@ private fun TriageContent(
             if (done) findLeft(session.groupId, session.feedId, session.visited) else null
         }
     // Lede (12 Dec): each card's reading time, for "about X min" (worked out away from the main thread).
-    val cardMinutes by androidx.compose.runtime.produceState<List<Int>?>(null, articles) {
+    val cardMinutes by androidx.compose.runtime.produceState<List<Int?>?>(null, articles) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            articles.map { a -> me.ash.reader.brief.reading.readingMinutes(a.article.rawDescription) ?: 1 }
+            // Lede (12 Dec fixes): only real word counts. List rows carry no article text, so a card without
+            // one is unknown (null) instead of a made-up minute each.
+            articles.map { a -> me.ash.reader.brief.reading.readingMinutes(a.article.rawDescription) }
         }
     }
     remember { TriageModes.init(context) }
@@ -1103,9 +1108,10 @@ private fun TriageContent(
             // Lede (owner, 12 Dec): one line "FOLDER · n OF m" (tap it for the run's groups), then
             // "<count> left · about X min".
             Column(modifier = Modifier.weight(1f).padding(start = 8.dp, end = 12.dp)) {
+                // Lede (12 Dec fixes): the run's real place (its folder or feed, or the whole list), then the card's place in it.
                 val placeLine = listOfNotNull(
-                    (title ?: stringResource(R.string.triage)).uppercase(),
-                    if (canJump && runPlaces.size > 1) "$position OF ${runPlaces.size}" else null,
+                    (title ?: session.scopeLabel ?: stringResource(R.string.triage)).uppercase(),
+                    if (current != null && total > 0) "${(index + 1).coerceAtMost(total)} OF $total" else null,
                 ).joinToString(" · ")
                 val accent = if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
                 Row(
@@ -1129,7 +1135,7 @@ private fun TriageContent(
                     if (canJump && title != null) Icon(Icons.Outlined.ExpandMore, contentDescription = null, modifier = Modifier.size(14.dp), tint = accent)
                 }
                 val leftCount = (total - index).coerceAtLeast(0)
-                val minutesLeft = cardMinutes?.let { m -> m.drop(index).sum() }
+                val minutesLeft = cardMinutes?.let { m -> estimateMinutes(m.drop(index)) }
                 Text(
                     text = if (current == null) stringResource(R.string.triage)
                         else listOfNotNull(
@@ -1264,7 +1270,7 @@ private fun TriageContent(
                 onClose = onClose,
                 // Lede (12 Dec): "N cards in M minutes", and the next place's time estimate.
                 minutesSpent = ((System.currentTimeMillis() - session.startedAt) / 60_000L).toInt().coerceAtLeast(1),
-                nextMinutes = next?.let { n -> cardMinutes?.takeIf { it.isNotEmpty() }?.let { m -> (m.average() * n.unread).roundToInt().coerceAtLeast(1) } },
+                nextMinutes = next?.let { n -> cardMinutes?.filterNotNull()?.takeIf { it.isNotEmpty() && it.size * 2 >= (cardMinutes?.size ?: 0) }?.let { m -> (m.average() * n.unread).roundToInt().coerceAtLeast(1) } },
             )
         } else if (mode == TriageMode.Headlines) {
             TriageHeadlines(
@@ -3354,4 +3360,15 @@ private fun TriageHeadlines(
             }
         }
     }
+}
+
+/**
+ * Lede (12 Dec fixes): minutes for the cards left, from real word counts only. Null (and left out of the
+ * header) unless at least half of them are known; the rest are taken at the known cards' average.
+ */
+internal fun estimateMinutes(cards: List<Int?>): Int? {
+    if (cards.isEmpty()) return null
+    val known = cards.filterNotNull()
+    if (known.size * 2 < cards.size) return null
+    return (known.average() * cards.size).roundToInt().coerceAtLeast(1)
 }
