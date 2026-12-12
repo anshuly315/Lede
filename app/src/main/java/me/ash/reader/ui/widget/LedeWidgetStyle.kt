@@ -1,5 +1,6 @@
 package me.ash.reader.ui.widget
 
+import me.ash.reader.brief.ui.colourLook // Lede (12 Dec)
 import android.content.Context
 import android.os.Build
 import androidx.compose.material3.ColorScheme
@@ -95,7 +96,9 @@ object LedeWidgetStyle {
         when (value) {
             "system" -> me.ash.reader.brief.ui.ThemeColorSource.System
             "lede", "" -> me.ash.reader.brief.ui.ThemeColorSource.Lede
-            else -> value.toLongOrNull()?.let { me.ash.reader.brief.ui.ThemeColorSource.Seed(Color(it.toInt())) }
+            else -> value.colourLook()
+                ?.let { me.ash.reader.brief.ui.ThemeColorSource.Look(it) } // Lede (12 Dec): a colour look
+                ?: value.toLongOrNull()?.let { me.ash.reader.brief.ui.ThemeColorSource.Seed(Color(it.toInt())) }
                 ?: me.ash.reader.brief.ui.ThemeColorSource.Lede
         }
 
@@ -105,6 +108,7 @@ object LedeWidgetStyle {
             is me.ash.reader.brief.ui.ThemeColorSource.Seed -> source.color.toArgb().toString()
             me.ash.reader.brief.ui.ThemeColorSource.System -> "system"
             me.ash.reader.brief.ui.ThemeColorSource.Lede -> "lede"
+            is me.ash.reader.brief.ui.ThemeColorSource.Look -> source.look.key // Lede (12 Dec)
         }
 }
 

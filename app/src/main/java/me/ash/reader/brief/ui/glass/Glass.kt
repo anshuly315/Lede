@@ -208,6 +208,7 @@ fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape, overText: Boolean = fa
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val scrim = if (isDark) Color.Black else Color.White
     val tint = MaterialTheme.colorScheme.primaryContainer
+    val lookWash = me.ash.reader.brief.ui.currentColourLook()?.glassWash // Lede (12 Dec): Ember warm, Dusk cool, Paper and ink milky
     val readable = overText && BriefGlass.readable
     val baseBlur = look?.blur ?: BriefGlass.blurDp()
     val blurDp = if (readable) maxOf(baseBlur, 10f) else baseBlur
@@ -239,6 +240,7 @@ fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape, overText: Boolean = fa
         onDrawSurface = {
             drawRect(scrim.copy(alpha = frost.coerceIn(0f, 1f)))
             if (tintAmount > 0f) drawRect(tint.copy(alpha = tintAmount.coerceIn(0f, 1f)))
+            if (lookWash != null) drawRect(lookWash)
             if (grain > 0f) drawRect(grainBrush, alpha = grain.coerceIn(0f, 1f))
             if (shine > 0f) drawRect(
                 androidx.compose.ui.graphics.Brush.verticalGradient(
