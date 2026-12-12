@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import me.ash.reader.domain.model.account.Account
 import me.ash.reader.domain.model.account.AccountType
@@ -63,6 +64,11 @@ class DiffMapHolder @Inject constructor(
     private var currentAccount: Account? = null
 
     private val cacheFile: File get() = userCacheDir.resolve("diff_map.json")
+
+    /** Lede (12 Dec, from Brief You): the changes a save is writing to the database at this moment. */
+    @Volatile
+    private var inFlight: Map<String, Diff> = emptyMap()
+    private val commitLock = kotlinx.coroutines.sync.Mutex()
 
     var dbJob: Job? = null
     var remoteJob: Job? = null
@@ -170,8 +176,16 @@ class DiffMapHolder @Inject constructor(
             return diff
         } else {
             if (isUnread == null || diff.isUnread != isUnread) {
-                val diff = diffMap.remove(articleId)
-                return diff?.copy(isUnread = !diff.isUnread)
+                val flipped = diff.copy(isUnread = !diff.isUnread)
+                if (inFlight[articleId] == diff) {
+                    // Lede (12 Dec, from Brief You): this change is being written to the database right
+                    // now, so taking it back is a change of its own (dropping it would leave the article
+                    // as the write puts it: read, after an Undo).
+                    diffMap[articleId] = flipped
+                } else {
+                    diffMap.remove(articleId)
+                }
+                return flipped
             }
         }
         return null
@@ -203,17 +217,28 @@ class DiffMapHolder @Inject constructor(
             // cleared every change (in a separate coroutine) before writing, so anything marked
             // read or unread in between was dropped, and lists briefly showed the old state:
             // articles "went back" to unread (Read You #1254, #1285).
-            val committed = diffMap.toMap()
-            if (committed.isEmpty()) return@launch
-            val markAsReadArticles = committed.filter { !it.value.isUnread }.map { it.key }.toSet()
-            val markAsUnreadArticles = committed.filter { it.value.isUnread }.map { it.key }.toSet()
-            rssService.get().batchMarkAsRead(articleIds = markAsReadArticles, isUnread = false)
-            rssService.get().batchMarkAsRead(articleIds = markAsUnreadArticles, isUnread = true)
-            committed.forEach { (id, diff) -> if (diffMap[id] == diff) diffMap.remove(id) }
-            if (diffMap.isEmpty()) {
-                if (cacheFile.exists() && cacheFile.canWrite()) cacheFile.delete()
-            } else {
-                writeDiffsToCache()
+            // Lede (12 Dec, from Brief You): one save at a time, so two saves can't write the same
+            // change twice or in the wrong order.
+            commitLock.withLock {
+                val committed = diffMap.toMap()
+                if (committed.isEmpty()) return@withLock
+                inFlight = committed
+                val markAsReadArticles = committed.filter { !it.value.isUnread }.map { it.key }.toSet()
+                val markAsUnreadArticles = committed.filter { it.value.isUnread }.map { it.key }.toSet()
+                try {
+                    rssService.get().batchMarkAsRead(articleIds = markAsReadArticles, isUnread = false)
+                    rssService.get().batchMarkAsRead(articleIds = markAsUnreadArticles, isUnread = true)
+                } catch (e: Exception) {
+                    inFlight = emptyMap()
+                    throw e
+                }
+                committed.forEach { (id, diff) -> if (diffMap[id] == diff) diffMap.remove(id) }
+                inFlight = emptyMap()
+                if (diffMap.isEmpty()) {
+                    if (cacheFile.exists() && cacheFile.canWrite()) cacheFile.delete()
+                } else {
+                    writeDiffsToCache()
+                }
             }
         }
     }
