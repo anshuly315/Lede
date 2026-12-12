@@ -212,6 +212,21 @@ fun SettingsSearchResults(query: String, onOpen: (Route) -> Unit) {
         )
         return
     }
+    // Lede (owner, 12 Dec, ideas board 7b): how many settings match, and the matching letters marked in each.
+    val scheme = MaterialTheme.colorScheme
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val mark = if (paper) {
+        androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)
+    } else {
+        androidx.compose.ui.text.SpanStyle(color = scheme.onPrimaryContainer, background = scheme.primaryContainer, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+    }
+    val words = remember(query) { query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() } }
+    Text(
+        text = if (matches.size == 1) "1 found" else "${matches.size} found",
+        style = MaterialTheme.typography.labelLarge,
+        color = if (paper) scheme.onSurface else scheme.primary,
+        modifier = Modifier.padding(start = 28.dp, end = 24.dp, top = 4.dp, bottom = 8.dp),
+    )
     SettingGroup {
         matches.forEach { r ->
             Row(
@@ -227,14 +242,14 @@ fun SettingsSearchResults(query: String, onOpen: (Route) -> Unit) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = r.title,
+                        text = highlighted(r.title, words, mark),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp),
                     )
                     if (r.path.isNotEmpty()) {
                         Text(
-                            text = r.path,
+                            text = highlighted(r.path, words, mark),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -243,6 +258,29 @@ fun SettingsSearchResults(query: String, onOpen: (Route) -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** Lede (12 Dec): [text] with every place one of [words] occurs (any case) drawn in [mark]. */
+private fun highlighted(text: String, words: List<String>, mark: androidx.compose.ui.text.SpanStyle): androidx.compose.ui.text.AnnotatedString {
+    val lower = text.lowercase()
+    val hit = BooleanArray(text.length)
+    for (w in words) {
+        var i = lower.indexOf(w)
+        while (i >= 0 && w.isNotEmpty()) {
+            for (k in i until minOf(i + w.length, text.length)) hit[k] = true
+            i = lower.indexOf(w, i + w.length)
+        }
+    }
+    return androidx.compose.ui.text.buildAnnotatedString {
+        append(text)
+        var k = 0
+        while (k < text.length) {
+            if (!hit[k]) { k++; continue }
+            val start = k
+            while (k < text.length && hit[k]) k++
+            addStyle(mark, start, k)
         }
     }
 }
