@@ -176,6 +176,7 @@ object SettingsIndex {
         Extra("Voice", Route.ReadAloud, "Read aloud", "speech tts accent"),
         Extra("Engine", Route.ReadAloud, "Read aloud", "speech engine tts google"),
         Extra("Lede's voices", Route.ReadAloud, "Read aloud", "piper kokoro kitten studio quick narrators natural light classic offline"),
+        Extra("Feeds page title", Route.Notifications, "Startup & alerts › Feeds page", "logo name wordmark header top of feeds"), // Lede (12 Dec)
         Extra("Start page", Route.Notifications, "Startup & alerts", "open first discover front page start"),
         Extra("Pronunciation", Route.ReadAloud, "Read aloud", "say word name pronounce"),
         Extra("Equalizer", Route.ReadAloud, "Read aloud", "bass treble vocal warm sound"),

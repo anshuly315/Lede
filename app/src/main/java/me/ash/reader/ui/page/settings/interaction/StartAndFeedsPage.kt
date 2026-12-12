@@ -87,6 +87,8 @@ fun StartFeedsTriageSections() {
                         text = stringResource(R.string.feeds_page),
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    // Lede (owner, 12 Dec): Logo or Name at the top of the Feeds page, moved here from Advanced → Look
+                    me.ash.reader.brief.ui.style.FeedsTitleSettings()
                     SettingItem(
                         title = stringResource(R.string.hide_empty_groups),
                         onClick = {

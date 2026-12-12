@@ -123,10 +123,10 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                 item {
                     me.ash.reader.brief.ui.LedeFold(
                         icon = Icons.Outlined.Palette, title = "Look",
-                        summary = (if (BriefStyle.showLogo) "Logo" else "Name") + " on Feeds · settings " + me.ash.reader.brief.ui.LedeAdvanced.settingsLook.label + " · header " + me.ash.reader.brief.ui.SettingsHeaderPrefs.style.label,
-                        keys = listOf(stringResource(R.string.show_logo), "Settings header"),
+                        summary = "Settings " + me.ash.reader.brief.ui.LedeAdvanced.settingsLook.label + " · header " + me.ash.reader.brief.ui.SettingsHeaderPrefs.style.label,
+                        keys = listOf("Settings header"),
                     ) {
-                        FeedsTitleSettings() // Lede (owner, 8 Dec): Logo or Name, and the name box back
+                        // Lede (owner, 12 Dec): Feeds page title moved to Startup & alerts → Feeds page
                         SettingsLookSetting() // Lede (owner, 8 Dec): List or Tiles
                         SettingItem(title = "Settings header", desc = me.ash.reader.brief.ui.SettingsHeaderPrefs.style.label, icon = Icons.Outlined.WebAsset, onClick = { headerDialog = true }) {}
                         // Lede (owner, 9 Dec): colour scheme style and contrast moved to Color & style (hold the Colour card).
