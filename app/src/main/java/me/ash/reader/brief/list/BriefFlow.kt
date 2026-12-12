@@ -118,7 +118,7 @@ fun BriefFlowFab(
         // padding.
         modifier = Modifier.offset(y = 16.dp - FloatingBarGap), // Lede (owner, 7 Dec): a clear gap above the bar while not scrolling
         // Only in Unread, and not while searching.
-        visible = filterUiState.filter.isUnread() && !searching && !empty && (!state.fabHiddenByFinger || me.ash.reader.brief.motion.HoldMenu.enabled), // Lede: nothing to gist or triage on an empty list
+        visible = filterUiState.filter.isUnread() && !searching && !empty && !me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort && !me.ash.reader.brief.ui.adaptive.LocalDeskLines.current && (!state.fabHiddenByFinger || me.ash.reader.brief.motion.HoldMenu.enabled), // Lede (phone test, 10 Dec): not on a phone on its side, where it sat over the stories // Lede: nothing to gist or triage on an empty list
         docked = state.fabHiddenByFinger || me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort, // Lede (owner, 10 Dec): a phone on its side keeps it docked, off the first story // Lede (Batch E): docks onto the bar while scrolling down (hides instead when motion is off)
         onGist = { state.showGist = true },
         onTriage = {

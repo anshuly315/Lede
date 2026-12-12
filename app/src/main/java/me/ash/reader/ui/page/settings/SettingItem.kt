@@ -67,7 +67,7 @@ fun SettingItem(
 ) {
     val tonalPalettes = LocalTonalPalettes.current
     me.ash.reader.brief.ui.LedeAdvanced.init(androidx.compose.ui.platform.LocalContext.current)
-    @Suppress("NAME_SHADOWING") val desc = if (me.ash.reader.brief.ui.LedeAdvanced.descriptions) desc else null // Lede (owner, 7 Dec): Advanced → Descriptions switch
+    // Lede (owner, 12 Dec): the Descriptions switch is gone; rows inside pages always show their line.
     val interactionSource = remember { MutableInteractionSource() }
     val inGroup = me.ash.reader.brief.ui.LocalInSettingGroup.current // Brief You: in a joined card
 

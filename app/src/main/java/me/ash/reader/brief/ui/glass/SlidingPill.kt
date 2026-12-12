@@ -108,7 +108,7 @@ fun Modifier.tabPillSlot(state: TabPillState, index: Int, insetX: Float = 0f, in
  * read in the draw phase so the bar does not recompose every frame.
  */
 fun Modifier.tabPillNear(state: TabPillState, index: Int): Modifier = graphicsLayer {
-    val n = if (me.ash.reader.brief.ui.style.BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.SolCube) state.nearness(index) else 0f
+    val n = if (me.ash.reader.brief.ui.style.BriefStyle.barFeel() == me.ash.reader.brief.ui.style.BarFeel.Spring) state.nearness(index) else 0f // Lede (12 Dec): Spring only
     val k = 1f + 0.14f * n * n * (3f - 2f * n) // smoothstep, so the growth starts and ends softly
     scaleX = k; scaleY = k
 }
@@ -165,11 +165,19 @@ fun SlidingTabPill(
     // units that eases toward the picked tab every frame (exponential smoothing, no spring and no restart
     // when the target moves), and its edges are read from the two tabs it sits between, so its width and
     // height follow the tabs as their labels open. While a finger drags, it sits under the finger.
-    val solCube = me.ash.reader.brief.ui.style.BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.SolCube
+    // Lede (owner, 12 Dec): the motion follows the style (BriefStyle.barFeel): Spring springs past the
+    // tab and settles, stretching while it flies; Glide eases in with no overshoot; Still (E-ink, motion
+    // Off) jumps straight to the tab, and while a finger drags it hops from tab to tab.
+    val feel = me.ash.reader.brief.ui.style.BriefStyle.barFeel()
+    val solCube = feel == me.ash.reader.brief.ui.style.BarFeel.Spring
+    val still = feel == me.ash.reader.brief.ui.style.BarFeel.Still
+    val timeScale = me.ash.reader.brief.ui.style.LedeMotion.factor.coerceAtLeast(0.05f) // Fast halves the time
+    val springDamping = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.62f)
     val keys = state.bounds.keys.sorted()
     val pos = remember { androidx.compose.runtime.mutableFloatStateOf(selected.toFloat()) }
     val lift = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val speedState = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val velocity = remember { androidx.compose.runtime.mutableFloatStateOf(0f) } // Lede (12 Dec): Spring's speed, tabs per second
     fun dragPos(c: Float): Float {
         // the fractional tab position under the finger: between the centres of the two nearest tabs
         val centres = keys.mapNotNull { i -> state.local(i)?.center?.x?.let { i to it } }
@@ -183,7 +191,11 @@ fun SlidingTabPill(
         return selected.toFloat()
     }
     val pressed = state.pressed
-    LaunchedEffect(selected, drag, pressed, solCube) {
+    // Lede (owner, 12 Dec): E-ink and motion Off: no frames at all, the pill is simply drawn on its tab.
+    val stillAt = if (still) (drag?.let { kotlin.math.round(dragPos(it)) } ?: selected.toFloat()) else null
+    if (stillAt != null) androidx.compose.runtime.SideEffect { pos.floatValue = stillAt; lift.floatValue = 0f; speedState.floatValue = 0f; velocity.floatValue = 0f }
+    LaunchedEffect(selected, drag, pressed, solCube, still) {
+        if (still) return@LaunchedEffect
         var last = 0L
         while (true) {
             val more = androidx.compose.runtime.withFrameNanos { now ->
@@ -192,27 +204,42 @@ fun SlidingTabPill(
                 var going = false
                 val before = pos.floatValue
                 if (drag != null) {
-                    pos.floatValue = dragPos(drag)
+                    pos.floatValue = dragPos(drag); velocity.floatValue = 0f
                 } else {
                     val t = selected.toFloat()
                     val d = t - pos.floatValue
-                    if (abs(d) < 0.003f) pos.floatValue = t
-                    else { pos.floatValue += d * (1f - kotlin.math.exp(-dt * (if (solCube) 18f else 22f))); going = true }
+                    val st = dt / timeScale
+                    if (solCube) {
+                        // Lede (12 Dec): a real spring (it overshoots and settles in Expressive motion).
+                        val w = 15f
+                        val v = velocity.floatValue + (w * w * d - 2f * springDamping * w * velocity.floatValue) * st
+                        velocity.floatValue = v
+                        pos.floatValue += v * st
+                        if (abs(t - pos.floatValue) < 0.003f && abs(v) < 0.05f) { pos.floatValue = t; velocity.floatValue = 0f } else going = true
+                    } else {
+                        velocity.floatValue = 0f
+                        if (abs(d) < 0.003f) pos.floatValue = t
+                        else { pos.floatValue += d * (1f - kotlin.math.exp(-st * 22f)); going = true }
+                    }
                 }
                 speedState.floatValue = abs(pos.floatValue - before) / dt // tabs per second
                 val lt = if (solCube && (pressed || drag != null)) 1f else 0f
                 val dl = lt - lift.floatValue
                 if (abs(dl) < 0.004f) lift.floatValue = lt
-                else { lift.floatValue += dl * (1f - kotlin.math.exp(-dt * (if (lt > lift.floatValue) 22f else 16f))); going = true }
+                else { lift.floatValue += dl * (1f - kotlin.math.exp(-dt / timeScale * (if (lt > lift.floatValue) 22f else 16f))); going = true }
                 going || drag != null
             }
             if (!more) { speedState.floatValue = 0f; break }
         }
     }
-    val p = pos.floatValue
-    val i0 = kotlin.math.floor(p).toInt()
-    val i1 = i0 + 1
-    val frac = (p - i0).coerceIn(0f, 1f)
+    val p = stillAt ?: pos.floatValue
+    // Lede (12 Dec): the spring can carry the pill a little past the first or last tab, so the edges are
+    // read from the nearest pair of tabs and carried on past them (not clamped to the end tab).
+    val firstKey = keys.firstOrNull() ?: selected
+    val lastKey = keys.lastOrNull() ?: selected
+    val i0 = kotlin.math.floor(p).toInt().coerceIn(firstKey, maxOf(firstKey, lastKey - 1))
+    val i1 = (i0 + 1).coerceAtMost(lastKey)
+    val frac = if (i1 == i0) 0f else (p - i0).coerceIn(-0.25f, 1.25f)
     val r0 = state.local(i0) ?: state.local(selected) ?: return
     val r1 = state.local(i1) ?: r0
     fun lerp(a: Float, b: Float) = a + (b - a) * frac
@@ -232,8 +259,13 @@ fun SlidingTabPill(
     if (state.boxHeight > 0f) { top = top.coerceAtLeast(margin); bottom = bottom.coerceAtMost(state.boxHeight - margin) }
     top = (top - liftY).coerceAtLeast(0f)
     bottom = if (state.boxHeight > 0f) (bottom + liftY).coerceAtMost(state.boxHeight) else bottom + liftY
-    val left = leftNow - liftX
-    val widthPx = (rightNow + liftX - left).roundToInt().coerceAtLeast(1)
+    // Lede (12 Dec, Spring): the pill stretches along its path while it flies and squashes a little.
+    val stretch = if (solCube && !dragging) 0.22f * moving else 0f
+    val stretchX = (rightNow - leftNow) * stretch / 2f
+    val squashY = (bottom - top) * stretch * 0.35f / 2f
+    top += squashY; bottom -= squashY
+    val left = leftNow - liftX - stretchX
+    val widthPx = (rightNow + liftX + stretchX - left).roundToInt().coerceAtLeast(1)
     val heightPx = (bottom - top).roundToInt().coerceAtLeast(1)
     val density = androidx.compose.ui.platform.LocalDensity.current
     androidx.compose.runtime.SideEffect {
@@ -269,12 +301,15 @@ fun SlidingTabPill(
                         },
                         onDrawSurface = { drawRect(color) },
                     )
+                } else if (me.ash.reader.brief.ui.style.BriefStyle.paper) {
+                    // Lede (owner, 12 Dec): E-ink marks the picked tab with a square ink outline, no fill.
+                    Modifier.border(2.dp, androidx.compose.material3.MaterialTheme.colorScheme.onSurface, shape)
                 } else {
                     Modifier.clip(shape).background(color)
                 }
             )
             // Lede (owner, 9 Dec, pill mock-up): a soft inner highlight instead of the hard clear ring
-            .then(if (backdrop == null) Modifier.glassEdgeFor(shape, ring) else Modifier)
+            .then(if (backdrop == null && !me.ash.reader.brief.ui.style.BriefStyle.paper) Modifier.glassEdgeFor(shape, ring) else Modifier)
     )
 }
 

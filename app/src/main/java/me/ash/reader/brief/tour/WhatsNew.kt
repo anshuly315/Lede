@@ -134,12 +134,23 @@ object WhatsNew {
         val unseen = if (at >= 0) releases.take(at) else releases.take(2)
         if (unseen.none { r -> r.notes.any { it.highlight } }) return false // fixes only: stay quiet
         sinceLast = true
+        reopenAfterTry = false
         shown = unseen
         return true
     }
 
+    /**
+     * Lede (owner, 12 Dec): true after Try it in the What's new opened from Help & info. Back from the page it
+     * opened brings What's new back (AppEntry watches the back stack), instead of leaving Help & info behind.
+     * The What's new that opens by itself after an update keeps the old way (its page opens over Feeds).
+     */
+    var reopenAfterTry by mutableStateOf(false)
+
+    /** The back-stack size with the Try it page on top; when the stack drops below it, What's new reopens. */
+    var returnDepth = 0
+
     /** Help & info → What's new: the newest release. */
-    fun open() { sinceLast = false; shown = releases.take(1) }
+    fun open() { sinceLast = false; reopenAfterTry = false; returnDepth = 0; shown = releases.take(1) }
 
     fun dismiss() { shown = emptyList() }
 }
@@ -266,7 +277,7 @@ private fun Highlight(n: WhatsNew.Note, index: Int, shape: RoundedCornerShape) {
             Text(n.line, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         }
         if (n.target != null) FilledTonalButton(
-            onClick = { me.ash.reader.brief.ui.LedeHaptics.tick(); WhatsNew.dismiss(); LedeTour.showMe = n.target },
+            onClick = { me.ash.reader.brief.ui.LedeHaptics.tick(); WhatsNew.reopenAfterTry = !WhatsNew.sinceLast; WhatsNew.dismiss(); LedeTour.showMe = n.target },
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
         ) { Text("Try it", maxLines = 1, softWrap = false) }
     }

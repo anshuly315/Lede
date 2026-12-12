@@ -4,8 +4,9 @@ import androidx.compose.material.icons.automirrored.outlined.Subject
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FiberManualRecord
-import androidx.compose.material.icons.rounded.FiberManualRecord
-import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.filled.FiberManualRecord // Brief You (Lede)
+import androidx.compose.material.icons.filled.Star // Brief You (Lede)
+import androidx.compose.material.icons.automirrored.filled.Subject // Brief You (Lede)
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -56,17 +57,17 @@ class Filter private constructor(
         val Starred = Filter(
             index = 0,
             iconOutline = Icons.Outlined.StarOutline,
-            iconFilled = Icons.Rounded.Star,
+            iconFilled = Icons.Filled.Star, // Brief You (Lede): Filled when selected, Outlined otherwise
         )
         val Unread = Filter(
             index = 1,
             iconOutline = Icons.Outlined.FiberManualRecord,
-            iconFilled = Icons.Rounded.FiberManualRecord,
+            iconFilled = Icons.Filled.FiberManualRecord, // Brief You (Lede)
         )
         val All = Filter(
             index = 2,
             iconOutline = Icons.AutoMirrored.Outlined.Subject,
-            iconFilled = Icons.AutoMirrored.Outlined.Subject,
+            iconFilled = Icons.AutoMirrored.Filled.Subject, // Brief You (Lede)
         )
         val values = listOf(Starred, Unread, All)
     }

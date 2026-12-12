@@ -9,7 +9,16 @@
 package me.ash.reader.ui.component.base
 
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -34,13 +43,12 @@ fun RYSwitch(
     val glass = !paper && me.ash.reader.brief.ui.glass.glassActive()
     val classic = !paper && style.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
     val dark = scheme.surface.luminance() < 0.5f
+    // Lede (owner, 10 Dec): E-ink draws its own square switch (Material's is always a round pill).
+    if (paper) {
+        EinkSwitch(modifier = modifier, activated = activated, enable = enable, onClick = onClick)
+        return
+    }
     val colors = when {
-        // E-ink: ink and paper only, with an ink outline either way.
-        paper -> SwitchDefaults.colors(
-            checkedThumbColor = scheme.surface, checkedTrackColor = scheme.onSurface, checkedBorderColor = scheme.onSurface,
-            checkedIconColor = scheme.onSurface,
-            uncheckedThumbColor = scheme.onSurface, uncheckedTrackColor = scheme.surface, uncheckedBorderColor = scheme.onSurface,
-        )
         // Glass: a see-through track with a light rim and a white thumb.
         glass -> SwitchDefaults.colors(
             checkedThumbColor = Color.White, checkedTrackColor = scheme.primary.copy(alpha = 0.7f), checkedBorderColor = Color.White.copy(alpha = 0.5f),
@@ -64,6 +72,57 @@ fun RYSwitch(
     )
 }
 
+/**
+ * Lede (owner, 10 Dec): the E-ink switch: a nearly square ink-outlined track and a square thumb,
+ * ink when on and paper when off, the same size and tap behaviour as Material's switch. No ripple
+ * and no slide, like the rest of E-ink.
+ */
+@Composable
+private fun EinkSwitch(
+    modifier: Modifier,
+    activated: Boolean,
+    enable: Boolean,
+    onClick: (() -> Unit)?,
+) {
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val ink = if (enable) scheme.onSurface else scheme.onSurface.copy(alpha = 0.38f)
+    val paperColor = scheme.surface
+    val corner = me.ash.reader.brief.ui.Corner.Inner
+    val shared = LocalInteractionSources.current
+    val interaction = shared ?: androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    androidx.compose.foundation.layout.Box(
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .toggleable(
+                value = activated,
+                enabled = enable,
+                role = Role.Switch,
+                interactionSource = interaction,
+                indication = null,
+                onValueChange = { onClick?.invoke() },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Material's switch size (52 x 32 dp), so rows don't shift between looks.
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier
+                .size(width = 52.dp, height = 32.dp)
+                .background(if (activated) ink else paperColor, RoundedCornerShape(corner))
+                .border(1.5.dp, ink, RoundedCornerShape(corner))
+                .padding(4.dp),
+            contentAlignment = if (activated) Alignment.CenterEnd else Alignment.CenterStart,
+        ) {
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .background(if (activated) paperColor else ink, RoundedCornerShape(corner)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (activated) Icon(Icons.Outlined.Check, contentDescription = null, tint = ink, modifier = Modifier.size(SwitchDefaults.IconSize))
+            }
+        }
+    }
+}
 
 @Composable
 fun SwitchThumbIcon(checked: Boolean, modifier: Modifier = Modifier) {

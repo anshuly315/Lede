@@ -18,8 +18,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.filled.Pause // Lede: Filled for the playing control
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -81,7 +81,7 @@ fun HeadlineRow(
         modifier = modifier
             .padding(horizontal = look.sideMargin.dp)
             .padding(bottom = look.gap.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(12.dp))) // Lede: follows Classic and E-ink
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = look.padH.dp, vertical = (look.padV * 0.6f).dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -133,7 +133,7 @@ fun SocialRow(
         modifier = modifier
             .padding(horizontal = look.sideMargin.dp)
             .padding(bottom = look.gap.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(20.dp))) // Lede: follows Classic and E-ink
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = look.padH.dp, vertical = look.padV.dp),
     ) {
@@ -202,7 +202,7 @@ fun AudioRow(
         modifier = modifier
             .padding(horizontal = look.sideMargin.dp)
             .padding(bottom = look.gap.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(20.dp))) // Lede: follows Classic and E-ink
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = look.padH.dp, vertical = look.padV.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -243,7 +243,7 @@ fun AudioRow(
                 modifier = Modifier.padding(start = 8.dp).size(44.dp),
             ) {
                 Icon(
-                    if (current && player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    if (current && player.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                     contentDescription = if (current && player.isPlaying) "Pause" else "Play",
                 )
             }
@@ -283,7 +283,7 @@ fun PictureTile(
     var large by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small)) // Lede: follows Classic and E-ink
             .combinedClickable(onClick = onClick, onLongClick = { if (picture != null) large = true })
             .padding(4.dp),
     ) {

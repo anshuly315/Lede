@@ -149,6 +149,8 @@ fun AddFeedPage(
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     var resolving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var noFeedFor by remember { mutableStateOf<String?>(null) } // Lede (12 Dec): the typed site that has no feed
+    var webSeed by remember { mutableStateOf<String?>(null) } // Lede (12 Dec): handed to "Follow any website"
 
     val groupId = picked ?: groups.firstOrNull()?.id
     val groupName = groups.firstOrNull { it.id == groupId }?.name ?: ""
@@ -180,7 +182,7 @@ fun AddFeedPage(
     val followingMany = stringResource(R.string.add_page_following_many)
 
     /** Follows [text]; with [onResult] the caller handles the outcome (the feed address, or null), else a single Undo bar shows. */
-    fun follow(text: String, title: String, intoGroup: String? = null, fullContent: Boolean = false, notify: Boolean = false, onResult: ((String?) -> Unit)? = null) {
+    fun follow(text: String, title: String, intoGroup: String? = null, fullContent: Boolean = false, notify: Boolean = false, onProblem: ((String) -> Unit)? = null, onResult: ((String?) -> Unit)? = null) {
         if (text.isBlank() || text in followingNow) return
         followingNow = followingNow + text
         val targetGroup = intoGroup ?: groupId // Lede (Batch D): "Follow into folder"
@@ -194,8 +196,11 @@ fun AddFeedPage(
             viewModel.quickFollow(link, targetGroup, fullContent, notify) { problem, feedLink ->
                 followingNow = followingNow - text
                 if (problem == null) FollowAliases.put(context, text, feedLink ?: link) // Lede (6 Dec)
+                // Lede (10 Dec): "File new feeds by themselves" (AI folder sort) moves it where it fits.
+                if (problem == null && feedLink != null) me.ash.reader.brief.feeds.aiFolderSorter(context).afterFollow(feedLink, targetGroup, toast)
                 when {
                     onResult != null -> onResult(feedLink)
+                    problem != null && onProblem != null -> onProblem(problem) // Lede (12 Dec): the Add box shows it, with "Make a feed from this page"
                     problem != null || feedLink == null -> toast(problem ?: "Couldn't follow this")
                     else -> undo = UndoBar(followingOne.format(title, name), listOf(feedLink))
                 }
@@ -226,7 +231,12 @@ fun AddFeedPage(
         if (text.isBlank() || fetching || resolving) return
         AddFeedsRecent.add(context, text) // Lede (9 Dec): kept in Recent
         focusManager.clearFocus()
-        follow(text, text)
+        noFeedFor = null
+        follow(text, text, onProblem = { problem ->
+            error = problem
+            // Lede (owner, 12 Dec): a site with no feed at all can still be followed as a web page.
+            if (problem == me.ash.reader.infrastructure.rss.RssHelper.NO_FEED) noFeedFor = text
+        })
     }
 
     val followedRaw by viewModel.followedKeys.collectAsState()
@@ -403,6 +413,19 @@ fun AddFeedPage(
                         )
                     }
 
+                    // Lede (owner, 12 Dec): no feed on that site: make one from the page instead (Follow any website).
+                    noFeedFor?.takeIf { it == query.trim() }?.let { site ->
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = {
+                                webSeed = site
+                                noFeedFor = null; error = null
+                                linkState.edit { replace(0, length, "") }
+                                focusManager.clearFocus()
+                                startTab = 7
+                            },
+                            modifier = Modifier.padding(top = 8.dp),
+                        ) { Text("Make a feed from this page") }
+                    }
                     // Lede (owner, 6 Dec): the platform chips that sat here are now buttons on the start page.
                     platformHint?.takeIf { query.isNotBlank() }?.let {
                         Text(
@@ -433,7 +456,7 @@ fun AddFeedPage(
                                 when (startTab) {
                                     0 -> DiscoverHome(actions)
                                     1 -> DescribePane(actions)
-                                    7 -> WebFeedPane(actions) // Lede (6 Dec): follow a page without RSS
+                                    7 -> WebFeedPane(actions, webSeed) // Lede (6 Dec): follow a page without RSS
                                     8 -> CountriesPane(actions) // Lede (8 Dec)
                                     else -> SourceTab(
                                         listOf(FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Podcast, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.Telegram)[startTab - 2],

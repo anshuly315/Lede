@@ -110,6 +110,16 @@ constructor(
 
     fun hasModel(): Boolean = modelFile.isFile && modelFile.length() > 0
 
+    /** Lede: which size the model on the phone is (by its length); null for some other file. */
+    fun modelSize(): ModelSize? = if (hasModel()) ModelSize.ofFile(modelFile.length()) else null
+
+    /**
+     * Lede: how much of an article is sent. A small on-device model reads a short window, so it
+     * gets the start of the article only; online AI and the larger models get the full amount.
+     */
+    private fun maxInputChars(): Int =
+        if (!online.active() && ModelSize.smallWindow(modelFile.length())) MAX_INPUT_CHARS_SMALL else MAX_INPUT_CHARS_FULL
+
     /** Lede: the language summaries, gists, answers and AI actions are written in. "" = the article's own. */
     private val _summaryLanguage = MutableStateFlow(prefs.getString(KEY_SUMMARY_LANGUAGE, null) ?: "English")
     val summaryLanguage: StateFlow<String> = _summaryLanguage.asStateFlow()
@@ -227,10 +237,10 @@ constructor(
     }
 
     /** Downloads the model in the background (see [ModelDownload]); progress is on [modelState]. */
-    fun startDownload() {
+    fun startDownload(size: ModelSize = ModelSize.Standard) {
         if (importJob?.isActive == true) return
         _modelState.value = ModelState.Importing(null, downloading = true)
-        ModelDownload.start(context)
+        ModelDownload.start(context, size)
     }
 
     fun cancelDownload() {
@@ -292,7 +302,7 @@ constructor(
     fun summarize(title: String?, html: String): Flow<String> {
         val prompt = buildString {
             if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
-            append(htmlToText(html).take(MAX_INPUT_CHARS))
+            append(htmlToText(html).take(maxInputChars()))
         }
         // Lede: Short and Standard ask for less than the full summary (Detailed = the instructions as set).
         val length = SummaryLength.current(context).instruction
@@ -301,7 +311,7 @@ constructor(
 
     /** Lede: runs one of your AI actions ([prompt] is its instruction) on an article. */
     fun runAction(prompt: String, title: String?, html: String): Flow<String> {
-        val body = htmlToText(html).take(MAX_INPUT_CHARS)
+        val body = htmlToText(html).take(maxInputChars())
         // Placeholders, as in Smart RSS: {title}, {content}, {language}. With {content}, the action's
         // text is the whole request; without it, the article is sent after the instruction.
         val filled = withLanguage(prompt).replace("{title}", title.orEmpty())
@@ -325,7 +335,7 @@ constructor(
     fun summarizeForCard(title: String?, html: String): Flow<String> {
         val prompt = buildString {
             if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
-            append(htmlToText(html).take(MAX_INPUT_CHARS))
+            append(htmlToText(html).take(maxInputChars()))
         }
         return generate(withLanguage(cardPrompt.value), prompt)
     }
@@ -342,7 +352,7 @@ constructor(
     ): Flow<String> {
         val prompt = buildString {
             if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
-            append("Article:\n").append(htmlToText(html).take(MAX_INPUT_CHARS - 2_000)).append("\n\n")
+            append("Article:\n").append(htmlToText(html).take(maxInputChars() - 2_000)).append("\n\n")
             for ((q, a) in history.takeLast(3)) {
                 append("Question: ").append(q.take(300)).append('\n')
                 append("Answer: ").append(a.take(600)).append("\n\n")
@@ -360,7 +370,7 @@ constructor(
         question: String,
     ): Flow<String> {
         val prompt = buildString {
-            append("Articles:\n").append(buildGistPrompt(groupName, items).take(MAX_INPUT_CHARS - 2_000))
+            append("Articles:\n").append(buildGistPrompt(groupName, items).take(maxInputChars() - 2_000))
             append("\n\n")
             for ((q, a) in history.takeLast(3)) {
                 append("Question: ").append(q.take(300)).append('\n')
@@ -387,6 +397,9 @@ constructor(
             numbered,
         )
 
+    /** Lede (10 Dec): AI folder sort (brief/feeds/AiFolderSort.kt): one "number: folder" line per feed. */
+    fun folderSuggestions(systemPrompt: String, feeds: String): Flow<String> = generate(systemPrompt, feeds)
+
     /** Streams a gist of many articles (for example everything in a group). */
     fun gist(groupName: String?, items: List<GistItem>, detailed: Boolean = false): Flow<String> {
         // Lede (owner, 5 Dec): Detailed: an overview, then each topic with its articles and how they differ.
@@ -402,7 +415,7 @@ constructor(
                 if (desc.isNotEmpty()) append(" — ").append(desc)
                 append('\n')
             }
-            if (length + line.length > MAX_INPUT_CHARS) break
+            if (length + line.length > maxInputChars()) break
             append(line)
         }
     }
@@ -650,7 +663,9 @@ constructor(
         /** The app version in which the GPU failed to load the model. */
         private const val KEY_GPU_FAILED_AT = "gpu_failed_at"
         // Roughly 2.5k tokens of input, leaving room for the instruction and the answer.
-        private const val MAX_INPUT_CHARS = 10_000
+        private const val MAX_INPUT_CHARS_FULL = 10_000
+        /** Lede: for a small model ([ModelSize.smallWindow]): ~1.1k tokens, so its 2,048 fit the answer too. */
+        private const val MAX_INPUT_CHARS_SMALL = 4_500
         private const val MAX_GIST_DESC_CHARS = 220
         private const val IDLE_UNLOAD_MS = 3 * 60 * 1000L
         private const val STOP_TIMEOUT_MS = 15_000L

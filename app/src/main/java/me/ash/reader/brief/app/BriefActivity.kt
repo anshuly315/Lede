@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.ash.reader.brief.notifications.NotificationHelper
-import me.ash.reader.brief.splash.BriefSplash
 import me.ash.reader.brief.ui.DialogHost
 import me.ash.reader.infrastructure.preference.DarkThemePreference
 import me.ash.reader.ui.ext.dataStore
@@ -58,7 +57,7 @@ object BriefActivity {
     /**
      * Call in onCreate. Returns whether the animated splash plays: on fresh launches only (not
      * when the activity is recreated). Its first frame is the system splash's (the straight card),
-     * so the system splash is removed at once and BriefSplash tips the card and carries on.
+     * so the system splash is removed at once and the opening carries on.
      */
     @OptIn(kotlinx.coroutines.FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun onCreate(activity: ComponentActivity, savedInstanceState: Bundle?): Boolean {

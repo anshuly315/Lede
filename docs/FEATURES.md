@@ -123,8 +123,10 @@ The full feature list, section by section. For the short version, see the [READM
   list and the article marked *AI title*; tap the mark for the original.
 - **See fewer on this topic**: hold a story and stories like it sink to the bottom of the Front page
   and Discover (feed lists never hide anything). Undo in Filters.
-- **First run**: where your feeds live (this phone, your own server or a service), a welcome page
-  (what Lede is, in three lines), then *What do you read about?*: fifty interests as pills you tap on
+- **First run**: where your feeds live (this phone, your own server or a service), then **Pick your
+  look**: Front page (paper and ink, a newspaper masthead), Night edition (the icon's glass on a night
+  sky) or Signal line (the Lede signal, light and warm). Its opening plays and glides into the tour,
+  which is drawn in that look. Then a welcome page (what Lede is, in three lines), then *What do you read about?*: fifty interests as pills you tap on
   and off. Each stands for up to fifteen feeds (sites, newsletters, YouTube, podcasts; Reddit starts
   unticked) that land in a folder of its own; *Review* lets you untick any of them. Discover leans
   toward your picks and they lead More topics in Add feeds. Then bringing a backup
@@ -138,7 +140,9 @@ The full feature list, section by section. For the short version, see the [READM
 ## Read your way
 - **Opening**: the Lede mark builds itself and opens onto your feeds like a lens. Choose the ring
   colour, Lens or Shapes, and a background (none, a headline ticker or an old newspaper) in Advanced
-  settings, or keep the Classic Signal opening.
+  settings, or keep the Classic Signal opening. Or pick one of the three startup looks (Front page,
+  Night edition, Signal line): it draws its own opening, which ends in the middle, the mark growing a
+  little as it fades into your feeds; *Take the tour* follows the look.
 - **Article bars**: Read aloud and Translate at the top; Previous · Star · Full article · AI · Next at
   the bottom, and articles slide sideways the way the arrow points. Hold the star to mark read or unread.
 - **Haptics** of Lede's own, Off / Light / Strong, with Try it (Settings → Gestures): long presses, a light
@@ -258,7 +262,11 @@ The full feature list, section by section. For the short version, see the [READM
   from their public page, no login), **Web page** (after NewsBlur's Web Feed: follow a page that has no
   RSS; the phone reads the page, finds its list of stories and checks it at every refresh; if it finds
   none, *Try RSS-Bridge instead*; **Watch this page for changes** makes one story whenever the page's text
-  changes, and you can untick found stories you don't want kept). Each topic page lists Lede's own picks with their
+  changes, and you can untick found stories you don't want kept; when the stories are wrong, **Let AI find
+  the stories** has the AI pick the page's story list once, and later refreshes just read the page). A site
+  typed into the box that announces no feed is searched for one it has anyway (feed links on the page,
+  then /feed, /rss.xml, /atom.xml and the like); with none at all, **Make a feed from this page** opens it
+  in Web page. Each topic page lists Lede's own picks with their
   newest stories, then **More in this topic**: the topic's sites from NewsBlur's catalogue, most followed
   first. Sites without a packed icon show their own icon, taken from the site itself (its sharpest home-screen icon or favicon), not from an icon service. **Countries** lists news sources for 25 countries (India has English, Hindi, Gujarati and Marathi papers), starting with your phone's own. The search box searches the whole catalogue, NewsBlur's 65,000 feeds included. A pasted
   Mastodon, Bluesky or Medium link still works; **Explore topics** as ten illustrated cards, the topics most in the news in the world right now, the busiest first (judged on the phone from Google News' top stories; the last order is kept for when there is no connection); **More topics** as ten tiles, two across and five down, each with its Fluent 3D icon and name; the topics picked on first run come first. The page is drawn by the look in use: soft filled boxes in Expressive, thin outlines in Classic, ink outlines without colour in E-ink (**Choose tiles** in the More topics list picks them). A **topic page** shows each site with a round **+** and its newest

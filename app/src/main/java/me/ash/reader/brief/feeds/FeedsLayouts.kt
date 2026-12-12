@@ -226,10 +226,10 @@ private fun SlimFeedRow(feed: Feed, actions: FeedsActions) {
 private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modifier) {
     val (group, feeds) = gwf
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(18.dp)), // Lede: follows Classic and E-ink
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(18.dp)))
             .combinedClickable(onClick = { actions.openGroup(group) }, onLongClick = { actions.groupOptions(group) }),
     ) {
         Column(Modifier.padding(14.dp)) {
@@ -272,7 +272,7 @@ private fun FolderChip(gwf: GroupWithFeed, selected: Boolean, actions: FeedsActi
     val colours = MaterialTheme.colorScheme
     Row(
         Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(me.ash.reader.brief.ui.Corner.Full)
             .background(if (selected) colours.secondaryContainer else colours.surfaceContainerHigh)
             .combinedClickable(
                 onClick = { if (selected) actions.openGroup(group) else FeedsLayoutPrefs.chipGroup = group.id },
@@ -321,4 +321,42 @@ fun androidx.compose.foundation.layout.ColumnScope.FeedsHoldItems(
         leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Tune, null) },
         onClick = { close(); onOptions() },
     )
+}
+
+/**
+ * Lede (owner, 12 Dec): the Feeds page's pinch ladder, five steps over the layout and the density:
+ * 0 = Compact list; 1 = Standard, Compact density; 2 = Standard, Standard density (the default);
+ * 3 = Standard, Roomy; 4 = Folder tiles. Folder chips stays a menu pick; pinching in from it goes to 4.
+ */
+object FeedsPinch {
+    const val STEPS = 5
+
+    /** The current step, from the layout and the density; null on Folder chips. */
+    fun current(): Int? = when (FeedsLayoutPrefs.layout) {
+        FeedsLayout.CompactList -> 0
+        FeedsLayout.Standard -> 1 + me.ash.reader.brief.ui.FeedDensity.level
+        FeedsLayout.FolderTiles -> 4
+        FeedsLayout.FolderChips -> null
+    }
+
+    /** One pinch: [dir] +1 (out) or -1 (in). Returns the step it landed on, or null when nothing changed. */
+    fun step(context: Context, dir: Int): Int? {
+        FeedsLayoutPrefs.init(context)
+        me.ash.reader.brief.ui.FeedDensity.init(context)
+        val now = current()
+        val next = when {
+            now == null -> if (dir < 0) 4 else return null
+            else -> (now + dir).coerceIn(0, STEPS - 1)
+        }
+        if (next == now) return next
+        when (next) {
+            0 -> FeedsLayoutPrefs.set(context, FeedsLayout.CompactList)
+            4 -> FeedsLayoutPrefs.set(context, FeedsLayout.FolderTiles)
+            else -> {
+                FeedsLayoutPrefs.set(context, FeedsLayout.Standard)
+                me.ash.reader.brief.ui.FeedDensity.set(context, next - 1)
+            }
+        }
+        return next
+    }
 }

@@ -23,7 +23,7 @@ class AiSettingsViewModel @Inject constructor(private val summarizer: GemmaSumma
 
     fun removeModel() = summarizer.deleteModel()
 
-    fun startDownload() = summarizer.startDownload()
+    fun startDownload(size: ModelSize = ModelSize.Standard) = summarizer.startDownload(size)
 
     fun cancelDownload() = summarizer.cancelDownload()
 

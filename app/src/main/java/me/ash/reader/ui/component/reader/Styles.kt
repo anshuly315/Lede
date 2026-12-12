@@ -73,7 +73,7 @@ fun onSurfaceVariantColor(): Color = MaterialTheme.colorScheme.onSurfaceVariant
 @ReadOnlyComposable
 fun textHorizontalPadding(): Int = LocalReadingTextHorizontalPadding.current
 
-@Stable @Composable @ReadOnlyComposable fun bodyForeground(): Color = onSurfaceVariantColor()
+@Stable @Composable @ReadOnlyComposable fun bodyForeground(): Color = onSurfaceColor() // Brief You: near-black body text, like Chrome reading mode (Lede)
 
 @Stable
 @Composable

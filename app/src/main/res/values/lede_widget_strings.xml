@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lede (10 Dec): the widgets of Lede's own -->
+<resources>
+    <string name="widget_briefing_label">Briefing</string>
+    <string name="widget_briefing_desc">Today\'s biggest stories across your feeds</string>
+    <string name="widget_worth_label">Worth reading</string>
+    <string name="widget_worth_desc">The AI\'s picks from today</string>
+    <string name="widget_readlater_label">Read later</string>
+    <string name="widget_readlater_desc">Your saved articles, next one first</string>
+    <string name="widget_listen_label">Listen</string>
+    <string name="widget_listen_desc">Your last podcast or video, with play</string>
+    <string name="widget_week_label">Reading week</string>
+    <string name="widget_week_desc">Your streak and the last seven days</string>
+</resources>

@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui
 
+import androidx.compose.ui.graphics.nativePaint
 import android.content.Context
 import androidx.compose.foundation.border
 import androidx.compose.runtime.getValue
@@ -78,6 +79,7 @@ object GlassPiece {
  */
 fun Modifier.glassEdge(shape: Shape, light: Color = Color.White, edge: Int = GlassPiece.edge): Modifier {
     if (edge == 0) return this
+    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return this // Lede (owner, 12 Dec): no light edge in E-ink (ink and paper only); the setting is kept
     val top = if (edge == 2) 0.70f else 0.38f
     val reach = if (edge == 2) 0.85f else 0.55f
     return this.border(
@@ -107,7 +109,7 @@ fun DrawScope.drawGlowRect(topLeft: Offset, size: Size, radius: Float, color: Co
         drawIntoCanvas { canvas ->
             val paint = androidx.compose.ui.graphics.Paint().apply {
                 this.color = color.copy(alpha = alpha)
-                asFrameworkPaint().maskFilter = android.graphics.BlurMaskFilter(spread, android.graphics.BlurMaskFilter.Blur.OUTER)
+                nativePaint.maskFilter = android.graphics.BlurMaskFilter(spread, android.graphics.BlurMaskFilter.Blur.OUTER)
             }
             canvas.drawRoundRect(topLeft.x, topLeft.y, topLeft.x + size.width, topLeft.y + size.height, r, r, paint)
         }

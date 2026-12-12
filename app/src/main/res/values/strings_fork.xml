@@ -78,7 +78,7 @@
     <string name="ai_prompt_edited">Edited</string>
     <string name="ai_model_tile_missing_label">Not on this phone yet: download it here, or import a file</string>
     <string name="ai_model_tile_importing_label">Copying the model into the app</string>
-    <string name="ai_settings_download_desc">Downloads Pocket AI (Google\'s Gemma 4 E2B, about 2.6 GB) from Hugging Face, after a quick check of your phone. Or import a .litertlm file you already have.</string>
+    <string name="ai_settings_download_desc">Pocket AI comes in three sizes, from 530 MB to 3.7 GB (Google\'s Gemma models): pick one after a quick check of your phone. Or import a .litertlm file you already have.</string>
     <string name="ai_settings_remove">Remove model</string>
     <string name="ai_settings_instructions">AI instructions</string>
     <string name="ai_settings_article_prompt">Article summary instructions</string>
@@ -754,6 +754,7 @@
     <string name="opening_off">Off</string>
     <string name="bar_motion">Bottom bar motion</string>
     <string name="bar_motion_desc">How the pill slides between tabs</string>
+    <string name="bar_motion_follow">Follow style</string>
     <string name="bar_motion_current">Glide</string>
     <string name="bar_motion_solcube">Spring</string>
     <string name="eink_look">E-ink look</string>

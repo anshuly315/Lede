@@ -42,6 +42,13 @@ object Corner {
     val Banner get() = if (paper) 6.dp else if (classic) 12.dp else 32.dp
     /** Pills and round buttons. */
     val Full = RoundedCornerShape(50)
+    /** Lede (owner, 11 Dec): a pill or round button that turns nearly square in E-ink ([Inner]); [Full] in the other looks. */
+    val Pill: androidx.compose.ui.graphics.Shape get() = if (paper) RoundedCornerShape(Inner) else Full
+    /**
+     * Lede (design system, phase 3): a list row's or tile's corner. Expressive keeps the row's own value
+     * ([expressive]); Classic is 6 dp and E-ink nearly square ([eink], 4 dp; 2 dp for small thumbnails).
+     */
+    fun row(expressive: Dp, eink: Dp = 4.dp): Dp = if (paper) eink else if (classic) 6.dp else expressive
 }
 
 /** The shape of row [index] of [count] in a connected list. */

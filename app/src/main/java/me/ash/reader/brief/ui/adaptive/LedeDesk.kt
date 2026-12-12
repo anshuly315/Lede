@@ -64,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -204,6 +205,21 @@ fun LedeSidebar(folded: Boolean, actions: DeskActions, overlay: Boolean = false)
     val media = groups.filter { it !== saved && me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) != null }
     val folders = groups.filter { it !== saved && me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) == null }
     val room = deskSidebarRoom()
+    // A phone on its side: everything scrolls together, so the folders get room.
+    val short = LocalLedeWindow.current.isShort
+    val bottomRows: @Composable () -> Unit = {
+        SideRow(folded, "All feeds", Icons.Outlined.RssFeed, false) { LedeDesk.sidebarOpen = false; LedeOverlay.close(); actions.toFeeds() }
+        if (!g.hideForYou) SideRow(folded, "Discover", Icons.Outlined.Explore, page == LedeOverlay.Page.Discover) {
+            LedeDesk.sidebarOpen = false; actions.toFeeds(); LedeOverlay.open(LedeOverlay.Page.Discover)
+        }
+        if (!g.hideBriefing) SideRow(folded, "Front page", Icons.Outlined.Newspaper, page == LedeOverlay.Page.Front) {
+            LedeDesk.sidebarOpen = false; actions.toFeeds(); LedeOverlay.open(LedeOverlay.Page.Front)
+        }
+        SideRow(folded, "Add feeds", Icons.Outlined.Add, false) { LedeDesk.sidebarOpen = false; LedeOverlay.close(); actions.addFeeds() }
+        SideRow(folded, "Settings", Icons.Outlined.Settings, page == LedeOverlay.Page.Settings) {
+            LedeDesk.sidebarOpen = false; actions.toFeeds(); LedeOverlay.open(LedeOverlay.Page.Settings)
+        }
+    }
 
     fun pick(f: Filter? = null, group: Group? = null) {
         feeds.changeFilter(
@@ -216,12 +232,17 @@ fun LedeSidebar(folded: Boolean, actions: DeskActions, overlay: Boolean = false)
     fun isTop(f: Filter) = inList && filterState.group == null && filterState.feed == null && filterState.filter == f
     fun isGroup(group: Group) = inList && filterState.group?.id == group.id && filterState.feed == null
 
+    val line = MaterialTheme.colorScheme.outlineVariant
     val startInset = if (overlay) 0.dp else LedeRailInsets.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
     Column(
         Modifier
             .width((if (folded) LedeDesk.STRIP.dp else LedeDesk.SIDEBAR.dp) + startInset)
             .fillMaxHeight()
             .background(MaterialTheme.colorScheme.surfaceContainer)
+            .then(if (overlay) Modifier else Modifier.drawWithContent {
+                drawContent()
+                drawRect(line, topLeft = androidx.compose.ui.geometry.Offset(size.width - 1.dp.toPx(), 0f), size = androidx.compose.ui.geometry.Size(1.dp.toPx(), size.height))
+            })
             .windowInsetsPadding(LedeRailInsets)
             .padding(horizontal = if (folded) 8.dp else 12.dp),
     ) {
@@ -253,18 +274,9 @@ fun LedeSidebar(folded: Boolean, actions: DeskActions, overlay: Boolean = false)
                     SideRow(folded, f.group.name, Icons.Outlined.Folder, isGroup(f.group), count(f.feeds)) { pick(group = f.group) }
                 }
             }
+            if (short) item { Column(Modifier.padding(top = 12.dp)) { bottomRows() } }
         }
-        SideRow(folded, "All feeds", Icons.Outlined.RssFeed, false) { LedeDesk.sidebarOpen = false; LedeOverlay.close(); actions.toFeeds() }
-        if (!g.hideForYou) SideRow(folded, "Discover", Icons.Outlined.Explore, page == LedeOverlay.Page.Discover) {
-            LedeDesk.sidebarOpen = false; actions.toFeeds(); LedeOverlay.open(LedeOverlay.Page.Discover)
-        }
-        if (!g.hideBriefing) SideRow(folded, "Front page", Icons.Outlined.Newspaper, page == LedeOverlay.Page.Front) {
-            LedeDesk.sidebarOpen = false; actions.toFeeds(); LedeOverlay.open(LedeOverlay.Page.Front)
-        }
-        SideRow(folded, "Add feeds", Icons.Outlined.Add, false) { LedeDesk.sidebarOpen = false; LedeOverlay.close(); actions.addFeeds() }
-        SideRow(folded, "Settings", Icons.Outlined.Settings, page == LedeOverlay.Page.Settings) {
-            LedeDesk.sidebarOpen = false; actions.toFeeds(); LedeOverlay.open(LedeOverlay.Page.Settings)
-        }
+        if (!short) bottomRows()
         Spacer(Modifier.height(8.dp))
     }
 }

@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged // Lede
 import kotlinx.coroutines.flow.filter // Brief You
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -515,6 +516,39 @@ constructor(
         preparedArticle = id to job
     }
 
+    /**
+     * Lede: the open article's < previous and next > (and so sideways page turns) come from the list
+     * it was opened from, looked up once as the article opened. When the list had not loaded yet (the
+     * app restarted on the article, "Reopen the last article") or the article was past the rows loaded
+     * so far, it got none: the bar's arrows stayed dim and swiping did nothing for that article. Look
+     * again whenever the list changes, and ask the list for its next rows while the open article is
+     * near or past the end of what is loaded (at most [NEIGHBOUR_SEARCH_LIMIT] rows).
+     */
+    init {
+        viewModelScope.launch {
+            androidx.compose.runtime.snapshotFlow { articleListUseCase.itemSnapshotList }
+                .combine(_readerState.map { it.articleId }.distinctUntilChanged()) { _, id -> id }
+                .collect { id -> if (id != null) refreshNeighbours(id) }
+        }
+    }
+
+    private fun refreshNeighbours(id: String) {
+        if (currentArticle?.id != id) return // the article is still being opened
+        val items = articleListUseCase.itemSnapshotList
+        val index = items.indexOfFirst { it is ArticleFlowItem.Article && it.articleWithFeed.article.id == id }
+        val found = if (index == -1) null else _readerState.value.prefetchArticleId()
+        // Not found yet, or found with nothing after it: the list may have more rows to load.
+        if ((found == null || found.nextArticle == null) && items.size in 1 until NEIGHBOUR_SEARCH_LIMIT) {
+            runCatching { articleListUseCase.pagingDataPresenter[items.size - 1] } // a read near the end loads the next rows
+        }
+        if (found == null) return // keep what it has (the article may have just left the list)
+        _readerState.update {
+            if (it.articleId != id ||
+                (it.nextArticle == found.nextArticle && it.previousArticle == found.previousArticle)) it
+            else it.copy(nextArticle = found.nextArticle, previousArticle = found.previousArticle, listIndex = found.listIndex)
+        }
+    }
+
     fun clearReadingData() {
         _readingUiState.update { ReadingUiState() }
         _readerState.update { ReaderState() }
@@ -706,3 +740,6 @@ data class ReaderState(
 
     data object Loading : ContentState
 }
+
+/** Lede: how far down the list the open article's neighbours are searched for (rows). */
+private const val NEIGHBOUR_SEARCH_LIMIT = 1000

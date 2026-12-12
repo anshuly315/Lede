@@ -4,12 +4,23 @@ object WebViewStyle {
 
     private fun argbToCssColor(argb: Int): String = String.format("#%06X", 0xFFFFFF and argb)
 
+    // Brief You: the bundled variable fonts (they have a wght axis) are declared with a weight
+    // range, so bold text uses the font's real bold instead of a smeared synthetic one (Lede).
+    // Static fonts and the user's own font stay as they were: a range on them would stop bold.
+    private val variableFonts = setOf( // Brief You
+        "alegreya.ttf", "google_sans_flex.ttf", "ibm_plex_sans.ttf", "inter.ttf", "jost.ttf", // Brief You
+        "lexend.ttf", "literata.ttf", "lora.ttf", "manrope.ttf", "merriweather.ttf", // Brief You
+        "newsreader.ttf", "noto_sans.ttf", "noto_serif.ttf", "nunito_sans.ttf", "roboto.ttf", // Brief You
+        "roboto_slab.ttf", "source_serif_4.ttf", "ubuntu.ttf", // Brief You
+    ) // Brief You
+
     private fun applyFontFace(
         fontPath: String? = null
     ): String = if (fontPath != null) """
         @font-face {
             font-family: external;
-            src: url("file://$fontPath")
+            src: url("file://$fontPath");
+            ${if (fontPath.startsWith("/android_res/font/") && fontPath.substringAfterLast('/') in variableFonts) "font-weight: 100 1000;" else ""} /* Brief You */
         }
     """.trimIndent() else ""
 
@@ -97,6 +108,7 @@ article {
     font-size: var(--font-size) !important;
     font-weight: var(--text-bold) !important;
     color: var(--text-color) !important;
+    font-optical-sizing: auto; /* Brief You: fonts with an opsz axis pick the right size (Lede) */
 }
 
 /* Page  */
@@ -274,7 +286,8 @@ figure.brief-figure figcaption {
 /* List */
 ul,
 ol {
-    padding-left: 0 !important;
+    padding-left: 1.25em !important; /* Brief You: markers hang in the margin, text lines up (Lede) */
+    margin: 0 0 1.1em !important; /* Brief You */
     line-height: var(--line-height) !important;
     letter-spacing: var(--letter-spacing) !important;
     text-align: var(--text-align) !important;
@@ -283,8 +296,20 @@ ol {
 li {
     line-height: var(--line-height) !important;
     letter-spacing: var(--letter-spacing) !important;
-    margin-left: 1.5em !important;
+    margin: 0 0 .45em !important; /* Brief You */
+    padding-left: .15em; /* Brief You */
     text-align: var(--text-align) !important;
+}
+
+/* Brief You: a paragraph inside a list item doesn't add its own gap (Lede) */
+li > p,
+li > div {
+    margin: 0 !important;
+}
+
+/* Brief You: softer bullets and numbers; ::marker ignores opacity, so the colour carries it (Lede) */
+li::marker {
+    color: ${argbToCssColor(textColor)}99;
 }
 
 /* Quote  */

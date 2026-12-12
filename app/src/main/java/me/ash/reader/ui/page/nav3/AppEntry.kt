@@ -78,9 +78,12 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     val subscribeViewModel = hiltViewModel<SubscribeViewModel>()
 
     val appContext = androidx.compose.ui.platform.LocalContext.current
+    // Lede: an article screen closed straight off the back stack (see the Reading entry below).
+    val ledePanesStale = remember { booleanArrayOf(false) }
     val onBack: () -> Unit = {
         // Lede: leaving an article on purpose means it is not reopened on the next start.
         if (backStack.lastOrNull() is Route.Reading) me.ash.reader.brief.ui.LedeGestures.setLastArticle(appContext, null)
+        if ((backStack.lastOrNull() as? Route.Reading)?.articleId != null) ledePanesStale[0] = true // Lede
         me.ash.reader.brief.app.LedeOverlay.articleFromPage = false // Brief You (Lede)
         if (backStack.size == 1) backStack[0] = Route.Feeds else backStack.removeLastOrNull()
     }
@@ -122,8 +125,17 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     androidx.compose.runtime.LaunchedEffect(me.ash.reader.brief.tour.LedeTour.showMe) {
         val target = me.ash.reader.brief.tour.LedeTour.showMe ?: return@LaunchedEffect
         me.ash.reader.brief.tour.LedeTour.showMe = null
-        while (backStack.size > 1) backStack.removeLastOrNull()
-        backStack[0] = Route.Feeds
+        val whatsNew = me.ash.reader.brief.tour.WhatsNew
+        val overlay = target == me.ash.reader.brief.tour.LedeTour.Target.ForYou || target == me.ash.reader.brief.tour.LedeTour.Target.Briefing
+        // Lede (owner, 12 Dec): from Help & info's What's new, a settings page opens on top of Help & info,
+        // so Back returns there with What's new open again (below). Discover and the Front page live over
+        // Feeds, so they still go back to Feeds first.
+        val keepStack = whatsNew.reopenAfterTry && !overlay
+        if (!keepStack) {
+            whatsNew.reopenAfterTry = false
+            while (backStack.size > 1) backStack.removeLastOrNull()
+            backStack[0] = Route.Feeds
+        }
         when (target) {
             me.ash.reader.brief.tour.LedeTour.Target.ForYou -> me.ash.reader.brief.app.LedeOverlay.open(me.ash.reader.brief.app.LedeOverlay.Page.Discover)
             me.ash.reader.brief.tour.LedeTour.Target.Briefing -> me.ash.reader.brief.app.LedeOverlay.open(me.ash.reader.brief.app.LedeOverlay.Page.Front)
@@ -131,6 +143,15 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
             me.ash.reader.brief.tour.LedeTour.Target.AddAccount -> backStack.add(Route.AddAccounts)
             me.ash.reader.brief.tour.LedeTour.Target.ColorAndStyle -> backStack.add(Route.ColorAndStyle)
             me.ash.reader.brief.tour.LedeTour.Target.HelpAndInfo -> backStack.add(Route.TipsAndSupport)
+        }
+        if (keepStack) whatsNew.returnDepth = backStack.size
+    }
+    // Lede (owner, 12 Dec): Back from the page What's new's Try it opened (stack shorter than with that page on
+    // top) opens What's new again, over Help & info.
+    androidx.compose.runtime.LaunchedEffect(backStack.size) {
+        val whatsNew = me.ash.reader.brief.tour.WhatsNew
+        if (whatsNew.reopenAfterTry && whatsNew.returnDepth > 0 && backStack.size < whatsNew.returnDepth) {
+            whatsNew.open() // clears reopenAfterTry and returnDepth
         }
     }
 
@@ -293,6 +314,22 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                         ListDetailPaneScaffoldRole.Detail,
                                         ArticleData(key.articleId),
                                     )
+                                } else if (ledePanesStale[0]) {
+                                    ledePanesStale[0] = false
+                                    // Lede (phone test, 12 Dec): the list opened, but the pane navigator (shared by
+                                    // every article screen) still showed the last story. An article opened from
+                                    // Discover or the Front page closes with Back straight off its
+                                    // screen, without the navigator stepping back to the list, so the next All /
+                                    // Unread / Starred list opened on that old story, under the tab bar, with no
+                                    // < > neighbours and no page swipes. Step it back to the list first.
+                                    // (Only then: a list coming back from Settings keeps its open story.)
+                                    val pop = androidx.compose.material3.adaptive.navigation.BackNavigationBehavior.PopLatest
+                                    while (navigator.currentDestination?.pane == ListDetailPaneScaffoldRole.Detail && navigator.canNavigateBack(pop)) {
+                                        if (!navigator.navigateBack(pop)) break
+                                    }
+                                    if (navigator.currentDestination?.pane == ListDetailPaneScaffoldRole.Detail) {
+                                        navigator.navigateTo(ListDetailPaneScaffoldRole.List)
+                                    }
                                 }
                             }
 
@@ -339,13 +376,29 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                 onDispose { me.ash.reader.brief.tour.WhatsNew.dismiss(); me.ash.reader.brief.brand.LogoAnchor.away = false } // the first-run tour stands in for What's new; What Lede can do, set as the tour ends, stays (seen on the emulator, 9 Dec: it was cleared here)
                             }
                             val placeChosen = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                            // Lede (owner, 12 Dec): then Pick your look; "Use <look>" plays that look's opening into the tour.
+                            val lookPicked = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                            val playIntro = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                            val lookContext = androidx.compose.ui.platform.LocalContext.current
                             if (!placeChosen.value) me.ash.reader.brief.accounts.AccountChooserHost(
                                 firstRun = true,
                                 onLocal = { placeChosen.value = true },
                                 onAdded = { placeChosen.value = true },
+                            ) else if (!lookPicked.value) me.ash.reader.brief.looks.LookPicker(
+                                onUse = { look ->
+                                    me.ash.reader.brief.splash.OpeningPrefs.useLook(lookContext, look)
+                                    playIntro.value = true
+                                    lookPicked.value = true
+                                },
+                                // Skip keeps today's opening; the tour is drawn in Signal line.
+                                onSkip = {
+                                    me.ash.reader.brief.looks.LookPrefs.setTourLook(lookContext, me.ash.reader.brief.looks.StartupLook.Signal)
+                                    lookPicked.value = true
+                                },
                             ) else
                             // Brief You: the tour, with Read You's agreement on its last page
                             me.ash.reader.brief.tour.BriefFirstRun(
+                                playIntro = playIntro.value,
                                 // Brief You: the tour is left behind, so the back gesture on Feeds
                                 // closes the app instead of opening the tour again.
                                 onNavigateToFeeds = {

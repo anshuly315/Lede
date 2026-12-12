@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BrandingWatermark
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Gradient
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LightMode
@@ -115,7 +116,9 @@ fun BottomBarHoldOptions() {
     val expand = me.ash.reader.infrastructure.preference.LocalFeedsGroupListExpand.current
     var barMotionDialog by remember { mutableStateOf(false) }
     @Suppress("UNUSED_VARIABLE") val unused = listOf(add, scopeX, expand, g)
-    SettingItem(title = stringResource(R.string.bar_motion), desc = stringResource(BriefStyle.barMotion.title), icon = Icons.Outlined.Swipe, onClick = { barMotionDialog = true }) {}
+    // Lede (owner, 12 Dec): E-ink is always still and has no glass, so Bar motion, Edge and Pill tint hide there (values kept).
+    val paper = BriefStyle.paper
+    if (!paper) SettingItem(title = stringResource(R.string.bar_motion), desc = stringResource(BriefStyle.barMotion.title), icon = Icons.Outlined.Swipe, onClick = { barMotionDialog = true }) {}
     val bg = me.ash.reader.brief.ui.glass.BriefGlass
     SettingItem(title = "Sliding tabs", desc = "The chosen tab's pill slides and stretches between tabs; drag it to switch", icon = Icons.Outlined.SwipeRight, onClick = { bg.setSlidingTabs(context, !bg.slidingTabs) }) {
         RYSwitch(activated = bg.slidingTabs) { bg.setSlidingTabs(context, !bg.slidingTabs) }
@@ -124,8 +127,8 @@ fun BottomBarHoldOptions() {
     // Triage card use the same edge and glow (GlassPiece). The bar preview at the top follows along.
     val gp = me.ash.reader.brief.ui.GlassPiece.also { it.init(context) }
     androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp)) {
-        Text("Edge", style = MaterialTheme.typography.labelLarge, modifier = androidx.compose.ui.Modifier.padding(start = 4.dp, top = 8.dp, bottom = 6.dp))
-        androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        if (!paper) Text("Edge", style = MaterialTheme.typography.labelLarge, modifier = androidx.compose.ui.Modifier.padding(start = 4.dp, top = 8.dp, bottom = 6.dp))
+        if (!paper) androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
             gp.edgeNames.forEachIndexed { i, name ->
                 val on = gp.edge == i
                 androidx.compose.foundation.layout.Box(
@@ -139,7 +142,7 @@ fun BottomBarHoldOptions() {
         Spacer(androidx.compose.ui.Modifier.height(6.dp))
         LookSlider(icon = Icons.Outlined.LightMode, label = "Glow", value = gp.glow, range = 0f..100f, steps = 9, onChange = { gp.setGlow(context, it) }, unit = "%")
         LookSlider(icon = Icons.Outlined.BlurOn, label = "Glow size", value = gp.glowSize, range = 4f..28f, steps = 11, onChange = { gp.setGlowSize(context, it) })
-        LookSlider(icon = Icons.Outlined.Palette, label = "Pill tint", value = gp.tint, range = 10f..50f, steps = 7, onChange = { gp.setTint(context, it) }, unit = "%")
+        if (!paper) LookSlider(icon = Icons.Outlined.Palette, label = "Pill tint", value = gp.tint, range = 10f..50f, steps = 7, onChange = { gp.setTint(context, it) }, unit = "%")
     }
     RadioDialog(
         visible = barMotionDialog,
@@ -184,7 +187,8 @@ fun ListHoldOptions() {
         RYSwitch(activated = shapes.mixedFolder) { shapes.setMixedFolder(context, !shapes.mixedFolder) }
     }
     val wide = me.ash.reader.brief.ui.adaptive.LedeAdaptivePrefs.also { it.init(context) } // Lede (adaptive UI, phase 3): the wide-screen switches
-    SettingItem(title = "Two columns of stories on wide screens", desc = "Between 600 and 840 dp wide (a phone on its side, an unfolded phone, split screen), stories sit two to a row", icon = Icons.Outlined.Dashboard, onClick = { wide.setTwoColumns(context, !wide.twoColumns) }) {
+    // Lede (owner, 12 Dec): E-ink's list is always one column (ArticleList: !PaperList.on), so this hides there (value kept).
+    if (!BriefStyle.paper) SettingItem(title = "Two columns of stories on wide screens", desc = "Between 600 and 840 dp wide (a phone on its side, an unfolded phone, split screen), stories sit two to a row", icon = Icons.Outlined.Dashboard, onClick = { wide.setTwoColumns(context, !wide.twoColumns) }) {
         RYSwitch(activated = wide.twoColumns) { wide.setTwoColumns(context, !wide.twoColumns) }
     }
     SettingItem(title = "Navigation rail on wide screens", desc = "From 840 dp wide (tablets, unfolded phones on their side), Feeds, Discover, Front page and Settings sit in a rail on the left", icon = Icons.Outlined.ViewAgenda, onClick = { wide.setRail(context, !wide.rail) }) {
@@ -431,4 +435,13 @@ fun GlassHoldOptions() {
     val backStack = me.ash.reader.brief.ui.LocalBackStack.current
     @Suppress("UNCHECKED_CAST")
     SettingItem(title = "Glass looks and fine-tuning", desc = "Looks, blur, tint, refraction, where the glass shows", icon = Icons.Outlined.BlurOn, onClick = { (backStack as? MutableList<Any>)?.add(me.ash.reader.ui.page.nav3.key.Route.Glass) }) {}
+    // Lede (owner, 10 Dec): the soft page gradient from the Glass Settings mock-ups, as a choice. Tap to switch.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val soft = me.ash.reader.brief.ui.SoftBackgroundPrefs
+    soft.init(context)
+    // Lede (owner, 10 Dec): never on E-ink, so the choice isn't offered there.
+    if (!me.ash.reader.brief.ui.style.BriefStyle.paper) SettingItem(title = "Soft background", desc = soft.mode.label + " · " + soft.mode.desc + ". Tap to switch", icon = Icons.Outlined.Gradient, onClick = {
+        val all = me.ash.reader.brief.ui.SoftBackground.entries
+        soft.set(context, all[(soft.mode.ordinal + 1) % all.size])
+    }) {}
 }

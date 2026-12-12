@@ -207,13 +207,19 @@ fun SheetTile(icon: ImageVector, label: String, on: Boolean?, onClick: () -> Uni
             label = "tileContent",
         )
     val press = rememberPressFeel(rest = 0.dp, held = 0.dp)
+    // Lede (owner, 11 Dec): E-ink draws the tile in the shared selected look (Selected.kt): nearly square,
+    // a hairline when off and an ink ring when on, no tonal fill.
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val einkShape = androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Inner)
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier =
                 with(press) { Modifier.squeeze() }
                     .size(60.dp)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(corner))
-                    .background(container)
+                    .then(
+                        if (paper) Modifier.selectedLookClip(lit, einkShape)
+                        else Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(corner)).background(container)
+                    )
                     .then(
                         if (on != null) {
                             Modifier.toggleable(
@@ -234,13 +240,13 @@ fun SheetTile(icon: ImageVector, label: String, on: Boolean?, onClick: () -> Uni
                     ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(26.dp))
+            Icon(icon, contentDescription = null, tint = if (paper) SelectedLook.content(lit) else content, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.height(6.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (lit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = if (paper) MaterialTheme.typography.labelLarge.copy(fontWeight = SelectedLook.weight(lit)) else MaterialTheme.typography.labelLarge,
+            color = if (paper) SelectedLook.content(lit) else if (lit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -264,7 +270,8 @@ fun SheetActions(
             Text(first.first, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (second != null) {
-            val red = MaterialTheme.colorScheme.error
+            // Lede (owner, 11 Dec): E-ink keeps to ink and paper, so the risky action is an ink outline too (its dialog still asks first).
+            val red = if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error
             me.ash.reader.brief.ui.OutlinedButton(
                 shapes = androidx.compose.material3.ButtonDefaults.shapes(),
                 onClick = second.second,

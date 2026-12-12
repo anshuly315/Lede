@@ -1,5 +1,11 @@
 package me.ash.reader.ui.component.base
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import me.ash.reader.brief.ui.drawSoftBackground
+import me.ash.reader.brief.ui.barScrolled
+import me.ash.reader.brief.ui.drawSoftBar
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Box // Brief You
 import androidx.compose.runtime.CompositionLocalProvider // Brief You
 import androidx.compose.runtime.remember // Brief You
@@ -41,11 +47,16 @@ fun RYScaffold(
     bottomBar: (@Composable () -> Unit)? = null,
     floatingActionButton: (@Composable () -> Unit)? = null,
     contentMaxWidth: Dp? = me.ash.reader.brief.ui.adaptive.LedeWidth.Form, // Lede (adaptive UI, phase 3): pages are capped and centred on wider windows (null: full width)
+    softWhere: me.ash.reader.brief.ui.SoftWhere = me.ash.reader.brief.ui.SoftWhere.Settings, // Lede (owner, 10 Dec): which pages the soft background may show behind
     content: @Composable () -> Unit = {},
 ) {
+    // Lede (owner, 10 Dec): the soft background (Color & style → hold Surfaces) behind the page; rows keep their own surfaces.
+    val soft = me.ash.reader.brief.ui.softBackgroundOn(softWhere)
+    val softColours = if (soft) me.ash.reader.brief.ui.softColours() else null
     // Brief You: the page's big title moves into the top bar as you scroll (like the article list).
     val collapsingTitle = remember { CollapsingTitle() } // Brief You
     CompositionLocalProvider(LocalCollapsingTitle provides collapsingTitle) { // Brief You
+    androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.ui.LocalSoftBar provides softColours) { // Lede (owner, 10 Dec): bars sit in the soft background
     Scaffold(
         modifier =
             modifier.background(
@@ -54,14 +65,27 @@ fun RYScaffold(
                     topBarTonalElevation,
                     color = containerColor,
                 )
-            ),
+            ).then(if (softColours != null) Modifier.drawBehind { drawSoftBackground(softColours) } else Modifier),
         containerColor =
-            MaterialTheme.colorScheme.surfaceColorAtElevation(
+            if (softColours != null) Color.Transparent
+            else MaterialTheme.colorScheme.surfaceColorAtElevation(
                 containerTonalElevation,
                 color = containerColor,
             ) onDark MaterialTheme.colorScheme.surface,
+        // Lede (owner, 12 Dec): a Transparent container makes contentColorFor() fall back to the ambient (black) content
+        // colour, so inherited titles went near-black on dark pages; keep page text onSurface in every theme.
+        contentColor = MaterialTheme.colorScheme.onSurface,
         topBar = {
-            Box(Modifier.measuresTitleBar(collapsingTitle)) { // Brief You
+            // Lede (owner, 10 Dec, top bar A): on the soft background the bar draws its own fill and rules, by look. It
+            // counts as scrolled once the page's big title has gone under it (pages with a scroll-linked bar also fill
+            // through the TopAppBar's scrolled colour).
+            val ink = MaterialTheme.colorScheme.onSurface
+            val ruleAccent = if (me.ash.reader.brief.ui.isLedeColour()) me.ash.reader.brief.brand.LedeOrange else MaterialTheme.colorScheme.tertiary
+            val scrolled by androidx.compose.animation.core.animateFloatAsState(
+                if (softColours != null && collapsingTitle.reporter != null && collapsingTitle.shown < 0.5f) 1f else 0f,
+                androidx.compose.animation.core.tween(150), label = "softBar")
+            Box(Modifier.measuresTitleBar(collapsingTitle).then( // Brief You
+                if (softColours != null) Modifier.drawBehind { drawSoftBar(softColours, scrolled, ink, ruleAccent) } else Modifier)) {
             if (topBar != null) topBar()
             else if (navigationIcon != null || actions != null) {
                 TopAppBar(
@@ -69,7 +93,9 @@ fun RYScaffold(
                     navigationIcon = { navigationIcon?.invoke() },
                     actions = { actions?.invoke(this) },
                     colors =
-                        TopAppBarDefaults.topAppBarColors(
+                        // Lede (owner, 10 Dec): on the soft background the bar is clear at rest and takes the soft top colour when scrolled.
+                        if (softColours != null) TopAppBarDefaults.topAppBarColors(containerColor = me.ash.reader.brief.ui.softBarRest, scrolledContainerColor = softColours.barScrolled())
+                        else TopAppBarDefaults.topAppBarColors(
                             // Lede: on AMOLED black the top bar stays black, so it doesn't sit on
                             // the page as a grey slab.
                             containerColor =
@@ -99,5 +125,6 @@ fun RYScaffold(
         floatingActionButton = { floatingActionButton?.invoke() },
         floatingActionButtonPosition = floatingActionButtonPosition,
     )
+    } // Lede: LocalSoftBar
     } // Brief You
 }

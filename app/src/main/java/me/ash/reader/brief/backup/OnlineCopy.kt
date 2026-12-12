@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.UploadFile
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material3.MaterialTheme
@@ -171,40 +174,34 @@ fun OnlineCopyItems(accountId: Int, viewModel: BackupViewModel = hiltViewModel()
             if (!ok) context.showToastLong("The copy could not be made (a backup over 20 MB is too large for Android's backup)")
         }
     }
+    // Lede (owner, 12 Dec): each row is a card of Backup & move → Online copy; same actions as before.
     waiting?.let { f ->
-        SettingItem(
+        me.ash.reader.brief.ui.LedeActionCard(
+            icon = Icons.Outlined.CloudDone,
             title = "A backup came back with this phone",
             desc = "Made ${stamp(f.lastModified())}. Tap to restore it.",
-            icon = Icons.Outlined.CloudDone,
             onClick = { askRestore = true },
-        ) {}
+        ) { me.ash.reader.brief.ui.LedeCardButton(Icons.Outlined.UploadFile, "Restore", { askRestore = true }) }
     }
-    SettingItem(
-        title = "Phone's Google backup",
-        desc = "No sign-in. Kept with your Google account and offered on a new phone.", // short: the row cuts a longer line off
+    val toggle = { on = !on; OnlineCopy.setEnabled(context, on); if (on) copyNow() else last = null }
+    me.ash.reader.brief.ui.LedeActionCard(
         icon = Icons.Outlined.PhoneAndroid,
-        onClick = { on = !on; OnlineCopy.setEnabled(context, on); if (on) copyNow() else last = null },
-    ) {
-        RYSwitch(activated = on) { on = !on; OnlineCopy.setEnabled(context, on); if (on) copyNow() else last = null }
-    }
+        title = "Phone's Google backup",
+        desc = "No sign-in. Kept with your Google account and offered on a new phone.",
+        onClick = toggle,
+    ) { RYSwitch(activated = on) { toggle() } }
     if (on) {
-        Row(Modifier.fillMaxWidth().padding(start = 76.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    when {
-                        busy -> "Making the copy…"
-                        last != null -> "Copy made ${stamp(last!!.first)} · ${android.text.format.Formatter.formatShortFileSize(context, last!!.second)}"
-                        else -> "No copy yet"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Text(
-                    "Android uploads it on its own, usually overnight on Wi-Fi while charging. Backup must be on in the phone's Google settings.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            TextButton(onClick = { copyNow() }, enabled = !busy) { Text("Update") }
-        }
+        me.ash.reader.brief.ui.LedeActionCard(
+            icon = Icons.Outlined.CloudUpload,
+            title = when {
+                busy -> "Making the copy…"
+                last != null -> "Copy made ${stamp(last!!.first)} · ${android.text.format.Formatter.formatShortFileSize(context, last!!.second)}"
+                else -> "No copy yet"
+            },
+            desc = "Android uploads it on its own, usually overnight on Wi-Fi while charging. Backup must be on in the phone's Google settings.",
+            descLines = 3,
+            onClick = { if (!busy) copyNow() },
+        ) { me.ash.reader.brief.ui.LedeCardButton(Icons.Outlined.Sync, "Update", { copyNow() }, enabled = !busy) }
     }
     me.ash.reader.brief.backup.cloud.CloudBackupRows() // Lede (owner, 9 Dec): Google Drive, OneDrive, Dropbox, Nextcloud
     OnlineCopyRestoreDialog(visible = askRestore, onDone = { askRestore = false; waiting = OnlineCopy.waiting(context) }, viewModel = viewModel)

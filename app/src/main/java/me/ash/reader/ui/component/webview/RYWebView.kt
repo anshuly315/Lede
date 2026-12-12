@@ -50,7 +50,7 @@ fun RYWebView(
         MaterialTheme.colorScheme.surfaceColorAtElevation(tonalElevation.value.dp).toArgb()
     val selectionTextColor = Color.Black.toArgb()
     val selectionBgColor = (MaterialTheme.colorScheme.tertiaryContainer alwaysLight true).toArgb()
-    val textColor: Int = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
+    val textColor: Int = MaterialTheme.colorScheme.onSurface.toArgb() // Brief You: full-contrast body text (Lede)
     val textBold: Boolean = LocalReadingTextBold.current.value
     val textAlign: String = LocalReadingTextAlign.current.toTextAlignCSS()
     val textMargin: Int = LocalReadingTextHorizontalPadding.current

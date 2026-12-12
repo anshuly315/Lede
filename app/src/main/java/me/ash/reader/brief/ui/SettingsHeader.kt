@@ -51,6 +51,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import me.ash.reader.R
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -66,7 +70,11 @@ enum class SettingsHeaderStyle(val label: String, val desc: String) {
 
 /** Lede: the chosen Settings header style. */
 /** Lede: whether Settings' scrolled bar is showing (the banner then leaves the status bar icons to it). */
-internal object SettingsBarState { var pinned = false }
+internal object SettingsBarState {
+    var pinned = false
+    /** Lede (owner, 11 Dec): the Classic banner's lower edge in px, where the soft background starts; 0 = from the top. */
+    var softTop by androidx.compose.runtime.mutableFloatStateOf(0f)
+}
 
 object SettingsHeaderPrefs {
     var style by androidx.compose.runtime.mutableStateOf(SettingsHeaderStyle.Banner)
@@ -134,8 +142,9 @@ private fun bannerColours(kind: BannerKind, look: HeaderLook, themed: Boolean, h
     val night = look != HeaderLook.Light
     return when (kind) {
         BannerKind.Classic -> if (themed) {
-            if (night) Triple(hsv(hue, 0.85f, 0.16f), hsv(hue, 0.80f, 0.32f), Color.White) else Triple(hsv(hue, 0.85f, 0.25f), hsv(hue, 0.80f, 0.45f), Color.White)
-        } else if (night) Triple(Color(0xFF071431), Color(0xFF10295C), Color.White) else Triple(Color(0xFF0B1F45), Color(0xFF173C82), Color.White)
+            // Lede (owner, 10 Dec, Bold rings): a deeper band at night, for the moon and stars.
+            if (night) Triple(hsv(hue, 0.85f, 0.09f), hsv(hue, 0.82f, 0.20f), Color.White) else Triple(hsv(hue, 0.85f, 0.25f), hsv(hue, 0.80f, 0.45f), Color.White)
+        } else if (night) Triple(Color(0xFF040A1C), Color(0xFF0A1938), Color.White) else Triple(Color(0xFF0B1F45), Color(0xFF173C82), Color.White)
         BannerKind.Glass -> if (themed) {
             if (night) Triple(hsv(hue, 0.85f, 0.30f), hsv(hue, 0.70f, 0.70f), hsv(hue, 0.55f, 0.80f)) else Triple(hsv(hue, 0.80f, 0.50f), hsv(hue, 0.65f, 0.86f), hsv(hue, 0.45f, 0.95f))
         } else if (night) Triple(Color(0xFF0C2457), Color(0xFF2F5FC0), Color(0xFF4F7FDA)) else Triple(Color(0xFF15387F), Color(0xFF3D74DA), Color(0xFF6A98EE))
@@ -204,10 +213,18 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
     val ink = scheme.onSurface
     val einkBlock = if (page.luminance() > 0.5f) ink else Color(0xFF2B2B2B)
     val einkTitle = if (page.luminance() > 0.5f) page else ink
-    val searchBandDp = if (kind == BannerKind.Eink) 96.dp else 88.dp
+    // Lede (owner, 10 Dec, ClassicBanB with glass): the frosted search box straddles the bottom rule, its top 27 dp above it.
+    val classicGlass = kind == BannerKind.Classic && me.ash.reader.brief.ui.glass.glassActive()
+    val searchBandDp = if (kind == BannerKind.Eink) 96.dp else if (classicGlass) 45.dp else 88.dp
     val wavy = kind == BannerKind.Expressive || kind == BannerKind.Glass
     // Lede (owner, 10 Dec): Expressive and Glass are laid out as on the mock-ups: 330 dp and 272 dp tall from the top of the screen.
-    Box(Modifier.fillMaxWidth().then(if (wavy) Modifier.height(if (kind == BannerKind.Glass) 272.dp else 330.dp) else Modifier)) {
+    // Lede (owner, 11 Dec, SoftClassicFix): with the soft background on, Classic leaves the page under its band clear, so the
+    // soft colour (starting at the band's edge, see SettingsGlassWash) shows there; the band ends in an ink line under the rule.
+    val classicSoft = kind == BannerKind.Classic && softBackgroundOn(SoftWhere.Settings)
+    val bandPx = with(androidx.compose.ui.platform.LocalDensity.current) { searchBandDp.toPx() }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SettingsBarState.softTop = 0f } }
+    Box(Modifier.fillMaxWidth().then(if (wavy) Modifier.height(if (kind == BannerKind.Glass) 272.dp else 330.dp) else Modifier)
+        .then(if (kind == BannerKind.Classic) Modifier.onSizeChanged { SettingsBarState.softTop = (it.height - bandPx).coerceAtLeast(0f) } else Modifier)) {
         Canvas(Modifier.matchParentSize()) {
             val w = size.width
             val h = size.height - searchBandDp.toPx() // where the banner's edge is drawn (Classic and E-ink)
@@ -215,30 +232,31 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
             when (kind) {
                 BannerKind.Classic -> {
                     val (c0, c1, _) = bannerColours(kind, look, themed, hue)
+                    val night = look != HeaderLook.Light
                     drawRect(Brush.verticalGradient(listOf(c0, c1), endY = h), size = androidx.compose.ui.geometry.Size(w, h))
                     val tr = Offset(w, 0f)
                     drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), center = tr, radius = w * 0.7f), size = androidx.compose.ui.geometry.Size(w, h))
-                    drawRect(page, topLeft = Offset(0f, h), size = androidx.compose.ui.geometry.Size(w, size.height - h))
+                    if (!classicSoft) drawRect(page, topLeft = Offset(0f, h), size = androidx.compose.ui.geometry.Size(w, size.height - h))
+                    else drawRect(ink.copy(alpha = 0.55f), topLeft = Offset(0f, h + 2.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 1.dp.toPx()))
                     val y = h - 16.dp.toPx()
                     drawLine(Color.White.copy(alpha = 0.28f), Offset(24.dp.toPx(), y), Offset(w - 48.dp.toPx(), y), 1.dp.toPx())
                     val rule = if (themed) accentLine else LedeOrange
                     val rw = 3.dp.toPx()
-                    drawRect(rule, topLeft = Offset(0f, h - rw), size = androidx.compose.ui.geometry.Size(w, rw))
-                    // Lede (owner, 10 Dec: "classic looks too plain"): rings spreading from the orange mark in the
-                    // bottom-right corner, 1 dp white, 14 % inside to 4 % outside, kept inside the band.
-                    val corner = Offset(w, h)
+                    // Lede (owner, 10 Dec, ClassicBanB "Bold rings"): filled rings from the band's bottom-right corner,
+                    // a gold sun by day and a pale moon with stars at night (the same in every app colour).
                     clipRect(0f, 0f, w, h - rw) {
-                        val radii = listOf(64, 104, 144, 184, 224, 264)
-                        radii.forEachIndexed { i, rd ->
-                            val a = 0.14f - (0.10f * i / (radii.size - 1))
-                            drawCircle(Color.White.copy(alpha = a), radius = rd.dp.toPx(), center = corner, style = Stroke(1.dp.toPx()))
-                        }
+                        classicSunMoon(Offset(w, h), w, h, night, themed, hue, c0)
+                        // Lede (owner, 12 Dec): two clouds across the corner sun or moon, above the rule.
+                        val bandDp = h / 1.dp.toPx()
+                        bannerClouds(cloudTone(kind, classicGlass, night, themed, hue, c0), far = Triple(214f, bandDp - 132f, 62f), near = Triple(262f, bandDp - 46f, 104f))
                     }
-                    // The mark: a solid 32 dp quarter, a 2 dp gap, then a thin 1.5 dp arc at 40 dp.
-                    val r = 32.dp.toPx()
-                    drawArc(rule, startAngle = 180f, sweepAngle = 90f, useCenter = true, topLeft = Offset(w - r, h - r), size = androidx.compose.ui.geometry.Size(r * 2, r * 2))
-                    val ra = 40.dp.toPx()
-                    drawArc(rule, startAngle = 180f, sweepAngle = 90f, useCenter = false, topLeft = Offset(w - ra, h - ra), size = androidx.compose.ui.geometry.Size(ra * 2, ra * 2), style = Stroke(1.5.dp.toPx()))
+                    if (night) drawRect(Brush.verticalGradient(listOf(Color.Transparent, rule.copy(alpha = 0.28f)), startY = h - rw - 12.dp.toPx(), endY = h - rw), topLeft = Offset(0f, h - rw - 12.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 12.dp.toPx()))
+                    drawRect(rule, topLeft = Offset(0f, h - rw), size = androidx.compose.ui.geometry.Size(w, rw))
+                    if (classicGlass) {
+                        // Under the band, its colour fades into the page over 90 dp.
+                        val fade = 90.dp.toPx()
+                        drawRect(Brush.verticalGradient(listOf(c1.copy(alpha = 0.55f), Color.Transparent), startY = h, endY = h + fade), topLeft = Offset(0f, h), size = androidx.compose.ui.geometry.Size(w, fade))
+                    }
                 }
                 BannerKind.Eink -> {
                     drawRect(einkBlock, size = androidx.compose.ui.geometry.Size(w, h))
@@ -282,19 +300,14 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                             drawCircle(paneFill, radius = X(rr), center = c)
                             drawCircle(paneEdge, radius = X(rr), center = c, style = Stroke(1.dp.toPx()))
                         }
-                        // The big 9-lobed cookie (R 96) partly cut off by the top, and a smaller filled one (R 58) inside it.
-                        val cc = Offset(X(318f), Y(58f))
-                        cookie(cc, X(96f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.16f))
-                        cookie(cc, X(58f), Color.White.copy(alpha = 0.07f), null)
-                        if (!glass && look == HeaderLook.Dark && !themed) {
-                            // Two thin orange lines across the top, as in the dark placeholder.
-                            val t1 = Path().apply { moveTo(-w * 0.05f, Y(50f)); cubicTo(w * 0.25f, Y(25f), w * 0.50f, Y(95f), w * 1.05f, Y(112f)) }
-                            val t2 = Path().apply { moveTo(w * 0.55f, -Y(5f)); cubicTo(w * 0.62f, Y(50f), w * 0.80f, Y(75f), w * 1.05f, Y(90f)) }
-                            for (t in listOf(t1, t2)) {
-                                drawPath(t, Color(0xFFFFA866).copy(alpha = 0.18f), style = Stroke(6.dp.toPx(), cap = StrokeCap.Round))
-                                drawPath(t, Color(0xFFFFB27A).copy(alpha = 0.85f), style = Stroke(1.4.dp.toPx(), cap = StrokeCap.Round))
-                            }
-                        }
+                        // Lede (owner, 10 Dec, ExprSunDay / ExprMoonNight): a gold sun by day, a pale crescent moon and
+                        // stars at night, centred at (314, 74); the same in every app colour.
+                        val sc = Offset(X(314f), Y(74f))
+                        if (look == HeaderLook.Light) expressiveSun(sc) else expressiveMoon(sc, w, Y(236f), dim = look == HeaderLook.Amoled)
+                        // Lede (owner, 12 Dec): a near and a fainter far cloud with the sun or moon.
+                        val tone = cloudTone(kind, glass, look != HeaderLook.Light, themed, hue, c0)
+                        if (look == HeaderLook.Light) bannerClouds(tone, far = Triple(168f, 62f, 64f), near = Triple(232f, 128f, 110f))
+                        else bannerClouds(tone, far = Triple(190f, 58f, 70f), near = Triple(236f, 122f, 120f))
                     }
                     if (glass) {
                         // Frosted below the edge: the page's colour, from 45 % to 92 %.
@@ -347,7 +360,8 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                 modifier = Modifier.padding(start = 24.dp, top = if (classic || eink) 20.dp else 24.dp, bottom = if (eink) 46.dp else if (classic) 34.dp else 40.dp), // Lede (owner, 6 Dec evening): slimmer, so Settings fits one page
             )
             if (eink) androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 8.dp))
-            if (!wavy) HeaderSearch(query, onQueryChange, look, kind)
+            if (!wavy) HeaderSearch(query, onQueryChange, look, kind, frost = classicGlass,
+                fill = if (classicSoft && !classicGlass && look == HeaderLook.Light) Color(0xFFFFFDF8) else null) // warm paper on the soft cream
         }
         if (wavy) {
             // Title top at 112 dp (Glass 108); the search box's top at 262 dp (Glass 196, across the edge).
@@ -378,7 +392,8 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
 fun SettingsStickySearch(listState: androidx.compose.foundation.lazy.LazyListState, query: String, onBack: () -> Unit = {}, onQueryChange: (String) -> Unit) {
     val context = LocalContext.current
     SettingsHeaderPrefs.init(context)
-    if (SettingsHeaderPrefs.style != SettingsHeaderStyle.Banner) return
+    // Lede (owner, 11 Dec): Compact and Title keep their search box too: a pinned Compact bar once the header scrolls.
+    if (SettingsHeaderPrefs.style != SettingsHeaderStyle.Banner) { PlainPinnedBar(listState, query, onBack, onQueryChange); return }
     val scheme = MaterialTheme.colorScheme
     val density = androidx.compose.ui.platform.LocalDensity.current
     val top = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density)
@@ -447,9 +462,15 @@ private fun BandScrolledBar(kind: BannerKind, look: HeaderLook, query: String, o
                 BannerKind.Classic -> {
                     val (c0, c1, _) = bannerColours(kind, look, themed, hue)
                     drawRect(Brush.verticalGradient(listOf(c0, c1)))
-                    // Lede (owner, 10 Dec): the banner's rings, smaller and at half strength.
+                    // Lede (owner, 10 Dec, ClassicBanB): the banner's corner, small: two rings at half strength
+                    // (58 and 40 dp) and a 22 dp sun by day, moon at night.
+                    val night = look != HeaderLook.Light
                     clipRect(0f, 0f, w, h - 3.dp.toPx()) {
-                        listOf(32, 56, 80).forEachIndexed { i, rd -> drawCircle(Color.White.copy(alpha = 0.07f - 0.025f * i), radius = rd.dp.toPx(), center = Offset(w, h), style = Stroke(1.dp.toPx())) }
+                        val k = Offset(w, h)
+                        val rings = classicRings(night, themed, hue)
+                        drawCircle(rings[1].copy(alpha = 0.5f), radius = 58.dp.toPx(), center = k)
+                        drawCircle(rings[3].copy(alpha = 0.5f), radius = 40.dp.toPx(), center = k)
+                        if (night) classicMoon(k, 22.dp.toPx()) else classicSun(k, 22.dp.toPx())
                     }
                     drawRect(rule, topLeft = Offset(0f, h - 3.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 3.dp.toPx()))
                 }
@@ -484,7 +505,7 @@ private fun BandScrolledBar(kind: BannerKind, look: HeaderLook, query: String, o
         }
         val eink = kind == BannerKind.Eink
         androidx.compose.foundation.layout.Row(
-            Modifier.fillMaxWidth().statusBarsPadding().height(barH).padding(end = 16.dp)
+            Modifier.fillMaxWidth().statusBarsPadding().height(barH).padding(end = if (kind == BannerKind.Classic) 34.dp else 16.dp) // Classic: room for the corner sun/moon
                 .then(if (kind == BannerKind.Expressive) Modifier.padding(bottom = 12.dp) else Modifier),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
@@ -560,27 +581,15 @@ private fun androidx.compose.foundation.layout.RowScope.BarSearch(
 }
 
 /**
- * Lede (owner, 9 Dec, SetGlassTop): behind the Settings home with glass on, a soft wash so the
- * frosted cards look like glass: the top tinted, fading into the page, and two big soft blobs.
+ * Lede (owner, 9 Dec, SetGlassTop; 10 Dec: a choice): behind the Settings home, the soft background (Color & style →
+ * hold Surfaces → Soft background; Settings by default, never on E-ink or AMOLED).
  */
 @Composable
 fun SettingsGlassWash(modifier: Modifier = Modifier) {
     SettingsHeaderPrefs.init(LocalContext.current)
-    if (SettingsHeaderPrefs.style != SettingsHeaderStyle.Banner || bannerKind() != BannerKind.Glass) return
-    val scheme = MaterialTheme.colorScheme
-    val light = scheme.surface.luminance() > 0.5f
-    val themed = !isLedeColour()
-    val hue = hueOf(scheme.primary)
-    val tint = if (themed) (if (light) hsv(hue, 0.12f, 0.98f) else hsv(hue, 0.55f, 0.19f)) else if (light) Color(0xFFDCE7FB) else Color(0xFF0E1830)
-    Canvas(modifier) {
-        val w = size.width; val h = size.height
-        drawRect(Brush.verticalGradient(0f to tint, 0.55f to Color.Transparent, endY = h))
-        val b1 = Offset(w * 0.15f, h * 0.72f)
-        drawCircle(Brush.radialGradient(listOf(scheme.primary.copy(alpha = 0.25f), Color.Transparent), center = b1, radius = w * 0.7f), radius = w * 0.7f, center = b1)
-        val b2 = Offset(w * 0.9f, h * 0.85f)
-        val accent = if (themed) scheme.tertiary else Color(0xFFFF8A2A)
-        drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.15f), Color.Transparent), center = b2, radius = w * 0.6f), radius = w * 0.6f, center = b2)
-    }
+    // Lede (owner, 11 Dec): under the Classic banner the soft colour starts at the band's edge, not hidden under it.
+    val top = if (SettingsHeaderPrefs.style == SettingsHeaderStyle.Banner && bannerKind() == BannerKind.Classic) SettingsBarState.softTop else 0f
+    SoftBackgroundLayer(SoftWhere.Settings, modifier, top)
 }
 
 /** Big, faint, overlapping curved panes, like light on layered glass (top right and behind the title). */
@@ -600,8 +609,176 @@ private fun DrawScope.glassPanes(w: Float, h: Float) {
     drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), center = hc, radius = w * 0.35f), radius = w * 0.35f, center = hc)
 }
 
+/** Expressive and Glass by day: a warm glow, a halo cookie (R 92) and the sun, a cookie (R 50) lit from its upper left. */
+private fun DrawScope.expressiveSun(c: Offset) {
+    val dp = 1.dp.toPx()
+    drawCircle(Brush.radialGradient(0f to Color(0xFFFFC45A).copy(alpha = 0.45f), 0.5f to Color(0xFFFFB84D).copy(alpha = 0.12f), 1f to Color.Transparent, center = c, radius = 170 * dp), radius = 170 * dp, center = c)
+    cookie(c, 92 * dp, Color(255, 196, 90).copy(alpha = 0.12f), Color(255, 214, 140).copy(alpha = 0.38f))
+    val lit = Offset(c.x - 10 * dp, c.y - 12 * dp)
+    drawPath(cookiePath(c, 50 * dp), Brush.radialGradient(0f to Color(0xFFFFEAA0), 0.55f to Color(0xFFFFB940), 1f to Color(0xFFFF8A1A), center = lit, radius = 62 * dp))
+}
+
+/** Expressive and Glass at night: fourteen stars over the banner (down to [bandH]), a glow, a faint halo cookie and a crescent moon. */
+private fun DrawScope.expressiveMoon(c: Offset, w: Float, bandH: Float, dim: Boolean) {
+    val dp = 1.dp.toPx()
+    for ((fx, fy, r, a) in ExpressiveStars) drawCircle(Color.White.copy(alpha = a), radius = r * dp, center = Offset(fx * w, fy * bandH))
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFDCE6FF).copy(alpha = if (dim) 0.14f else 0.28f), Color.Transparent), center = c, radius = 150 * dp), radius = 150 * dp, center = c)
+    cookie(c, 92 * dp, Color(220, 230, 255).copy(alpha = 0.05f), Color(220, 230, 255).copy(alpha = 0.16f))
+    val disc = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, 46 * dp)) }
+    val cut = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(c.x + 22 * dp, c.y - 16 * dp), 40 * dp)) }
+    val crescent = Path().apply { op(disc, cut, androidx.compose.ui.graphics.PathOperation.Difference) }
+    drawPath(crescent, Brush.radialGradient(listOf(Color(0xFFFFF8E8), Color(0xFFE3D7BC)), center = c, radius = 46 * dp))
+    val crater = Color(0xFFCFC2A6).copy(alpha = 0.55f)
+    for ((dx, dy, r) in listOf(Triple(-28f, 10f, 4f), Triple(-18f, 26f, 3f), Triple(-32f, -8f, 2.5f)))
+        drawCircle(crater, radius = r * dp, center = Offset(c.x + dx * dp, c.y + dy * dp))
+}
+
+/** Fourteen stars over Expressive's and Glass's banner, away from "Settings" (lower left). */
+private val ExpressiveStars = listOf(
+    Star(0.06f, 0.10f, 1.0f, 0.6f), Star(0.18f, 0.18f, 0.8f, 0.5f), Star(0.30f, 0.08f, 1.2f, 0.8f), Star(0.42f, 0.20f, 0.7f, 0.45f),
+    Star(0.52f, 0.11f, 1.0f, 0.7f), Star(0.60f, 0.30f, 0.9f, 0.6f), Star(0.95f, 0.12f, 1.1f, 0.75f), Star(0.97f, 0.42f, 0.8f, 0.55f),
+    Star(0.66f, 0.55f, 1.0f, 0.65f), Star(0.78f, 0.62f, 0.7f, 0.4f), Star(0.90f, 0.58f, 1.2f, 0.8f), Star(0.86f, 0.72f, 0.8f, 0.5f),
+    Star(0.70f, 0.78f, 0.9f, 0.55f), Star(0.12f, 0.30f, 0.7f, 0.4f),
+)
+
+/** Classic's rings, outer to inner (radii 330, 262, 200, 142 dp), by day or at night, Lede's blue or the app's hue. */
+private fun classicRings(night: Boolean, themed: Boolean, hue: Float): List<Color> = when {
+    !night && !themed -> listOf(Color(0xFF183F88), Color(0xFF1C468F), Color(0xFF214E98), Color(0xFF2757A2))
+    !night -> listOf(hsv(hue, 0.80f, 0.47f), hsv(hue, 0.78f, 0.51f), hsv(hue, 0.76f, 0.555f), hsv(hue, 0.73f, 0.60f))
+    !themed -> listOf(Color(0xFF081530), Color(0xFF0B1B3E), Color(0xFF0F234C), Color(0xFF132B5A))
+    else -> listOf(hsv(hue, 0.85f, 0.14f), hsv(hue, 0.85f, 0.19f), hsv(hue, 0.85f, 0.24f), hsv(hue, 0.85f, 0.30f))
+}
+
+/** The gold sun, a disc of radius [r] on [k] (shown as a quarter in the corner). */
+private fun DrawScope.classicSun(k: Offset, r: Float) =
+    drawCircle(Brush.radialGradient(0f to Color(0xFFFFE48F), 0.55f to Color(0xFFFFB53F), 1f to Color(0xFFFF7A1A), center = k, radius = r), radius = r, center = k)
+
+/** The pale moon, a disc of radius [r] on [k], with craters scaled from the 60 dp moon. */
+private fun DrawScope.classicMoon(k: Offset, r: Float) {
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF8E8), Color(0xFFE6DBC2)), center = k, radius = r), radius = r, center = k)
+    val s = r / 60.dp.toPx()
+    val crater = Color(0xFFCFC2A6).copy(alpha = 0.55f)
+    for ((dx, dy, cr) in listOf(Triple(-20f, -40f, 6f), Triple(-42f, -17f, 4.5f), Triple(-13f, -14f, 3.2f), Triple(-34f, -34f, 2.4f)))
+        drawCircle(crater, radius = cr.dp.toPx() * s, center = Offset(k.x + dx.dp.toPx() * s, k.y + dy.dp.toPx() * s))
+}
+
+/**
+ * Lede (owner, 10 Dec, ClassicBanB "Bold rings"): four filled rings on the band's corner [k]; by day sunlight and a
+ * gold sun with two arcs, at night a dark disc, a moon glow, the moon with two cream arcs and twelve small stars
+ * (kept clear of the title). [w] × [bandH] is the band. The caller clips to the band.
+ */
+private fun DrawScope.classicSunMoon(k: Offset, w: Float, bandH: Float, night: Boolean, themed: Boolean, hue: Float, c0: Color) {
+    val dp = 1.dp.toPx()
+    classicRings(night, themed, hue).zip(listOf(330f, 262f, 200f, 142f)).forEach { (c, r) -> drawCircle(c, radius = r * dp, center = k) }
+    if (!night) {
+        drawCircle(Brush.radialGradient(0f to Color(0xFFFFB84D).copy(alpha = 0.42f), 0.6f to Color(0xFFFFB84D).copy(alpha = 0.10f), 1f to Color.Transparent, center = k, radius = 192 * dp), radius = 192 * dp, center = k)
+        classicSun(k, 60 * dp)
+        drawCircle(Color(0xFFFFB53F), radius = 70 * dp, center = k, style = Stroke(2 * dp))
+        drawCircle(Color(0xFFFFF4E2).copy(alpha = 0.55f), radius = 78 * dp, center = k, style = Stroke(1 * dp))
+    } else {
+        drawCircle(c0, radius = 96 * dp, center = k)
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFDCE6FF).copy(alpha = 0.30f), Color.Transparent), center = k, radius = 156 * dp), radius = 156 * dp, center = k)
+        classicMoon(k, 60 * dp)
+        drawCircle(Color(0xFFF4ECDA).copy(alpha = 0.70f), radius = 70 * dp, center = k, style = Stroke(1.5f * dp))
+        drawCircle(Color(0xFFF4ECDA).copy(alpha = 0.35f), radius = 78 * dp, center = k, style = Stroke(1 * dp))
+        for ((fx, fy, r, a) in ClassicStars) drawCircle(Color.White.copy(alpha = a), radius = r * dp, center = Offset(fx * w, fy * bandH))
+    }
+}
+
+/** Lede (owner, 12 Dec, "Build as drawn"): one cloud's colours; [alpha] is the near cloud's, [farAlpha] the far one's. */
+private class CloudTone(
+    val top: Color, val bottom: Color, val farBottom: Color, val alpha: Float, val farAlpha: Float,
+    val shadow: Color? = null, val rim: Color? = null, val lines: Color? = null,
+)
+
+/**
+ * The clouds' colours for [kind] by day or at [night]: solid without Glass (the underside in the banner's own blue or
+ * the app colour's hue), frosted with a fine rim with Glass. [c0] is the banner's dark colour, for the day shadow.
+ */
+private fun cloudTone(kind: BannerKind, glassy: Boolean, night: Boolean, themed: Boolean, hue: Float, c0: Color): CloudTone = when {
+    glassy && !night -> {
+        val b = if (themed) hsv(hue, 0.39f, 0.96f).copy(alpha = 0.30f) else Color(150, 185, 245).copy(alpha = 0.30f)
+        CloudTone(Color.White.copy(alpha = 0.62f), b, b, 1f, 0.8f, rim = Color.White.copy(alpha = 0.80f))
+    }
+    glassy -> {
+        val t = if (themed) hsv(hue, 0.22f, 0.96f).copy(alpha = 0.34f) else Color(190, 208, 245).copy(alpha = 0.34f)
+        val b = if (themed) hsv(hue, 0.65f, 0.67f).copy(alpha = 0.18f) else Color(60, 95, 170).copy(alpha = 0.18f)
+        CloudTone(t, b, b, 1f, 0.7f, rim = Color(220, 230, 255).copy(alpha = 0.30f))
+    }
+    kind == BannerKind.Classic && !night -> CloudTone(
+        Color(0xFFFBF3E2),
+        if (themed) hsv(hue, 0.18f, 0.89f) else Color(0xFFB9C6E2),
+        if (themed) hsv(hue, 0.28f, 0.81f) else Color(0xFF93A6CF),
+        1f, 0.85f, lines = Color.White.copy(alpha = 0.50f))
+    kind == BannerKind.Classic -> {
+        val t = if (themed) hsv(hue, 0.36f, 0.68f) else Color(0xFF6F82AE)
+        val b = if (themed) hsv(hue, 0.70f, 0.40f) else Color(0xFF1E3266)
+        CloudTone(t, b, b, 0.60f, 0.42f, lines = Color(220, 230, 255).copy(alpha = 0.30f))
+    }
+    !night -> CloudTone(
+        Color.White,
+        if (themed) hsv(hue, 0.30f, 0.96f) else Color(0xFFA9C4F6),
+        if (themed) hsv(hue, 0.40f, 0.93f) else Color(0xFF8FB0EE),
+        0.97f, 0.80f, shadow = c0.copy(alpha = 0.30f))
+    else -> {
+        val t = if (themed) hsv(hue, 0.38f, 0.80f) else Color(0xFF7E96CC)
+        val b = if (themed) hsv(hue, 0.70f, 0.56f) else Color(0xFF2A478F)
+        CloudTone(t, b, b, 0.55f, 0.38f)
+    }
+}
+
+/**
+ * Lede (owner, 12 Dec): a cloud on the mock-ups' 390-wide grid: [x] and [w] are grid units (stretched to this width),
+ * [base] is dp from the top. Four circles and a round-rect make one shape, filled with a vertical gradient from
+ * [top] to [bottom]; optional [rim] (drawn first, nudged up-left), soft [shadow] (three faint passes below) and two
+ * [lines] under it. No blur, no animation.
+ */
+private fun DrawScope.bannerCloud(x: Float, base: Float, w: Float, top: Color, bottom: Color, alpha: Float, shadow: Color?, rim: Color?, lines: Color?) {
+    val sx = size.width / 390f
+    val dp = 1.dp.toPx()
+    val cx = x * sx; val cw = w * sx; val b = base * dp
+    val h = 0.16f * cw
+    val shape = Path().apply {
+        for ((fx, fy, fr) in listOf(Triple(0.22f, 0.55f, 0.17f), Triple(0.45f, 1.15f, 0.24f), Triple(0.70f, 0.75f, 0.19f), Triple(0.86f, 0.30f, 0.12f)))
+            addOval(androidx.compose.ui.geometry.Rect(Offset(cx + fx * cw, b - fy * h), fr * cw))
+        addRoundRect(androidx.compose.ui.geometry.RoundRect(cx + 0.06f * cw, b - 0.9f * h, cx + 0.94f * cw, b, androidx.compose.ui.geometry.CornerRadius(0.45f * h)))
+    }
+    if (shadow != null) for (k in 2..4) {
+        val p = Path().apply { addPath(shape, Offset(0f, k * dp)) }
+        drawPath(p, shadow.copy(alpha = shadow.alpha / 3f * alpha))
+    }
+    if (rim != null) drawPath(Path().apply { addPath(shape, Offset(-0.6f * dp, -0.8f * dp)) }, rim.copy(alpha = rim.alpha * alpha))
+    drawPath(shape, Brush.verticalGradient(listOf(top, bottom), startY = b - 2.6f * h, endY = b), alpha = alpha)
+    if (lines != null) {
+        val l = cx + 0.06f * cw; val rw = 0.88f * cw
+        drawLine(lines.copy(alpha = lines.alpha * alpha), Offset(l + 0.10f * rw, b + 4 * dp), Offset(l + 0.90f * rw, b + 4 * dp), 1.2f * dp, StrokeCap.Round)
+        drawLine(lines.copy(alpha = lines.alpha * alpha), Offset(l + 0.30f * rw, b + 8 * dp), Offset(l + 0.75f * rw, b + 8 * dp), 1.2f * dp, StrokeCap.Round)
+    }
+}
+
+/** The far cloud, then the near one, at grid positions (x, base, w) each. */
+private fun DrawScope.bannerClouds(t: CloudTone, far: Triple<Float, Float, Float>, near: Triple<Float, Float, Float>) {
+    bannerCloud(far.first, far.second, far.third, t.top, t.farBottom, t.farAlpha * (if (t.rim != null) t.alpha else 1f), t.shadow, t.rim, t.lines)
+    bannerCloud(near.first, near.second, near.third, t.top, t.bottom, t.alpha, t.shadow, t.rim, t.lines)
+}
+
+private data class Star(val fx: Float, val fy: Float, val r: Float, val a: Float)
+
+/** Twelve stars: along the top and over the right side, away from "Settings" (lower left). */
+private val ClassicStars = listOf(
+    Star(0.08f, 0.12f, 1.0f, 0.6f), Star(0.22f, 0.07f, 0.8f, 0.5f), Star(0.38f, 0.15f, 1.2f, 0.8f), Star(0.52f, 0.06f, 0.7f, 0.45f),
+    Star(0.60f, 0.22f, 1.0f, 0.7f), Star(0.70f, 0.10f, 1.3f, 0.9f), Star(0.82f, 0.18f, 0.8f, 0.55f), Star(0.93f, 0.08f, 1.1f, 0.75f),
+    Star(0.66f, 0.42f, 0.8f, 0.5f), Star(0.80f, 0.34f, 1.0f, 0.65f), Star(0.58f, 0.56f, 0.7f, 0.4f), Star(0.90f, 0.28f, 0.9f, 0.6f),
+)
+
 /** Material 3's nine-lobed "cookie": r = R(1 + 0.075·cos 9θ), turned 0.2 rad. */
 private fun DrawScope.cookie(c: Offset, r: Float, fill: Color, stroke: Color?) {
+    val path = cookiePath(c, r)
+    drawPath(path, fill)
+    if (stroke != null) drawPath(path, stroke, style = Stroke(1.2.dp.toPx()))
+}
+
+private fun cookiePath(c: Offset, r: Float): Path {
     val path = Path()
     val n = 180
     for (i in 0..n) {
@@ -612,8 +789,7 @@ private fun DrawScope.cookie(c: Offset, r: Float, fill: Color, stroke: Color?) {
         if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
     }
     path.close()
-    drawPath(path, fill)
-    if (stroke != null) drawPath(path, stroke, style = Stroke(1.2.dp.toPx()))
+    return path
 }
 
 /** A soft glow along [path]: three wide, faint strokes (the look of a ~5 dp blur). */
@@ -641,15 +817,16 @@ private fun DrawScope.einkHalftone(w: Float, h: Float, band: Float) {
 
 /** The search box under the banner: a pill (Expressive), a 12 dp box (Classic), outlined ink (E-ink), frosted (Glass). */
 @Composable
-private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: HeaderLook, kind: BannerKind, fill: Color? = null) {
+private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: HeaderLook, kind: BannerKind, fill: Color? = null, frost: Boolean = false, ring: androidx.compose.foundation.BorderStroke? = null) {
     val scheme = MaterialTheme.colorScheme
-    val glass = look == HeaderLook.Glass
+    val light = scheme.surface.luminance() > 0.5f
+    val glass = look == HeaderLook.Glass || frost // frost: Classic with glass, white text on a frosted box
     val eink = kind == BannerKind.Eink
     val classic = kind == BannerKind.Classic
-    val light = scheme.surface.luminance() > 0.5f
     val shape = RoundedCornerShape(when { eink -> 4.dp; classic -> 12.dp; else -> 50.dp })
     val container = when {
         fill != null -> fill
+        frost -> if (light) Color(18, 36, 84).copy(alpha = 0.22f) else Color(20, 24, 36).copy(alpha = 0.35f)
         glass -> Color.White.copy(alpha = 0.22f)
         eink -> Color.Transparent
         classic -> if (light) Color.White else scheme.surfaceContainer
@@ -657,6 +834,8 @@ private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: H
         else -> scheme.surfaceContainerHigh
     }
     val outline = when {
+        ring != null -> ring
+        frost -> androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = if (light) 0.55f else 0.25f))
         glass -> androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.5f))
         eink -> androidx.compose.foundation.BorderStroke(1.5.dp, scheme.onSurface)
         classic -> androidx.compose.foundation.BorderStroke(1.dp, if (light) scheme.outlineVariant else scheme.outline)
@@ -666,7 +845,7 @@ private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: H
         value = query,
         onValueChange = onQueryChange,
         modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp)
-            .then(if (classic && light) Modifier.shadow(1.dp, shape) else Modifier)
+            .then(if (classic && light && !frost) Modifier.shadow(1.dp, shape) else Modifier)
             .then(if (outline != null) Modifier.border(outline, shape) else Modifier),
         singleLine = true,
         shape = shape,
@@ -698,47 +877,236 @@ private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: H
 
 
 /**
- * Lede: the Settings header without the banner: a back button, the title (big, or small in one row
- * when [compact]) and the search bar, on the page. Follows the look: serif ink on e-ink, the app's
- * colours elsewhere.
+ * Lede (owner, 11 Dec, boards SetHdr{Compact,Title,Pinned}{Expr,Glass,Classic,Eink}): the Settings header without the
+ * banner, Compact (one title row) or Title (a big title), each with its style's banner motif in small.
+ * Expressive: tonal round back button, title in the app colour, the golden scalloped sun (moon at night), orange wave.
+ * Glass: frosted back button and search pill over the soft background, a glassy sun. Classic: serif title, a small sun
+ * (moon) in rings, ink line + orange mark. E-ink: serif ink title, double ink rule, no picture.
  */
 @Composable
 private fun PlainSettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChange: (String) -> Unit, compact: Boolean) {
+    val kind = bannerKind()
+    Column(Modifier.fillMaxWidth().statusBarsPadding()) {
+        if (compact) {
+            PlainTitleRow(kind, title, onBack)
+            PlainSearch(kind, query, onQueryChange)
+            PlainRule(kind, full = false)
+        } else {
+            Box(Modifier.padding(start = 8.dp, top = 4.dp)) { PlainBack(kind, onBack) }
+            androidx.compose.foundation.layout.Row(
+                verticalAlignment = androidx.compose.ui.Alignment.Bottom,
+                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+            ) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.displayMedium.copy(
+                        fontFamily = plainTitleFont(kind),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = when (kind) { BannerKind.Classic -> 38.sp; BannerKind.Eink -> 42.sp; else -> 44.sp },
+                    ),
+                    color = plainTitleColour(kind),
+                    modifier = Modifier.weight(1f),
+                )
+                PlainMark(kind, 48.dp)
+            }
+            PlainTitleLine(kind)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+            PlainSearch(kind, query, onQueryChange)
+        }
+    }
+}
+
+/** Back, title and the small mark in one row: the Compact header, and the pinned bar of both plain headers. */
+@Composable
+private fun PlainTitleRow(kind: BannerKind, title: String, onBack: () -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 2.dp),
+    ) {
+        PlainBack(kind, onBack)
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge.copy(fontFamily = plainTitleFont(kind), fontWeight = FontWeight.Bold, fontSize = 22.sp),
+            color = plainTitleColour(kind),
+            modifier = Modifier.weight(1f).padding(start = 10.dp),
+        )
+        PlainMark(kind, 40.dp)
+    }
+}
+
+@Composable
+private fun plainTitleColour(kind: BannerKind): Color {
     val scheme = MaterialTheme.colorScheme
-    val classic = BriefStyle.design == DesignStyle.Classic
+    val light = scheme.surface.luminance() > 0.5f
+    return when (kind) {
+        BannerKind.Eink -> scheme.onSurface
+        BannerKind.Classic -> if (!light) scheme.onSurface else if (isLedeColour()) Color(0xFF0B1F45) else scheme.primary
+        else -> scheme.primary
+    }
+}
+
+private fun plainTitleFont(kind: BannerKind): FontFamily? = if (kind == BannerKind.Classic || kind == BannerKind.Eink) FontFamily.Serif else null
+
+/** The back button: tonal circle (Expressive), frosted circle with a fine ring (Glass), plain arrow (Classic, E-ink). */
+@Composable
+private fun PlainBack(kind: BannerKind, onBack: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val light = scheme.surface.luminance() > 0.5f
+    val fill = when (kind) {
+        BannerKind.Expressive -> scheme.secondaryContainer
+        BannerKind.Glass -> if (light) Color.White.copy(alpha = 0.55f) else scheme.surface.copy(alpha = 0.45f)
+        else -> Color.Transparent
+    }
+    val ring = if (kind == BannerKind.Glass) (if (light) Color.White.copy(alpha = 0.9f) else scheme.outlineVariant.copy(alpha = 0.5f)) else null
+    val tint = if (kind == BannerKind.Expressive) scheme.onSecondaryContainer else plainTitleColour(kind)
+    Box(
+        Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(fill)
+            .then(if (ring != null) Modifier.border(1.dp, ring, androidx.compose.foundation.shape.CircleShape) else Modifier)
+            .clickable(onClick = onBack),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = tint) }
+}
+
+/** The banner's motif in small: sun by day, crescent moon at night. Nothing on E-ink. */
+@Composable
+private fun PlainMark(kind: BannerKind, size: androidx.compose.ui.unit.Dp) {
+    if (kind == BannerKind.Eink) return
+    val scheme = MaterialTheme.colorScheme
+    val night = scheme.surface.luminance() < 0.5f
+    val ring = plainTitleColour(kind)
+    Canvas(Modifier.size(size)) {
+        val c = center
+        val r = this.size.minDimension / 2f
+        fun moon(rr: Float) {
+            val disc = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, rr)) }
+            val cut = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(c.x + rr * 0.48f, c.y - rr * 0.35f), rr * 0.87f)) }
+            drawPath(Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, disc, cut), Color(0xFFE8ECF8))
+        }
+        val sunBrush = Brush.radialGradient(0f to Color(0xFFFFE48F), 0.6f to Color(0xFFFFB53F), 1f to Color(0xFFFF7A1A), center = Offset(c.x - r * 0.15f, c.y - r * 0.15f), radius = r * 0.62f)
+        when (kind) {
+            BannerKind.Expressive -> if (night) moon(r * 0.6f) else {
+                drawPath(cookiePath(c, r * 0.78f), Color(0xFFFFC34D))
+                drawCircle(sunBrush, radius = r * 0.44f, center = c)
+            }
+            BannerKind.Glass -> {
+                drawCircle(Brush.radialGradient(listOf((if (night) Color(0xFFDCE6FF) else Color(0xFFFFB53F)).copy(alpha = 0.28f), Color.Transparent), center = c, radius = r), radius = r, center = c)
+                if (night) moon(r * 0.55f) else drawCircle(sunBrush, radius = r * 0.55f, center = c)
+            }
+            else -> { // Classic
+                drawCircle(ring.copy(alpha = 0.18f), radius = r * 0.95f, center = c, style = Stroke(1.dp.toPx()))
+                drawCircle(ring.copy(alpha = 0.28f), radius = r * 0.7f, center = c, style = Stroke(1.dp.toPx()))
+                if (night) moon(r * 0.45f) else drawCircle(sunBrush, radius = r * 0.42f, center = c)
+            }
+        }
+    }
+}
+
+/** Under the big title: the wave line (Expressive, Glass) or the rules (Classic, E-ink). */
+@Composable
+private fun PlainTitleLine(kind: BannerKind) {
+    val scheme = MaterialTheme.colorScheme
+    val lede = isLedeColour()
+    when (kind) {
+        BannerKind.Expressive, BannerKind.Glass -> {
+            val brush = if (kind == BannerKind.Glass) {
+                if (lede) Brush.horizontalGradient(listOf(Color(0xFFBFD5FF), Color(0xFFFFB07A), Color(0xFFFF9A50)))
+                else Brush.horizontalGradient(listOf(scheme.primary.copy(alpha = 0.45f), scheme.tertiary))
+            } else androidx.compose.ui.graphics.SolidColor(if (lede) Color(0xFFFF9A2E) else scheme.tertiary)
+            Canvas(Modifier.padding(start = 24.dp).size(150.dp, 14.dp)) {
+                val w = size.width; val m = size.height / 2; val a = 5.dp.toPx()
+                val path = Path().apply {
+                    moveTo(2.dp.toPx(), m)
+                    quadraticTo(w * 0.25f, m - a, w * 0.5f, m)
+                    quadraticTo(w * 0.75f, m + a, w - 2.dp.toPx(), m)
+                }
+                drawPath(path, brush, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+            }
+        }
+        else -> PlainRule(kind, full = false)
+    }
+}
+
+/** Classic: an ink line, a gap and the orange rule (short at rest, [full] width when pinned). E-ink: a double ink rule. */
+@Composable
+private fun PlainRule(kind: BannerKind, full: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    when (kind) {
+        BannerKind.Classic -> Column(Modifier.fillMaxWidth().padding(horizontal = if (full) 0.dp else 16.dp)) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.onSurface.copy(alpha = 0.55f)))
+            androidx.compose.foundation.layout.Spacer(Modifier.height(2.dp))
+            Box((if (full) Modifier.fillMaxWidth() else Modifier.size(64.dp, 3.dp)).height(3.dp).background(if (isLedeColour()) LedeOrange else scheme.tertiary))
+        }
+        BannerKind.Eink -> Column(Modifier.fillMaxWidth().padding(horizontal = if (full) 0.dp else 16.dp)) {
+            Box(Modifier.fillMaxWidth().height(1.5.dp).background(scheme.onSurface))
+            androidx.compose.foundation.layout.Spacer(Modifier.height(2.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.onSurface))
+        }
+        else -> Unit
+    }
+}
+
+/** The search box in the plain headers; Glass gets a frosted pill with dark text (it sits on the light soft background). */
+@Composable
+private fun PlainSearch(kind: BannerKind, query: String, onQueryChange: (String) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val light = scheme.surface.luminance() > 0.5f
     val look = when {
         BriefStyle.paper -> HeaderLook.Eink
         scheme.surface == Color.Black -> HeaderLook.Amoled
-        scheme.surface.luminance() < 0.5f -> HeaderLook.Dark
+        !light -> HeaderLook.Dark
         else -> HeaderLook.Light
     }
-    Column(Modifier.fillMaxWidth().statusBarsPadding()) {
-        if (compact) {
-            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = scheme.onSurface) }
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleLarge.copy(fontFamily = if (BriefStyle.paper) FontFamily.Serif else null, fontWeight = FontWeight.SemiBold),
-                    color = scheme.onSurface,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
-            }
-        } else {
-            IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = scheme.onSurface)
-            }
-            Text(
-                title,
-                style = MaterialTheme.typography.displayMedium.copy(
-                    fontFamily = if (BriefStyle.paper) FontFamily.Serif else null,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = if (classic) 36.sp else 44.sp,
-                ),
-                color = if (BriefStyle.paper) scheme.onSurface else scheme.primary,
-                modifier = Modifier.padding(start = 24.dp, top = 20.dp, bottom = 16.dp),
-            )
-            if (BriefStyle.paper) androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 24.dp), thickness = 1.5.dp, color = scheme.onSurface)
+    if (kind == BannerKind.Glass) HeaderSearch(
+        query, onQueryChange, look, BannerKind.Expressive,
+        fill = if (light) Color.White.copy(alpha = 0.55f) else scheme.surface.copy(alpha = 0.5f),
+        ring = androidx.compose.foundation.BorderStroke(1.dp, if (light) Color.White.copy(alpha = 0.95f) else scheme.outlineVariant.copy(alpha = 0.5f)),
+    ) else HeaderSearch(query, onQueryChange, look, kind)
+}
+
+/**
+ * Lede (owner, 11 Dec): for Compact and Title, once the header scrolls under the top a Compact bar is pinned there,
+ * so back, the title and the search box stay in reach. Its fill: tonal with a soft shadow (Expressive), frosted with
+ * a hairline (Glass), the page with the full-width rule (Classic) or the double ink rule (E-ink).
+ */
+@Composable
+private fun PlainPinnedBar(listState: androidx.compose.foundation.lazy.LazyListState, query: String, onBack: () -> Unit, onQueryChange: (String) -> Unit) {
+    val kind = bannerKind()
+    val scheme = MaterialTheme.colorScheme
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val statusTop = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density)
+    val barPx = statusTop + with(density) { (50.dp + 80.dp).toPx() } // the title row and the search box with its padding
+    val pinned by androidx.compose.runtime.remember(listState, barPx) {
+        androidx.compose.runtime.derivedStateOf {
+            val first = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
+            first == null || listState.firstVisibleItemScrollOffset > (first.size - barPx).coerceAtLeast(0f)
         }
-        HeaderSearch(query, onQueryChange, look, if (BriefStyle.paper) BannerKind.Eink else if (classic) BannerKind.Classic else BannerKind.Expressive)
+    }
+    val soft = softBackgroundOn(SoftWhere.Settings)
+    val softTint = if (soft) softColours().tint else null
+    val fill = when (kind) {
+        BannerKind.Expressive -> softTint ?: scheme.surfaceContainer
+        BannerKind.Glass -> (softTint ?: scheme.surface).copy(alpha = 0.92f)
+        else -> softTint ?: scheme.surface
+    }
+    val still = BriefStyle.paper || me.ash.reader.brief.ui.style.LedeMotion.factor == 0f
+    androidx.compose.animation.AnimatedVisibility(
+        visible = pinned,
+        enter = if (still) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.fadeIn(),
+        exit = if (still) androidx.compose.animation.ExitTransition.None else androidx.compose.animation.fadeOut(),
+    ) {
+        Column(
+            Modifier.fillMaxWidth()
+                .then(if (kind == BannerKind.Expressive) Modifier.shadow(3.dp) else Modifier)
+                .background(fill)
+                .statusBarsPadding(),
+        ) {
+            PlainTitleRow(kind, stringResource(R.string.settings), onBack)
+            PlainSearch(kind, query, onQueryChange)
+            when (kind) {
+                BannerKind.Classic, BannerKind.Eink -> PlainRule(kind, full = true)
+                BannerKind.Glass -> Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant.copy(alpha = me.ash.reader.brief.ui.LedeAlpha.Hairline)))
+                else -> Unit
+            }
+        }
     }
 }

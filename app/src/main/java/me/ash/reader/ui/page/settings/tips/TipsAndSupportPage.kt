@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material.icons.rounded.TouchApp // Brief You
 import androidx.compose.material.icons.rounded.VolunteerActivism
@@ -109,6 +110,7 @@ fun TipsAndSupportPage(
     navigateToLicenseList: () -> Unit,
     navigateToAiModel: () -> Unit = {}, // Brief You
     navigateToHidden: () -> Unit = {}, // Lede
+    navigateToPrivacy: () -> Unit = {}, // Lede (owner, 10 Dec): Privacy policy
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -192,7 +194,7 @@ fun TipsAndSupportPage(
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ) {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(modifier = Modifier.size(72.dp).clip(bgShape), contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier.size(108.dp).clip(bgShape), contentAlignment = Alignment.Center) { // Lede (owner, 10 Dec): 1.5x bigger (was 72 dp)
                                 // Lede: the full sparkle glass picture (the Play Store art), cut to its badge.
                                 Image(
                                     modifier = Modifier.matchParentSize(),
@@ -274,6 +276,12 @@ fun TipsAndSupportPage(
                             desc = "Opens GitHub's issue page; add what happened and your phone",
                             icon = Icons.Outlined.BugReport,
                             onClick = { context.openURL(context.getString(R.string.issue_tracer_url), OpenLinkPreference.AutoPreferCustomTabs) },
+                        ) {}
+                        me.ash.reader.ui.page.settings.SettingItem(
+                            title = "Privacy policy",
+                            desc = "No account, no ads, no analytics; what Lede connects to and why",
+                            icon = Icons.Outlined.Shield,
+                            onClick = navigateToPrivacy,
                         ) {}
                     }
                 }

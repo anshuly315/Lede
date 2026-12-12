@@ -1,6 +1,7 @@
 package me.ash.reader.ui.page.home.flow
 
 // Brief You
+import me.ash.reader.brief.ui.barScrolled
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.MoreVert // Brief You (Lede)
@@ -15,6 +16,7 @@ import me.ash.reader.brief.ui.SharedFilterBarSlot
 import me.ash.reader.brief.ui.TonalCircleButton
 import me.ash.reader.brief.ui.TopBarAction
 import me.ash.reader.brief.ui.TopBarButtonGroup
+import me.ash.reader.brief.ui.barTitle // Lede: design system type role
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -379,6 +381,7 @@ fun FlowPage(
     me.ash.reader.brief.list.ListThemed(ledeListKey) { // Brief You (Lede): the list's own theme, and its key for the rows
     Box(modifier = Modifier.fillMaxSize()) {
         RYScaffold(
+            softWhere = me.ash.reader.brief.ui.SoftWhere.App, // Lede (owner, 10 Dec): Whole app only
             // Lede (adaptive UI, phase 3): the story list uses the whole width (two columns on Medium and, alone, on wide windows).
             // Lede (phone test, 9 Dec): a list alone that stays in one column (E-ink, or two columns off) is capped and centred, not 1100 dp wide.
             contentMaxWidth = if (me.ash.reader.brief.ui.adaptive.LedeWideList.alone && me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isExpanded &&
@@ -390,11 +393,7 @@ fun FlowPage(
                     typography =
                         MaterialTheme.typography.copy(
                             headlineMedium = MaterialTheme.typography.displaySmall,
-                            titleLarge =
-                                MaterialTheme.typography.titleLarge.merge(
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Medium,
-                                ),
+                            titleLarge = MaterialTheme.typography.barTitle, // Brief You (Lede): the collapsed bar title role, 18 sp Medium
                         ),
                 ) {
                     LargeTopAppBar(
@@ -451,7 +450,7 @@ fun FlowPage(
                             }
                             } // Brief You (Lede): MorphingText
                         },
-                        expandedHeight = 172.dp,
+                        expandedHeight = if (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort || me.ash.reader.brief.ui.adaptive.LocalDeskLines.current) 64.dp else 172.dp, // Lede (phone test, 10 Dec): a phone on its side keeps the slim bar, the stories start at once
                         scrollBehavior = scrollBehavior,
                         // Material 3 Expressive: tonal buttons, the actions connected into one // Brief You
                         // pill. An action that is on (marking as read, searching) is filled.
@@ -528,7 +527,9 @@ fun FlowPage(
                             )
                         },
                         colors =
-                            TopAppBarDefaults.topAppBarColors(
+                            me.ash.reader.brief.ui.LocalSoftBar.current?.let { soft -> // Lede (owner, 10 Dec): the bar sits in the soft background
+                                TopAppBarDefaults.topAppBarColors(containerColor = me.ash.reader.brief.ui.softBarRest, scrolledContainerColor = soft.barScrolled())
+                            } ?: TopAppBarDefaults.topAppBarColors(
                                 scrolledContainerColor = scrolledTopBarContainerColor
                             ),
                     )
@@ -883,10 +884,10 @@ fun FlowPage(
                     .padding(start = 20.dp, end = 20.dp, bottom = 96.dp),
             ) {
                 me.ash.reader.brief.ui.glass.GlassOrSurface(
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), // Lede (design system): floating buttons
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    shadowElevation = 4.dp,
+                    shadowElevation = me.ash.reader.brief.ui.LedeElevation.Floating,
                     enabled = me.ash.reader.brief.ui.glass.BriefGlass.fabGlass,
                 ) {
                     Box(

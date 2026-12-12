@@ -44,8 +44,7 @@ constructor(
             generatePreviews()
         }
 
-        ArticleListWidget().updateAll(applicationContext)
-        ArticleCardWidget().updateAll(applicationContext)
+        me.ash.reader.ui.widget.LedeWidgetStyle.updateAllWidgets(applicationContext) // Lede (10 Dec): Lede's own widgets too
         return Result.success()
     }
 

@@ -294,6 +294,9 @@ fun FeedSortPanel(visible: Boolean, groups: List<GroupWithFeed>, onClose: () -> 
                     } else opened = null
                 }
             }
+            // Lede (owner, 10 Dec): AI sorts feeds into folders (AiFolderSortUi.kt).
+            HorizontalDivider(color = if (paper) scheme.onSurface.copy(alpha = 0.4f) else scheme.outlineVariant)
+            AiSortSection(groups)
         }
     }
 }

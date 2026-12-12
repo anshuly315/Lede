@@ -75,6 +75,7 @@ fun settingsEntry(
                     navigateToFeeds = nav.toFeeds,
                 )
             }
+        Route.BackupMove -> entry(key) { me.ash.reader.ui.page.settings.accounts.BackupMovePage(onBack = onBack) } // Lede (owner, 12 Dec)
         Route.AddAccounts ->
             entry(key) {
                 AddAccountsPage(onBack = onBack, navigateToAccountDetails = { nav.add(Route.AccountDetails(it)) })
@@ -112,6 +113,7 @@ fun settingsEntry(
         Route.ReadingPageVideo -> entry(key) { ReadingVideoPage(onBack = onBack) }
         Route.Interaction -> entry(key) { InteractionPage(onBack = onBack) }
         Route.ReadAloud -> entry(key) { me.ash.reader.brief.readaloud.ReadAloudSettingsPage(onBack = onBack) } // Lede
+        Route.Widgets -> entry(key) { me.ash.reader.ui.widget.WidgetsSettingsPage(onBack = onBack) } // Lede (10 Dec)
         Route.Notifications -> entry(key) { me.ash.reader.brief.notifications.NotificationsPage(onBack = onBack) } // Brief You (Lede)
         Route.AiActions -> entry(key) { me.ash.reader.brief.ai.AiActionsPage(onBack = onBack) } // Lede
         Route.BriefingPrompts -> entry(key) { AiSettingsPage(onBack = onBack, only = "prompts") } // Lede
@@ -131,9 +133,11 @@ fun settingsEntry(
                     navigateToLicenseList = { nav.add(Route.LicenseList) },
                     navigateToAiModel = { nav.add(Route.AiModel) }, // Brief You
                     navigateToHidden = { nav.add(Route.HiddenSettings) }, // Lede
+                    navigateToPrivacy = { nav.add(Route.PrivacyPolicy) }, // Lede
                 )
             }
         Route.LicenseList -> entry(key) { LicenseListPage(onBack = onBack) }
+        Route.PrivacyPolicy -> entry(key) { me.ash.reader.brief.about.PrivacyPolicyPage(onBack = onBack) } // Lede
         else -> null
     }
 }

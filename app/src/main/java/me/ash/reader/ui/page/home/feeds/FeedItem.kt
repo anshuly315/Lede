@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background // Lede (11 Dec)
+import androidx.compose.ui.draw.clip // Lede (11 Dec)
 import androidx.compose.foundation.layout.size // Brief You
 import androidx.compose.material3.Badge
 import androidx.compose.material3.MaterialTheme
@@ -94,7 +96,7 @@ private fun FeedItemImpl(
                 )
                 if (density.roomy) Text(
                     if (feed.important == 0) "All read" else "${feed.important} unread",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.merge(fontFeatureSettings = "tnum"), // Lede (12 Dec): even figures
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(start = 12.dp, top = 2.dp),
                 )
@@ -102,14 +104,26 @@ private fun FeedItemImpl(
                 me.ash.reader.brief.list.OwnLookDot("feed:" + feed.id) // Brief You (Lede): this feed's list has its own look
             }
             me.ash.reader.brief.filters.WatchedCount(me.ash.reader.brief.filters.WatchedWords.feedCounts[feed.id] ?: 0) // Brief You: watched words
-            if (feed.important != 0 && !me.ash.reader.brief.ui.FeedDensity.roomy) {
+            if (feed.important != 0 && !me.ash.reader.brief.ui.FeedDensity.roomy && me.ash.reader.brief.ui.style.BriefStyle.paper) {
+                // Lede (owner, 11 Dec): E-ink's badge is nearly square (Material's Badge is always round); same colours and text.
+                androidx.compose.foundation.layout.Box(
+                    Modifier
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Badge))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(horizontal = 4.dp),
+                ) {
+                    Text(text = feed.important.toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                }
+            } else if (feed.important != 0 && !me.ash.reader.brief.ui.FeedDensity.roomy) {
                 Badge(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.outline,
                     content = {
                         Text(
                             text = feed.important.toString(),
-                            style = MaterialTheme.typography.labelSmall
+                            // Lede (12 Dec): tabular figures, no letter spacing, so the feed's count
+                            // reads evenly spaced like the folder's pill.
+                            style = MaterialTheme.typography.labelSmall.merge(fontFeatureSettings = "tnum", letterSpacing = 0.sp)
                         )
                     },
                 )

@@ -62,7 +62,7 @@ private val CircleSize = 40.dp
 private val SquircleCorner = 12.dp
 // Brief You: Classic Material 3 has squarer buttons.
 private val OuterCorner get() = if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) 8.dp else 20.dp
-private val InnerCorner get() = if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) 2.dp else 6.dp
+private val InnerCorner get() = Corner.Inner // Lede (design system): 2 dp Classic, 6 dp Expressive, 2 dp E-ink
 private val GroupGap = 2.dp
 
 /** A single tonal circle button (Settings, Back) with an optional red dot. Pressed, it becomes a squircle. */
@@ -171,12 +171,16 @@ private fun Segment(
 ) {
     val view = LocalView.current
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
+    val softLook = me.ash.reader.brief.ui.LocalSoftBar.current?.look
+    val softBar = softLook != null
+    val softRing = if (softLook != null && !action.selected) me.ash.reader.brief.ui.softButtonRing(softLook) else null
     val container by
         animateColorAsState(
             // A barely-there tone, so the buttons don't pull the eye; an action that is on
             // (searching, marking as read) gets the soft accent tone.
             if (action.selected) MaterialTheme.colorScheme.secondaryContainer
             else if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) Color.Transparent // Brief You: Classic has plain icons, no button backgrounds
+            else if (softLook != null) me.ash.reader.brief.ui.softButtonFill(softLook) // Lede (owner, 10 Dec): tonal (Expressive) or frosted (Glass) on the soft background
             else MaterialTheme.colorScheme.surfaceContainer,
             effects,
             label = "container",
@@ -200,6 +204,7 @@ private fun Segment(
             ),
         color = container,
         contentColor = content,
+        border = softRing?.let { androidx.compose.foundation.BorderStroke(1.dp, it) },
         modifier = Modifier.size(width = width, height = height),
     ) {
         Box(
@@ -227,7 +232,7 @@ private fun Segment(
             Icon(
                 imageVector = action.icon,
                 contentDescription = action.description,
-                modifier = Modifier.size(22.dp).alpha(if (action.enabled) 1f else 0.38f),
+                modifier = Modifier.size(22.dp).alpha(if (action.enabled) 1f else LedeAlpha.Disabled),
             )
         }
     }
