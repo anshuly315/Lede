@@ -286,7 +286,8 @@ figure.brief-figure figcaption {
 /* List */
 ul,
 ol {
-    padding-left: 0 !important;
+    padding-left: 1.25em !important; /* Brief You: markers hang in the margin, text lines up (Lede) */
+    margin: 0 0 1.1em !important; /* Brief You */
     line-height: var(--line-height) !important;
     letter-spacing: var(--letter-spacing) !important;
     text-align: var(--text-align) !important;
@@ -295,8 +296,20 @@ ol {
 li {
     line-height: var(--line-height) !important;
     letter-spacing: var(--letter-spacing) !important;
-    margin-left: 1.5em !important;
+    margin: 0 0 .45em !important; /* Brief You */
+    padding-left: .15em; /* Brief You */
     text-align: var(--text-align) !important;
+}
+
+/* Brief You: a paragraph inside a list item doesn't add its own gap (Lede) */
+li > p,
+li > div {
+    margin: 0 !important;
+}
+
+/* Brief You: softer bullets and numbers; ::marker ignores opacity, so the colour carries it (Lede) */
+li::marker {
+    color: ${argbToCssColor(textColor)}99;
 }
 
 /* Quote  */
