@@ -358,9 +358,9 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
 private fun ViewPreview(key: String?) {
     val preview = me.ash.reader.ui.page.settings.color.flow.generateArticleWithFeedPreview()
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = viewCorner(14.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (viewPaper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth(),
     ) {
         ListThemed(key) {
@@ -396,8 +396,9 @@ private fun ScopeChip(onlyHere: Boolean, listName: String, onPick: (Boolean) -> 
     Box {
         Surface(
             onClick = { menu = true },
-            shape = RoundedCornerShape(50),
-            color = MaterialTheme.colorScheme.tertiaryContainer,
+            shape = me.ash.reader.brief.ui.Corner.Pill,
+            color = if (viewPaper) Color.Transparent else MaterialTheme.colorScheme.tertiaryContainer,
+            border = if (viewPaper) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else null,
             contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         ) {
             Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -466,7 +467,7 @@ private fun Hint(text: String) {
 @Composable
 private fun MiniStepper(value: String, canDown: Boolean, canUp: Boolean, onDown: () -> Unit, onUp: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier = modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 2.dp),
+        modifier = modifier.viewSample(me.ash.reader.brief.ui.Corner.Pill, MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -495,10 +496,10 @@ private fun ThemeTile(theme: LedeTheme, selected: Boolean, modifier: Modifier, o
     }
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = viewCorner(16.dp),
         color = if (theme == LedeTheme.Normal && !with(LedePaper) { MaterialTheme.colorScheme.isLight() }) Color(0xFFFBF8F3) else bg,
         contentColor = if (theme == LedeTheme.Normal && !with(LedePaper) { MaterialTheme.colorScheme.isLight() }) Color(0xFF1B1B1F) else fg,
-        modifier = modifier.height(52.dp).border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)),
+        modifier = modifier.height(52.dp).border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, viewCorner(16.dp)),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(theme.label, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
@@ -510,9 +511,9 @@ private fun ThemeTile(theme: LedeTheme, selected: Boolean, modifier: Modifier, o
 private fun DropButton(text: String, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(50),
+        shape = me.ash.reader.brief.ui.Corner.Pill,
         color = Color.Transparent,
-        modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50)),
+        modifier = Modifier.border(1.dp, if (viewPaper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline, me.ash.reader.brief.ui.Corner.Pill),
     ) {
         Row(Modifier.padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
@@ -643,10 +644,10 @@ fun ShowFilterPill() {
     if (f == ShowFilter.Everything) return
     Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 104.dp), contentAlignment = Alignment.BottomCenter) {
         Surface(
-            shape = RoundedCornerShape(50),
+            shape = me.ash.reader.brief.ui.Corner.Pill,
             color = MaterialTheme.colorScheme.inverseSurface,
             contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-            shadowElevation = 4.dp,
+            shadowElevation = if (viewPaper) 0.dp else 4.dp,
         ) {
             Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Showing: ${f.label}", style = MaterialTheme.typography.labelLarge)
@@ -704,8 +705,7 @@ private fun MarginsPicture(side: Float, gap: Float, padH: Float, padV: Float, on
             ValuePill("${names[pick]} · ${values[pick].toInt()} dp")
         }
         androidx.compose.foundation.Canvas(
-            Modifier.fillMaxWidth().height(84.dp).padding(vertical = 4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                .background(scheme.surfaceContainerHighest)
+            Modifier.fillMaxWidth().height(84.dp).padding(vertical = 4.dp).viewSample(viewCorner(12.dp), scheme.surfaceContainerHighest)
                 .pointerInput(Unit) {
                     detectTapGestures { o ->
                         val w = size.width; val h = size.height
@@ -803,7 +803,7 @@ private fun ValuePill(text: String) {
     Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1,
         color = if (paper || classic) scheme.onSurface else scheme.onSecondaryContainer,
         modifier = Modifier.clip(shape)
-            .then(if (paper || classic) Modifier.border(1.dp, scheme.outlineVariant, shape) else Modifier.background(scheme.secondaryContainer))
+            .then(if (paper || classic) Modifier.border(1.dp, if (paper) scheme.onSurface else scheme.outlineVariant, shape) else Modifier.background(scheme.secondaryContainer))
             .padding(horizontal = 8.dp, vertical = 2.dp))
 }
 
@@ -852,7 +852,7 @@ private fun ViewTextSample(fontPct: Float, linePct: Float, font: ListFont, showD
     }
     val headlines = mode == ListMode.Headlines
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerHigh)
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).viewSample(viewCorner(16.dp), scheme.surfaceContainerHigh)
             .height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Box(Modifier.fillMaxHeight().width(3.dp).clip(RoundedCornerShape(2.dp)).background(scheme.primary))
@@ -898,7 +898,7 @@ private fun LayoutPreview(mode: ListMode, p: StoryParts) {
         .graphicsLayer { alpha = if (on) 1f else 0.15f }
         .clip(RoundedCornerShape(4.dp))
         .clickable { me.ash.reader.brief.ui.LedeHaptics.tick(); p.toggle(id) }
-    @Composable fun Thumb(m: Modifier) = Box(m.part(p.image, "image").clip(RoundedCornerShape(10.dp)).background(
+    @Composable fun Thumb(m: Modifier) = Box(m.part(p.image, "image").clip(RoundedCornerShape(if (viewPaper) me.ash.reader.brief.ui.Corner.Inner else 10.dp)).background(
         Brush.linearGradient(listOf(scheme.primaryContainer, scheme.tertiaryContainer))))
     @Composable fun Meta() = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.part(p.icon, "icon").size(16.dp).background(scheme.tertiary, RoundedCornerShape(4.dp)))
@@ -911,7 +911,7 @@ private fun LayoutPreview(mode: ListMode, p: StoryParts) {
     @Composable fun Desc() = Text(SAMPLE_DESC, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2,
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.part(p.desc, "desc"))
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerHighest)
+        Modifier.fillMaxWidth().viewSample(viewCorner(16.dp), scheme.surfaceContainerHighest)
             .height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(10.dp),
     ) {
         Box(Modifier.part(p.line, "line").fillMaxHeight().width(8.dp), contentAlignment = Alignment.CenterStart) {
@@ -939,3 +939,17 @@ private fun LayoutPreview(mode: ListMode, p: StoryParts) {
         }
     }
 }
+
+// Lede (owner, 13 Dec): E-ink draws this sheet's pills, cards and samples nearly square, flat paper with a thin ink
+// line; the other looks keep their rounded, tinted ones.
+private val viewPaper: Boolean get() = me.ash.reader.brief.ui.style.BriefStyle.paper
+
+/** [dp] corners, or E-ink's [me.ash.reader.brief.ui.Corner.Small]. */
+private fun viewCorner(dp: androidx.compose.ui.unit.Dp) = RoundedCornerShape(if (viewPaper) me.ash.reader.brief.ui.Corner.Small else dp)
+
+/** A sample's background: the tinted fill, or in E-ink flat paper inside a 1 dp ink hairline. */
+@Composable
+private fun Modifier.viewSample(shape: androidx.compose.ui.graphics.Shape, tint: Color): Modifier =
+    if (viewPaper) clip(shape).background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.onSurface, shape)
+    else clip(shape).background(tint)
+
