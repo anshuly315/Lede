@@ -260,7 +260,7 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
             designs.forEachIndexed { i, d ->
                 val on = pager.currentPage == i
                 Row(
-                    Modifier.selectedLookClip(on, CircleShape) // Lede (owner, 9 Dec): the shared selected look (brief/ui/Selected.kt)
+                    Modifier.selectedLookClip(on, me.ash.reader.brief.ui.Corner.Pill) // Lede (owner, 9 Dec): the shared selected look (brief/ui/Selected.kt); 11 Dec: nearly square in E-ink
                         .clickable { scope.launch { pager.animateScrollToPage(i) } }
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,

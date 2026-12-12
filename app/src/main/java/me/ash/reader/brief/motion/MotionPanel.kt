@@ -72,8 +72,13 @@ fun MotionPanel(onOpening: () -> Unit) {
     LedeMotion.init(context)
     me.ash.reader.brief.splash.OpeningPrefs.init(context)
     var sheet by remember { mutableStateOf<String?>(null) }
+    // Lede (owner, 12 Dec): E-ink is always still, so only Triage cards (which works without motion) shows there;
+    // the other rows come back with the other looks, their choices kept.
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
 
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    if (paper) Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        MotionTile("Triage cards", MotionExtras.deck.label, Icons.Outlined.Style, Modifier.fillMaxWidth()) { sheet = "deck" }
+    } else Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         MotionPreview()
         Spacer(Modifier.height(12.dp))
         SpeedRow()
@@ -92,13 +97,13 @@ fun MotionPanel(onOpening: () -> Unit) {
         }
     }
     Spacer(Modifier.height(4.dp))
-    SettingItem(
+    if (!paper) SettingItem(
         title = "Tilt pictures with the phone",
         desc = "Big pictures shift a little as you tilt the phone. Uses the motion sensor",
         icon = Icons.Outlined.ScreenRotation,
         onClick = { MotionExtras.setTilt(context, !MotionExtras.tilt) },
     ) { RYSwitch(activated = MotionExtras.tilt) { MotionExtras.setTilt(context, !MotionExtras.tilt) } }
-    SettingItem(
+    if (!paper) SettingItem(
         title = "Confetti when all caught up",
         desc = "A short burst in your colours when the last unread story is read",
         icon = Icons.Outlined.AutoAwesome,

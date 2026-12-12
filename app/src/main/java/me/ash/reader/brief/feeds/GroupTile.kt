@@ -69,7 +69,7 @@ fun CountPill(count: Int, modifier: Modifier = Modifier) {
     // Lede: the counts carry the accent (the Lede colour's orange), so the brand shows on Feeds.
     androidx.compose.foundation.layout.Box(
         modifier
-            .clip(me.ash.reader.brief.ui.Corner.Full)
+            .clip(me.ash.reader.brief.ui.Corner.Pill) // Lede (owner, 11 Dec): nearly square in E-ink
             .background(if (amoledBlack()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer)
             .padding(horizontal = 10.dp, vertical = 3.dp),
     ) {
