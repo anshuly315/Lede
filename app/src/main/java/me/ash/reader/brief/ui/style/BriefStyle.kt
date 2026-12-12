@@ -28,11 +28,19 @@ enum class DesignStyle(val title: Int, val desc: Int) {
     Expressive(R.string.design_expressive, R.string.design_expressive_desc),
 }
 
-/** Lede: how the bottom bar's pill moves: Glide, or Spring (a lift, then a slower settle). */
+/**
+ * Lede: how the bottom bar's pill moves. Lede (owner, 12 Dec): Follow style is the default, so the bar
+ * moves the way the look does (Expressive → Spring, Classic → Glide, E-ink → still); Glide and Spring
+ * stay as overrides for the coloured looks. E-ink never moves, whatever is picked.
+ */
 enum class BarMotion(val title: Int) {
+    Follow(R.string.bar_motion_follow),
     Current(R.string.bar_motion_current),
     SolCube(R.string.bar_motion_solcube),
 }
+
+/** Lede (owner, 12 Dec): the motion the bottom bar actually uses now; see [BriefStyle.barFeel]. */
+enum class BarFeel { Still, Glide, Spring }
 
 /** Lede: when the opening animation (the book) plays: every cold launch, once after an update, or never. */
 enum class OpeningMode(val title: Int) {
@@ -78,7 +86,21 @@ object BriefStyle {
     /** Lede: the reading page takes its colours from the article's main picture. */
     var pictureColors by mutableStateOf(true)
         private set
-    var barMotion by mutableStateOf(BarMotion.Current) // Lede (owner, 6 Dec): Glide is the default now
+    var barMotion by mutableStateOf(BarMotion.Follow) // Lede (owner, 12 Dec): follows the style by default
+        private set
+
+    /**
+     * Lede (owner, 12 Dec): the bottom bar's motion now. Still in E-ink, with App animations Off and with
+     * the E-ink motion style; otherwise the override picked under Bottom bar → Look, or the style's own:
+     * Spring for Expressive motion, Glide for Classic.
+     */
+    fun barFeel(): BarFeel = when {
+        paper || LedeMotion.factor <= 0f || LedeMotion.still -> BarFeel.Still
+        barMotion == BarMotion.SolCube -> BarFeel.Spring
+        barMotion == BarMotion.Current -> BarFeel.Glide
+        LedeMotion.effectiveStyle == MotionStyle.Expressive -> BarFeel.Spring
+        else -> BarFeel.Glide
+    }
     /** Lede (owner, 6 Dec): the glow around the bottom bar's pill, with either motion; off by default. */
     var pillGlow by mutableStateOf(false)
         private set
@@ -102,7 +124,8 @@ object BriefStyle {
         pictureColors = prefs.getBoolean("picture_colors", true)
         paperGreyPictures = prefs.getBoolean("paper_grey_pictures", true)
         paperWhite = prefs.getBoolean("paper_white", false)
-        barMotion = BarMotion.entries.firstOrNull { it.name == prefs.getString("bar_motion", null) } ?: BarMotion.Current
+        // Lede (owner, 12 Dec): a new key, so everyone starts on Follow style (the old Glide/Spring pick is not carried over).
+        barMotion = BarMotion.entries.firstOrNull { it.name == prefs.getString("bar_motion_2", null) } ?: BarMotion.Follow
         pillGlow = prefs.getBoolean("pill_glow", false)
         // Lede: a new key, so the opening animation plays on every launch again for everyone; the choice now lives in Hidden settings.
         opening = OpeningMode.entries.firstOrNull { it.name == prefs.getString("opening_mode", null) } ?: OpeningMode.EveryLaunch
@@ -151,7 +174,7 @@ object BriefStyle {
 
     fun setBarMotion(context: Context, value: BarMotion) {
         init(context); barMotion = value
-        prefs(context).edit { putString("bar_motion", value.name) }
+        prefs(context).edit { putString("bar_motion_2", value.name) }
     }
 
     fun setPillGlow(context: Context, value: Boolean) {

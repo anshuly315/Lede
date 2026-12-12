@@ -754,6 +754,7 @@
     <string name="opening_off">Off</string>
     <string name="bar_motion">Bottom bar motion</string>
     <string name="bar_motion_desc">How the pill slides between tabs</string>
+    <string name="bar_motion_follow">Follow style</string>
     <string name="bar_motion_current">Glide</string>
     <string name="bar_motion_solcube">Spring</string>
     <string name="eink_look">E-ink look</string>

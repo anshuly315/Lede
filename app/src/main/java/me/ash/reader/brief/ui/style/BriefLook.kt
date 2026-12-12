@@ -156,16 +156,18 @@ object BriefLook {
     }
 
     private val classic get() = BriefStyle.design == DesignStyle.Classic
+    /** Lede (owner, 12 Dec): the bottom bar is the flat, docked strip in Classic and always in E-ink. */
+    private val flatBar get() = classic || BriefStyle.paper
     /** What "automatic" means for each measure, in this design style. */
-    fun autoBarHeight(labels: Boolean) = if (classic) 72f else if (labels) 88f else 76f
-    fun autoBarSide() = if (classic) 0f else 20f
+    fun autoBarHeight(labels: Boolean) = if (flatBar) 72f else if (labels) 88f else 76f
+    fun autoBarSide() = if (flatBar) 0f else 20f
     fun barHeightDp(labels: Boolean): Float {
         val h = if (barHeight >= 0f) barHeight else autoBarHeight(labels)
         // Brief You: icon + label needs room, otherwise the icon touches the top edge.
         return if (labels) h.coerceAtLeast(MIN_LABEL_BAR) else h
     }
     const val MIN_LABEL_BAR = 68f
-    fun barSideDp() = if (classic) 0f else if (barSide >= 0f) barSide else autoBarSide()
+    fun barSideDp() = if (flatBar) 0f else if (barSide >= 0f) barSide else autoBarSide()
     /** Classic bar corners: square at the screen edge, rounding off as the bar moves in from the sides (a pill from 20 dp). */
     fun classicBarCorner(): Float = (barSideDp() * 1.6f).coerceIn(0f, 32f)
 

@@ -69,10 +69,16 @@ fun CompactMorphTabs(
     pillShapeRadius: Dp,
     onPick: (Int) -> Unit,
 ) {
-    val spring = me.ash.reader.brief.ui.style.BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.SolCube
+    // Lede (owner, 12 Dec): the motion follows the style (BriefStyle.barFeel): Spring (Expressive), Glide
+    // (Classic) or none at all (E-ink, App animations Off), where the pill and names snap to the tab.
+    val feel = me.ash.reader.brief.ui.style.BriefStyle.barFeel()
+    val spring = feel == me.ash.reader.brief.ui.style.BarFeel.Spring
+    val still = feel == me.ash.reader.brief.ui.style.BarFeel.Still
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
     val glowColor = androidx.compose.material3.MaterialTheme.colorScheme.primary // Brief You (Lede)
-    val ringColor = me.ash.reader.brief.ui.SelectedLook.ring(true)
-    val motion = if (spring) spring<Float>(dampingRatio = 0.72f, stiffness = 520f) else spring<Float>(dampingRatio = 1f, stiffness = 700f)
+    // Lede (owner, 12 Dec): E-ink: a square ink outline round the picked tab, no fill.
+    val ringColor = if (paper) androidx.compose.material3.MaterialTheme.colorScheme.onSurface else me.ash.reader.brief.ui.SelectedLook.ring(true)
+    val motion: androidx.compose.animation.core.AnimationSpec<Float> = if (still) androidx.compose.animation.core.snap() else if (spring) spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.62f), stiffness = 520f) else spring<Float>(dampingRatio = 1f, stiffness = 700f)
     // Lede: one position for the pill, which a finger can also drag along the bar (it lands on the
     // nearest tab when the finger lifts), so a swipe over the bar moves the pill and not the page.
     val anim = remember { androidx.compose.animation.core.Animatable(selected.toFloat()) }
@@ -119,8 +125,9 @@ fun CompactMorphTabs(
                 var near = -1 // Lede (9 Dec, #40): a light tick each time the finger slides onto another tab
                 fun tickAt(p: Float) { val n = kotlin.math.round(p).toInt(); if (n != near) { if (near >= 0) me.ash.reader.brief.ui.LedeHaptics.tick(); near = n } }
                 detectHorizontalDragGestures(
-                    onDragStart = { o -> dragging.value = true; x = o.x; near = -1; tickAt(posAt(x)); scope.launch { anim.snapTo(posAt(x)) } },
-                    onHorizontalDrag = { change, dx -> change.consume(); x += dx; tickAt(posAt(x)); scope.launch { anim.snapTo(posAt(x)) } },
+                    // Lede (12 Dec): with no motion the pill hops from tab to tab under the finger instead of sliding.
+                    onDragStart = { o -> dragging.value = true; x = o.x; near = -1; tickAt(posAt(x)); scope.launch { anim.snapTo(if (still) kotlin.math.round(posAt(x)) else posAt(x)) } },
+                    onHorizontalDrag = { change, dx -> change.consume(); x += dx; tickAt(posAt(x)); scope.launch { anim.snapTo(if (still) kotlin.math.round(posAt(x)) else posAt(x)) } },
                     onDragEnd = {
                         val i = kotlin.math.round(anim.value).toInt().coerceIn(0, tabs.lastIndex)
                         dragging.value = false
@@ -132,15 +139,15 @@ fun CompactMorphTabs(
             }
             .drawBehind { // Lede: follows the Thickness slider
             // Lede (owner, 9 Dec): the shared glass-piece glow (Bottom bar → Look → Glow and Glow size)
-            drawGlowRect(Offset(pillLeft.dp.toPx(), 0f), Size(pillWidth.dp.toPx(), size.height), pillShapeRadius.toPx(), glowColor, me.ash.reader.brief.ui.GlassPiece.glow / 100f, if (dragging.value) 1f else 0f)
-            drawRoundRect(
+            if (!paper) drawGlowRect(Offset(pillLeft.dp.toPx(), 0f), Size(pillWidth.dp.toPx(), size.height), pillShapeRadius.toPx(), glowColor, me.ash.reader.brief.ui.GlassPiece.glow / 100f, if (dragging.value) 1f else 0f)
+            if (!paper) drawRoundRect(
                 pillColor,
                 topLeft = Offset(pillLeft.dp.toPx(), 0f),
                 size = Size(pillWidth.dp.toPx(), size.height),
                 cornerRadius = CornerRadius(pillShapeRadius.toPx().coerceAtMost(size.height / 2f)),
             )
             run { // Lede (owner, 9 Dec): the shared selected ring (Selected.kt)
-                val w = me.ash.reader.brief.ui.SelectedLook.Ring.toPx()
+                val w = if (paper) 2.dp.toPx() else me.ash.reader.brief.ui.SelectedLook.Ring.toPx()
                 drawRoundRect(
                     ringColor,
                     topLeft = Offset(pillLeft.dp.toPx() + w / 2, w / 2),
