@@ -66,6 +66,7 @@ sealed interface Route : NavKey {
     @Serializable data object Glass : Route // Lede
     @Serializable data object Opening : Route // Lede (6 Dec evening): Advanced → Opening animation
     @Serializable data object HiddenSettings : Route // Lede: unlocked from About
+    @Serializable data object BackupMove : Route // Lede (owner, 12 Dec): Backup & move, split from Feeds & sync
 
     @Serializable data object SavedWords : Route // Lede
 

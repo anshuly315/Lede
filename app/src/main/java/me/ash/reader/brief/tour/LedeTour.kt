@@ -97,7 +97,7 @@ object LedeTour {
     // Lede (owner, 8 Dec): brought up to date with what the December builds added. Change WHATS_NEW_ID with it,
     // so people who saw the last set see this one once.
     val whatsNew = listOf(
-        Card(Art.Accounts, "Sync", "Your feeds, wherever they live", "Keep them on this phone, or sign in to your own server (FreshRSS, Miniflux and others) or a reader service. Settings → Feeds & sync → Add an account."),
+        Card(Art.Accounts, "Sync", "Your feeds, wherever they live", "Keep them on this phone, or sign in to your own server (FreshRSS, Miniflux and others) or a reader service. Settings → Refresh & accounts → Add an account."),
         Card(Art.Topics, "Add feeds", "Topics, countries, interests", "Add feeds has topic pages and feeds by country. Take the tour again in Help & info to pick from fifty interests, each a folder of feeds you can untick."),
         Card(Art.Briefing, "Front page", "Trending across your sites", "Swipe up at the end of your feeds: today’s stories, who covers them, what is trending today and this week, and Ask AI.", Target.Briefing),
         Card(Art.ForYou, "Discover", "A quieter Discover", "One line for your topics and an options sheet for edition, order and following a search as a feed. Swipe past All to open it.", Target.ForYou),

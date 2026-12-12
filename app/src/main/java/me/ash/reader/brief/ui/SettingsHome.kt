@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.ash.reader.R
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.TouchApp
@@ -109,6 +110,7 @@ fun FlatSettingsHome(
     val stats = HomeEntry(Icons.Rounded.Insights, stringResource(R.string.stats_title), "Your reading in numbers", c(0xFF43A047, 0xFFA5D6A7), onClick = { go(Route.ReadingStats) }, route = Route.ReadingStats)
     // Lede (owner, 12 Dec): Feeds & sync is split; this half keeps the route and the account page.
     val feeds = HomeEntry(Icons.Rounded.Sync, "Refresh & accounts", "How often, what is kept, accounts", c(0xFF1E88E5, 0xFF64B5F6), onAccounts, route = Route.Accounts)
+    val backupMove = HomeEntry(Icons.Rounded.SwapVert, stringResource(R.string.backup_and_move), "Import, export, back up, online copy", c(0xFF0277BD, 0xFF81D4FA), onClick = { go(Route.BackupMove) }, route = Route.BackupMove) // Lede (owner, 12 Dec)
     val help = HomeEntry(Icons.AutoMirrored.Rounded.HelpOutline, // Lede (owner, 9 Dec): a question in a circle, not a light bulb
          stringResource(R.string.tips_and_support), "Tour, updates, report a bug", c(0xFF546E7A, 0xFFB0BEC5), onTips, route = Route.TipsAndSupport)
     // Advanced shows only once it is unlocked (seven taps on the version in Help & about).
@@ -127,6 +129,7 @@ fun FlatSettingsHome(
             HomeGroup("Feeds") {
                 HomeTile(start, HomeTileSize.Full)
                 HomeTile(feeds, HomeTileSize.Full)
+                HomeTile(backupMove, HomeTileSize.Full)
                 HomeTile(filters, HomeTileSize.Full)
             }
             HomeGroup("Reading & AI") {
@@ -150,7 +153,7 @@ fun FlatSettingsHome(
     Column(modifier.padding(top = 4.dp)) {
         // Lede (owner, 12 Dec): Look & feel, Feeds, Reading & AI, Help
         HomeSection("Look & feel", listOf(colorStyle, gestures, widgets)) // Lede (10 Dec): Widgets
-        HomeSection("Feeds", listOf(start, feeds, filters))
+        HomeSection("Feeds", listOf(start, feeds, backupMove, filters))
         HomeSection("Reading & AI", listOf(ai, readAloud, languages, stats))
         HomeSection("Help", listOfNotNull(help, advanced))
         Spacer(Modifier.height(24.dp))

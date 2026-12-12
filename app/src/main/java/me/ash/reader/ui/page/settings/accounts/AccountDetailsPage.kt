@@ -102,19 +102,6 @@ fun AccountDetailsPage(
     var blockListDialogVisible by remember { mutableStateOf(false) }
     var syncIntervalDialogVisible by remember { mutableStateOf(false) }
     var keepArchivedDialogVisible by remember { mutableStateOf(false) }
-    var exportOPMLModeDialogVisible by remember { mutableStateOf(false) }
-
-    val launcher =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeType.ANY)) {
-            result ->
-            viewModel.exportAsOPML(selectedAccount!!.id!!) { string ->
-                result?.let { uri ->
-                    context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                        outputStream.write(string.toByteArray())
-                    }
-                }
-            }
-        }
 
     RYScaffold(
         containerColor =
@@ -149,7 +136,8 @@ fun AccountDetailsPage(
             LazyColumn {
                 item {
                     // Lede (round 8): was the account type ("Local"). With several accounts (8 Dec), which one this is.
-                    DisplayText(text = "Feeds & sync", desc = if (accountCount > 1) selectedAccount?.name.orEmpty() else "")
+                    DisplayText(text = "Refresh & accounts", // Lede (owner, 12 Dec): Feeds & sync split; backups are on Backup & move
+                         desc = if (accountCount > 1) selectedAccount?.name.orEmpty() else "")
                     Spacer(modifier = Modifier.height(16.dp))
                     me.ash.reader.brief.settings.SyncStatusCard() // Lede (round 7): from Troubleshooting
                 }
@@ -227,40 +215,6 @@ fun AccountDetailsPage(
                     Spacer(modifier = Modifier.height(24.dp))
                 }
                 item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = "Backup", // Lede (round 7): settings backup moved here from Troubleshooting
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    selectedAccount?.id?.let { me.ash.reader.brief.backup.BackupSettingItems(it) } // Brief You (round 8: one card)
-                    selectedAccount?.id?.let { me.ash.reader.brief.backup.AutoBackupSettingItems(it) } // Brief You
-                    // Lede: import beside export (it was only in Add feeds); round 8: one row, two buttons
-                    val ledeImportContext = LocalContext.current
-                    val ledeSubscribe: me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
-                    val ledeImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                        uri?.let {
-                            ledeImportContext.contentResolver.openInputStream(it)?.let { input ->
-                                ledeSubscribe.importFromInputStream(input)
-                                android.widget.Toast.makeText(ledeImportContext, "Importing feeds…", android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }
-                    me.ash.reader.brief.settings.PillRow(
-                        title = "Feeds only (OPML)",
-                        icon = androidx.compose.material.icons.Icons.Outlined.SwapVert,
-                        desc = "To move your feeds to or from another reader",
-                        pills = listOf("Export" to { exportOPMLModeDialogVisible = true }, "Import" to { ledeImport.launch(arrayOf(me.ash.reader.ui.ext.MimeType.ANY)) }),
-                    )
-                    me.ash.reader.brief.settings.SettingsBackupItems()
-                    selectedAccount?.id?.let { me.ash.reader.brief.backup.StarredExportItem(it) } // Lede (8 Dec)
-                    } // Brief You
-                    // Lede (owner, 8 Dec): an online copy; the phone's own Google backup first, Drive and WebDAV later.
-                    selectedAccount?.id?.let { id ->
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Online copy")
-                        me.ash.reader.brief.ui.SettingGroup { me.ash.reader.brief.backup.OnlineCopyItems(id) }
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
                     // Lede (round 8): apart from the backups, in red.
                     me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(
@@ -433,85 +387,4 @@ fun AccountDetailsPage(
         },
     )
 
-    RYDialog(
-        visible = exportOPMLModeDialogVisible,
-        title = {
-            Text(
-                text = stringResource(R.string.export_as_opml),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleLarge,
-            )
-        },
-        text = {
-            LazyColumn {
-                item {
-                    Text(text = stringResource(R.string.additional_info_desc_brief)) // Brief You: icons too
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-                items(
-                    listOf(
-                        RadioDialogOption(
-                            text = context.getString(R.string.include_additional_info),
-                            selected = uiState.exportOPMLMode == ExportOPMLMode.ATTACH_INFO,
-                        ) {
-                            viewModel.changeExportOPMLMode(ExportOPMLMode.ATTACH_INFO)
-                        },
-                        RadioDialogOption(
-                            text = context.getString(R.string.exclude),
-                            selected = uiState.exportOPMLMode == ExportOPMLMode.NO_ATTACH,
-                        ) {
-                            viewModel.changeExportOPMLMode(ExportOPMLMode.NO_ATTACH)
-                        },
-                    )
-                ) { option ->
-                    Row(
-                        modifier =
-                            Modifier.fillMaxWidth().clip(CircleShape).clickable {
-                                option.onClick()
-                            },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = option.selected, onClick = { option.onClick() })
-                        Text(
-                            modifier = Modifier.padding(start = 6.dp),
-                            text = option.text,
-                            style =
-                                MaterialTheme.typography.bodyLarge
-                                    .copy(baselineShift = BaselineShift.None)
-                                    .merge(other = option.style),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    exportOPMLModeDialogVisible = false
-                    subscriptionOPMLFileLauncher(context, launcher)
-                }
-            ) {
-                Text(stringResource(R.string.export))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { exportOPMLModeDialogVisible = false }) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
-        onDismissRequest = { exportOPMLModeDialogVisible = false },
-    )
-}
-
-private fun subscriptionOPMLFileLauncher(
-    context: Context,
-    launcher: ManagedActivityResultLauncher<String, Uri?>,
-) {
-    launcher.launch(
-        "Lede-" + // Brief You (Lede): the file is named for the app
-            "${context.getCurrentVersion()}-feeds-" +
-            "${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.opml"
-    )
 }

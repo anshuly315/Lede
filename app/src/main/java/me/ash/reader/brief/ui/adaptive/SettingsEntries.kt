@@ -75,6 +75,7 @@ fun settingsEntry(
                     navigateToFeeds = nav.toFeeds,
                 )
             }
+        Route.BackupMove -> entry(key) { me.ash.reader.ui.page.settings.accounts.BackupMovePage(onBack = onBack) } // Lede (owner, 12 Dec)
         Route.AddAccounts ->
             entry(key) {
                 AddAccountsPage(onBack = onBack, navigateToAccountDetails = { nav.add(Route.AccountDetails(it)) })
