@@ -194,8 +194,8 @@ private fun Chip(color: Color, classic: Boolean = false) =
     Box(Modifier.width(48.dp).height(22.dp).clip(if (classic) RoundedCornerShape(4.dp) else CircleShape).background(color))
 
 /**
- * Lede: the big preview is also the design style picker: two pages, Classic and Expressive, swiped
- * sideways (or tap a dot). The page that settles is the design. Each page draws its own design.
+ * Lede: the big preview shows each design style, swiped sideways. Swiping only previews (owner, 13 Dec):
+ * a chip or the "Use …" button applies a design. Each page draws its own design.
  */
 @Composable
 fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, holdSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null) {
@@ -207,19 +207,20 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
     val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = currentIndex()) { designs.size }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     me.ash.reader.brief.ui.PagerTicks(pager) // Lede (9 Dec): a tick as each design comes in
-    androidx.compose.runtime.LaunchedEffect(pager) {
-        androidx.compose.runtime.snapshotFlow { pager.settledPage }.collect { page ->
-            if (page == currentIndex()) return@collect
-            val d = designs[page]
-            if (d == null) {
-                if (BriefStyle.design != DesignStyle.Classic) BriefStyle.setDesign(context, DesignStyle.Classic)
-                BriefStyle.setPaper(context, true)
-            } else {
-                BriefStyle.setPaper(context, false)
-                if (BriefStyle.design != d) BriefStyle.setDesign(context, d)
-            }
+    // Lede (owner, 13 Dec): swiping the preview only previews. A design (and the fonts it brings) is
+    // applied only by an explicit tap: a chip, or the "Use …" button under a previewed page.
+    fun apply(page: Int) {
+        if (page == currentIndex()) return
+        val d = designs[page]
+        if (d == null) {
+            if (BriefStyle.design != DesignStyle.Classic) BriefStyle.setDesign(context, DesignStyle.Classic)
+            BriefStyle.setPaper(context, true)
+        } else {
+            BriefStyle.setPaper(context, false)
+            if (BriefStyle.design != d) BriefStyle.setDesign(context, d)
         }
     }
+    fun designName(d: DesignStyle?) = when (d) { null -> "E-ink"; DesignStyle.Classic -> "Classic"; DesignStyle.Expressive -> "Expressive" }
     androidx.compose.runtime.LaunchedEffect(BriefStyle.design, BriefStyle.paper) {
         val i = currentIndex()
         if (pager.currentPage != i && !pager.isScrollInProgress) pager.animateScrollToPage(i)
@@ -258,10 +259,10 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
                 androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Animation, contentDescription = "Hold for motion options", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
             }
             designs.forEachIndexed { i, d ->
-                val on = pager.currentPage == i
+                val on = currentIndex() == i // Lede (13 Dec): the chip shows the design in use, not the page being previewed
                 Row(
                     Modifier.selectedLookClip(on, me.ash.reader.brief.ui.Corner.Pill) // Lede (owner, 9 Dec): the shared selected look (brief/ui/Selected.kt); 11 Dec: nearly square in E-ink
-                        .clickable { scope.launch { pager.animateScrollToPage(i) } }
+                        .clickable { apply(i); scope.launch { pager.animateScrollToPage(i) } }
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -269,7 +270,7 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
                     Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) me.ash.reader.brief.ui.SelectedLook.ring(true) else MaterialTheme.colorScheme.outline))
                     androidx.compose.material3.Text(
                         // Lede: short names, so three chips fit on one line
-                        when (d) { null -> "E-ink"; DesignStyle.Classic -> "Classic"; DesignStyle.Expressive -> "Expressive" },
+                        designName(d),
                         maxLines = 1,
                         softWrap = false,
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on)),
@@ -277,6 +278,14 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
                     )
                 }
             }
+        }
+        val previewed = pager.settledPage
+        if (previewed != currentIndex()) {
+            androidx.compose.material3.FilledTonalButton(
+                shape = me.ash.reader.brief.ui.ledeButtonShape(),
+                onClick = { apply(previewed) },
+                modifier = Modifier.padding(top = 8.dp),
+            ) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.design_use, designName(designs[previewed]))) }
         }
         androidx.compose.material3.Text(
             if (BriefStyle.paper) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.eink_look_desc) else androidx.compose.ui.res.stringResource(BriefStyle.design.desc),

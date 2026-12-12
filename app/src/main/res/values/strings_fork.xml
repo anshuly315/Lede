@@ -775,4 +775,5 @@
     <string name="cat_pill_arts">Arts</string>
     <string name="cat_pill_languages">Languages</string>
     <string name="start_and_feeds">Startup &amp; alerts</string>
+    <string name="design_use">Use %1$s</string>
 </resources>
