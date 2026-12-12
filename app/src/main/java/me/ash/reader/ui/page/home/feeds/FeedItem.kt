@@ -94,7 +94,7 @@ private fun FeedItemImpl(
                 )
                 if (density.roomy) Text(
                     if (feed.important == 0) "All read" else "${feed.important} unread",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.merge(fontFeatureSettings = "tnum"), // Lede (12 Dec): even figures
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(start = 12.dp, top = 2.dp),
                 )
@@ -109,7 +109,9 @@ private fun FeedItemImpl(
                     content = {
                         Text(
                             text = feed.important.toString(),
-                            style = MaterialTheme.typography.labelSmall
+                            // Lede (12 Dec): tabular figures, no letter spacing, so the feed's count
+                            // reads evenly spaced like the folder's pill.
+                            style = MaterialTheme.typography.labelSmall.merge(fontFeatureSettings = "tnum", letterSpacing = 0.sp)
                         )
                     },
                 )

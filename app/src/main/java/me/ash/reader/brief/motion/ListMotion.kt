@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -163,9 +164,18 @@ private fun partMotion(): Modifier {
 @Composable
 fun RollingNumber(value: Int, style: TextStyle = LocalTextStyle.current, color: Color = Color.Unspecified, fontWeight: FontWeight? = null) {
     val text = value.toString()
+    // Lede (12 Dec, owner: "the gap between numbers appears uneven"): figures are drawn tabular
+    // (every figure the same width, "tnum") and with no letter spacing, so 11, 104 and 1000 read
+    // as evenly spaced. Each rolling figure also gets one fixed slot, the widest figure of the
+    // font, centred: the slot used to be as wide as the three figures in its rolling column, so
+    // a 1 next to a 0 got a different gap than a 1 next to a 7, and fonts without "tnum" still
+    // came out uneven.
+    val figureStyle = remember(style, fontWeight) { style.merge(TextStyle(fontFeatureSettings = "tnum", letterSpacing = 0.sp, fontWeight = fontWeight)) }
     if (LedeMotion.factor == 0f || me.ash.reader.brief.ui.style.LedeMotion.still) {
-        Text(text, style = style, color = color, fontWeight = fontWeight); return
+        Text(text, style = figureStyle, color = color); return
     }
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val slot = remember(figureStyle, measurer) { (0..9).maxOf { measurer.measure(it.toString(), figureStyle).size.width } }
     var previous by remember { mutableStateOf(value) }
     val up = value >= previous
     Row {
@@ -174,7 +184,7 @@ fun RollingNumber(value: Int, style: TextStyle = LocalTextStyle.current, color: 
             val place = figures - 1 - i // 0 = units, so a figure keeps its roll when the number gains a place
             val target = c - '0'
             androidx.compose.runtime.key(place) {
-                RollingFigure(target, up, delayMillis = i * 70, style = style, color = color, fontWeight = fontWeight)
+                RollingFigure(target, up, delayMillis = i * 70, style = figureStyle, color = color, slot = slot)
             }
         }
     }
@@ -184,7 +194,7 @@ fun RollingNumber(value: Int, style: TextStyle = LocalTextStyle.current, color: 
 private val RollEase = CubicBezierEasing(0.15f, 0.7f, 0.25f, 1f)
 
 @Composable
-private fun RollingFigure(target: Int, up: Boolean, delayMillis: Int, style: TextStyle, color: Color, fontWeight: FontWeight?) {
+private fun RollingFigure(target: Int, up: Boolean, delayMillis: Int, style: TextStyle, color: Color, slot: Int) {
     // The position in figures: 0..9 wraps, so 9 → 0 rolls on to the next ten.
     val position = remember { Animatable(target.toFloat()) }
     LaunchedEffect(target) {
@@ -200,19 +210,21 @@ private fun RollingFigure(target: Int, up: Boolean, delayMillis: Int, style: Tex
             val p = m.measure(c)
             // One figure tall; the column of figures is drawn moved by the position.
             val h = p.height / 3
-            layout(p.width, h) { p.place(0, -h) }
+            // Lede: one fixed slot per figure (the font's widest figure), the figure centred in it.
+            val w = maxOf(slot, p.width)
+            layout(w, h) { p.place((w - p.width) / 2, -h) }
         },
     ) {
         Column(Modifier.graphicsLayer {
             val v = position.value
             val frac = v - kotlin.math.floor(v)
             translationY = -frac * (size.height / 3f)
-        }) {
+        }, horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) { // Lede: a narrow figure (1) sat at the left of its column
             val v = position.value
             val base = kotlin.math.floor(v).roundToInt()
             for (k in -1..1) {
                 val f = (((base + k) % 10) + 10) % 10
-                Text(f.toString(), style = style, color = color, fontWeight = fontWeight)
+                Text(f.toString(), style = style, color = color)
             }
         }
     }

@@ -77,7 +77,10 @@ fun CountPill(count: Int, modifier: Modifier = Modifier) {
             value = count,
             style = MaterialTheme.typography.labelMedium,
             color = if (amoledBlack()) Color.Black else MaterialTheme.colorScheme.onTertiaryContainer,
-            fontWeight = if (amoledBlack()) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
+            // Lede (12 Dec): SemiBold in every style (was only on AMOLED; Classic/E-ink/Glass got
+            // Medium, which looked thin and soft in the tonal pill). RollingNumber makes the figures
+            // tabular and evenly spaced.
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
         )
     }
 }
