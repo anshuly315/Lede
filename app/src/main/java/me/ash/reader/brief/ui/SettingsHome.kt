@@ -97,20 +97,21 @@ fun FlatSettingsHome(
     }
     @Suppress("UNCHECKED_CAST")
     fun go(route: Route) { (backStack as? MutableList<Any>)?.add(route) }
+    val live = rememberSettingsLive() // Lede (12 Dec, ideas board 7a): real values under a few rows
     // Lede (owner, 7 Dec): the settings home is the earlier list again (four short groups, a badge, a name and
     // a short line). The lines are short so none is cut off, and Advanced → Descriptions hides them all.
     val colorStyle = HomeEntry(Icons.Rounded.Palette, stringResource(R.string.color_and_style), "Design, colours, lists, reading", c(0xFF8E24AA, 0xFFCE93D8), onColorAndStyle, route = Route.ColorAndStyle)
     val gestures = HomeEntry(Icons.Rounded.TouchApp, "Gestures", "Swipes, pulls, haptics", c(0xFF00897B, 0xFF4DB6AC), onInteraction, route = Route.Interaction)
     val languages = HomeEntry(Icons.Rounded.Language, stringResource(R.string.languages), "App, AI and translation", c(0xFF3949AB, 0xFF9FA8DA), onLanguages, route = Route.Languages)
-    val ai = HomeEntry(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_settings), "Models, providers, actions", c(0xFFF4511E, 0xFFFFAB91), onAi, route = Route.AiModel)
+    val ai = HomeEntry(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_settings), "Models, providers, actions", c(0xFFF4511E, 0xFFFFAB91), onAi, route = Route.AiModel, live = live.ai)
     val widgets = HomeEntry(Icons.Rounded.Widgets, "Widgets", "Home-screen widgets, day and night, colours", c(0xFF00838F, 0xFF80DEEA), onClick = { go(Route.Widgets) }, route = Route.Widgets) // Lede (10 Dec)
     val readAloud = HomeEntry(Icons.Rounded.RecordVoiceOver, "Read aloud", "Voices, speed, sleep timer", c(0xFFD81B60, 0xFFF48FB1), onClick = { go(Route.ReadAloud) }, route = Route.ReadAloud)
-    val start = HomeEntry(Icons.Rounded.Notifications, stringResource(R.string.start_and_feeds), "On start, Feeds page, Triage, alerts", c(0xFFE53935, 0xFFEF9A9A), onClick = { go(Route.Notifications) }, route = Route.Notifications)
+    val start = HomeEntry(Icons.Rounded.Notifications, stringResource(R.string.start_and_feeds), "On start, Feeds page, Triage, alerts", c(0xFFE53935, 0xFFEF9A9A), onClick = { go(Route.Notifications) }, route = Route.Notifications, live = live.alerts)
     val filters = HomeEntry(Icons.Rounded.FilterAlt, stringResource(R.string.filters_settings), "Keywords to hide or show", c(0xFFF9A825, 0xFFFFE082), onFilters, route = Route.Filters)
     val stats = HomeEntry(Icons.Rounded.Insights, stringResource(R.string.stats_title), "Your reading in numbers", c(0xFF43A047, 0xFFA5D6A7), onClick = { go(Route.ReadingStats) }, route = Route.ReadingStats)
     // Lede (owner, 12 Dec): Feeds & sync is split; this half keeps the route and the account page.
-    val feeds = HomeEntry(Icons.Rounded.Sync, "Refresh & accounts", "How often, what is kept, accounts", c(0xFF1E88E5, 0xFF64B5F6), onAccounts, route = Route.Accounts)
-    val backupMove = HomeEntry(Icons.Rounded.SwapVert, stringResource(R.string.backup_and_move), "Import, export, back up, online copy", c(0xFF0277BD, 0xFF81D4FA), onClick = { go(Route.BackupMove) }, route = Route.BackupMove) // Lede (owner, 12 Dec)
+    val feeds = HomeEntry(Icons.Rounded.Sync, "Refresh & accounts", "How often, what is kept, accounts", c(0xFF1E88E5, 0xFF64B5F6), onAccounts, route = Route.Accounts, live = live.refresh)
+    val backupMove = HomeEntry(Icons.Rounded.SwapVert, stringResource(R.string.backup_and_move), "Import, export, back up, online copy", c(0xFF0277BD, 0xFF81D4FA), onClick = { go(Route.BackupMove) }, route = Route.BackupMove, live = live.backup) // Lede (owner, 12 Dec)
     val help = HomeEntry(Icons.AutoMirrored.Rounded.HelpOutline, // Lede (owner, 9 Dec): a question in a circle, not a light bulb
          stringResource(R.string.tips_and_support), "Tour, updates, report a bug", c(0xFF546E7A, 0xFFB0BEC5), onTips, route = Route.TipsAndSupport)
     // Advanced shows only once it is unlocked (seven taps on the version in Help & about).
@@ -230,6 +231,7 @@ private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modi
                     // Lede (owner, 8 Dec): a half tile's name wraps to a second line ("Reading stats" was cut off).
                     Text(e.title, style = if (half) MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 18.sp) else MaterialTheme.typography.titleMedium, maxLines = if (half) 2 else 1, overflow = TextOverflow.Ellipsis)
                     if (size == HomeTileSize.Full && e.desc.isNotBlank() && LedeAdvanced.homeDescriptions) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) // Lede (owner, 7 Dec): a line only on full rows
+                    if (size == HomeTileSize.Full) SettingsLiveLine(e.live)
                 }
                 if (size == HomeTileSize.Full) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
             }
@@ -288,7 +290,7 @@ object LedeAdvanced {
     }
 }
 
-private class HomeEntry(val icon: ImageVector, val title: String, val desc: String, val tint: Color, val onClick: () -> Unit, val route: Any? = null) // Lede (adaptive UI): route, for the row chosen in Settings in two panes
+private class HomeEntry(val icon: ImageVector, val title: String, val desc: String, val tint: Color, val onClick: () -> Unit, val route: Any? = null, val live: String? = null) // Lede (adaptive UI): route, for the row chosen in Settings in two panes
 
 /** Lede (adaptive UI, phase 3): the settings page open beside the settings home (Settings in two panes), or null. */
 val LocalSettingsSelected = androidx.compose.runtime.compositionLocalOf<Any?> { null }
@@ -363,6 +365,7 @@ private fun HomeRow(e: HomeEntry, badge: Boolean) {
         Column(Modifier.weight(1f)) {
             Text(e.title, style = MaterialTheme.typography.titleMedium)
             if (LedeAdvanced.homeDescriptions && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            SettingsLiveLine(e.live)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
     }
@@ -381,6 +384,7 @@ private fun FlatRow(e: HomeEntry) {
         Column(Modifier.weight(1f)) {
             Text(e.title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (LedeAdvanced.homeDescriptions && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            SettingsLiveLine(e.live)
         }
     }
 }
