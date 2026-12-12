@@ -79,7 +79,6 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
     var motionStyleDialog by remember { mutableStateOf(false) } // Lede (9 Dec)
     var barMotionDialog by remember { mutableStateOf(false) }
     var boxDialog by remember { mutableStateOf(false) }
-    var headerDialog by remember { mutableStateOf(false) } // Lede: Settings header style
     var feedsLayoutDialog by remember { mutableStateOf(false) } // Lede: Feeds page layout
     var unevenDialog by remember { mutableStateOf(false) } // Lede (9 Dec): Uneven layouts
     var topicOrderDialog by remember { mutableStateOf(false) } // Lede (Batch D): More topics order
@@ -120,24 +119,10 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                 // Lede (owner, 9 Dec): Motion, Lists and Feeds page, Add feeds and Discover, Reading and AI, Media and
                 // links and Glass fine-tuning moved next to the settings they belong to, held open in place
                 // (HoldOptionGroups.kt). What is left here is about Settings itself.
-                item {
-                    me.ash.reader.brief.ui.LedeFold(
-                        icon = Icons.Outlined.Palette, title = "Look",
-                        summary = "Settings " + me.ash.reader.brief.ui.LedeAdvanced.settingsLook.label + " · header " + me.ash.reader.brief.ui.SettingsHeaderPrefs.style.label,
-                        keys = listOf("Settings header"),
-                    ) {
-                        // Lede (owner, 12 Dec): Feeds page title moved to Startup & alerts → Feeds page
-                        SettingsLookSetting() // Lede (owner, 8 Dec): List or Tiles
-                        SettingItem(title = "Settings header", desc = me.ash.reader.brief.ui.SettingsHeaderPrefs.style.label, icon = Icons.Outlined.WebAsset, onClick = { headerDialog = true }) {}
-                        // Lede (owner, 9 Dec): colour scheme style and contrast moved to Color & style (hold the Colour card).
-                    }
-                }
+                // Lede (owner, 12 Dec): Look is gone: Feeds page title moved to Startup & alerts, and the Settings look,
+                // header and Descriptions are one pinch ladder on the settings home (pinch out or in there).
                 item {
                     SettingGroup {
-                        // Lede (owner, 7 Dec): one switch for the small grey lines under every setting
-                        SettingItem(title = "Descriptions", desc = "The small line under each setting. Turn off for a plainer, shorter look", icon = Icons.Outlined.Subject, onClick = { me.ash.reader.brief.ui.LedeAdvanced.setDescriptions(context, !me.ash.reader.brief.ui.LedeAdvanced.descriptions) }) {
-                            RYSwitch(activated = me.ash.reader.brief.ui.LedeAdvanced.descriptions) { me.ash.reader.brief.ui.LedeAdvanced.setDescriptions(context, !me.ash.reader.brief.ui.LedeAdvanced.descriptions) }
-                        }
                         // Lede (owner, 6 Dec evening): hidden again with seven taps' worth of ease; everything set here stays.
                         SettingItem(title = "Hide Advanced settings", desc = "Takes this page out of Settings; your changes here stay. Tap the version in Help & info seven times to bring it back", icon = Icons.Outlined.VisibilityOff, onClick = {
                             me.ash.reader.brief.ui.LedeAdvanced.set(context, false)
@@ -200,16 +185,6 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
             }
         },
     ) { feedsLayoutDialog = false }
-
-    RadioDialog(
-        visible = headerDialog,
-        title = "Settings header",
-        options = me.ash.reader.brief.ui.SettingsHeaderStyle.entries.map {
-            RadioDialogOption(text = it.label, selected = it == me.ash.reader.brief.ui.SettingsHeaderPrefs.style) {
-                me.ash.reader.brief.ui.SettingsHeaderPrefs.set(context, it)
-            }
-        },
-    ) { headerDialog = false }
 
     RadioDialog(
         visible = openingDialog,

@@ -21,6 +21,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.core.content.edit
 import kotlinx.coroutines.launch
 import me.ash.reader.brief.ui.style.LedeMotion
@@ -109,4 +111,53 @@ fun Modifier.pinchToStep(onStep: (Int) -> Unit): Modifier {
             scaleY = live.value
             transformOrigin = TransformOrigin(0.5f, 0f)
         }
+}
+
+/**
+ * Lede (owner, 12 Dec): the small pill that says where a pinch landed ("Settings look 2 of 4",
+ * "Feeds 3 of 5"). [show] sets the text; [PinchStepPill] draws it near the bottom for about a second.
+ */
+object PinchStep {
+    var text by androidx.compose.runtime.mutableStateOf<String?>(null)
+        private set
+    var shownAt by androidx.compose.runtime.mutableLongStateOf(0L)
+        private set
+    fun show(text: String) {
+        this.text = text
+        shownAt = System.currentTimeMillis()
+    }
+}
+
+/** Draws [PinchStep]'s pill in a Box, at the bottom centre, for about a second after each step. */
+@Composable
+fun androidx.compose.foundation.layout.BoxScope.PinchStepPill(bottom: Dp = 96.dp) {
+    var visible by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val at = PinchStep.shownAt
+    androidx.compose.runtime.LaunchedEffect(at) {
+        if (at == 0L || System.currentTimeMillis() - at > 1500) return@LaunchedEffect
+        visible = true
+        kotlinx.coroutines.delay(1100)
+        visible = false
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        enter = androidx.compose.animation.fadeIn(),
+        exit = androidx.compose.animation.fadeOut(),
+        modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+            .navigationBarsPadding().padding(bottom = bottom),
+    ) {
+        val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+        androidx.compose.material3.Surface(
+            shape = if (paper) androidx.compose.foundation.shape.RoundedCornerShape(2.dp) else Corner.Full,
+            color = if (paper) androidx.compose.material3.MaterialTheme.colorScheme.surface else androidx.compose.material3.MaterialTheme.colorScheme.inverseSurface,
+            contentColor = if (paper) androidx.compose.material3.MaterialTheme.colorScheme.onSurface else androidx.compose.material3.MaterialTheme.colorScheme.inverseOnSurface,
+            border = if (paper) androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.onSurface) else null,
+        ) {
+            androidx.compose.material3.Text(
+                PinchStep.text.orEmpty(),
+                style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+    }
 }

@@ -116,7 +116,7 @@ fun FlatSettingsHome(
     // Advanced shows only once it is unlocked (seven taps on the version in Help & about).
     val advanced = if (LedeAdvanced.unlocked) HomeEntry(Icons.Rounded.Tune, stringResource(R.string.hidden_settings), "Fine controls", c(0xFF5E35B1, 0xFFB39DDB), onClick = { go(Route.HiddenSettings) }, route = Route.HiddenSettings) else null
     if (LedeAdvanced.settingsLook == SettingsLook.Tiles) {
-        // Lede (owner, 8 Dec): the 6 Dec tile style, as a choice in Advanced → Look.
+        // Lede (owner, 8 Dec): the 6 Dec tile style; since 12 Dec the top step of the settings pinch.
         // Lede (owner, 12 Dec): the groups in the new order: Look & feel, Feeds, Reading & AI, Help.
         Column(modifier.padding(top = 4.dp)) {
             HomeGroup("Look & feel") {
@@ -148,8 +148,17 @@ fun FlatSettingsHome(
         }
         return
     }
+    if (LedeAdvanced.settingsLook == SettingsLook.Flat) {
+        // Lede (owner, 12 Dec): Flat: no group headings, no cards, no chevrons; the groups' rows one after another.
+        Column(modifier.padding(top = 8.dp)) {
+            listOfNotNull(colorStyle, gestures, widgets, start, feeds, backupMove, filters, ai, readAloud, languages, stats, help, advanced)
+                .forEach { FlatRow(it) }
+            Spacer(Modifier.height(24.dp))
+        }
+        return
+    }
     // Lede (owner, 7 Dec): the settings home is the earlier list again (four short groups, a badge, a name and
-    // a short line). The lines are short so none is cut off, and Advanced → Descriptions hides them all.
+    // a short line). The lines are short so none is cut off.
     Column(modifier.padding(top = 4.dp)) {
         // Lede (owner, 12 Dec): Look & feel, Feeds, Reading & AI, Help
         HomeSection("Look & feel", listOf(colorStyle, gestures, widgets)) // Lede (10 Dec): Widgets
@@ -160,8 +169,8 @@ fun FlatSettingsHome(
     }
 }
 
-/** Lede (owner, 8 Dec): how the settings home is drawn (Advanced → Look). */
-enum class SettingsLook(val label: String) { List("List"), Tiles("Tiles") }
+/** Lede (owner, 8 Dec): how the settings home is drawn; since 12 Dec it follows the pinch ladder (LedeAdvanced.settingsStep). */
+enum class SettingsLook(val label: String) { List("List"), Tiles("Tiles"), Flat("Flat") }
 
 private enum class HomeTileSize { Full, Half, Third }
 
@@ -220,7 +229,7 @@ private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modi
                 Column(Modifier.weight(1f)) {
                     // Lede (owner, 8 Dec): a half tile's name wraps to a second line ("Reading stats" was cut off).
                     Text(e.title, style = if (half) MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 18.sp) else MaterialTheme.typography.titleMedium, maxLines = if (half) 2 else 1, overflow = TextOverflow.Ellipsis)
-                    if (size == HomeTileSize.Full && e.desc.isNotBlank() && LedeAdvanced.descriptions) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) // Lede (owner, 7 Dec): a line only on full rows
+                    if (size == HomeTileSize.Full && e.desc.isNotBlank() && LedeAdvanced.homeDescriptions) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) // Lede (owner, 7 Dec): a line only on full rows
                 }
                 if (size == HomeTileSize.Full) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
             }
@@ -235,26 +244,43 @@ private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modi
  */
 object LedeAdvanced {
     var unlocked by androidx.compose.runtime.mutableStateOf(false); private set
-    /** Lede (owner, 7 Dec): the small grey lines under settings; Advanced → Descriptions switches them all off. */
-    var descriptions by androidx.compose.runtime.mutableStateOf(true); private set
-    /** Lede (owner, 8 Dec): the settings home as a list or as tiles. */
-    var settingsLook by androidx.compose.runtime.mutableStateOf(SettingsLook.List); private set
+    /**
+     * Lede (owner, 12 Dec): the settings home's one pinch ladder, 0..3 (pinch out +1, in -1):
+     * 0 = Compact header, Flat rows, no descriptions; 1 = Plain title header, Flat rows with descriptions;
+     * 2 = Banner, grouped List with descriptions (the default); 3 = Banner, Tiles.
+     */
+    var settingsStep by androidx.compose.runtime.mutableIntStateOf(2); private set
+    /** The settings home's look, from [settingsStep]. */
+    val settingsLook: SettingsLook get() = when (settingsStep) { 0, 1 -> SettingsLook.Flat; 3 -> SettingsLook.Tiles; else -> SettingsLook.List }
+    /** Whether the settings home shows the line under each entry (pages inside always show theirs). */
+    val homeDescriptions: Boolean get() = settingsStep != 0
+    const val STEPS = 4
     private var ready = false
     fun init(context: android.content.Context) {
         if (ready) return
         val prefs = context.applicationContext.getSharedPreferences("lede_advanced", android.content.Context.MODE_PRIVATE)
         unlocked = prefs.getBoolean("unlocked", false)
-        descriptions = prefs.getBoolean("descriptions", true)
-        settingsLook = SettingsLook.entries.getOrElse(prefs.getInt("settingsLook", 0)) { SettingsLook.List }
+        settingsStep = if (prefs.contains("settingsStep")) prefs.getInt("settingsStep", 2).coerceIn(0, STEPS - 1) else {
+            // Once, from the old Settings look (List / Tiles) and Settings header (Banner / Plain title / Compact) choices.
+            val header = context.applicationContext.getSharedPreferences("lede_settings_header", android.content.Context.MODE_PRIVATE).getString("style", null)
+            val step = when {
+                prefs.getInt("settingsLook", 0) == 1 -> 3
+                header == SettingsHeaderStyle.Compact.name -> 0
+                header == SettingsHeaderStyle.Plain.name -> 1
+                else -> 2
+            }
+            prefs.edit().putInt("settingsStep", step).apply()
+            step
+        }
         ready = true
     }
-    fun setDescriptions(context: android.content.Context, on: Boolean) {
-        descriptions = on
-        context.applicationContext.getSharedPreferences("lede_advanced", android.content.Context.MODE_PRIVATE).edit().putBoolean("descriptions", on).apply()
-    }
-    fun setSettingsLook(context: android.content.Context, look: SettingsLook) {
-        settingsLook = look
-        context.applicationContext.getSharedPreferences("lede_advanced", android.content.Context.MODE_PRIVATE).edit().putInt("settingsLook", look.ordinal).apply()
+    /** Moves the settings home to [step] (clamped) and sets the header that goes with it. */
+    fun setSettingsStep(context: android.content.Context, step: Int) {
+        init(context)
+        settingsStep = step.coerceIn(0, STEPS - 1)
+        context.applicationContext.getSharedPreferences("lede_advanced", android.content.Context.MODE_PRIVATE).edit().putInt("settingsStep", settingsStep).apply()
+        SettingsHeaderPrefs.init(context)
+        SettingsHeaderPrefs.set(context, when (settingsStep) { 0 -> SettingsHeaderStyle.Compact; 1 -> SettingsHeaderStyle.Plain; else -> SettingsHeaderStyle.Banner })
     }
     fun set(context: android.content.Context, on: Boolean) {
         unlocked = on
@@ -336,9 +362,26 @@ private fun HomeRow(e: HomeEntry, badge: Boolean) {
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
             Text(e.title, style = MaterialTheme.typography.titleMedium)
-            if (LedeAdvanced.descriptions && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (LedeAdvanced.homeDescriptions && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+    }
+}
+
+/** Lede (owner, 12 Dec): one row of the Flat settings home: a plain icon, the name and (from step 1) a line. */
+@Composable
+private fun FlatRow(e: HomeEntry) {
+    Row(
+        Modifier.fillMaxWidth().then(if (e.chosen()) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
+            .clickable(onClick = e.onClick).padding(horizontal = 24.dp, vertical = if (LedeAdvanced.homeDescriptions) 12.dp else 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(e.icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(24.dp))
+        Column(Modifier.weight(1f)) {
+            Text(e.title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (LedeAdvanced.homeDescriptions && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

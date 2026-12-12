@@ -74,25 +74,3 @@ fun FeedsTitleSettings(viewModel: AccountViewModel = hiltViewModel()) {
         )
     }
 }
-
-/** Lede (owner, 8 Dec): the settings home as a list (default) or as the 6 Dec tiles. */
-@Composable
-fun SettingsLookSetting() {
-    val context = LocalContext.current
-    LedeAdvanced.init(context)
-    Column {
-        SettingItem(
-            title = "Settings look",
-            desc = LedeAdvanced.settingsLook.label,
-            icon = Icons.Outlined.GridView,
-            onClick = {
-                LedeAdvanced.setSettingsLook(context, if (LedeAdvanced.settingsLook == SettingsLook.List) SettingsLook.Tiles else SettingsLook.List)
-            },
-        ) {}
-        Row(Modifier.padding(start = 24.dp, end = 16.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SettingsLook.entries.forEach { look ->
-                FilterChip(selected = LedeAdvanced.settingsLook == look, onClick = { LedeAdvanced.setSettingsLook(context, look) }, label = { Text(look.label) })
-            }
-        }
-    }
-}
