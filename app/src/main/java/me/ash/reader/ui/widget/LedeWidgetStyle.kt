@@ -112,6 +112,26 @@ object LedeWidgetStyle {
         }
 }
 
+/**
+ * Lede (12 Dec fixes): keeps widgets set to "the app's colour" in step with it from anywhere in the app,
+ * not only while Settings → Widgets is open: when the colour or colour look (Ember, Paper and ink, Dusk)
+ * changes, the saved widget colour follows and every Lede widget is redrawn. Nothing happens for widgets
+ * set to the wallpaper or Lede blue.
+ */
+@Composable
+fun WidgetColourSync() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val appColour = LedeWidgetStyle.appColourValue(me.ash.reader.brief.ui.currentThemeColorSource())
+    androidx.compose.runtime.LaunchedEffect(appColour) {
+        runCatching {
+            val style = LedeWidgetStyle.get(context)
+            if (style.colours == WidgetColours.App && style.appColour != appColour) {
+                LedeWidgetStyle.save(context, style.copy(appColour = appColour))
+            }
+        }
+    }
+}
+
 /** What a widget draws with: the two schemes after day/night, and the style. */
 class WidgetLook(val day: ColorScheme, val night: ColorScheme, val style: WidgetStyle) {
     val headlineFont: FontFamily get() = if (style.serif) FontFamily.Serif else FontFamily.SansSerif

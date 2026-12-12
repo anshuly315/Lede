@@ -126,6 +126,7 @@ class MainActivity : AppCompatActivity() {
                             key = me.ash.reader.infrastructure.preference.LocalThemeIndex.current to me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme.current.value, // Brief You
                         ) { revealDark -> // Brief You
                         AppTheme(useDarkTheme = revealDark) { // Brief You (Lede): see ThemeReveal
+                            me.ash.reader.ui.widget.WidgetColourSync() // Lede (12 Dec fixes): widgets set to the app colour follow it (colour looks too)
                             val isFirstLaunch = remember { isFirstLaunch }
                             val initialPage = remember { initialPage }
                             val launchAction = intent.getLaunchAction()
