@@ -442,7 +442,9 @@ private fun ModelHero(
                             },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (failed) scheme.onErrorContainer else scheme.onSurfaceVariant,
-                        maxLines = 2,
+                        // Lede (12 Dec): a long line next to Download was cut off; 3 lines, then "…".
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 when (model) {
