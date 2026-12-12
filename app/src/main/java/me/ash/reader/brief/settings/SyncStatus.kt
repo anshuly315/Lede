@@ -6,6 +6,7 @@ import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,10 +77,16 @@ fun SyncStatusCard(viewModel: TroubleshootingViewModel = hiltViewModel()) {
 
     val good = Color(0xFF1E7B3A)
     val bad = MaterialTheme.colorScheme.error
-    val tint = if (failed) bad else good
+    // Lede (owner, 11 Dec): E-ink keeps to ink and paper: no tinted box, a 1 dp ink hairline and E-ink's card
+    // corner; the icon in ink (its shape still tells a failure from a success). Other looks unchanged.
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val ink = MaterialTheme.colorScheme.onSurface
+    val tint = if (paper) ink else if (failed) bad else good
+    val cardShape = if (paper) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card) else RoundedCornerShape(20.dp)
     Column(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
-            .background(tint.copy(alpha = 0.12f)).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(cardShape)
+            .then(if (paper) Modifier.border(1.dp, ink, cardShape) else Modifier.background(tint.copy(alpha = 0.12f)))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(if (failed) Icons.Outlined.ErrorOutline else if (busy) Icons.Outlined.Sync else Icons.Outlined.CheckCircle, null, tint = tint, modifier = Modifier.size(24.dp))
@@ -107,7 +114,7 @@ fun SyncStatusCard(viewModel: TroubleshootingViewModel = hiltViewModel()) {
             val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
             logs.take(5).forEach { log ->
                 Column(
-                    Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(12.dp))
+                    Modifier.fillMaxWidth().padding(top = 8.dp).clip(if (paper) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Inner) else RoundedCornerShape(12.dp))
                         .clickable {
                             clipboard.setPrimaryClip(android.content.ClipData.newPlainText(log.fileName, log.content))
                             android.widget.Toast.makeText(context, "Error copied", android.widget.Toast.LENGTH_SHORT).show()
@@ -163,18 +170,20 @@ fun PillRow(title: String, desc: String, pills: List<Pair<String, () -> Unit>>, 
         // a second line whole, and their words never break.
         // Lede (owner, 9 Dec): three or more pills share one line in equal widths (Markdown · CSV · JSON), with
         // slimmer side padding so none of them wraps or moves to a second line.
+        // Lede (owner, 11 Dec): E-ink's pills are nearly square, like its other controls; other looks keep Material's pill.
+        val pillShape = if (me.ash.reader.brief.ui.style.BriefStyle.paper) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Inner) else androidx.compose.material3.ButtonDefaults.shape
         if (pills.size >= 3) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp)
             pills.forEachIndexed { i, (label, action) ->
                 val m = Modifier.weight(1f)
-                if (primaryFirst && i == 0) androidx.compose.material3.Button(onClick = action, modifier = m, contentPadding = pad) { Text(label, maxLines = 1, softWrap = false) }
-                else androidx.compose.material3.FilledTonalButton(onClick = action, modifier = m, contentPadding = pad) { Text(label, maxLines = 1, softWrap = false) }
+                if (primaryFirst && i == 0) androidx.compose.material3.Button(onClick = action, modifier = m, shape = pillShape, contentPadding = pad) { Text(label, maxLines = 1, softWrap = false) }
+                else androidx.compose.material3.FilledTonalButton(onClick = action, modifier = m, shape = pillShape, contentPadding = pad) { Text(label, maxLines = 1, softWrap = false) }
             }
         } else @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             pills.forEachIndexed { i, (label, action) ->
-                if (primaryFirst && i == 0) androidx.compose.material3.Button(onClick = action) { Text(label, maxLines = 1, softWrap = false) }
-                else androidx.compose.material3.FilledTonalButton(onClick = action) { Text(label, maxLines = 1, softWrap = false) }
+                if (primaryFirst && i == 0) androidx.compose.material3.Button(onClick = action, shape = pillShape) { Text(label, maxLines = 1, softWrap = false) }
+                else androidx.compose.material3.FilledTonalButton(onClick = action, shape = pillShape) { Text(label, maxLines = 1, softWrap = false) }
             }
         }
     }
