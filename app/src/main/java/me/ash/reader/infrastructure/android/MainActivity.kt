@@ -42,9 +42,7 @@ import me.ash.reader.infrastructure.preference.LanguagesPreference
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
 import me.ash.reader.infrastructure.preference.SettingsProvider
 import me.ash.reader.ui.ext.initialPage
-import me.ash.reader.ui.ext.dataStore
 import me.ash.reader.ui.ext.isFirstLaunch
-import me.ash.reader.ui.ext.put
 import me.ash.reader.ui.ext.languages
 import me.ash.reader.ui.page.common.ExtraName
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
@@ -136,9 +134,7 @@ class MainActivity : AppCompatActivity() {
                             val isFirstLaunch = remember {
                                 isFirstLaunch && !runCatching {
                                     kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
-                                        accountService.hasSetUpAccount().also { setUp ->
-                                            if (setUp) dataStore.put(me.ash.reader.ui.ext.DataStoreKey.isFirstLaunch, false)
-                                        }
+                                        accountService.adoptSetUpAccount()
                                     }
                                 }.getOrDefault(false)
                             }

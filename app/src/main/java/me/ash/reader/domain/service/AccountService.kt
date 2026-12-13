@@ -86,10 +86,28 @@ constructor(
      * local one with more than the single starter feed a fresh install makes for itself. Used to
      * keep the first-start screen away from someone who already has their feeds.
      */
-    suspend fun hasSetUpAccount(): Boolean =
-        accountDao.queryAll().any { account ->
-            account.type != AccountType.Local || account.id?.let { feedDao.queryAll(it).size > 1 } == true
+    suspend fun hasSetUpAccount(): Boolean = setUpAccount() != null
+
+    private suspend fun setUpAccount(): Account? =
+        accountDao.queryAll().firstOrNull { account ->
+            account.type.id != AccountType.Local.id || account.id?.let { feedDao.queryAll(it).size > 1 } == true
         }
+
+    /**
+     * Lede (14 Dec): when the first start is skipped for a set-up account, mark the first start done and,
+     * if no account is chosen (the settings were lost), choose that account. Nothing is created or
+     * changed in the accounts themselves. Returns whether the first start should be skipped.
+     */
+    suspend fun adoptSetUpAccount(): Boolean {
+        val account = setUpAccount() ?: return false
+        context.dataStore.put(DataStoreKey.isFirstLaunch, false)
+        val chosen = context.dataStore.data.first()[accountIdKey]
+        if (chosen == null || accountDao.queryById(chosen) == null) {
+            context.dataStore.put(DataStoreKey.currentAccountId, account.id!!)
+            context.dataStore.put(DataStoreKey.currentAccountType, account.type.id)
+        }
+        return true
+    }
 
     suspend fun addAccount(account: Account): Account {
         val id = accountDao.insert(account).toInt()
