@@ -121,6 +121,8 @@ internal fun StyleTour(
     val sys = WindowInsets.systemBars.asPaddingValues()
     val top = if (preview) 24.dp else sys.calculateTopPadding()
     val bottom = if (preview) 16.dp else sys.calculateBottomPadding()
+    // The status and navigation bar icons follow the style's page (dark icons on light pages, light at night).
+    if (!preview) LookSystemBars(!startupDark())
     // The idle clock (the Expressive shape's turn); still in previews that are not in front, and in E-ink.
     val clock = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val moving = !preview && !style.still()

@@ -172,7 +172,7 @@ fun LedeFirstStart(onNavigateToFeeds: () -> Unit) {
                                     0 -> if (placeChosen) go(1) else openSheet()
                                     1 -> { ui.followPicked(); go(2) }
                                     else -> {
-                                        finishFirstStart(context, style)
+                                        finishFirstStart(context, style, restored = ui.restored == true)
                                         step = Step.LEAVING
                                     }
                                 }
@@ -199,8 +199,15 @@ fun LedeFirstStart(onNavigateToFeeds: () -> Unit) {
 }
 
 /** The first start is done: noted at once (so the tour never comes back), and the style's defaults set. */
-private fun finishFirstStart(context: android.content.Context, style: StartStyle) {
+private fun finishFirstStart(context: android.content.Context, style: StartStyle, restored: Boolean) {
     val appContext = context.applicationContext
+    // Lede (startup v2): after setup the app wears Frosted glass and the soft background (not in E-ink, and not over a
+    // restored backup's own settings). The theme keeps following the system.
+    if (!restored && style != StartStyle.Eink) {
+        me.ash.reader.brief.ui.style.BriefStyle.setGlass(appContext, true)
+        me.ash.reader.brief.ui.glass.BriefGlass.apply(appContext, me.ash.reader.brief.ui.glass.BriefGlass.Look.Frosted)
+        me.ash.reader.brief.ui.SoftBackgroundPrefs.set(appContext, me.ash.reader.brief.ui.SoftBackground.WholeApp)
+    }
     kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
         appContext.dataStore.put(DataStoreKey.isFirstLaunch, false)
     }

@@ -330,6 +330,7 @@ fun EinkMasthead(onFinished: () -> Unit) {
     }
     StartupTheme(StartStyle.Eink) {
         val scheme = MaterialTheme.colorScheme
+        LookSystemBars(!startupDark())
         Box(Modifier.fillMaxSize().background(scheme.surface)) {
             PaperEdition(
                 top = { },
