@@ -91,15 +91,18 @@ object PictureFlight {
      * picture is still on screen (not scrolled away) and the story came from a row with a picture.
      */
     fun launchBack(articleId: String) {
-        if (!me.ash.reader.brief.motion.HoldMenu.enabled) return
+        if (!on) return
         val s = sources[articleId] ?: return
         val h = hero ?: return
         if (!h.coordinates.isAttached) return
         val r = h.coordinates.boundsInWindow()
         if (r.width < 4f || r.height < 4f) return
         landing = null
-        landed = false
-        flight = Flight(s.data ?: h.data, r, ++next, back = true, articleId = articleId, fromCornerPx = heroCornerPx)
+        // Round 10: the page's own picture stays until the flying copy has its picture (the host
+        // hides it then), so no frame goes without one; the page's picture is the one shown, so it
+        // is the one that flies (it is in the image cache, unlike a row never drawn).
+        landed = true
+        flight = Flight(h.data ?: s.data, r, ++next, back = true, articleId = articleId, fromCornerPx = heroCornerPx)
     }
 
     /** Called by the reading page's picture as it is placed. */
@@ -112,9 +115,15 @@ object PictureFlight {
 
     internal fun note(id: String, coordinates: LayoutCoordinates, data: Any?) { sources[id] = Source(coordinates, data) }
 
+    /** Round 10: flights only with motion (not with Motion off, and not in E-ink, which is always still). */
+    private val on: Boolean get() = me.ash.reader.brief.ui.style.LedeMotion.factor > 0f && !me.ash.reader.brief.ui.style.BriefStyle.paper
+
+    /** Round 10: the flying copy of a Back flight has its picture: the page's own copy can hide now. */
+    internal fun backReady(id: Long) { if (flight?.id == id && flight?.back == true) landed = false }
+
     /** Called as a story is opened from its row. */
     fun launch(articleId: String) {
-        if (!me.ash.reader.brief.motion.HoldMenu.enabled) return
+        if (!on) return
         val s = sources[articleId] ?: return
         if (!s.coordinates.isAttached || s.data == null) return
         val r = s.coordinates.boundsInWindow()
@@ -164,7 +173,13 @@ fun PictureFlightHost() {
     val endCorner = if (f.back) rowCorner else landing?.cornerPx ?: rowCorner
     val progress = remember(f.id) { Animatable(0f) }
     val fade = remember(f.id) { Animatable(1f) }
+    var shown by remember(f.id) { mutableStateOf(!f.back) } // Round 10: a Back flight starts once its picture is there
     LaunchedEffect(f.id) {
+        if (f.back) {
+            kotlinx.coroutines.withTimeoutOrNull(250) { androidx.compose.runtime.snapshotFlow { shown }.first { it } }
+            shown = true
+            PictureFlight.backReady(f.id)
+        }
         val flying = launch { progress.animateTo(1f, tween(420, easing = Emphasized)) }
         // Lede (12 Dec): melt only once it has landed on the article's own picture (or, for a story
         // whose page shows none, after a short wait), so the picture never vanishes in mid-air.
@@ -194,13 +209,14 @@ fun PictureFlightHost() {
             model = f.data,
             contentDescription = null,
             contentScale = ContentScale.Crop,
+            onSuccess = { shown = true },
             modifier = Modifier
                 .layout { m, _ ->
                     val pl = m.measure(Constraints.fixed(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1)))
                     layout(pl.width, pl.height) { pl.place(left.roundToInt(), top.roundToInt()) }
                 }
                 .graphicsLayer {
-                    alpha = fade.value
+                    alpha = if (shown) fade.value else 0f
                     clip = true
                     shape = if (corner < 0.5f) RectangleShape else androidx.compose.foundation.shape.RoundedCornerShape(corner)
                 },

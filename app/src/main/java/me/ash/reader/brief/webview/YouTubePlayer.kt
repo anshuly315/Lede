@@ -46,6 +46,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.edit
+import androidx.compose.ui.graphics.graphicsLayer
+import me.ash.reader.brief.motion.pictureLanding
 
 /** Lede: YouTube videos from YouTube feeds — the card look in lists and YouTube's player in the app. */
 object LedeYouTube {
@@ -86,7 +88,7 @@ object LedeYouTube {
         """
         <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
         <style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}
-        iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head><body>
+        iframe{position:absolute;inset:0;width:100%;height:100%;border:0${if (me.ash.reader.brief.ui.style.BriefStyle.paper && me.ash.reader.brief.ui.style.BriefStyle.paperGreyPictures) ";filter:grayscale(1)" else ""}}</style></head><body>
         <iframe src="https://www.youtube-nocookie.com/embed/$id?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1${if (mute) "&mute=1" else ""}${if (report) "&origin=$ORIGIN" else ""}"
           referrerpolicy="strict-origin-when-cross-origin"
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
@@ -199,8 +201,12 @@ fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier) {
     DisposableEffect(chrome) { onDispose { if (chrome.isFull) chrome.onHideCustomView() } }
 
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        val cardCornerPx = with(androidx.compose.ui.platform.LocalDensity.current) { me.ash.reader.brief.ui.Corner.Card.toPx() }
         Box(
             (if (tall) Modifier.height(screenHeight * 0.72f).aspectRatio(9f / 16f, matchHeightConstraintsFirst = true) else Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                // Lede (round 10): a YouTube story's picture is where the list's picture lands as it opens, and flies back from on Back.
+                .then(if (playing) Modifier else Modifier.pictureLanding(cardCornerPx, LedeYouTube.thumbnail(link))
+                    .graphicsLayer { alpha = if (me.ash.reader.brief.motion.PictureFlight.hidesLanding) 0f else 1f })
                 .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)).background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {

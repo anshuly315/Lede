@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.size.Precision
 import coil3.size.Scale
+import me.ash.reader.brief.motion.pictureSource
 import me.ash.reader.ui.component.base.RYAsyncImage
 
 /*
@@ -45,7 +46,8 @@ private val ShortCorner = 18.dp
 private fun ShortPicture(data: Any, lengthMs: Long?, modifier: Modifier = Modifier, articleId: String? = null, link: String? = null, onLongClick: (() -> Unit)? = null) {
     ListVideoFrame( // Lede (12 Dec): a tap on the picture plays the Short right here
         articleId = articleId, link = link, onLongClick = onLongClick,
-        modifier = modifier.aspectRatio(9f / 16f).clip(RoundedCornerShape(ShortCorner)).background(Color.Black),
+        modifier = modifier.aspectRatio(9f / 16f).clip(RoundedCornerShape(ShortCorner)).background(Color.Black)
+            .pictureSource(articleId, data), // Lede (round 10): a Short's picture flies into its story and back
     ) {
         RYAsyncImage(
             modifier = Modifier.matchParentSize(),

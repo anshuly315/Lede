@@ -363,7 +363,7 @@ fun ArticleItem(
             // Lede: a YouTube video: the whole 16:9 picture with a play mark.
             me.ash.reader.brief.list.ListVideoFrame( // Lede (12 Dec): a tap on the picture plays a YouTube video right here
                 articleId = articleId.takeIf { videoCard }, link = link, onLongClick = onLongClick,
-                modifier = Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)),
+                modifier = Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData), // Lede (round 10): a video's picture flies too
             ) {
                 RYAsyncImage(
                     modifier = Modifier.matchParentSize(),
