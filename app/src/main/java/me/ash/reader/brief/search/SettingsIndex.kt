@@ -200,6 +200,8 @@ object SettingsIndex {
         Extra("\"more\" at the end of a story's text", Route.FlowPageStyle, "Lists page › Article display mode (hold)", "inline more read more expand"),
         Extra("Up next card", Route.ReadingPageStyle, "Reading page › Advanced (hold)", "next article end"),
         Extra("Feeds page layout", Route.Notifications, "Startup & alerts › On start (hold)", "folders grid standard"),
+        Extra("Folder side line", Route.Notifications, "Startup & alerts › On start (hold)", "folder colour color line edge"),
+        Extra("Soft row tint", Route.Notifications, "Startup & alerts › On start (hold)", "folder colour color wash tint row"),
         Extra("Saved folder look", Route.Notifications, "Startup & alerts › On start (hold)", "bookmark starred card"),
         Extra("Watch & listen", Route.Notifications, "Startup & alerts › On start (hold)", "youtube podcasts top bottom"),
         Extra("Trending on the Front page", Route.Notifications, "Startup & alerts › On start (hold)", "trending story"),

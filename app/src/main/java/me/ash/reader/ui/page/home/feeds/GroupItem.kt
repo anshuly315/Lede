@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.home.feeds
 
+import me.ash.reader.brief.feeds.groupRowColour
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateContentSize
@@ -69,6 +70,7 @@ fun GroupItem(
             .background(if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic || me.ash.reader.brief.ui.style.BriefStyle.paper) androidx.compose.ui.graphics.Color.Transparent
                 else if (me.ash.reader.brief.ui.style.BriefStyle.glass) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f) // Lede: frosted with glass
                 else MaterialTheme.colorScheme.surfaceContainerHigh) // Brief You: the group's row in the joined list (plain in Classic and E-ink)
+            .groupRowColour(group.id) // Lede (owner, 13 Dec): side line and soft tint
             .drawBehind { if (groupPressed) drawRect(androidx.compose.ui.graphics.Color.Gray.copy(alpha = me.ash.reader.brief.ui.LedeAlpha.Hairline)) } // Brief You
             .padding(vertical = me.ash.reader.brief.ui.FeedDensity.groupPad) // Brief You: was 22 above and below; Lede (9 Dec): pinch density
     ) {

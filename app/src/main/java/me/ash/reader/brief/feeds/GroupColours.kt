@@ -300,3 +300,34 @@ fun GroupIconQuickRow(groupId: String?, onMore: () -> Unit) {
         }
     }
 }
+
+/**
+ * Lede (owner, 13 Dec): a coloured folder's row on the Feeds page: the side line (Settings, on by default) and the
+ * soft tint (off by default), each a switch for all folders. Nothing for folders on Auto, and nothing in E-ink.
+ */
+@Composable
+fun Modifier.groupRowColour(groupId: String): Modifier {
+    val colour = GroupColours.colourOf(groupId) ?: return this
+    val context = LocalContext.current
+    FeedsLayoutPrefs.init(context)
+    val line = FeedsLayoutPrefs.folderLine
+    val tint = FeedsLayoutPrefs.folderTint
+    if (!line && !tint) return this
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    // Faint, so the name and count keep their contrast: a little more on dark pages, subtler in Classic.
+    val wash = (if (dark) 0.12f else 0.08f) * (if (classic) 0.7f else 1f)
+    return this.drawBehind {
+        if (tint) drawRect(colour.copy(alpha = wash))
+        if (line) {
+            val w = 3.dp.toPx()
+            val inset = 8.dp.toPx()
+            if (size.height > inset * 2) drawRoundRect(
+                colour,
+                androidx.compose.ui.geometry.Offset(4.dp.toPx(), inset),
+                androidx.compose.ui.geometry.Size(w, size.height - inset * 2),
+                androidx.compose.ui.geometry.CornerRadius(w / 2f),
+            )
+        }
+    }
+}

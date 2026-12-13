@@ -71,12 +71,33 @@ object FeedsLayoutPrefs {
         layout = FeedsLayout.entries.firstOrNull { it.name == name } ?: FeedsLayout.Standard
         val w = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("wide", null) // Lede (adaptive UI)
         wide = FeedsWideLayout.entries.firstOrNull { it.name == w } ?: FeedsWideLayout.SideColumn
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).let {
+            folderLine = it.getBoolean("folderLine", true)
+            folderTint = it.getBoolean("folderTint", false)
+        }
         ready = true
     }
 
     fun set(context: Context, value: FeedsLayout) {
         layout = value
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("layout", value.name) }
+    }
+
+    /** Lede (owner, 13 Dec): a coloured folder's row gets a thin line in its colour at the start edge (on by default). */
+    var folderLine by mutableStateOf(true)
+        private set
+    /** Lede (owner, 13 Dec): a coloured folder's row gets a faint wash of its colour (off by default). */
+    var folderTint by mutableStateOf(false)
+        private set
+
+    fun setFolderLine(context: Context, on: Boolean) {
+        folderLine = on
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("folderLine", on) }
+    }
+
+    fun setFolderTint(context: Context, on: Boolean) {
+        folderTint = on
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("folderTint", on) }
     }
 
     /** Lede (adaptive UI, owner 9 Dec): the Feeds page on wide screens (840 dp and up, with the rail). */
