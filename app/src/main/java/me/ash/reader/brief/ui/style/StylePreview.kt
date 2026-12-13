@@ -183,6 +183,171 @@ fun StylePreview(modifier: Modifier = Modifier, design: DesignStyle = BriefStyle
     }
 }
 
+/**
+ * Lede (owner, 13 Dec, option A of the mock-up): the design shown on three small screens side by side,
+ * Feeds, a list and an open story, drawn from the live theme. Expressive: rounded tonal cards and a
+ * floating pill bar; Classic: flat rows with hairlines and the flat bar with its ink line and accent
+ * rule; E-ink: paper, ink outlines, square shapes, a hatched picture and a square ring on the picked tab.
+ * Nothing moves and nothing is tapped. With glass on, the Feeds screen's bar is glass over soft colour.
+ */
+@Composable
+private fun ThreeScreens(design: DesignStyle, paper: Boolean, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf("Feeds", "List", "Story").forEachIndexed { i, label ->
+            Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                MiniScreen(i, design, paper, Modifier.weight(1f).fillMaxWidth())
+                androidx.compose.material3.Text(
+                    label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Ln(m: Modifier, h: Dp, color: Color, square: Boolean = false) =
+    Box(m.height(h).clip(RoundedCornerShape(if (square) 1.dp else h / 2)).background(color))
+
+private fun Modifier.hatch(ink: Color) = drawBehind {
+    val step = 5.dp.toPx()
+    var x = -size.height
+    while (x < size.width) {
+        drawLine(ink.copy(alpha = 0.45f), Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = 0.8.dp.toPx())
+        x += step
+    }
+}
+
+@Composable
+private fun MiniScreen(kind: Int, design: DesignStyle, paper: Boolean, modifier: Modifier) {
+    val c = MaterialTheme.colorScheme
+    val classic = paper || design == DesignStyle.Classic
+    val ink = c.onSurface
+    val soft = c.onSurfaceVariant.copy(alpha = 0.6f)
+    val screen = RoundedCornerShape(12.dp)
+    val glassOn = !paper && kind == 0 && me.ash.reader.brief.ui.glass.glassActive()
+    val backdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+    val sq = RoundedCornerShape(2.dp)
+    Box(modifier.clip(screen).background(c.surface).border(1.dp, if (paper) ink.copy(alpha = 0.7f) else c.outlineVariant, screen)) {
+        Column(
+            Modifier.fillMaxSize()
+                .then(if (glassOn) Modifier.layerBackdrop(backdrop).drawBehind {
+                    fun blob(color: Color, cx: Float, cy: Float, r: Float) = drawCircle(
+                        Brush.radialGradient(listOf(color.copy(alpha = 0.55f), Color.Transparent), center = Offset(cx * size.width, cy * size.height), radius = r * size.width),
+                        radius = r * size.width, center = Offset(cx * size.width, cy * size.height),
+                    )
+                    blob(c.primary, 0.2f, 0.75f, 0.7f); blob(c.tertiary, 0.85f, 0.9f, 0.6f)
+                } else Modifier)
+                .padding(horizontal = 7.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            // Top line
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                when (kind) {
+                    0 -> { Ln(Modifier.width(24.dp), 5.dp, ink, paper); Ln(Modifier.width(10.dp), 3.dp, if (paper) ink else c.primary, paper) }
+                    1 -> { Ln(Modifier.width(24.dp), 5.dp, ink, paper); Spacer(Modifier.weight(1f)); Box(Modifier.size(5.dp).clip(CircleShape).background(if (paper) ink else c.primary)) }
+                    else -> {
+                        Box(Modifier.size(8.dp).border(1.dp, ink, CircleShape)); Spacer(Modifier.weight(1f))
+                        Ln(Modifier.width(6.dp), 3.dp, soft, paper); Ln(Modifier.width(6.dp), 3.dp, soft, paper)
+                    }
+                }
+            }
+            when (kind) {
+                0 -> repeat(4) { i ->
+                    val row = Modifier.fillMaxWidth().then(
+                        when {
+                            paper -> Modifier.border(1.dp, ink, sq).padding(3.dp)
+                            classic -> Modifier.padding(vertical = 2.dp)
+                            else -> Modifier.clip(RoundedCornerShape(8.dp)).background(c.primaryContainer.copy(alpha = 0.7f)).padding(3.dp)
+                        }
+                    )
+                    Row(row, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (paper) Box(Modifier.size(5.dp).border(1.dp, ink, sq)) else Box(Modifier.size(5.dp).clip(RoundedCornerShape(1.dp)).background(c.primary))
+                        Ln(Modifier.weight(1f).padding(end = if (i % 2 == 0) 2.dp else 8.dp), 3.dp, ink, paper)
+                        if (paper) Box(Modifier.width(9.dp).height(5.dp).border(1.dp, ink, sq))
+                        else Box(Modifier.width(9.dp).height(5.dp).clip(CircleShape).background(if (classic) c.secondaryContainer else c.surface))
+                    }
+                    if (classic && !paper) Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.outlineVariant))
+                }
+                1 -> repeat(3) {
+                    val row = Modifier.fillMaxWidth().then(
+                        when {
+                            paper -> Modifier.border(1.dp, ink, sq).padding(3.dp)
+                            classic -> Modifier.padding(vertical = 2.dp)
+                            else -> Modifier.clip(RoundedCornerShape(10.dp)).background(c.primaryContainer.copy(alpha = 0.7f)).padding(3.dp)
+                        }
+                    )
+                    Row(row, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        val thumb = Modifier.size(14.dp)
+                        when {
+                            paper -> Box(thumb.border(1.dp, ink, sq).hatch(ink))
+                            classic -> Box(thumb.clip(RoundedCornerShape(3.dp)).background(c.primaryContainer.copy(alpha = 0.6f)))
+                            else -> Box(thumb.clip(RoundedCornerShape(6.dp)).background(c.surface))
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Ln(Modifier.fillMaxWidth(), 3.dp, ink, paper)
+                            Ln(Modifier.fillMaxWidth(0.6f), 2.dp, soft, paper)
+                        }
+                    }
+                    if (classic && !paper) Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.outlineVariant))
+                }
+                else -> {
+                    // A full-width picture, then the headline and the text
+                    Box(
+                        Modifier.padding(horizontal = 0.dp).fillMaxWidth().height(34.dp).then(
+                            when {
+                                paper -> Modifier.border(1.dp, ink, sq).hatch(ink)
+                                else -> Modifier.clip(RoundedCornerShape(if (classic) 2.dp else 8.dp))
+                                    .background(Brush.verticalGradient(listOf(c.primaryContainer, c.primary.copy(alpha = 0.45f))))
+                            }
+                        )
+                    )
+                    Spacer(Modifier.height(1.dp))
+                    Ln(Modifier.fillMaxWidth(), 4.dp, ink, paper)
+                    Ln(Modifier.fillMaxWidth(0.65f), 4.dp, ink, paper)
+                    repeat(5) { i -> Ln(Modifier.fillMaxWidth(if (i == 4) 0.55f else 0.95f), 2.dp, soft, paper) }
+                }
+            }
+        }
+        // The bottom bar on Feeds (first tab picked) and the list (second tab picked); a story has none.
+        if (kind < 2) {
+            val picked = kind
+            val tabs: @Composable () -> Unit = {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    repeat(3) { t ->
+                        val on = t == picked
+                        Box(
+                            Modifier.then(
+                                when {
+                                    !on -> Modifier.padding(horizontal = 3.dp, vertical = 2.dp)
+                                    paper -> Modifier.border(1.dp, ink, sq).padding(horizontal = 3.dp, vertical = 2.dp)
+                                    classic -> Modifier.drawBehind { drawLine(c.primary, Offset(0f, -3.dp.toPx()), Offset(size.width, -3.dp.toPx()), strokeWidth = 1.5.dp.toPx()) }.padding(horizontal = 3.dp, vertical = 2.dp)
+                                    else -> Modifier.clip(CircleShape).background(c.primaryContainer).padding(horizontal = 3.dp, vertical = 2.dp)
+                                }
+                            )
+                        ) { Ln(Modifier.width(10.dp), 2.dp, if (on) ink else soft, paper) }
+                    }
+                }
+            }
+            val g = me.ash.reader.brief.ui.glass.BriefGlass
+            if (classic) {
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .then(if (glassOn && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) Modifier.glass(backdrop, RoundedCornerShape(0.dp)) else Modifier.background(c.surface))) {
+                    Box(Modifier.fillMaxWidth().height(if (paper) 1.dp else 0.7.dp).background(ink))
+                    Spacer(Modifier.height(2.dp))
+                    tabs()
+                }
+            } else {
+                val pill = CircleShape
+                Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = 5.dp, vertical = 5.dp).fillMaxWidth()
+                    .then(if (glassOn && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) Modifier.glass(backdrop, pill)
+                        else Modifier.clip(pill).background(if (glassOn) c.surface.copy(alpha = (1f - g.frostPct() / 100f).coerceIn(0.3f, 1f)) else c.surfaceContainerHighest))
+                ) { tabs() }
+            }
+        }
+    }
+}
+
 @Composable private fun Dot(size: Dp, color: Color) = Box(Modifier.size(size).clip(CircleShape).background(color))
 
 @Composable
@@ -234,7 +399,7 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
             state = pager,
             pageSpacing = 12.dp,
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp),
-            modifier = Modifier.fillMaxWidth().height(210.dp),
+            modifier = Modifier.fillMaxWidth().height(250.dp), // Lede (13 Dec): three small screens need a little more height
         ) { page ->
             val d = designs[page]
             if (d == null) {
@@ -243,12 +408,12 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
                 MaterialTheme(colorScheme = me.ash.reader.brief.ui.einkScheme(dark, me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme.current.value)) {
                     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface)
                         .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), RoundedCornerShape(24.dp))) {
-                        StylePreview(Modifier.padding(16.dp), DesignStyle.Classic)
+                        ThreeScreens(DesignStyle.Classic, paper = true, modifier = Modifier.padding(14.dp))
                     }
                 }
             } else {
                 Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-                    StylePreview(Modifier.padding(16.dp), d)
+                    ThreeScreens(d, paper = false, modifier = Modifier.padding(14.dp))
                 }
             }
         }
