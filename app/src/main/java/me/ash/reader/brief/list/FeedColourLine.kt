@@ -33,9 +33,13 @@ private fun nameColour(name: String): Int {
 
 /** The line's colour for one story, or null for none. */
 @Composable
-fun rememberFeedLineColour(feedName: String, iconUrl: String?, unread: Boolean): Color? {
+fun rememberFeedLineColour(feedName: String, iconUrl: String?, unread: Boolean, groupId: String? = null): Color? {
     val scheme = MaterialTheme.colorScheme
     if (me.ash.reader.brief.ui.style.BriefStyle.paper) return if (unread) scheme.onSurface else null
+    // Lede (13 Dec): a folder set to "Colour its stories too" gives its stories its own colour.
+    if (me.ash.reader.brief.feeds.GroupColours.storiesOn(groupId)) {
+        me.ash.reader.brief.feeds.GroupColours.colourOf(groupId)?.let { return if (unread) it else it.copy(alpha = 0.3f) }
+    }
     val accent = rememberFeedAccent(iconUrl)
     val primary = scheme.primary
     val dark = scheme.surface.luminance() < 0.5f

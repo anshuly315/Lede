@@ -213,5 +213,24 @@ fun GroupColourPicker(groupId: String?) {
                 Swatch(name, fill, chosen == key) { GroupColours.set(context, groupId, key) }
             }
         }
+        // Lede (13 Dec, an extra, off by default): the folder's stories take its colour on their feed colour line.
+        if (chosen != null) {
+            val on = GroupColours.stories[groupId] == true
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp)
+                    .clickable(role = Role.Switch) { GroupColours.setStories(context, groupId, !on) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text("Colour its stories too", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        "The feed colour line on this folder's stories uses the folder's colour",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                me.ash.reader.ui.component.base.RYSwitch(activated = on) { GroupColours.setStories(context, groupId, !on) }
+            }
+        }
     }
 }

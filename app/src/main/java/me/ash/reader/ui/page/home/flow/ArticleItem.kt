@@ -126,6 +126,7 @@ fun ArticleItem(
         modifier = modifier,
         feedName = feed.name,
         feedIconUrl = feed.icon,
+        groupId = feed.groupId, // Lede (13 Dec): for a folder's colour on its stories' line
         title = me.ash.reader.brief.ai.AiTitles.run { init(androidx.compose.ui.platform.LocalContext.current); get(article.id) } ?: article.title, // Brief You (Lede): a rewritten clickbait title
         shortDescription = article.shortDescription,
         timeString = article.dateString,
@@ -152,6 +153,7 @@ fun ArticleItem(
     modifier: Modifier = Modifier,
     feedName: String = "",
     feedIconUrl: String? = null,
+    groupId: String? = null,
     title: String = "",
     shortDescription: String = "",
     timeString: String? = null,
@@ -220,7 +222,7 @@ fun ArticleItem(
     }
 
     // Lede (owner, 9 Dec): the feed's colour as a thin line at the start of the story (View menu → Feed colour line).
-    val lineColour = if (look.colourLine) me.ash.reader.brief.list.rememberFeedLineColour(feedName, feedIconUrl, isUnread) else null
+    val lineColour = if (look.colourLine) me.ash.reader.brief.list.rememberFeedLineColour(feedName, feedIconUrl, isUnread, groupId) else null
     // Brief You (Lede): the layouts with a shape of their own (View menu → Layout).
     if (!leadCard) when (lookMode) {
         me.ash.reader.brief.ui.style.ListMode.Headlines -> {
