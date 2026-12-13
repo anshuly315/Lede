@@ -173,8 +173,7 @@ fun LedeFirstStart(onNavigateToFeeds: () -> Unit) {
                                     1 -> { ui.followPicked(); go(2) }
                                     else -> {
                                         finishFirstStart(context, style)
-                                        if (style.hasBridge()) step = Step.LEAVING
-                                        else { StartupBridge.start(style); onNavigateToFeeds() }
+                                        step = Step.LEAVING
                                     }
                                 }
                             },
@@ -287,9 +286,8 @@ fun StartupBridgeHost() {
     }
 }
 
-/** The bridge's second half over the app; a style without its own bridge plays its later-start opening. */
+/** The bridge's second half over the app, from the frame the first half stopped at. */
 @Composable
 private fun BridgeOpening(style: StartStyle, onFinished: () -> Unit) {
-    if (style.hasBridge()) BridgeHalf(style, style.bridgeSplit(), style.bridgeEnd(), StartupBridge.from, StartupBridge.tourClock, onFinished)
-    else me.ash.reader.brief.splash.LedeSplash(onFinished = onFinished)
+    BridgeHalf(style, style.bridgeSplit(), style.bridgeEnd(), StartupBridge.from, StartupBridge.tourClock, onFinished)
 }

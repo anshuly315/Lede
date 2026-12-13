@@ -33,6 +33,29 @@ import me.ash.reader.brief.brand.LedeWordmark
 import me.ash.reader.brief.brand.LogoAnchor
 import me.ash.reader.brief.splash.OpeningApp
 import me.ash.reader.brief.ui.style.LedeMotion
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import me.ash.reader.brief.ui.GoogleSansFontFamily
+import me.ash.reader.brief.ui.NewsreaderFontFamily
 import kotlin.math.hypot
 
 // Lede (startup v2, owner 14 Dec): each style's opening as the bridge from the first start into Feeds. It is one
@@ -63,9 +86,6 @@ internal fun StartStyle.bridgeEnd(): Float = when (this) {
 /** Classic: the hand disc's glide to the curves' origin before Classic Signal starts. */
 internal const val CLASSIC_LEAD = 500f
 
-/** Whether [style] has its own bridge yet (the others play their later-start opening over Feeds). */
-internal fun StartStyle.hasBridge(): Boolean = this != StartStyle.Eink
-
 /**
  * One half of the bridge: its clock runs from [from] to [until] ms, then [onDone]. [start] is where the shared piece
  * left the tour (px, in this half's own space) and [tourClock] the tour's idle clock then, so the Expressive shape
@@ -89,8 +109,8 @@ internal fun BridgeHalf(style: StartStyle, from: Float, until: Float, start: Off
     when (style) {
         StartStyle.Expressive -> ExpressiveBridge({ clock.value }, start, tourClock, overApp = from > 0f)
         // Classic: Classic Signal, led in by the Hold page's hand disc gliding into the orange point.
+        StartStyle.Eink -> EinkBridge({ clock.value })
         StartStyle.Classic -> StartupTheme(StartStyle.Classic) { me.ash.reader.brief.splash.ClassicSignalBridge({ clock.value - CLASSIC_LEAD }, start, CLASSIC_LEAD) }
-        else -> Unit
     }
 }
 
@@ -196,4 +216,145 @@ internal fun FlyingWordmark(ms: () -> Float, w: Float, h: Float, anchor: Rect?, 
         Mark(light = true)
         if (anchor != null) Mark(light = false)
     } else Mark(light = false)
+}
+
+// ---- E-ink ----
+
+/**
+ * One big paper page: a masthead of the thin sun cutout beside Lede, a double rule with the date line, columns set
+ * once. It steps (no motion), then the wordmark is at the top of Feeds.
+ */
+@Composable
+private fun EinkBridge(ms: () -> Float) {
+    StartupTheme(StartStyle.Eink) {
+        val scheme = MaterialTheme.colorScheme
+        // The page shows until the hand-over step, then Feeds.
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (ms() < 1600f) 1f else 0f }.background(scheme.surface)) {
+            PaperEdition(
+                top = { Text("NO. 1", style = edLabel, color = scheme.onSurface) },
+                topRight = { Text("YOUR EDITION", style = edLabel, color = scheme.onSurface) },
+                columns = true,
+            )
+        }
+    }
+}
+
+private val edLabel = TextStyle(fontFamily = GoogleSansFontFamily, fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = .14.em)
+
+/** A paper front page: the sun and Lede masthead, a double rule with a date line, and (optionally) columns. */
+@Composable
+internal fun PaperEdition(
+    top: @Composable () -> Unit,
+    topRight: @Composable () -> Unit,
+    columns: Boolean,
+    ears: Pair<String?, String?> = null to null,
+    vol: String? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val ink = scheme.onSurface
+    val date = remember { java.text.SimpleDateFormat("EEEE d MMMM yyyy", java.util.Locale.getDefault()).format(java.util.Date()).uppercase() }
+    Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 22.dp, vertical = 24.dp).widthIn(max = 560.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (vol != null) {
+            Row(Modifier.fillMaxWidth()) {
+                Text(vol, style = edLabel, color = ink)
+                Spacer(Modifier.weight(1f))
+                Text("EST. 2026", style = edLabel, color = ink)
+            }
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.fillMaxWidth().height(4.dp).background(ink))
+            Spacer(Modifier.height(14.dp))
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Ear(ears.first, TextAlign.Start, Modifier.weight(1f))
+            if (vol == null) {
+                Canvas(Modifier.size(54.dp, 32.dp)) { drawWoodcutSun(Offset(size.width / 2f, size.height * .95f), size.height * .7f, ink, 1.2f.dp.toPx()) }
+                Spacer(Modifier.width(8.dp))
+            }
+            LedeWordmark(54.dp, swish = true, showTag = false)
+            Ear(ears.second, TextAlign.End, Modifier.weight(1f))
+        }
+        if (vol != null) Canvas(Modifier.size(64.dp, 30.dp)) { drawWoodcutSun(Offset(size.width / 2f, size.height * .95f), size.height * .8f, ink, 1.2f.dp.toPx()) }
+        Spacer(Modifier.height(10.dp))
+        EinkDoubleRule()
+        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            top()
+            Spacer(Modifier.weight(1f))
+            Text(date, style = edLabel, color = ink, maxLines = 1)
+            Spacer(Modifier.weight(1f))
+            topRight()
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(ink))
+        if (columns) {
+            Spacer(Modifier.height(16.dp))
+            Canvas(Modifier.fillMaxWidth().weight(1f)) {
+                val w = size.width; val h = size.height
+                drawHatch(Rect(0f, 0f, w * .55f, h * .4f), ink, 5.dp.toPx())
+                var y = 0f
+                while (y < h * .4f) { drawRect(ink.copy(alpha = .7f), Offset(w * .6f, y), Size(w * .4f, 1.dp.toPx())); y += 7.dp.toPx() }
+                drawRect(ink, Offset(w / 2f - .5.dp.toPx(), h * .46f), Size(1.dp.toPx(), h * .54f))
+                y = h * .46f
+                while (y < h) {
+                    drawRect(ink.copy(alpha = .7f), Offset(0f, y), Size(w * .46f, 1.dp.toPx()))
+                    drawRect(ink.copy(alpha = .7f), Offset(w * .54f, y), Size(w * .46f, 1.dp.toPx()))
+                    y += 7.dp.toPx()
+                }
+            }
+        } else {
+            Spacer(Modifier.height(18.dp))
+            Text("News, understood.", style = TextStyle(fontFamily = NewsreaderFontFamily, fontStyle = FontStyle.Italic, fontSize = 18.sp), color = ink)
+        }
+    }
+}
+
+@Composable
+private fun Ear(text: String?, align: TextAlign, modifier: Modifier) {
+    Box(modifier) {
+        if (text != null) Text(
+            text, style = TextStyle(fontFamily = NewsreaderFontFamily, fontSize = 11.sp, lineHeight = 14.sp), color = MaterialTheme.colorScheme.onSurface, textAlign = align,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+        )
+    }
+}
+
+/**
+ * Later starts in E-ink: a still masthead (Vol. I · No. N / Est. 2026, a heavy rule, Lede between its two ears, the
+ * woodcut sun, the date and "Your edition", a double rule and "News, understood."). It shows as a step, then Feeds.
+ */
+@Composable
+fun EinkMasthead(onFinished: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val number = remember { EinkEdition.next(context) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(1600)
+        onFinished()
+    }
+    StartupTheme(StartStyle.Eink) {
+        val scheme = MaterialTheme.colorScheme
+        Box(Modifier.fillMaxSize().background(scheme.surface)) {
+            PaperEdition(
+                top = { },
+                topRight = { Text("YOUR EDITION", style = edLabel, color = scheme.onSurface) },
+                columns = false,
+                ears = EinkEdition.ears,
+                vol = "VOL. I · NO. $number",
+            )
+        }
+    }
+}
+
+/** The E-ink masthead's edition number (one per start) and its ears' counts, when the app knows them. */
+internal object EinkEdition {
+    /** Set by the app when it knows them; an ear is hidden while its count is unknown. */
+    @Volatile var newSinceLast: Int? = null
+    @Volatile var topics: Int? = null
+
+    val ears: Pair<String?, String?>
+        get() = newSinceLast?.let { "Today, $it new since you last read" } to topics?.let { "News in $it of your topics" }
+
+    fun next(context: android.content.Context): Int {
+        val p = context.applicationContext.getSharedPreferences("lede_opening", android.content.Context.MODE_PRIVATE)
+        val n = p.getInt("eink_edition", 0) + 1
+        p.edit().putInt("eink_edition", n).apply()
+        return n
+    }
 }

@@ -163,7 +163,7 @@ private fun BoxScope.TourBackground(f: TourFrame) {
     when (f.style) {
         StartStyle.Expressive -> ExpressiveBackground(f)
         StartStyle.Classic -> ClassicBackground(f)
-        else -> Unit
+        StartStyle.Eink -> Unit
     }
 }
 
@@ -172,7 +172,7 @@ private fun BoxScope.TourShared(f: TourFrame) {
     when (f.style) {
         StartStyle.Expressive -> ExpressiveShared(f)
         StartStyle.Classic -> ClassicShared(f)
-        else -> PlainShared(f)
+        StartStyle.Eink -> EinkShared(f)
     }
 }
 
@@ -181,58 +181,7 @@ private fun TourPage(f: TourFrame, index: Int) {
     when (f.style) {
         StartStyle.Expressive -> ExpressivePage(f, index)
         StartStyle.Classic -> ClassicPage(f, index)
-        else -> PlainPage(f, index)
-    }
-}
-
-// ---- The plain pages (until each style has its own) ----
-
-@Composable
-private fun BoxScope.PlainShared(f: TourFrame) {
-    me.ash.reader.brief.brand.LedeWordmark(28.dp, swish = true, showTag = false, modifier = Modifier.padding(start = 24.dp, top = f.top + 16.dp))
-    ProgressDashes(f, Modifier.align(Alignment.TopEnd).padding(end = 24.dp, top = f.top + 28.dp))
-}
-
-@Composable
-private fun PlainPage(f: TourFrame, index: Int) {
-    val scheme = MaterialTheme.colorScheme
-    PageColumn(f, topGap = 72.dp) {
-        val (title, body) = when (index) {
-            0 -> "Read what matters." to "Your feeds, and the AI that sums them up, stay on this phone."
-            1 -> "What do you read about?" to pickedLine(f.ui.chosen.size)
-            else -> "Hold for more" to "Press and hold any story, folder or setting to see what else it can do."
-        }
-        Text(title, style = f.style.titleStyle(30f), color = scheme.onSurface)
-        Spacer(Modifier.height(10.dp))
-        Text(body, style = SansBody, color = LocalStylePalette.current.muted)
-        Spacer(Modifier.height(20.dp))
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (index) {
-                1 -> PlainTopics(f)
-                2 -> Column { HoldDemoRows(f); Spacer(Modifier.height(16.dp)); InSettingsLine(f) }
-            }
-        }
-        PageButtons(f, index)
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PlainTopics(f: TourFrame) {
-    val context = LocalContext.current
-    val all = remember { Interests.all(context) }
-    val scheme = MaterialTheme.colorScheme
-    FlowRow(Modifier.verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        all.take(Interests.FIRST + 6).forEach { interest ->
-            val on = interest.key in f.ui.chosen
-            val shape = RoundedCornerShape(f.style.buttonRadius())
-            Text(
-                topicName(interest),
-                style = SansLabel.copy(fontSize = 14.sp), color = if (on) scheme.onPrimary else scheme.onSurface,
-                modifier = Modifier.clip(shape).background(if (on) scheme.primary else scheme.surfaceContainerHigh)
-                    .clickable { LedeHaptics.tick(); f.ui.onToggle(interest.key) }.padding(horizontal = 14.dp, vertical = 9.dp),
-            )
-        }
+        StartStyle.Eink -> EinkPage(f, index)
     }
 }
 
