@@ -480,16 +480,19 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
                     // The shape of the style it would switch to; in E-ink (in use) always ink on paper, square.
                     val shape: androidx.compose.ui.graphics.Shape = when {
                         ink || d == null -> RoundedCornerShape(2.dp)
-                        d == DesignStyle.Classic -> RoundedCornerShape(8.dp)
+                        d == DesignStyle.Classic -> RoundedCornerShape(4.dp) // Classic's squarer button
                         else -> me.ash.reader.brief.ui.Corner.Full
                     }
                     val toInk = d == null && !ink
-                    val fill = when { ink -> MaterialTheme.colorScheme.onSurface; toInk -> paperScheme.surface; else -> MaterialTheme.colorScheme.primary }
-                    val fg = when { ink -> MaterialTheme.colorScheme.surface; toInk -> paperScheme.onSurface; else -> MaterialTheme.colorScheme.onPrimary }
+                    // Classic (owner's picture): ink fill, surface text, a 2 dp brand-orange rule along the bottom.
+                    val toClassic = d == DesignStyle.Classic && !ink
+                    val fill = when { ink || toClassic -> MaterialTheme.colorScheme.onSurface; toInk -> paperScheme.surface; else -> MaterialTheme.colorScheme.primary }
+                    val fg = when { ink || toClassic -> MaterialTheme.colorScheme.surface; toInk -> paperScheme.onSurface; else -> MaterialTheme.colorScheme.onPrimary }
                     val desc = "Use ${designName(d)} style"
                     Row(
                         sizeAnim.clip(shape).background(fill, shape)
                             .then(if (toInk) Modifier.border(1.5.dp, paperScheme.onSurface, shape) else Modifier)
+                            .then(if (toClassic) Modifier.drawBehind { val h = 2.dp.toPx(); drawRect(me.ash.reader.brief.ui.LedeBrand.Orange, topLeft = Offset(0f, size.height - h), size = androidx.compose.ui.geometry.Size(size.width, h)) } else Modifier)
                             .clickable(role = androidx.compose.ui.semantics.Role.Button) {
                                 if (android.os.SystemClock.uptimeMillis() - armedAt >= 350L) apply(i)
                             }
