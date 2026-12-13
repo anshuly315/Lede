@@ -253,6 +253,10 @@ constructor(
                 val groupIcons =
                     me.ash.reader.brief.feeds.GroupIcons.export(context, groupDao.queryAll(accountId).map { it.id to it.name })
                 if (groupIcons.isNotEmpty()) zip.put(GROUP_ICONS, json.encodeToString(groupIcons))
+                // Lede (13 Dec): folder colours, by group name (a part of its own: older builds skip it).
+                val groupColours =
+                    me.ash.reader.brief.feeds.GroupColours.export(context, groupDao.queryAll(accountId).map { it.id to it.name })
+                if (groupColours.isNotEmpty()) zip.put(GROUP_COLOURS, json.encodeToString(groupColours))
                 zip.put(PREFERENCES, portablePreferences())
                 zip.put(LedeSettingsBackup.ENTRY, LedeSettingsBackup.export(context)) // Lede
             }
@@ -311,6 +315,14 @@ constructor(
                                         val icons = json.decodeFromString<Map<String, String>>(String(it))
                                         val groups = groupDao.queryAll(accountService.getCurrentAccountId()).map { g -> g.id to g.name }
                                         me.ash.reader.brief.feeds.GroupIcons.restore(context, groups, icons)
+                                    }
+                                }
+                                // Lede: folder colours, onto the groups with the same names (older backups have none).
+                                entries[GROUP_COLOURS]?.let {
+                                    runCatching {
+                                        val colours = json.decodeFromString<Map<String, String>>(String(it))
+                                        val groups = groupDao.queryAll(accountService.getCurrentAccountId()).map { g -> g.id to g.name }
+                                        me.ash.reader.brief.feeds.GroupColours.restore(context, groups, colours)
                                     }
                                 }
                             }
@@ -473,7 +485,7 @@ constructor(
     /** Reads the few files we know about into memory; anything else in the ZIP is ignored. */
     private fun readZip(bytes: ByteArray): Map<String, ByteArray> {
         val known =
-            setOf(MANIFEST, SUBSCRIPTIONS, FILTERS, PREFERENCES, ORDER, STARRED, ACCOUNT, EXTRAS, STATS, GROUP_ICONS)
+            setOf(MANIFEST, SUBSCRIPTIONS, FILTERS, PREFERENCES, ORDER, STARRED, ACCOUNT, EXTRAS, STATS, GROUP_ICONS, GROUP_COLOURS)
         val result = mutableMapOf<String, ByteArray>()
         var total = 0L
         ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
@@ -511,6 +523,7 @@ constructor(
         const val EXTRAS = "extras.json"
         const val STATS = "stats.json"
         const val GROUP_ICONS = "group_icons.json"
+        const val GROUP_COLOURS = "group_colours.json" // Lede (13 Dec)
         private const val TRIAGE_SECONDS = "auto_seconds"
         private const val READ_ALOUD_SPEED = "speed"
         // With up to ~600 bytes of details each, 30,000 starred articles are about 18 MB; the text kept

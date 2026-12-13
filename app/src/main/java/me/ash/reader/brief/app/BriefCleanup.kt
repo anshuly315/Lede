@@ -66,6 +66,7 @@ constructor(
         runCatching { feedIconOverrides.sweep(articles.allFeedIds()) }
         runCatching { FeedPictures.sweep(context, articles.allFeedUrls()) }
         runCatching { GroupIcons.sweep(context, articles.allGroupIds()) }
+        runCatching { me.ash.reader.brief.feeds.GroupColours.sweep(context, articles.allGroupIds()) } // Lede: folder colours
         runCatching { IconLookups.sweep(context) }
         runCatching { sweepAccounts() }
     }

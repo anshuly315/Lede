@@ -1,0 +1,217 @@
+package me.ash.reader.brief.feeds
+
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Lede (owner, 13 Dec, card "A: icon only"): a colour chosen for a folder. Like [GroupIcons], folders have
+ * no field of their own for it, so the choice is kept here by group id (a palette key, not a colour, so it
+ * is worked out for the theme when drawn). The folder's small icon and its soft tile take the colour; the
+ * row, its count and its text stay as they are. E-ink shows no colour (the choice is kept). Backups carry
+ * the colours by group name ([export], [restore]).
+ */
+object GroupColours {
+    private const val PREFS = "group_colours"
+    /** Keys for "this folder's stories take its colour too" (commit 2): stored beside the colour. */
+    private const val STORIES = "stories:"
+
+    /** The palette: key, name, source colour. Auto (no key) is today's look. */
+    val palette: List<Triple<String, String, Int>> = listOf(
+        Triple("blue", "Blue", 0xFF3D6FD9.toInt()),
+        Triple("purple", "Purple", 0xFF8A5BD6.toInt()),
+        Triple("pink", "Pink", 0xFFD6559B.toInt()),
+        Triple("red", "Red", 0xFFD64550.toInt()),
+        Triple("orange", "Orange", 0xFFE8622C.toInt()),
+        Triple("amber", "Amber", 0xFFC28A1A.toInt()),
+        Triple("green", "Green", 0xFF2E9E6B.toInt()),
+        Triple("teal", "Teal", 0xFF1F9AA8.toInt()),
+        Triple("slate", "Slate", 0xFF5F6B7A.toInt()),
+    )
+
+    /** Group id → palette key, observed by the Feeds page. */
+    val colours = mutableStateMapOf<String, String>()
+    /** Group ids whose stories take the folder's colour on their feed colour line. */
+    val stories = mutableStateMapOf<String, Boolean>()
+    private var loaded = false
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun load(context: Context) {
+        if (loaded) return
+        loaded = true
+        prefs(context).all.forEach { (k, v) ->
+            if (k.startsWith(STORIES)) { if (v == true) stories[k.removePrefix(STORIES)] = true }
+            else if (v is String && palette.any { it.first == v }) colours[k] = v
+        }
+    }
+
+    fun set(context: Context, groupId: String, key: String) {
+        if (palette.none { it.first == key }) return
+        prefs(context).edit { putString(groupId, key) }
+        colours[groupId] = key
+    }
+
+    /** Back to Auto (today's look). The stories switch goes with it. */
+    fun clear(context: Context, groupId: String) {
+        prefs(context).edit { remove(groupId); remove(STORIES + groupId) }
+        colours.remove(groupId)
+        stories.remove(groupId)
+    }
+
+    fun setStories(context: Context, groupId: String, on: Boolean) {
+        prefs(context).edit { if (on) putBoolean(STORIES + groupId, true) else remove(STORIES + groupId) }
+        if (on) stories[groupId] = true else stories.remove(groupId)
+    }
+
+    /** The group was deleted: its colour goes. */
+    fun forget(context: Context, groupId: String) = clear(context, groupId)
+
+    /** Forgets the colours of groups that no longer exist ([groupIds]: every group's id). */
+    fun sweep(context: Context, groupIds: Collection<String>) {
+        val known = groupIds.toHashSet()
+        val gone = prefs(context).all.keys.filterNot { it.removePrefix(STORIES) in known }
+        if (gone.isNotEmpty()) {
+            prefs(context).edit { gone.forEach { remove(it) } }
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                gone.forEach { colours.remove(it); stories.remove(it.removePrefix(STORIES)) }
+            }
+        }
+    }
+
+    /** The folders' colours for a backup, by group name: name → key, and "stories:" + name → "on". */
+    suspend fun export(context: Context, groups: List<Pair<String, String>>): Map<String, String> =
+        withContext(Dispatchers.IO) {
+            val p = prefs(context)
+            val out = LinkedHashMap<String, String>()
+            for ((id, name) in groups) {
+                p.getString(id, null)?.let { out[name] = it }
+                if (p.getBoolean(STORIES + id, false)) out[STORIES + name] = "on"
+            }
+            out
+        }
+
+    /** Puts a backup's colours back on the groups with the same names; unknown keys are skipped. */
+    suspend fun restore(context: Context, groups: List<Pair<String, String>>, saved: Map<String, String>) =
+        withContext(Dispatchers.Main) {
+            load(context)
+            for ((id, name) in groups) {
+                saved[name]?.let { set(context, id, it) }
+                if (saved[STORIES + name] == "on" && colours[id] != null) setStories(context, id, true)
+            }
+        }
+
+    /** The folder's colour for this theme, or null for Auto (and always null in E-ink). */
+    @Composable
+    fun colourOf(groupId: String?): Color? {
+        if (groupId == null || me.ash.reader.brief.ui.style.BriefStyle.paper) return null
+        val context = LocalContext.current
+        LaunchedEffect(Unit) { load(context) }
+        val key = colours[groupId] ?: return null
+        val source = palette.firstOrNull { it.first == key }?.third ?: return null
+        val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+        // The palette's own hue at the accents' tone (40 on light, 80 on dark and AMOLED): FeedAccent.themed with
+        // the colour as its own "primary", so the hue is not pulled toward the app colour.
+        return remember(key, dark) { FeedAccent.themed(source, Color(source), dark) }
+    }
+
+    /** True when this folder's stories take its colour on their feed colour line. */
+    fun storiesOn(groupId: String?): Boolean = groupId != null && stories[groupId] == true && colours[groupId] != null
+}
+
+/** The soft wash a coloured folder's tile takes (about 17 % of the colour over the surface). */
+@Composable
+fun groupTileWash(colour: Color): Color = colour.copy(alpha = 0.17f).compositeOver(MaterialTheme.colorScheme.surface)
+
+/**
+ * Lede (owner, 13 Dec): the "Colour" row in a folder's options: Auto (a dashed ring) and the nine colours as
+ * round swatches; a tap applies at once. In E-ink a short note instead (colours show in Classic and Expressive).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun GroupColourPicker(groupId: String?) {
+    if (groupId.isNullOrEmpty()) return
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { GroupColours.load(context) }
+    Column(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
+        me.ash.reader.brief.ui.SheetSection("Colour")
+        if (me.ash.reader.brief.ui.style.BriefStyle.paper) {
+            Text(
+                "Colours show in Classic and Expressive",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            return@Column
+        }
+        val chosen = GroupColours.colours[groupId]
+        val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+        val ring = me.ash.reader.brief.ui.SelectedLook.ring(true)
+        val outline = MaterialTheme.colorScheme.outline
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            @Composable
+            fun Swatch(name: String, fill: Color?, on: Boolean, onClick: () -> Unit) {
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape)
+                        .clickable(role = Role.RadioButton, onClick = onClick)
+                        .semantics { contentDescription = name; selected = on },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier.size(32.dp)
+                            .then(if (on) Modifier.border(2.dp, ring, CircleShape).padding(4.dp) else Modifier)
+                            .clip(CircleShape)
+                            .then(
+                                if (fill != null) Modifier.background(fill)
+                                else Modifier.drawBehind {
+                                    val w = 1.5.dp.toPx()
+                                    drawCircle(outline, radius = size.minDimension / 2f - w / 2f, style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))))
+                                },
+                            ),
+                    )
+                }
+            }
+            Swatch("Auto", null, chosen == null) { GroupColours.clear(context, groupId) }
+            GroupColours.palette.forEach { (key, name, source) ->
+                val fill = remember(key, dark) { FeedAccent.themed(source, Color(source), dark) }
+                Swatch(name, fill, chosen == key) { GroupColours.set(context, groupId, key) }
+            }
+        }
+    }
+}

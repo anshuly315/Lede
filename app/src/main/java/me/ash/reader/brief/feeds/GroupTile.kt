@@ -40,12 +40,17 @@ fun GroupIconTile(
     val context = LocalContext.current
     LaunchedEffect(Unit) { GroupIcons.load(context) }
     val icon = GroupIcons.icons[groupId]
+    // Lede (owner, 13 Dec): the folder's colour (null for Auto, and always in E-ink): the folder or symbol takes it, and
+    // the tile a soft wash of it (Classic keeps its plain tile, only the icon takes the colour).
+    val colour = GroupColours.colourOf(groupId)
+    val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val ink = colour ?: tileInk()
     Box(
         modifier =
             modifier
                 .size(size)
                 .clip(RoundedCornerShape(size / 3))
-                .background(if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.secondaryContainer), // Brief You: plain in Classic
+                .background(if (classic) androidx.compose.ui.graphics.Color.Transparent else if (colour != null) groupTileWash(colour) else MaterialTheme.colorScheme.secondaryContainer), // Brief You: plain in Classic
         contentAlignment = Alignment.Center,
     ) {
         val symbol = SymbolIcons.of(icon)
@@ -53,7 +58,7 @@ fun GroupIconTile(
             Icon(
                 symbol,
                 contentDescription = null,
-                tint = tileInk(),
+                tint = ink,
                 modifier = Modifier.size(size * 0.55f),
             )
         } else if (icon != null) {
@@ -61,7 +66,6 @@ fun GroupIconTile(
         } else {
             // Lede (owner, 13 Dec): the default folder is drawn in the big button's family: open while the folder is
             // unfolded, closed while folded (or where there is no open state). Chosen icons above stay as chosen.
-            val ink = tileInk()
             val still = me.ash.reader.brief.ui.style.LedeMotion.factor == 0f
             if (open == null || still) {
                 Icon(if (open == true) FolderOpenIconSmall else FolderClosedIconSmall, contentDescription = null, tint = ink, modifier = Modifier.size(size * 0.55f))
