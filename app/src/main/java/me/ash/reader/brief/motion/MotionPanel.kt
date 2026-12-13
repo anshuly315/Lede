@@ -74,8 +74,7 @@ fun MotionPanel(onOpening: () -> Unit) {
     LedeMotion.init(context)
     me.ash.reader.brief.splash.OpeningPrefs.init(context)
     var sheet by remember { mutableStateOf<String?>(null) }
-    // Lede (owner, 13 Dec): the preview shows each choice in turn: opening a story, Triage cards, the hold menu
-    var scene by remember { mutableStateOf("open") }
+    // Lede (owner, 13 Dec): no preview in the panel any more; [MotionPreview] stays unused for now
     // Lede (owner, 12 Dec): E-ink is always still, so only Triage cards (which works without motion) shows there;
     // the other rows come back with the other looks, their choices kept.
     val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
@@ -83,14 +82,12 @@ fun MotionPanel(onOpening: () -> Unit) {
     if (paper) Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         MotionTile("Triage cards", MotionExtras.deck.label, Icons.Outlined.Style, Modifier.fillMaxWidth()) { sheet = "deck" }
     } else Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        MotionPreview(scene) { scene = it }
-        Spacer(Modifier.height(12.dp))
         SpeedRow()
         Spacer(Modifier.height(12.dp))
         val tiles = listOf(
-            Triple("Opening a story", MotionExtras.open.label, Icons.Outlined.OpenInFull) to { scene = "open"; sheet = "open" },
-            Triple("Triage cards", MotionExtras.deck.label, Icons.Outlined.Style) to { scene = "deck"; sheet = "deck" },
-            Triple("Hold menu", MotionExtras.hold.label, Icons.Outlined.TouchApp) to { scene = "hold"; sheet = "hold" },
+            Triple("Opening a story", MotionExtras.open.label, Icons.Outlined.OpenInFull) to { sheet = "open" },
+            Triple("Triage cards", MotionExtras.deck.label, Icons.Outlined.Style) to { sheet = "deck" },
+            Triple("Hold menu", MotionExtras.hold.label, Icons.Outlined.TouchApp) to { sheet = "hold" },
             Triple("Opening animation", when (me.ash.reader.brief.looks.StartStyle.current()) { me.ash.reader.brief.looks.StartStyle.Expressive -> "Expressive"; me.ash.reader.brief.looks.StartStyle.Classic -> "Classic Signal"; me.ash.reader.brief.looks.StartStyle.Eink -> "Masthead" }, Icons.Outlined.Slideshow) to onOpening,
         )
         tiles.chunked(2).forEachIndexed { r, row ->
