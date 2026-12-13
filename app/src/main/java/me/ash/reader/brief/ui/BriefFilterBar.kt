@@ -518,7 +518,7 @@ private fun BarIndicator(
 const val MAX_BAR_PADDING = 48
 
 /**
- * Lede (owner, 12 Dec): the docked bar's top edge. Classic prints a thin ink line with an orange rule just
+ * Lede (owner, 12 Dec): the docked bar's top edge. Classic prints a thin ink line with a faint orange hairline just
  * under it (as the Classic banner and top bar); E-ink has a single 1.5 dp ink line.
  */
 private fun Modifier.classicBarRules(paper: Boolean, ink: Color, night: Boolean): Modifier = drawWithContent {
@@ -527,10 +527,11 @@ private fun Modifier.classicBarRules(paper: Boolean, ink: Color, night: Boolean)
         drawRect(ink, size = androidx.compose.ui.geometry.Size(size.width, 1.5.dp.toPx()))
     } else {
         drawRect(ink.copy(alpha = 0.85f), size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
+        // Lede (owner, 13 Dec, "toned down"): the orange rule is a 1 dp hairline at 45 % (it was 2 dp, full strength).
         drawRect(
-            if (night) LedeBrand.OrangeLight else LedeBrand.Orange,
+            (if (night) LedeBrand.OrangeLight else LedeBrand.Orange).copy(alpha = 0.45f),
             topLeft = androidx.compose.ui.geometry.Offset(0f, 3.dp.toPx()),
-            size = androidx.compose.ui.geometry.Size(size.width, 2.dp.toPx()),
+            size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()),
         )
     }
 }
