@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.graphicsLayer
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.LedeHaptics
 import me.ash.reader.brief.ui.SelectedLook
@@ -72,6 +73,8 @@ fun MotionPanel(onOpening: () -> Unit) {
     LedeMotion.init(context)
     me.ash.reader.brief.splash.OpeningPrefs.init(context)
     var sheet by remember { mutableStateOf<String?>(null) }
+    // Lede (owner, 13 Dec): the preview shows each choice in turn: opening a story, Triage cards, the hold menu
+    var scene by remember { mutableStateOf("open") }
     // Lede (owner, 12 Dec): E-ink is always still, so only Triage cards (which works without motion) shows there;
     // the other rows come back with the other looks, their choices kept.
     val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
@@ -79,14 +82,14 @@ fun MotionPanel(onOpening: () -> Unit) {
     if (paper) Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         MotionTile("Triage cards", MotionExtras.deck.label, Icons.Outlined.Style, Modifier.fillMaxWidth()) { sheet = "deck" }
     } else Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        MotionPreview()
+        MotionPreview(scene) { scene = it }
         Spacer(Modifier.height(12.dp))
         SpeedRow()
         Spacer(Modifier.height(12.dp))
         val tiles = listOf(
-            Triple("Opening a story", MotionExtras.open.label, Icons.Outlined.OpenInFull) to { sheet = "open" },
-            Triple("Triage cards", MotionExtras.deck.label, Icons.Outlined.Style) to { sheet = "deck" },
-            Triple("Hold menu", MotionExtras.hold.label, Icons.Outlined.TouchApp) to { sheet = "hold" },
+            Triple("Opening a story", MotionExtras.open.label, Icons.Outlined.OpenInFull) to { scene = "open"; sheet = "open" },
+            Triple("Triage cards", MotionExtras.deck.label, Icons.Outlined.Style) to { scene = "deck"; sheet = "deck" },
+            Triple("Hold menu", MotionExtras.hold.label, Icons.Outlined.TouchApp) to { scene = "hold"; sheet = "hold" },
             Triple("Opening animation", me.ash.reader.brief.splash.OpeningPrefs.style.label, Icons.Outlined.Slideshow) to onOpening,
         )
         tiles.chunked(2).forEachIndexed { r, row ->
@@ -166,69 +169,160 @@ private fun MotionTile(title: String, value: String, icon: ImageVector, modifier
     }
 }
 
+private val Scenes = listOf("open" to "Opening a story", "deck" to "Triage cards", "hold" to "Hold menu")
+
 /**
- * A list of three stories; the middle one opens into a card and closes again, over and over, in the
- * chosen "Opening a story" style (grows out of its row, or the others part around it). Springy in
- * Expressive, smooth in Classic; still (shown open) in E-ink or with motion Off.
+ * Lede (owner, 13 Dec): a small looping preview of the motion choices, each in turn (or the one picked
+ * below it or on a tile): a story opening (grows out of its row, or the others part around it),
+ * Triage cards (one card waiting behind, or a deck), and the hold menu (grows with a wobble, or flips
+ * in row by row). Springy in Expressive, smooth in Classic; still with motion Off.
  */
 @Composable
-private fun MotionPreview() {
+private fun MotionPreview(scene: String, onScene: (String) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val still = LedeMotion.factor == 0f
-    val part = MotionExtras.open == OpenStyle.Part
+    val choice: Any = when (scene) { "deck" -> MotionExtras.deck; "hold" -> MotionExtras.hold; else -> MotionExtras.open }
     val p = remember { Animatable(0f) }
-    LaunchedEffect(still, LedeMotion.bouncy, LedeMotion.level, part) {
-        if (still) { p.snapTo(1f); return@LaunchedEffect }
+    LaunchedEffect(still, LedeMotion.bouncy, LedeMotion.level, scene, choice) {
+        val next = Scenes[(Scenes.indexOfFirst { it.first == scene } + 1) % Scenes.size].first
+        if (still) { p.snapTo(if (scene == "deck") 0f else 1f); delay(3000); onScene(next); return@LaunchedEffect }
         p.snapTo(0f)
-        while (true) {
+        repeat(2) {
             delay(900)
             p.animateTo(1f, if (LedeMotion.bouncy) spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow) else tween(420))
             delay(1300)
-            p.animateTo(0f, tween(320))
+            if (scene == "deck") p.snapTo(0f) else p.animateTo(0f, tween(320)) // a swiped card does not come back
         }
+        onScene(next)
     }
     val h = 112.dp
     BoxWithConstraints(
         Modifier.fillMaxWidth().height(h).clip(RoundedCornerShape(Corner.Small)).background(scheme.surfaceContainerLow),
     ) {
-        val w = maxWidth
-        val t = p.value
-        val rowH = 22.dp
-        val gap = 10.dp
-        val top0 = (h - rowH * 3 - gap * 2) / 2
-        // the other two rows: fade (grow) or slide out to the edges (part)
-        val push: Dp = if (part) lerp(0.dp, 40.dp, t.coerceIn(0f, 1.2f)) else 0.dp
-        val others = if (part) 1f else (1f - t).coerceIn(0f, 1f)
-        PreviewRow(top0 - push, w, rowH, others, scheme.surfaceContainerHighest)
-        PreviewRow(top0 + (rowH + gap) * 2 + push, w, rowH, others, scheme.surfaceContainerHighest)
-        // the middle story opens into a card
-        val y = lerp(top0 + rowH + gap, 10.dp, t)
-        val ch = lerp(rowH, h - 20.dp, t)
-        val inset = lerp(14.dp, 10.dp, t)
-        Box(
-            Modifier.offset(x = inset, y = y).width(w - inset * 2).height(ch)
-                .clip(RoundedCornerShape(lerp(6.dp, 14.dp, t.coerceIn(0f, 1f))))
-                .background(if (BriefStyle.paper) scheme.surfaceContainerHighest else scheme.primaryContainer),
-        ) {
-            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                Box(Modifier.fillMaxWidth(0.6f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(scheme.onPrimaryContainer.copy(alpha = 0.55f)))
-                if (t > 0.35f) {
-                    val a = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f)
-                    repeat(3) { i ->
-                        Spacer(Modifier.height(8.dp))
-                        Box(Modifier.fillMaxWidth(if (i == 2) 0.5f else 0.9f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(scheme.onPrimaryContainer.copy(alpha = 0.25f * a)))
-                    }
-                }
-            }
+        when (scene) {
+            "deck" -> DeckScene(maxWidth, h, p.value)
+            "hold" -> HoldScene(maxWidth, h, p.value)
+            else -> OpenScene(maxWidth, h, p.value)
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Scenes.forEach { (key, label) ->
+            val on = key == scene
+            Text(
+                label, style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                color = if (on) scheme.primary else scheme.onSurfaceVariant,
+                modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable { LedeHaptics.tap(); onScene(key) }.padding(horizontal = 6.dp, vertical = 4.dp),
+            )
         }
     }
     // Lede (phone check, 10 Dec): the caption sits under the preview; inside it, the rows ran over it.
     Text(
-        if (still) "Changes appear at once" else if (part) "The others part around it" else "The story grows out of its row",
+        if (still) "Changes appear at once" else when (scene) {
+            "deck" -> MotionExtras.deck.label
+            "hold" -> MotionExtras.hold.label
+            else -> if (MotionExtras.open == OpenStyle.Part) "The others part around it" else "The story grows out of its row"
+        },
         style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, textAlign = TextAlign.End,
         fontWeight = FontWeight.Medium,
-        modifier = Modifier.fillMaxWidth().padding(end = 10.dp, top = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(end = 10.dp),
     )
+}
+
+/** Three stories; the middle one opens into a card (grows, or the others part around it). */
+@Composable
+private fun OpenScene(w: Dp, h: Dp, t: Float) {
+    val scheme = MaterialTheme.colorScheme
+    val part = MotionExtras.open == OpenStyle.Part
+    val rowH = 22.dp
+    val gap = 10.dp
+    val top0 = (h - rowH * 3 - gap * 2) / 2
+    // the other two rows: fade (grow) or slide out to the edges (part)
+    val push: Dp = if (part) lerp(0.dp, 40.dp, t.coerceIn(0f, 1.2f)) else 0.dp
+    val others = if (part) 1f else (1f - t).coerceIn(0f, 1f)
+    PreviewRow(top0 - push, w, rowH, others, scheme.surfaceContainerHighest)
+    PreviewRow(top0 + (rowH + gap) * 2 + push, w, rowH, others, scheme.surfaceContainerHighest)
+    // the middle story opens into a card
+    val y = lerp(top0 + rowH + gap, 10.dp, t)
+    val ch = lerp(rowH, h - 20.dp, t)
+    val inset = lerp(14.dp, 10.dp, t)
+    Box(
+        Modifier.offset(x = inset, y = y).width(w - inset * 2).height(ch)
+            .clip(RoundedCornerShape(lerp(6.dp, 14.dp, t.coerceIn(0f, 1f))))
+            .background(if (BriefStyle.paper) scheme.surfaceContainerHighest else scheme.primaryContainer),
+    ) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+            Box(Modifier.fillMaxWidth(0.6f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(scheme.onPrimaryContainer.copy(alpha = 0.55f)))
+            if (t > 0.35f) {
+                val a = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f)
+                repeat(3) { i ->
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.fillMaxWidth(if (i == 2) 0.5f else 0.9f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(scheme.onPrimaryContainer.copy(alpha = 0.25f * a)))
+                }
+            }
+        }
+    }
+}
+
+/** A Triage card swiped away to the right; the card(s) behind come forward (one waiting, or a deck). */
+@Composable
+private fun DeckScene(w: Dp, h: Dp, t: Float) {
+    val scheme = MaterialTheme.colorScheme
+    val behind = if (MotionExtras.deck == TriageDeck.Deck) 2 else 1
+    val cw = w * 0.5f
+    val ch = h - 28.dp
+    val x0 = (w - cw) / 2
+    // back to front: the cards behind sit a little lower and smaller, and step forward as the top card leaves
+    for (i in behind downTo 1) {
+        val depth = i - t.coerceIn(0f, 1f)
+        Box(
+            Modifier.offset(x = x0, y = 12.dp).width(cw).height(ch)
+                .graphicsLayer { translationY = depth * 7.dp.toPx(); scaleX = 1f - depth * 0.07f; scaleY = 1f - depth * 0.07f }
+                .clip(RoundedCornerShape(10.dp)).background(scheme.surfaceContainerHighest),
+        )
+    }
+    Box(
+        Modifier.offset(x = x0, y = 12.dp).width(cw).height(ch)
+            .graphicsLayer { translationX = t * (w * 0.7f).toPx(); rotationZ = t * 14f; alpha = (1.4f - t).coerceIn(0f, 1f) }
+            .clip(RoundedCornerShape(10.dp)).background(if (BriefStyle.paper) scheme.surfaceContainerHighest else scheme.primaryContainer),
+    ) {
+        Column(Modifier.padding(10.dp)) {
+            Box(Modifier.fillMaxWidth(0.8f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(scheme.onPrimaryContainer.copy(alpha = 0.55f)))
+            repeat(2) {
+                Spacer(Modifier.height(7.dp))
+                Box(Modifier.fillMaxWidth(0.9f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(scheme.onPrimaryContainer.copy(alpha = 0.25f)))
+            }
+        }
+    }
+}
+
+/** A held story row and its menu: grows with a wobble, or its rows flip in one by one. */
+@Composable
+private fun HoldScene(w: Dp, h: Dp, t: Float) {
+    val scheme = MaterialTheme.colorScheme
+    val flip = MotionExtras.hold == HoldStyle.Flip
+    val rowH = 20.dp
+    PreviewRow(10.dp, w, rowH, 1f, if (t > 0.05f) scheme.primaryContainer else scheme.surfaceContainerHighest)
+    val mw = w * 0.55f
+    val itemH = 16.dp
+    Column(
+        Modifier.offset(x = 28.dp, y = 10.dp + rowH + 6.dp).width(mw)
+            .graphicsLayer {
+                if (!flip) { val s = t.coerceAtLeast(0f); scaleX = s; scaleY = s; alpha = t.coerceIn(0f, 1f) }
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.1f, 0f)
+            }
+            .clip(RoundedCornerShape(10.dp)).background(scheme.surfaceContainerHighest).padding(6.dp),
+    ) {
+        repeat(3) { i ->
+            val k = if (flip) ((t - i * 0.18f) / 0.64f).coerceIn(0f, 1f) else 1f
+            if (i > 0) Spacer(Modifier.height(4.dp))
+            Box(
+                Modifier.fillMaxWidth(if (i == 1) 0.7f else 0.9f).height(itemH)
+                    .graphicsLayer { rotationX = (1f - k) * -90f; alpha = k }
+                    .clip(RoundedCornerShape(4.dp)).background(scheme.onSurface.copy(alpha = 0.12f)),
+            )
+        }
+    }
 }
 
 @Composable
