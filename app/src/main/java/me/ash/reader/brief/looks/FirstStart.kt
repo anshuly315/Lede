@@ -21,6 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import me.ash.reader.brief.ui.style.LedeMotion
 import me.ash.reader.ui.ext.DataStoreKey
@@ -55,6 +60,12 @@ fun LedeFirstStart(onNavigateToFeeds: () -> Unit) {
     val pos = remember { Animatable(page.toFloat()) }
     val sheet = remember { Animatable(0f) }
     val opening = remember { Animatable(if (step == Step.OPENING) 0f else NIGHT_END) }
+    // The Night opening handing over to Pick your style, and Pick your style's card growing into Welcome.
+    val handover = remember { Animatable(0f) }
+    val grow = remember { Animatable(if (step >= Step.TOUR) 1f else 0f) }
+    var growFrom by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    val places = remember { PickerPlaces() }
+    var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
 
     fun go(to: Int) {
         page = to
@@ -76,7 +87,12 @@ fun LedeFirstStart(onNavigateToFeeds: () -> Unit) {
         if (step == Step.OPENING) {
             withFrameNanos { }
             withFrameNanos { }
-            if (LedeMotion.factor > 0f) opening.animateTo(NIGHT_END, tween((NIGHT_END / LedeMotion.factor.coerceAtLeast(.25f)).toInt(), easing = LinearEasing))
+            if (LedeMotion.factor > 0f) {
+                opening.animateTo(NIGHT_END, tween((NIGHT_END * LedeMotion.factor).toInt(), easing = LinearEasing))
+                // The art grows, its edge becomes the cookie and it dissolves into the shape behind the cards;
+                // the white wordmark glides to the top of the picker.
+                handover.animateTo(1f, tween((1100 * LedeMotion.factor).toInt(), easing = androidx.compose.animation.core.EaseInOutCubic))
+            }
             step = Step.PICK
         }
     }
@@ -89,46 +105,85 @@ fun LedeFirstStart(onNavigateToFeeds: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(if (startupDark()) NightNavy else Color(0xFFF4F6FB))) {
-        when (step) {
-            Step.OPENING -> NightOpening({ opening.value })
-            Step.PICK -> StylePicker(
+    Box(Modifier.fillMaxSize().background(if (startupDark()) NightNavy else Color(0xFFF4F6FB)).onGloballyPositioned { origin = it.positionInWindow() }) {
+        val pickerShown = step == Step.OPENING || step == Step.PICK || grow.value < 1f
+        if (pickerShown) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (step >= Step.TOUR) fadeOutOf(grow.value) else 1f }) {
+            StylePicker(
                 onUse = { picked ->
+                    if (step != Step.PICK) return@StylePicker
                     picked.apply(context)
                     styleName = picked.name
+                    growFrom = places.card
                     step = Step.TOUR
+                    scope.launch {
+                        grow.snapTo(0f)
+                        grow.animateTo(1f, picked.pageSpec(760))
+                    }
                 },
                 onSkip = {
+                    if (step != Step.PICK) return@StylePicker
                     StartStyle.Expressive.apply(context)
                     styleName = StartStyle.Expressive.name
+                    growFrom = null
                     step = Step.TOUR
+                    scope.launch { grow.snapTo(0f); grow.animateTo(1f, StartStyle.Expressive.pageSpec(560)) }
                 },
+                places = places,
+                intro = { if (step == Step.OPENING) handover.value else 1f },
+                markShown = step != Step.OPENING,
             )
-            else -> {
-                StyleTour(
-                    style, { pos.value }, ui,
-                    TourNav(
-                        onNext = {
-                            me.ash.reader.brief.ui.LedeHaptics.tick()
-                            when (page) {
-                                0 -> if (placeChosen) go(1) else openSheet()
-                                1 -> { ui.followPicked(); go(2) }
-                                else -> {
-                                    finishFirstStart(context, style)
-                                    step = Step.LEAVING
-                                    StartupBridge.start(style)
-                                    onNavigateToFeeds()
+        }
+        if (step == Step.OPENING) {
+            LookStage(
+                StartupLook.Night, { opening.value }, { 0f }, StageMode.Startup, 0.dp, 0.dp,
+                handover = { handover.value },
+                shapeTarget = { places.shape?.let { (c, r) -> (c - origin) to r } },
+            )
+            // The white wordmark glides from the opening's middle to the top of Pick your style.
+            HandoverMark({ handover.value }, places, { origin })
+        }
+        if (step >= Step.TOUR) Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                val g = grow.value
+                val from = growFrom
+                if (from != null && g < 1f) {
+                    val sx = mixf(from.width / size.width, 1f, g)
+                    val sy = mixf(from.height / size.height, 1f, g)
+                    transformOrigin = TransformOrigin(0f, 0f)
+                    scaleX = sx; scaleY = sy
+                    translationX = mixf(from.left - origin.x, 0f, g)
+                    translationY = mixf(from.top - origin.y, 0f, g)
+                    shape = RoundedCornerShape(24.dp * (1f - g) / sx.coerceAtLeast(.1f))
+                    clip = true
+                } else if (from == null && g < 1f) {
+                    alpha = fadeInOf(g)
+                    translationY = (1f - g) * 14.dp.toPx()
+                }
+            },
+        ) {
+                    StyleTour(
+                        style, { pos.value }, ui,
+                        TourNav(
+                            onNext = {
+                                me.ash.reader.brief.ui.LedeHaptics.tick()
+                                when (page) {
+                                    0 -> if (placeChosen) go(1) else openSheet()
+                                    1 -> { ui.followPicked(); go(2) }
+                                    else -> {
+                                        finishFirstStart(context, style)
+                                        step = Step.LEAVING
+                                        StartupBridge.start(style)
+                                        onNavigateToFeeds()
+                                    }
                                 }
-                            }
-                        },
-                        onBack = { if (page > 0) go(page - 1) },
-                        onSkip = { skipping = true; if (placeChosen) go(2) else openSheet() },
-                    ),
-                )
-                // "Where do your feeds live?": today's chooser, rising as a sheet over Welcome.
-                val shown = remember { androidx.compose.runtime.derivedStateOf { sheet.value > 0f } }
-                if (shown.value) FeedsSheet(style, { sheet.value }, onLocal = { afterPlace() }, onAdded = { afterPlace() })
-            }
+                            },
+                            onBack = { if (page > 0) go(page - 1) },
+                            onSkip = { skipping = true; if (placeChosen) go(2) else openSheet() },
+                        ),
+                    )
+                    // "Where do your feeds live?": today's chooser, rising as a sheet over Welcome.
+                    val shown = remember { androidx.compose.runtime.derivedStateOf { sheet.value > 0f } }
+                    if (shown.value) FeedsSheet(style, { sheet.value }, onLocal = { afterPlace() }, onAdded = { afterPlace() })
         }
     }
 }
@@ -144,10 +199,40 @@ private fun finishFirstStart(context: android.content.Context, style: StartStyle
 /** Where the Night opening has its full mark and hands over to Pick your style (ms). */
 internal const val NIGHT_END = 2600f
 
-/** The Night edition opening: the feathered art, the white wordmark and its swish (the existing drawing). */
+/**
+ * The Night opening's white wordmark gliding from the middle to the top of Pick your style; in a light theme it
+ * takes the picker's navy on the way (one mark, its colour changing; never dark on the navy sky).
+ */
 @Composable
-internal fun NightOpening(ms: () -> Float, modifier: Modifier = Modifier) {
-    LookStage(StartupLook.Night, ms, { 0f }, StageMode.Startup, androidx.compose.ui.unit.Dp(0f), androidx.compose.ui.unit.Dp(0f), modifier)
+private fun HandoverMark(h: () -> Float, places: PickerPlaces, origin: () -> androidx.compose.ui.geometry.Offset) {
+    val dark = startupDark()
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val w = constraints.maxWidth.toFloat()
+        val hh = constraints.maxHeight.toFloat()
+        val start = remember(w, hh) { nightMarkRect(w, hh, density.density) }
+        val startH = with(density) { start.height.toDp() }
+        @Composable
+        fun Copy(light: Boolean, a: (Float) -> Float) {
+            val base = androidx.compose.material3.MaterialTheme.colorScheme
+            androidx.compose.material3.MaterialTheme(colorScheme = base.copy(surface = if (light) NightNavy else Color.White)) {
+                Box(
+                    Modifier.graphicsLayer {
+                        val k = eIO(h())
+                        val end = places.mark?.translate(-origin())
+                        val s = if (end != null) mixf(1f, end.height / start.height, k) else 1f
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                        translationX = mixf(start.left, end?.left ?: start.left, k)
+                        translationY = mixf(start.top, end?.top ?: start.top, k)
+                        scaleX = s; scaleY = s
+                        alpha = if (h() <= 0f) 0f else a(k)
+                    },
+                ) { me.ash.reader.brief.brand.LedeWordmark(startH, swish = true, showTag = false) }
+            }
+        }
+        Copy(true) { k -> if (dark) 1f else 1f - k }
+        if (!dark) Copy(false) { k -> k }
+    }
 }
 
 /** The feeds chooser as a sheet: it rises over Welcome and slides down when a place is chosen. */

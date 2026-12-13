@@ -154,6 +154,10 @@ internal fun LookStage(
     bottom: Dp,
     modifier: Modifier = Modifier,
     pages: Int = 4,
+    /** Lede (startup v2): 0..1, the Night opening handing over to Pick your style (the art dissolves into its shape). */
+    handover: (() -> Float)? = null,
+    /** Where the art dissolves to: Pick your style's shape (centre, radius in px), read at draw time. */
+    shapeTarget: (() -> Pair<Offset, Float>?)? = null,
 ) {
     val paper = BriefStyle.paper
     val scheme = MaterialTheme.colorScheme
@@ -215,7 +219,7 @@ internal fun LookStage(
         val intro = mode == StageMode.Intro
         when (look) {
             StartupLook.FrontPage -> frontPage(kit, t, p, intro, grow, topPx, bottomPx, d, paper, if (paper) surface else Paper, if (paper) inkOnPaper else Ink, pages)
-            StartupLook.Night -> night(kit, t, p, intro, grow, topPx, d, paper, surface, inkOnPaper, twinkle.value, pages)
+            StartupLook.Night -> night(kit, t, p, intro, grow, topPx, d, paper, surface, inkOnPaper, twinkle.value, pages, handover?.invoke() ?: 0f, shapeTarget?.invoke())
             StartupLook.Signal -> signal(kit, t, p, intro, grow, topPx, d, paper, dark, surface, inkOnPaper)
         }
     }
@@ -346,11 +350,13 @@ private fun DrawScope.frontPage(kit: Kit, t: Float, p: Float, intro: Boolean, gr
 
 // ---- Night edition (animB2.html, the feathered icon) ----
 
-private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: Float, top: Float, d: Float, paper: Boolean, surface: Color, inkOnPaper: Color, twinkle: Float, pages: Int) {
+private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: Float, top: Float, d: Float, paper: Boolean, surface: Color, inkOnPaper: Color, twinkle: Float, pages: Int, ho: Float = 0f, target: Pair<Offset, Float>? = null) {
     val w = size.width
     val h = size.height
-    if (paper) drawRect(surface)
-    else drawRect(Brush.radialGradient(0f to Color(0xFF1F4FB8), .48f to Navy, 1f to Color(0xFF06142F), center = Offset(w / 2f, h * .18f), radius = max(w, h) * .75f))
+    // Lede (startup v2): during the hand-over the sky gives way to Pick your style underneath.
+    val sky = 1f - eIO(seg(ho, .15f, .85f))
+    if (paper) drawRect(surface, alpha = sky)
+    else drawRect(Brush.radialGradient(0f to Color(0xFF1F4FB8), .48f to Navy, 1f to Color(0xFF06142F), center = Offset(w / 2f, h * .18f), radius = max(w, h) * .75f), alpha = sky)
     // Stars, each fading in in turn and twinkling.
     if (!paper) STARS.forEachIndexed { i, (sx, sy, s) ->
         val a = eOut(seg(t, 60f * i, 60f * i + 500f))
@@ -360,7 +366,7 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
         withTransform({
             translate(sx / 360f * w + 5f * d, sy / 780f * h + 5f * d)
             scale(sz, sz, Offset.Zero)
-        }) { drawPath(kit.star, Color.White, alpha = (a * tw).coerceIn(0f, 1f)) }
+        }) { drawPath(kit.star, Color.White, alpha = (a * tw * sky).coerceIn(0f, 1f)) }
     }
     val dg = if (intro) eIO(seg(t, 1800f, 3100f)) else 0f
     val fl = eOut(seg(t, 200f, 900f))
@@ -374,19 +380,30 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
     val art = kit.art
     if (art != null) {
         val parallax = !paper
-        val aw = mixf(aw0, w * 1.61f, dg) * (.9f + .1f * fl)
+        val hk = eIO(ho)
+        val tr = target
+        var aw = mixf(aw0, w * 1.61f, dg) * (.9f + .1f * fl)
         val drift = if (parallax) 70f * d * pr + 25f * d * (p - 1f).coerceIn(0f, 2f) else 0f
-        val acx = w / 2f - drift
-        val acy = mixf(acy0, h * .32f, dg) + (1f - fl) * 30f * d
+        var acx = w / 2f - drift
+        var acy = mixf(acy0, h * .32f, dg) + (1f - fl) * 30f * d
+        if (ho > 0f && tr != null) {
+            // The art grows to the picker's shape and moves onto it.
+            aw = mixf(aw, tr.second * 2.3f, hk)
+            acx = mixf(acx, tr.first.x, hk)
+            acy = mixf(acy, tr.first.y, hk)
+        }
         val dim = if (parallax) mixf(1f, .6f, pr) * (1f - .12f * (p - 1f).coerceIn(0f, 2f)) else 1f - dg
-        val alpha = fl * mixf(1f, .24f, dg) * dim
+        val alpha = fl * mixf(1f, .24f, dg) * dim * (1f - eIO(seg(ho, .35f, 1f)))
         if (alpha > .003f) {
             val left = acx - aw / 2f
             val topY = acy - aw / 2f
             val m1 = mixf(.30f, .22f, dg)
             val f = { k: Float -> m1 + (1f - m1) * k } // a stop between the solid middle and the rim
+            // The hand-over: the feathered edge becomes the cookie's outline as it grows.
+            val clip = if (ho > 0f) expressivePath(Offset(acx, acy), aw * mixf(.6f, .43f, hk), 0f, (t + ho * 1100f) / TURN_MS * 6.2832f) else null
             drawIntoCanvas { c ->
                 c.saveLayer(Rect(0f, 0f, w, h), Paint())
+                if (clip != null) c.clipPath(clip)
                 drawImage(art, dstOffset = IntOffset(left.toInt(), topY.toInt()), dstSize = IntSize(aw.toInt().coerceAtLeast(1), aw.toInt().coerceAtLeast(1)), alpha = alpha.coerceIn(0f, 1f), filterQuality = FilterQuality.Medium)
                 drawRect(
                     Brush.radialGradient(
@@ -394,7 +411,7 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
                         f(.2f) to Color.Black.copy(alpha = .93f), f(.4f) to Color.Black.copy(alpha = .72f),
                         f(.6f) to Color.Black.copy(alpha = .42f), f(.8f) to Color.Black.copy(alpha = .15f),
                         f(.92f) to Color.Black.copy(alpha = .03f), 1f to Color.Transparent,
-                        center = Offset(acx, acy), radius = aw * .46f,
+                        center = Offset(acx, acy), radius = aw * mixf(.46f, .9f, hk),
                     ),
                     // Lede (13 Dec): over the whole layer, not just the picture's square: the picture is drawn at whole
                     // pixels, so a 1 px strip of its top and left edge fell outside a square mask and showed as a faint line.
@@ -417,13 +434,13 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
     val wx = mixf(wx0, wx1, wg)
     val wy = mixf(wy0, wy1, wg)
     val ink = if (paper) inkOnPaper else Color.White
-    drawMark(kit, wx, wy + (1f - wd) * 18f * d, ww, ink, lettersAlpha = wd, inner = eOut(seg(t, 1050f, 1350f)), outer = eOut(seg(t, 1150f, 1450f)), swish = 0f, grow = grow)
+    if (ho <= 0f) drawMark(kit, wx, wy + (1f - wd) * 18f * d, ww, ink, lettersAlpha = wd, inner = eOut(seg(t, 1050f, 1350f)), outer = eOut(seg(t, 1150f, 1450f)), swish = 0f, grow = grow)
     // The swish rides under the wordmark, then eases up in a gentle arc to become the first progress bar.
     val rib = eOut(seg(t, 1150f, 1550f))
     val barsY = top + 12f * d
     val segW = (w - 72f * d) / 4f
     fun segStart(i: Int) = 24f * d + i * (segW + 8f * d)
-    if (rib > 0f) {
+    if (rib > 0f && ho <= 0f) {
         val ks = ww / (230f * d)
         val hh = if (intro) eIO(seg(t, 2650f, 3450f)) else 0f
         val ext = (p.coerceIn(0f, (pages - 1).toFloat())) * (segW + 8f * d) * hh
@@ -477,7 +494,7 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
     }
     // "NEWS, UNDERSTOOD." under the wordmark, lifting away as the welcome page arrives.
     val wo = if (intro) eOut(seg(t, 1800f, 2300f)) else 0f
-    text(kit, "tag", (w - kit.width("tag")) / 2f, wy0 + 102f * d * (ww0 / (230f * d)) + (1f - wd) * 18f * d, wd * (1f - wo))
+    text(kit, "tag", (w - kit.width("tag")) / 2f, wy0 + 102f * d * (ww0 / (230f * d)) + (1f - wd) * 18f * d - eIO(ho) * 14f * d, wd * (1f - wo) * (1f - seg(ho, 0f, .45f)))
 }
 
 // ---- Signal line (anim4.html, today's Classic Signal with rings) ----
@@ -559,4 +576,15 @@ private fun DrawScope.signal(kit: Kit, t: Float, p: Float, intro: Boolean, grow:
             }
         }
     }
+}
+
+
+/** Lede (startup v2): where the Night opening's wordmark rests (its crop box, px) in a [w] × [h] window. */
+internal fun nightMarkRect(w: Float, h: Float, d: Float): Rect {
+    val aw0 = min(240f * d, w * .667f)
+    val acy0 = h * .372f
+    val ww0 = min(230f * d, w * .64f)
+    val wx0 = (w - ww0) / 2f
+    val wy0 = acy0 - aw0 / 2f + 250f * d * (aw0 / (240f * d))
+    return Rect(wx0, wy0, wx0 + ww0, wy0 + ww0 * MARK_H / MARK_W)
 }
