@@ -171,6 +171,16 @@ fun InteractionPage(
                         desc = me.ash.reader.brief.ui.LedeGestures.swipeRight.let { if (it == me.ash.reader.brief.ui.PullAction.Article) "Previous article" else it.label },
                         onClick = { ledePullDialog = "right" },
                     ) {}
+                    // Lede (owner, 13 Dec): Day ↔ Night without a button in the reading bar.
+                    SettingItem(
+                        title = "Two-finger swipe down",
+                        desc = "Switch between Day and Night while reading",
+                        onClick = { me.ash.reader.brief.ui.LedeGestures.let { it.setTwoFingerTheme(context, !it.twoFingerTheme) } },
+                    ) {
+                        RYSwitch(activated = me.ash.reader.brief.ui.LedeGestures.twoFingerTheme) {
+                            me.ash.reader.brief.ui.LedeGestures.let { it.setTwoFingerTheme(context, !it.twoFingerTheme) }
+                        }
+                    }
                     SettingItem(
                         title = "Pull on the article", // Lede: the switch for both pulls below
                         desc = "Pull past the top or end of an article",

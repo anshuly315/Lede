@@ -259,6 +259,7 @@ fun BriefTopBar(
                         Box {
                             TonalCircleButton(icon = Icons.Outlined.MoreVert, description = "More") { menu = true }
                             me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { // Lede: the jelly menu
+                                DayNightMenuRow() // Lede (owner, 11 Dec): Day / Night at the top of ⋮
                                 // Lede: open in the browser, first in ⋮.
                                 if (!link.isNullOrBlank()) DropdownMenuItem(
                                     text = { Text("Open in browser") },

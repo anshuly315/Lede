@@ -85,6 +85,9 @@ object LedeGestures {
     /** Lede: the next article's card at the end of each article. On by default. */
     var showUpNext by mutableStateOf(true)
         private set
+    /** Lede (owner, 13 Dec): two fingers swiped down over an article flip Day ↔ Night. Off by default. */
+    var twoFingerTheme by mutableStateOf(false)
+        private set
     /** Set by the article page: true = next article, false = previous. */
     var onSwipeArticle: ((Boolean) -> Unit)? = null
 
@@ -152,6 +155,7 @@ object LedeGestures {
         swipeLeft = runCatching { PullAction.valueOf(p.getString("swipeLeft", null)!!) }.getOrDefault(PullAction.Article)
         swipeRight = runCatching { PullAction.valueOf(p.getString("swipeRight", null)!!) }.getOrDefault(PullAction.Article)
         showUpNext = p.getBoolean("showUpNext", true)
+        twoFingerTheme = p.getBoolean("twoFingerTheme", false)
         // Lede (12 Dec): a pull no longer changes article; one saved as that becomes Nothing.
         pullDown = runCatching { PullAction.valueOf(p.getString("pullDown", null)!!) }.getOrDefault(PullAction.Summary).let { if (it == PullAction.Article) PullAction.Off else it }
         pullUp = runCatching { PullAction.valueOf(p.getString("pullUp", null)!!) }.getOrDefault(PullAction.Back).let { if (it == PullAction.Article) PullAction.Off else it }
@@ -175,6 +179,7 @@ object LedeGestures {
     fun setHideForYou(context: Context, on: Boolean) { hideForYou = on; prefs(context).edit { putBoolean("hideForYou", on) } }
     fun setMarkReadFab(context: Context, f: MarkReadFab) { markReadFab = f; prefs(context).edit { putString("markReadFab", f.name) } }
     fun setShowUpNext(context: Context, on: Boolean) { showUpNext = on; prefs(context).edit { putBoolean("showUpNext", on) } }
+    fun setTwoFingerTheme(context: Context, on: Boolean) { twoFingerTheme = on; prefs(context).edit { putBoolean("twoFingerTheme", on) } }
     fun setSwipeLeft(context: Context, a: PullAction) { swipeLeft = a; prefs(context).edit { putString("swipeLeft", a.name) } }
     fun setSwipeRight(context: Context, a: PullAction) { swipeRight = a; prefs(context).edit { putString("swipeRight", a.name) } }
     fun setRestoreLast(context: Context, on: Boolean) { restoreLast = on; prefs(context).edit { putBoolean("restoreLast", on) } }

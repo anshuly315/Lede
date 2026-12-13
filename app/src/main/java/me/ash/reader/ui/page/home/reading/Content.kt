@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.home.reading
 
+import me.ash.reader.brief.reading.articleTwoFingerTheme
 import me.ash.reader.brief.motion.stepIn // Brief You (Lede)
 import me.ash.reader.brief.ui.articleFlick
 import androidx.compose.foundation.ScrollState
@@ -106,7 +107,7 @@ fun Content(
                             .fillMaxSize() // Brief You: no scroll bar (progress is in the top bar)
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxSize().articleFlick().verticalScroll(scrollState), // Lede: flick between articles
+                        modifier = Modifier.fillMaxSize().articleTwoFingerTheme().articleFlick().verticalScroll(scrollState), // Lede: flick between articles
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Column(modifier = Modifier.then(maxWidthModifier)) {
@@ -137,7 +138,7 @@ fun Content(
             ReadingRendererPreference.NativeComponent -> {
                 SelectionContainer {
                     LazyColumn(
-                        modifier = modifier.fillMaxSize().articleFlick(), // Brief You: no scroll bar; Lede: flick between articles
+                        modifier = modifier.fillMaxSize().articleTwoFingerTheme().articleFlick(), // Brief You: no scroll bar; Lede: flick between articles
                         state = listState,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
