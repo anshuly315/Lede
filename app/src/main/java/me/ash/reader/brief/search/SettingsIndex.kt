@@ -157,8 +157,10 @@ object SettingsIndex {
         Extra("Haptics", Route.Interaction, "Gestures", "vibration vibrate haptic feedback strong light"),
         Extra("Notifications", Route.NotificationAlerts, "Startup & alerts › Notifications", "feeds notify alerts digest android when times watched words test"),
         Extra("Mark as read button", Route.Interaction, "Interaction", "fab"),
-        Extra("Play YouTube in Lede", Route.Interaction, "Interaction › YouTube", "video player"),
-        Extra("Videos as cards", Route.Interaction, "Interaction › YouTube", "video thumbnail"),
+        // Lede (12 Dec): these live under Reading page › Advanced (hold), not in Gestures
+        Extra("Play YouTube in Lede", Route.ReadingPageStyle, "Reading page › Advanced (hold) › YouTube", "video player"),
+        Extra("Videos as cards", Route.ReadingPageStyle, "Reading page › Advanced (hold) › YouTube", "video thumbnail"),
+        Extra("Autoplay videos in lists", Route.ReadingPageStyle, "Reading page › Advanced (hold) › YouTube", "video play inline list muted wifi auto play"),
         Extra("Swipe left", Route.Interaction, "Interaction", "gesture next article swipe between articles star share"),
         Extra("Swipe right", Route.Interaction, "Interaction", "gesture previous article swipe between articles star share"),
         Extra("Pull on the article", Route.Interaction, "Interaction", "gesture summary back"),

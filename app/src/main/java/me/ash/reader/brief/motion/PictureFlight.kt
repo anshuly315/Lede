@@ -60,6 +60,12 @@ object PictureFlight {
     internal class Landing(val bounds: Rect, val cornerPx: Float)
     internal var landing by mutableStateOf<Landing?>(null)
 
+    /** Lede (round 8): whether the flying picture has reached its place (until then the page's own copy is hidden). */
+    internal var landed by mutableStateOf(true)
+
+    /** True while a picture is still flying: the reading page keeps its own copy hidden meanwhile. */
+    val hidesLanding: Boolean get() = flight != null && !landed
+
     /** Called by the reading page's picture as it is placed. */
     fun land(coordinates: LayoutCoordinates, cornerPx: Float) {
         if (flight == null || !coordinates.isAttached) return
@@ -78,6 +84,7 @@ object PictureFlight {
         val r = s.coordinates.boundsInWindow()
         if (r.width < 4f || r.height < 4f) return
         landing = null
+        landed = false
         flight = Flight(s.data, r, ++next)
     }
 }
@@ -116,14 +123,15 @@ fun PictureFlightHost() {
     val progress = remember(f.id) { Animatable(0f) }
     val fade = remember(f.id) { Animatable(1f) }
     LaunchedEffect(f.id) {
-        launch { progress.animateTo(1f, tween(420, easing = Emphasized)) }
+        val flying = launch { progress.animateTo(1f, tween(420, easing = Emphasized)) }
         // Lede (12 Dec): melt only once it has landed on the article's own picture (or, for a story
         // whose page shows none, after a short wait), so the picture never vanishes in mid-air.
-        kotlinx.coroutines.delay((420 * me.ash.reader.brief.ui.style.LedeMotion.factor).toLong())
+        flying.join() // Lede (round 8): until it has reached its place
         kotlinx.coroutines.withTimeoutOrNull(500) { androidx.compose.runtime.snapshotFlow { PictureFlight.landing }.first { it != null } }
-        kotlinx.coroutines.delay(120) // the article's own picture is drawn under it
+        if (PictureFlight.flight?.id == f.id) PictureFlight.landed = true // the article's own picture shows under it
+        kotlinx.coroutines.delay(120)
         fade.animateTo(0f, tween(220, easing = LinearEasing))
-        if (PictureFlight.flight?.id == f.id) { PictureFlight.flight = null; PictureFlight.landing = null }
+        if (PictureFlight.flight?.id == f.id) { PictureFlight.flight = null; PictureFlight.landing = null; PictureFlight.landed = true }
     }
     Box(Modifier.fillMaxSize()) {
         val p = progress.value

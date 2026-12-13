@@ -244,7 +244,16 @@ constructor(
                     .filterIsInstance<ArticleFlowItem.Article>()
                     .map { it.articleWithFeed }
 
+            // Lede (round 8): the stories that were still unread, so Undo can bring them back.
+            val wereUnread = items.filter { diffMapHolder.checkIfUnread(it) }
             diffMapHolder.updateDiff(articleWithFeed = items.toTypedArray(), isUnread = false)
+            if (wereUnread.isNotEmpty()) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    me.ash.reader.brief.motion.LedeToast.showWithAction(
+                        if (wereUnread.size == 1) "1 story marked as read" else "${wereUnread.size} stories marked as read", "Undo",
+                    ) { diffMapHolder.updateDiff(articleWithFeed = wereUnread.toTypedArray(), isUnread = true) }
+                }
+            }
         }
     }
 

@@ -41,7 +41,7 @@ import me.ash.reader.brief.ui.style.LedeMotion
  * upward in 0.2 s, tap to dismiss. While Lede is not on screen, Android's toast is used as before.
  */
 object LedeToast {
-    internal class Message(val text: String, val long: Boolean, val id: Long)
+    internal class Message(val text: String, val long: Boolean, val id: Long, val action: String? = null, val onAction: (() -> Unit)? = null)
 
     internal var current by mutableStateOf<Message?>(null)
     private var active = false
@@ -52,6 +52,13 @@ object LedeToast {
         if (!active || text.isNullOrBlank()) return false
         if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) return false
         current = Message(text, long, ++next)
+        return true
+    }
+
+    /** Lede (round 8): [text] with a button (such as Undo), shown a little longer; false when the app isn't on screen. */
+    fun showWithAction(text: String, action: String, onAction: () -> Unit): Boolean {
+        if (!active || android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) return false
+        current = Message(text, true, ++next, action, onAction)
         return true
     }
 
@@ -80,7 +87,7 @@ fun LedeToastHost() {
     LaunchedEffect(m.id, leaving) {
         if (!leaving) {
             drop.animateTo(1f, spring(dampingRatio = LedeMotion.bounce(0.8f), stiffness = 420f))
-            kotlinx.coroutines.delay(if (m.long) 3500 else 2000)
+            kotlinx.coroutines.delay(if (m.action != null) 5000 else if (m.long) 3500 else 2000)
         }
         drop.animateTo(0f, tween(200, easing = FastOutLinearInEasing))
         if (LedeToast.current?.id == m.id) LedeToast.current = null
@@ -104,7 +111,17 @@ fun LedeToastHost() {
                 }
                 .clickable { leaving = true },
         ) {
-            Text(m.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp))
+            if (m.action == null) {
+                Text(m.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp))
+            } else {
+                androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(m.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(start = 18.dp, top = 14.dp, bottom = 14.dp))
+                    androidx.compose.material3.TextButton(
+                        onClick = { m.onAction?.invoke(); leaving = true },
+                        modifier = Modifier.padding(end = 6.dp),
+                    ) { Text(m.action, color = if (glass) colours.primary else colours.inversePrimary) }
+                }
+            }
         }
     }
 }

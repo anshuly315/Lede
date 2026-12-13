@@ -42,9 +42,9 @@ private val ShortCorner = 18.dp
 
 /** The upright picture with the play mark and, when known, the length bottom-right. */
 @Composable
-private fun ShortPicture(data: Any, lengthMs: Long?, modifier: Modifier = Modifier, articleId: String? = null, link: String? = null) {
+private fun ShortPicture(data: Any, lengthMs: Long?, modifier: Modifier = Modifier, articleId: String? = null, link: String? = null, onLongClick: (() -> Unit)? = null) {
     ListVideoFrame( // Lede (12 Dec): a tap on the picture plays the Short right here
-        articleId = articleId, link = link,
+        articleId = articleId, link = link, onLongClick = onLongClick,
         modifier = modifier.aspectRatio(9f / 16f).clip(RoundedCornerShape(ShortCorner)).background(Color.Black),
     ) {
         RYAsyncImage(
@@ -104,7 +104,7 @@ fun TallVideoRow(
             .fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ShortPicture(picture, lengthMs, Modifier.width(width), articleId, link)
+        ShortPicture(picture, lengthMs, Modifier.width(width), articleId, link, onLongClick)
         Column(Modifier.weight(1f).padding(top = 4.dp)) {
             ShortPill()
             Spacer(Modifier.height(10.dp))
@@ -140,14 +140,15 @@ fun ShortTile(
     look: Look, title: String, feedName: String, picture: Any, lengthMs: Long?, isUnread: Boolean,
     onClick: () -> Unit, modifier: Modifier = Modifier,
     articleId: String? = null, link: String? = null,
+    onLongClick: (() -> Unit)? = null, // Lede (round 8): the story's hold menu
 ) {
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(ShortCorner))
-            .combinedClickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(4.dp),
     ) {
-        ShortPicture(picture, lengthMs, Modifier.fillMaxWidth(), articleId, link)
+        ShortPicture(picture, lengthMs, Modifier.fillMaxWidth(), articleId, link, onLongClick)
         Text(
             title,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (isUnread) FontWeight.SemiBold else FontWeight.Normal),

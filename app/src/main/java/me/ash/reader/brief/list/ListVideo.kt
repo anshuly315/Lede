@@ -8,6 +8,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -47,8 +49,7 @@ import me.ash.reader.brief.webview.YouTubeCards
  * Lede (owner, 12 Dec, option B): YouTube videos play right in the article list, without opening
  * the story. A tap on a video's picture plays it inside its card (YouTube's own player); a tap
  * anywhere else on the row still opens the story. One video plays at a time: starting another, or
- * scrolling it off the screen, stops it. With "Autoplay videos in lists" on (Advanced settings →
- * Motion, off by default), the video nearest the middle of the screen starts by itself, muted,
+ * scrolling it off the screen, stops it. With "Autoplay videos in lists" on (Reading page → Advanced (hold) → YouTube, off by default), the video nearest the middle of the screen starts by itself, muted,
  * once the list has stopped scrolling, and only on Wi-Fi; a tap on it turns the sound on.
  * Videos play in the app only when "Play YouTube in Lede" is on; otherwise a tap opens YouTube.
  */
@@ -137,7 +138,8 @@ fun ListVideoAutoplay(listState: LazyListState) {
  * YouTube's player in the same place. A tap on the picture plays it here.
  */
 @Composable
-fun ListVideoFrame(articleId: String?, link: String?, modifier: Modifier = Modifier, picture: @Composable BoxScope.() -> Unit) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun ListVideoFrame(articleId: String?, link: String?, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, picture: @Composable BoxScope.() -> Unit) {
     val context = LocalContext.current
     val id = if (articleId == null) null else LedeYouTube.videoId(link)
     val inApp = remember { LedeYouTube.player(context) }
@@ -148,11 +150,12 @@ fun ListVideoFrame(articleId: String?, link: String?, modifier: Modifier = Modif
             .then(if (id != null && inApp) Modifier.onGloballyPositioned { ListVideo.place(articleId!!, it.boundsInWindow()) } else Modifier)
             .then(
                 if (id == null || playingHere) Modifier
-                else Modifier.clickable { if (inApp) ListVideo.play(articleId!!) else link?.let { YouTubeCards.open(context, it) } }
+                // Lede (round 8): a hold on the picture opens the story's menu, as on the rest of the row
+                else Modifier.combinedClickable(onLongClick = onLongClick) { if (inApp) ListVideo.play(articleId!!) else link?.let { YouTubeCards.open(context, it) } }
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (playingHere && id != null) InlineYouTube(id, ListVideo.muted) { ListVideo.play(articleId!!) }
+        if (playingHere && id != null) InlineYouTube(id, ListVideo.muted, picture) { ListVideo.play(articleId!!) }
         else picture()
     }
 }
@@ -160,16 +163,30 @@ fun ListVideoFrame(articleId: String?, link: String?, modifier: Modifier = Modif
 /** YouTube's player inside a list card; muted until tapped when [muted]. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun BoxScope.InlineYouTube(id: String, muted: Boolean, onUnmute: () -> Unit) {
+private fun BoxScope.InlineYouTube(id: String, muted: Boolean, poster: @Composable BoxScope.() -> Unit, onUnmute: () -> Unit) {
     var view by remember { mutableStateOf<WebView?>(null) }
     val startedMuted = remember(id) { muted }
+    // Lede (round 8): the player takes a few seconds to start; until it plays, the thumbnail stays
+    // with a loader over it (YouTube's player is shown anyway after 8 s, e.g. when it shows an error).
+    var started by remember(id) { mutableStateOf(false) }
+    LaunchedEffect(id) { delay(8000); started = true }
+    if (!started) {
+        poster()
+        Box(Modifier.size(52.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(30.dp))
+        }
+    }
     DisposableEffect(id) {
         onDispose { view?.apply { stopLoading(); loadUrl("about:blank"); destroy() } }
     }
     AndroidView(
-        modifier = Modifier.fillMaxSize().background(Color.Black),
+        modifier = Modifier.fillMaxSize().alpha(if (started) 1f else 0f),
         factory = { c ->
             WebView(c).apply {
+                setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                addJavascriptInterface(object {
+                    @android.webkit.JavascriptInterface fun playing() { post { started = true } }
+                }, "LedeYT")
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
@@ -181,7 +198,7 @@ private fun BoxScope.InlineYouTube(id: String, muted: Boolean, onUnmute: () -> U
                         return false
                     }
                 }
-                loadDataWithBaseURL(LedeYouTube.ORIGIN + "/", LedeYouTube.playerHtml(id, mute = startedMuted), "text/html", "utf-8", null)
+                loadDataWithBaseURL(LedeYouTube.ORIGIN + "/", LedeYouTube.playerHtml(id, mute = startedMuted, report = true), "text/html", "utf-8", null)
                 view = this
             }
         },

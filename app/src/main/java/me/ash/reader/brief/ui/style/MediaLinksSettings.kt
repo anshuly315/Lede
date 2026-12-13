@@ -61,6 +61,17 @@ fun MediaAndLinksSettings() {
             ) {
                 RYSwitch(activated = ytCards) { ytCards = !ytCards; me.ash.reader.brief.webview.LedeYouTube.setCards(context, ytCards) }
             }
+            // Lede (12 Dec): videos in lists start by themselves (option B; off by default)
+            me.ash.reader.brief.list.ListVideo.init(context)
+            val autoplay = me.ash.reader.brief.list.ListVideo.autoplay
+            SettingItem(
+                title = "Autoplay videos in lists",
+                desc = "The video in the middle of the screen plays muted once you stop scrolling, on Wi-Fi only. Tap it for sound",
+                enabled = ytPlayer,
+                onClick = { if (ytPlayer) me.ash.reader.brief.list.ListVideo.setAutoplay(context, !autoplay) },
+            ) {
+                RYSwitch(activated = autoplay && ytPlayer, enable = ytPlayer) { me.ash.reader.brief.list.ListVideo.setAutoplay(context, !autoplay) }
+            }
         }
         Spacer(modifier = Modifier.height(24.dp))
         me.ash.reader.brief.player.PlayerSettings() // Brief You: Audio and video (podcasts, read aloud)

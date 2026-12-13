@@ -82,18 +82,30 @@ object LedeYouTube {
      * The page that holds YouTube's player. It is loaded with an https address naming the app, so
      * YouTube knows which app embeds it (without that it refuses with "Error 153").
      */
-    fun playerHtml(id: String, mute: Boolean = false): String =
+    fun playerHtml(id: String, mute: Boolean = false, report: Boolean = false): String =
         """
         <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
         <style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}
         iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head><body>
-        <iframe src="https://www.youtube-nocookie.com/embed/$id?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1${if (mute) "&mute=1" else ""}"
+        <iframe src="https://www.youtube-nocookie.com/embed/$id?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1${if (mute) "&mute=1" else ""}${if (report) "&origin=$ORIGIN" else ""}"
           referrerpolicy="strict-origin-when-cross-origin"
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+        ${if (report) REPORT_JS else ""}
         </body></html>
         """.trimIndent()
 
     const val ORIGIN = "https://com.ay.lede"
+
+    /**
+     * Lede (round 8): tells the app (window.LedeYT.playing()) once the video is really playing, by
+     * listening to the iframe API's state messages, so the list can show the poster until then.
+     */
+    private const val REPORT_JS =
+        "<script>(function(){var f=document.querySelector('iframe'),done=false;" +
+            "function hello(){try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*')}catch(e){}}" +
+            "f.addEventListener('load',function(){hello();var n=0,t=setInterval(function(){hello();if(done||++n>40)clearInterval(t)},250)});" +
+            "window.addEventListener('message',function(e){try{var d=typeof e.data==='string'?JSON.parse(e.data):e.data;" +
+            "if(!done&&d&&d.info&&d.info.playerState===1&&window.LedeYT){done=true;LedeYT.playing()}}catch(x){}})})()</script>"
 
     /** Lede (12 Dec): turns the sound on in [playerHtml]'s player (YouTube's iframe API, by message). */
     const val UNMUTE_JS =

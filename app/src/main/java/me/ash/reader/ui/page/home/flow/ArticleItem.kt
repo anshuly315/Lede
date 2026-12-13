@@ -362,7 +362,7 @@ fun ArticleItem(
         if (wideVideo && imgData != null) { // Brief You (Lede): View menu
             // Lede: a YouTube video: the whole 16:9 picture with a play mark.
             me.ash.reader.brief.list.ListVideoFrame( // Lede (12 Dec): a tap on the picture plays a YouTube video right here
-                articleId = articleId.takeIf { videoCard }, link = link,
+                articleId = articleId.takeIf { videoCard }, link = link, onLongClick = onLongClick,
                 modifier = Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)),
             ) {
                 RYAsyncImage(

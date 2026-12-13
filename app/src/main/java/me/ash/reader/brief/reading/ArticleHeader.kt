@@ -74,6 +74,8 @@ fun BriefArticleHero(
                 // as you read down, the picture moves up at half the speed of the text and gently
                 // blurs (Android 12+) and fades, so the words scroll over it. Still with motion off.
                 .graphicsLayer {
+                    // Lede (round 8): hidden while the list's picture is still flying here, so there are never two copies.
+                    if (me.ash.reader.brief.motion.PictureFlight.hidesLanding) { alpha = 0f; return@graphicsLayer } else alpha = 1f
                     if (still) return@graphicsLayer
                     val y = scrolled().coerceAtLeast(0f)
                     val f = (y / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
