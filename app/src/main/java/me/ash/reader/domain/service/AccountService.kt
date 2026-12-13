@@ -81,6 +81,16 @@ constructor(
 
     suspend fun isNoAccount(): Boolean = accountDao.queryAll().isEmpty()
 
+    /**
+     * Lede (14 Dec): an account the reader has already set up: a server or service account, or a
+     * local one with more than the single starter feed a fresh install makes for itself. Used to
+     * keep the first-start screen away from someone who already has their feeds.
+     */
+    suspend fun hasSetUpAccount(): Boolean =
+        accountDao.queryAll().any { account ->
+            account.type != AccountType.Local || account.id?.let { feedDao.queryAll(it).size > 1 } == true
+        }
+
     suspend fun addAccount(account: Account): Account {
         val id = accountDao.insert(account).toInt()
         return account.copy(id = id).also {

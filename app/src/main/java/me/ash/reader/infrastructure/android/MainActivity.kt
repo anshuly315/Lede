@@ -42,7 +42,9 @@ import me.ash.reader.infrastructure.preference.LanguagesPreference
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
 import me.ash.reader.infrastructure.preference.SettingsProvider
 import me.ash.reader.ui.ext.initialPage
+import me.ash.reader.ui.ext.dataStore
 import me.ash.reader.ui.ext.isFirstLaunch
+import me.ash.reader.ui.ext.put
 import me.ash.reader.ui.ext.languages
 import me.ash.reader.ui.page.common.ExtraName
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
@@ -127,7 +129,19 @@ class MainActivity : AppCompatActivity() {
                         ) { revealDark -> // Brief You
                         AppTheme(useDarkTheme = revealDark) { // Brief You (Lede): see ThemeReveal
                             me.ash.reader.ui.widget.WidgetColourSync() // Lede (12 Dec fixes): widgets set to the app colour follow it (colour looks too)
-                            val isFirstLaunch = remember { isFirstLaunch }
+                            // Lede (14 Dec): the first start is only for a phone with no feeds yet. If the
+                            // "first start done" mark is missing but an account already has feeds (a server
+                            // account, or more than the starter feed), go straight to them and set the mark.
+                            // Nothing is created or changed in the accounts here.
+                            val isFirstLaunch = remember {
+                                isFirstLaunch && !runCatching {
+                                    kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+                                        accountService.hasSetUpAccount().also { setUp ->
+                                            if (setUp) dataStore.put(me.ash.reader.ui.ext.DataStoreKey.isFirstLaunch, false)
+                                        }
+                                    }
+                                }.getOrDefault(false)
+                            }
                             val initialPage = remember { initialPage }
                             val launchAction = intent.getLaunchAction()
 
