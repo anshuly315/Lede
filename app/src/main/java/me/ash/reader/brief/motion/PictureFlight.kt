@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
@@ -82,7 +84,7 @@ object PictureFlight {
         val s = sources[articleId] ?: return null
         if (!s.coordinates.isAttached) return null
         val r = s.coordinates.boundsInWindow()
-        return if (r.width < 4f || r.height < 4f) null else r
+        return if (r.width < 4f || r.height < 4f) null else s.coordinates.wholeRect()
     }
 
     /**
@@ -95,8 +97,9 @@ object PictureFlight {
         val s = sources[articleId] ?: return
         val h = hero ?: return
         if (!h.coordinates.isAttached) return
-        val r = h.coordinates.boundsInWindow()
-        if (r.width < 4f || r.height < 4f) return
+        val seen = h.coordinates.boundsInWindow()
+        if (seen.width < 4f || seen.height < 4f) return
+        val r = h.coordinates.wholeRect()
         landing = null
         // Round 10: the page's own picture stays until the flying copy has its picture (the host
         // hides it then), so no frame goes without one; the page's picture is the one shown, so it
@@ -108,9 +111,9 @@ object PictureFlight {
     /** Called by the reading page's picture as it is placed. */
     fun land(coordinates: LayoutCoordinates, cornerPx: Float) {
         if (flight == null || !coordinates.isAttached) return
-        val b = coordinates.boundsInWindow()
-        if (b.width < 4f || b.height < 4f) return
-        landing = Landing(b, cornerPx)
+        val seen = coordinates.boundsInWindow()
+        if (seen.width < 4f || seen.height < 4f) return
+        landing = Landing(coordinates.wholeRect(), cornerPx)
     }
 
     internal fun note(id: String, coordinates: LayoutCoordinates, data: Any?) { sources[id] = Source(coordinates, data) }
@@ -126,13 +129,21 @@ object PictureFlight {
         if (!on) return
         val s = sources[articleId] ?: return
         if (!s.coordinates.isAttached || s.data == null) return
-        val r = s.coordinates.boundsInWindow()
-        if (r.width < 4f || r.height < 4f) return
+        val seen = s.coordinates.boundsInWindow()
+        if (seen.width < 4f || seen.height < 4f) return
+        val r = s.coordinates.wholeRect()
         landing = null
         landed = false
         flight = Flight(s.data, r, ++next)
     }
 }
+
+/**
+ * Round 11: a picture's whole box in the window, also the part past the screen's edge
+ * (boundsInWindow clips it, so a tall picture that runs off the bottom landed in a shorter box,
+ * cropped differently from the page's own picture, and the two showed doubled as it melted).
+ */
+private fun LayoutCoordinates.wholeRect(): Rect = Rect(positionInWindow(), size.toSize())
 
 /** Lede (12 Dec): marks the reading page's picture as where the flying picture lands (and, round 8, where Back flies from). */
 fun Modifier.pictureLanding(cornerPx: Float, data: Any? = null): Modifier = this.onPlaced { PictureFlight.land(it, cornerPx); PictureFlight.heroPlaced(it, data, cornerPx) }
@@ -184,9 +195,11 @@ fun PictureFlightHost() {
         // Lede (12 Dec): melt only once it has landed on the article's own picture (or, for a story
         // whose page shows none, after a short wait), so the picture never vanishes in mid-air.
         flying.join() // Lede (round 8): until it has reached its place
-        if (!f.back) kotlinx.coroutines.withTimeoutOrNull(500) { androidx.compose.runtime.snapshotFlow { PictureFlight.landing }.first { it != null } }
+        // Round 11: a page whose picture is inside the article (no landing) gets 150 ms, not 500 plus 120,
+        // so the copy left at the top doesn't sit over the headline for most of a second before it melts.
+        val hasLanding = f.back || kotlinx.coroutines.withTimeoutOrNull(150) { androidx.compose.runtime.snapshotFlow { PictureFlight.landing }.first { it != null } } != null
         if (PictureFlight.flight?.id == f.id) PictureFlight.landed = true // the article's own picture shows under it
-        kotlinx.coroutines.delay(120)
+        if (hasLanding) kotlinx.coroutines.delay(120)
         fade.animateTo(0f, tween(220, easing = LinearEasing))
         if (PictureFlight.flight?.id == f.id) { PictureFlight.flight = null; PictureFlight.landing = null; PictureFlight.landed = true }
     }

@@ -182,7 +182,9 @@ private class FullScreenChrome(private val activity: android.app.Activity?, priv
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier) {
+fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier, picture: String? = null) {
+    // Round 11: the list's own picture when there is one (already in the image cache, so it is there as the flight melts into it)
+    val poster = picture ?: LedeYouTube.thumbnail(link)
     val id = LedeYouTube.videoId(link) ?: return
     val context = LocalContext.current
     var playing by rememberSaveable(id) { mutableStateOf(false) }
@@ -205,7 +207,7 @@ fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier) {
         Box(
             (if (tall) Modifier.height(screenHeight * 0.72f).aspectRatio(9f / 16f, matchHeightConstraintsFirst = true) else Modifier.fillMaxWidth().aspectRatio(16f / 9f))
                 // Lede (round 10): a YouTube story's picture is where the list's picture lands as it opens, and flies back from on Back.
-                .then(if (playing) Modifier else Modifier.pictureLanding(cardCornerPx, LedeYouTube.thumbnail(link))
+                .then(if (playing) Modifier else Modifier.pictureLanding(cardCornerPx, poster)
                     .graphicsLayer { alpha = if (me.ash.reader.brief.motion.PictureFlight.hidesLanding) 0f else 1f })
                 .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)).background(Color.Black),
             contentAlignment = Alignment.Center,
@@ -252,7 +254,7 @@ fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier) {
                     modifier = Modifier.fillMaxSize().clickable {
                         if (inApp) playing = true else link?.let { YouTubeCards.open(context, it) }
                     },
-                    data = LedeYouTube.thumbnail(link),
+                    data = poster,
                     contentScale = ContentScale.Crop,
                 )
                 Box(

@@ -46,8 +46,9 @@ private val ShortCorner = 18.dp
 private fun ShortPicture(data: Any, lengthMs: Long?, modifier: Modifier = Modifier, articleId: String? = null, link: String? = null, onLongClick: (() -> Unit)? = null) {
     ListVideoFrame( // Lede (12 Dec): a tap on the picture plays the Short right here
         articleId = articleId, link = link, onLongClick = onLongClick,
-        modifier = modifier.aspectRatio(9f / 16f).clip(RoundedCornerShape(ShortCorner)).background(Color.Black)
-            .pictureSource(articleId, data), // Lede (round 10): a Short's picture flies into its story and back
+        // Lede (round 10): a Short's picture flies into its story and back; round 11: before the black
+        // background, so the whole tile hides while the picture flies back into it (no black box under it)
+        modifier = modifier.aspectRatio(9f / 16f).pictureSource(articleId, data).clip(RoundedCornerShape(ShortCorner)).background(Color.Black),
     ) {
         RYAsyncImage(
             modifier = Modifier.matchParentSize(),
