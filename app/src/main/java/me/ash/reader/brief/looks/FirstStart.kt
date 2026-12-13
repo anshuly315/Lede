@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -97,7 +98,8 @@ fun LedeFirstStart(onNavigateToFeeds: () -> Unit) {
         }
     }
 
-    BackHandler(enabled = step == Step.TOUR) {
+    BackHandler(enabled = step >= Step.TOUR) {
+        if (step == Step.LEAVING) return@BackHandler
         when {
             sheet.targetValue > 0f -> scope.launch { sheet.animateTo(0f, style.pageSpec(560)) }
             page > 0 -> go(page - 1)
@@ -171,9 +173,8 @@ fun LedeFirstStart(onNavigateToFeeds: () -> Unit) {
                                     1 -> { ui.followPicked(); go(2) }
                                     else -> {
                                         finishFirstStart(context, style)
-                                        step = Step.LEAVING
-                                        StartupBridge.start(style)
-                                        onNavigateToFeeds()
+                                        if (style.hasBridge()) step = Step.LEAVING
+                                        else { StartupBridge.start(style); onNavigateToFeeds() }
                                     }
                                 }
                             },
@@ -184,6 +185,16 @@ fun LedeFirstStart(onNavigateToFeeds: () -> Unit) {
                     // "Where do your feeds live?": today's chooser, rising as a sheet over Welcome.
                     val shown = remember { androidx.compose.runtime.derivedStateOf { sheet.value > 0f } }
                     if (shown.value) FeedsSheet(style, { sheet.value }, onLocal = { afterPlace() }, onAdded = { afterPlace() })
+        }
+        // The style's bridge, first half, over the last tour page; at the split the app moves to Feeds and the
+        // second half carries on over it from the same frame.
+        if (step == Step.LEAVING) {
+            val start = remember { TourHandoff.centre }
+            val tourClock = remember { TourHandoff.clock }
+            BridgeHalf(style, 0f, style.bridgeSplit(), start?.minus(origin), tourClock) {
+                StartupBridge.start(style, start, tourClock)
+                onNavigateToFeeds()
+            }
         }
     }
 }
@@ -256,7 +267,14 @@ object StartupBridge {
     var pending by mutableStateOf<StartStyle?>(null)
         private set
 
-    internal fun start(style: StartStyle) { pending = style }
+    internal var from: Offset? = null
+        private set
+    internal var tourClock = 0f
+        private set
+
+    internal fun start(style: StartStyle, from: Offset? = null, tourClock: Float = 0f) {
+        this.from = from; this.tourClock = tourClock; pending = style
+    }
     internal fun done() { pending = null }
 }
 
@@ -269,8 +287,9 @@ fun StartupBridgeHost() {
     }
 }
 
-/** The bridge per style (refined per style later): the style's later-start opening. */
+/** The bridge's second half over the app; a style without its own bridge plays its later-start opening. */
 @Composable
 private fun BridgeOpening(style: StartStyle, onFinished: () -> Unit) {
-    me.ash.reader.brief.splash.LedeSplash(onFinished = onFinished)
+    if (style.hasBridge()) BridgeHalf(style, style.bridgeSplit(), style.bridgeEnd(), StartupBridge.from, StartupBridge.tourClock, onFinished)
+    else me.ash.reader.brief.splash.LedeSplash(onFinished = onFinished)
 }

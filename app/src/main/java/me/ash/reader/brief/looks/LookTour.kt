@@ -553,35 +553,7 @@ private fun AppWindowCard(look: StartupLook, appScheme: androidx.compose.materia
 // ---- Topics ----
 
 /** The interest's 3-D picture (the Fluent emoji Add feeds uses) for Night edition's tiles. */
-private fun emojiOf(key: String): Int = when (key) {
-    Interests.MIX -> R.drawable.emoji3d_uplifting
-    "technology" -> R.drawable.emoji3d_tech
-    "data science & analytics" -> R.drawable.emoji3d_programming
-    "science" -> R.drawable.emoji3d_science
-    "psychology & mental health", "wellness & self-care", "relationships & dating", "parenting" -> R.drawable.emoji3d_health
-    "finance", "economics", "real estate", "business", "career & job market" -> R.drawable.emoji3d_money
-    "cryptocurrency & web3" -> R.drawable.emoji3d_crypto
-    "entrepreneurship & startups" -> R.drawable.emoji3d_startups
-    "food & cooking" -> R.drawable.emoji3d_food
-    "travel" -> R.drawable.emoji3d_travel
-    "sports", "automotive" -> R.drawable.emoji3d_sport
-    "health & fitness" -> R.drawable.emoji3d_fitness
-    "news & politics", "law & legal", "military & defense" -> R.drawable.emoji3d_politics
-    "books & reading", "education", "history", "philosophy", "religion & spirituality" -> R.drawable.emoji3d_books
-    "film & television", "entertainment", "true crime" -> R.drawable.emoji3d_movies
-    "anime & manga" -> R.drawable.emoji3d_comics
-    "comedy & humor", "internet culture & social media" -> R.drawable.emoji3d_humor
-    "music" -> R.drawable.emoji3d_music
-    "gaming" -> R.drawable.emoji3d_gaming
-    "photography" -> R.drawable.emoji3d_photography
-    "space & astronomy" -> R.drawable.emoji3d_space
-    "agriculture", "environment & sustainability", "weather & climate", "pets & animals" -> R.drawable.emoji3d_planet
-    "architecture", "home & garden", "lifestyle", "diy & crafts", "hobbies & collections" -> R.drawable.emoji3d_home
-    "arts & culture", "design" -> R.drawable.emoji3d_arts
-    "fashion & beauty" -> R.drawable.emoji3d_fashion
-    "productivity & organization" -> R.drawable.emoji3d_focus
-    else -> R.drawable.emoji3d_world
-}
+private fun emojiOf(key: String): Int = topicEmoji(key)
 
 /** The topics, drawn in the look: a contents list (Front page), frosted tiles (Night edition) or chips (Signal line). */
 @Composable
