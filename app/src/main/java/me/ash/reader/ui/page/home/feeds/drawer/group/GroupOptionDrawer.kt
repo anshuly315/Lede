@@ -78,6 +78,7 @@ fun GroupOptionDrawer(
             onDismiss = { showIconDialog = false }, // Brief You
             resetLabel = stringResource(R.string.group_icon_folder), // Brief You
             resetIcon = Icons.Outlined.Folder, // Brief You
+            header = { me.ash.reader.brief.feeds.GroupColourPicker(group?.id, inDialog = true) }, // Lede (owner, 13 Dec): colour beside the icon
         ) // Brief You
     } // Brief You
 
@@ -104,8 +105,9 @@ fun GroupOptionDrawer(
             }, // Brief You
         ) // Brief You
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { // Brief You
+            // Lede (owner, 13 Dec): the folder's look first: its colour, its icon (quick picks and More), the stories switch.
+            me.ash.reader.brief.feeds.GroupColourPicker(group?.id, iconRow = { me.ash.reader.brief.feeds.GroupIconQuickRow(group?.id) { showIconDialog = true } })
             me.ash.reader.brief.list.OwnLookRow(group?.id?.let { "group:$it" }) // Brief You (Lede): "Own look · Reset"
-            me.ash.reader.brief.feeds.GroupColourPicker(group?.id) // Lede (owner, 13 Dec): the folder's colour
             me.ash.reader.brief.feeds.SettingTiles( // Brief You: each asks before applying to all its feeds
                 fullContent = null, browser = null, notification = null, // Brief You
                 onFullContent = { viewModel.showAllParseFullContentDialog() }, // Brief You

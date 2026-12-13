@@ -39,6 +39,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Palette
 import me.ash.reader.brief.list.OwnLookDot
 import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.domain.model.group.Group
@@ -333,6 +334,8 @@ fun androidx.compose.foundation.layout.ColumnScope.FeedsHoldItems(
     onMarkRead: () -> Unit,
     onOptions: () -> Unit,
     close: () -> Unit,
+    /** Lede (owner, 13 Dec): a folder's menu also offers its colour and icon (the options sheet opens on them). */
+    onLook: (() -> Unit)? = null,
 ) {
     androidx.compose.material3.DropdownMenuItem(
         text = { Text("Open") },
@@ -348,6 +351,11 @@ fun androidx.compose.foundation.layout.ColumnScope.FeedsHoldItems(
         text = { Text("Options…") },
         leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Tune, null) },
         onClick = { close(); onOptions() },
+    )
+    if (onLook != null) androidx.compose.material3.DropdownMenuItem(
+        text = { Text("Colour and icon") },
+        leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Palette, null) },
+        onClick = { close(); onLook() },
     )
 }
 

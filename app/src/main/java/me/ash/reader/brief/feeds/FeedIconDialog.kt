@@ -78,12 +78,15 @@ fun FeedIconDialog(
     /** The feed's own picture, when it has one: then "Feed's picture" | "Website icon" (see [IconSourceButtons]). */
     feedPicture: String? = null,
     onFeedPicture: ((String) -> Unit)? = null,
+    /** Lede (owner, 13 Dec): shown above the icons (a folder's colour row). */
+    header: (@Composable () -> Unit)? = null,
 ) {
     InWindowAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.feed_icon_change)) },
         text = {
             Column {
+                header?.invoke()
                 Text(
                     stringResource(R.string.feed_icon_symbols),
                     style = MaterialTheme.typography.labelLarge,

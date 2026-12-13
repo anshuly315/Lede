@@ -483,7 +483,7 @@ fun FeedsPage(
                                     if (me.ash.reader.brief.motion.HoldMenu.enabled) { // Brief You (Lede): the folder lifts; its menu grows from it
                                         val openIt = { feedsViewModel.changeFilter(filterState.copy(group = group, feed = null)); navigationToFlow() }
                                         me.ash.reader.brief.motion.openHoldMenu(groupCap, onTap = openIt) { close ->
-                                            FeedsHoldItems(onOpen = openIt, onMarkRead = { feedsViewModel.markAllRead(group.id, null) }, onOptions = { scope.launch { groupDrawerState.show() } }, close = close)
+                                            FeedsHoldItems(onOpen = openIt, onMarkRead = { feedsViewModel.markAllRead(group.id, null) }, onOptions = { scope.launch { groupDrawerState.show() } }, close = close, onLook = { scope.launch { groupDrawerState.show() } })
                                         }
                                     } else scope.launch { groupDrawerState.show() }
                                 },

@@ -16,6 +16,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
@@ -164,12 +166,23 @@ fun groupTileWash(colour: Color): Color = colour.copy(alpha = 0.18f).compositeOv
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GroupColourPicker(groupId: String?) {
+fun GroupColourPicker(
+    groupId: String?,
+    /** Lede (owner, 13 Dec): the same row at the top of the folder's icon dialog (tap the folder in its options),
+     *  so icon and colour are chosen in one place: a dialog-style label, smaller swatches, no stories switch. */
+    inDialog: Boolean = false,
+    /** Lede (owner, 13 Dec): the sheet's "Icon" row, drawn under the colours and above the stories switch. */
+    iconRow: (@Composable () -> Unit)? = null,
+) {
     if (groupId.isNullOrEmpty()) return
+    if (inDialog && me.ash.reader.brief.ui.style.BriefStyle.paper) return
     val context = LocalContext.current
     LaunchedEffect(Unit) { GroupColours.load(context) }
-    Column(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
-        me.ash.reader.brief.ui.SheetSection("Colour")
+    Column(Modifier.fillMaxWidth().padding(bottom = if (inDialog) 12.dp else 20.dp)) {
+        if (inDialog) {
+            Text("Colour", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            androidx.compose.foundation.layout.Spacer(Modifier.size(4.dp))
+        } else me.ash.reader.brief.ui.SheetSection("Colour")
         if (me.ash.reader.brief.ui.style.BriefStyle.paper) {
             Text(
                 "Colours show in Classic and Expressive",
@@ -177,23 +190,26 @@ fun GroupColourPicker(groupId: String?) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 8.dp),
             )
+            iconRow?.invoke()
             return@Column
         }
         val chosen = GroupColours.colours[groupId]
         val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
         val ring = me.ash.reader.brief.ui.SelectedLook.ring(true)
         val outline = MaterialTheme.colorScheme.outline
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val target = if (inDialog) 40.dp else 44.dp
+        val dot = if (inDialog) 28.dp else 32.dp
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(if (inDialog) 0.dp else 4.dp), verticalArrangement = Arrangement.spacedBy(if (inDialog) 0.dp else 4.dp)) {
             @Composable
             fun Swatch(name: String, fill: Color?, on: Boolean, onClick: () -> Unit) {
                 Box(
-                    Modifier.size(44.dp).clip(CircleShape)
+                    Modifier.size(target).clip(CircleShape)
                         .clickable(role = Role.RadioButton, onClick = onClick)
                         .semantics { contentDescription = name; selected = on },
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
-                        Modifier.size(32.dp)
+                        Modifier.size(dot)
                             .then(if (on) Modifier.border(2.dp, ring, CircleShape).padding(4.dp) else Modifier)
                             .clip(CircleShape)
                             .then(
@@ -212,8 +228,9 @@ fun GroupColourPicker(groupId: String?) {
                 Swatch(name, fill, chosen == key) { GroupColours.set(context, groupId, key) }
             }
         }
+        iconRow?.invoke()
         // Lede (13 Dec, an extra, off by default): the folder's stories take its colour on their feed colour line.
-        if (chosen != null) {
+        if (chosen != null && !inDialog) {
             val on = GroupColours.stories[groupId] == true
             androidx.compose.foundation.layout.Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp)
@@ -230,6 +247,56 @@ fun GroupColourPicker(groupId: String?) {
                 }
                 me.ash.reader.ui.component.base.RYSwitch(activated = on) { GroupColours.setStories(context, groupId, !on) }
             }
+        }
+    }
+}
+
+/**
+ * Lede (owner, 13 Dec): the folder sheet's "Icon" row, so the common choices are one tap away: the icon in use
+ * (selected), the plain folder and a few symbols, then More for the full dialog (emoji, a picture, every symbol).
+ * A tap applies at once.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun GroupIconQuickRow(groupId: String?, onMore: () -> Unit) {
+    if (groupId.isNullOrEmpty()) return
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { GroupIcons.load(context) }
+    val current = GroupIcons.icons[groupId]
+    val quick = listOf("newspaper", "public", "computer", "science", "money")
+    val ink = GroupColours.colourOf(groupId) ?: MaterialTheme.colorScheme.onSurfaceVariant
+    val ring = me.ash.reader.brief.ui.SelectedLook.ring(true)
+    Text(
+        "Icon",
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 14.dp, bottom = 6.dp),
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        @Composable
+        fun Tile(name: String, on: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+            Box(
+                Modifier.size(44.dp).clip(CircleShape)
+                    .then(if (on) Modifier.border(2.dp, ring, CircleShape) else Modifier)
+                    .clickable(role = Role.RadioButton, onClick = onClick)
+                    .semantics { contentDescription = name; selected = on },
+                contentAlignment = Alignment.Center,
+            ) { content() }
+        }
+        // A chosen emoji, picture or other symbol first, as it is.
+        val custom = current != null && quick.none { SymbolIcons.PREFIX + it == current }
+        if (custom) Tile("Current icon", true, {}) { GroupIconTile(groupId, size = 36.dp) }
+        Tile("Folder", current == null, { GroupIcons.clear(context, groupId) }) {
+            androidx.compose.material3.Icon(FolderClosedIconSmall, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+        }
+        quick.forEach { name ->
+            val v = SymbolIcons.of(SymbolIcons.PREFIX + name) ?: return@forEach
+            Tile(name.replaceFirstChar { it.uppercase() }, current == SymbolIcons.PREFIX + name, { GroupIcons.setSymbol(context, groupId, name) }) {
+                androidx.compose.material3.Icon(v, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+            }
+        }
+        Tile("More icons", false, onMore) {
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
         }
     }
 }
