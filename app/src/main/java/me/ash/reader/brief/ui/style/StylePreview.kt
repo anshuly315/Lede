@@ -33,6 +33,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.ui.graphics.graphicsLayer
 import me.ash.reader.brief.ui.glass.glass
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -361,7 +365,7 @@ private fun Chip(color: Color, classic: Boolean = false) =
 
 /**
  * Lede: the big preview shows each design style, swiped sideways. Swiping and the chips only preview
- * (owner, 13 Dec): only the "Use …" button applies a design. Each page draws its own design.
+ * (owner, 13 Dec): only the chip turned "Use …" applies a design. Each page draws its own design.
  */
 @Composable
 fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, holdSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null) {
@@ -374,7 +378,7 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     me.ash.reader.brief.ui.PagerTicks(pager) // Lede (9 Dec): a tick as each design comes in
     // Lede (owner, 13 Dec): swiping the preview and tapping a chip only preview. A design (and the fonts
-    // it brings) is applied only by the "Use …" button under a previewed page.
+    // it brings) is applied only by the previewed style's chip once it reads "Use …".
     fun apply(page: Int) {
         if (page == currentIndex()) return
         val d = designs[page]
@@ -388,7 +392,7 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
     }
     fun designName(d: DesignStyle?) = when (d) { null -> "E-ink"; DesignStyle.Classic -> "Classic"; DesignStyle.Expressive -> "Expressive" }
     // Lede (owner, 13 Dec): true while the pager is turned by the app itself (after a chip tap, or when
-    // the design changes elsewhere), so the "Use …" button never flashes up during that turn.
+    // the design changes elsewhere), so no chip turns into "Use …" during that turn.
     var codeTurn by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     suspend fun turnTo(i: Int) {
         codeTurn = true
@@ -426,54 +430,99 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
             }
         }
         Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Lede (owner, 13 Dec, card "B: the chip becomes the button"): there is no separate Use button. Once the
+        // preview has settled on a style that is not the one in use (swiped to, or turned to by its chip), that
+        // style's chip turns into the action: filled, a check in place of the dot, "Use <style>". Tapping it
+        // applies the style. A plain chip only turns the preview; the Use chip ignores taps for 350 ms after it
+        // appears, so a fast double tap on a plain chip can never apply.
+        val previewed = pager.settledPage
+        val showUse = !pager.isScrollInProgress && !codeTurn && previewed != currentIndex()
+        val useIndex = if (showUse) previewed else -1
+        var armedAt by androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+        androidx.compose.runtime.LaunchedEffect(useIndex) { armedAt = android.os.SystemClock.uptimeMillis() }
+        val ink = BriefStyle.paper
+        val dark = MaterialTheme.colorScheme.surface.red + MaterialTheme.colorScheme.surface.green + MaterialTheme.colorScheme.surface.blue < 1.5f
+        val paperScheme = me.ash.reader.brief.ui.einkScheme(dark, me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme.current.value)
+        val useLabel: (Int) -> String = { i -> context.getString(me.ash.reader.R.string.design_use, designName(designs[i])) }
+        // Fit on one line without cutting a label: measure the row at each step and take the first that fits
+        // (0: as before; 1: tighter gaps and plain-chip padding; 2: no check icon; 3: no dots on plain chips).
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val plainStyle = MaterialTheme.typography.labelLarge
+            val boldStyle = plainStyle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            fun textDp(t: String, st: androidx.compose.ui.text.TextStyle) = with(density) { measurer.measure(t, st, maxLines = 1, softWrap = false).size.width.toDp() }
+            fun rowWidth(level: Int): androidx.compose.ui.unit.Dp {
+                val gap = if (level >= 1) 4.dp else 8.dp
+                val plainPad = if (level >= 1) 8.dp else 12.dp
+                var w = if (holdSource != null) 32.dp + gap else 0.dp
+                designs.forEachIndexed { i, d ->
+                    if (i > 0) w += gap
+                    w += if (i == useIndex) 24.dp + (if (level >= 2) 0.dp else 22.dp) + textDp(useLabel(i), boldStyle)
+                    else plainPad * 2 + (if (level >= 3) 0.dp else 14.dp) + textDp(designName(d), if (currentIndex() == i) boldStyle else plainStyle)
+                }
+                return w
+            }
+            val room = maxWidth
+            val level = (0..3).firstOrNull { rowWidth(it) <= room } ?: 3
+            val gap = if (level >= 1) 4.dp else 8.dp
+            val plainPad = if (level >= 1) 8.dp else 12.dp
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
             // Lede (owner, 9 Dec): hold the design tiles for Motion; the small motion icon wears the hold ring.
             if (holdSource != null) Box(Modifier.size(32.dp).holdHint(true, holdSource), contentAlignment = Alignment.Center) {
                 androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Animation, contentDescription = "Hold for motion options", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
             }
             designs.forEachIndexed { i, d ->
                 val on = currentIndex() == i // Lede (13 Dec): the chip shows the design in use, not the page being previewed
-                // Lede (owner, 13 Dec: "chips only preview too"): a chip only turns the preview to its style;
-                // the Use button applies it. The chip of the style on show, when it is not the one in use,
-                // wears a quiet outline, so it is clear which is shown and which is in use.
-                val shown = !on && pager.targetPage == i
-                Row(
-                    Modifier.selectedLookClip(on, me.ash.reader.brief.ui.Corner.Pill, hairline = !shown) // Lede (owner, 9 Dec): the shared selected look (brief/ui/Selected.kt); 11 Dec: nearly square in E-ink
-                        .then(if (shown) Modifier.border(1.5.dp, MaterialTheme.colorScheme.outline, me.ash.reader.brief.ui.Corner.Pill) else Modifier)
-                        .clickable { scope.launch { pager.animateScrollToPage(i) } }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) me.ash.reader.brief.ui.SelectedLook.ring(true) else MaterialTheme.colorScheme.outline))
-                    androidx.compose.material3.Text(
-                        // Lede: short names, so three chips fit on one line
-                        designName(d),
-                        maxLines = 1,
-                        softWrap = false,
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on)),
-                        color = me.ash.reader.brief.ui.SelectedLook.content(on),
-                    )
+                val isUse = i == useIndex
+                val sizeAnim = if (ink) Modifier else Modifier.animateContentSize()
+                if (isUse) {
+                    // The shape of the style it would switch to; in E-ink (in use) always ink on paper, square.
+                    val shape: androidx.compose.ui.graphics.Shape = when {
+                        ink || d == null -> RoundedCornerShape(2.dp)
+                        d == DesignStyle.Classic -> RoundedCornerShape(8.dp)
+                        else -> me.ash.reader.brief.ui.Corner.Full
+                    }
+                    val toInk = d == null && !ink
+                    val fill = when { ink -> MaterialTheme.colorScheme.onSurface; toInk -> paperScheme.surface; else -> MaterialTheme.colorScheme.primary }
+                    val fg = when { ink -> MaterialTheme.colorScheme.surface; toInk -> paperScheme.onSurface; else -> MaterialTheme.colorScheme.onPrimary }
+                    val desc = "Use ${designName(d)} style"
+                    Row(
+                        sizeAnim.clip(shape).background(fill, shape)
+                            .then(if (toInk) Modifier.border(1.5.dp, paperScheme.onSurface, shape) else Modifier)
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button) {
+                                if (android.os.SystemClock.uptimeMillis() - armedAt >= 350L) apply(i)
+                            }
+                            .semantics { contentDescription = desc }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (level < 2) androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Check, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
+                        androidx.compose.material3.Text(useLabel(i), maxLines = 1, softWrap = false, style = boldStyle, color = fg)
+                    }
+                } else {
+                    Row(
+                        sizeAnim.selectedLookClip(on, me.ash.reader.brief.ui.Corner.Pill) // Lede (owner, 9 Dec): the shared selected look (brief/ui/Selected.kt); 11 Dec: nearly square in E-ink
+                            .clickable { if (pager.settledPage != i || pager.isScrollInProgress) scope.launch { turnTo(i) } }
+                            .padding(horizontal = if (on) 12.dp else plainPad, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (on || level < 3) Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) me.ash.reader.brief.ui.SelectedLook.ring(true) else MaterialTheme.colorScheme.outline))
+                        androidx.compose.material3.Text(
+                            // Lede: short names, so three chips fit on one line
+                            designName(d),
+                            maxLines = 1,
+                            softWrap = false,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on)),
+                            color = me.ash.reader.brief.ui.SelectedLook.content(on),
+                        )
+                    }
                 }
             }
         }
-        // Lede (owner, 13 Dec: "a button comes up … it changes without it"): the "Use …" button shows only
-        // for a page you have swiped to and stopped on: not while the pager moves, and not while the app
-        // turns it. It fades in and out in a slot of fixed height, so nothing below it jumps.
-        val previewed = pager.settledPage
-        val showUse = !pager.isScrollInProgress && !codeTurn && previewed != currentIndex()
-        Box(Modifier.padding(top = 8.dp).height(40.dp), contentAlignment = Alignment.Center) {
-            androidx.compose.animation.AnimatedVisibility(
-                visible = showUse,
-                enter = androidx.compose.animation.fadeIn(),
-                exit = androidx.compose.animation.fadeOut(),
-            ) {
-                androidx.compose.material3.FilledTonalButton(
-                    shape = me.ash.reader.brief.ui.ledeButtonShape(),
-                    onClick = { apply(previewed) },
-                ) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.design_use, designName(designs[previewed]))) }
-            }
-        }
+        } // BoxWithConstraints
         // The words under it describe the style on show: the one previewed, or else the one in use.
         val described = if (showUse) designs[previewed] else if (BriefStyle.paper) null else BriefStyle.design
         androidx.compose.material3.Text(
