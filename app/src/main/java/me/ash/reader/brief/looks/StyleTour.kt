@@ -162,6 +162,7 @@ private fun BoxScope.TourPageSlot(f: TourFrame, index: Int) {
 private fun BoxScope.TourBackground(f: TourFrame) {
     when (f.style) {
         StartStyle.Expressive -> ExpressiveBackground(f)
+        StartStyle.Classic -> ClassicBackground(f)
         else -> Unit
     }
 }
@@ -170,6 +171,7 @@ private fun BoxScope.TourBackground(f: TourFrame) {
 private fun BoxScope.TourShared(f: TourFrame) {
     when (f.style) {
         StartStyle.Expressive -> ExpressiveShared(f)
+        StartStyle.Classic -> ClassicShared(f)
         else -> PlainShared(f)
     }
 }
@@ -178,6 +180,7 @@ private fun BoxScope.TourShared(f: TourFrame) {
 private fun TourPage(f: TourFrame, index: Int) {
     when (f.style) {
         StartStyle.Expressive -> ExpressivePage(f, index)
+        StartStyle.Classic -> ClassicPage(f, index)
         else -> PlainPage(f, index)
     }
 }

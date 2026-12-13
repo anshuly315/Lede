@@ -71,7 +71,7 @@ fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Lede: the earlier opening, "Signal" (28 Nov), kept as Advanced settings → Opening animation → Classic Signal. */
+/** Lede: the earlier opening, "Signal" (28 Nov): Classic's opening on later starts (startup v2). */
 @Composable
 private fun ClassicSignal(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     val ms = remember { Animatable(0f) }
@@ -88,7 +88,29 @@ private fun ClassicSignal(onFinished: () -> Unit, modifier: Modifier = Modifier)
         LogoAnchor.splashShowing = false
         onFinished()
     }
-    val t = ms.value
+    ClassicSignalFrame({ ms.value }, modifier)
+}
+
+/**
+ * Lede (startup v2): Classic Signal as the bridge from the first start into Feeds. [ms] runs from −[leadMs]: first
+ * the page's hand disc (centre [disc], window px) glides to the curves' origin and shrinks to the orange point over
+ * the fading page, then Classic Signal plays as on later starts and flies to the Feeds logo.
+ */
+@Composable
+internal fun ClassicSignalBridge(ms: () -> Float, disc: Offset?, leadMs: Float) {
+    DisposableEffect(Unit) {
+        LogoAnchor.splashShowing = true
+        onDispose { LogoAnchor.splashShowing = false }
+    }
+    ClassicSignalFrame(ms, Modifier, disc, leadMs)
+}
+
+/** One frame of Classic Signal at [ms]; before 0, the lead-in from [disc]. */
+@Composable
+private fun ClassicSignalFrame(ms: () -> Float, modifier: Modifier, disc: Offset? = null, leadMs: Float = 0f) {
+    val raw = ms()
+    val t = raw.coerceAtLeast(0f)
+    val lead = if (leadMs > 0f) ((raw + leadMs) / leadMs).coerceIn(0f, 1f) else 1f
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val ink = if (dark) Color.White else Color(0xFF0E244D)
     val letters = remember(ink) { ledeLettersVector(ink) }
@@ -128,7 +150,7 @@ private fun ClassicSignal(onFinished: () -> Unit, modifier: Modifier = Modifier)
         // The background, fading away as the mark lands.
         // Starts as the system splash's flat colour (values/colors_splash.xml), so the hand-over from
         // Android's own splash has no step; the glow rises in behind the mark.
-        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - fade }) {
+        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - fade) * ease(seg(lead, 0f, .7f)) }) {
             val base = if (dark) Color(0xFF0A1A3A) else Color(0xFFF3F6FB)
             drawRect(base)
             val centre = if (dark) Color(0xFF16316B) else Color.White
@@ -176,6 +198,16 @@ private fun ClassicSignal(onFinished: () -> Unit, modifier: Modifier = Modifier)
                 if (inner > 0f) drawArc(orange, -90f, 90f * inner, false, topLeft = o - Offset(40f * k, 40f * k), size = Size(80f * k, 80f * k), style = st)
                 if (outer > 0f) drawArc(orange, -90f, 90f * outer, false, topLeft = o - Offset(72f * k, 72f * k), size = Size(144f * k, 144f * k), style = st)
             }
+        }
+        // Lede (startup v2): the hand disc's glide into the orange point the signal starts from.
+        if (lead < 1f && disc != null) Canvas(Modifier.fillMaxSize()) {
+            val k = restW / MARK_W
+            val o = Offset(restX + (475.57f - MARK_X) * k, restY + (130f - MARK_Y) * k)
+            val g = easeInOut(lead)
+            val c = Offset(disc.x + (o.x - disc.x) * g, disc.y + (o.y - disc.y) * g)
+            val r = 24.dp.toPx() + (9f * k - 24.dp.toPx()) * g
+            val tonal = if (dark) Color(0xFF1E3566) else Color(0xFFDCE7FA)
+            drawCircle(androidx.compose.ui.graphics.lerp(tonal, Color(0xFFF25200), ease(seg(lead, .25f, 1f))), r, c)
         }
         // The tagline under the mark, gone before the mark flies.
         Text(

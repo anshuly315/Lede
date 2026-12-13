@@ -64,7 +64,7 @@ internal fun StartStyle.bridgeEnd(): Float = when (this) {
 internal const val CLASSIC_LEAD = 500f
 
 /** Whether [style] has its own bridge yet (the others play their later-start opening over Feeds). */
-internal fun StartStyle.hasBridge(): Boolean = this == StartStyle.Expressive
+internal fun StartStyle.hasBridge(): Boolean = this != StartStyle.Eink
 
 /**
  * One half of the bridge: its clock runs from [from] to [until] ms, then [onDone]. [start] is where the shared piece
@@ -88,6 +88,8 @@ internal fun BridgeHalf(style: StartStyle, from: Float, until: Float, start: Off
     }
     when (style) {
         StartStyle.Expressive -> ExpressiveBridge({ clock.value }, start, tourClock, overApp = from > 0f)
+        // Classic: Classic Signal, led in by the Hold page's hand disc gliding into the orange point.
+        StartStyle.Classic -> StartupTheme(StartStyle.Classic) { me.ash.reader.brief.splash.ClassicSignalBridge({ clock.value - CLASSIC_LEAD }, start, CLASSIC_LEAD) }
         else -> Unit
     }
 }
