@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background // Lede (11 Dec)
 import androidx.compose.ui.draw.clip // Lede (11 Dec)
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size // Brief You
 import androidx.compose.material3.Badge
 import androidx.compose.material3.MaterialTheme
@@ -115,6 +116,12 @@ private fun FeedItemImpl(
                     Text(text = feed.important.toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                 }
             } else if (feed.important != 0 && !me.ash.reader.brief.ui.FeedDensity.roomy) {
+                val feedCountStyle = MaterialTheme.typography.labelSmall.merge(fontFeatureSettings = "tnum", letterSpacing = 0.sp)
+                val feedCountMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
+                val feedCountDensity = androidx.compose.ui.platform.LocalDensity.current
+                val feedCountWidth = androidx.compose.runtime.remember(feedCountStyle, feedCountMeasurer, feedCountDensity) {
+                    with(feedCountDensity) { feedCountMeasurer.measure("888", feedCountStyle).size.width.toDp() }
+                }
                 Badge(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.outline,
@@ -123,7 +130,11 @@ private fun FeedItemImpl(
                             text = feed.important.toString(),
                             // Lede (12 Dec): tabular figures, no letter spacing, so the feed's count
                             // reads evenly spaced like the folder's pill.
-                            style = MaterialTheme.typography.labelSmall.merge(fontFeatureSettings = "tnum", letterSpacing = 0.sp)
+                            style = feedCountStyle,
+                            // Lede (owner, 13 Dec): the same width for every feed's count (three
+                            // figures), centred, so the badges line up under the folder pills.
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.widthIn(min = feedCountWidth),
                         )
                     },
                 )
