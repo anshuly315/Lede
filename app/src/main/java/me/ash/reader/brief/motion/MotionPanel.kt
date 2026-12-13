@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.compositeOver
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.LedeHaptics
 import me.ash.reader.brief.ui.SelectedLook
@@ -240,8 +241,8 @@ private fun OpenScene(w: Dp, h: Dp, t: Float) {
     // the other two rows: fade (grow) or slide out to the edges (part)
     val push: Dp = if (part) lerp(0.dp, 40.dp, t.coerceIn(0f, 1.2f)) else 0.dp
     val others = if (part) 1f else (1f - t).coerceIn(0f, 1f)
-    PreviewRow(top0 - push, w, rowH, others, scheme.surfaceContainerHighest)
-    PreviewRow(top0 + (rowH + gap) * 2 + push, w, rowH, others, scheme.surfaceContainerHighest)
+    PreviewRow(top0 - push, w, rowH, others, scheme.onSurface.copy(alpha = 0.16f))
+    PreviewRow(top0 + (rowH + gap) * 2 + push, w, rowH, others, scheme.onSurface.copy(alpha = 0.16f))
     // the middle story opens into a card
     val y = lerp(top0 + rowH + gap, 10.dp, t)
     val ch = lerp(rowH, h - 20.dp, t)
@@ -273,18 +274,20 @@ private fun DeckScene(w: Dp, h: Dp, t: Float) {
     val ch = h - 28.dp
     val x0 = (w - cw) / 2
     // back to front: the cards behind sit a little lower and smaller, and step forward as the top card leaves
+    val front = if (BriefStyle.paper) scheme.surfaceContainerHighest else scheme.primaryContainer
+    val waiting = scheme.onSurface.copy(alpha = 0.18f).compositeOver(scheme.surfaceContainerLow)
     for (i in behind downTo 1) {
         val depth = i - t.coerceIn(0f, 1f)
         Box(
             Modifier.offset(x = x0, y = 12.dp).width(cw).height(ch)
                 .graphicsLayer { translationY = depth * 7.dp.toPx(); scaleX = 1f - depth * 0.07f; scaleY = 1f - depth * 0.07f }
-                .clip(RoundedCornerShape(10.dp)).background(scheme.surfaceContainerHighest),
+                .clip(RoundedCornerShape(10.dp)).background(androidx.compose.ui.graphics.lerp(waiting, front, (1f - depth).coerceIn(0f, 1f))),
         )
     }
     Box(
         Modifier.offset(x = x0, y = 12.dp).width(cw).height(ch)
-            .graphicsLayer { translationX = t * (w * 0.7f).toPx(); rotationZ = t * 14f; alpha = (1.4f - t).coerceIn(0f, 1f) }
-            .clip(RoundedCornerShape(10.dp)).background(if (BriefStyle.paper) scheme.surfaceContainerHighest else scheme.primaryContainer),
+            .graphicsLayer { translationX = t * (w * 0.75f).toPx(); rotationZ = t * 14f; alpha = (1f - t * 1.15f).coerceIn(0f, 1f) }
+            .clip(RoundedCornerShape(10.dp)).background(front),
     ) {
         Column(Modifier.padding(10.dp)) {
             Box(Modifier.fillMaxWidth(0.8f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(scheme.onPrimaryContainer.copy(alpha = 0.55f)))
@@ -302,7 +305,7 @@ private fun HoldScene(w: Dp, h: Dp, t: Float) {
     val scheme = MaterialTheme.colorScheme
     val flip = MotionExtras.hold == HoldStyle.Flip
     val rowH = 20.dp
-    PreviewRow(10.dp, w, rowH, 1f, if (t > 0.05f) scheme.primaryContainer else scheme.surfaceContainerHighest)
+    PreviewRow(10.dp, w, rowH, 1f, if (t > 0.05f) scheme.primaryContainer else scheme.onSurface.copy(alpha = 0.16f))
     val mw = w * 0.55f
     val itemH = 16.dp
     Column(
@@ -311,7 +314,7 @@ private fun HoldScene(w: Dp, h: Dp, t: Float) {
                 if (!flip) { val s = t.coerceAtLeast(0f); scaleX = s; scaleY = s; alpha = t.coerceIn(0f, 1f) }
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.1f, 0f)
             }
-            .clip(RoundedCornerShape(10.dp)).background(scheme.surfaceContainerHighest).padding(6.dp),
+            .clip(RoundedCornerShape(10.dp)).background(scheme.secondaryContainer).padding(6.dp),
     ) {
         repeat(3) { i ->
             val k = if (flip) ((t - i * 0.18f) / 0.64f).coerceIn(0f, 1f) else 1f
@@ -319,7 +322,7 @@ private fun HoldScene(w: Dp, h: Dp, t: Float) {
             Box(
                 Modifier.fillMaxWidth(if (i == 1) 0.7f else 0.9f).height(itemH)
                     .graphicsLayer { rotationX = (1f - k) * -90f; alpha = k }
-                    .clip(RoundedCornerShape(4.dp)).background(scheme.onSurface.copy(alpha = 0.12f)),
+                    .clip(RoundedCornerShape(4.dp)).background(scheme.onSecondaryContainer.copy(alpha = 0.3f)),
             )
         }
     }

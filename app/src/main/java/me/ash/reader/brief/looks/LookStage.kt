@@ -396,7 +396,9 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
                         f(.92f) to Color.Black.copy(alpha = .03f), 1f to Color.Transparent,
                         center = Offset(acx, acy), radius = aw * .46f,
                     ),
-                    topLeft = Offset(left, topY), size = Size(aw, aw), blendMode = BlendMode.DstIn,
+                    // Lede (13 Dec): over the whole layer, not just the picture's square: the picture is drawn at whole
+                    // pixels, so a 1 px strip of its top and left edge fell outside a square mask and showed as a faint line.
+                    topLeft = Offset.Zero, size = Size(w, h), blendMode = BlendMode.DstIn,
                 )
                 c.restore()
             }

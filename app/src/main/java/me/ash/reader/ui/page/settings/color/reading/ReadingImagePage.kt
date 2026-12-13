@@ -83,19 +83,6 @@ fun ReadingImagePage(
                 stickyHeader {
                     androidx.compose.foundation.layout.Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
                         me.ash.reader.brief.ui.style.MediaPreview(roundedCorners, horizontalPadding, maximize.value, video = false)
-                        // Lede (13 Dec): the video sample beside it, so one look shows both
-                        val vCorners = me.ash.reader.infrastructure.preference.LocalReadingVideoRoundedCorners.current
-                        val vPadding = me.ash.reader.infrastructure.preference.LocalReadingVideoHorizontalPadding.current
-                        val vMax = me.ash.reader.infrastructure.preference.LocalReadingVideoMaximize.current
-                        val same = me.ash.reader.infrastructure.preference.SAME_AS_IMAGES
-                        if (vCorners != same || vPadding != same || vMax != maximize.value) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            me.ash.reader.brief.ui.style.MediaPreview(
-                                if (vCorners == same) roundedCorners else vCorners,
-                                if (vPadding == same) horizontalPadding else vPadding,
-                                vMax, video = true,
-                            )
-                        }
                         Spacer(modifier = Modifier.height(16.dp)) // Brief You
                     }
                 }
@@ -148,6 +135,20 @@ fun ReadingImagePage(
                 // Lede (owner, 13 Dec): the Videos settings on the same page
                 item {
                     Spacer(Modifier.height(16.dp))
+                    // Lede (13 Dec): a video sample here (not pinned at the top, where two samples left no room
+                    // for the controls), shown only when videos look different from pictures
+                    val vCorners = me.ash.reader.infrastructure.preference.LocalReadingVideoRoundedCorners.current
+                    val vPadding = me.ash.reader.infrastructure.preference.LocalReadingVideoHorizontalPadding.current
+                    val vMax = me.ash.reader.infrastructure.preference.LocalReadingVideoMaximize.current
+                    val same = me.ash.reader.infrastructure.preference.SAME_AS_IMAGES
+                    if (vCorners != same || vPadding != same || vMax != maximize.value) {
+                        me.ash.reader.brief.ui.style.MediaPreview(
+                            if (vCorners == same) roundedCorners else vCorners,
+                            if (vPadding == same) horizontalPadding else vPadding,
+                            vMax, video = true,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                    }
                     ReadingVideoRows(showTitle = true)
                 }
 

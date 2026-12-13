@@ -265,7 +265,7 @@ private fun MiniScreen(kind: Int, design: DesignStyle, paper: Boolean, modifier:
                         if (paper) Box(Modifier.size(5.dp).border(1.dp, ink, sq)) else Box(Modifier.size(5.dp).clip(RoundedCornerShape(1.dp)).background(c.primary))
                         Ln(Modifier.weight(1f).padding(end = if (i % 2 == 0) 2.dp else 8.dp), 3.dp, ink, paper)
                         if (paper) Box(Modifier.width(9.dp).height(5.dp).border(1.dp, ink, sq))
-                        else Box(Modifier.width(9.dp).height(5.dp).clip(CircleShape).background(if (classic) c.secondaryContainer else c.surface))
+                        else Box(Modifier.width(9.dp).height(5.dp).clip(CircleShape).background(if (classic) c.secondaryContainer else c.onPrimaryContainer.copy(alpha = 0.35f)))
                     }
                     if (classic && !paper) Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.outlineVariant))
                 }
@@ -280,9 +280,9 @@ private fun MiniScreen(kind: Int, design: DesignStyle, paper: Boolean, modifier:
                     Row(row, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         val thumb = Modifier.size(14.dp)
                         when {
-                            paper -> Box(thumb.border(1.dp, ink, sq).hatch(ink))
+                            paper -> Box(thumb.clip(sq).hatch(ink).border(1.dp, ink, sq))
                             classic -> Box(thumb.clip(RoundedCornerShape(3.dp)).background(c.primaryContainer.copy(alpha = 0.6f)))
-                            else -> Box(thumb.clip(RoundedCornerShape(6.dp)).background(c.surface))
+                            else -> Box(thumb.clip(RoundedCornerShape(6.dp)).background(c.onPrimaryContainer.copy(alpha = 0.35f)))
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Ln(Modifier.fillMaxWidth(), 3.dp, ink, paper)
@@ -296,7 +296,7 @@ private fun MiniScreen(kind: Int, design: DesignStyle, paper: Boolean, modifier:
                     Box(
                         Modifier.padding(horizontal = 0.dp).fillMaxWidth().height(34.dp).then(
                             when {
-                                paper -> Modifier.border(1.dp, ink, sq).hatch(ink)
+                                paper -> Modifier.clip(sq).hatch(ink).border(1.dp, ink, sq)
                                 else -> Modifier.clip(RoundedCornerShape(if (classic) 2.dp else 8.dp))
                                     .background(Brush.verticalGradient(listOf(c.primaryContainer, c.primary.copy(alpha = 0.45f))))
                             }
