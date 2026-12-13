@@ -400,9 +400,7 @@ fun AiHoldOptions() {
     var boxDialog by remember { mutableStateOf(false) }
     @Suppress("UNUSED_VARIABLE") val unused = listOf(add, scopeX, expand, g)
     SettingItem(title = "Where the AI summary shows", desc = me.ash.reader.brief.ai.SummaryBox.mode.label + " · " + me.ash.reader.brief.ai.SummaryBox.mode.desc, icon = Icons.Outlined.AutoAwesome, onClick = { boxDialog = true }) {}
-    SettingItem(title = "Summary length and style in the box", desc = "A \"Short · Normal ▾\" pill in the summary box. Holding the AI label in the box does the same", icon = Icons.Outlined.Tune, onClick = { me.ash.reader.brief.ai.SummaryBox.setShowPill(context, !me.ash.reader.brief.ai.SummaryBox.showPill) }) {
-        RYSwitch(activated = me.ash.reader.brief.ai.SummaryBox.showPill) { me.ash.reader.brief.ai.SummaryBox.setShowPill(context, !me.ash.reader.brief.ai.SummaryBox.showPill) }
-    }
+    // Lede (owner, 12 Dec): "Summary length and style" moved to the always-visible AI settings group
     run { // Lede (owner, 8 Dec): Pocket AI's look
         val pa = me.ash.reader.brief.ai.PocketAiPrefs
         pa.init(context)

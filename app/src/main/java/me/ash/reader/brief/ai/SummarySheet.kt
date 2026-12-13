@@ -294,7 +294,9 @@ fun SummarySheet(
                         .padding(end = 12.dp)
             ) {
                 // Lede (from Artifact): summary styles, one tap away above the summary.
-                if (request is SummaryRequest.Article && (state is SummaryUiState.Streaming || state is SummaryUiState.Thinking)) SummaryStyleChips(viewModel)
+                // Lede (owner, 12 Dec): the style chips follow the "Summary length and style" switch (off by default)
+                SummaryBox.init(LocalContext.current)
+                if (SummaryBox.showPill && request is SummaryRequest.Article && (state is SummaryUiState.Streaming || state is SummaryUiState.Thinking)) SummaryStyleChips(viewModel)
                 when (state) {
                     SummaryUiState.NeedsModel -> {
                         Text(

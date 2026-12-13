@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -160,7 +161,7 @@ fun AiSettingsPage(
                 if (only == null) item { // Lede (from Brief You): load the on-phone model at start, or when first used
                     val switchCtx = androidx.compose.ui.platform.LocalContext.current
                     me.ash.reader.brief.ui.LedeSwitches.init(switchCtx)
-                    val aiOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Where the AI summary shows", "Summary length and style in the box", "Pocket AI look", "Plain headlines"))
+                    val aiOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Where the AI summary shows", "Pocket AI look", "Plain headlines"))
                     me.ash.reader.brief.ui.RevealSubtitle("At start", open = aiOpen.value, onToggle = { aiOpen.value = !aiOpen.value }) // Lede (owner, 9 Dec): hold "At start" for the summary and Pocket AI options
                     me.ash.reader.brief.ui.SettingGroup {
                         me.ash.reader.ui.page.settings.SettingItem(
@@ -170,6 +171,18 @@ fun AiSettingsPage(
                         ) {
                             me.ash.reader.ui.component.base.RYSwitch(activated = me.ash.reader.brief.ui.LedeSwitches.prepareAi) {
                                 me.ash.reader.brief.ui.LedeSwitches.setPrepareAi(switchCtx, !me.ash.reader.brief.ui.LedeSwitches.prepareAi)
+                            }
+                        }
+                        // Lede (owner, 12 Dec): the length and style switch, visible without a hold
+                        me.ash.reader.brief.ai.SummaryBox.init(switchCtx)
+                        me.ash.reader.ui.page.settings.SettingItem(
+                            title = "Summary length and style",
+                            desc = "Off: always Short and Normal, no choices shown. On: a length and style pill in the summary box and style chips in the full sheet. Holding the AI label in the box also switches it",
+                            icon = Icons.Outlined.Tune,
+                            onClick = { me.ash.reader.brief.ai.SummaryBox.setShowPill(switchCtx, !me.ash.reader.brief.ai.SummaryBox.showPill) },
+                        ) {
+                            me.ash.reader.ui.component.base.RYSwitch(activated = me.ash.reader.brief.ai.SummaryBox.showPill) {
+                                me.ash.reader.brief.ai.SummaryBox.setShowPill(switchCtx, !me.ash.reader.brief.ai.SummaryBox.showPill)
                             }
                         }
                     }
