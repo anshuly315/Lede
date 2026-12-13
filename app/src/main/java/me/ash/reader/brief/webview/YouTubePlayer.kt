@@ -267,9 +267,13 @@ fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier) {
     }
 }
 
+/** Lede (13 Dec): true where the list draws its own play button instead (see ListVideoFrame). */
+val LocalHidePlayMark = androidx.compose.runtime.compositionLocalOf { false }
+
 /** The play mark drawn over a video's picture in the article list. */
 @Composable
 fun VideoPlayMark(modifier: Modifier = Modifier) {
+    if (LocalHidePlayMark.current) return
     Box(
         modifier.size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)),
         contentAlignment = Alignment.Center,

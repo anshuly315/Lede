@@ -47,7 +47,8 @@ object PictureFlight {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Source>?) = size > 80
     }
 
-    internal class Flight(val data: Any?, val from: Rect, val id: Long)
+    /** [back]: flying from the article back into the row of [articleId] (Lede, round 8). */
+    internal class Flight(val data: Any?, val from: Rect, val id: Long, val back: Boolean = false, val articleId: String? = null, val fromCornerPx: Float = 0f)
 
     internal var flight by mutableStateOf<Flight?>(null)
     private var next = 0L
@@ -65,6 +66,41 @@ object PictureFlight {
 
     /** True while a picture is still flying: the reading page keeps its own copy hidden meanwhile. */
     val hidesLanding: Boolean get() = flight != null && !landed
+
+    /** Lede (round 8): while a picture flies back into the row of [articleId], the row's own copy is hidden. */
+    fun hidesSource(articleId: String): Boolean = flight?.let { it.back && it.articleId == articleId && !landed } == true
+
+    /** Lede (round 8): the reading page's picture as last placed (where Back flies from). */
+    private var hero: Source? = null
+    private var heroCornerPx = 0f
+
+    /** Called by the reading page's picture as it is placed. */
+    fun heroPlaced(coordinates: LayoutCoordinates, data: Any?, cornerPx: Float) { hero = Source(coordinates, data); heroCornerPx = cornerPx }
+
+    /** The row's picture of [articleId] in the window now, or null when the row isn't on screen. */
+    internal fun sourceBounds(articleId: String): Rect? {
+        val s = sources[articleId] ?: return null
+        if (!s.coordinates.isAttached) return null
+        val r = s.coordinates.boundsInWindow()
+        return if (r.width < 4f || r.height < 4f) null else r
+    }
+
+    /**
+     * Lede (round 8, owner): called as a story opened from its row closes (Back or ×): the article's
+     * top picture flies back into the row's picture, mirroring the opening flight. Only when the
+     * picture is still on screen (not scrolled away) and the story came from a row with a picture.
+     */
+    fun launchBack(articleId: String) {
+        if (!me.ash.reader.brief.motion.HoldMenu.enabled) return
+        val s = sources[articleId] ?: return
+        val h = hero ?: return
+        if (!h.coordinates.isAttached) return
+        val r = h.coordinates.boundsInWindow()
+        if (r.width < 4f || r.height < 4f) return
+        landing = null
+        landed = false
+        flight = Flight(s.data ?: h.data, r, ++next, back = true, articleId = articleId, fromCornerPx = heroCornerPx)
+    }
 
     /** Called by the reading page's picture as it is placed. */
     fun land(coordinates: LayoutCoordinates, cornerPx: Float) {
@@ -89,12 +125,13 @@ object PictureFlight {
     }
 }
 
-/** Lede (12 Dec): marks the reading page's picture as where the flying picture lands. */
-fun Modifier.pictureLanding(cornerPx: Float): Modifier = this.onPlaced { PictureFlight.land(it, cornerPx) }
+/** Lede (12 Dec): marks the reading page's picture as where the flying picture lands (and, round 8, where Back flies from). */
+fun Modifier.pictureLanding(cornerPx: Float, data: Any? = null): Modifier = this.onPlaced { PictureFlight.land(it, cornerPx); PictureFlight.heroPlaced(it, data, cornerPx) }
 
-/** Marks a list picture as the one that flies when its story opens. */
+/** Marks a list picture as the one that flies when its story opens (hidden while one flies back into it). */
 fun Modifier.pictureSource(articleId: String?, data: Any?): Modifier =
-    if (articleId == null || data == null) this else this.onPlaced { PictureFlight.note(articleId, it, data) }
+    if (articleId == null || data == null) this
+    else this.onPlaced { PictureFlight.note(articleId, it, data) }.graphicsLayer { alpha = if (PictureFlight.hidesSource(articleId)) 0f else 1f }
 
 private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
@@ -118,8 +155,13 @@ fun PictureFlightHost() {
     val guess = Rect(left0 + inset, statusTop + with(density) { 72.dp.toPx() }, left0 + inset + guessW,
         statusTop + with(density) { 72.dp.toPx() } + minOf(guessW / 1.6f, with(density) { 280.dp.toPx() }))
     val landing = PictureFlight.landing
-    val to = landing?.bounds ?: guess
-    val endCorner = landing?.cornerPx ?: with(density) { 16.dp.toPx() }
+    val rowCorner = with(density) { 16.dp.toPx() }
+    // Back (round 8): to the row's picture where it is now (the list may still be moving); if the
+    // row isn't on screen, it shrinks where the article's picture was and melts.
+    val backTo = if (f.back) (f.articleId?.let { PictureFlight.sourceBounds(it) } ?: f.from.let { Rect(it.center, it.center).inflate(1f) }) else null
+    val to = backTo ?: landing?.bounds ?: guess
+    val startCorner = if (f.back) f.fromCornerPx else rowCorner
+    val endCorner = if (f.back) rowCorner else landing?.cornerPx ?: rowCorner
     val progress = remember(f.id) { Animatable(0f) }
     val fade = remember(f.id) { Animatable(1f) }
     LaunchedEffect(f.id) {
@@ -127,7 +169,7 @@ fun PictureFlightHost() {
         // Lede (12 Dec): melt only once it has landed on the article's own picture (or, for a story
         // whose page shows none, after a short wait), so the picture never vanishes in mid-air.
         flying.join() // Lede (round 8): until it has reached its place
-        kotlinx.coroutines.withTimeoutOrNull(500) { androidx.compose.runtime.snapshotFlow { PictureFlight.landing }.first { it != null } }
+        if (!f.back) kotlinx.coroutines.withTimeoutOrNull(500) { androidx.compose.runtime.snapshotFlow { PictureFlight.landing }.first { it != null } }
         if (PictureFlight.flight?.id == f.id) PictureFlight.landed = true // the article's own picture shows under it
         kotlinx.coroutines.delay(120)
         fade.animateTo(0f, tween(220, easing = LinearEasing))
@@ -141,12 +183,13 @@ fun PictureFlightHost() {
         // Material-Animations' changeBounds + ArcMotion (lgvalle, MIT): a quadratic curve whose bend
         // sits level with the row and under the article's picture, so it swings across, then up.
         val c = 1f - p
-        val ctrl = androidx.compose.ui.geometry.Offset(to.center.x, f.from.center.y)
+        // Back (round 8): the mirror of it: down first, under the article's picture, then across into the row.
+        val ctrl = if (f.back) androidx.compose.ui.geometry.Offset(f.from.center.x, to.center.y) else androidx.compose.ui.geometry.Offset(to.center.x, f.from.center.y)
         val cx = c * c * f.from.center.x + 2 * c * p * ctrl.x + p * p * to.center.x
         val cy = c * c * f.from.center.y + 2 * c * p * ctrl.y + p * p * to.center.y
         val left = cx - w / 2f
         val top = cy - h / 2f
-        val corner = with(density) { 16.dp.toPx() } * (1f - p) + endCorner * p
+        val corner = startCorner * (1f - p) + endCorner * p
         coil3.compose.AsyncImage(
             model = f.data,
             contentDescription = null,

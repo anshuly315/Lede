@@ -7,6 +7,9 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -156,7 +159,28 @@ fun ListVideoFrame(articleId: String?, link: String?, modifier: Modifier = Modif
         contentAlignment = Alignment.Center,
     ) {
         if (playingHere && id != null) InlineYouTube(id, ListVideo.muted, picture) { ListVideo.play(articleId!!) }
-        else picture()
+        else {
+            androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.webview.LocalHidePlayMark provides (id != null && inApp)) { picture() }
+            // Lede (owner, 13 Dec): a clear play button on every video picture in lists; a tap on it
+            // (or anywhere on the picture) plays the video in the card.
+            if (id != null && inApp) ListPlayButton { ListVideo.play(articleId!!) }
+        }
+    }
+}
+
+/** The play button over a list video's picture: the accent colour, ringed in white, so it reads on any picture. */
+@Composable
+private fun ListPlayButton(onClick: () -> Unit) {
+    Box(
+        Modifier.size(58.dp)
+            .shadow(8.dp, CircleShape)
+            .clip(CircleShape)
+            .background(androidx.compose.material3.MaterialTheme.colorScheme.primary)
+            .border(2.dp, Color.White.copy(alpha = 0.9f), CircleShape)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Play the video", onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Outlined.PlayArrow, contentDescription = "Play the video", tint = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(36.dp))
     }
 }
 

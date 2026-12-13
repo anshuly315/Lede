@@ -87,7 +87,7 @@ fun BriefArticleHero(
                     } else renderEffect = null
                 }
                 .clip(RoundedCornerShape(corners.dp.coerceAtLeast(16.dp)))
-                .pictureLanding(with(androidx.compose.ui.platform.LocalDensity.current) { corners.dp.coerceAtLeast(16.dp).toPx() }) // Lede (12 Dec): the list picture lands here as the story opens
+                .pictureLanding(with(androidx.compose.ui.platform.LocalDensity.current) { corners.dp.coerceAtLeast(16.dp).toPx() }, url) // Lede (12 Dec): the list picture lands here as the story opens
                 .clickable { onImageClick?.invoke(url, title) },
         data = url,
         scale = Scale.FILL,

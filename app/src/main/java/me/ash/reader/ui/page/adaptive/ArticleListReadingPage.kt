@@ -217,7 +217,12 @@ fun ArticleListReaderPage(
                     LaunchedEffect(paneMoving) { me.ash.reader.brief.perf.PerfLog.note(if (paneMoving) "article pane: slide" else "article pane: slide done") } // Brief You
                 } // Brief You
                 val contentKey = navigator.currentDestination?.contentKey
+                // Lede (round 8, owner): closing a story sends its top picture back into its row (phones; not beside the list).
+                val ledeLastOpen = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
                 LaunchedEffect(contentKey) {
+                    val closed = ledeLastOpen.value
+                    ledeLastOpen.value = contentKey?.articleId
+                    if (contentKey == null && closed != null && !isTwoPane) me.ash.reader.brief.motion.PictureFlight.launchBack(closed)
                     if (contentKey == null) {
                         delay(100L)
                         viewModel.clearReadingData()
