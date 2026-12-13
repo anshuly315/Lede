@@ -239,17 +239,11 @@ fun ReadingStylePage(
                         icon = Icons.AutoMirrored.Rounded.Segment,
                         onClick = navigateToReadingPageText,
                     ) {}
-                    SettingItem(
-                        title = stringResource(R.string.images),
-                        desc = stringResource(R.string.images_desc),
+                    SettingItem( // Lede (owner, 13 Dec): Images and Videos in one row and one page
+                        title = "Pictures & videos",
+                        desc = "Rounded corners, side padding, full width",
                         icon = Icons.Outlined.Image,
                         onClick = navigateToReadingPageImage,
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.videos),
-                        desc = stringResource(R.string.videos_desc),
-                        icon = Icons.Outlined.Movie,
-                        onClick = navigateToReadingPageVideo, // Brief You: the Videos page works now
                     ) {}
                     } // Brief You
                     me.ash.reader.brief.ui.HoldOptions(readingOpen.value, "Reading extras") { me.ash.reader.brief.ui.style.ReadingHoldOptions() }

@@ -95,75 +95,7 @@ fun ReadingVideoPage(
 
                 // Videos: the same sliders as Images, or "Same as images" (Brief You, Lede: owner, 7 Dec)
                 item {
-                    val imgCorners = me.ash.reader.infrastructure.preference.LocalReadingImageRoundedCorners.current
-                    val imgPadding = me.ash.reader.infrastructure.preference.LocalReadingImageHorizontalPadding.current
-                    val same = corners == SAME_AS_IMAGES && padding == SAME_AS_IMAGES
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.videos)
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You
-                        SettingItem(
-                            title = sameAsImages,
-                            desc = "Use the Images page's corners and padding",
-                            onClick = {
-                                if (same) {
-                                    ReadingVideoRoundedCornersPreference.put(context, scope, imgCorners)
-                                    ReadingVideoHorizontalPaddingPreference.put(context, scope, imgPadding)
-                                } else {
-                                    ReadingVideoRoundedCornersPreference.put(context, scope, SAME_AS_IMAGES)
-                                    ReadingVideoHorizontalPaddingPreference.put(context, scope, SAME_AS_IMAGES)
-                                }
-                                ReadingThemePreference.Custom.put(context, scope)
-                            },
-                        ) {
-                            RYSwitch(activated = same) {
-                                if (same) {
-                                    ReadingVideoRoundedCornersPreference.put(context, scope, imgCorners)
-                                    ReadingVideoHorizontalPaddingPreference.put(context, scope, imgPadding)
-                                } else {
-                                    ReadingVideoRoundedCornersPreference.put(context, scope, SAME_AS_IMAGES)
-                                    ReadingVideoHorizontalPaddingPreference.put(context, scope, SAME_AS_IMAGES)
-                                }
-                                ReadingThemePreference.Custom.put(context, scope)
-                            }
-                        }
-                    }
-                    if (!same) androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        me.ash.reader.brief.ui.style.LookSlider(
-                            icon = androidx.compose.material.icons.Icons.Outlined.RoundedCorner,
-                            label = stringResource(R.string.rounded_corners),
-                            value = (if (corners == SAME_AS_IMAGES) imgCorners else corners).toFloat(), range = 0f..48f, steps = 11,
-                            onChange = {
-                                ReadingVideoRoundedCornersPreference.put(context, scope, it.roundToInt())
-                                ReadingThemePreference.Custom.put(context, scope)
-                            },
-                        )
-                        me.ash.reader.brief.ui.style.LookSlider(
-                            icon = androidx.compose.material.icons.Icons.Outlined.SpaceBar,
-                            label = stringResource(R.string.horizontal_padding),
-                            value = (if (padding == SAME_AS_IMAGES) imgPadding else padding).toFloat(), range = 0f..64f, steps = 15,
-                            onChange = {
-                                ReadingVideoHorizontalPaddingPreference.put(context, scope, it.roundToInt())
-                                ReadingThemePreference.Custom.put(context, scope)
-                            },
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You
-                    SettingItem(
-                        title = stringResource(R.string.maximize),
-                        onClick = {
-                            ReadingVideoMaximizePreference.put(context, scope, !maximize)
-                            ReadingThemePreference.Custom.put(context, scope)
-                        },
-                    ) {
-                        RYSwitch(activated = maximize) {
-                            ReadingVideoMaximizePreference.put(context, scope, !maximize)
-                            ReadingThemePreference.Custom.put(context, scope)
-                        }
-                    }
-                    } // Brief You
+                    ReadingVideoRows(showTitle = true)
                 }
 
                 item {
@@ -212,4 +144,87 @@ fun ReadingVideoPage(
         },
         onDismiss = { paddingDialogVisible = false },
     )
+}
+
+/**
+ * Lede (owner, 13 Dec): the Videos part of "Pictures & videos": "Same as pictures", or their own
+ * corners and padding, and Full width. Used on that page and on the old Videos page.
+ */
+@Composable
+fun ReadingVideoRows(showTitle: Boolean) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val corners = LocalReadingVideoRoundedCorners.current
+    val padding = LocalReadingVideoHorizontalPadding.current
+    val maximize = LocalReadingVideoMaximize.current
+    val sameAsImages = "Same as pictures"
+    val imgCorners = me.ash.reader.infrastructure.preference.LocalReadingImageRoundedCorners.current
+    val imgPadding = me.ash.reader.infrastructure.preference.LocalReadingImageHorizontalPadding.current
+    val same = corners == SAME_AS_IMAGES && padding == SAME_AS_IMAGES
+    if (showTitle) Subtitle(
+        modifier = Modifier.padding(horizontal = 24.dp),
+        text = stringResource(R.string.videos)
+    )
+    me.ash.reader.brief.ui.SettingGroup { // Brief You
+        SettingItem(
+            title = sameAsImages,
+            desc = "Videos use the pictures' corners and padding",
+            onClick = {
+                if (same) {
+                    ReadingVideoRoundedCornersPreference.put(context, scope, imgCorners)
+                    ReadingVideoHorizontalPaddingPreference.put(context, scope, imgPadding)
+                } else {
+                    ReadingVideoRoundedCornersPreference.put(context, scope, SAME_AS_IMAGES)
+                    ReadingVideoHorizontalPaddingPreference.put(context, scope, SAME_AS_IMAGES)
+                }
+                ReadingThemePreference.Custom.put(context, scope)
+            },
+        ) {
+            RYSwitch(activated = same) {
+                if (same) {
+                    ReadingVideoRoundedCornersPreference.put(context, scope, imgCorners)
+                    ReadingVideoHorizontalPaddingPreference.put(context, scope, imgPadding)
+                } else {
+                    ReadingVideoRoundedCornersPreference.put(context, scope, SAME_AS_IMAGES)
+                    ReadingVideoHorizontalPaddingPreference.put(context, scope, SAME_AS_IMAGES)
+                }
+                ReadingThemePreference.Custom.put(context, scope)
+            }
+        }
+    }
+    if (!same) androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        me.ash.reader.brief.ui.style.LookSlider(
+            icon = androidx.compose.material.icons.Icons.Outlined.RoundedCorner,
+            label = stringResource(R.string.rounded_corners),
+            value = (if (corners == SAME_AS_IMAGES) imgCorners else corners).toFloat(), range = 0f..48f, steps = 11,
+            onChange = {
+                ReadingVideoRoundedCornersPreference.put(context, scope, it.roundToInt())
+                ReadingThemePreference.Custom.put(context, scope)
+            },
+        )
+        me.ash.reader.brief.ui.style.LookSlider(
+            icon = androidx.compose.material.icons.Icons.Outlined.SpaceBar,
+            label = stringResource(R.string.horizontal_padding),
+            value = (if (padding == SAME_AS_IMAGES) imgPadding else padding).toFloat(), range = 0f..64f, steps = 15,
+            onChange = {
+                ReadingVideoHorizontalPaddingPreference.put(context, scope, it.roundToInt())
+                ReadingThemePreference.Custom.put(context, scope)
+            },
+        )
+    }
+    Spacer(Modifier.height(8.dp))
+    me.ash.reader.brief.ui.SettingGroup { // Brief You
+    SettingItem(
+        title = stringResource(R.string.maximize) + " videos",
+        onClick = {
+            ReadingVideoMaximizePreference.put(context, scope, !maximize)
+            ReadingThemePreference.Custom.put(context, scope)
+        },
+    ) {
+        RYSwitch(activated = maximize) {
+            ReadingVideoMaximizePreference.put(context, scope, !maximize)
+            ReadingThemePreference.Custom.put(context, scope)
+        }
+    }
+    } // Brief You
 }

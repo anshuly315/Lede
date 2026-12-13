@@ -76,13 +76,26 @@ fun ReadingImagePage(
         content = {
             me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
                 item {
-                    DisplayText(text = stringResource(R.string.images), desc = "")
+                    DisplayText(text = "Pictures & videos", desc = "") // Lede (owner, 13 Dec): one page for both
                 }
 
                 // Lede: a live sample of an image in an article, pinned at the top (owner, 7 Dec)
                 stickyHeader {
                     androidx.compose.foundation.layout.Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
                         me.ash.reader.brief.ui.style.MediaPreview(roundedCorners, horizontalPadding, maximize.value, video = false)
+                        // Lede (13 Dec): the video sample beside it, so one look shows both
+                        val vCorners = me.ash.reader.infrastructure.preference.LocalReadingVideoRoundedCorners.current
+                        val vPadding = me.ash.reader.infrastructure.preference.LocalReadingVideoHorizontalPadding.current
+                        val vMax = me.ash.reader.infrastructure.preference.LocalReadingVideoMaximize.current
+                        val same = me.ash.reader.infrastructure.preference.SAME_AS_IMAGES
+                        if (vCorners != same || vPadding != same || vMax != maximize.value) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            me.ash.reader.brief.ui.style.MediaPreview(
+                                if (vCorners == same) roundedCorners else vCorners,
+                                if (vPadding == same) horizontalPadding else vPadding,
+                                vMax, video = true,
+                            )
+                        }
                         Spacer(modifier = Modifier.height(16.dp)) // Brief You
                     }
                 }
@@ -91,7 +104,7 @@ fun ReadingImagePage(
                 item {
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.images)
+                        text = "Pictures"
                     )
                     // Lede: sliders with their numbers, changing the sample above as they move
                     androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp)) {
@@ -118,7 +131,7 @@ fun ReadingImagePage(
                     Spacer(Modifier.height(8.dp))
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
                     SettingItem(
-                        title = stringResource(R.string.maximize), // Brief You: works in the web view too
+                        title = stringResource(R.string.maximize) + " pictures", // Brief You: works in the web view too
                         onClick = {
                             (!maximize).put(context, scope)
                             ReadingThemePreference.Custom.put(context, scope)
@@ -130,6 +143,12 @@ fun ReadingImagePage(
                         }
                     }
                     } // Brief You
+                }
+
+                // Lede (owner, 13 Dec): the Videos settings on the same page
+                item {
+                    Spacer(Modifier.height(16.dp))
+                    ReadingVideoRows(showTitle = true)
                 }
 
                 item {
