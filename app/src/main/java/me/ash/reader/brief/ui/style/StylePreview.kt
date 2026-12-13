@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.graphicsLayer
 import me.ash.reader.brief.ui.glass.glass
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -386,9 +387,16 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
         }
     }
     fun designName(d: DesignStyle?) = when (d) { null -> "E-ink"; DesignStyle.Classic -> "Classic"; DesignStyle.Expressive -> "Expressive" }
+    // Lede (owner, 13 Dec): true while the pager is turned by the app itself (after a chip tap, or when
+    // the design changes elsewhere), so the "Use …" button never flashes up during that turn.
+    var codeTurn by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    suspend fun turnTo(i: Int) {
+        codeTurn = true
+        try { pager.animateScrollToPage(i) } finally { codeTurn = false }
+    }
     androidx.compose.runtime.LaunchedEffect(BriefStyle.design, BriefStyle.paper) {
         val i = currentIndex()
-        if (pager.currentPage != i && !pager.isScrollInProgress) pager.animateScrollToPage(i)
+        if (pager.currentPage != i && !pager.isScrollInProgress) turnTo(i)
     }
     // Lede: the Color & style page no longer folds this in place (its height fed back into the list's
     // scrolling, 9 Dec); it shows [DesignSlimStrip] pinned over the page instead. `slim` stays for callers.
@@ -427,7 +435,7 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
                 val on = currentIndex() == i // Lede (13 Dec): the chip shows the design in use, not the page being previewed
                 Row(
                     Modifier.selectedLookClip(on, me.ash.reader.brief.ui.Corner.Pill) // Lede (owner, 9 Dec): the shared selected look (brief/ui/Selected.kt); 11 Dec: nearly square in E-ink
-                        .clickable { apply(i); scope.launch { pager.animateScrollToPage(i) } }
+                        .clickable { apply(i); scope.launch { turnTo(i) } }
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -444,16 +452,27 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
                 }
             }
         }
+        // Lede (owner, 13 Dec: "a button comes up … it changes without it"): the "Use …" button shows only
+        // for a page you have swiped to and stopped on: not while the pager moves, and not while the app
+        // turns it. It fades in and out in a slot of fixed height, so nothing below it jumps.
         val previewed = pager.settledPage
-        if (previewed != currentIndex()) {
-            androidx.compose.material3.FilledTonalButton(
-                shape = me.ash.reader.brief.ui.ledeButtonShape(),
-                onClick = { apply(previewed) },
-                modifier = Modifier.padding(top = 8.dp),
-            ) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.design_use, designName(designs[previewed]))) }
+        val showUse = !pager.isScrollInProgress && !codeTurn && previewed != currentIndex()
+        Box(Modifier.padding(top = 8.dp).height(40.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showUse,
+                enter = androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.fadeOut(),
+            ) {
+                androidx.compose.material3.FilledTonalButton(
+                    shape = me.ash.reader.brief.ui.ledeButtonShape(),
+                    onClick = { apply(previewed) },
+                ) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.design_use, designName(designs[previewed]))) }
+            }
         }
+        // The words under it describe the style on show: the one previewed, or else the one in use.
+        val described = if (showUse) designs[previewed] else if (BriefStyle.paper) null else BriefStyle.design
         androidx.compose.material3.Text(
-            if (BriefStyle.paper) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.eink_look_desc) else androidx.compose.ui.res.stringResource(BriefStyle.design.desc),
+            if (described == null) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.eink_look_desc) else androidx.compose.ui.res.stringResource(described.desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 32.dp, vertical = 6.dp),
