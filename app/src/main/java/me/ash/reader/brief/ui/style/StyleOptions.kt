@@ -84,7 +84,7 @@ private fun schemeIcon(option: SchemeStyle): androidx.compose.ui.graphics.vector
     SchemeStyle.Monochrome -> Icons.Outlined.Lens
 }
 
-/** Colour scheme style: one row (like Basic fonts) that opens the list of styles. */
+/** Colour mood (was Colour scheme style): one row (like Basic fonts) that opens the list of styles. */
 @Composable
 fun SchemeStyleItem() {
     val context = LocalContext.current
@@ -188,7 +188,10 @@ fun ContrastSlider() {
 
 private fun androidx.compose.ui.graphics.Color.luminanceOf(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
 
-/** An icon tile and three colour dots showing what this style makes of the current colour. */
+/**
+ * Lede (owner, 13 Dec, Colour mood): an icon tile in this style's own colours (what it makes of the current colour),
+ * no palette dots. A rounded square: 13 dp, Classic 6 dp, E-ink 2 dp.
+ */
 @Composable
 private fun SchemePreview(option: SchemeStyle, source: me.ash.reader.brief.ui.ThemeColorSource) {
     val context = LocalContext.current
@@ -197,14 +200,13 @@ private fun SchemePreview(option: SchemeStyle, source: me.ash.reader.brief.ui.Th
     val scheme = androidx.compose.runtime.remember(option, source, dark, contrast) {
         me.ash.reader.brief.ui.previewColorScheme(context, source, dark, option.style, contrast.value)
     }
-    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        androidx.compose.foundation.layout.Box(
-            Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(scheme.primaryContainer),
-            contentAlignment = androidx.compose.ui.Alignment.Center,
-        ) { Icon(schemeIcon(option), contentDescription = null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(22.dp)) }
-        androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
-        listOf(scheme.primary, scheme.secondary, scheme.tertiary).forEach {
-            androidx.compose.foundation.layout.Box(Modifier.padding(end = 3.dp).size(14.dp).clip(androidx.compose.foundation.shape.CircleShape).background(it))
-        }
+    val corner = when {
+        BriefStyle.paper -> 2.dp
+        BriefStyle.design == DesignStyle.Classic -> 6.dp
+        else -> 13.dp
     }
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(corner)).background(scheme.primaryContainer),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) { Icon(schemeIcon(option), contentDescription = null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(22.dp)) }
 }

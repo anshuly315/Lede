@@ -215,7 +215,7 @@ object SettingsIndex {
         // Synonyms for older pages
         Extra("Fonts", Route.ColorAndStyle, "Color and style", "typeface typography text"),
         // Lede (9 Dec): shown by holding the Colour card; the page opens them when the search picks one.
-        Extra("Colour scheme style", Route.ColorAndStyle, "Color and style › Colour (hold)", "tonal vibrant expressive rainbow fruit salad monochrome palette color"),
+        Extra("Colour mood", Route.ColorAndStyle, "Color and style › Colour (hold)", "tonal vibrant expressive rainbow fruit salad monochrome palette color colour scheme style tonal spot fidelity neutral content balanced true quiet vivid playful tinted accent medley ink mood"),
         Extra("Contrast", Route.ColorAndStyle, "Color and style › Colour (hold)", "contrast level high medium readable"),
         Extra("Dark theme", Route.DarkTheme, "Color and style", "night black amoled mode"),
         // Lede (owner, 12 Dec): Feeds & sync split into Refresh & accounts and Backup & move

@@ -62,6 +62,7 @@ private val EXACT_ICONS: Map<String, ImageVector> by lazy {
         "browser" to Icons.Outlined.Public,
         "clear all articles" to Icons.Outlined.DeleteSweep,
         "colour scheme style" to Icons.Outlined.Palette,
+        "colour mood" to Icons.Outlined.Palette,
         "content renderer" to Icons.Outlined.Code,
         "default filter" to Icons.Outlined.FilterList,
         "e-ink look" to Icons.AutoMirrored.Outlined.ChromeReaderMode,
