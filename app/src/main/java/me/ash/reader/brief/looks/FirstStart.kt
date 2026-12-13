@@ -252,7 +252,7 @@ private fun FeedsSheet(style: StartStyle, rise: () -> Float, onLocal: () -> Unit
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = rise() * .5f }.background(Color.Black))
         Box(Modifier.fillMaxSize().graphicsLayer { translationY = (1f - rise()) * size.height }) {
             StartupTheme(style) {
-                me.ash.reader.brief.accounts.AccountChooserHost(firstRun = true, onLocal = onLocal, onAdded = onAdded)
+                me.ash.reader.brief.accounts.AccountChooserHost(firstRun = true, onLocal = onLocal, onAdded = onAdded, banner = feedsBanner(style, startupDark()))
             }
         }
     }
