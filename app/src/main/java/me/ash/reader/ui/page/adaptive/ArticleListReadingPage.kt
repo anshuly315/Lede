@@ -141,6 +141,9 @@ fun ArticleListReaderPage(
         }
 
     val animatedContentWidth by animateDpAsState(contentWidth)
+    val ledeListHidden = isTwoPane && listAlpha == 0f // Lede (owner, 13 Dec): the story widened over the list
+    androidx.compose.runtime.SideEffect { me.ash.reader.brief.ui.adaptive.LedeListAlone.listHidden = ledeListHidden } // Lede: its filter bar hides with it
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { me.ash.reader.brief.ui.adaptive.LedeListAlone.listHidden = false } } // Lede
     val animatedListAlpha by animateFloatAsState(listAlpha)
 
     androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.ui.adaptive.LocalDeskOpenId provides navigator.currentDestination?.takeIf { it.pane == ListDetailPaneScaffoldRole.Detail && isTwoPane }?.contentKey?.articleId) { // Lede (owner, 10 Dec): the open story's row is marked in the list beside it

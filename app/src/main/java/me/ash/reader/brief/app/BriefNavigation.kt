@@ -84,7 +84,7 @@ fun BriefNavigationHost(backStack: NavBackStack<NavKey>, content: @Composable ()
             SharedFilterBar(
                 host = filterBarHost,
                 top = backStack.lastOrNull(),
-                hasBar = { it == Route.Feeds || it is Route.Reading },
+                hasBar = { it == Route.Feeds || (it is Route.Reading && !(me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes && me.ash.reader.brief.ui.adaptive.LedeListAlone.listHidden)) }, // Lede (owner, 13 Dec): the list's bar goes when the story is widened over the list, and comes back with it
                 // Lede (adaptive UI): beside the rail, not over it (its fade washed out the rail's Settings).
                 modifier = (if (backStack.lastOrNull() is Route.Reading && me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes) // Lede (emulator test, 9 Dec): beside a story, under the list only, not over the story's own bar
                     Modifier.align(Alignment.BottomStart).padding(start = me.ash.reader.brief.ui.adaptive.ledeRailWidth(onStartup = false))

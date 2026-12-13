@@ -170,6 +170,9 @@ object LedeListAlone {
     /** Two panes (list and story) on screen now: the Feeds filter bar then sits under the list only. */
     var twoPanes by androidx.compose.runtime.mutableStateOf(false)
 
+    /** Two panes, but the story widened over the list (its Hide list arrow): the list's filter bar goes with the list (owner, 13 Dec). */
+    var listHidden by androidx.compose.runtime.mutableStateOf(false)
+
     suspend fun leave() {
         if (opening || !active) return
         opening = true
