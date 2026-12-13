@@ -91,7 +91,7 @@ fun MotionPanel(onOpening: () -> Unit) {
             Triple("Opening a story", MotionExtras.open.label, Icons.Outlined.OpenInFull) to { scene = "open"; sheet = "open" },
             Triple("Triage cards", MotionExtras.deck.label, Icons.Outlined.Style) to { scene = "deck"; sheet = "deck" },
             Triple("Hold menu", MotionExtras.hold.label, Icons.Outlined.TouchApp) to { scene = "hold"; sheet = "hold" },
-            Triple("Opening animation", me.ash.reader.brief.splash.OpeningPrefs.style.label, Icons.Outlined.Slideshow) to onOpening,
+            Triple("Opening animation", when (me.ash.reader.brief.looks.StartStyle.current()) { me.ash.reader.brief.looks.StartStyle.Expressive -> "Expressive"; me.ash.reader.brief.looks.StartStyle.Classic -> "Classic Signal"; me.ash.reader.brief.looks.StartStyle.Eink -> "Masthead" }, Icons.Outlined.Slideshow) to onOpening,
         )
         tiles.chunked(2).forEachIndexed { r, row ->
             if (r > 0) Spacer(Modifier.height(8.dp))

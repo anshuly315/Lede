@@ -43,32 +43,6 @@ internal const val STARTUP_HOLD = 2900f
 /** How long the ending in the middle takes. */
 internal const val END_MS = 600f
 
-/**
- * Lede (owner, 12 Dec): the look the tour is drawn in (prefs `lede_opening`, beside the opening's own
- * choices). Set by Pick your look and by choosing a look in Advanced settings → Motion → Opening animation;
- * Signal line when Pick your look was skipped.
- */
-object LookPrefs {
-    private const val FILE = "lede_opening"
-    private var ready = false
-    var tourLook by mutableStateOf(StartupLook.Signal)
-        private set
-
-    fun init(context: Context) {
-        if (ready) return
-        val p = prefs(context)
-        tourLook = StartupLook.entries.firstOrNull { it.name == p.getString("tour_look", null) } ?: StartupLook.Signal
-        ready = true
-    }
-
-    fun setTourLook(context: Context, look: StartupLook) {
-        init(context)
-        tourLook = look
-        prefs(context).edit { putString("tour_look", look.name) }
-    }
-
-    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-}
 
 // ---- Timing helpers (the mock-ups' seg / E / IO / L) ----
 

@@ -102,16 +102,6 @@ import kotlin.math.sqrt
 
 // ---- Settings (Advanced settings → Motion → Opening animation) ----
 
-/** Lede: which opening plays. */
-enum class OpeningStyle(val label: String, val look: me.ash.reader.brief.looks.StartupLook? = null) { // Lede (owner, 6 Dec evening): renamed
-    New("Expressive"),
-    Classic("Classic"),
-    // Lede (owner, 12 Dec): the three startup looks; each also draws the tour.
-    FrontPage("Front page", me.ash.reader.brief.looks.StartupLook.FrontPage),
-    Night("Night edition", me.ash.reader.brief.looks.StartupLook.Night),
-    Signal("Signal line", me.ash.reader.brief.looks.StartupLook.Signal),
-}
-
 /** Lede: the big ring before the reveal. */
 enum class OpeningRing(val label: String) { Blue("Signal blue"), Orange("Orange"), None("No ring") }
 
@@ -128,7 +118,6 @@ enum class OpeningBackground(val label: String) { None("None"), Ticker("Headline
 object OpeningPrefs {
     private const val FILE = "lede_opening"
     private var ready = false
-    var style by mutableStateOf(OpeningStyle.New); private set
     var ring by mutableStateOf(OpeningRing.Blue); private set
     var reveal by mutableStateOf(OpeningReveal.Lens); private set
     var background by mutableStateOf(OpeningBackground.None); private set
@@ -141,7 +130,8 @@ object OpeningPrefs {
     fun init(context: Context) {
         if (ready) return
         val p = prefs(context)
-        style = OpeningStyle.entries.firstOrNull { it.name == p.getString("style", null) } ?: OpeningStyle.New
+        // Lede (startup v2): the opening follows the design style now; the old style and look choices are dropped.
+        if (p.contains("style") || p.contains("tour_look")) p.edit { remove("style"); remove("tour_look") }
         ring = OpeningRing.entries.firstOrNull { it.name == p.getString("ring", null) } ?: OpeningRing.Blue
         reveal = OpeningReveal.entries.firstOrNull { it.name == p.getString("reveal", null) } ?: OpeningReveal.Lens
         background = OpeningBackground.entries.firstOrNull { it.name == p.getString("background", null) } ?: OpeningBackground.None
@@ -149,13 +139,10 @@ object OpeningPrefs {
     }
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-    fun setStyle(c: Context, v: OpeningStyle) {
-        init(c); style = v; prefs(c).edit { putString("style", v.name) }
-        // Lede (owner, 12 Dec): picking a look here also draws the tour (Help & info → Take the tour) in it.
-        v.look?.let { me.ash.reader.brief.looks.LookPrefs.setTourLook(c, it) }
-    }
-    /** Lede (owner, 12 Dec): Pick your look's "Use <look>": that look's opening from now on, and its tour. */
-    fun useLook(c: Context, look: me.ash.reader.brief.looks.StartupLook) = setStyle(c, OpeningStyle.entries.first { it.look == look })
+    /** Play full screen (Advanced settings): the next replay plays the Expressive opening, whatever the style. */
+    private var playExpressive = false
+    fun playExpressiveOnce() { playExpressive = true; replay++ }
+    fun takePlayExpressive(): Boolean = playExpressive.also { playExpressive = false }
     fun setRing(c: Context, v: OpeningRing) { init(c); ring = v; prefs(c).edit { putString("ring", v.name) } }
     fun setReveal(c: Context, v: OpeningReveal) { init(c); reveal = v; prefs(c).edit { putString("reveal", v.name) } }
     fun setBackground(c: Context, v: OpeningBackground) { init(c); background = v; prefs(c).edit { putString("background", v.name) } }
@@ -717,35 +704,23 @@ fun OpeningPage(onBack: () -> Unit) {
                     Modifier.padding(horizontal = 16.dp).fillMaxSize()
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)),
                 ) {
-                    val look = p.style.look
-                    if (look != null) {
-                        // Lede (owner, 12 Dec): a startup look's opening, ending in the middle, on a loop.
-                        androidx.compose.runtime.key(look) { me.ash.reader.brief.looks.LookOpening(look, onFinished = {}, preview = true) }
-                    } else if (p.style == OpeningStyle.New) {
-                        // Restart the preview when a choice changes.
-                        androidx.compose.runtime.key(p.ring, p.reveal, p.background) {
-                            LedeOpening(onFinished = {}, preview = true)
-                        }
-                    } else {
-                        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                            androidx.compose.material3.Text("Classic: the Signal mark and its rings.\nTap Play full screen to watch it.", textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                    // Lede (startup v2): only Expressive's opening has choices; Classic and E-ink have their own.
+                    androidx.compose.runtime.key(p.ring, p.reveal, p.background) {
+                        LedeOpening(onFinished = {}, preview = true)
                     }
                 }
-                val plain = OpeningStyle.entries.filter { it.look == null }
-                OpeningChoices("Style", plain.map { s -> Triple(s.label, if (s == OpeningStyle.New) Icons.Outlined.AutoAwesome else Icons.Outlined.Wifi, s == p.style) }) { p.setStyle(context, plain[it]) }
-                // Lede (owner, 12 Dec): the startup looks; picking one also sets the look of the tour.
-                val looks = OpeningStyle.entries.filter { it.look != null }
-                OpeningChoices("Looks", looks.map { s -> Triple(s.label, when (s) { OpeningStyle.FrontPage -> Icons.Outlined.Newspaper; OpeningStyle.Night -> Icons.Outlined.DarkMode; else -> Icons.Outlined.Wifi }, s == p.style) }, compact = true) { p.setStyle(context, looks[it]) }
-                if (p.style == OpeningStyle.New) {
-                    OpeningChoices("Final ring", OpeningRing.entries.map { r -> Triple(r.label, if (r == OpeningRing.None) Icons.Outlined.RadioButtonUnchecked else Icons.Outlined.Circle, r == p.ring) },
-                        tints = listOf(Color(0xFF2D7FF9), Orange2, null)) { p.setRing(context, OpeningRing.entries[it]) }
-                    OpeningChoices("Reveal", OpeningReveal.entries.map { r -> Triple(r.label, if (r == OpeningReveal.Lens) Icons.Outlined.Camera else Icons.Outlined.Category, r == p.reveal) }) { p.setReveal(context, OpeningReveal.entries[it]) }
-                    OpeningChoices("Background", OpeningBackground.entries.map { b -> Triple(when (b) { OpeningBackground.None -> "None"; OpeningBackground.Ticker -> "Ticker"; OpeningBackground.Newspaper -> "Newspaper" }, when (b) { OpeningBackground.None -> Icons.Outlined.CropSquare; OpeningBackground.Ticker -> Icons.Outlined.ViewStream; OpeningBackground.Newspaper -> Icons.Outlined.Newspaper }, b == p.background) }) { p.setBackground(context, OpeningBackground.entries[it]) }
-                }
+                androidx.compose.material3.Text(
+                    "For the Expressive style. Classic plays Classic Signal and E-ink shows its still masthead.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+                OpeningChoices("Final ring", OpeningRing.entries.map { r -> Triple(r.label, if (r == OpeningRing.None) Icons.Outlined.RadioButtonUnchecked else Icons.Outlined.Circle, r == p.ring) },
+                    tints = listOf(Color(0xFF2D7FF9), Orange2, null)) { p.setRing(context, OpeningRing.entries[it]) }
+                OpeningChoices("Reveal", OpeningReveal.entries.map { r -> Triple(r.label, if (r == OpeningReveal.Lens) Icons.Outlined.Camera else Icons.Outlined.Category, r == p.reveal) }) { p.setReveal(context, OpeningReveal.entries[it]) }
+                OpeningChoices("Background", OpeningBackground.entries.map { b -> Triple(when (b) { OpeningBackground.None -> "None"; OpeningBackground.Ticker -> "Ticker"; OpeningBackground.Newspaper -> "Newspaper" }, when (b) { OpeningBackground.None -> Icons.Outlined.CropSquare; OpeningBackground.Ticker -> Icons.Outlined.ViewStream; OpeningBackground.Newspaper -> Icons.Outlined.Newspaper }, b == p.background) }) { p.setBackground(context, OpeningBackground.entries[it]) }
                 androidx.compose.material3.Button(
                     shape = me.ash.reader.brief.ui.ledeButtonShape(),
-                    onClick = { p.replay++ },
+                    onClick = { p.playExpressiveOnce() },
                     modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
                 ) {
                     androidx.compose.material3.Icon(Icons.Rounded.PlayArrow, contentDescription = null)

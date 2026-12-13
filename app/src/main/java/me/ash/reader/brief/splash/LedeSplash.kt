@@ -59,15 +59,22 @@ private fun pop(t: Float): Float { val c = 1.7f; val x = t - 1f; return 1f + (c 
  */
 @Composable
 fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
-    // Lede (owner, 6 Dec): the new opening ("Signal + lens") or today's, as chosen in Advanced settings.
+    // Lede (startup v2, owner 14 Dec): the opening follows the app's design style. After an update the Night edition
+    // opening plays (then What's new); otherwise Expressive plays its configurable opening, Classic plays Classic
+    // Signal and E-ink shows its still masthead. Play full screen in Advanced settings plays the Expressive one.
     val context = androidx.compose.ui.platform.LocalContext.current
     OpeningPrefs.init(context)
-    // Lede (owner, 12 Dec): a startup look's opening ends in the middle (no flight to the top bar's logo).
-    val look = OpeningPrefs.style.look
+    me.ash.reader.brief.ui.style.BriefStyle.init(context)
+    val updated = remember { me.ash.reader.brief.ui.style.BriefStyle.takeUpdated() }
+    val expressiveOnly = remember { OpeningPrefs.takePlayExpressive() }
     when {
-        look != null -> me.ash.reader.brief.looks.LookOpening(look, onFinished, modifier)
-        OpeningPrefs.style == OpeningStyle.New -> LedeOpening(onFinished, modifier)
-        else -> ClassicSignal(onFinished, modifier)
+        expressiveOnly -> LedeOpening(onFinished, modifier)
+        updated -> me.ash.reader.brief.looks.LookOpening(me.ash.reader.brief.looks.StartupLook.Night, onFinished, modifier)
+        else -> when (me.ash.reader.brief.looks.StartStyle.current()) {
+            me.ash.reader.brief.looks.StartStyle.Eink -> me.ash.reader.brief.looks.EinkMasthead(onFinished)
+            me.ash.reader.brief.looks.StartStyle.Classic -> ClassicSignal(onFinished, modifier)
+            me.ash.reader.brief.looks.StartStyle.Expressive -> LedeOpening(onFinished, modifier)
+        }
     }
 }
 

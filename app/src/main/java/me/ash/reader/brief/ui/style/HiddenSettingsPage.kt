@@ -137,7 +137,6 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
     run { // Lede (owner, 6 Dec): one dialog for the opening's four choices
         val op = me.ash.reader.brief.splash.OpeningPrefs
         val (title, options) = when (openingPick) {
-            "style" -> "Opening style" to me.ash.reader.brief.splash.OpeningStyle.entries.map { RadioDialogOption(text = it.label, selected = it == op.style) { op.setStyle(context, it) } }
             "ring" -> "Final ring" to me.ash.reader.brief.splash.OpeningRing.entries.map { RadioDialogOption(text = it.label, selected = it == op.ring) { op.setRing(context, it) } }
             "reveal" -> "Reveal" to me.ash.reader.brief.splash.OpeningReveal.entries.map { RadioDialogOption(text = it.label, selected = it == op.reveal) { op.setReveal(context, it) } }
             "background" -> "Background" to me.ash.reader.brief.splash.OpeningBackground.entries.map { RadioDialogOption(text = it.label, selected = it == op.background) { op.setBackground(context, it) } }
