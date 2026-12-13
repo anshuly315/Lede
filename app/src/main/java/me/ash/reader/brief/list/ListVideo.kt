@@ -163,21 +163,22 @@ fun ListVideoFrame(articleId: String?, link: String?, modifier: Modifier = Modif
             androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.webview.LocalHidePlayMark provides (id != null && inApp)) { picture() }
             // Lede (owner, 13 Dec): a clear play button on every video picture in lists; a tap on it
             // (or anywhere on the picture) plays the video in the card.
-            if (id != null && inApp) ListPlayButton { ListVideo.play(articleId!!) }
+            if (id != null && inApp) ListPlayButton(onLongClick) { ListVideo.play(articleId!!) } // Round 12: a hold on the button opens the menu too
         }
     }
 }
 
 /** The play button over a list video's picture: the accent colour, ringed in white, so it reads on any picture. */
 @Composable
-private fun ListPlayButton(onClick: () -> Unit) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun ListPlayButton(onLongClick: (() -> Unit)?, onClick: () -> Unit) {
     Box(
         Modifier.size(58.dp)
             .shadow(8.dp, CircleShape)
             .clip(CircleShape)
             .background(androidx.compose.material3.MaterialTheme.colorScheme.primary)
             .border(2.dp, Color.White.copy(alpha = 0.9f), CircleShape)
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Play the video", onClick = onClick),
+            .combinedClickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Play the video", onLongClick = onLongClick, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.Outlined.PlayArrow, contentDescription = "Play the video", tint = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(36.dp))
