@@ -70,6 +70,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.withContext
 import me.ash.reader.R
 import me.ash.reader.brief.ui.Group
@@ -146,7 +148,10 @@ fun WidgetsSettingsPage(onBack: () -> Unit) {
                 stickyHeader { WidgetPreview(style) }
                 if (placed.isNotEmpty()) {
                     item {
-                        Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "On your home screen")
+                        // Lede (13 Dec): Android still lists widgets the vivo launcher removed (it keeps their ids
+                        // bound), and nothing tells a removed one from a placed one, so this is "Widgets you added",
+                        // each with Forget to take one you removed off the list.
+                        Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Widgets you added")
                         SettingGroup {
                             placed.forEach { w ->
                                 SettingItem(
@@ -155,16 +160,24 @@ fun WidgetsSettingsPage(onBack: () -> Unit) {
                                     icon = w.kind.icon(),
                                     onClick = { reconfigure(context, w.appWidgetId) },
                                 ) {
-                                    Text(
-                                        "Change",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(end = 8.dp),
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        androidx.compose.material3.TextButton(
+                                            onClick = { scope.launch { forget(context, w.appWidgetId); refresh++ } },
+                                        ) { Text("Forget", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                        androidx.compose.material3.TextButton(
+                                            onClick = { reconfigure(context, w.appWidgetId) },
+                                        ) { Text("Change") }
+                                    }
                                 }
                             }
                         }
-                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            "Removed one from the home screen? Forget takes it off this list.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
+                        )
+                        Spacer(Modifier.height(6.dp))
                     }
                 }
                 item { Joined("Day and night", modes, style.mode) { save(style.copy(mode = it)) } }
@@ -357,8 +370,14 @@ private suspend fun placedWidgets(context: android.content.Context): List<Placed
         runCatching {
             val manager = AppWidgetManager.getInstance(context)
             val repo = WidgetRepository.get(context)
+            val forgotten = forgottenIds(context)
             LedeWidgetKind.receivers.flatMap { receiver ->
-                val ids = manager.getAppWidgetIds(ComponentName(context, receiver))
+                // Lede (13 Dec): not the ones forgotten here, nor ids a launcher never gave a size (an add
+                // that was cancelled); widgets removed on the vivo launcher still look placed (see above).
+                val ids = manager.getAppWidgetIds(ComponentName(context, receiver)).filter { id ->
+                    id !in forgotten &&
+                        manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) > 0
+                }
                 val kind = LedeWidgetKind.of(receiver.name)
                 ids.mapIndexed { i, id ->
                     val name = repo.sourceName(repo.getConfig(id).dataSource)
@@ -372,6 +391,17 @@ private suspend fun placedWidgets(context: android.content.Context): List<Placed
             }
         }.getOrDefault(emptyList())
     }
+
+private val FORGOTTEN = androidx.datastore.preferences.core.stringSetPreferencesKey("lede_forgotten_widgets")
+
+private suspend fun forgottenIds(context: android.content.Context): Set<Int> =
+    context.widgetDataStore.data.first()[FORGOTTEN].orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
+
+/** Lede (13 Dec): takes a widget off "Widgets you added" and drops its feed-or-folder choice. */
+private suspend fun forget(context: android.content.Context, appWidgetId: Int) {
+    context.widgetDataStore.edit { it[FORGOTTEN] = it[FORGOTTEN].orEmpty() + appWidgetId.toString() }
+    WidgetRepository.get(context).clearConfig(intArrayOf(appWidgetId))
+}
 
 /** Opens the feed-or-folder picker for a widget already on the home screen. */
 private fun reconfigure(context: android.content.Context, appWidgetId: Int) {

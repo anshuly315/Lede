@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
@@ -106,18 +109,28 @@ class WidgetConfigActivity : ComponentActivity() {
                     Scaffold(
                         containerColor = MaterialTheme.colorScheme.surface,
                         modifier = Modifier.fillMaxSize(),
-                        floatingActionButton = {
-                            // Lede (12 Dec): a labelled Done (the round tick had no word and hid the last row).
-                            ExtendedFloatingActionButton(
-                                onClick = { updateWidget(config, glanceId, appWidgetId, kind) },
-                                icon = { Icon(Icons.Outlined.Done, contentDescription = null) },
-                                text = { Text(stringResource(R.string.done)) },
-                                elevation = FloatingActionButtonDefaults.loweredElevation(),
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                            )
+                        // Lede (13 Dec): Done sits in a bar of its own under the list (with the navigation bar's
+                        // space), so the list ends above it and no row is ever under the button; a floating
+                        // Done covered the middle of the last row.
+                        bottomBar = {
+                            androidx.compose.material3.Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                androidx.compose.material3.Button(
+                                    onClick = { updateWidget(config, glanceId, appWidgetId, kind) },
+                                    modifier =
+                                        Modifier.fillMaxWidth()
+                                            .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.navigationBars)
+                                            .padding(horizontal = 24.dp, vertical = 12.dp)
+                                            .height(48.dp),
+                                ) {
+                                    Icon(Icons.Outlined.Done, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(stringResource(R.string.done))
+                                }
+                            }
                         },
-                        floatingActionButtonPosition = FabPosition.Center,
                     ) { innerPadding ->
                         Column(modifier = Modifier.padding()) {
                             LazyColumn(contentPadding = innerPadding) {
@@ -173,7 +186,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                             },
                                     )
                                 }
-                                item { Spacer(modifier = Modifier.height(96.dp)) } // clears the Done button
+                                item { Spacer(modifier = Modifier.height(16.dp)) }
                             }
                         }
                     }
