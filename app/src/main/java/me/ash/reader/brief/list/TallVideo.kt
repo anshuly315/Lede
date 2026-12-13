@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.size.Precision
 import coil3.size.Scale
+import me.ash.reader.brief.motion.pictureSource
 import me.ash.reader.ui.component.base.RYAsyncImage
 
 /*
@@ -42,10 +43,12 @@ private val ShortCorner = 18.dp
 
 /** The upright picture with the play mark and, when known, the length bottom-right. */
 @Composable
-private fun ShortPicture(data: Any, lengthMs: Long?, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.aspectRatio(9f / 16f).clip(RoundedCornerShape(ShortCorner)).background(Color.Black),
-        contentAlignment = Alignment.Center,
+private fun ShortPicture(data: Any, lengthMs: Long?, modifier: Modifier = Modifier, articleId: String? = null, link: String? = null, onLongClick: (() -> Unit)? = null) {
+    ListVideoFrame( // Lede (12 Dec): a tap on the picture plays the Short right here
+        articleId = articleId, link = link, onLongClick = onLongClick,
+        // Lede (round 10): a Short's picture flies into its story and back; round 11: before the black
+        // background, so the whole tile hides while the picture flies back into it (no black box under it)
+        modifier = modifier.aspectRatio(9f / 16f).pictureSource(articleId, data).clip(RoundedCornerShape(ShortCorner)).background(Color.Black),
     ) {
         RYAsyncImage(
             modifier = Modifier.matchParentSize(),
@@ -90,6 +93,7 @@ fun TallVideoRow(
     look: Look, feedName: String, feedIconUrl: String?, title: String, timeLabel: String, picture: Any,
     lengthMs: Long?, corner: androidx.compose.ui.unit.Dp, imageSize: androidx.compose.ui.unit.Dp,
     onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier,
+    articleId: String? = null, link: String? = null,
 ) {
     val width = (140f * imageSize.value / 80f).coerceIn(110f, 180f).dp // 140 dp at the usual picture size
     Row(
@@ -103,7 +107,7 @@ fun TallVideoRow(
             .fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ShortPicture(picture, lengthMs, Modifier.width(width))
+        ShortPicture(picture, lengthMs, Modifier.width(width), articleId, link, onLongClick)
         Column(Modifier.weight(1f).padding(top = 4.dp)) {
             ShortPill()
             Spacer(Modifier.height(10.dp))
@@ -138,14 +142,16 @@ fun TallVideoRow(
 fun ShortTile(
     look: Look, title: String, feedName: String, picture: Any, lengthMs: Long?, isUnread: Boolean,
     onClick: () -> Unit, modifier: Modifier = Modifier,
+    articleId: String? = null, link: String? = null,
+    onLongClick: (() -> Unit)? = null, // Lede (round 8): the story's hold menu
 ) {
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(ShortCorner))
-            .combinedClickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(4.dp),
     ) {
-        ShortPicture(picture, lengthMs, Modifier.fillMaxWidth())
+        ShortPicture(picture, lengthMs, Modifier.fillMaxWidth(), articleId, link, onLongClick)
         Text(
             title,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (isUnread) FontWeight.SemiBold else FontWeight.Normal),

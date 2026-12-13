@@ -25,13 +25,20 @@ internal val StartupLook.introEnd: Float
         StartupLook.Signal -> 3200f
     }
 
-/** Later starts: when the drawn opening starts to end in the middle (the mark grows a little and fades). */
+/** Later starts: where the drawn opening has its full mark; it holds that frame until [STARTUP_HOLD]. */
 internal val StartupLook.holdEnd: Float
     get() = when (this) {
         StartupLook.FrontPage -> 1700f
         StartupLook.Night -> 1800f
         StartupLook.Signal -> 2050f
     }
+
+/**
+ * Later starts (and Play full screen): when the ending in the middle begins, the same for every look, so the opening
+ * lasts about as long as Classic Signal (2.95 s) whatever its own timeline. Lede (phone check, 12 Dec): it ended at
+ * holdEnd before, about 1.8 s, which read as a one-second flash on Night edition.
+ */
+internal const val STARTUP_HOLD = 2900f
 
 /** How long the ending in the middle takes. */
 internal const val END_MS = 600f

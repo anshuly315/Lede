@@ -1,5 +1,6 @@
 package me.ash.reader.ui.widget
 
+import me.ash.reader.brief.ui.colourLook // Lede (12 Dec)
 import android.content.Context
 import android.os.Build
 import androidx.compose.material3.ColorScheme
@@ -95,7 +96,9 @@ object LedeWidgetStyle {
         when (value) {
             "system" -> me.ash.reader.brief.ui.ThemeColorSource.System
             "lede", "" -> me.ash.reader.brief.ui.ThemeColorSource.Lede
-            else -> value.toLongOrNull()?.let { me.ash.reader.brief.ui.ThemeColorSource.Seed(Color(it.toInt())) }
+            else -> value.colourLook()
+                ?.let { me.ash.reader.brief.ui.ThemeColorSource.Look(it) } // Lede (12 Dec): a colour look
+                ?: value.toLongOrNull()?.let { me.ash.reader.brief.ui.ThemeColorSource.Seed(Color(it.toInt())) }
                 ?: me.ash.reader.brief.ui.ThemeColorSource.Lede
         }
 
@@ -105,7 +108,28 @@ object LedeWidgetStyle {
             is me.ash.reader.brief.ui.ThemeColorSource.Seed -> source.color.toArgb().toString()
             me.ash.reader.brief.ui.ThemeColorSource.System -> "system"
             me.ash.reader.brief.ui.ThemeColorSource.Lede -> "lede"
+            is me.ash.reader.brief.ui.ThemeColorSource.Look -> source.look.key // Lede (12 Dec)
         }
+}
+
+/**
+ * Lede (12 Dec fixes): keeps widgets set to "the app's colour" in step with it from anywhere in the app,
+ * not only while Settings → Widgets is open: when the colour or colour look (Ember, Paper and ink, Dusk)
+ * changes, the saved widget colour follows and every Lede widget is redrawn. Nothing happens for widgets
+ * set to the wallpaper or Lede blue.
+ */
+@Composable
+fun WidgetColourSync() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val appColour = LedeWidgetStyle.appColourValue(me.ash.reader.brief.ui.currentThemeColorSource())
+    androidx.compose.runtime.LaunchedEffect(appColour) {
+        runCatching {
+            val style = LedeWidgetStyle.get(context)
+            if (style.colours == WidgetColours.App && style.appColour != appColour) {
+                LedeWidgetStyle.save(context, style.copy(appColour = appColour))
+            }
+        }
+    }
 }
 
 /** What a widget draws with: the two schemes after day/night, and the style. */

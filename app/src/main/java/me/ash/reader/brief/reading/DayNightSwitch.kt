@@ -1,0 +1,200 @@
+package me.ash.reader.brief.reading
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.composed
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.infrastructure.preference.AmoledDarkThemePreference
+import me.ash.reader.infrastructure.preference.DarkThemePreference
+import me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme
+import me.ash.reader.infrastructure.preference.LocalDarkTheme
+
+/**
+ * Lede (owner, 11 Dec): Day / Night from the reading page, as the top row of its ⋮ menu, so no new
+ * icon goes in the bar. It writes the app's own Theme mode (the same setting as Settings → Theme mode),
+ * so the whole app flips. "Follow phone" = Use device theme. E-ink shows its papers instead:
+ * White | Sepia | Dark | Black, the same picks as Color & style. Tapping a choice leaves the menu open,
+ * so the change shows straight away.
+ */
+@Composable
+fun DayNightMenuRow() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val mode = LocalDarkTheme.current
+    val dark = mode.isDarkTheme()
+    val black = LocalAmoledDarkTheme.current.value
+    val followPhone = mode == DarkThemePreference.UseDeviceTheme
+    val ink = BriefStyle.paper
+    // Lede (review, 13 Dec): the app's corner tokens: E-ink and Classic get the small Badge corner, Expressive a pill.
+    val corner: androidx.compose.ui.graphics.Shape =
+        if (ink || BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Badge)
+        else me.ash.reader.brief.ui.Corner.Full
+
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+        Surface(
+            shape = corner,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, if (ink) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row {
+                if (ink) {
+                    val white = BriefStyle.paperWhite
+                    listOf(
+                        "White" to (!dark && white), "Sepia" to (!dark && !white),
+                        "Dark" to (dark && !black), "Black" to (dark && black),
+                    ).forEachIndexed { i, (label, on) ->
+                        Segment(label, null, on, corner, Modifier.weight(1f)) {
+                            if (i < 2) {
+                                DarkThemePreference.OFF.put(context, scope)
+                                BriefStyle.setPaperWhite(context, i == 0)
+                            } else {
+                                DarkThemePreference.ON.put(context, scope)
+                                (if (i == 3) AmoledDarkThemePreference.ON else AmoledDarkThemePreference.OFF).put(context, scope)
+                            }
+                        }
+                    }
+                } else {
+                    Segment("Day", Icons.Outlined.LightMode, !dark, corner, Modifier.weight(1f)) { DarkThemePreference.OFF.put(context, scope) }
+                    Segment("Night", Icons.Outlined.DarkMode, dark, corner, Modifier.weight(1f)) { DarkThemePreference.ON.put(context, scope) }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(start = 6.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Follow phone",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            // Lede (review, 13 Dec): the app's own switch, so E-ink draws its square one here too.
+            me.ash.reader.ui.component.base.RYSwitch(
+                activated = followPhone,
+                modifier = Modifier.scale(0.75f),
+                onClick = {
+                    if (!followPhone) DarkThemePreference.UseDeviceTheme.put(context, scope)
+                    else (if (dark) DarkThemePreference.ON else DarkThemePreference.OFF).put(context, scope)
+                },
+            )
+        }
+    }
+    HorizontalDivider(Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
+}
+
+@Composable
+private fun Segment(label: String, icon: ImageVector?, selected: Boolean, corner: androidx.compose.ui.graphics.Shape, modifier: Modifier, onClick: () -> Unit) {
+    val ink = BriefStyle.paper
+    Surface(
+        onClick = onClick,
+        shape = corner,
+        color = when {
+            !selected -> androidx.compose.ui.graphics.Color.Transparent
+            ink -> MaterialTheme.colorScheme.onSurface
+            else -> MaterialTheme.colorScheme.secondaryContainer
+        },
+        border = if (selected && !ink) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        modifier = modifier,
+    ) {
+        Row(
+            Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val tint = when {
+                !selected -> MaterialTheme.colorScheme.onSurface
+                ink -> MaterialTheme.colorScheme.surface
+                else -> MaterialTheme.colorScheme.onSecondaryContainer
+            }
+            if (icon != null) {
+                Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(
+                label,
+                maxLines = 1,
+                color = tint,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            )
+        }
+    }
+}
+
+/**
+ * Lede (owner, 13 Dec): two fingers swiped down over the article flip Day ↔ Night (the same app-wide
+ * Theme mode as the ⋮ row). Off unless switched on in Gestures → Article page. It only watches the
+ * touch until the swipe is clear (two fingers, mostly downwards, ~72 dp), then takes the rest of that
+ * touch so the article doesn't also scroll; one-finger scrolling, page turns and links are untouched.
+ */
+fun Modifier.articleTwoFingerTheme(): Modifier = composed {
+    if (!me.ash.reader.brief.ui.LedeGestures.twoFingerTheme) return@composed Modifier
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val view = androidx.compose.ui.platform.LocalView.current
+    val darkNow by androidx.compose.runtime.rememberUpdatedState(LocalDarkTheme.current.isDarkTheme())
+    Modifier.pointerInput(Unit) {
+        val pass = PointerEventPass.Initial
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = pass)
+            val need = 72.dp.toPx()
+            var startX = 0f
+            var startY = Float.NaN
+            var done = false
+            while (true) {
+                val event = awaitPointerEvent(pass)
+                val pressed = event.changes.filter { it.pressed }
+                if (pressed.isEmpty()) break
+                if (pressed.size == 2 && !done) {
+                    val x = (pressed[0].position.x + pressed[1].position.x) / 2f
+                    val y = (pressed[0].position.y + pressed[1].position.y) / 2f
+                    if (startY.isNaN()) {
+                        startX = x; startY = y
+                    } else {
+                        val dy = y - startY
+                        val dx = x - startX
+                        if (dy > need && dy > kotlin.math.abs(dx) * 1.5f) {
+                            done = true
+                            val night = !darkNow
+                            (if (night) DarkThemePreference.ON else DarkThemePreference.OFF).put(context, scope)
+                            if (me.ash.reader.brief.ui.LedeGestures.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                            android.widget.Toast.makeText(context, if (night) "Night" else "Day", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                } else if (pressed.size != 2) {
+                    startY = Float.NaN // a finger lifted or a third came down: start measuring again
+                }
+                if (done) event.changes.forEach { it.consume() }
+            }
+        }
+    }
+}

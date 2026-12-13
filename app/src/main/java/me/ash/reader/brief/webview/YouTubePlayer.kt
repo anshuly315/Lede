@@ -46,6 +46,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.edit
+import androidx.compose.ui.graphics.graphicsLayer
+import me.ash.reader.brief.motion.pictureLanding
 
 /** Lede: YouTube videos from YouTube feeds — the card look in lists and YouTube's player in the app. */
 object LedeYouTube {
@@ -82,18 +84,35 @@ object LedeYouTube {
      * The page that holds YouTube's player. It is loaded with an https address naming the app, so
      * YouTube knows which app embeds it (without that it refuses with "Error 153").
      */
-    fun playerHtml(id: String): String =
+    fun playerHtml(id: String, mute: Boolean = false, report: Boolean = false): String =
         """
         <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
         <style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}
-        iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head><body>
-        <iframe src="https://www.youtube-nocookie.com/embed/$id?autoplay=1&playsinline=1&rel=0&modestbranding=1"
+        iframe{position:absolute;inset:0;width:100%;height:100%;border:0${if (me.ash.reader.brief.ui.style.BriefStyle.paper && me.ash.reader.brief.ui.style.BriefStyle.paperGreyPictures) ";filter:grayscale(1)" else ""}}</style></head><body>
+        <iframe src="https://www.youtube-nocookie.com/embed/$id?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1${if (mute) "&mute=1" else ""}${if (report) "&origin=$ORIGIN" else ""}"
           referrerpolicy="strict-origin-when-cross-origin"
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+        ${if (report) REPORT_JS else ""}
         </body></html>
         """.trimIndent()
 
     const val ORIGIN = "https://com.ay.lede"
+
+    /**
+     * Lede (round 8): tells the app (window.LedeYT.playing()) once the video is really playing, by
+     * listening to the iframe API's state messages, so the list can show the poster until then.
+     */
+    private const val REPORT_JS =
+        "<script>(function(){var f=document.querySelector('iframe'),done=false;" +
+            "function hello(){try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*')}catch(e){}}" +
+            "f.addEventListener('load',function(){hello();var n=0,t=setInterval(function(){hello();if(done||++n>40)clearInterval(t)},250)});" +
+            "window.addEventListener('message',function(e){try{var d=typeof e.data==='string'?JSON.parse(e.data):e.data;" +
+            "if(!done&&d&&d.info&&d.info.playerState===1&&window.LedeYT){done=true;LedeYT.playing()}}catch(x){}})})()</script>"
+
+    /** Lede (12 Dec): turns the sound on in [playerHtml]'s player (YouTube's iframe API, by message). */
+    const val UNMUTE_JS =
+        "(function(){var f=document.querySelector('iframe');if(!f)return;" +
+            "['unMute','playVideo'].forEach(function(c){f.contentWindow.postMessage(JSON.stringify({event:'command',func:c,args:[]}),'*')});})()"
 
     private val tallSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
@@ -163,7 +182,9 @@ private class FullScreenChrome(private val activity: android.app.Activity?, priv
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier) {
+fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier, picture: String? = null) {
+    // Round 11: the list's own picture when there is one (already in the image cache, so it is there as the flight melts into it)
+    val poster = picture ?: LedeYouTube.thumbnail(link)
     val id = LedeYouTube.videoId(link) ?: return
     val context = LocalContext.current
     var playing by rememberSaveable(id) { mutableStateOf(false) }
@@ -182,8 +203,12 @@ fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier) {
     DisposableEffect(chrome) { onDispose { if (chrome.isFull) chrome.onHideCustomView() } }
 
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        val cardCornerPx = with(androidx.compose.ui.platform.LocalDensity.current) { me.ash.reader.brief.ui.Corner.Card.toPx() }
         Box(
             (if (tall) Modifier.height(screenHeight * 0.72f).aspectRatio(9f / 16f, matchHeightConstraintsFirst = true) else Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                // Lede (round 10): a YouTube story's picture is where the list's picture lands as it opens, and flies back from on Back.
+                .then(if (playing) Modifier else Modifier.pictureLanding(cardCornerPx, poster)
+                    .graphicsLayer { alpha = if (me.ash.reader.brief.motion.PictureFlight.hidesLanding) 0f else 1f })
                 .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)).background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {
@@ -229,7 +254,7 @@ fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier) {
                     modifier = Modifier.fillMaxSize().clickable {
                         if (inApp) playing = true else link?.let { YouTubeCards.open(context, it) }
                     },
-                    data = LedeYouTube.thumbnail(link),
+                    data = poster,
                     contentScale = ContentScale.Crop,
                 )
                 Box(
@@ -250,9 +275,13 @@ fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier) {
     }
 }
 
+/** Lede (13 Dec): true where the list draws its own play button instead (see ListVideoFrame). */
+val LocalHidePlayMark = androidx.compose.runtime.compositionLocalOf { false }
+
 /** The play mark drawn over a video's picture in the article list. */
 @Composable
 fun VideoPlayMark(modifier: Modifier = Modifier) {
+    if (LocalHidePlayMark.current) return
     Box(
         modifier.size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)),
         contentAlignment = Alignment.Center,

@@ -20,7 +20,7 @@ object SettingsIndex {
         SettingsEntry(R.string.title, null, Route.ReadingPageTitle, R.string.title, listOf(R.string.color_and_style, R.string.reading_page)),
         SettingsEntry(R.string.text, null, Route.ReadingPageText, R.string.text, listOf(R.string.color_and_style, R.string.reading_page)),
         SettingsEntry(R.string.images, null, Route.ReadingPageImage, R.string.images, listOf(R.string.color_and_style, R.string.reading_page)),
-        SettingsEntry(R.string.videos, null, Route.ReadingPageVideo, R.string.videos, listOf(R.string.color_and_style, R.string.reading_page)),
+        SettingsEntry(R.string.videos, null, Route.ReadingPageImage, R.string.videos, listOf(R.string.color_and_style, R.string.reading_page)),
         SettingsEntry(R.string.ai_settings, null, Route.AiModel, R.string.ai_settings, listOf()),
         SettingsEntry(R.string.filters_settings, null, Route.Filters, R.string.filters_settings, listOf()),
         SettingsEntry(R.string.stats_title, null, Route.ReadingStats, R.string.stats_title, listOf()),
@@ -79,8 +79,8 @@ object SettingsIndex {
         SettingsEntry(R.string.auto_hide_toolbars, null, Route.ReadingPageStyle, R.string.reading_page, listOf(R.string.color_and_style, R.string.reading_page)),
         SettingsEntry(R.string.title, R.string.title_desc, Route.ReadingPageStyle, R.string.reading_page, listOf(R.string.color_and_style, R.string.reading_page)),
         SettingsEntry(R.string.text, R.string.text_desc, Route.ReadingPageStyle, R.string.reading_page, listOf(R.string.color_and_style, R.string.reading_page)),
-        SettingsEntry(R.string.images, R.string.images_desc, Route.ReadingPageStyle, R.string.reading_page, listOf(R.string.color_and_style, R.string.reading_page)),
-        SettingsEntry(R.string.videos, R.string.videos_desc, Route.ReadingPageStyle, R.string.reading_page, listOf(R.string.color_and_style, R.string.reading_page)),
+        SettingsEntry(R.string.images, R.string.images_desc, Route.ReadingPageImage, R.string.reading_page, listOf(R.string.color_and_style, R.string.reading_page)),
+        SettingsEntry(R.string.videos, R.string.videos_desc, Route.ReadingPageImage, R.string.reading_page, listOf(R.string.color_and_style, R.string.reading_page)),
         SettingsEntry(R.string.tonal_elevation, null, Route.ReadingPageStyle, R.string.reading_page, listOf(R.string.color_and_style, R.string.reading_page)),
         SettingsEntry(R.string.tidy_newsletters, R.string.tidy_newsletters_desc, Route.ReadingPageStyle, R.string.reading_page, listOf(R.string.color_and_style, R.string.reading_page)),
         SettingsEntry(R.string.use_bold_characters, null, Route.ReadingBoldCharacters, R.string.bold_characters, listOf(R.string.color_and_style, R.string.reading_page, R.string.bold_characters)),
@@ -96,9 +96,9 @@ object SettingsIndex {
         SettingsEntry(R.string.rounded_corners, null, Route.ReadingPageImage, R.string.images, listOf(R.string.color_and_style, R.string.reading_page, R.string.images)),
         SettingsEntry(R.string.horizontal_padding, null, Route.ReadingPageImage, R.string.images, listOf(R.string.color_and_style, R.string.reading_page, R.string.images)),
         SettingsEntry(R.string.maximize, null, Route.ReadingPageImage, R.string.images, listOf(R.string.color_and_style, R.string.reading_page, R.string.images)),
-        SettingsEntry(R.string.rounded_corners, null, Route.ReadingPageVideo, R.string.videos, listOf(R.string.color_and_style, R.string.reading_page, R.string.videos)),
-        SettingsEntry(R.string.horizontal_padding, null, Route.ReadingPageVideo, R.string.videos, listOf(R.string.color_and_style, R.string.reading_page, R.string.videos)),
-        SettingsEntry(R.string.maximize, null, Route.ReadingPageVideo, R.string.videos, listOf(R.string.color_and_style, R.string.reading_page, R.string.videos)),
+        SettingsEntry(R.string.rounded_corners, null, Route.ReadingPageImage, R.string.videos, listOf(R.string.color_and_style, R.string.reading_page, R.string.videos)),
+        SettingsEntry(R.string.horizontal_padding, null, Route.ReadingPageImage, R.string.videos, listOf(R.string.color_and_style, R.string.reading_page, R.string.videos)),
+        SettingsEntry(R.string.maximize, null, Route.ReadingPageImage, R.string.videos, listOf(R.string.color_and_style, R.string.reading_page, R.string.videos)),
         SettingsEntry(R.string.ai_settings_article_prompt, null, Route.AiModel, R.string.ai_settings, listOf(R.string.ai_settings)),
         SettingsEntry(R.string.ai_settings_gist_prompt, null, Route.AiModel, R.string.ai_settings, listOf(R.string.ai_settings)),
         SettingsEntry(R.string.ai_settings_card_prompt, null, Route.AiModel, R.string.ai_settings, listOf(R.string.ai_settings)),
@@ -124,6 +124,7 @@ object SettingsIndex {
 
     val extras: List<Extra> = listOf(
         // Pages
+        Extra("Pictures & videos", Route.ReadingPageImage, "Reading page › Advanced (hold)", "images videos photos pictures corners padding maximize full width", isPage = true), // Lede (13 Dec)
         Extra("Glass", Route.Glass, "Color and style", "liquid blur frosted crystal transparent effect", isPage = true),
         Extra("Read aloud", Route.ReadAloud, "", "voice speech tts listen speak audio", isPage = true),
         Extra("Widgets", Route.Widgets, "", "home screen widget headlines card briefing read later listen streak night day colours", isPage = true), // Lede (10 Dec)
@@ -155,10 +156,12 @@ object SettingsIndex {
         Extra("Pinch to resize the list", Route.FlowPageStyle, "Color and style › Lists page", "zoom gesture size"),
         // Interaction
         Extra("Haptics", Route.Interaction, "Gestures", "vibration vibrate haptic feedback strong light"),
-        Extra("Notifications", Route.Notifications, "Startup & alerts", "feeds notify alerts digest android"),
+        Extra("Notifications", Route.NotificationAlerts, "Startup & alerts › Notifications", "feeds notify alerts digest android when times watched words test"),
         Extra("Mark as read button", Route.Interaction, "Interaction", "fab"),
-        Extra("Play YouTube in Lede", Route.Interaction, "Interaction › YouTube", "video player"),
-        Extra("Videos as cards", Route.Interaction, "Interaction › YouTube", "video thumbnail"),
+        // Lede (12 Dec): these live under Reading page › Advanced (hold), not in Gestures
+        Extra("Play YouTube in Lede", Route.ReadingPageStyle, "Reading page › Advanced (hold) › YouTube", "video player"),
+        Extra("Videos as cards", Route.ReadingPageStyle, "Reading page › Advanced (hold) › YouTube", "video thumbnail"),
+        Extra("Autoplay videos in lists", Route.ReadingPageStyle, "Reading page › Advanced (hold) › YouTube", "video play inline list muted wifi auto play"),
         Extra("Swipe left", Route.Interaction, "Interaction", "gesture next article swipe between articles star share"),
         Extra("Swipe right", Route.Interaction, "Interaction", "gesture previous article swipe between articles star share"),
         Extra("Pull on the article", Route.Interaction, "Interaction", "gesture summary back"),

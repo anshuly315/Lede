@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +20,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.remember
 import me.ash.reader.ui.component.FeedIcon
 
 /**
@@ -67,11 +70,22 @@ fun CountPill(count: Int, modifier: Modifier = Modifier) {
     // Lede: on AMOLED black the count is a light pill with dark figures (clear, like Smart RSS);
     // elsewhere a soft tonal pill.
     // Lede: the counts carry the accent (the Lede colour's orange), so the brand shows on Feeds.
+    // Lede (owner, 13 Dec): every pill the same width, sized for three figures ("888" in this
+    // style), the number centred, so the pills line up in one even column down the Feeds tree.
+    // Only a count of 1000 or more makes its pill wider.
+    val style = MaterialTheme.typography.labelMedium.merge(
+        fontFeatureSettings = "tnum", letterSpacing = 0.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+    )
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val minWidth = remember(style, measurer, density) { with(density) { measurer.measure("888", style).size.width.toDp() } + 20.dp }
     androidx.compose.foundation.layout.Box(
         modifier
+            .widthIn(min = minWidth)
             .clip(me.ash.reader.brief.ui.Corner.Pill) // Lede (owner, 11 Dec): nearly square in E-ink
             .background(if (amoledBlack()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer)
             .padding(horizontal = 10.dp, vertical = 3.dp),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
         me.ash.reader.brief.motion.RollingNumber(
             value = count,

@@ -78,6 +78,8 @@ import me.ash.reader.infrastructure.preference.LocalThemeIndex
 import me.ash.reader.infrastructure.preference.ThemeIndexPreference
 import me.ash.reader.brief.ui.LEDE_COLOUR
 import me.ash.reader.brief.ui.isLedeColour
+import me.ash.reader.brief.ui.ColourLook
+import me.ash.reader.brief.ui.colourLook
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.theme.palette.TonalPalettes
 import kotlin.math.atan2
@@ -107,7 +109,8 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
     val custom = LocalCustomPrimaryColor.current
     val chosenNamed = LedeNamedColours.firstOrNull { themeIndex == 4 && custom.equals(it.second, ignoreCase = true) }
     val ledeSelected = themeIndex == 4 && custom.isLedeColour()
-    val customSelected = themeIndex == 4 && chosenNamed == null && !ledeSelected
+    val chosenLook = if (themeIndex == 4) custom.colourLook() else null // Lede (12 Dec)
+    val customSelected = themeIndex == 4 && chosenNamed == null && !ledeSelected && chosenLook == null
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(chosenNamed != null || customSelected) } // Lede (9 Dec): kept when the card scrolls out of the list
     var customSheet by remember { mutableStateOf(false) }
     // Lede (owner, 9 Dec): hold the card to show the colour scheme style and contrast (they were in Advanced).
@@ -148,6 +151,14 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
                 }
                 if (open) Swatch("Custom", customSelected, Modifier.weight(1f), icon = Icons.Outlined.Add, colour = if (customSelected) hexColour(custom) else null) { customSheet = true }
                 else Swatch("More", false, Modifier.weight(1f), icon = Icons.Outlined.ExpandMore) { open = true }
+            }
+            // Lede (owner, 12 Dec): three ready-made looks, each a whole scheme with its own light or dark.
+            Row {
+                ColourLook.entries.forEach { look ->
+                    Swatch(look.label, chosenLook == look, Modifier.weight(1f), mix = look.swatch) {
+                        CustomPrimaryColorPreference.put(context, scope, look.key); ThemeIndexPreference.put(context, scope, 4)
+                    }
+                }
             }
             if (open) {
                 val rest = if (walls.isNotEmpty()) LedeNamedColours else LedeNamedColours.drop(3)

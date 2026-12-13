@@ -68,6 +68,9 @@ class BriefFlowState internal constructor(private val triage: MutableState<Boole
      */
     internal var fabHiddenByFinger by mutableStateOf(false)
 
+    /** Lede (12 Dec): the gist card is open at the top of the Unread list (the top bar's spark). */
+    var gistCardOpen by mutableStateOf(false)
+
     /** The inbox zero celebration is showing. */
     internal var celebrate by mutableStateOf(false)
 
@@ -76,6 +79,7 @@ class BriefFlowState internal constructor(private val triage: MutableState<Boole
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (source == NestedScrollSource.UserInput) {
+                    if (kotlin.math.abs(available.y) > 1f) gistCardOpen = false // Lede: scrolling folds the gist card back into the spark
                     if (available.y < -1f) fabHiddenByFinger = true
                     else if (available.y > 1f) fabHiddenByFinger = false
                 }
@@ -99,11 +103,44 @@ class BriefFlowState internal constructor(private val triage: MutableState<Boole
 fun rememberBriefFlowState(filterUiState: FilterState): BriefFlowState {
     val triage = rememberSaveable { mutableStateOf(false) }
     val state = remember { BriefFlowState(triage) }
-    LaunchedEffect(filterUiState.copy(searchContent = null)) { state.fabHiddenByFinger = false }
+    LaunchedEffect(filterUiState.copy(searchContent = null)) { state.fabHiddenByFinger = false; state.gistCardOpen = false }
     return state
 }
 
-/** The AI gist / Triage button, for the scaffold's floating action button slot. */
+/** Lede (12 Dec): starts a new Triage run on this list (the gist card's Triage button, as the old pill did). */
+fun BriefFlowState.startTriage(briefViewModel: BriefListViewModel) {
+    briefViewModel.triageSession = null
+    briefViewModel.triageResume = false
+    gistCardOpen = false
+    showTriage = true
+}
+
+/**
+ * Lede (12 Dec): the gist card at the top of the Unread list, for FlowPage (above the list, so the
+ * list's rows keep their indices).
+ */
+@Composable
+fun BriefGistCard(
+    state: BriefFlowState,
+    filterUiState: FilterState,
+    onAiSettings: () -> Unit,
+    /** Lede (12 Dec fixes): the list Triage starts from and its unread check, so the card's "Triage N" is the run's real size. */
+    pagingItems: LazyPagingItems<ArticleFlowItem>? = null,
+    viewModel: ArticleListReaderViewModel? = null,
+    briefViewModel: BriefListViewModel = hiltViewModel(),
+) {
+    val triageCount = if (state.gistCardOpen && pagingItems != null && viewModel != null) triageCards(pagingItems, viewModel).size else 0
+    GistCard(
+        visible = state.gistCardOpen && filterUiState.filter.isUnread(),
+        filter = filterUiState.copy(searchContent = null),
+        triageCount = triageCount,
+        onReadGist = { state.gistCardOpen = false; state.showGist = true },
+        onTriage = { state.startTriage(briefViewModel) },
+        onAiSettings = { state.gistCardOpen = false; onAiSettings() },
+    )
+}
+
+/** The AI gist / Triage button, for the scaffold's floating action button slot (Lede, 12 Dec: no longer on the Unread list). */
 @Composable
 fun BriefFlowFab(
     state: BriefFlowState,
@@ -221,21 +258,13 @@ fun BriefFlowOverlays(
         val session = remember {
             briefViewModel.triageSession
                 ?: TriageSession(
-                        articles =
-                            pagingItems
-                                ?.itemSnapshotList
-                                ?.filterIsInstance<ArticleFlowItem.Article>()
-                                ?.map { it.articleWithFeed }
-                                ?.filter { viewModel.diffMapHolder.checkIfUnread(it) }
-                                ?.distinctBy { it.article.id }
-                                // Watched words first.
-                                ?.let { list -> me.ash.reader.brief.filters.WatchedWords.watchedFirst(list) { it.article.title } }
-                                ?: emptyList(),
+                        articles = pagingItems?.let { triageCards(it, viewModel) } ?: emptyList(),
                         // A feed wins over its group: after a feed comes the next feed.
                         groupId = if (filterUiState.feed == null) filterUiState.group?.id else null,
                         feedId = filterUiState.feed?.id,
                         title = filterUiState.feed?.name ?: filterUiState.group?.name,
                     )
+                    .also { it.scopeLabel = triageScopeLabel(filterUiState) }
                     .also {
                         // The place it starts in begins with the list's cards; on an Unread list
                         // they are its first articles, so its next load carries on after them.
@@ -301,6 +330,11 @@ fun BriefFlowOverlays(
             heading = stringResource(R.string.ai_gist_of, titleText),
             onDismissRequest = { state.showGist = false },
             fullPage = true, // Lede (owner, 5 Dec): a whole page, with Short / Detailed
+            onOpenArticle = { id -> // Lede (12 Dec): The Lede's stories open their articles
+                state.showGist = false
+                val index = pagingItems?.itemSnapshotList?.indexOfFirst { it is ArticleFlowItem.Article && it.articleWithFeed.article.id == id }?.coerceAtLeast(0) ?: 0
+                navigateToArticle(id, index)
+            },
         )
     }
 }
@@ -316,3 +350,23 @@ fun briefPullToLoadPadding(filterBarStyle: Int): Dp =
 /** The pull-to-load hint stays above the navigation bar. */
 val briefPullToLoadInsets: WindowInsets
     @Composable get() = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
+
+/**
+ * Lede (12 Dec fixes): the cards a new Triage run starts with: the list's unread articles, once each,
+ * watched words first. The gist card's "Triage N" counts the same list, so the two always agree.
+ */
+internal fun triageCards(pagingItems: LazyPagingItems<ArticleFlowItem>, viewModel: ArticleListReaderViewModel): List<me.ash.reader.domain.model.article.ArticleWithFeed> =
+    pagingItems.itemSnapshotList
+        .filterIsInstance<ArticleFlowItem.Article>()
+        .map { it.articleWithFeed }
+        .filter { viewModel.diffMapHolder.checkIfUnread(it) }
+        .distinctBy { it.article.id }
+        // Watched words first.
+        .let { list -> me.ash.reader.brief.filters.WatchedWords.watchedFirst(list) { it.article.title } }
+
+/** Lede (12 Dec fixes): the header's place name when a run covers everything: the list's filter (Unread, All, Starred). */
+internal fun triageScopeLabel(filterUiState: FilterState): String = when {
+    filterUiState.filter.isUnread() -> "Unread"
+    filterUiState.filter.isStarred() -> "Starred"
+    else -> "All"
+}

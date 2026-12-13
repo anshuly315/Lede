@@ -423,9 +423,11 @@ fun ReadingPage(
                                             afterHeadline = { // Brief You
                                                 me.ash.reader.brief.ai.TranslationBanner(translate) // Brief You
                                                 me.ash.reader.brief.ai.ArticleSummaryBox(readerState.articleId, readerState.title, readerState.content.text, onOpenSheet = { brief.askFirst = true; brief.showSummary = true }) // Lede: the summary under the headline; "Ask about it" opens straight to the question
-                                                me.ash.reader.brief.webview.YouTubePlayerCard(link) // Lede: YouTube's player for YouTube feeds
+                                                me.ash.reader.brief.webview.YouTubePlayerCard(link, picture = me.ash.reader.brief.reading.FeedContent.listImage(readingUiState.articleWithFeed?.article?.img, link)) // Lede: YouTube's player for YouTube feeds
                                                 me.ash.reader.brief.player.ArticleMediaCard(title.orEmpty(), feedName, me.ash.reader.brief.reading.FeedContent.listImage(readingUiState.articleWithFeed?.article?.img, link), feedIcon = readingUiState.articleWithFeed?.feed?.icon) // Brief You: its episode or video
                                             }, // Brief You
+                                            // Lede (12 Dec): the list picture on top when the article has none of its own (not for episodes and videos, whose cards show it)
+                                            listPicture = if (brief.extras?.mediaUrl == null && me.ash.reader.brief.webview.LedeYouTube.videoId(link) == null) me.ash.reader.brief.reading.FeedContent.listImage(readingUiState.articleWithFeed?.article?.img, link) else null,
                                         )
                                         PullToLoadIndicator(
                                             modifier = Modifier.padding( // Brief You (Lede): from just under the top bar / above the article bar

@@ -190,7 +190,7 @@ private fun LookPreview(look: StartupLook, width: androidx.compose.ui.unit.Dp) {
 @Composable
 fun LookOpening(look: StartupLook, onFinished: () -> Unit, modifier: Modifier = Modifier, preview: Boolean = false) {
     val clock = remember { Animatable(0f) }
-    val total = look.holdEnd + END_MS
+    val total = STARTUP_HOLD + END_MS
     LaunchedEffect(Unit) {
         // Let the app's first heavy frames pass before the clock starts (as the other openings do).
         withFrameNanos { }

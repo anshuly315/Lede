@@ -204,12 +204,14 @@ internal fun LookStage(
     val d = density.density
     Canvas(
         modifier.fillMaxSize().graphicsLayer {
-            if (mode == StageMode.Startup) alpha = 1f - endOf(look, ms())
+            if (mode == StageMode.Startup) alpha = 1f - endOf(ms())
         },
     ) {
-        val t = ms()
+        val clock = ms()
+        // Later starts: the look plays up to its full mark (holdEnd), holds it, then ends in the middle at STARTUP_HOLD.
+        val t = if (mode == StageMode.Startup) min(clock, look.holdEnd) else clock
         val p = pos()
-        val grow = if (mode == StageMode.Startup) 1f + .06f * endOf(look, t) else 1f
+        val grow = if (mode == StageMode.Startup) 1f + .06f * endOf(clock) else 1f
         val intro = mode == StageMode.Intro
         when (look) {
             StartupLook.FrontPage -> frontPage(kit, t, p, intro, grow, topPx, bottomPx, d, paper, if (paper) surface else Paper, if (paper) inkOnPaper else Ink, pages)
@@ -220,7 +222,7 @@ internal fun LookStage(
 }
 
 /** Later starts: 0..1 through the ending in the middle. */
-private fun endOf(look: StartupLook, t: Float): Float = eIO(seg(t, look.holdEnd, look.holdEnd + END_MS))
+private fun endOf(t: Float): Float = eIO(seg(t, STARTUP_HOLD, STARTUP_HOLD + END_MS))
 
 /**
  * The wordmark from its own paths: the crop box's top-left at ([x], [y]) and [w] wide. The letters can slide
@@ -363,9 +365,10 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
     val dg = if (intro) eIO(seg(t, 1800f, 3100f)) else 0f
     val fl = eOut(seg(t, 200f, 900f))
     val pr = p.coerceIn(0f, 1f)
-    // The icon's art feathered in a circle (solid to ~45% of the radius, clear well inside the image's own edge, so no
-    // square edge shows: the mask reaches 0 at 43% of the width, and the layer is clipped to that circle as well);
-    // into the welcome page it grows past the screen and dissolves into the sky.
+    // The icon's art feathered in a circle: solid in the middle, then a long soft (bell-shaped) falloff that is fully
+    // clear at 46% of the picture's width, well inside its own edge. No clip, no disc or glow behind it: a hard clip
+    // or a straight-line falloff left a faint ring on the phone (12 Dec). Into the welcome page it grows past the
+    // screen and dissolves into the sky.
     val aw0 = min(240f * d, w * .667f)
     val acy0 = h * .372f
     val art = kit.art
@@ -380,14 +383,22 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
         if (alpha > .003f) {
             val left = acx - aw / 2f
             val topY = acy - aw / 2f
-            val m1 = mixf(.45f, .32f, dg)
+            val m1 = mixf(.30f, .22f, dg)
+            val f = { k: Float -> m1 + (1f - m1) * k } // a stop between the solid middle and the rim
             drawIntoCanvas { c ->
                 c.saveLayer(Rect(0f, 0f, w, h), Paint())
-                c.clipPath(Path().apply { addOval(Rect(Offset(acx, acy), aw * .44f)) })
                 drawImage(art, dstOffset = IntOffset(left.toInt(), topY.toInt()), dstSize = IntSize(aw.toInt().coerceAtLeast(1), aw.toInt().coerceAtLeast(1)), alpha = alpha.coerceIn(0f, 1f), filterQuality = FilterQuality.Medium)
                 drawRect(
-                    Brush.radialGradient(0f to Color.Black, m1 to Color.Black, .9f to Color.Transparent, center = Offset(acx, acy), radius = aw * .48f),
-                    topLeft = Offset(left, topY), size = Size(aw, aw), blendMode = BlendMode.DstIn,
+                    Brush.radialGradient(
+                        0f to Color.Black, m1 to Color.Black,
+                        f(.2f) to Color.Black.copy(alpha = .93f), f(.4f) to Color.Black.copy(alpha = .72f),
+                        f(.6f) to Color.Black.copy(alpha = .42f), f(.8f) to Color.Black.copy(alpha = .15f),
+                        f(.92f) to Color.Black.copy(alpha = .03f), 1f to Color.Transparent,
+                        center = Offset(acx, acy), radius = aw * .46f,
+                    ),
+                    // Lede (13 Dec): over the whole layer, not just the picture's square: the picture is drawn at whole
+                    // pixels, so a 1 px strip of its top and left edge fell outside a square mask and showed as a faint line.
+                    topLeft = Offset.Zero, size = Size(w, h), blendMode = BlendMode.DstIn,
                 )
                 c.restore()
             }
@@ -414,24 +425,48 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
     fun segStart(i: Int) = 24f * d + i * (segW + 8f * d)
     if (rib > 0f) {
         val ks = ww / (230f * d)
-        val anchor = listOf(96f to 508.5f, 162.3f to 493.4f, 233.1f to 490.8f, 253.9f to 498.7f)
         val hh = if (intro) eIO(seg(t, 2650f, 3450f)) else 0f
         val ext = (p.coerceIn(0f, (pages - 1).toFloat())) * (segW + 8f * d) * hh
-        val pts = anchor.mapIndexed { i, (ax, ay) ->
-            val att = Offset(wx + (ax - 65f) / 230f * ww, wy + (ay - 420f) / 230f * ww)
-            val bar = Offset(segStart(0) + i / 3f * segW + ext * i / 3f, barsY)
-            Offset(mixf(att.x, bar.x, hh), mixf(att.y, bar.y, hh) - sin(PI.toFloat() * hh) * 10f * d * (1f - i * .15f))
+        // Lede (owner, 13 Dec): under the wordmark it is the logo's own swish (a filled crescent, a point at each
+        // end, full in the middle) in the logo's colours, placed as the mark places it. Lifting to become the
+        // first progress bar it changes shape, not swaps: its upper and lower edges glide to the bar's top and
+        // bottom edges, the ends round off into the bar's caps, and its colours turn into the bar's.
+        val k = ww / MARK_W
+        val wyL = wy + (1f - wd) * 18f * d
+        fun mark(px: Float, py: Float) = Offset(wx + (px - MARK_X) * k, wyL + (py - MARK_Y) * k)
+        val upper = listOf(110f to 236f, 260f to 196f, 470f to 190f, 467.57f to 214f).map { (x, y) -> mark(x, y) }
+        val lower = listOf(110f to 236f, 270f to 210f, 470f to 204f, 467.57f to 214f).map { (x, y) -> mark(x, y) }
+        val half = 2f * d
+        fun toBar(o: Offset, i: Int, dy: Float): Offset {
+            val bar = Offset(segStart(0) + i / 3f * segW + ext * i / 3f, barsY + dy)
+            return Offset(mixf(o.x, bar.x, hh), mixf(o.y, bar.y, hh) - sin(PI.toFloat() * hh) * 10f * d * (1f - i * .15f))
         }
-        val path = Path().apply { moveTo(pts[0].x, pts[0].y); cubicTo(pts[1].x, pts[1].y, pts[2].x, pts[2].y, pts[3].x, pts[3].y) }
-        val drawn = if (rib >= 1f) path else Path().also { out -> PathMeasure().apply { setPath(path, false); getSegment(0f, length * rib, out, true) } }
+        val up = upper.mapIndexed { i, o -> toBar(o, i, -half) }
+        val lo = lower.mapIndexed { i, o -> toBar(o, i, half) }
+        val shape = Path().apply {
+            moveTo(up[0].x, up[0].y); cubicTo(up[1].x, up[1].y, up[2].x, up[2].y, up[3].x, up[3].y)
+            lineTo(lo[3].x, lo[3].y); cubicTo(lo[2].x, lo[2].y, lo[1].x, lo[1].y, lo[0].x, lo[0].y); close()
+        }
+        fun mid(a: Offset, b: Offset) = Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f)
+        val r0 = (lo[0] - up[0]).getDistance() / 2f
+        val r3 = (lo[3] - up[3]).getDistance() / 2f
+        val spine = Path().apply { val m = (0..3).map { mid(up[it], lo[it]) }; moveTo(m[0].x, m[0].y); cubicTo(m[1].x, m[1].y, m[2].x, m[2].y, m[3].x, m[3].y) }
+        val left = minOf(up[0].x, lo[0].x) - r0 - 2f * d
+        val right = maxOf(up.maxOf { it.x }, lo.maxOf { it.x }) + r3 + 2f * d
         withTransform({ scale(grow, grow, Offset(wx + ww / 2f, wy + ww * MARK_H / MARK_W / 2f)) }) {
-            val blue = if (paper) inkOnPaper else BrandBlue
-            if (!paper) drawPath(drawn, blue.copy(alpha = .35f), style = Stroke(mixf(12f * ks, 9f, hh) * d, cap = StrokeCap.Round))
-            drawPath(
-                drawn,
-                if (paper) Brush.horizontalGradient(listOf(blue, blue)) else Brush.horizontalGradient(listOf(Color(0xFF5B9BFF), BrandBlue), startX = segStart(0), endX = w - 24f * d),
-                style = Stroke(mixf(4.5f * ks, 4f, hh) * d, cap = StrokeCap.Round),
-            )
+            clipRect(left = left, top = 0f, right = left + (right - left) * rib, bottom = h) {
+                val logo = if (paper) androidx.compose.ui.graphics.SolidColor(inkOnPaper)
+                    else Brush.horizontalGradient(0f to Color(0x002D7FF9), .35f to Color(0xFF2D7FF9), 1f to Color(0x330A4EC4), startX = mark(110f, 0f).x, endX = mark(470f, 0f).x)
+                val bar = if (paper) androidx.compose.ui.graphics.SolidColor(inkOnPaper)
+                    else Brush.horizontalGradient(listOf(Color(0xFF5B9BFF), BrandBlue), startX = segStart(0), endX = w - 24f * d)
+                if (!paper && hh > 0f) drawPath(spine, BrandBlue.copy(alpha = .35f), alpha = hh, style = Stroke(mixf(12f * ks, 9f, hh) * d, cap = StrokeCap.Round))
+                for ((brush, a) in listOf(logo to 1f - hh, bar to hh)) {
+                    if (a <= 0f) continue
+                    drawPath(shape, brush, alpha = a)
+                    if (r0 > .3f) drawCircle(brush, r0, mid(up[0], lo[0]), alpha = a)
+                    if (r3 > .3f) drawCircle(brush, r3, mid(up[3], lo[3]), alpha = a)
+                }
+            }
         }
     }
     // The other progress segments fade in once the bar has landed; the bar takes each one over in turn.

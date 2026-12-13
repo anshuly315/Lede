@@ -49,6 +49,41 @@ sealed interface ThemeColorSource {
      * the accent (tertiary), and navy-tinted surfaces in dark mode. The first and default colour.
      */
     data object Lede : ThemeColorSource
+
+    /** Lede (12 Dec): one of the ready-made looks (Ember, Paper and ink, Dusk): a whole scheme, not a seed. */
+    data class Look(val look: ColourLook) : ThemeColorSource
+}
+
+/**
+ * Lede (owner, 12 Dec): three ready-made colour looks, picked in Color & style next to Lede and the
+ * colours. Each is a whole scheme in one mode (Ember and Dusk dark, Paper and ink light), so picking
+ * one also sets the app's light or dark for as long as it is chosen. Kept like the Lede colour: theme
+ * index 4 with [key] as the custom colour value. E-ink ignores them.
+ */
+enum class ColourLook(
+    val key: String,
+    val label: String,
+    val dark: Boolean,
+    /** Page, container and accent, for the picker's swatch. */
+    val swatch: List<Color>,
+    /** Laid over the glass bars' frost, so the glass takes the look's warmth or coolness. */
+    val glassWash: Color,
+) {
+    Ember("ember", "Ember", true, listOf(Color(0xFF15110D), Color(0xFF2E261F), Color(0xFFE8B45A)), Color(255, 238, 215).copy(alpha = 0.07f)),
+    PaperInk("paper_ink", "Paper and ink", false, listOf(Color(0xFFF4EFE6), Color(0xFF1A1A1A), Color(0xFFF25200)), Color.White.copy(alpha = 0.55f)),
+    Dusk("dusk", "Dusk", true, listOf(Color(0xFF0B1630), Color(0xFF2D7FF9), Color(0xFFFF7A33)), Color(200, 220, 255).copy(alpha = 0.07f)),
+}
+
+/** Lede: the look this custom colour value names, if any. */
+fun String.colourLook(): ColourLook? = ColourLook.entries.firstOrNull { it.key.equals(this, ignoreCase = true) }
+
+/** Lede: the colour look in use now (none in E-ink). */
+@Composable
+@androidx.compose.runtime.ReadOnlyComposable
+fun currentColourLook(): ColourLook? {
+    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return null
+    if (me.ash.reader.infrastructure.preference.LocalThemeIndex.current != 4) return null
+    return LocalCustomPrimaryColor.current.colourLook()
 }
 
 /** Lede: the value of the custom colour setting that means the Lede colour (blank means it too). */
@@ -72,7 +107,8 @@ fun themeColorSources(): List<ThemeColorSource> {
             add(ThemeColorSource.Seed(PresetColor.pink))
             add(ThemeColorSource.Seed(PresetColor.purple))
             add(ThemeColorSource.Seed(PresetColor.yellow))
-            add(if (custom.isLedeColour()) ThemeColorSource.Lede else ThemeColorSource.Seed(custom.safeHexToColor()))
+            add(custom.colourLook()?.let { ThemeColorSource.Look(it) } // Lede (12 Dec): Ember, Paper and ink, Dusk
+                ?: if (custom.isLedeColour()) ThemeColorSource.Lede else ThemeColorSource.Seed(custom.safeHexToColor()))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 && !inEditMode) {
                 val colors =
                     WallpaperManager.getInstance(context).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
@@ -101,6 +137,8 @@ fun materialYouColorScheme(
     // Lede: the e-ink look replaces the whole scheme, whatever the colour source.
     if (me.ash.reader.brief.ui.style.BriefStyle.paper) return einkScheme(isDark, isAmoled)
     // Lede: no colour choice leaves text unreadable; Warm or Gray laid on in light mode (View menu / Color & style).
+    // Lede (12 Dec): a colour look is its own whole scheme (Warm / Gray paper does not apply).
+    if (source is ThemeColorSource.Look) return lookScheme(source.look).readable()
     me.ash.reader.brief.list.ListLook.init(context)
     @Suppress("UNUSED_VARIABLE") val paperVersion = me.ash.reader.brief.list.ListLook.version
     return me.ash.reader.brief.list.LedePaper.forApp(materialYouColorSchemeRaw(context, source, isDark, isAmoled).readable())
@@ -121,12 +159,12 @@ fun currentThemeColorSource(): ThemeColorSource {
 
 /** Lede (9 Dec): the scheme the app would use for [source] with [style] and [contrast] (for previews). */
 fun previewColorScheme(context: android.content.Context, source: ThemeColorSource, isDark: Boolean, style: PaletteStyle, contrast: Double): ColorScheme =
-    me.ash.reader.brief.list.LedePaper.forApp(
+    if (source is ThemeColorSource.Look) lookScheme(source.look).readable() else me.ash.reader.brief.list.LedePaper.forApp(
         materialYouColorSchemeRaw(context, source, isDark, isAmoled = false, style = style, contrast = contrast).readable()
     )
 
 /** Lede (9 Dec): the Lede colour keeps its own look whatever the scheme style. */
-fun ThemeColorSource.ignoresSchemeStyle(): Boolean = this is ThemeColorSource.Lede
+fun ThemeColorSource.ignoresSchemeStyle(): Boolean = this is ThemeColorSource.Lede || this is ThemeColorSource.Look
 
 private fun materialYouColorSchemeRaw(
     context: android.content.Context,
@@ -163,7 +201,100 @@ private fun materialYouColorSchemeRaw(
             }
         is ThemeColorSource.Seed -> seededScheme(source.color, isDark, isAmoled, style, contrast)
         ThemeColorSource.Lede -> ledeScheme(isDark, isAmoled, contrast)
+        is ThemeColorSource.Look -> lookScheme(source.look)
     }
+}
+
+/** Lede (12 Dec): the whole scheme of a colour look, every role set (light or dark is the look's own). */
+fun lookScheme(look: ColourLook): ColorScheme = when (look) {
+    ColourLook.Ember -> EmberScheme
+    ColourLook.PaperInk -> PaperInkScheme
+    ColourLook.Dusk -> DuskScheme
+}
+
+/** Lede: the "fixed" roles of a look, from its own container and text colours. */
+private fun ColorScheme.lookFixed(container: Color, containerDim: Color, ink: Color, inkVariant: Color): ColorScheme = copy(
+    primaryFixed = container, primaryFixedDim = containerDim, onPrimaryFixed = ink, onPrimaryFixedVariant = inkVariant,
+    secondaryFixed = container, secondaryFixedDim = containerDim, onSecondaryFixed = ink, onSecondaryFixedVariant = inkVariant,
+    tertiaryFixed = container, tertiaryFixedDim = containerDim, onTertiaryFixed = ink, onTertiaryFixedVariant = inkVariant,
+)
+
+/** Lede: Ember: dark and warm; amber only for the one main action (filled buttons, the selected pill). */
+private val EmberScheme: ColorScheme by lazy {
+    androidx.compose.material3.darkColorScheme(
+        primary = Color(0xFFE8B45A), onPrimary = Color(0xFF2A1B06),
+        primaryContainer = Color(0xFF4A3818), onPrimaryContainer = Color(0xFFFBE2B4),
+        inversePrimary = Color(0xFF7A5A1E),
+        secondary = Color(0xFFD7C2A8), onSecondary = Color(0xFF2A2018),
+        secondaryContainer = Color(0xFF3A2F25), onSecondaryContainer = Color(0xFFF3EADF),
+        tertiary = Color(0xFFE39B6B), onTertiary = Color(0xFF2E1404),
+        tertiaryContainer = Color(0xFF4E2F1C), onTertiaryContainer = Color(0xFFFFDCC4),
+        background = Color(0xFF15110D), onBackground = Color(0xFFF3EADF),
+        surface = Color(0xFF15110D), onSurface = Color(0xFFF3EADF),
+        surfaceVariant = Color(0xFF2E261F), onSurfaceVariant = Color(0xFFBFAE9C),
+        surfaceTint = Color(0xFF15110D), // no tinted elevation
+        inverseSurface = Color(0xFFF3EADF), inverseOnSurface = Color(0xFF2A231C),
+        error = Color(0xFFF2B8B5), onError = Color(0xFF601410),
+        errorContainer = Color(0xFF8C1D18), onErrorContainer = Color(0xFFF9DEDC),
+        outline = Color(0xFF8C7C6B), outlineVariant = Color(0xFF3E342A),
+        scrim = Color.Black,
+        surfaceBright = Color(0xFF3A3128), surfaceDim = Color(0xFF110E0B),
+        surfaceContainerLowest = Color(0xFF100D0A), surfaceContainerLow = Color(0xFF1A1511),
+        surfaceContainer = Color(0xFF211B16), surfaceContainerHigh = Color(0xFF2A231C),
+        surfaceContainerHighest = Color(0xFF2E261F),
+    ).lookFixed(Color(0xFF3A2F25), Color(0xFF2E261F), Color(0xFFF3EADF), Color(0xFFBFAE9C))
+}
+
+/** Lede: Paper and ink: light and editorial; ink for text and filled buttons, Lede orange only for small marks. */
+private val PaperInkScheme: ColorScheme by lazy {
+    androidx.compose.material3.lightColorScheme(
+        primary = LedeBrand.Ink, onPrimary = LedeBrand.Paper,
+        primaryContainer = Color(0xFFDDD4C3), onPrimaryContainer = LedeBrand.Ink,
+        inversePrimary = LedeBrand.InkLight,
+        secondary = Color(0xFF4A443D), onSecondary = LedeBrand.Paper,
+        secondaryContainer = Color(0xFFE4DCCD), onSecondaryContainer = LedeBrand.Ink,
+        tertiary = LedeBrand.Orange, onTertiary = Color.White, // badges, new counts, section labels
+        tertiaryContainer = LedeBrand.Orange, onTertiaryContainer = Color.White,
+        background = LedeBrand.Paper, onBackground = LedeBrand.Ink,
+        surface = LedeBrand.Paper, onSurface = LedeBrand.Ink,
+        surfaceVariant = Color(0xFFE4DCCD), onSurfaceVariant = Color(0xFF5E554B),
+        surfaceTint = LedeBrand.Paper,
+        inverseSurface = LedeBrand.Ink, inverseOnSurface = LedeBrand.Paper,
+        error = Color(0xFFB3261E), onError = Color.White,
+        errorContainer = Color(0xFFF9DEDC), onErrorContainer = Color(0xFF410E0B),
+        outline = Color(0xFF7A7064), outlineVariant = Color(0xFFCFC6B5),
+        scrim = Color.Black,
+        surfaceBright = Color(0xFFFAF7F1), surfaceDim = Color(0xFFE2DACB),
+        surfaceContainerLowest = Color(0xFFFAF7F1), surfaceContainerLow = Color(0xFFEFE9DE),
+        surfaceContainer = Color(0xFFEAE3D6), surfaceContainerHigh = Color(0xFFE4DCCD),
+        surfaceContainerHighest = Color(0xFFDDD4C3),
+    ).lookFixed(Color(0xFFE4DCCD), Color(0xFFDDD4C3), LedeBrand.Ink, Color(0xFF5E554B))
+}
+
+/** Lede: Dusk: dark, the icon's colours; navy page, Lede blue for quiet parts, orange for the main action. */
+private val DuskScheme: ColorScheme by lazy {
+    androidx.compose.material3.darkColorScheme(
+        primary = Color(0xFFFF7A33), onPrimary = Color(0xFF2A0E00),
+        primaryContainer = Color(0xFF5A2A10), onPrimaryContainer = Color(0xFFFFDCC8),
+        inversePrimary = Color(0xFFA83E00),
+        secondary = Color(0xFF7FB0FF), onSecondary = Color(0xFF04204D),
+        secondaryContainer = Color(0xFF173B76), onSecondaryContainer = Color(0xFFD6E4FF), // Lede blue at ~35% over the navy
+        tertiary = Color(0xFF8AB8FF), onTertiary = Color(0xFF04204D),
+        tertiaryContainer = LedeBrand.Blue, onTertiaryContainer = Color.White,
+        background = Color(0xFF0B1630), onBackground = Color(0xFFEEF2FA),
+        surface = Color(0xFF0B1630), onSurface = Color(0xFFEEF2FA),
+        surfaceVariant = Color(0xFF20315A), onSurfaceVariant = Color(0xFFA9B6CF),
+        surfaceTint = Color(0xFF0B1630),
+        inverseSurface = Color(0xFFEEF2FA), inverseOnSurface = Color(0xFF142242),
+        error = Color(0xFFF2B8B5), onError = Color(0xFF601410),
+        errorContainer = Color(0xFF8C1D18), onErrorContainer = Color(0xFFF9DEDC),
+        outline = Color(0xFF7383A3), outlineVariant = Color(0xFF2A3A5E),
+        scrim = Color.Black,
+        surfaceBright = Color(0xFF26365A), surfaceDim = Color(0xFF08112A),
+        surfaceContainerLowest = Color(0xFF07102A), surfaceContainerLow = Color(0xFF101D3A),
+        surfaceContainer = Color(0xFF142242), surfaceContainerHigh = Color(0xFF1A2A4E),
+        surfaceContainerHighest = Color(0xFF20315A),
+    ).lookFixed(Color(0xFF173B76), Color(0xFF142242), Color(0xFFEEF2FA), Color(0xFFA9B6CF))
 }
 
 /**

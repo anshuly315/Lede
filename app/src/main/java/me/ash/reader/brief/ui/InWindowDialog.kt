@@ -14,6 +14,9 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -224,6 +227,41 @@ private fun DialogScaffold(
                     tonalElevation = AlertDialogDefaults.TonalElevation,
                 ) {
                     Column(modifier = Modifier.padding(24.dp)) {
+                        // Lede (owner, 12 Dec, ideas board 7c): with an icon and a title, both sit on one line: the
+                        // icon in a small tile, the title beside it. A dialog with only one of them is drawn as before.
+                        if (icon != null && title != null) {
+                            val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+                            val scheme = MaterialTheme.colorScheme
+                            val tileShape = androidx.compose.foundation.shape.RoundedCornerShape(if (paper) 4.dp else 12.dp)
+                            androidx.compose.foundation.layout.Row(
+                                modifier = Modifier.padding(bottom = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier =
+                                        Modifier.size(40.dp)
+                                            .then(
+                                                if (paper) Modifier.border(1.dp, scheme.onSurface, tileShape)
+                                                else Modifier.background(scheme.secondaryContainer, tileShape)
+                                            ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    CompositionLocalProvider(
+                                        LocalContentColor provides (if (paper) scheme.onSurface else scheme.onSecondaryContainer)
+                                    ) {
+                                        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { icon() }
+                                    }
+                                }
+                                androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
+                                CompositionLocalProvider(
+                                    LocalContentColor provides AlertDialogDefaults.titleContentColor
+                                ) {
+                                    ProvideTextStyle(MaterialTheme.typography.titleLarge) {
+                                        Box(Modifier.weight(1f)) { title() }
+                                    }
+                                }
+                            }
+                        } else {
                         icon?.let {
                             CompositionLocalProvider(
                                 LocalContentColor provides AlertDialogDefaults.iconContentColor
@@ -254,6 +292,7 @@ private fun DialogScaffold(
                                     }
                                 }
                             }
+                        }
                         }
                         text?.let {
                             CompositionLocalProvider(

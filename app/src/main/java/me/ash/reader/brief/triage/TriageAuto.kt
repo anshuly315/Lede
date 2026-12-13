@@ -78,12 +78,20 @@ fun TriageSettings() {
     var seconds by remember { mutableIntStateOf(TriageAuto.seconds(context)) }
     var actionDialog by remember { mutableStateOf(false) }
     var delayDialog by remember { mutableStateOf(false) }
+    // Lede (12 Dec): Cards, Deck or Headlines.
+    remember { TriageModes.init(context) }
+    var modeDialog by remember { mutableStateOf(false) }
 
     Subtitle(
         modifier = Modifier.padding(horizontal = 24.dp),
         text = stringResource(R.string.triage_settings_title),
     )
     SettingGroup {
+        SettingItem(
+            title = "Triage look",
+            desc = TriageModes.current.label + " · " + TriageModes.current.description,
+            onClick = { modeDialog = true },
+        ) {}
         SettingItem(
             title = stringResource(R.string.triage_auto_action),
             desc = TriageAuto.actionLabel(context, action),
@@ -109,6 +117,15 @@ fun TriageSettings() {
             },
     ) {
         actionDialog = false
+    }
+    RadioDialog(
+        visible = modeDialog,
+        title = "Triage look",
+        options = TriageMode.entries.map {
+            RadioDialogOption(text = it.label, selected = it == TriageModes.current) { TriageModes.set(context, it) }
+        },
+    ) {
+        modeDialog = false
     }
     RadioDialog(
         visible = delayDialog,

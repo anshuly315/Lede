@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -69,9 +70,11 @@ data class NotifyRow(val feed: Feed, val group: String)
 class NotificationsViewModel
 @Inject
 constructor(
-    accountService: AccountService,
+    private val accountService: AccountService,
     private val rssService: RssService,
     @param:IODispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val articleDao: me.ash.reader.brief.data.BriefArticleDao, // Lede (12 Dec): the preview
+    private val notificationHelper: NotificationHelper, // Lede (12 Dec)
 ) : ViewModel() {
 
     /** Every feed of the account (null while it is read). */
@@ -87,6 +90,35 @@ constructor(
     fun set(feed: Feed, on: Boolean) {
         viewModelScope.launch(ioDispatcher) { rssService.get().updateFeed(feed.copy(isNotification = on)) }
     }
+
+    /** Lede (12 Dec): a folder's bell: every feed in it on or off. */
+    fun setAll(feeds: List<Feed>, on: Boolean) {
+        viewModelScope.launch(ioDispatcher) { feeds.filter { it.isNotification != on }.forEach { rssService.get().updateFeed(it.copy(isNotification = on)) } }
+    }
+
+    private val _preview = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, List<String>>?>(null)
+    /** Lede (12 Dec): the next notification's title and lines, from the unread articles of feeds that notify. */
+    val preview: StateFlow<Pair<String, List<String>>?> = _preview
+
+    fun loadPreview(watchedOnly: Boolean) {
+        viewModelScope.launch(ioDispatcher) {
+            val accountId = accountService.getCurrentAccountId()
+            val items = articleDao.queryForGist(accountId, true, false, 60)
+                .filter { it.feed.isNotification }
+                .map { it.feed.name to it.article.title }
+                .let { list ->
+                    if (!watchedOnly) list
+                    else list.filter { me.ash.reader.brief.filters.WatchedWords.match(it.second) != null }
+                }
+            _preview.value = if (items.isEmpty()) "" to emptyList() else notificationHelper.previewOf(items)
+        }
+    }
+
+    fun sendTest() {
+        val p = _preview.value
+        if (p == null || p.second.isEmpty()) notificationHelper.postTest("Lede", listOf("A test notification. New articles from feeds that notify arrive like this."))
+        else notificationHelper.postTest(p.first, p.second)
+    }
 }
 
 /**
@@ -97,14 +129,9 @@ constructor(
  */
 @Suppress("DEPRECATION") // RYScaffold, like every other settings page
 @Composable
-fun NotificationsPage(onBack: () -> Unit, viewModel: NotificationsViewModel = hiltViewModel()) {
+fun NotificationsPage(onBack: () -> Unit, onOpenNotifications: () -> Unit = {}, viewModel: NotificationsViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val rows = viewModel.rows.collectAsStateValue()
-    var openedWith by remember { mutableStateOf<Set<String>?>(null) }
-    LaunchedEffect(rows != null) {
-        if (openedWith == null && rows != null) openedWith = rows.filter { it.feed.isNotification }.map { it.feed.id }.toSet()
-    }
-    val shown = rows.orEmpty().filter { it.feed.isNotification || it.feed.id in (openedWith ?: emptySet()) }
 
     // Whether Android lets Lede notify at all, checked again on coming back from its settings.
     var allowed by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
@@ -135,6 +162,7 @@ fun NotificationsPage(onBack: () -> Unit, viewModel: NotificationsViewModel = hi
                     Spacer(Modifier.height(8.dp))
                     me.ash.reader.ui.page.settings.interaction.StartFeedsTriageSections()
                     Spacer(Modifier.height(24.dp))
+                    // Lede (owner, 12 Dec): notifications have their own page now (Notifications → When, preview, feeds).
                     if (!allowed) {
                         Banner(
                             modifier = Modifier.padding(bottom = 12.dp),
@@ -144,35 +172,16 @@ fun NotificationsPage(onBack: () -> Unit, viewModel: NotificationsViewModel = hi
                             icon = Icons.Outlined.NotificationsOff,
                         ) { openAndroidSettings(context) }
                     }
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Feeds that notify")
-                }
-                if (rows != null && shown.isEmpty()) {
-                    item { Tips(text = "No feed notifies yet. Turn it on in a feed's options: hold a feed on the Feeds page.") }
-                } else if (shown.isNotEmpty()) {
-                    item {
-                        me.ash.reader.brief.ui.SettingGroup {
-                            shown.forEach { row ->
-                                SettingItem(
-                                    title = row.feed.name,
-                                    desc = row.group,
-                                    onClick = { viewModel.set(row.feed, !row.feed.isNotification) },
-                                ) {
-                                    RYSwitch(activated = row.feed.isNotification) { viewModel.set(row.feed, !row.feed.isNotification) }
-                                }
-                            }
-                        }
-                        Tips(text = "New articles from these feeds arrive in one notification, with Mark all read.")
-                    }
-                }
-                item {
-                    Spacer(Modifier.height(16.dp))
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Android")
                     me.ash.reader.brief.ui.SettingGroup {
                         SettingItem(
-                            title = "Android's notification settings",
-                            desc = "Sound, vibration, lock screen",
-                            icon = Icons.Outlined.Settings,
-                            onClick = { openAndroidSettings(context) },
+                            title = "Notifications",
+                            desc = when (LedeAlerts.mode(context)) {
+                                AlertWhen.Now -> "Right away"
+                                AlertWhen.Digest -> "Digest at " + LedeAlerts.times(context).joinToString(", ") { LedeAlerts.label(it) }
+                                AlertWhen.Watched -> "Only watched words"
+                            } + " · " + (rows?.count { it.feed.isNotification }?.let { n -> if (n == 1) "1 feed" else "$n feeds" } ?: "…"),
+                            icon = Icons.Outlined.Notifications,
+                            onClick = onOpenNotifications,
                         ) {}
                     }
                     Spacer(Modifier.height(24.dp))

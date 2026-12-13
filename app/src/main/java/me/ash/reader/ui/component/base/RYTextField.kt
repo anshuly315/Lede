@@ -28,6 +28,9 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -232,6 +235,9 @@ fun RYOutlinedTextField2(
     onKeyboardAction: KeyboardActionHandler? = null,
 ) {
     val focusRequester = remember { FocusRequester() }
+    // Lede (owner, 12 Dec, ideas board 7c): the label sits on the outline as a small chip, primary while focused.
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
 
     if (autoFocus) {
         LaunchedEffect(Unit) {
@@ -248,8 +254,9 @@ fun RYOutlinedTextField2(
             label =
                 if (label.isEmpty()) null
                 else {
-                    { Text(label) }
+                    { OutlineLabelChip(label, focused, labelMinimizedProgress) }
                 },
+            interactionSource = interaction,
             modifier = modifier.focusRequester(focusRequester),
             trailingIcon = {
                 PasswordVisibilityButton(
@@ -276,8 +283,9 @@ fun RYOutlinedTextField2(
             label =
                 if (label.isEmpty()) null
                 else {
-                    { Text(label) }
+                    { OutlineLabelChip(label, focused, labelMinimizedProgress) }
                 },
+            interactionSource = interaction,
             lineLimits =
                 if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(),
             trailingIcon = {
@@ -366,5 +374,36 @@ fun PasswordVisibilityButton(
             contentDescription = if (showPassword) "Show password" else "Hide password",
             tint = tint,
         )
+    }
+}
+
+/**
+ * Lede (owner, 12 Dec, ideas board 7c): an outlined field's label. Inside the empty field it is plain text;
+ * once it moves up onto the outline it becomes a small chip: primary while the field is focused, a quiet tonal
+ * one otherwise, and in E-ink an ink outline (no colour).
+ */
+@Composable
+private fun OutlineLabelChip(label: String, focused: Boolean, minimized: Float) {
+    if (minimized < 0.5f) {
+        Text(label)
+        return
+    }
+    val scheme = MaterialTheme.colorScheme
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    androidx.compose.material3.Surface(
+        shape = if (paper) androidx.compose.foundation.shape.RoundedCornerShape(2.dp) else androidx.compose.foundation.shape.CircleShape,
+        color = when {
+            paper -> scheme.surface
+            focused -> scheme.primary
+            else -> scheme.surfaceContainerHighest
+        },
+        contentColor = when {
+            paper -> scheme.onSurface
+            focused -> scheme.onPrimary
+            else -> scheme.onSurfaceVariant
+        },
+        border = if (paper) androidx.compose.foundation.BorderStroke(if (focused) 1.5.dp else 1.dp, scheme.onSurface) else null,
+    ) {
+        Text(label, modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp))
     }
 }

@@ -68,13 +68,28 @@ constructor(
     /** Articles were collected during a sync and are waiting for it to finish. */
     private var pendingPost = false
 
-    fun notify(feed: Feed, articles: List<Article>) {
+    init {
+        // Lede (12 Dec): keeps the next digest time scheduled (Digest mode), without moving one already set.
+        runCatching { LedeAlerts.schedule(context, androidx.work.ExistingWorkPolicy.KEEP) }
+    }
+
+    fun notify(feed: Feed, incoming: List<Article>) {
         if (!notificationManager.areNotificationsEnabled()) return
-        if (articles.isEmpty()) return
         if (!feed.isNotification) return
+        // Lede (12 Dec): Notifications → When: only articles with a watched word, or kept for the digest.
+        val mode = LedeAlerts.mode(context)
+        val articles = if (mode == AlertWhen.Watched) {
+            me.ash.reader.brief.filters.WatchedWords.load(context)
+            incoming.filter { me.ash.reader.brief.filters.WatchedWords.match(it.title) != null }
+        } else incoming
+        if (articles.isEmpty()) return
         coroutineScope.launch {
             mutex.withLock {
                 Timber.d("digest: +${articles.size} from ${feed.name}")
+                if (mode == AlertWhen.Digest) {
+                    // Lede: collected for the next set time; what was already posted starts a new digest.
+                    if (prefs.getBoolean(KEY_POSTED, false)) resetStoredDigest()
+                } else
                 // Start fresh only if the user swiped the digest away AND no post is pending.
                 if (postJob?.isActive != true && !pendingPost && !isDigestShowing()) {
                     resetStoredDigest()
@@ -98,7 +113,9 @@ constructor(
                     putString(KEY_IDS, ids.joinToString(LINE_SEP))
                 }
 
-                if (runningSyncs > 0) {
+                if (mode == AlertWhen.Digest) {
+                    // Lede: posted by DigestWorker at the next set time.
+                } else if (runningSyncs > 0) {
                     // Brief You: during a sync, post only once it has finished (syncFinished).
                     pendingPost = true
                 } else {
@@ -129,7 +146,7 @@ constructor(
     suspend fun syncFinished() {
         mutex.withLock {
             runningSyncs = (runningSyncs - 1).coerceAtLeast(0)
-            if (runningSyncs == 0 && pendingPost) {
+            if (runningSyncs == 0 && pendingPost && LedeAlerts.mode(context) != AlertWhen.Digest) {
                 pendingPost = false
                 postStored()
             }
@@ -149,6 +166,46 @@ constructor(
                 resetStoredDigest()
             }
         }
+    }
+
+    /** Lede (12 Dec): Digest mode: posts what arrived since the last digest (DigestWorker, at a set time). */
+    suspend fun postScheduledDigest() {
+        mutex.withLock {
+            if (!notificationManager.areNotificationsEnabled()) return
+            if (prefs.getBoolean(KEY_POSTED, false)) return // nothing new since the last one
+            postStored()
+            if (prefs.getInt(KEY_COUNT, 0) > 0) prefs.edit { putBoolean(KEY_POSTED, true) }
+        }
+    }
+
+    /**
+     * Lede (12 Dec): the Notifications page's preview and test: the title and lines the digest would show
+     * for [items] (feed name, title), the same way [post] lays them out.
+     */
+    fun previewOf(items: List<Pair<String, String>>): Pair<String, List<String>> {
+        val title = context.resources.getQuantityString(R.plurals.digest_title, items.size, items.size)
+        me.ash.reader.brief.filters.WatchedWords.load(context)
+        val watched = items.filter { me.ash.reader.brief.filters.WatchedWords.match(it.second) != null }.take(MAX_WATCHED_LINES)
+        val lines = watched.map { it.first + " · " + it.second } +
+            items.groupBy { it.first }.entries.take(MAX_LINES - watched.size).map { (feed, list) ->
+                if (list.size == 1) feed + " · " + list.first().second else "$feed · ${list.size} new · ${list.first().second}"
+            }
+        return title to lines
+    }
+
+    /** Lede (12 Dec): a test notification (its own id; no actions), from [previewOf]'s title and lines. */
+    fun postTest(title: String, lines: List<String>) {
+        if (!notificationManager.areNotificationsEnabled()) return
+        val inbox = NotificationCompat.InboxStyle().setBigContentTitle(title)
+        lines.forEach { inbox.addLine(it) }
+        val n = NotificationCompat.Builder(context, NotificationGroupName.ARTICLE_UPDATE)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(lines.firstOrNull() ?: "A test from Lede's Notifications page")
+            .setStyle(inbox)
+            .setAutoCancel(true)
+            .build()
+        runCatching { notificationManager.notify(TEST_ID, n) }
     }
 
     private class Entry(val feed: String, val title: String, val id: String, val date: Long)
@@ -310,6 +367,8 @@ constructor(
 
     private companion object {
         const val DIGEST_ID = 0x5EAD
+        const val TEST_ID = 0x5EAE // Lede (12 Dec)
+        const val KEY_POSTED = "posted" // Lede (12 Dec): Digest mode: the stored digest was posted
         const val PREFS = "notification_digest"
         const val KEY_COUNT = "count"
         const val KEY_LINES = "lines"

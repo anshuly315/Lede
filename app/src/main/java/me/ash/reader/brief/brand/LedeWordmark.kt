@@ -123,14 +123,20 @@ fun LedeWordmark(
     failed: Boolean = false,
 ) {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val ink = if (dark) Color.White else LedeNavy
-    val ratio = CROP_W / (if (swish) CROP_H_SWISH else CROP_H_PLAIN)
+    // Lede (owner, 12 Dec): in E-ink the whole mark is ink: letters and both waves, no colour and no swish.
+    // The letters keep their size: the mark is drawn without the swish's band, a little shorter.
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val ink = if (paper) MaterialTheme.colorScheme.onSurface else if (dark) Color.White else LedeNavy
+    val waves = if (paper) ink else null
+    val drawSwish = swish && !paper
+    val drawnHeight = if (swish && paper) height * (CROP_H_PLAIN / CROP_H_SWISH) else height
+    val ratio = CROP_W / (if (drawSwish) CROP_H_SWISH else CROP_H_PLAIN)
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (pull == null && !syncing) {
-            val vector = remember(ink, swish) { wordmarkVector(ink, swish) }
-            Image(vector, contentDescription = "Lede", modifier = Modifier.height(height).aspectRatio(ratio))
+            val vector = remember(ink, drawSwish, waves) { wordmarkVector(ink, drawSwish, waveColour = waves) }
+            Image(vector, contentDescription = "Lede", modifier = Modifier.height(drawnHeight).aspectRatio(ratio))
         } else {
-            SyncingMark(ink, swish, height, ratio, pull, syncing, failed)
+            SyncingMark(ink, drawSwish, drawnHeight, ratio, pull, syncing, failed, waves)
         }
         val tag = if (showTag) ledeBuildTag() else null
         if (tag != null) {
@@ -158,10 +164,10 @@ fun LedeWordmark(
  * the sync failed.
  */
 @Composable
-private fun SyncingMark(ink: Color, swish: Boolean, height: Dp, ratio: Float, pull: (() -> Float)?, syncing: Boolean, failed: Boolean) {
+private fun SyncingMark(ink: Color, swish: Boolean, height: Dp, ratio: Float, pull: (() -> Float)?, syncing: Boolean, failed: Boolean, waves: Color? = null) {
     val base = remember(ink, swish) { wordmarkVector(ink, swish, setOf(Part.Letters, Part.Swish)) }
-    val inner = remember(swish) { wordmarkVector(ink, swish, setOf(Part.Inner)) }
-    val outer = remember(swish) { wordmarkVector(ink, swish, setOf(Part.Outer)) }
+    val inner = remember(swish, waves) { wordmarkVector(ink, swish, setOf(Part.Inner), waves) }
+    val outer = remember(swish, waves) { wordmarkVector(ink, swish, setOf(Part.Outer), waves) }
     val greyInner = remember(swish) { wordmarkVector(ink, swish, setOf(Part.Inner), Color(0xFF9E9E9E)) }
     val greyOuter = remember(swish) { wordmarkVector(ink, swish, setOf(Part.Outer), Color(0xFF9E9E9E)) }
 

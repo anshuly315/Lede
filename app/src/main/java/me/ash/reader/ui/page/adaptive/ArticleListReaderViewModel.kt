@@ -186,15 +186,33 @@ constructor(
         isUnread: Boolean,
     ) {
         applicationScope.launch(ioDispatcher) {
-            rssService
-                .get()
-                .markAsRead(
-                    groupId = groupId,
-                    feedId = feedId,
-                    articleId = articleId,
-                    before = conditions.toDate(),
-                    isUnread = isUnread,
-                )
+            val repo = rssService.get()
+            val before = conditions.toDate()
+            // Lede (13 Dec): the toolbar's Mark all as read gets the same Undo bar as swiping up on the list.
+            val wereUnread =
+                if (articleId == null && !isUnread)
+                    runCatching { repo.unreadIdsBefore(groupId, feedId, before) }.getOrDefault(emptyList())
+                else emptyList()
+            repo.markAsRead(
+                groupId = groupId,
+                feedId = feedId,
+                articleId = articleId,
+                before = before,
+                isUnread = isUnread,
+            )
+            if (wereUnread.isNotEmpty()) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    me.ash.reader.brief.motion.LedeToast.showWithAction(
+                        if (wereUnread.size == 1) "1 story marked as read" else "${wereUnread.size} stories marked as read", "Undo",
+                    ) {
+                        applicationScope.launch(ioDispatcher) {
+                            wereUnread.forEach { id ->
+                                runCatching { repo.markAsRead(groupId = null, feedId = null, articleId = id, before = null, isUnread = true) }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -244,7 +262,16 @@ constructor(
                     .filterIsInstance<ArticleFlowItem.Article>()
                     .map { it.articleWithFeed }
 
+            // Lede (round 8): the stories that were still unread, so Undo can bring them back.
+            val wereUnread = items.filter { diffMapHolder.checkIfUnread(it) }
             diffMapHolder.updateDiff(articleWithFeed = items.toTypedArray(), isUnread = false)
+            if (wereUnread.isNotEmpty()) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    me.ash.reader.brief.motion.LedeToast.showWithAction(
+                        if (wereUnread.size == 1) "1 story marked as read" else "${wereUnread.size} stories marked as read", "Undo",
+                    ) { diffMapHolder.updateDiff(articleWithFeed = wereUnread.toTypedArray(), isUnread = true) }
+                }
+            }
         }
     }
 

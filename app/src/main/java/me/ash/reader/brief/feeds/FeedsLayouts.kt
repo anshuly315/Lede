@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
@@ -188,17 +190,21 @@ private fun CompactGroupHeading(group: Group, count: Int, actions: FeedsActions)
     Column {
         Spacer(Modifier.height(10.dp))
         SlimRow(onClick = { actions.openGroup(group) }, onLongClick = { actions.groupOptions(group) }) {
-            Text(
-                group.name.uppercase(),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp),
-            )
-            OwnLookDot("group:" + group.id)
-            Spacer(Modifier.weight(1f))
-            if (count > 0) Text(count.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Lede (owner, 13 Dec): the name and its dot share one weighted row, so the count sits at
+            // the row's end (a weighted Spacer beside a weighted name split the spare width in two,
+            // which left every count at a different place).
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    group.name.uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp),
+                )
+                OwnLookDot("group:" + group.id)
+            }
+            if (count > 0) SlimCount(count)
         }
     }
 }
@@ -207,18 +213,40 @@ private fun CompactGroupHeading(group: Group, count: Int, actions: FeedsActions)
 private fun SlimFeedRow(feed: Feed, actions: FeedsActions) {
     SlimRow(onClick = { actions.openFeed(feed) }, onLongClick = { actions.feedOptions(feed) }) {
         FeedIcon(feedName = feed.name, iconUrl = feed.icon, size = 20.dp)
-        Text(
-            feed.name,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false).padding(start = 12.dp, end = 6.dp),
-        )
-        OwnLookDot("feed:" + feed.id)
-        Spacer(Modifier.weight(1f))
-        if (feed.important > 0) Text(feed.important.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { // Lede (13 Dec): see CompactGroupHeading
+            Text(
+                feed.name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).padding(start = 12.dp, end = 6.dp),
+            )
+            OwnLookDot("feed:" + feed.id)
+        }
+        if (feed.important > 0) SlimCount(feed.important)
     }
+}
+
+/**
+ * Lede (owner, 13 Dec: "constant width"): the slim layout's count, a plain number in one fixed
+ * column as wide as "888" (tabular figures, no letter spacing), centred, so folder and feed
+ * counts line up down the page. Only a count of 1000 or more is wider.
+ */
+@Composable
+private fun SlimCount(n: Int) {
+    val style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum", letterSpacing = 0.sp)
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val w = androidx.compose.runtime.remember(style, measurer, density) { with(density) { measurer.measure("888", style).size.width.toDp() } }
+    Text(
+        n.toString(),
+        style = style,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        maxLines = 1,
+        modifier = Modifier.padding(start = 8.dp).widthIn(min = w),
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)

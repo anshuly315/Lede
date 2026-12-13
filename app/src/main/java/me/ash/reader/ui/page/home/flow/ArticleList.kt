@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.remember // Brief You
 import androidx.compose.ui.Modifier
+import me.ash.reader.brief.motion.holdCapture // Lede (round 8)
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemContentType
@@ -144,7 +145,21 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.ArticleRow( // Lede: 
             selected = me.ash.reader.brief.ui.adaptive.LocalDeskOpenId.current == article.id, onClick = { onClick(articleWithFeed, index) }) // Lede
         return // Lede
     } // Lede
-    val plan = ledeListRow(pagingItems, index, articleWithFeed, diffMap, onClick, groups?.hidden, cell) // Brief You (Lede): Show filter / Pictures pairs / uneven layouts (phase 3: and two columns)
+    // Lede (round 8): the hold menu for stories drawn in groups (paired Shorts), as on a usual row.
+    val hold: ((ArticleWithFeed, Int, me.ash.reader.brief.motion.HoldCapture) -> Unit)? =
+        if (!isMenuEnabled) null else { a, at, cap ->
+            val read = !(diffMap[a.article.id]?.isUnread ?: a.article.isUnread)
+            me.ash.reader.brief.motion.openHoldMenu(cap, onTap = { onClick(a, at) }) { close ->
+                ArticleItemMenuContent(
+                    articleWithFeed = a, isStarred = a.article.isStarred, isRead = read,
+                    onToggleStarred = onToggleStarred, onToggleRead = onToggleRead,
+                    onMarkAboveAsRead = if (at == 1) null else onMarkAboveAsRead,
+                    onMarkBelowAsRead = if (at == pagingItems.itemCount - 1) null else onMarkBelowAsRead,
+                    onShare = onShare,
+                ) { close() }
+            }
+        }
+    val plan = ledeListRow(pagingItems, index, articleWithFeed, diffMap, onClick, groups?.hidden, cell, hold) // Brief You (Lede): Show filter / Pictures pairs / uneven layouts (phase 3: and two columns)
     if (plan == ROW_DONE) return
     androidx.compose.foundation.layout.Column(ledeRowMotion(pagingItems, index).then(if (me.ash.reader.brief.ui.adaptive.LocalDeskOpenId.current == article.id) Modifier.background(androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)) else Modifier)) { // Lede (owner, 10 Dec): the story open beside the list is marked // Brief You (Lede): wave in, layout morph
     if (me.ash.reader.brief.eink.PaperList.on && index == 1) { // Lede: E-ink hero for the first story
@@ -226,6 +241,7 @@ private fun ledeShortsRow(
     look: me.ash.reader.brief.list.Look,
     ok: (ArticleWithFeed) -> Boolean,
     picture: (me.ash.reader.domain.model.article.Article) -> Any?,
+    hold: ((ArticleWithFeed, Int, me.ash.reader.brief.motion.HoldCapture) -> Unit)? = null,
 ): Int {
     val context = androidx.compose.ui.platform.LocalContext.current
     val cards = me.ash.reader.brief.webview.LedeYouTube.cards(context)
@@ -259,11 +275,17 @@ private fun ledeShortsRow(
     }
     if (next == null) return ROW_NORMAL // on its own: the upright picture with the title beside it
     @androidx.compose.runtime.Composable
-    fun tile(a: ArticleWithFeed, at: Int, m: Modifier) = me.ash.reader.brief.list.ShortTile(
-        look = look, title = a.article.title, feedName = a.feed.name, picture = picture(a.article)!!,
-        lengthMs = me.ash.reader.brief.list.rememberVideoLength(a.article.id, a.article.img),
-        isUnread = diffMap[a.article.id]?.isUnread ?: a.article.isUnread, onClick = { onClick(a, at) }, modifier = m,
-    )
+    fun tile(a: ArticleWithFeed, at: Int, m: Modifier) {
+        val cap = me.ash.reader.brief.motion.rememberHoldCapture() // Lede (round 8): a hold opens the story's menu
+        me.ash.reader.brief.list.ShortTile(
+            look = look, title = a.article.title, feedName = a.feed.name, picture = picture(a.article)!!,
+            lengthMs = me.ash.reader.brief.list.rememberVideoLength(a.article.id, a.article.img),
+            isUnread = diffMap[a.article.id]?.isUnread ?: a.article.isUnread, onClick = { me.ash.reader.brief.list.ListVideo.stop(); me.ash.reader.brief.motion.PictureFlight.launch(a.article.id); onClick(a, at) },
+            modifier = m.holdCapture(cap),
+            articleId = a.article.id, link = a.article.link, // Lede (12 Dec): plays in the list
+            onLongClick = hold?.let { h -> { h(a, at, cap) } },
+        )
+    }
     val (b, bAt) = next
     me.ash.reader.brief.list.PictureRow(look, left = { m -> tile(articleWithFeed, index, m) }, right = { m -> tile(b, bAt, m) })
     return ROW_DONE
@@ -301,6 +323,7 @@ private fun ledeListRow(
     onClick: (ArticleWithFeed, Int) -> Unit,
     hidden: Set<String>? = null, // Lede (phase 3): stories shown in a similar-stories strip
     cell: (@androidx.compose.runtime.Composable (ArticleWithFeed, Int, Modifier) -> Unit)? = null, // Lede (phase 3)
+    hold: ((ArticleWithFeed, Int, me.ash.reader.brief.motion.HoldCapture) -> Unit)? = null, // Lede (round 8)
 ): Int {
     val look = me.ash.reader.brief.list.ListLook.current()
     val listKey = me.ash.reader.brief.list.LocalListKey.current // Lede (9 Dec, 2D)
@@ -318,7 +341,7 @@ private fun ledeListRow(
         .let { if (columns && it == Grouping.None) Grouping.Columns else it } // Lede (phase 3)
         .let { if (deskGrid > 0) Grouping.Grid else it } // Lede (owner, 9 Dec): Sidebar + cards on tablets
     val grouping = groupOf(articleWithFeed)
-    if (grouping == Grouping.None) return ledeShortsRow(pagingItems, index, articleWithFeed, diffMap, onClick, listKey, look, ::ok, ::picture) // Lede (owner, 9 Dec): Shorts that follow each other go two to a row
+    if (grouping == Grouping.None) return ledeShortsRow(pagingItems, index, articleWithFeed, diffMap, onClick, listKey, look, ::ok, ::picture, hold) // Lede (owner, 9 Dec): Shorts that follow each other go two to a row
     // Where this story sits in its run: the day's stories that pass the filter, in the same layout.
     // Lede (9 Dec): positions are kept, so a row only walks back to the nearest row already worked out
     // instead of to the start of the day each time (long days scrolled slowly in Pictures).

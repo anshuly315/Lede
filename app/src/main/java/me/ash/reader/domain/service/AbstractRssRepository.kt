@@ -133,6 +133,15 @@ abstract class AbstractRssRepository(
         }
     }
 
+    /** Lede (13 Dec): ids of the unread stories that [markAsRead] with the same arguments would mark read. */
+    suspend fun unreadIdsBefore(groupId: String?, feedId: String?, before: Date?): List<String> =
+        articleDao.queryUnreadIdsBefore(
+            accountId = accountService.getCurrentAccountId(),
+            groupId = groupId,
+            feedId = if (groupId == null) feedId else null,
+            before = before ?: Date(Long.MAX_VALUE),
+        )
+
     open suspend fun batchMarkAsRead(articleIds: Set<String>, isUnread: Boolean) {
         val accountId = accountService.getCurrentAccountId()
         articleIds

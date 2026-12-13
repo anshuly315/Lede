@@ -135,6 +135,9 @@ fun AddFeedPage(
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
+    // Lede (12 Dec, phone check): the page is drawn in a Dialog, a window of its own; the focus and keyboard
+    // that matter are that window's, so they are picked up inside the Dialog below (the ones here are the app's).
+    val inDialog = remember { DialogInput() }
     val scope = rememberCoroutineScope()
     val uiState = viewModel.subscribeUiState.collectAsStateValue()
     val groups by viewModel.groupsFlow.collectAsState()
@@ -230,9 +233,11 @@ fun AddFeedPage(
         val text = query.trim()
         if (text.isBlank() || fetching || resolving) return
         AddFeedsRecent.add(context, text) // Lede (9 Dec): kept in Recent
-        focusManager.clearFocus()
+        // Lede (12 Dec, phone check): the keyboard stayed up over the result ("No feed found"); hide it and let go of the box.
+        inDialog.letGo()
         noFeedFor = null
         follow(text, text, onProblem = { problem ->
+            inDialog.letGo()
             error = problem
             // Lede (owner, 12 Dec): a site with no feed at all can still be followed as a web page.
             if (problem == me.ash.reader.infrastructure.rss.RssHelper.NO_FEED) noFeedFor = text
@@ -282,6 +287,8 @@ fun AddFeedPage(
         onDismissRequest = { closeAnimated() }, // Lede (owner, 9 Dec): was close
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        inDialog.focus = LocalFocusManager.current // Lede (12 Dec): this window's own
+        inDialog.keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         // Lede (owner, 9 Dec): Back on the start page closes it, the circle following the swipe; registered first,
         // so the page's own Back steps (a sub-page, the box, a source tab) still come before it.
         androidx.activity.compose.PredictiveBackHandler(enabled = !closing) { progress ->
@@ -355,7 +362,7 @@ fun AddFeedPage(
                                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                        onKeyboardAction = KeyboardActionHandler { AddFeedsRecent.add(context, query); focusManager.clearFocus() }, // Lede (9 Dec): kept in Recent
+                                        onKeyboardAction = KeyboardActionHandler { AddFeedsRecent.add(context, query); inDialog.letGo() }, // Lede (9 Dec): kept in Recent
                                         modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).onFocusChanged { searchFocused = it.isFocused }, // Lede: typing here searches in place
                                     )
                                     if (query.isEmpty()) {
@@ -415,13 +422,11 @@ fun AddFeedPage(
 
                     // Lede (owner, 12 Dec): no feed on that site: make one from the page instead (Follow any website).
                     noFeedFor?.takeIf { it == query.trim() }?.let { site ->
-                        val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
                         androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(),
                             onClick = {
                                 // Lede (12 Dec, phone check): the box kept its focus and the keyboard covered Web page
                                 // until Back was pressed twice; let go of both first, then open Web page.
-                                keyboard?.hide()
-                                focusManager.clearFocus(force = true)
+                                inDialog.letGo()
                                 searchFocused = false
                                 webSeed = site
                                 noFeedFor = null; error = null
@@ -1288,3 +1293,14 @@ private fun PlatformShortcuts(onPick: (prefix: String, hint: String) -> Unit) {
 
 /** Lede: the addresses being followed right now (their Follow shows a spinner). */
 internal val LocalFollowing = androidx.compose.runtime.compositionLocalOf { emptySet<String>() }
+
+/** Lede (12 Dec): the Add feeds Dialog's own focus and keyboard, so Add and Done can put the keyboard away. */
+private class DialogInput {
+    var focus: androidx.compose.ui.focus.FocusManager? = null
+    var keyboard: androidx.compose.ui.platform.SoftwareKeyboardController? = null
+
+    fun letGo() {
+        keyboard?.hide()
+        focus?.clearFocus(force = true)
+    }
+}
