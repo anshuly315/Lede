@@ -193,7 +193,13 @@ private fun BoxScope.InlineYouTube(id: String, muted: Boolean, poster: @Composab
     // Lede (round 8): the player takes a few seconds to start; until it plays, the thumbnail stays
     // with a loader over it (YouTube's player is shown anyway after 8 s, e.g. when it shows an error).
     var started by remember(id) { mutableStateOf(false) }
-    LaunchedEffect(id) { delay(8000); started = true }
+    LaunchedEffect(id) {
+        delay(8000)
+        // Lede (13 Dec): a muted autoplay that never started (some long videos only give a black
+        // frame with Android's video icon) goes back to its picture and play button; a video the
+        // person tapped still shows YouTube's player, which may say why it can't play.
+        if (!started && ListVideo.muted) ListVideo.stop() else started = true
+    }
     if (!started) {
         poster()
         Box(Modifier.size(52.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {

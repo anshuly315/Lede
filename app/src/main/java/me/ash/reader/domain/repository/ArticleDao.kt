@@ -400,6 +400,24 @@ interface ArticleDao {
         before: Date,
     )
 
+    /** Lede (13 Dec): the unread stories a "Mark all as read" would change, so Undo can bring back exactly those. */
+    @Query(
+        """
+        SELECT id FROM article
+        WHERE accountId = :accountId
+        AND isUnread = 1
+        AND date < :before
+        AND (:feedId IS NULL OR feedId = :feedId)
+        AND (:groupId IS NULL OR feedId IN (SELECT id FROM feed WHERE groupId = :groupId))
+        """
+    )
+    suspend fun queryUnreadIdsBefore(
+        accountId: Int,
+        groupId: String?,
+        feedId: String?,
+        before: Date,
+    ): List<String>
+
     @Transaction
     @Query(
         """
