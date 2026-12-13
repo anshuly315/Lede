@@ -17,7 +17,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,11 +55,14 @@ fun DayNightMenuRow() {
     val black = LocalAmoledDarkTheme.current.value
     val followPhone = mode == DarkThemePreference.UseDeviceTheme
     val ink = BriefStyle.paper
-    val corner = if (ink) 2.dp else if (BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) 4.dp else 22.dp
+    // Lede (review, 13 Dec): the app's corner tokens: E-ink and Classic get the small Badge corner, Expressive a pill.
+    val corner: androidx.compose.ui.graphics.Shape =
+        if (ink || BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Badge)
+        else me.ash.reader.brief.ui.Corner.Full
 
     Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
         Surface(
-            shape = RoundedCornerShape(corner),
+            shape = corner,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(1.dp, if (ink) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth(),
@@ -95,13 +97,14 @@ fun DayNightMenuRow() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            Switch(
-                checked = followPhone,
-                onCheckedChange = { on ->
-                    if (on) DarkThemePreference.UseDeviceTheme.put(context, scope)
+            // Lede (review, 13 Dec): the app's own switch, so E-ink draws its square one here too.
+            me.ash.reader.ui.component.base.RYSwitch(
+                activated = followPhone,
+                modifier = Modifier.scale(0.75f),
+                onClick = {
+                    if (!followPhone) DarkThemePreference.UseDeviceTheme.put(context, scope)
                     else (if (dark) DarkThemePreference.ON else DarkThemePreference.OFF).put(context, scope)
                 },
-                modifier = Modifier.scale(0.75f),
             )
         }
     }
@@ -109,11 +112,11 @@ fun DayNightMenuRow() {
 }
 
 @Composable
-private fun Segment(label: String, icon: ImageVector?, selected: Boolean, corner: androidx.compose.ui.unit.Dp, modifier: Modifier, onClick: () -> Unit) {
+private fun Segment(label: String, icon: ImageVector?, selected: Boolean, corner: androidx.compose.ui.graphics.Shape, modifier: Modifier, onClick: () -> Unit) {
     val ink = BriefStyle.paper
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(corner),
+        shape = corner,
         color = when {
             !selected -> androidx.compose.ui.graphics.Color.Transparent
             ink -> MaterialTheme.colorScheme.onSurface
