@@ -372,7 +372,9 @@ fun ArticleItem(
                     precision = Precision.INEXACT,
                     contentScale = ContentScale.Crop,
                 )
-                me.ash.reader.brief.webview.VideoPlayMark()
+                // Lede (round 11): in the Video layout, a play mark only on stories that are videos (a blog's pictures aren't).
+                val isVideo = videoCard || me.ash.reader.brief.list.rememberIsVideo(articleId, rawImg)
+                if (isVideo) me.ash.reader.brief.webview.VideoPlayMark()
                 if (videoLength != null) { // Brief You (Lede): the Video layout's length
                     Text(
                         me.ash.reader.brief.list.clockLabel(videoLength),

@@ -271,6 +271,14 @@ fun rememberVideoLength(articleId: String?, rawImg: String?): Long? {
     return extras?.durationMs?.takeIf { it > 0 }
 }
 
+/** Lede (round 11): whether the story is a video (its file or YouTube): only those get a play mark in the Video layout. */
+@Composable
+fun rememberIsVideo(articleId: String?, rawImg: String?): Boolean {
+    if (articleId == null) return false
+    val extras by produceState<ArticleExtras?>(null, articleId) { value = ArticleMedia.of(articleId, rawImg) }
+    return extras?.isVideo == true
+}
+
 /** Lede: the Pictures layout: a picture with the title under it. Tap opens; hold shows the picture large. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
