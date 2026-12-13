@@ -58,6 +58,8 @@ fun SettingItem(
     descMaxLines: Int = 5, // Lede (owner, 9 Dec): long explanations were cut off
     /** Brief You: an icon is picked from the title when none is given (not for tick-mark choice rows). */
     autoIcon: Boolean = true,
+    /** Lede (owner, 14 Dec): a drawn icon of its own (in place of [icon]), e.g. Colour mood's two-tone tiles. */
+    iconContent: (@Composable () -> Unit)? = null,
     /** Lede (9 Dec): a long press, for rows that show hidden options when held. Buzzes with [LedeHaptics.reveal]. */
     onLongClick: (() -> Unit)? = null,
     /** Lede (owner, 9 Dec): whether the options [onLongClick] shows are open (the title's pill stays filled). */
@@ -88,8 +90,10 @@ fun SettingItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Brief You: the icon sits in a tile that follows the design style (Smart RSS-like rows)
-            val shownIcon = icon ?: if (iconPainter == null && inGroup && autoIcon) me.ash.reader.brief.ui.settingIconFor(title) else null
-            if (shownIcon != null) {
+            val shownIcon = icon ?: if (iconContent == null && iconPainter == null && inGroup && autoIcon) me.ash.reader.brief.ui.settingIconFor(title) else null
+            if (iconContent != null) {
+                Box(Modifier.padding(end = if (inGroup) 16.dp else 24.dp)) { iconContent() }
+            } else if (shownIcon != null) {
                 me.ash.reader.brief.ui.SettingIconTile(shownIcon, title, Modifier.padding(end = if (inGroup) 16.dp else 24.dp)) // Lede (owner, 9 Dec): the hold mark moved from the icon to the title word
             } else {
                 iconPainter?.let {

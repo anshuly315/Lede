@@ -7,6 +7,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.withTransform
 import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -72,35 +74,23 @@ fun StyleOptionsSections() {
     if (BriefStyle.glass && glassSupported) GlassCustomSections()
 }
 
-private fun schemeIcon(option: SchemeStyle): androidx.compose.ui.graphics.vector.ImageVector = when (option) {
-    SchemeStyle.TonalSpot -> Icons.Outlined.Tonality
-    SchemeStyle.Fidelity -> Icons.Outlined.Adjust
-    SchemeStyle.Neutral -> Icons.Outlined.Contrast
-    SchemeStyle.Vibrant -> Icons.Outlined.WaterDrop
-    SchemeStyle.Expressive -> Icons.Outlined.Brush
-    SchemeStyle.Content -> Icons.Outlined.Notes
-    SchemeStyle.Rainbow -> Icons.Outlined.Gradient
-    SchemeStyle.FruitSalad -> Icons.Outlined.Grain
-    SchemeStyle.Monochrome -> Icons.Outlined.Lens
-}
-
 /** Colour mood (was Colour scheme style): one row (like Basic fonts) that opens the list of styles. */
 @Composable
 fun SchemeStyleItem() {
     val context = LocalContext.current
     BriefStyle.init(context)
     var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    // Lede (9 Dec): previews come from the colour you picked, as the app builds it (they had used the
+    // primary the current style had already made, so names and dots did not match what you got).
+    val source = me.ash.reader.brief.ui.currentThemeColorSource()
     me.ash.reader.brief.ui.SettingGroup {
         SettingItem(
             title = stringResource(R.string.color_scheme_style),
             desc = stringResource(BriefStyle.scheme.title),
-            icon = schemeIcon(BriefStyle.scheme),
+            iconContent = { SchemePreview(BriefStyle.scheme, source, tile = 40.dp) }, // Lede (14 Dec): the same drawing as in the list
             onClick = { open = true },
         ) {}
     }
-    // Lede (9 Dec): previews come from the colour you picked, as the app builds it (they had used the
-    // primary the current style had already made, so names and dots did not match what you got).
-    val source = me.ash.reader.brief.ui.currentThemeColorSource()
     val ledeColour = source.ignoresSchemeStyle()
     me.ash.reader.ui.component.base.RadioDialog(
         visible = open,
@@ -189,24 +179,124 @@ fun ContrastSlider() {
 private fun androidx.compose.ui.graphics.Color.luminanceOf(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
 
 /**
- * Lede (owner, 13 Dec, Colour mood): an icon tile in this style's own colours (what it makes of the current colour),
- * no palette dots. A rounded square: 13 dp, Classic 6 dp, E-ink 2 dp.
+ * Lede (owner, 13-14 Dec, Colour mood): a tile with the mood's two-tone drawing, in that mood's own colours (what it
+ * makes of the current colour), no palette dots. A rounded square: 14 dp, Classic 6 dp, E-ink 2 dp. The list uses
+ * 48 dp tiles; the Colour & style row a 40 dp one, like its neighbours.
  */
 @Composable
-private fun SchemePreview(option: SchemeStyle, source: me.ash.reader.brief.ui.ThemeColorSource) {
+private fun SchemePreview(option: SchemeStyle, source: me.ash.reader.brief.ui.ThemeColorSource, tile: androidx.compose.ui.unit.Dp = 48.dp) {
     val context = LocalContext.current
     val dark = MaterialTheme.colorScheme.background.luminanceOf() < 0.5f
     val contrast = BriefStyle.contrast
     val scheme = androidx.compose.runtime.remember(option, source, dark, contrast) {
         me.ash.reader.brief.ui.previewColorScheme(context, source, dark, option.style, contrast.value)
     }
+    val paper = BriefStyle.paper
     val corner = when {
-        BriefStyle.paper -> 2.dp
+        paper -> 2.dp
         BriefStyle.design == DesignStyle.Classic -> 6.dp
-        else -> 13.dp
+        else -> 14.dp
     }
+    val page = MaterialTheme.colorScheme.surface
+    val ink = MaterialTheme.colorScheme.onSurface
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(corner)
     androidx.compose.foundation.layout.Box(
-        Modifier.size(40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(corner)).background(scheme.primaryContainer),
+        Modifier.size(tile).clip(shape)
+            .then(if (paper) Modifier.background(page).border(1.dp, ink, shape) else Modifier.background(scheme.primaryContainer)),
         contentAlignment = androidx.compose.ui.Alignment.Center,
-    ) { Icon(schemeIcon(option), contentDescription = null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(22.dp)) }
+    ) {
+        val colours = if (paper) MoodColours(ink, ink, ink.copy(alpha = 0.7f), page, ink, page, ink = true)
+        else MoodColours(scheme.primary, scheme.tertiary, scheme.onSurfaceVariant, Color.White, if (dark) scheme.onSurface else Color(0xFF1B1B1B), if (dark) Color(0xFF1B1B1B) else Color.White)
+        MoodIcon(option, colours, Modifier.size(tile * 0.78f))
+    }
+}
+
+/** The colours a Colour mood drawing uses; [ink] true on E-ink, where the fixed hues become ink too. */
+private class MoodColours(
+    val p: Color, val a: Color, val line: Color, val white: Color, val dark: Color, val light: Color, val ink: Boolean = false,
+)
+
+private fun moodPath(d: String): androidx.compose.ui.graphics.Path =
+    androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toPath()
+
+private val MoodPaths by lazy {
+    mapOf(
+        "dropper" to moodPath("M27 8l5 5-12 12-6 1 1-6z"),
+        "spark" to moodPath("M20 9l2.4 7.6L30 19l-7.6 2.4L20 29l-2.4-7.6L10 19l7.6-2.4z"),
+        "pin1" to moodPath("M20 20L20 4A16 16 0 0 1 35.2 24.9z"),
+        "pin2" to moodPath("M20 20L35.2 24.9A16 16 0 0 1 5.9 28z"),
+        "pin3" to moodPath("M20 20L5.9 28A16 16 0 0 1 20 4z"),
+        "roller" to moodPath("M27 12h4v7H18v5"),
+        "q1" to moodPath("M20 20V4A16 16 0 0 1 36 20z"),
+        "q2" to moodPath("M20 20h16A16 16 0 0 1 20 36z"),
+        "q3" to moodPath("M20 20v16A16 16 0 0 1 4 20z"),
+        "q4" to moodPath("M20 20H4A16 16 0 0 1 20 4z"),
+        "half" to moodPath("M20 4a16 16 0 0 1 0 32z"),
+    )
+}
+
+/**
+ * Lede (owner's picks, 14 Dec): the nine Colour mood drawings on a 40-unit grid, scaled to [modifier]'s size.
+ * Playful and Medley keep fixed hues (they are about many colours); the rest use the mood's own colours.
+ */
+@Composable
+private fun MoodIcon(option: SchemeStyle, c: MoodColours, modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val s = size.minDimension / 40f
+        fun hue(v: Long) = if (c.ink) c.p else Color(v)
+        fun o(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x, y)
+        withTransform({ scale(s, s, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
+            val round = androidx.compose.ui.graphics.StrokeCap.Round
+            when (option) {
+                SchemeStyle.TonalSpot -> {
+                    drawCircle(c.p, 8f, o(15f, 20f))
+                    drawCircle(c.a, 8f, o(25f, 20f), alpha = 0.75f)
+                }
+                SchemeStyle.Fidelity -> {
+                    drawPath(MoodPaths.getValue("dropper"), c.p)
+                    drawLine(c.white, o(26f, 9f), o(31f, 14f), 1.6f)
+                    drawCircle(c.p, 4f, o(12.5f, 29.5f))
+                }
+                SchemeStyle.Neutral -> {
+                    drawLine(c.line.copy(alpha = 0.45f), o(8f, 15f), o(32f, 15f), 2.6f, round)
+                    drawLine(c.line.copy(alpha = 0.45f), o(11f, 21f), o(29f, 21f), 2.6f, round)
+                    drawLine(c.line.copy(alpha = 0.45f), o(14f, 27f), o(26f, 27f), 2.6f, round)
+                    drawCircle(c.p, 3f, o(31f, 27f))
+                }
+                SchemeStyle.Vibrant -> {
+                    drawCircle(c.p, 16f, o(20f, 20f))
+                    drawPath(MoodPaths.getValue("spark"), c.white)
+                }
+                SchemeStyle.Expressive -> {
+                    drawPath(MoodPaths.getValue("pin1"), hue(0xFFA63DB8))
+                    drawPath(MoodPaths.getValue("pin2"), if (c.ink) c.p.copy(alpha = 0.6f) else Color(0xFFF29A4A))
+                    drawPath(MoodPaths.getValue("pin3"), if (c.ink) c.p.copy(alpha = 0.3f) else Color(0xFF3DB8A6))
+                    drawCircle(c.white, 4.5f, o(20f, 20f))
+                }
+                SchemeStyle.Content -> {
+                    drawRoundRect(c.p, o(7f, 8f), androidx.compose.ui.geometry.Size(20f, 8f), androidx.compose.ui.geometry.CornerRadius(3f))
+                    drawPath(MoodPaths.getValue("roller"), c.line, style = androidx.compose.ui.graphics.drawscope.Stroke(2f, cap = round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                    drawRoundRect(c.line, o(15.5f, 24f), androidx.compose.ui.geometry.Size(5f, 9f), androidx.compose.ui.geometry.CornerRadius(2f))
+                }
+                SchemeStyle.Rainbow -> {
+                    drawRoundRect(c.white, o(8f, 7f), androidx.compose.ui.geometry.Size(24f, 26f), androidx.compose.ui.geometry.CornerRadius(4f))
+                    drawRoundRect(c.line.copy(alpha = 0.35f), o(8f, 7f), androidx.compose.ui.geometry.Size(24f, 26f), androidx.compose.ui.geometry.CornerRadius(4f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.6f))
+                    drawLine(c.line.copy(alpha = 0.35f), o(12f, 13f), o(24f, 13f), 2f, round)
+                    drawLine(c.line.copy(alpha = 0.35f), o(12f, 18f), o(21f, 18f), 2f, round)
+                    drawRoundRect(c.a, o(12f, 24f), androidx.compose.ui.geometry.Size(12f, 5f), androidx.compose.ui.geometry.CornerRadius(2.5f))
+                }
+                SchemeStyle.FruitSalad -> {
+                    drawPath(MoodPaths.getValue("q1"), hue(0xFF3D6FD9))
+                    drawPath(MoodPaths.getValue("q2"), if (c.ink) c.p.copy(alpha = 0.7f) else Color(0xFF3DA86B))
+                    drawPath(MoodPaths.getValue("q3"), if (c.ink) c.p.copy(alpha = 0.45f) else Color(0xFFF2B33D))
+                    drawPath(MoodPaths.getValue("q4"), if (c.ink) c.p.copy(alpha = 0.25f) else Color(0xFFE0567A))
+                }
+                SchemeStyle.Monochrome -> {
+                    drawCircle(c.light, 16f, o(20f, 20f))
+                    drawPath(MoodPaths.getValue("half"), c.dark)
+                    drawCircle(c.dark, 16f, o(20f, 20f), style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
+                }
+            }
+        }
+    }
 }
