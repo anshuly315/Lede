@@ -98,7 +98,7 @@ fun GroupItem(
                     modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = turn },
                 )
             }
-            me.ash.reader.brief.feeds.GroupIconTile(group.id, Modifier.padding(start = 10.dp)) // Brief You: its icon (a folder, or the one chosen)
+            me.ash.reader.brief.feeds.GroupIconTile(group.id, Modifier.padding(start = 10.dp), open = isExpanded()) // Brief You: its icon (a folder, or the one chosen)
             Row(Modifier.weight(1f).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) { // Brief You (Lede): name and its own-look mark
             Text(
                 modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp), // Brief You: after the tile

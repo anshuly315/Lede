@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
@@ -30,7 +29,14 @@ import me.ash.reader.ui.component.FeedIcon
  * A chosen Material icon is drawn in the tile's colours, like the folder.
  */
 @Composable
-fun GroupIconTile(groupId: String, modifier: Modifier = Modifier, size: Dp = 36.dp) {
+fun GroupIconTile(
+    groupId: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 36.dp,
+    /** Lede (owner, 13 Dec): true or false where the row unfolds its feeds in place, so a default folder opens and
+     *  closes like the big button beside "Feeds"; null where a folder has no open state (tiles, chips, sheets). */
+    open: Boolean? = null,
+) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { GroupIcons.load(context) }
     val icon = GroupIcons.icons[groupId]
@@ -53,12 +59,17 @@ fun GroupIconTile(groupId: String, modifier: Modifier = Modifier, size: Dp = 36.
         } else if (icon != null) {
             FeedIcon(feedName = null, iconUrl = icon, size = size * 0.6f)
         } else {
-            Icon(
-                Icons.Outlined.Folder,
-                contentDescription = null,
-                tint = tileInk(),
-                modifier = Modifier.size(size * 0.55f),
-            )
+            // Lede (owner, 13 Dec): the default folder is drawn in the big button's family: open while the folder is
+            // unfolded, closed while folded (or where there is no open state). Chosen icons above stay as chosen.
+            val ink = tileInk()
+            val still = me.ash.reader.brief.ui.style.LedeMotion.factor == 0f
+            if (open == null || still) {
+                Icon(if (open == true) FolderOpenIconSmall else FolderClosedIconSmall, contentDescription = null, tint = ink, modifier = Modifier.size(size * 0.55f))
+            } else {
+                androidx.compose.animation.Crossfade(targetState = open, label = "folderTile") { isOpen ->
+                    Icon(if (isOpen) FolderOpenIconSmall else FolderClosedIconSmall, contentDescription = null, tint = ink, modifier = Modifier.size(size * 0.55f))
+                }
+            }
         }
     }
 }

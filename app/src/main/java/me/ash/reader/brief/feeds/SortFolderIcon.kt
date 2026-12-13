@@ -38,11 +38,28 @@ val FolderOpenIcon: ImageVector by lazy {
     )
 }
 
-private fun strokedIcon(name: String, d: String): ImageVector =
+/**
+ * Lede (owner, 13 Dec): the same two folders for a folder row's small icon (drawn about 12 to 20 dp), where the
+ * 1.8 stroke reads too faint: a slightly heavier 2.2 stroke, same shapes.
+ */
+val FolderClosedIconSmall: ImageVector by lazy {
+    strokedIcon("FolderClosedSmall", "M5 18h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-8l-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2z", 2.2f)
+}
+
+val FolderOpenIconSmall: ImageVector by lazy {
+    strokedIcon(
+        "FolderOpenSmall",
+        "M3 16V7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1" +
+            "M3 16l2.5-5.3A1.2 1.2 0 0 1 6.6 10h14a1 1 0 0 1 .95 1.3l-1.8 5.3A2 2 0 0 1 17.9 18H5a2 2 0 0 1-2-2z",
+        2.2f,
+    )
+}
+
+private fun strokedIcon(name: String, d: String, width: Float = 1.8f): ImageVector =
     ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).addPath(
         pathData = PathParser().parsePathString(d).toNodes(),
         stroke = SolidColor(Color.Black),
-        strokeLineWidth = 1.8f,
+        strokeLineWidth = width,
         strokeLineCap = StrokeCap.Round,
         strokeLineJoin = StrokeJoin.Round,
     ).build()
