@@ -360,8 +360,8 @@ private fun Chip(color: Color, classic: Boolean = false) =
     Box(Modifier.width(48.dp).height(22.dp).clip(if (classic) RoundedCornerShape(4.dp) else CircleShape).background(color))
 
 /**
- * Lede: the big preview shows each design style, swiped sideways. Swiping only previews (owner, 13 Dec):
- * a chip or the "Use …" button applies a design. Each page draws its own design.
+ * Lede: the big preview shows each design style, swiped sideways. Swiping and the chips only preview
+ * (owner, 13 Dec): only the "Use …" button applies a design. Each page draws its own design.
  */
 @Composable
 fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, holdSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null) {
@@ -373,8 +373,8 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
     val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = currentIndex()) { designs.size }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     me.ash.reader.brief.ui.PagerTicks(pager) // Lede (9 Dec): a tick as each design comes in
-    // Lede (owner, 13 Dec): swiping the preview only previews. A design (and the fonts it brings) is
-    // applied only by an explicit tap: a chip, or the "Use …" button under a previewed page.
+    // Lede (owner, 13 Dec): swiping the preview and tapping a chip only preview. A design (and the fonts
+    // it brings) is applied only by the "Use …" button under a previewed page.
     fun apply(page: Int) {
         if (page == currentIndex()) return
         val d = designs[page]
@@ -433,9 +433,14 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
             }
             designs.forEachIndexed { i, d ->
                 val on = currentIndex() == i // Lede (13 Dec): the chip shows the design in use, not the page being previewed
+                // Lede (owner, 13 Dec: "chips only preview too"): a chip only turns the preview to its style;
+                // the Use button applies it. The chip of the style on show, when it is not the one in use,
+                // wears a quiet outline, so it is clear which is shown and which is in use.
+                val shown = !on && pager.targetPage == i
                 Row(
-                    Modifier.selectedLookClip(on, me.ash.reader.brief.ui.Corner.Pill) // Lede (owner, 9 Dec): the shared selected look (brief/ui/Selected.kt); 11 Dec: nearly square in E-ink
-                        .clickable { apply(i); scope.launch { turnTo(i) } }
+                    Modifier.selectedLookClip(on, me.ash.reader.brief.ui.Corner.Pill, hairline = !shown) // Lede (owner, 9 Dec): the shared selected look (brief/ui/Selected.kt); 11 Dec: nearly square in E-ink
+                        .then(if (shown) Modifier.border(1.5.dp, MaterialTheme.colorScheme.outline, me.ash.reader.brief.ui.Corner.Pill) else Modifier)
+                        .clickable { scope.launch { pager.animateScrollToPage(i) } }
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
