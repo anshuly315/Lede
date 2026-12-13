@@ -369,43 +369,19 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                     //                    }
                     Route.Startup -> {
                         NavEntry(key) {
-                            // Lede (8 Dec): first, where the feeds are kept (this phone, your own server, a
-                            // service); then the tour. A server account is signed in before the tour starts.
                             androidx.compose.runtime.DisposableEffect(Unit) {
                                 me.ash.reader.brief.brand.LogoAnchor.away = true // the opening's mark has no logo to land on here
                                 onDispose { me.ash.reader.brief.tour.WhatsNew.dismiss(); me.ash.reader.brief.brand.LogoAnchor.away = false } // the first-run tour stands in for What's new; What Lede can do, set as the tour ends, stays (seen on the emulator, 9 Dec: it was cleared here)
                             }
-                            val placeChosen = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-                            // Lede (owner, 12 Dec): then Pick your look; "Use <look>" plays that look's opening into the tour.
-                            val lookPicked = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-                            val playIntro = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-                            val lookContext = androidx.compose.ui.platform.LocalContext.current
-                            if (!placeChosen.value) me.ash.reader.brief.accounts.AccountChooserHost(
-                                firstRun = true,
-                                onLocal = { placeChosen.value = true },
-                                onAdded = { placeChosen.value = true },
-                            ) else if (!lookPicked.value) me.ash.reader.brief.looks.LookPicker(
-                                onUse = { look ->
-                                    me.ash.reader.brief.splash.OpeningPrefs.useLook(lookContext, look)
-                                    playIntro.value = true
-                                    lookPicked.value = true
-                                },
-                                // Skip keeps today's opening; the tour is drawn in Signal line.
-                                onSkip = {
-                                    me.ash.reader.brief.looks.LookPrefs.setTourLook(lookContext, me.ash.reader.brief.looks.StartupLook.Signal)
-                                    lookPicked.value = true
-                                },
-                            ) else
-                            // Brief You: the tour, with Read You's agreement on its last page
-                            me.ash.reader.brief.tour.BriefFirstRun(
-                                playIntro = playIntro.value,
+                            // Lede (startup v2, owner 14 Dec): the Night opening, Pick your style, then the tour in that
+                            // style with "Where do your feeds live?" as a sheet over Welcome; it ends on Feeds.
+                            me.ash.reader.brief.looks.LedeFirstStart(
                                 // Brief You: the tour is left behind, so the back gesture on Feeds
                                 // closes the app instead of opening the tour again.
                                 onNavigateToFeeds = {
                                     backStack.add(Route.Feeds)
                                     backStack.remove(Route.Startup)
                                 },
-                                onNavigateToAi = { backStack.add(Route.AiModel) },
                             )
                         }
                     }

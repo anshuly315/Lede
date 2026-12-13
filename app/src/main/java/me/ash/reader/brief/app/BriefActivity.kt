@@ -1,5 +1,6 @@
 package me.ash.reader.brief.app
 
+import me.ash.reader.ui.ext.isFirstLaunch
 import me.ash.reader.brief.motion.noteTaps
 import me.ash.reader.brief.motion.sheetDepth
 import android.app.UiModeManager
@@ -163,7 +164,9 @@ object BriefActivity {
 @Composable
 fun BriefRoot(playSplash: Boolean, content: @Composable () -> Unit) {
     // Lede (owner, 6 Dec evening): once per app start, even if the screen is recreated (theme, dark mode).
-    var showSplash by remember { mutableStateOf(playSplash && !me.ash.reader.brief.splash.OpeningPrefs.playedThisRun) }
+    // Lede (startup v2): on the first start the Startup page plays the Night edition opening itself.
+    val firstStart = androidx.compose.ui.platform.LocalContext.current.let { c -> remember { c.isFirstLaunch } }
+    var showSplash by remember { mutableStateOf(playSplash && !firstStart && !me.ash.reader.brief.splash.OpeningPrefs.playedThisRun) }
     if (showSplash) me.ash.reader.brief.splash.OpeningPrefs.playedThisRun = true
     Box(modifier = Modifier.fillMaxSize()) {
         // Video full screen and picture-in-picture are drawn over the app (see VideoHost).
@@ -189,6 +192,7 @@ fun BriefRoot(playSplash: Boolean, content: @Composable () -> Unit) {
             if (replay > me.ash.reader.brief.splash.OpeningPrefs.replayShown) { me.ash.reader.brief.splash.OpeningPrefs.replayShown = replay; showSplash = true }
         }
         if (showSplash) androidx.compose.runtime.key(replay) { me.ash.reader.brief.splash.LedeSplash(onFinished = { showSplash = false }) } // Lede: its own mark
+        me.ash.reader.brief.looks.StartupBridgeHost() // Lede (startup v2): the style's opening from the first start into Feeds
         // Lede: the first-run tour / what's-new cards, once the opening animation is done (roadmap item 20).
         val ctx = androidx.compose.ui.platform.LocalContext.current
         androidx.compose.runtime.LaunchedEffect(showSplash) {
@@ -201,3 +205,4 @@ fun BriefRoot(playSplash: Boolean, content: @Composable () -> Unit) {
         me.ash.reader.brief.tour.WhatsNewHost() // Lede (9 Dec): What's new, its own page
     }
 }
+
