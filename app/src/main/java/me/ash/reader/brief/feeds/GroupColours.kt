@@ -146,9 +146,8 @@ object GroupColours {
         val key = colours[groupId] ?: return null
         val source = palette.firstOrNull { it.first == key }?.third ?: return null
         val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-        // The palette's own hue at the accents' tone (40 on light, 80 on dark and AMOLED): FeedAccent.themed with
-        // the colour as its own "primary", so the hue is not pulled toward the app colour.
-        return remember(key, dark) { FeedAccent.themed(source, Color(source), dark) }
+        // The palette's own hue and strength at a tone that reads on light, dark and AMOLED pages.
+        return remember(key, dark) { FeedAccent.toned(source, dark) }
     }
 
     /** True when this folder's stories take its colour on their feed colour line. */
@@ -157,7 +156,7 @@ object GroupColours {
 
 /** The soft wash a coloured folder's tile takes (about 17 % of the colour over the surface). */
 @Composable
-fun groupTileWash(colour: Color): Color = colour.copy(alpha = 0.17f).compositeOver(MaterialTheme.colorScheme.surface)
+fun groupTileWash(colour: Color): Color = colour.copy(alpha = 0.18f).compositeOver(MaterialTheme.colorScheme.surface)
 
 /**
  * Lede (owner, 13 Dec): the "Colour" row in a folder's options: Auto (a dashed ring) and the nine colours as
@@ -209,7 +208,7 @@ fun GroupColourPicker(groupId: String?) {
             }
             Swatch("Auto", null, chosen == null) { GroupColours.clear(context, groupId) }
             GroupColours.palette.forEach { (key, name, source) ->
-                val fill = remember(key, dark) { FeedAccent.themed(source, Color(source), dark) }
+                val fill = remember(key, dark) { FeedAccent.toned(source, dark) }
                 Swatch(name, fill, chosen == key) { GroupColours.set(context, groupId, key) }
             }
         }

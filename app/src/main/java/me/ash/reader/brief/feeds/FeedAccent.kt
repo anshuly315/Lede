@@ -297,6 +297,24 @@ object FeedAccent {
         return Color(labToArgb(l, 0.0, 0.0))
     }
 
+    /**
+     * Lede (13 Dec): a chosen colour (folder colours) for this theme: its own hue and full strength, at a tone that
+     * reads on the page (L* 48 on light, about 4.4:1; L* 72 on dark and AMOLED). Unlike [themed], it is neither
+     * pulled toward the app colour nor capped to the icons' muted strength.
+     */
+    fun toned(source: Int, dark: Boolean): Color {
+        val s = argbToLab(source)
+        val hue = atan2(s[2], s[1])
+        var chroma = sqrt(s[1] * s[1] + s[2] * s[2])
+        val l = if (dark) 72.0 else 48.0
+        while (chroma > 0) {
+            val argb = labToArgbOrNull(l, chroma * cos(hue), chroma * sin(hue))
+            if (argb != null) return Color(argb)
+            chroma -= 2
+        }
+        return Color(labToArgb(l, 0.0, 0.0))
+    }
+
     // --- CIELAB conversions (D65) ---
 
     private fun argbToLab(argb: Int): DoubleArray {
