@@ -212,9 +212,11 @@ fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape, overText: Boolean = fa
     val readable = overText && BriefGlass.readable
     val baseBlur = look?.blur ?: BriefGlass.blurDp()
     val blurDp = if (readable) maxOf(baseBlur, 10f) else baseBlur
-    val frost = ((look?.frost ?: BriefGlass.frostPct()) / 100f).let { if (readable) maxOf(it, if (isDark) 0.45f else 0.35f) else it }
+    // Lede (owner, 14 Dec): the glass a little lighter and more colourful everywhere: a touch less frost and a touch
+    // more of the page's colour than the look's own numbers (never below what "Stay readable" needs over text).
+    val frost = ((look?.frost ?: BriefGlass.frostPct()) / 100f * 0.88f).let { if (readable) maxOf(it, if (isDark) 0.45f else 0.35f) else it }
     val tintAmount = (look?.tint ?: BriefGlass.tintPct()) / 100f
-    val saturation = (look?.saturation ?: BriefGlass.saturationPct()) / 100f
+    val saturation = (look?.saturation ?: BriefGlass.saturationPct()) / 100f + 0.1f
     val grain = (look?.grain ?: BriefGlass.grainPct()) / 100f
     val shine = (look?.shine ?: BriefGlass.shinePct()) / 100f
     val rim = (look?.rim ?: BriefGlass.rimPct()) / 100f
@@ -248,6 +250,15 @@ fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape, overText: Boolean = fa
                     0.45f to Color.White.copy(alpha = (shine * 0.25f).coerceIn(0f, 1f)),
                     1f to Color.Transparent,
                 )
+            )
+            // Lede (owner, 14 Dec): a thin line of light along the top edge of every piece of glass (bars, sheets,
+            // cards), fading out before the corners so it suits any shape.
+            val edge = if (isDark) 0.12f else 0.5f
+            drawRect(
+                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                    0f to Color.Transparent, 0.12f to Color.White.copy(alpha = edge), 0.88f to Color.White.copy(alpha = edge), 1f to Color.Transparent,
+                ),
+                size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()),
             )
         },
     )
