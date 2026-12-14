@@ -8,6 +8,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -100,17 +102,23 @@ fun FeedsBanner(
     )
 }
 
+/** Lede (14 Dec): the icon colour on the frosted disc. */
+private val FrostInk = androidx.compose.ui.graphics.Color(0xFF1B2440)
+
 /** Lede (owner, 14 Dec): one of the two small round icons the arrow turns into; a hold on it brings the arrow back. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BannerRoundAction(icon: ImageVector, label: String, onHold: () -> Unit, onTap: () -> Unit) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val ink = LocalContentColor.current
     Box(
         modifier = Modifier
             .size(34.dp)
+            // Lede (owner, 14 Dec: "frosted look would be better"): a small frosted disc, so the icon reads
+            // over the sun or moon art: pale glass fill, a thin white rim, the icon in dark ink.
+            .shadow(3.dp, CircleShape, ambientColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.25f), spotColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.25f))
             .clip(CircleShape)
-            .background(ink.copy(alpha = 0.12f))
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.80f), androidx.compose.ui.graphics.Color.White.copy(alpha = 0.64f))))
+            .border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f), CircleShape)
             .combinedClickable(
                 onLongClick = onHold,
                 onClick = {
@@ -120,6 +128,6 @@ private fun BannerRoundAction(icon: ImageVector, label: String, onHold: () -> Un
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(imageVector = icon, contentDescription = label, modifier = Modifier.size(18.dp), tint = ink)
+        Icon(imageVector = icon, contentDescription = label, modifier = Modifier.size(18.dp), tint = FrostInk)
     }
 }
