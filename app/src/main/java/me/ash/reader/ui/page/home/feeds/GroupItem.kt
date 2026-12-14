@@ -123,7 +123,7 @@ fun GroupItem(
             } // Brief You (Lede)
             if (roomy && feeds.isNotEmpty()) Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (me.ash.reader.brief.feeds.FeedsLayoutPrefs.rowIcons) {
-                    me.ash.reader.brief.feeds.FeedIconStack(feeds, max = if (me.ash.reader.brief.ui.style.BriefStyle.paper) 2 else 3, size = 18.dp, ring = rowBack)
+                    me.ash.reader.brief.feeds.FeedIconStack(feeds, max = if (me.ash.reader.brief.ui.style.BriefStyle.paper) 2 else 3, size = 24.dp, ring = rowBack) // Lede (owner, 14 Dec): larger (was 18 dp)
                     Spacer(Modifier.width(7.dp))
                 }
                 Text(

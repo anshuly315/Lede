@@ -364,7 +364,7 @@ private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modi
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(6.dp))
-            FeedIconStack(feeds, max = 6, size = 20.dp, ring = fill)
+            FeedIconStack(feeds, max = 6, size = 26.dp, ring = fill) // Lede (owner, 14 Dec): larger, easier to see (was 20 dp)
         }
     }
 }
@@ -394,7 +394,7 @@ fun FeedIconStack(feeds: List<Feed>, max: Int, size: androidx.compose.ui.unit.Dp
             else Modifier.height(size).clip(CircleShape).background(ring).padding(1.5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("+$more", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontFeatureSettings = "tnum", letterSpacing = 0.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text("+$more", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontFeatureSettings = "tnum", letterSpacing = 0.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
 }
