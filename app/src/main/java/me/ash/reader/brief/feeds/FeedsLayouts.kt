@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -324,7 +325,19 @@ private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modi
     ) {
         // Lede (owner, 14 Dec): the same order as before (icon and count, name, feeds, their icons), a little tighter so
         // the tile is no taller, and more of the folder's feed icons.
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 11.dp)) {
+        // Lede (owner, 14 Dec): in Classic a coloured folder's tile carries a short tab of its colour on the top edge,
+        // above the icon. It is the tile's form of the side line, so the "Side line" switch turns it off too.
+        val classicTab = colour != null && FeedsLayoutPrefs.folderLine &&
+            me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic && !me.ash.reader.brief.ui.style.BriefStyle.paper
+        Column(
+            Modifier
+                .then(
+                    if (classicTab && colour != null) Modifier.drawBehind {
+                        drawRect(colour, topLeft = androidx.compose.ui.geometry.Offset(12.dp.toPx(), 0f), size = androidx.compose.ui.geometry.Size(36.dp.toPx(), 3.dp.toPx()))
+                    } else Modifier
+                )
+                .padding(horizontal = 12.dp, vertical = 11.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GroupIconTile(group.id, size = 30.dp)
                 Spacer(Modifier.weight(1f))
@@ -336,6 +349,7 @@ private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modi
                 Text(
                     group.name,
                     style = MaterialTheme.typography.titleSmall,
+                    fontFamily = folderNameFont(), // Lede (owner, 14 Dec): serif in Classic
                     fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,

@@ -113,6 +113,7 @@ fun GroupItem(
                 modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp), // Brief You: after the tile
                 text = group.name,
                 style = MaterialTheme.typography.rowTitle, // Brief You (Lede): the row title role, 16 sp like every row
+                fontFamily = me.ash.reader.brief.feeds.folderNameFont(), // Lede (owner, 14 Dec): serif in Classic
                 fontWeight = if (roomy) androidx.compose.ui.text.font.FontWeight.SemiBold else null, // Lede (14 Dec)
                 color = MaterialTheme.colorScheme.onSurface, // Brief You
                 maxLines = 1,

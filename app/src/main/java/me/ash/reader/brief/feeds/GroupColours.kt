@@ -311,6 +311,15 @@ fun GroupIconQuickRow(groupId: String?, onMore: () -> Unit) {
 }
 
 /**
+ * Lede (owner, 14 Dec): folder names on the Feeds page are serif in Classic, like the masthead and the headlines;
+ * every other style (and E-ink) keeps the app's own font. Null = leave the style's font alone.
+ */
+fun folderNameFont(): androidx.compose.ui.text.font.FontFamily? =
+    if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic && !me.ash.reader.brief.ui.style.BriefStyle.paper)
+        androidx.compose.ui.text.font.FontFamily.Serif
+    else null
+
+/**
  * Lede (owner, 13 Dec): a coloured folder's row on the Feeds page: the side line (Settings, on by default) and the
  * soft tint (off by default), each a switch for all folders. Nothing for folders on Auto, and nothing in E-ink.
  */
