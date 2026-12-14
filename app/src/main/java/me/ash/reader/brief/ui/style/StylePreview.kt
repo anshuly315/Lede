@@ -477,14 +477,15 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
                         else -> me.ash.reader.brief.ui.Corner.Full
                     }
                     val toInk = d == null && !ink
-                    // Classic (owner's picture): ink fill, surface text, a 2 dp brand-orange rule along the bottom.
+                    // Classic: a 2 dp brand-orange rule along the bottom. Owner (14 Dec): the chip follows the theme,
+                    // light by day and dark at night (it was ink, so dark by day and white at night), with a hairline.
                     val toClassic = d == DesignStyle.Classic && !ink
-                    val fill = when { ink || toClassic -> MaterialTheme.colorScheme.onSurface; toInk -> paperScheme.surface; else -> MaterialTheme.colorScheme.primary }
-                    val fg = when { ink || toClassic -> MaterialTheme.colorScheme.surface; toInk -> paperScheme.onSurface; else -> MaterialTheme.colorScheme.onPrimary }
+                    val fill = when { ink -> MaterialTheme.colorScheme.onSurface; toClassic -> MaterialTheme.colorScheme.surfaceContainerHighest; toInk -> paperScheme.surface; else -> MaterialTheme.colorScheme.primary }
+                    val fg = when { ink -> MaterialTheme.colorScheme.surface; toClassic -> MaterialTheme.colorScheme.onSurface; toInk -> paperScheme.onSurface; else -> MaterialTheme.colorScheme.onPrimary }
                     val desc = "Use ${designName(d)} style"
                     Row(
                         sizeAnim.clip(shape).background(fill, shape)
-                            .then(if (toInk) Modifier.border(1.5.dp, paperScheme.onSurface, shape) else Modifier)
+                            .then(if (toInk) Modifier.border(1.5.dp, paperScheme.onSurface, shape) else if (toClassic) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, shape) else Modifier)
                             .then(if (toClassic) Modifier.drawBehind { val h = 2.dp.toPx(); drawRect(me.ash.reader.brief.ui.LedeBrand.Orange, topLeft = Offset(0f, size.height - h), size = androidx.compose.ui.geometry.Size(size.width, h)) } else Modifier)
                             .clickable(role = androidx.compose.ui.semantics.Role.Button) {
                                 if (android.os.SystemClock.uptimeMillis() - armedAt >= 350L) apply(i)
