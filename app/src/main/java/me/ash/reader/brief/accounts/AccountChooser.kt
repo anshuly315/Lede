@@ -356,7 +356,7 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
                     )
                     if (phoneOpen) Text(
                         "Private and ready now. Add a server or a service later if you want.",
-                        style = MaterialTheme.typography.bodyMedium, color = (if (paper) scheme.onSurface else scheme.onSecondaryContainer).copy(alpha = 0.8f),
+                        style = MaterialTheme.typography.bodyMedium, color = (if (paper) scheme.onSurface else if (classicNight()) scheme.onSurfaceVariant else scheme.onSecondaryContainer).copy(alpha = if (classicNight()) 1f else 0.8f),
                         modifier = Modifier.padding(top = 6.dp),
                     )
                 }
@@ -462,8 +462,18 @@ private fun Tick(text: String) {
         Box(Modifier.size(22.dp).clip(RoundedCornerShape(50)).background(if (paper) scheme.onSurface else scheme.primary), contentAlignment = Alignment.Center) {
             Icon(androidx.compose.material.icons.Icons.Rounded.Check, contentDescription = null, tint = if (paper) scheme.surface else scheme.onPrimary, modifier = Modifier.size(15.dp))
         }
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = if (paper) scheme.onSurface else scheme.onSecondaryContainer, modifier = Modifier.padding(start = 10.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = if (paper) scheme.onSurface else if (classicNight()) scheme.onSurface else scheme.onSecondaryContainer, modifier = Modifier.padding(start = 10.dp))
     }
+}
+
+/**
+ * Lede (owner, 14 Dec: "make it plainer"): Classic at night drew the card's lines in orange on dark blue.
+ * There the description and the ticked lines are off-white; the title keeps its colour. Day is unchanged.
+ */
+@Composable
+private fun classicNight(): Boolean {
+    val s = MaterialTheme.colorScheme.surface
+    return !BriefStyle.paper && BriefStyle.design == DesignStyle.Classic && s.red + s.green + s.blue < 1.5f
 }
 
 /** A small drawn phone: a rounded outline tilted -6°, three feed rows (a coloured line and a grey bar), a soft shadow. */
