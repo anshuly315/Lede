@@ -381,14 +381,7 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
     // it brings) is applied only by the previewed style's chip once it reads "Use …".
     fun apply(page: Int) {
         if (page == currentIndex()) return
-        val d = designs[page]
-        if (d == null) {
-            if (BriefStyle.design != DesignStyle.Classic) BriefStyle.setDesign(context, DesignStyle.Classic)
-            BriefStyle.setPaper(context, true)
-        } else {
-            BriefStyle.setPaper(context, false)
-            if (BriefStyle.design != d) BriefStyle.setDesign(context, d)
-        }
+        BriefStyle.setLook(context, designs[page]) // Lede (14 Dec): fonts remembered per look
     }
     fun designName(d: DesignStyle?) = when (d) { null -> "E-ink"; DesignStyle.Classic -> "Classic"; DesignStyle.Expressive -> "Expressive" }
     // Lede (owner, 13 Dec): true while the pager is turned by the app itself (after a chip tap, or when

@@ -8,6 +8,15 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import com.materialkolor.PaletteStyle
 import me.ash.reader.R
+import androidx.datastore.preferences.core.Preferences
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
+import me.ash.reader.infrastructure.preference.BasicFontsPreference
+import me.ash.reader.infrastructure.preference.ReadingFontsPreference
+import me.ash.reader.ui.ext.DataStoreKey
+import me.ash.reader.ui.ext.dataStore
+import me.ash.reader.ui.ext.put
 
 /** The colour-scheme styles Smart RSS offers; each is a Material Color Utilities variant. */
 enum class SchemeStyle(val style: PaletteStyle, val title: Int, val desc: Int) {
@@ -220,23 +229,64 @@ object BriefStyle {
 
     fun setDesign(context: Context, value: DesignStyle) {
         init(context)
-        val changed = design != value
         design = value
         prefs(context).edit { putString("design", value.name) }
-        // Lede: each style brings its own fonts (from the ones in the app). They can still be
-        // changed afterwards; they are set again only when the style is switched.
-        if (changed) {
-            val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
-            when (value) {
-                DesignStyle.Expressive -> {
-                    me.ash.reader.infrastructure.preference.BasicFontsPreference.GoogleSans.put(context, scope)
-                    me.ash.reader.infrastructure.preference.ReadingFontsPreference.Literata.put(context, scope)
-                }
-                DesignStyle.Classic -> {
-                    me.ash.reader.infrastructure.preference.BasicFontsPreference.Inter.put(context, scope)
-                    me.ash.reader.infrastructure.preference.ReadingFontsPreference.SourceSerif.put(context, scope)
-                }
-            }
+    }
+
+    /** Lede: the three looks the style pickers offer. E-ink keeps Classic's shapes underneath. */
+    private fun lookName(design: DesignStyle, paper: Boolean) = if (paper) "Eink" else design.name
+
+    /** One switch at a time, so quick taps can't save one look's fonts under another. */
+    private val fontSwitch = kotlinx.coroutines.sync.Mutex()
+
+    /**
+     * Lede (owner, 14 Dec): switches the look (Classic, Expressive, or E-ink when [design] is null) and
+     * its fonts. The app and reading fonts in use are remembered for the look being left, and the look
+     * being entered gets back the fonts last used in it; a look never visited (or after app data is
+     * cleared) starts with its own defaults: Expressive Google Sans + Literata, Classic and E-ink
+     * Inter + Source Serif 4. Kept in this preferences file, so no database change. A font left on
+     * "Matches the look" is not remembered, so that look's defaults come back for it.
+     */
+    fun setLook(context: Context, design: DesignStyle?) {
+        init(context)
+        val fromDesign = this.design
+        val fromPaper = paper
+        val toDesign = design ?: DesignStyle.Classic
+        val toPaper = design == null
+        if (fromDesign == toDesign && fromPaper == toPaper) return
+        val from = lookName(fromDesign, fromPaper)
+        val to = lookName(toDesign, toPaper)
+        if (paper != toPaper) setPaper(context, toPaper)
+        if (this.design != toDesign) setDesign(context, toDesign)
+        val app = context.applicationContext
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            fontSwitch.withLock { switchFonts(app, from, to) }
         }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private suspend fun switchFonts(context: Context, from: String, to: String) {
+        val store = context.dataStore
+        val now = store.data.first()
+        val basicKey = DataStoreKey.keys[DataStoreKey.basicFonts]?.key as? Preferences.Key<Int>
+        val readingKey = DataStoreKey.keys[DataStoreKey.readingFonts]?.key as? Preferences.Key<Int>
+        val basicNow = basicKey?.let { now[it] }
+        val readingNow = readingKey?.let { now[it] }
+        prefs(context).edit {
+            if (basicNow == null || basicNow == BasicFontsPreference.ByLook.value) remove("font_app_$from")
+            else putInt("font_app_$from", basicNow)
+            if (readingNow == null || readingNow == ReadingFontsPreference.ByLook.value) remove("font_reading_$from")
+            else putInt("font_reading_$from", readingNow)
+        }
+        val p = prefs(context)
+        val expressive = to == DesignStyle.Expressive.name
+        val basic = if (p.contains("font_app_$to")) p.getInt("font_app_$to", 0)
+            else if (expressive) BasicFontsPreference.GoogleSans.value else BasicFontsPreference.Inter.value
+        val reading = if (p.contains("font_reading_$to")) p.getInt("font_reading_$to", 0)
+            else if (expressive) ReadingFontsPreference.Literata.value else ReadingFontsPreference.SourceSerif.value
+        // Written straight to the store, not through the font's put(), so an External font doesn't restart
+        // the app in the middle of a style switch; it loads on the next start, as after a restore.
+        store.put(DataStoreKey.basicFonts, basic)
+        store.put(DataStoreKey.readingFonts, reading)
     }
 }

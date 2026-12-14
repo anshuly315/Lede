@@ -378,14 +378,13 @@ private fun TourLookPickers() {
     Row(Modifier.padding(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         val paper = BriefStyle.paper
         me.ash.reader.brief.ui.LedeFilterChip(selected = !paper && BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic, onClick = {
-            BriefStyle.setPaper(context, false); BriefStyle.setDesign(context, me.ash.reader.brief.ui.style.DesignStyle.Classic)
+            BriefStyle.setLook(context, me.ash.reader.brief.ui.style.DesignStyle.Classic)
         }, label = { Text("Classic") })
         me.ash.reader.brief.ui.LedeFilterChip(selected = !paper && BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive, onClick = {
-            BriefStyle.setPaper(context, false); BriefStyle.setDesign(context, me.ash.reader.brief.ui.style.DesignStyle.Expressive)
+            BriefStyle.setLook(context, me.ash.reader.brief.ui.style.DesignStyle.Expressive)
         }, label = { Text("Expressive") })
         me.ash.reader.brief.ui.LedeFilterChip(selected = paper, onClick = {
-            if (BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic) BriefStyle.setDesign(context, me.ash.reader.brief.ui.style.DesignStyle.Classic)
-            BriefStyle.setPaper(context, true)
+            BriefStyle.setLook(context, null)
         }, label = { Text("E-ink") })
     }
     if (!BriefStyle.paper) {
