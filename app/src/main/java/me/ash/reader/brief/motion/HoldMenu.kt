@@ -75,6 +75,8 @@ object HoldMenu {
         val image: ImageBitmap?,
         val onTap: (() -> Unit)?,
         val content: @Composable ColumnScope.(close: () -> Unit) -> Unit,
+        /** Lede (owner, 14 Dec): a card of controls (a folder's menu) rather than a short list: as wide as the page allows, up to 360 dp. */
+        val wide: Boolean = false,
     )
 
     var request by mutableStateOf<Request?>(null)
@@ -146,9 +148,9 @@ fun Modifier.holdCapture(capture: HoldCapture): Modifier =
         }
 
 /** Opens the hold menu for the row behind [capture]. */
-fun openHoldMenu(capture: HoldCapture, onTap: (() -> Unit)? = null, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
+fun openHoldMenu(capture: HoldCapture, onTap: (() -> Unit)? = null, wide: Boolean = false, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
     capture.capture { bounds, image ->
-        if (bounds != Rect.Zero) HoldMenu.open(HoldMenu.Request(bounds, image, onTap, content))
+        if (bounds != Rect.Zero) HoldMenu.open(HoldMenu.Request(bounds, image, onTap, content, wide))
     }
 }
 
@@ -271,7 +273,7 @@ private fun HoldMenuLayer() {
             }
             Column(
                 Modifier
-                    .compactMenu(0.86f) // Lede (5 Dec feedback): a slightly smaller menu
+                    .compactMenu(if (shown.wide) 1f else 0.86f) // Lede (5 Dec feedback): a slightly smaller menu; a wide card (14 Dec) at full size
                     .pointerInput(Unit) {
                         awaitPointerEventScope {
                             while (true) {
@@ -289,10 +291,10 @@ private fun HoldMenuLayer() {
                     .background(if (paper) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh) // Lede (owner, 6 Dec): the menu card solid, always readable
                     .border(edge, edgeColor, menuShape)
                     .verticalScroll(rememberScrollState())
-                    .padding(vertical = 6.dp),
+                    .padding(vertical = if (shown.wide) 0.dp else 6.dp),
             ) {
                 // Lede (9 Dec): Flip in (Context-Menu.iOS) turns the rows in one by one; Jelly is the menu's own wobble.
-                if (MotionExtras.hold == HoldStyle.Flip) {
+                if (MotionExtras.hold == HoldStyle.Flip && !shown.wide) {
                     val column = this
                     FlipInColumn(progress = { progress.value.coerceIn(0f, 1f) }, fromEnd = flipFromEnd) { shown.content(column, close) }
                 } else shown.content(this, close)
@@ -317,7 +319,7 @@ private fun HoldMenuLayer() {
         val lift = minOf(1f, fitW, fitH)
         val vw = plateW * lift
         val vh = plateH * lift
-        val menuW = (width - margin * 2).coerceAtMost(220.dp.roundToPx())
+        val menuW = (width - margin * 2).coerceAtMost((if (shown.wide) 360.dp else 220.dp).roundToPx())
         val menu = m[2].measure(Constraints(minWidth = menuW, maxWidth = menuW, maxHeight = (bottom - top - vh.roundToInt() - gap).coerceAtLeast(0)))
         val left = (item.center.x - vw / 2f).coerceIn(margin.toFloat(), (width - margin - vw).coerceAtLeast(margin.toFloat()))
         var vTop = (item.center.y - vh / 2f).coerceIn(top.toFloat(), (bottom - vh).coerceAtLeast(top.toFloat()))

@@ -13,6 +13,7 @@ import me.ash.reader.brief.feeds.compactFeedsList // Brief You (Lede)
 import me.ash.reader.brief.feeds.folderTiles // Brief You (Lede)
 import me.ash.reader.brief.feeds.folderChips // Brief You (Lede)
 import me.ash.reader.brief.feeds.FeedsHoldItems // Brief You (Lede)
+import me.ash.reader.brief.feeds.FolderHoldCard // Lede (14 Dec)
 import me.ash.reader.brief.motion.holdCapture // Brief You (Lede)
 import android.os.Build
 import androidx.compose.material.icons.outlined.FilterAlt
@@ -170,6 +171,7 @@ fun FeedsPage(
     // Brief You: Starred, Unread and All are pages you swipe between, each with its own list.
     val feedsPager = rememberBriefFeedsPager(filterState, feedsViewModel)
     val listState = feedsPager.listState
+    me.ash.reader.brief.ui.glass.GlassScrollReport(listState) // Lede (owner, 14 Dec): the glass bar frosts more once scrolled
 
     val owner = LocalLifecycleOwner.current
 
@@ -325,12 +327,33 @@ fun FeedsPage(
                 me.ash.reader.brief.ui.ScrollEdgeTicks(listState) // Lede (9 Dec): a light tick at the list's ends
                 val ledeTileColumns = me.ash.reader.brief.ui.adaptive.ledeColumns(minOf(me.ash.reader.brief.ui.adaptive.ledeWindow.widthDp, me.ash.reader.brief.ui.adaptive.LedeWidth.List) - 32.dp, phone = 2, minTile = 180.dp, max = 4) // Lede (adaptive UI, phase 3): folder tiles, two across on a phone
                 me.ash.reader.brief.ui.FeedDensity.init(context) // Lede (owner, 9 Dec): pinch the page for Compact, Standard or Roomy
+                // Lede (owner, 14 Dec): a held folder lifts and ONE card opens beside it: Open, Mark read, Clear, More, and
+                // its colour, icon and the colour switches (brief/feeds/FolderHoldCard.kt). Feeds keep their short menu.
+                val ledeFolderCard: (me.ash.reader.domain.model.group.Group, List<me.ash.reader.domain.model.feed.Feed>, me.ash.reader.brief.motion.HoldCapture) -> Unit = { group, feeds, cap ->
+                    ledeGroupOptions.fetchGroup(groupId = group.id)
+                    val openIt = { feedsViewModel.changeFilter(filterState.copy(group = group, feed = null)); navigationToFlow() }
+                    me.ash.reader.brief.motion.openHoldMenu(cap, onTap = openIt, wide = true) { close ->
+                        FolderHoldCard(
+                            group = group,
+                            unread = feeds.sumOf { it.important },
+                            feedCount = feeds.size,
+                            canRename = ledeGroupOptions.rssService.get().updateSubscription,
+                            onOpen = openIt,
+                            onMarkRead = { feedsViewModel.markAllRead(group.id, null) },
+                            onClear = { ledeGroupOptions.showClearDialog() },
+                            onRename = { ledeGroupOptions.showRenameDialog() },
+                            onMore = { scope.launch { groupDrawerState.show() } },
+                            close = close,
+                        )
+                    }
+                }
                 // Brief You (Lede): the Feeds page layout chosen in Advanced settings; Standard is Read You's list below.
                 val feedsActions = me.ash.reader.brief.feeds.FeedsActions(
                     openGroup = { group -> feedsViewModel.changeFilter(filterState.copy(group = group, feed = null)); navigationToFlow() },
                     openFeed = { feed -> feedsViewModel.changeFilter(filterState.copy(feed = feed, group = null)); navigationToFlow() },
                     groupOptions = { group -> ledeGroupOptions.fetchGroup(groupId = group.id); scope.launch { groupDrawerState.show() } },
                     feedOptions = { feed -> scope.launch { ledeFeedOptions.fetchFeed(feedId = feed.id) }; scope.launch { feedDrawerState.show() } },
+                    groupHold = { gwf, cap -> ledeFolderCard(gwf.group, gwf.feeds, cap) }, // Lede (owner, 14 Dec): tiles and headings get the same card
                 )
                 val ledeOpenMedia: (me.ash.reader.domain.model.group.Group, String) -> Unit = { g, id -> feedsViewModel.changeFilter(filterState.copy(group = g, feed = null)); navigateToArticle(id) } // Brief You (Lede)
                 val ledeSideItems = mediaGroups.isNotEmpty() || (savedFolder != null && filterState.filter.isStarred()) // Lede: an empty side column would only leave the right half blank
@@ -338,7 +361,7 @@ fun FeedsPage(
                 val ledeSide = ledeSideItems && me.ash.reader.brief.feeds.feedsSideColumn() // Lede (adaptive UI, owner 9 Dec): Saved, Watch & listen and the recap on the right
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) { // Lede (owner, 12 Dec): holds the pinch pill
                 androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) { // Lede
-                LazyColumn(modifier = (if (ledeSide) Modifier.weight(1f).fillMaxHeight() else Modifier.fillMaxSize()).pinchToStep { d -> me.ash.reader.brief.feeds.FeedsPinch.step(context, d)?.let { me.ash.reader.brief.ui.PinchStep.show("Feeds ${it + 1} of ${me.ash.reader.brief.feeds.FeedsPinch.STEPS}") } } /* Lede (owner, 12 Dec): one 5-step ladder over layout and density, in every layout */.drawVerticalScrollIndicator(listState), state = listState) { // Brief You (Lede): the glass source is the pager around the three pages (BriefFeedsPages)
+                LazyColumn(modifier = (if (ledeSide) Modifier.weight(1f).fillMaxHeight() else Modifier.fillMaxSize()).pinchToStep { d -> me.ash.reader.brief.feeds.FeedsPinch.step(context, d)?.let { me.ash.reader.brief.ui.PinchStep.show("Feeds ${it + 1} of ${me.ash.reader.brief.feeds.FeedsPinch.STEPS}") } } /* Lede (owner, 12 Dec): one ladder (six steps since 14 Dec) over layout and density, in every layout */.drawVerticalScrollIndicator(listState), state = listState) { // Brief You (Lede): the glass source is the pager around the three pages (BriefFeedsPages)
                     item {
                         if (me.ash.reader.brief.ui.style.BriefStyle.showLogo) {
                             // Lede: the logo lives in the top bar now (always visible); just a little air here.
@@ -356,6 +379,25 @@ fun FeedsPage(
                         FeedsBanner(
                             filter = filterState.filter,
                             desc = importantSum.ifEmpty { stringResource(R.string.loading) },
+                            // Lede (owner, 14 Dec): hold the count for the folder with the most waiting.
+                            extra = run {
+                                me.ash.reader.brief.feeds.NewSinceRefresh.init(context)
+                                val fresh = me.ash.reader.brief.feeds.NewSinceRefresh.of(feedsUiState.account?.id)?.let { n -> if (n == 0) "Nothing new since last refresh" else "$n new since last refresh" }
+                                val busiest = groupWithFeedList.maxByOrNull { g -> g.feeds.sumOf { it.important } }?.takeIf { g -> g.feeds.sumOf { it.important } > 0 }?.let { g -> "Busiest: ${g.group.name} (${g.feeds.sumOf { it.important }})" }
+                                listOfNotNull(fresh, busiest).joinToString(" · ").ifEmpty { null }
+                            },
+                            // Lede (owner, 14 Dec): hold the arrow for the gist and Triage. Both live in the list page, so
+                            // they open the way the app shortcuts do: the Unread list of everything, then the one asked for.
+                            onGist = {
+                                me.ash.reader.brief.app.BriefShortcuts.pending = me.ash.reader.brief.app.BriefShortcuts.Action.Gist
+                                feedsViewModel.changeFilter(filterState.copy(filter = me.ash.reader.domain.model.general.Filter.Unread, group = null, feed = null))
+                                navigationToFlow()
+                            },
+                            onTriage = {
+                                me.ash.reader.brief.app.BriefShortcuts.pending = me.ash.reader.brief.app.BriefShortcuts.Action.Triage
+                                feedsViewModel.changeFilter(filterState.copy(filter = me.ash.reader.domain.model.general.Filter.Unread, group = null, feed = null))
+                                navigationToFlow()
+                            },
                         ) {
                             feedsViewModel.changeFilter(filterState.copy(group = null, feed = null))
                             navigationToFlow()
@@ -459,7 +501,7 @@ fun FeedsPage(
                     me.ash.reader.brief.feeds.FeedsLayout.FolderChips -> folderChips(groupWithFeedList, feedsActions) // Brief You (Lede)
                     me.ash.reader.brief.feeds.FeedsLayout.Standard -> { // Brief You (Lede)
                     itemsIndexed(groupWithFeedList) { index, (group, feeds) -> // Brief You: index, for the joined list
-                        GroupWithFeedsContainer(shape = me.ash.reader.brief.ui.groupShape(index, groupWithFeedList.size), top = me.ash.reader.brief.ui.Group.Gap) { // Brief You: the groups as one joined list
+                        GroupWithFeedsContainer(shape = me.ash.reader.brief.ui.groupShape(index, groupWithFeedList.size), top = me.ash.reader.brief.ui.Group.Gap, groupId = group.id) { // Brief You: the groups as one joined list
                             val groupCap = me.ash.reader.brief.motion.rememberHoldCapture() // Brief You (Lede): Batch E hold menu
                             androidx.compose.foundation.layout.Box(
                                 Modifier.onFingerDown(group.id) { // Brief You: its list starts loading on the press
@@ -472,6 +514,7 @@ fun FeedsPage(
                                 },
                                 group = group,
                                 count = feeds.sumOf { it.important }, // Brief You
+                                feeds = feeds, // Lede (owner, 14 Dec): Roomy shows how many, and the icons step their icons
                                 onExpanded = {
                                     groupsVisible[group.id] =
                                         groupsVisible
@@ -481,10 +524,7 @@ fun FeedsPage(
                                 },
                                 onLongClick = {
                                     if (me.ash.reader.brief.motion.HoldMenu.enabled) { // Brief You (Lede): the folder lifts; its menu grows from it
-                                        val openIt = { feedsViewModel.changeFilter(filterState.copy(group = group, feed = null)); navigationToFlow() }
-                                        me.ash.reader.brief.motion.openHoldMenu(groupCap, onTap = openIt) { close ->
-                                            FeedsHoldItems(onOpen = openIt, onMarkRead = { feedsViewModel.markAllRead(group.id, null) }, onOptions = { scope.launch { groupDrawerState.show() } }, close = close, onLook = { scope.launch { groupDrawerState.show() } })
-                                        }
+                                        ledeFolderCard(group, feeds, groupCap) // Lede (owner, 14 Dec): one card instead of the short list
                                     } else scope.launch { groupDrawerState.show() }
                                 },
                             ) {

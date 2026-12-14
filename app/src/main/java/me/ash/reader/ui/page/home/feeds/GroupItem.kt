@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +47,7 @@ fun GroupItem(
     onExpanded: () -> Unit = {},
     onLongClick: () -> Unit = {},
     count: Int = 0, // Brief You: the group's unread (or all/starred) count, next to its arrow
+    feeds: List<me.ash.reader.domain.model.feed.Feed> = emptyList(), // Lede (owner, 14 Dec): for Roomy's "N feeds" line and the feed icons step
     groupOnClick: () -> Unit = {},
 ) {
     val view = LocalView.current
@@ -101,17 +103,39 @@ fun GroupItem(
                 )
             }
             me.ash.reader.brief.feeds.GroupIconTile(group.id, Modifier.padding(start = 10.dp), open = isExpanded()) // Brief You: its icon (a folder, or the one chosen)
-            Row(Modifier.weight(1f).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) { // Brief You (Lede): name and its own-look mark
+            // Lede (owner, 14 Dec): Roomy gives the folder a second, quiet line ("3 feeds"); the step after Roomy puts
+            // the feeds' small icons before it. The column is clipped to its own width, so nothing can run under the count.
+            val roomy = me.ash.reader.brief.ui.FeedDensity.roomy
+            val rowBack = if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic || me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp).clipToBounds()) {
+            Row(verticalAlignment = Alignment.CenterVertically) { // Brief You (Lede): name and its own-look mark
             Text(
                 modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp), // Brief You: after the tile
                 text = group.name,
                 style = MaterialTheme.typography.rowTitle, // Brief You (Lede): the row title role, 16 sp like every row
+                fontFamily = me.ash.reader.brief.feeds.folderNameFont(), // Lede (owner, 14 Dec): serif in Classic
+                fontWeight = if (roomy) androidx.compose.ui.text.font.FontWeight.SemiBold else null, // Lede (14 Dec)
                 color = MaterialTheme.colorScheme.onSurface, // Brief You
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             me.ash.reader.brief.list.OwnLookDot("group:" + group.id) // Brief You (Lede)
             } // Brief You (Lede)
+            if (roomy && feeds.isNotEmpty()) Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (me.ash.reader.brief.feeds.FeedsLayoutPrefs.rowIcons) {
+                    me.ash.reader.brief.feeds.FeedIconStack(feeds, max = if (me.ash.reader.brief.ui.style.BriefStyle.paper) 2 else 3, size = 18.dp, ring = rowBack)
+                    Spacer(Modifier.width(7.dp))
+                }
+                Text(
+                    if (feeds.size == 1) "1 feed" else "${feeds.size} feeds",
+                    style = MaterialTheme.typography.bodySmall.merge(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
+            }
             me.ash.reader.brief.filters.WatchedCount(me.ash.reader.brief.filters.WatchedWords.groupCounts[group.id] ?: 0) // Brief You: watched words
             if (count > 0) { // Brief You: the group's count in a pill
                 me.ash.reader.brief.feeds.CountPill(count, Modifier.padding(end = 16.dp))
@@ -127,8 +151,12 @@ inline fun GroupWithFeedsContainer(
     modifier: Modifier = Modifier,
     shape: androidx.compose.ui.graphics.Shape = Shape32, // Brief You: its place in the joined list
     top: androidx.compose.ui.unit.Dp = 16.dp, // Brief You: the gap above it
+    groupId: String? = null, // Lede (owner, 14 Dec): for the folder tint behind its light feed cards
     content: @Composable () -> Unit,
 ) {
+    // Lede (owner, 14 Dec): Expressive with "Light feeds" on: the whole folder is one card in the folder row's colour
+    // (with the folder tint when that is on), and each feed inside is a lighter card (FeedItem). Off = as before.
+    val lightFeeds = me.ash.reader.brief.feeds.lightFeedCards()
     Column(
         modifier = modifier
             .padding(top = top) // Brief You
@@ -136,8 +164,10 @@ inline fun GroupWithFeedsContainer(
             .clip(shape) // Brief You
             // Brief You: Classic Material 3 shows the feeds as plain rows, no card behind them.
             .background(if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic || me.ash.reader.brief.ui.style.BriefStyle.paper) androidx.compose.ui.graphics.Color.Transparent
-                else if (me.ash.reader.brief.ui.style.BriefStyle.glass) MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
-                else MaterialTheme.colorScheme.surfaceContainerLow),
+                else if (me.ash.reader.brief.ui.style.BriefStyle.glass) (if (lightFeeds) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow).copy(alpha = 0.55f)
+                else if (lightFeeds) MaterialTheme.colorScheme.surfaceContainerHigh
+                else MaterialTheme.colorScheme.surfaceContainerLow)
+            .then(if (lightFeeds && groupId != null) Modifier.groupRowColour(groupId, line = false) else Modifier),
         content = { content() }
     )
 }

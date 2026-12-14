@@ -31,11 +31,12 @@ constructor(
         val groupId = data.getString("groupId")
         val feedIds = data.getStringArray("feedIds")?.toSet() // Lede (12 Dec, from Brief You): only these feeds again
 
-        return brief.duringSync { // Brief You: one new-articles notification, once it's all done
+        return brief.duringSync(accountId) { // Brief You: one new-articles notification, once it's all done
         rssService
             .get()
             .let { if (feedIds != null) it.syncFeeds(accountId, feedIds) else it.sync(accountId = accountId, feedId = feedId, groupId = groupId) }
             .also {
+                brief.countNew(accountId) // Lede (owner, 14 Dec): "N new since last refresh", before old articles are cleared
                 rssService.get().clearKeepArchivedArticles().also { brief.afterSync(accountId, it) }.forEach { // Brief You: filters, icons
                     readerCacheHelper.deleteCacheFor(articleId = it.id)
                 }

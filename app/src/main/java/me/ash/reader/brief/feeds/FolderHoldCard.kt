@@ -1,0 +1,288 @@
+package me.ash.reader.brief.feeds
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.DoneAll
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.domain.model.group.Group
+
+/**
+ * Lede (owner, 14 Dec): asks the folder options sheet (which owns the icon dialog and its picture picker) to open
+ * the full icon picker for the folder it has fetched. Set from the hold card's "All icons"; the sheet clears it.
+ */
+object FolderIconRequest {
+    var open by mutableStateOf(false)
+}
+
+/**
+ * Lede (owner, 14 Dec): a held folder's menu as ONE card (it replaced the short list Open / Mark all as read /
+ * Options / Colour and icon, which opened three different places): the folder with its counts and a pencil to
+ * rename; Open, Mark read, Clear and More (the options sheet, for everything else); then, applied at once, its
+ * colour, its icon, and how colour shows on every folder (side line, row tint, and in Expressive light feeds).
+ * In E-ink the colour rows are left out (folders have no colour there).
+ *
+ * Shown through the hold menu ([me.ash.reader.brief.motion.openHoldMenu] with `wide = true`), so the folder lifts
+ * and the card sits right beside it, above when there is no room below.
+ */
+@Composable
+fun ColumnScope.FolderHoldCard(
+    group: Group,
+    unread: Int,
+    feedCount: Int,
+    canRename: Boolean,
+    onOpen: () -> Unit,
+    onMarkRead: () -> Unit,
+    onClear: () -> Unit,
+    onRename: () -> Unit,
+    onMore: () -> Unit,
+    close: () -> Unit,
+) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { GroupColours.load(context); GroupIcons.load(context); FeedsLayoutPrefs.init(context) }
+    val paper = BriefStyle.paper
+    val classic = BriefStyle.design == DesignStyle.Classic
+    val scheme = MaterialTheme.colorScheme
+    val colour = GroupColours.colourOf(group.id)
+    val edge = colour ?: scheme.primary
+    Column(
+        Modifier.fillMaxWidth()
+            // The folder's colour down the card's start edge, like the side line on its row.
+            .drawBehind { if (!paper) drawRoundRect(edge, Offset(0f, 10.dp.toPx()), Size(3.dp.toPx(), 44.dp.toPx()), CornerRadius(2.dp.toPx())) }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        // 1. Which folder this is: its icon and colour (they change live as you pick below), counts, rename.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GroupIconTile(group.id, size = 38.dp)
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(group.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "$unread unread · " + if (feedCount == 1) "1 feed" else "$feedCount feeds",
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            if (canRename) RoundButton(Icons.Outlined.Edit, "Rename", size = 36.dp, tint = null) { close(); onRename() }
+        }
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant))
+        Spacer(Modifier.height(10.dp))
+
+        // 2. The four actions, each one line.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Action(Icons.Outlined.FolderOpen, "Open", tint = if (paper) null else edge) { close(); onOpen() }
+            Action(Icons.Outlined.DoneAll, "Mark read", tint = null) { close(); onMarkRead() }
+            Action(Icons.Outlined.DeleteSweep, "Clear", tint = null) { close(); onClear() }
+            Action(Icons.Outlined.MoreHoriz, "More", tint = null) { close(); onMore() }
+        }
+
+        // 3. Colour: Auto, then the palette, in one row that scrolls sideways. Not in E-ink.
+        if (!paper) {
+            Label("Colour")
+            val chosen = GroupColours.colours[group.id]
+            val dark = scheme.surface.luminance() < 0.5f
+            val ring = me.ash.reader.brief.ui.SelectedLook.ring(true)
+            val outline = scheme.outline
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Dot("Auto", null, chosen == null, ring, outline) { GroupColours.clear(context, group.id) }
+                GroupColours.palette.forEach { (key, name, source) ->
+                    val fill = remember(key, dark) { FeedAccent.toned(source, dark) }
+                    Dot(name, fill, chosen == key, ring, outline) { GroupColours.set(context, group.id, key) }
+                }
+            }
+        }
+
+        // 4. Icon: the folder, a few quick picks, and the full picker.
+        Label("Icon")
+        val current = GroupIcons.icons[group.id]
+        val quick = listOf("newspaper", "public", "computer", "science")
+        val ink = colour ?: scheme.onSurfaceVariant
+        val ring = me.ash.reader.brief.ui.SelectedLook.ring(true)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            IconPick("Folder", current == null, ring, { GroupIcons.clear(context, group.id) }) {
+                Icon(FolderClosedIconSmall, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+            }
+            quick.forEach { name ->
+                val v = SymbolIcons.of(SymbolIcons.PREFIX + name) ?: return@forEach
+                IconPick(name.replaceFirstChar { it.uppercase() }, current == SymbolIcons.PREFIX + name, ring, { GroupIcons.setSymbol(context, group.id, name) }) {
+                    Icon(v, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            // Not three dots (More above is three dots): a grid, for "every icon".
+            IconPick("All icons", false, ring, { close(); FolderIconRequest.open = true }, outlined = true) {
+                Icon(Icons.Outlined.Apps, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            }
+        }
+
+        // 5. How colour shows, for every folder. Not in E-ink.
+        if (!paper) {
+            Label("Show colour as", note = "all folders")
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Chip("Side line", FeedsLayoutPrefs.folderLine) { FeedsLayoutPrefs.setFolderLine(context, !FeedsLayoutPrefs.folderLine) }
+                Chip("Row tint", FeedsLayoutPrefs.folderTint) { FeedsLayoutPrefs.setFolderTint(context, !FeedsLayoutPrefs.folderTint) }
+                if (!classic) Chip("Light feeds", FeedsLayoutPrefs.lightFeeds) { FeedsLayoutPrefs.setLightFeeds(context, !FeedsLayoutPrefs.lightFeeds) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Label(text: String, note: String? = null) {
+    Row(Modifier.padding(top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text.uppercase(),
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp, fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (note != null) Text(note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp))
+    }
+}
+
+@Composable
+private fun RoundButton(icon: ImageVector, name: String, size: androidx.compose.ui.unit.Dp, tint: Color?, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = BriefStyle.paper
+    val classic = BriefStyle.design == DesignStyle.Classic
+    val shape = if (paper) RoundedCornerShape(4.dp) else CircleShape
+    Box(
+        Modifier.size(size).clip(shape)
+            .then(
+                when {
+                    paper -> Modifier.border(1.dp, scheme.onSurface, shape)
+                    tint != null -> Modifier.background(tint.copy(alpha = 0.24f))
+                    classic -> Modifier.border(1.dp, scheme.outlineVariant, shape)
+                    else -> Modifier.background(scheme.surfaceContainerHighest)
+                },
+            )
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = name },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(size * 0.46f)) }
+}
+
+@Composable
+private fun Action(icon: ImageVector, label: String, tint: Color?, onClick: () -> Unit) {
+    Column(Modifier.width(68.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        RoundButton(icon, label, size = 46.dp, tint = tint, onClick = onClick)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(top = 5.dp),
+        )
+    }
+}
+
+@Composable
+private fun Dot(name: String, fill: Color?, on: Boolean, ring: Color, outline: Color, onClick: () -> Unit) {
+    Box(
+        Modifier.size(36.dp).clip(CircleShape)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = name; selected = on },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(28.dp)
+                .then(if (on) Modifier.border(2.dp, ring, CircleShape).padding(4.dp) else Modifier)
+                .clip(CircleShape)
+                .then(
+                    if (fill != null) Modifier.background(fill)
+                    else Modifier.drawBehind {
+                        val w = 1.5.dp.toPx()
+                        drawCircle(outline, radius = size.minDimension / 2f - w / 2f, style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))))
+                    },
+                ),
+        )
+    }
+}
+
+@Composable
+private fun IconPick(name: String, on: Boolean, ring: Color, onClick: () -> Unit, outlined: Boolean = false, content: @Composable () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = BriefStyle.paper
+    val shape = RoundedCornerShape(if (paper) 4.dp else if (BriefStyle.design == DesignStyle.Classic) 6.dp else 12.dp)
+    Box(
+        Modifier.size(38.dp).clip(shape)
+            .then(
+                when {
+                    on -> Modifier.border(2.dp, ring, shape)
+                    outlined || paper -> Modifier.border(1.dp, scheme.outlineVariant, shape)
+                    else -> Modifier.background(scheme.surfaceContainerHighest)
+                },
+            )
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = name; selected = on },
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+@Composable
+private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = me.ash.reader.brief.ui.Corner.Pill
+    Box(
+        Modifier.clip(shape)
+            .then(if (on) Modifier.background(scheme.primary) else Modifier.border(1.dp, scheme.outlineVariant, shape))
+            .clickable(role = Role.Switch, onClick = onClick)
+            .semantics { selected = on }
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = if (on) scheme.onPrimary else scheme.onSurface, maxLines = 1)
+    }
+}

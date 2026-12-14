@@ -214,6 +214,7 @@ fun BriefFilterBar(
         shape = compactBarShape, // Brief You: same shape type for both designs
         shadowElevation = if (paperCompact || (classic && !compactBar)) 0.dp else if (classic) ClassicCompactBarShadow else LedeElevation.Floating, // Lede (13 Dec): no shadow in E-ink
         enabled = me.ash.reader.brief.ui.glass.BriefGlass.barGlass && !paper, // Lede: Glass → Where the glass shows (never in E-ink)
+        followScroll = true, // Lede (owner, 14 Dec): frosts a little more once the list is scrolled
     ) {
         Box(
             modifier = Modifier
