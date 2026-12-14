@@ -163,7 +163,7 @@ private fun WatchListenRow(
         Modifier
             .padding(horizontal = 16.dp, vertical = 3.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(if (me.ash.reader.brief.ui.style.BriefStyle.paper) 4.dp else 20.dp)) // Lede (14 Dec): square in E-ink, like its folders
             .background(tint.row)
             .animateContentSize(),
     ) {
