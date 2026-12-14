@@ -153,7 +153,7 @@ private fun Segment(label: String, icon: ImageVector?, selected: Boolean, corner
 /**
  * Lede (owner, 13 Dec): two fingers swiped down over the article flip Day ↔ Night (the same app-wide
  * Theme mode as the ⋮ row). Off unless switched on in Gestures → Article page. It only watches the
- * touch until the swipe is clear (two fingers, mostly downwards, ~72 dp), then takes the rest of that
+ * touch until the swipe is clear (two fingers, mostly downwards, ~140 dp), then takes the rest of that
  * touch so the article doesn't also scroll; one-finger scrolling, page turns and links are untouched.
  */
 fun Modifier.articleTwoFingerTheme(): Modifier = composed {
@@ -166,7 +166,7 @@ fun Modifier.articleTwoFingerTheme(): Modifier = composed {
         val pass = PointerEventPass.Initial
         awaitEachGesture {
             awaitFirstDown(requireUnconsumed = false, pass = pass)
-            val need = 72.dp.toPx()
+            val need = 140.dp.toPx() // Lede (owner, 14 Dec): a longer pull, so a small two-finger move doesn't flip it
             var startX = 0f
             var startY = Float.NaN
             var done = false
