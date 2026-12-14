@@ -84,6 +84,7 @@ class FeedSortViewModel @Inject constructor(
     private val rssService: me.ash.reader.domain.service.RssService, // Lede (8 Dec): unfollowing and deleting while arranging
     private val accountService: me.ash.reader.domain.service.AccountService,
     @me.ash.reader.infrastructure.di.ApplicationScope private val applicationScope: kotlinx.coroutines.CoroutineScope,
+    private val folderSorter: AiFolderSorter, // Lede (14 Dec): AI-made folders go once empty
 ) : ViewModel() {
 
     // ---- Lede (owner, 8 Dec 23:09): arranging on the Feeds page (FeedArrangeInPage.kt) ----
@@ -103,7 +104,7 @@ class FeedSortViewModel @Inject constructor(
         feedOrdering.setFeedOrder(groupId, merge(ids, feedOrdering.settings().feedOrder[groupId].orEmpty()))
 
     fun unfollow(feed: me.ash.reader.domain.model.feed.Feed) {
-        applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { rssService.get().deleteFeed(feed) } }
+        applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { rssService.get().deleteFeed(feed) }; folderSorter.tidyMadeFolders() }
     }
 
     /** Deletes [group]; with [keepFeedsIn] its feeds move there first, otherwise they are unfollowed with it. */
@@ -115,6 +116,13 @@ class FeedSortViewModel @Inject constructor(
             }
         }
     }
+
+    /**
+     * Lede (owner, 14 Dec): folders with no feeds at all, which the Feeds page never shows, so Arrange folders
+     * can list them for deleting. Read from every folder and feed, not the filtered Feeds page list.
+     */
+    val emptyFolders: kotlinx.coroutines.flow.Flow<List<me.ash.reader.domain.model.group.GroupWithFeed>> =
+        rssService.get().pullFeeds().map { all -> all.filter { it.feeds.isEmpty() && it.group.id != defaultGroupId() } }
 
     /** Lede: the groups and feeds as the Feeds page shows them. */
     val groups: StateFlow<List<me.ash.reader.domain.model.group.GroupWithFeed>> = groupsUseCase.groupWithFeedListFlow

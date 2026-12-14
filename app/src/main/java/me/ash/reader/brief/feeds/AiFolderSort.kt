@@ -156,7 +156,34 @@ class AiFolderSorter @Inject constructor(
             }
         }
         sortedOnce = true
+        if (created.isNotEmpty()) madeFolders = madeFolders + created
         Moved(moves, created, byFolder.size)
+    }
+
+    /** Lede (owner, 14 Dec): ids of the folders the AI sort or auto-filing made, so they can go once empty. */
+    private var madeFolders: Set<String>
+        get() = prefs.getStringSet("made_folders", emptySet()).orEmpty()
+        set(value) = prefs.edit().putStringSet("made_folders", value.toSet()).apply()
+
+    /**
+     * Lede (owner, 14 Dec): removes folders the AI made that have no feeds left (their last feed was
+     * unfollowed or moved out). Only an empty folder, never the main one; a folder made by hand is never touched.
+     */
+    fun tidyMadeFolders() {
+        val ids = madeFolders
+        if (ids.isEmpty()) return
+        appScope.launch(Dispatchers.IO) {
+            runCatching {
+                val repo = rssService.get()
+                val all = repo.queryAllGroupWithFeeds()
+                val defaultId = defaultGroupId()
+                val keep = ids.filter { id ->
+                    val g = all.firstOrNull { it.group.id == id } ?: return@filter false
+                    if (g.feeds.isEmpty() && id != defaultId) { runCatching { repo.deleteGroup(g.group) }.isFailure } else true
+                }
+                madeFolders = keep.toSet()
+            }
+        }
     }
 
     /** Put back: every feed to the folder it came from; folders this move made are removed once empty. */

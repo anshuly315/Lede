@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -115,8 +116,11 @@ fun FeedArrangeSection(groups: List<GroupWithFeed>, viewModel: FeedSortViewModel
                 }
             }
         }
+        // Lede (owner, 14 Dec): empty folders are listed too (after the others), so they can be deleted here.
+        val empty by viewModel.emptyFolders.collectAsState(initial = emptyList())
+        val shownIds = groups.map { it.group.id }.toSet()
         val rows: List<ArrangeRow> =
-            if (folders) groups.map { g -> ArrangeRow(g.group.id, g.group.name, g.feeds.sumOf { it.important }, removable = viewModel.canRemove && g.group.id != defaultId, group = g) }
+            if (folders) (groups + empty.filter { it.group.id !in shownIds }).map { g -> ArrangeRow(g.group.id, g.group.name, g.feeds.sumOf { it.important }, removable = viewModel.canRemove && g.group.id != defaultId, group = g) }
             else current?.feeds.orEmpty().map { f -> ArrangeRow(f.id, f.name, f.important, removable = viewModel.canRemove, feed = f) }
         ArrangeRows(
             rows = rows,
