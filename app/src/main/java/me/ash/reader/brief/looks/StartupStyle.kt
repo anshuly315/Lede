@@ -37,13 +37,11 @@ enum class StartStyle(val label: String, val line: String) {
     /** Makes this the app's design style (E-ink keeps Classic's design underneath, as Color & style does). */
     fun apply(context: Context) {
         BriefStyle.init(context)
+        // Lede (14 Dec): through setLook, so the fonts follow the look here too (fonts remembered per look).
         when (this) {
-            Eink -> {
-                if (BriefStyle.design != DesignStyle.Classic) BriefStyle.setDesign(context, DesignStyle.Classic)
-                BriefStyle.setPaper(context, true)
-            }
-            Expressive -> { BriefStyle.setPaper(context, false); BriefStyle.setDesign(context, DesignStyle.Expressive) }
-            Classic -> { BriefStyle.setPaper(context, false); BriefStyle.setDesign(context, DesignStyle.Classic) }
+            Eink -> BriefStyle.setLook(context, null)
+            Expressive -> BriefStyle.setLook(context, DesignStyle.Expressive)
+            Classic -> BriefStyle.setLook(context, DesignStyle.Classic)
         }
     }
 

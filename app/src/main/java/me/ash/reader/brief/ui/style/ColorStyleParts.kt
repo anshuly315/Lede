@@ -375,13 +375,7 @@ private fun DesignStylePicker() {
                         border = BorderStroke(if (selected) 2.dp else 1.dp, border),
                         onClick = {
                             if (selected) return@Surface
-                            if (option == null) {
-                                if (BriefStyle.design != DesignStyle.Classic) BriefStyle.setDesign(context, DesignStyle.Classic)
-                                BriefStyle.setPaper(context, true)
-                            } else {
-                                BriefStyle.setPaper(context, false)
-                                if (BriefStyle.design != option) BriefStyle.setDesign(context, option)
-                            }
+                            BriefStyle.setLook(context, option) // Lede (14 Dec): fonts remembered per look
                         },
                     ) {
                         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
