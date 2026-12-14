@@ -300,7 +300,7 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                             drawCircle(paneFill, radius = X(rr), center = c)
                             drawCircle(paneEdge, radius = X(rr), center = c, style = Stroke(1.dp.toPx()))
                         }
-                        // Lede (owner, 10 Dec, ExprSunDay / ExprMoonNight): a gold sun by day, a pale crescent moon and
+                        // Lede (owner, 10 Dec, ExprSunDay / ExprMoonNight; full moon 14 Dec): a gold sun by day, a pale full moon and
                         // stars at night, centred at (314, 74); the same in every app colour.
                         val sc = Offset(X(314f), Y(74f))
                         if (look == HeaderLook.Light) expressiveSun(sc) else expressiveMoon(sc, w, Y(236f), dim = look == HeaderLook.Amoled)
@@ -618,19 +618,21 @@ private fun DrawScope.expressiveSun(c: Offset) {
     drawPath(cookiePath(c, 50 * dp), Brush.radialGradient(0f to Color(0xFFFFEAA0), 0.55f to Color(0xFFFFB940), 1f to Color(0xFFFF8A1A), center = lit, radius = 62 * dp))
 }
 
-/** Expressive and Glass at night: fourteen stars over the banner (down to [bandH]), a glow, a faint halo cookie and a crescent moon. */
+/** Expressive and Glass at night: fourteen stars over the banner (down to [bandH]), a glow, a faint halo cookie and a full moon. */
 private fun DrawScope.expressiveMoon(c: Offset, w: Float, bandH: Float, dim: Boolean) {
     val dp = 1.dp.toPx()
     for ((fx, fy, r, a) in ExpressiveStars) drawCircle(Color.White.copy(alpha = a), radius = r * dp, center = Offset(fx * w, fy * bandH))
     drawCircle(Brush.radialGradient(listOf(Color(0xFFDCE6FF).copy(alpha = if (dim) 0.14f else 0.28f), Color.Transparent), center = c, radius = 150 * dp), radius = 150 * dp, center = c)
     cookie(c, 92 * dp, Color(220, 230, 255).copy(alpha = 0.05f), Color(220, 230, 255).copy(alpha = 0.16f))
-    val disc = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, 46 * dp)) }
-    val cut = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(c.x + 22 * dp, c.y - 16 * dp), 40 * dp)) }
-    val crescent = Path().apply { op(disc, cut, androidx.compose.ui.graphics.PathOperation.Difference) }
-    drawPath(crescent, Brush.radialGradient(listOf(Color(0xFFFFF8E8), Color(0xFFE3D7BC)), center = c, radius = 46 * dp))
+    fullMoon(c, 46 * dp) // Lede (owner, 14 Dec): a full moon, not a crescent
+}
+
+/** Lede (owner, 14 Dec): a whole full moon of radius [r] on [c]: a lit cream disc with soft craters. */
+private fun DrawScope.fullMoon(c: Offset, r: Float) {
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFFBEA), Color(0xFFEFE8D2), Color(0xFFDCD2B6)), center = Offset(c.x - r * 0.25f, c.y - r * 0.25f), radius = r * 1.3f), radius = r, center = c)
     val crater = Color(0xFFCFC2A6).copy(alpha = 0.55f)
-    for ((dx, dy, r) in listOf(Triple(-28f, 10f, 4f), Triple(-18f, 26f, 3f), Triple(-32f, -8f, 2.5f)))
-        drawCircle(crater, radius = r * dp, center = Offset(c.x + dx * dp, c.y + dy * dp))
+    for ((dx, dy, cr) in listOf(Triple(-0.30f, -0.22f, 0.18f), Triple(0.34f, 0.28f, 0.13f), Triple(0.40f, -0.34f, 0.08f), Triple(-0.12f, 0.46f, 0.07f), Triple(0.05f, 0.02f, 0.05f)))
+        drawCircle(crater, radius = r * cr, center = Offset(c.x + r * dx, c.y + r * dy))
 }
 
 /** Fourteen stars over Expressive's and Glass's banner, away from "Settings" (lower left). */
@@ -676,11 +678,13 @@ private fun DrawScope.classicSunMoon(k: Offset, w: Float, bandH: Float, night: B
         drawCircle(Color(0xFFFFB53F), radius = 70 * dp, center = k, style = Stroke(2 * dp))
         drawCircle(Color(0xFFFFF4E2).copy(alpha = 0.55f), radius = 78 * dp, center = k, style = Stroke(1 * dp))
     } else {
-        drawCircle(c0, radius = 96 * dp, center = k)
-        drawCircle(Brush.radialGradient(listOf(Color(0xFFDCE6FF).copy(alpha = 0.30f), Color.Transparent), center = k, radius = 156 * dp), radius = 156 * dp, center = k)
-        classicMoon(k, 60 * dp)
-        drawCircle(Color(0xFFF4ECDA).copy(alpha = 0.70f), radius = 70 * dp, center = k, style = Stroke(1.5f * dp))
-        drawCircle(Color(0xFFF4ECDA).copy(alpha = 0.35f), radius = 78 * dp, center = k, style = Stroke(1 * dp))
+        // Lede (owner, 14 Dec): a whole, round full moon inside the band (it was a quarter cut by the corner).
+        val m = Offset(k.x - 70 * dp, k.y - 66 * dp)
+        drawCircle(c0, radius = 54 * dp, center = m)
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFDCE6FF).copy(alpha = 0.30f), Color.Transparent), center = m, radius = 120 * dp), radius = 120 * dp, center = m)
+        fullMoon(m, 38 * dp)
+        drawCircle(Color(0xFFF4ECDA).copy(alpha = 0.70f), radius = 45 * dp, center = m, style = Stroke(1.5f * dp))
+        drawCircle(Color(0xFFF4ECDA).copy(alpha = 0.35f), radius = 51 * dp, center = m, style = Stroke(1 * dp))
         for ((fx, fy, r, a) in ClassicStars) drawCircle(Color.White.copy(alpha = a), radius = r * dp, center = Offset(fx * w, fy * bandH))
     }
 }
@@ -967,7 +971,7 @@ private fun PlainBack(kind: BannerKind, onBack: () -> Unit) {
     ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = tint) }
 }
 
-/** The banner's motif in small: sun by day, crescent moon at night. Nothing on E-ink. */
+/** The banner's motif in small: sun by day, full moon at night. Nothing on E-ink. */
 @Composable
 private fun PlainMark(kind: BannerKind, size: androidx.compose.ui.unit.Dp) {
     if (kind == BannerKind.Eink) return
@@ -977,11 +981,7 @@ private fun PlainMark(kind: BannerKind, size: androidx.compose.ui.unit.Dp) {
     Canvas(Modifier.size(size)) {
         val c = center
         val r = this.size.minDimension / 2f
-        fun moon(rr: Float) {
-            val disc = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, rr)) }
-            val cut = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(c.x + rr * 0.48f, c.y - rr * 0.35f), rr * 0.87f)) }
-            drawPath(Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, disc, cut), Color(0xFFE8ECF8))
-        }
+        fun moon(rr: Float) = fullMoon(c, rr) // Lede (owner, 14 Dec): a full moon, not a crescent
         val sunBrush = Brush.radialGradient(0f to Color(0xFFFFE48F), 0.6f to Color(0xFFFFB53F), 1f to Color(0xFFFF7A1A), center = Offset(c.x - r * 0.15f, c.y - r * 0.15f), radius = r * 0.62f)
         when (kind) {
             BannerKind.Expressive -> if (night) moon(r * 0.6f) else {
