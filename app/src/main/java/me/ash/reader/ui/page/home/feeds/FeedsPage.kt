@@ -378,6 +378,8 @@ fun FeedsPage(
                         FeedsBanner(
                             filter = filterState.filter,
                             desc = importantSum.ifEmpty { stringResource(R.string.loading) },
+                            // Lede (owner, 14 Dec): hold the count for the folder with the most waiting.
+                            extra = groupWithFeedList.maxByOrNull { g -> g.feeds.sumOf { it.important } }?.takeIf { g -> g.feeds.sumOf { it.important } > 0 }?.let { g -> "Busiest: ${g.group.name} (${g.feeds.sumOf { it.important }})" },
                         ) {
                             feedsViewModel.changeFilter(filterState.copy(group = null, feed = null))
                             navigationToFlow()

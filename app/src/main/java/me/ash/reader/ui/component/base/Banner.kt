@@ -28,6 +28,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -74,6 +76,12 @@ fun Banner(
     contentColor: Color = MaterialTheme.colorScheme.contentColorFor(backgroundColor),
     icon: (@Composable () -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
+    /** Lede (owner, 14 Dec): artwork drawn behind the card's content, filling it (the Feeds page's top card). */
+    art: (@Composable () -> Unit)? = null,
+    /** Lede (owner, 14 Dec): a quiet second line under [desc] (shown after a hold on it). */
+    extra: String? = null,
+    /** Lede (owner, 14 Dec): a long hold on [desc]. */
+    onDescHold: (() -> Unit)? = null,
     onClick: () -> Unit = {},
 ) {
     val view = LocalView.current
@@ -96,6 +104,8 @@ fun Banner(
         }
     ) {
         androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.ui.LocalPressFeel provides press) { // Brief You: for the cookie and arrow
+        Box { // Lede (14 Dec): the art, when there is some, behind the row
+        if (art != null) Box(Modifier.matchParentSize()) { art() }
         Row(
             modifier = Modifier
                 .heightIn(min = 88.dp)
@@ -118,11 +128,18 @@ fun Banner(
                 )
                 desc?.let {
                     Text(
-//                        modifier = Modifier.animateContentSize(tween()),
+                        modifier = if (onDescHold != null) Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onDescHold() }, onTap = { onClick() }) } else Modifier, // Lede (14 Dec): hold for the second line; a tap still opens
                         text = it,
                         style = MaterialTheme.typography.bodyMedium,
                         color = contentColor.copy(alpha = .7f),
                         maxLines = 3, // Lede: full descriptions
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (extra != null) Text(
+                        text = extra,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = contentColor.copy(alpha = .7f),
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -133,6 +150,7 @@ fun Banner(
                 }
             }
         }
+        } // Lede (14 Dec)
         } // Brief You
     }
 }
