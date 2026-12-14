@@ -1,0 +1,51 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Google+Sans+Flex:wght@400;500;700&family=Newsreader:opsz,wght@6..72,600&display=block" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Google Sans Flex",Inter,sans-serif;background:#e9e5dd;padding:34px;width:1700px}
+h1{font:600 30px Newsreader,serif}.sub{font:15px/1.45 Inter;color:#555;margin:4px 0 20px;max-width:1550px}
+.row{display:flex;gap:26px}
+.cap{font:700 15px Inter;margin:0 0 3px 4px}.cap2{font:12.5px/1.4 Inter;color:#666;margin:0 0 10px 4px;height:54px;width:390px}
+.ph{width:390px;height:780px;border-radius:34px;border:7px solid #222;overflow:hidden;background:var(--pg);color:var(--ink)}
+.top{background:var(--tb);padding:18px 18px 14px;font-size:24px;display:flex;gap:16px;align-items:center}
+.seg{margin:10px 12px;background:var(--card);border-radius:22px;padding:8px;display:flex;font-weight:700;font-size:15px}
+.seg div{flex:1;text-align:center;padding:10px 0;border-radius:14px}.seg .on{background:var(--acc);color:#fff}
+.pill{display:inline-block;margin:6px 0 8px 14px;border:2px solid var(--acc);background:var(--tile);color:var(--acc2);font-weight:700;padding:2px 10px;border-radius:10px;font-size:14px}
+.sw{margin:0 12px;background:var(--card);border-radius:22px;padding:12px 6px;display:grid;grid-template-columns:repeat(5,1fr);row-gap:10px;font-size:11px;text-align:center}
+.sw i{display:block;width:40px;height:40px;border-radius:50%;margin:0 auto 4px}
+.it{margin:10px 12px 0;background:var(--card);border-radius:22px;padding:12px 14px;display:flex;align-items:center;gap:14px}
+.it b{display:block;font-size:17px;font-weight:500}.it span{font-size:13px;opacity:.7}
+.t{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:none;background:var(--tile)}
+.t svg{width:26px;height:26px}
+.hl{outline:3px dashed #F25200;outline-offset:3px;border-radius:22px}
+.sec{margin:16px 16px 4px;color:var(--acc2);font-weight:700;font-size:15px}
+.note{background:#fff;border-radius:12px;padding:14px 18px;font:14px/1.5 Inter;margin-top:20px;max-width:1640px}
+.v{font:700 11px Inter;letter-spacing:.06em;margin:0 0 4px 4px}
+</style></head><body>
+<h1>Colour mood row on the real page: does it fit?</h1>
+<div class="sub">Color &amp; style in Expressive day, as on your phone. The Colour mood row has a dashed outline. Every other row has a filled tile with a white icon, so a white outlined tile (my first idea) would be the odd one out. C keeps the filled tile and fixes the contrast instead.</div>
+<div class="row" id="r"></div>
+<div class="note"><b>My pick: C.</b> It's the same filled tile as Glass effect and Basic fonts, so the page stays consistent. The mood drawing uses white plus a light tint of the mood's colour, so it's easy to see in every mood. B is clearer than today but looks like a different kind of control. Classic and E-ink follow their own tile rules (6 dp and 2 dp corners; ink on paper in E-ink).</div>
+<script>
+const th={'--pg':'#F3F1FB','--tb':'#D8DEF5','--card':'#E3DFF7','--acc':'#1236A8','--acc2':'#2333A8','--tile':'#6B6FD4','--ink':'#1a1a2a'};
+const v=Object.entries(th).map(([k,x])=>k+':'+x).join(';');
+const pie=(a,b,c)=>`conic-gradient(from 300deg,${a} 0 120deg,${b} 120deg 240deg,${c} 240deg 360deg)`;
+const sw=[['Lede',pie('#F25200','#0E244D','#2D7FF9')],['Blend 1',pie('#8E8AA6','#5B5B66','#A8A5B5')],['Blend 2',pie('#A97BB8','#2F5597','#9AA5B6')],['Blend 3',pie('#A6965C','#9A3540','#C0A3A0')],['More','#6B6FD4'],
+['Paper & ink',pie('#F25200','#1A1A1A','#F4EFE6')],['Broadsheet',pie('#A3261C','#2B2118','#EFE4CF')],['Sage',pie('#C27A12','#1E2A22','#E7ECE4')],['Terracotta',pie('#C2552D','#2A2420','#F3E7DD')],['Linen',pie('#2D7FF9','#0E244D','#F5F5F1')],
+['Night ink',pie('#F25200','#000','#EDE8DD')],['Midnight',pie('#D9A441','#0B0E14','#EFE9DA')],['Forest',pie('#D49A3A','#0F1712','#E4EADF')],['Graphite',pie('#FF7A2E','#161616','#E6E6E6')],['Slate',pie('#3FB3B0','#1B2128','#E3E8EE')]];
+const star=(c,s,d)=>`<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="${c}"/><path d="M20 9l2.4 7.6L30 19l-7.6 2.4L20 29l-2.4-7.6L10 19l7.6-2.4z" fill="${s}"/>${d||''}</svg>`;
+const moods={A:`<div class="t" style="background:#3B6CF0">${star('#1236A8','#fff')}</div>`,
+B:`<div class="t" style="background:#FBFAFE;border:1.5px solid #C9C4E2">${star('#3B6CF0','#fff')}</div>`,
+C:`<div class="t">${star('#D9DEFF','#3B6CF0','<circle cx="20" cy="20" r="15" fill="none" stroke="#fff" stroke-width="2"/>')}</div>`};
+const ic={glass:'<svg viewBox="0 0 24 24" fill="#fff">'+[...Array(25)].map((_,i)=>`<circle cx="${4+(i%5)*4}" cy="${4+Math.floor(i/5)*4}" r="${[0,4,20,24].includes(i)?0:1}"/>`).join('')+'</svg>',
+contrast:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M12 4a8 8 0 0 1 0 16z" fill="#fff"/></svg>',
+font:'<svg viewBox="0 0 24 24"><text x="2" y="18" font-family="Inter" font-weight="700" font-size="15" fill="#fff">Tт</text></svg>'};
+const page=m=>`<div class="ph" style="${v}"><div class="top">←<span>Color &amp; style</span></div><div class="seg"><div class="on">☼ Light</div><div>☾ Dark</div><div>○ AMOLED</div></div><div class="pill">Colour</div><div class="sw">${sw.map(([n,b])=>`<div><i style="background:${b}"></i>${n}</div>`).join('')}</div>
+<div class="it hl">${moods[m]}<div><b>Colour mood</b><span>Vivid</span></div></div>
+<div class="it"><div class="t" style="border-radius:50%">${ic.contrast}</div><div><b>Contrast</b><span>Medium</span></div></div>
+<div class="sec">Surfaces</div><div class="it" style="margin-top:4px"><div class="t">${ic.glass}</div><div><b>Glass effect</b><span>Off · frosted, see-through bars</span></div></div>
+<div class="sec">Pages and text</div><div class="it" style="margin-top:4px"><div class="t">${ic.font}</div><div><b>Basic fonts</b><span>Matches the look</span></div></div></div>`;
+document.getElementById('r').innerHTML=[['A','Now','The drawing sits on the mood\'s own bright blue, so it\'s blue on blue and the star is hard to see.','#b3261e'],
+['B','First idea: white outlined tile','Clearer, but it\'s the only white tile on a page of filled ones, so it looks like a different kind of control.','#9a6a00'],
+['C','Recommended: filled tile, clearer drawing','Same tile as Glass effect and Basic fonts. A pale disc with a white rim and a coloured star, so it stands out in every mood.','#1b7a3d']].map(([k,t,d,c])=>`<div><div class="v" style="color:${c}">${k}</div><div class="cap">${t}</div><div class="cap2">${d}</div>${page(k)}</div>`).join('');
+</script></body></html>

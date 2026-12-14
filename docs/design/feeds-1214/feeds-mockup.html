@@ -1,0 +1,490 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feeds card icon pop</title>
+<meta name="claude:search" content="Interactive mock-up of an RSS reader's Feeds page header card. Tap the big icon on the Unread card to see it pop and the card's background artwork animate in a short loop. Four versions side by side: Classic dark, Expressive light, Glass and E-ink.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Newsreader:opsz,wght@6..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ece8e0,#141312);--ink:light-dark(#1a1a1a,#eee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:28px 16px 40px}
+h1{font:600 clamp(28px,4vw,40px)/1.05 Newsreader,serif;margin:0 0 8px}
+p.lead{margin:0 0 22px;max-width:70ch;opacity:.8}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.ph{border-radius:30px;border:7px solid #222;overflow:hidden;padding:18px 0 22px;min-height:330px}
+.lbl{font-weight:700;margin:0 0 4px 4px}.sub{font-size:13px;opacity:.75;margin:0 0 10px 4px;min-height:40px}
+.word{font:600 34px/1 Newsreader,serif;padding:6px 16px 0}
+.date{margin:8px 16px 14px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;border-top:1px solid;border-bottom:1px solid;padding:4px 0;opacity:.7}
+.card{position:relative;overflow:hidden;margin:0 12px;padding:16px 14px;display:flex;align-items:center;gap:12px;isolation:isolate}
+.art{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.ic{width:52px;height:52px;display:grid;place-items:center;border:0;cursor:pointer;flex:none;padding:0}
+.ic svg{width:28px;height:28px;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ic:focus-visible{outline:3px solid #F25200;outline-offset:3px}
+.t{flex:1}.t b{display:block;font-size:24px;line-height:1.1}.t span{font-size:13px;opacity:.8;white-space:nowrap}
+.ar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ar svg{width:18px;height:18px;fill:none;stroke-width:2;stroke-linecap:round}
+.rows{margin:14px 12px 0}.rows div{height:14px;border-radius:7px;margin:12px 4px;opacity:.14;background:currentColor}
+.rows div:nth-child(2){width:70%}.rows div:nth-child(3){width:85%}
+.tap{font-size:12px;text-align:center;margin-top:14px;opacity:.6}
+/* pop */
+.pop{animation:pop .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(1)}30%{transform:scale(1.22) rotate(-6deg)}60%{transform:scale(.94) rotate(2deg)}100%{transform:scale(1)}}
+/* classic */
+.cl{background:#000;color:#eee}.cl .word,.cl .t b{font-family:Newsreader,serif}.cl .date{border-color:#333}
+.cl .card{background:#0d0d0d;border:1px solid #262626;border-radius:12px}
+.cl .ic{background:#1a1a1a;border:1px solid #2c2c2c;border-radius:12px}.cl .ic svg{stroke:#FF9A3C}
+.cl .ar{border:1px solid #333}.cl .ar svg{stroke:#ddd}
+.ring{fill:none;stroke:#fff;stroke-width:1.2;transform-box:view-box}
+.on .ring{animation:ripple 2.4s ease-out 2}
+.on .ring:nth-of-type(2){animation-delay:.25s}.on .ring:nth-of-type(3){animation-delay:.5s}.on .ring:nth-of-type(4){animation-delay:.75s}
+@keyframes ripple{0%{transform:scale(1);opacity:1}50%{transform:scale(1.18);opacity:.35}100%{transform:scale(1);opacity:1}}
+.arc{stroke-dasharray:260;stroke-dashoffset:0}
+.on .arc{animation:sweep 2.4s ease-in-out 2}
+@keyframes sweep{0%{stroke-dashoffset:0}45%{stroke-dashoffset:260}50%{stroke-dashoffset:-260}100%{stroke-dashoffset:0}}
+.sun{transform-box:view-box}.on .sun{animation:glow 1.2s ease-in-out 4 alternate}
+@keyframes glow{to{transform:scale(1.15);filter:drop-shadow(0 0 12px #FFB53F)}}
+/* expressive */
+.ex{background:#F3F1FB;color:#0f1d4a}.ex .word,.ex .t b{font-family:Inter;font-weight:800}.ex .date{border:0;background:#ECE8F4;border-radius:999px;padding:5px 12px}
+.ex .card{background:#DCE4FF;border-radius:28px}
+.ex .ic{background:#2D5BD8;border-radius:16px}.ex .ic svg{stroke:#fff}
+.ex .ar{background:#fff}.ex .ar svg{stroke:#1d3c99}
+.cookie{transform-origin:70px 40px;transform-box:fill-box}
+.on .cookie{animation:spin 4.8s cubic-bezier(.4,0,.2,1) 1}
+@keyframes spin{0%{transform:rotate(0) scale(1)}25%{transform:rotate(40deg) scale(1.08)}100%{transform:rotate(360deg) scale(1)}}
+.wave{animation:none}.on .wave{animation:flow 1.6s linear 3}
+@keyframes flow{to{transform:translateX(-170px)}}
+/* glass */
+.gl{background:linear-gradient(160deg,#cfd9f2,#f1e3ef 55%,#e2efe9);color:#1a1d2a}.gl .date{border-color:#9aa3c0}
+.gl .card{background:rgba(255,255,255,.42);border:1px solid rgba(255,255,255,.8);border-radius:20px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(40,50,90,.12)}
+.gl .ic{background:rgba(255,255,255,.65);border:1px solid #fff;border-radius:15px}.gl .ic svg{stroke:#2D5BD8}
+.gl .ar{background:rgba(255,255,255,.7)}.gl .ar svg{stroke:#2a2f45}
+.blob{position:absolute;border-radius:50%;filter:blur(18px);opacity:.75}
+.b1{width:90px;height:90px;background:#7aa2ff;right:-10px;top:-30px}.b2{width:70px;height:70px;background:#ffb38a;right:70px;bottom:-30px}.b3{width:60px;height:60px;background:#b59cff;left:40%;top:-25px}
+.on .b1{animation:drift1 2.6s ease-in-out 2}.on .b2{animation:drift2 2.6s ease-in-out 2}.on .b3{animation:drift3 2.6s ease-in-out 2}
+@keyframes drift1{50%{transform:translate(-50px,30px) scale(1.2)}}@keyframes drift2{50%{transform:translate(40px,-30px) scale(1.3)}}@keyframes drift3{50%{transform:translate(-30px,40px)}}
+.sheen{position:absolute;top:0;bottom:0;width:60px;left:-80px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg)}
+.on .sheen{animation:sheen 1.4s ease-in-out .2s 2}
+@keyframes sheen{to{left:110%}}
+/* e-ink */
+.ei{background:#fff;color:#111}.ei .word,.ei .t b{font-family:Newsreader,serif}.ei .date{border-color:#111;opacity:1}
+.ei .card{border:1.5px solid #111;border-radius:4px}
+.ei .ic{background:#fff;border:1.5px solid #111;border-radius:3px}.ei .ic svg{stroke:#111}
+.ei .ar{border:1.5px solid #111}.ei .ar svg{stroke:#111}
+.ei .pop{animation:none}.ei .ic.inv{background:#111}.ei .ic.inv svg{stroke:#fff}
+.note{margin-top:26px;max-width:75ch;font-size:15px}
+.note li{margin-bottom:6px}
+
+.sw{display:inline-flex;border-radius:999px;background:light-dark(#fff,#2a2826);padding:4px;margin:0 0 20px;gap:4px}
+.sw button{font:600 15px Inter;border:0;background:none;color:inherit;padding:10px 20px;border-radius:999px;cursor:pointer;min-height:44px}
+.sw button[aria-pressed=true]{background:#F25200;color:#fff}
+/* classic day */
+.cld{background:#FBF8F2;color:#1a1a1a}.cld .word,.cld .t b{font-family:Newsreader,serif}.cld .date{border-color:#ddd}
+.cld .card{background:#fff;border:1px solid #e6e0d6;border-radius:12px}
+.cld .ic{background:#FFF4EA;border:1px solid #f1dcc8;border-radius:12px}.cld .ic svg{stroke:#E24A00}
+.cld .ar{border:1px solid #ddd}.cld .ar svg{stroke:#333}
+.cld .ring{stroke:#E8862F}
+/* night variants */
+.star{fill:#fff;opacity:.5}.on .star{animation:tw 1s ease-in-out 5 alternate}
+.on .star:nth-of-type(2n){animation-delay:.35s}.on .star:nth-of-type(3n){animation-delay:.6s}
+@keyframes tw{to{opacity:1;transform:scale(1.6)}}
+.star{transform-box:fill-box;transform-origin:center}
+.moon{transform-box:view-box}.on .moon{animation:mglow 1.3s ease-in-out 4 alternate}
+@keyframes mglow{to{filter:drop-shadow(0 0 12px #fff6d6);transform:scale(1.08)}}
+.exn{background:#12131c;color:#e6e8ff}.exn .word,.exn .t b{font-family:Inter;font-weight:800}.exn .date{border:0;background:#1f2130;border-radius:999px;padding:5px 12px}
+.exn .card{background:#26305e;border-radius:28px}.exn .ic{background:#9db3ff;border-radius:16px}.exn .ic svg{stroke:#0f1d4a}
+.exn .ar{background:#1a2148}.exn .ar svg{stroke:#cfd8ff}
+.gln{background:linear-gradient(160deg,#141a2e,#22183a 55%,#0f2228);color:#e8ecff}.gln .date{border-color:#3a4363}
+.gln .card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:20px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.gln .ic{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:15px}.gln .ic svg{stroke:#9fd0ff}
+.gln .ar{background:rgba(255,255,255,.12)}.gln .ar svg{stroke:#e8ecff}
+.gln .b1{background:#3d6bff}.gln .b2{background:#1fb3a8}.gln .b3{background:#8a5bd6}.gln .blob{opacity:.6}
+.gln .sheen{background:linear-gradient(100deg,transparent,rgba(255,255,255,.25),transparent)}
+.ein{background:#111;color:#f2f2f2}.ein .word,.ein .t b{font-family:Newsreader,serif}.ein .date{border-color:#f2f2f2;opacity:1}
+.ein .card{border:1.5px solid #f2f2f2;border-radius:4px}.ein .ic{background:#111;border:1.5px solid #f2f2f2;border-radius:3px}.ein .ic svg{stroke:#f2f2f2}
+.ein .ar{border:1.5px solid #f2f2f2}.ein .ar svg{stroke:#f2f2f2}.ein .ic.inv{background:#f2f2f2}.ein .ic.inv svg{stroke:#111}
+
+.frost{position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;backdrop-filter:blur(5px) saturate(1.4);-webkit-backdrop-filter:blur(5px) saturate(1.4)}
+.g .card{border-radius:20px!important;box-shadow:0 10px 30px rgba(40,50,90,.14)}
+.g .ph{position:relative}
+.gd .ph{background:linear-gradient(160deg,#cfd9f2,#f1e3ef 55%,#e2efe9)}
+.gn .ph{background:linear-gradient(160deg,#141a2e,#22183a 55%,#0f2228)}
+.gd .frost{background:rgba(255,255,255,.3)}.gn .frost{background:rgba(20,24,40,.1)}
+.gd .card{background:rgba(255,255,255,.25)!important;border:1px solid rgba(255,255,255,.85)!important}
+.gn .card{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.18)!important}
+
+.g .date{border-color:currentColor!important;opacity:.45}
+.gd .ph{color:#1a1d2a}.gn .ph{color:#e8ecff}
+
+/* today's banner: card = bannerContainer (primaryFixed by day, primaryContainer by night); icon = 12% of the text colour in a circle (Classic) or 9-sided cookie (Expressive) */
+.ph .card{border:0}
+.cld .card,.ex .card{background:#D8E2FF;color:#001A41;--tile:#2D5BD8;--on:#fff}
+.cl .card,.exn .card{background:#1F3A66;color:#D8E2FF;--tile:#B4C8FF;--on:#0B1E46}
+.card .ic{color:inherit;width:48px;height:48px;border:0!important;background:var(--tile)!important}
+.card .ic svg{stroke:var(--on)!important;width:26px;height:26px;stroke-width:2.1}
+.cl .ic,.cld .ic,.ei .ic,.ein .ic{border-radius:50%!important}
+.ex .ic,.exn .ic{border-radius:0!important;clip-path:polygon(100.0% 50.0%,98.4% 54.2%,94.3% 57.8%,90.1% 60.7%,87.6% 63.7%,87.6% 67.5%,89.0% 72.5%,89.8% 77.8%,88.3% 82.1%,84.3% 84.3%,78.9% 84.5%,73.8% 84.0%,70.0% 84.6%,67.5% 87.6%,65.4% 92.3%,62.6% 96.9%,58.7% 99.2%,54.2% 98.4%,50.0% 95.0%,46.4% 91.3%,43.1% 89.4%,39.3% 90.1%,34.6% 92.3%,29.5% 94.0%,25.0% 93.3%,22.2% 89.8%,21.1% 84.5%,20.7% 79.3%,19.4% 75.7%,16.0% 73.8%,11.0% 72.5%,6.0% 70.5%,3.0% 67.1%,3.1% 62.6%,5.7% 57.8%,8.7% 53.6%,10.0% 50.0%,8.7% 46.4%,5.7% 42.2%,3.1% 37.4%,3.0% 32.9%,6.0% 29.5%,11.0% 27.5%,16.0% 26.2%,19.4% 24.3%,20.7% 20.7%,21.1% 15.5%,22.2% 10.2%,25.0% 6.7%,29.5% 6.0%,34.6% 7.7%,39.3% 9.9%,43.1% 10.6%,46.4% 8.7%,50.0% 5.0%,54.2% 1.6%,58.7% 0.8%,62.6% 3.1%,65.4% 7.7%,67.5% 12.4%,70.0% 15.4%,73.8% 16.0%,78.9% 15.5%,84.3% 15.7%,88.3% 17.9%,89.8% 22.2%,89.0% 27.5%,87.6% 32.5%,87.6% 36.3%,90.1% 39.3%,94.3% 42.2%,98.4% 45.8%)}
+.on .ic,.ic.pop{}
+.ex .card .ic,.exn .card .ic{transition:transform .2s}
+.card .ar{background:color-mix(in srgb,currentColor 10%,transparent)!important;border:0!important}.card .ar svg{stroke:currentColor!important}
+.cl .card,.cld .card{border-radius:12px}
+/* Glass on: the same tonal colour at 55%, frosted, with a white hairline (45% by day, 10% by night) */
+.gd .card{background:rgba(216,226,255,.55)!important;border:1px solid rgba(255,255,255,.45)!important}
+.gn .card{background:rgba(31,58,102,.55)!important;border:1px solid rgba(255,255,255,.10)!important}
+.gd .frost{background:transparent}.gn .frost{background:transparent}
+.ei .card{--tile:#111;--on:#fff;background:transparent;color:#111;border:1px solid rgba(17,17,17,.55)}.ein .card{--tile:#f2f2f2;--on:#111;background:transparent;color:#f2f2f2;border:1px solid rgba(242,242,242,.55)}
+.ei .ic.inv{background:#fff!important}.ei .ic.inv svg{stroke:#111!important}.ein .ic.inv{background:#111!important}.ein .ic.inv svg{stroke:#f2f2f2!important}
+.ei .ar,.ein .ar{border:1px solid currentColor!important;background:none!important}
+
+.gsw{display:inline-flex;margin-left:12px}
+/* improved glass, top card only */
+.gi .frost{backdrop-filter:blur(4px) saturate(1.7)!important;-webkit-backdrop-filter:blur(4px) saturate(1.7)!important}
+.gi .card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+ background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 22%),linear-gradient(0deg,rgba(0,0,0,.08),rgba(0,0,0,0) 30%);mix-blend-mode:soft-light}
+.gi .card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 0 0 1px rgba(255,255,255,.18),inset 0 -10px 18px -12px rgba(0,0,0,.25);
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='80' height='80' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E")}
+.gn.gi .card::after{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.08),inset 0 -10px 18px -12px rgba(0,0,0,.5)}
+.gi .card{box-shadow:0 14px 34px -10px rgba(40,50,90,.35),0 2px 6px rgba(40,50,90,.10)!important}
+.gi .ic{backdrop-filter:blur(6px);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.gi .ar{box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.gi .art{filter:saturate(1.25) brightness(1.06)}
+.gsheen{position:absolute;top:0;bottom:0;width:110px;left:-130px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.18),transparent);transform:skewX(-20deg);pointer-events:none;z-index:0}
+.gn .gsheen{background:linear-gradient(100deg,transparent,rgba(255,255,255,.07),transparent)}
+.gi .card.on .gsheen{animation:sheen 2.2s ease-in-out .15s 1}
+
+/* ---- folder list ---- */
+.ph{height:760px;overflow:hidden;display:flex;flex-direction:column}
+.lst{flex:1;overflow-y:auto;padding:4px 0 24px;scrollbar-width:none}
+.cld{--line:#e6e0d6;--mut:#6b655c;--pill:#efe9df;--row:#fff}
+.cl{--line:#232323;--mut:#9a9a9a;--pill:#1c1c1c;--row:#0e0e0e}
+.ex{--line:#e2ddf0;--mut:#5a5690;--pill:#E4DEF0;--row:#fff}
+.exn{--line:#262838;--mut:#9aa0c8;--pill:#262a44;--row:#1b1d2b}
+.ei{--line:#111;--mut:#333;--pill:#fff;--row:#fff}
+.ein{--line:#f2f2f2;--mut:#ccc;--pill:#111;--row:#111}
+.gd .ph{--line:rgba(255,255,255,.7);--pill:rgba(255,255,255,.55);--row:rgba(255,255,255,.4)}
+.gn .ph{--line:rgba(255,255,255,.12);--pill:rgba(255,255,255,.10);--row:rgba(255,255,255,.06)}
+.sumr{display:flex;align-items:center;padding:14px 18px 6px;font-size:13px;color:var(--mut)}
+.sumr b{font-size:19px;color:inherit;margin-right:5px;font-family:Newsreader,serif}.ex .sumr b,.exn .sumr b{font-family:Inter;font-weight:800}
+.sp{flex:1}
+.cv{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;border:1px solid var(--line);background:none;color:inherit;cursor:pointer;padding:0}
+.cv svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .25s}
+.open .cv svg{transform:rotate(180deg)}.open .cv.r svg{transform:rotate(90deg)}
+.ex .cv,.exn .cv{border:0;background:var(--pill)}
+.ftile{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 24%,transparent);flex:none}
+.ftile svg{width:13px;height:13px;fill:none;stroke:var(--c);stroke-width:2}
+.ei .ftile,.ein .ftile{background:none;border:1.5px solid currentColor;border-radius:3px}.ei .ftile svg,.ein .ftile svg{stroke:currentColor}
+.stk{display:flex;margin-right:8px}.av{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:700;color:#fff;margin-left:-7px;border:2px solid var(--bgc,#000);flex:none}
+.cld,.ex,.ei{--bgc:#fff}.ei .av,.ein .av{background:transparent!important;color:inherit;border:1.5px solid currentColor}
+.pl{min-width:40px;text-align:center;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--pill);font-feature-settings:"tnum"}
+.ei .pl,.ein .pl{border:1.5px solid currentColor}
+.feeds{overflow:hidden;max-height:0;transition:max-height .3s ease}.open .feeds{max-height:400px}
+.fr{display:flex;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid var(--line);font-size:13.5px}
+.fr .av{margin:0;border:0;width:22px;height:22px}
+.fr .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* blocks */
+.blk{position:relative;margin:0 12px;border-top:1px solid var(--line);padding:10px 6px 10px 14px}
+.blk:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--c)}
+.ei .blk:before,.ein .blk:before{background:currentColor;width:2px}
+.ex .blk,.exn .blk,.g .blk{border:0;background:var(--row);border-radius:20px;margin:6px 12px;padding:12px 10px 12px 16px}
+.g .blk{border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.gi .blk{box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}.gn.gi .blk{box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.ex .blk:before,.exn .blk:before,.g .blk:before{left:7px}
+.bh{display:flex;align-items:center}
+.lab{display:flex;align-items:center;gap:7px;font-size:10.5px;letter-spacing:.11em;font-weight:700;text-transform:uppercase;color:var(--c)}
+.ei .lab,.ein .lab{color:inherit}
+.big{font:600 30px/1.1 Newsreader,serif;margin-top:3px;font-feature-settings:"tnum"}.ex .big,.exn .big{font-family:Inter;font-weight:800;font-size:28px}
+/* ledger */
+.lr{display:flex;align-items:center;gap:9px;margin:0 12px;padding:10px 4px;border-top:1px solid var(--line)}
+.lr .nm{font:600 16px Newsreader,serif;flex:1}.ex .lr .nm,.exn .lr .nm{font-family:Inter;font-weight:700;font-size:15px}
+.lr .cnt{font:600 16px Newsreader,serif;color:var(--c);min-width:38px;text-align:right;font-feature-settings:"tnum"}.ei .lr .cnt,.ein .lr .cnt{color:inherit}
+.lfe{margin:0 12px 0 44px}
+/* standard rows (today) */
+.srow{display:flex;align-items:center;gap:10px;margin:5px 12px;padding:var(--pad,10px) 12px;border-radius:12px;background:var(--row);border:1px solid var(--line);font-size:14px}
+.ex .srow,.exn .srow{border:0;border-radius:18px}.ei .srow,.ein .srow{border-radius:4px}
+.cl .srow,.cld .srow{border-radius:6px}
+.srow .nm{flex:1}.srow small{display:block;font-size:11px;color:var(--mut)}
+.chd{display:flex;align-items:center;gap:7px;margin:10px 14px 2px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--c)}
+.crow{display:flex;align-items:center;gap:8px;margin:0 12px;padding:5px 4px;border-top:1px solid var(--line);font-size:12.5px}
+.crow .av{margin:0;border:0;width:16px;height:16px;font-size:7px}.crow .nm{flex:1}
+/* tiles */
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 12px}
+.tl{border-radius:12px;background:var(--row);border:1px solid var(--line);padding:10px;position:relative;overflow:hidden}
+.tl:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--c)}
+.ex .tl,.exn .tl{border-radius:20px;border:0}.ei .tl,.ein .tl{border-radius:4px}.ei .tl:before,.ein .tl:before{background:currentColor}
+.tl .big{font-size:26px}
+/* controls */
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px}
+.ctl .stepname{font-weight:700}.ladder{display:flex;gap:4px;flex-wrap:wrap}
+.ladder span{font-size:12px;padding:4px 9px;border-radius:999px;background:light-dark(#fff,#2a2826);opacity:.7}
+.ladder span.on{background:#F25200;color:#fff;opacity:1}.ladder span.new{outline:1.5px dashed #F25200}
+.pbtn{font:600 15px Inter;border:0;border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer;background:light-dark(#fff,#2a2826);color:inherit}
+
+/* ---- v2 rows: Classic has no cards; Expressive folder card tinted, feeds lighter cards ---- */
+.srow{position:relative}
+.cl .srow,.cld .srow,.cl-g .srow{background:none!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;margin:0 12px!important;backdrop-filter:none!important}
+.cl-g .ph{--line:rgba(255,255,255,.55)}.gn.cl-g .ph{--line:rgba(255,255,255,.14)}
+.line .srow:before{content:"";position:absolute;left:3px;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--c)}
+.ei.line .srow:before,.ein .srow:before{background:currentColor}
+.line .srow{padding-left:14px}
+.tint .srow{background:color-mix(in srgb,var(--c) 13%,var(--row))!important}
+.ex .srow,.exn .srow,.ex-g .srow{background:var(--row)}.tint.ex .srow,.tint.exn .srow,.tint.ex-g .srow{background:color-mix(in srgb,var(--c) 18%,var(--row))!important}
+.tint.ex .fwrap,.tint.exn .fwrap,.tint.ex-g .fwrap{background:color-mix(in srgb,var(--c) 18%,var(--row))}.ex .fwrap,.exn .fwrap,.ex-g .fwrap{background:var(--row);margin:-12px 12px 6px;padding:8px 8px 8px;border-radius:0 0 18px 18px}
+.ex .open .srow,.exn .open .srow,.ex-g .open .srow{border-radius:18px 18px 0 0}
+.ex .fwrap .fr,.exn .fwrap .fr,.ex-g .fwrap .fr{border:0;background:var(--feedc);border-radius:12px;margin-top:6px;padding:8px 10px}
+.ex,.ex-g.gd{--feedc:rgba(255,255,255,.85)}.exn,.ex-g.gn{--feedc:rgba(255,255,255,.08)}
+.ex-g .fwrap{backdrop-filter:blur(10px)}
+.fwrap{margin:0 16px 0 44px}
+.held{position:relative;z-index:6;transform:scale(1.02);box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .15s}
+.cl .held,.cld .held{background:var(--pg2)!important}
+.cld{--pg2:#fff}.cl{--pg2:#151515}
+/* hold menu */
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:5}
+.hm{position:absolute;left:12px;right:12px;z-index:7;border-radius:18px;padding:12px;box-shadow:0 18px 40px rgba(0,0,0,.35);animation:hmIn .18s ease-out}
+@keyframes hmIn{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+.cld .hm,.ex .hm,.ei .hm{background:#fff;color:#1a1a1a}.cl .hm,.exn .hm{background:#1c1c22;color:#eee}.ein .hm{background:#111;color:#f2f2f2;border:1.5px solid #f2f2f2}.ei .hm{border:1.5px solid #111}
+.ei .hm,.ein .hm{border-radius:4px;box-shadow:none}.cl .hm,.cld .hm{border-radius:8px}
+.gd .hm{background:rgba(255,255,255,.75);backdrop-filter:blur(18px);border:1px solid #fff}.gn .hm{background:rgba(30,32,50,.72);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.15)}
+.hmh{display:flex;align-items:center;gap:10px;padding:2px 4px 10px;border-bottom:1px solid var(--line)}
+.hmh b{display:block;font-size:15px}.hmh span{font-size:12px;color:var(--mut)}
+.hma{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-top:10px}
+.hma button{border:0;background:var(--pill);color:inherit;border-radius:12px;padding:10px 2px;font:600 11.5px Inter;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;min-height:44px}
+.cl .hma button,.cld .hma button{border-radius:6px}.ei .hma button,.ein .hma button{border-radius:3px;background:none;border:1.5px solid currentColor}
+.hma svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* colour & icon sheet */
+.sh{position:absolute;left:0;right:0;bottom:0;z-index:8;border-radius:22px 22px 0 0;padding:10px 16px 18px;box-shadow:0 -10px 30px rgba(0,0,0,.3);animation:shIn .22s ease-out}
+@keyframes shIn{from{transform:translateY(40px);opacity:0}}
+.cld .sh,.ex .sh,.ei .sh{background:#fff;color:#1a1a1a}.cl .sh,.exn .sh{background:#1c1c22;color:#eee}.ein .sh{background:#111;color:#f2f2f2;border-top:1.5px solid #f2f2f2}.ei .sh{border-top:1.5px solid #111}
+.gd .sh{background:rgba(255,255,255,.8);backdrop-filter:blur(18px)}.gn .sh{background:rgba(30,32,50,.8);backdrop-filter:blur(18px)}
+.grab{width:36px;height:4px;border-radius:2px;background:currentColor;opacity:.3;margin:0 auto 10px}
+.sh h4{margin:0 0 2px;font-size:16px}.sh .s2{font-size:12px;color:var(--mut);margin-bottom:10px}
+.sh .t3{font:700 10.5px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:12px 0 6px}
+.sws{display:flex;gap:7px;flex-wrap:wrap}.sws i{width:28px;height:28px;border-radius:50%;cursor:pointer;display:block}.sws i.on{outline:2.5px solid currentColor;outline-offset:2px}
+.ics{display:flex;gap:7px}.ics span{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--pill)}.ics svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+.tg2{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.tg2 small{display:block;font-size:11.5px;color:var(--mut)}
+.tsw{margin-left:auto;width:44px;height:26px;border-radius:13px;background:var(--pill);position:relative;border:0;cursor:pointer;flex:none}
+.tsw:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#888;transition:left .15s}
+.tsw[aria-pressed=true]{background:#2D5BD8}.tsw[aria-pressed=true]:after{left:21px;background:#fff}
+.ei .tsw[aria-pressed=true],.ein .tsw[aria-pressed=true]{background:currentColor}
+.done{display:block;margin:10px 0 0 auto;border:0;border-radius:999px;padding:10px 18px;background:#2D5BD8;color:#fff;font:600 14px Inter;cursor:pointer}
+.ph{position:relative}
+
+.ftoday .fwrap{background:none!important;margin:0 16px 0 44px!important;padding:0!important;border-radius:0!important;backdrop-filter:none!important}
+.ftoday .open .srow{border-radius:18px!important}
+.ftoday .fwrap .fr{background:none!important;border-radius:0!important;border-top:1px solid var(--line)!important;margin:0!important;padding:8px 2px!important}
+.seg2{display:flex;gap:4px;background:var(--pill);border-radius:12px;padding:3px;margin-top:4px}
+.seg2 button{flex:1;border:0;background:none;color:inherit;border-radius:9px;padding:8px 4px;font:600 12.5px Inter;cursor:pointer;min-height:36px}
+.seg2 button[aria-pressed=true]{background:#2D5BD8;color:#fff}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.ministk{display:flex;align-items:center;margin-top:4px;padding-left:6px;zoom:.8}.ministk i{font-style:normal;font-size:14px;color:var(--mut);margin-left:8px}
+
+/* polish: roomy rows */
+.srow.rm{gap:10px;padding-top:14px!important;padding-bottom:14px!important}
+.srow.rm .ftile{width:36px;height:36px;border-radius:11px}.srow.rm .ftile svg{width:19px;height:19px}
+.ex .srow.rm .ftile,.exn .srow.rm .ftile,.ex-g .srow.rm .ftile{border-radius:13px;background:color-mix(in srgb,var(--c) 30%,transparent)}
+.srow.rm .nm{font-size:15.5px;font-weight:600;line-height:1.2;min-width:0;letter-spacing:-.1px}
+.cl .srow.rm .nm,.cld .srow.rm .nm,.cl-g .srow.rm .nm{font-family:Newsreader,serif;font-size:17.5px;font-weight:600;letter-spacing:0}
+.srow.rm small{font:400 12px Inter,sans-serif;margin-top:3px;letter-spacing:0}
+.srow.rm .pl{font-size:12.5px;padding:5px 10px;min-width:46px;font-weight:700}
+.srow.rm .cv{width:32px;height:32px}
+.srow.rm .ministk{zoom:1;margin-top:5px;padding-left:5px}
+.srow.rm .ministk .av{width:18px;height:18px;font-size:7px;margin-left:-5px;border-width:1.5px}
+.srow.rm .ministk i{font:400 12px Inter,sans-serif;margin-left:7px}
+.line .srow.rm:before{top:14px;bottom:14px}
+/* polish: folder tiles */
+.tg{gap:10px;margin:8px 12px}
+.tl{padding:13px 13px 12px;border-radius:16px;background:var(--row)}.tint .tl{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 16%,var(--row)) 0%,var(--row) 62%)!important}
+.tl:before{display:none}
+.ex .tl,.exn .tl,.ex-g .tl{border-radius:24px}.tint.ex .tl,.tint.exn .tl,.tint.ex-g .tl{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 26%,var(--row)) 0%,color-mix(in srgb,var(--c) 8%,var(--row)) 70%)!important}
+.cl .tl,.cld .tl{border-radius:8px;background:none;border:1px solid var(--line)}
+.cl .tl:after,.cld .tl:after{content:"";position:absolute;left:13px;top:0;width:36px;height:3px;background:var(--c)}
+.ei .tl,.ein .tl{background:none}
+.tl .ftile{width:36px;height:36px;border-radius:11px}.tl .ftile svg{width:19px;height:19px}
+.ex .tl .ftile,.exn .tl .ftile,.ex-g .tl .ftile{border-radius:13px}
+.tl .pl{font-size:12.5px;padding:5px 10px;font-weight:700;min-width:44px}
+.tl .tn{font-size:15.5px;font-weight:600;margin-top:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.1px}
+.cl .tl .tn,.cld .tl .tn,.cl-g .tl .tn{font-family:Newsreader,serif;font-size:17.5px;letter-spacing:0}
+.tl .tf{font-size:12px;color:var(--mut);margin-top:2px}
+.tl .ts{display:flex;padding-left:6px;margin-top:10px}.tl .ts .av{width:22px;height:22px;margin-left:-6px}
+.tg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tl{min-width:0}.tl>div:first-child{width:100%}.tl .pl{margin-left:auto}.srow.rm .ministk{white-space:nowrap}.srow.rm .ministk .stk{margin-right:0}
+.av.more{background:var(--pill)!important;color:inherit!important;font-size:8px}.ministk .stk{flex:none}.srow.rm .ministk i{margin-left:9px;flex:none}.srow.rm .ministk .av.more{font-size:7px;width:auto;min-width:18px;padding:0 3px;border-radius:9px}
+.ex :not(.open)>.fwrap,.exn :not(.open)>.fwrap,.ex-g :not(.open)>.fwrap{display:none}
+.ex:not(.tint):not(.ftoday) .fwrap .fr{background:#F1EEFA}
+.srow.rm{gap:8px}.srow.rm .nm{overflow:hidden}
+.srow.rm .ministk{overflow:hidden;padding-left:5px}
+.srow.rm .ministk .av{width:16px;height:16px;margin-left:-5px;font-size:6.5px}
+.srow.rm .ministk .av.more{min-width:16px;border-radius:8px}
+.srow.rm .ministk i{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;margin-left:6px;font-size:11.5px}
+.ei .srow.rm .ministk .av,.ein .srow.rm .ministk .av{margin-left:-7px}.ei .srow.rm .ministk,.ein .srow.rm .ministk{padding-left:7px}
+.tl{padding:10px 11px 10px!important}.tl .ftile{width:30px!important;height:30px!important;border-radius:9px}.tl .ftile svg{width:16px;height:16px}
+.tl .pl{padding:4px 9px}.tl .tn{margin-top:8px;font-size:15px}.cl .tl .tn,.cld .tl .tn,.cl-g .tl .tn{font-size:16.5px}.tl .tf{margin-top:0;font-size:11.5px}.tl .ts{margin-top:6px}.tl .ts .av{width:20px;height:20px;font-size:8px}.tg{gap:8px}
+.hm{padding:12px 12px 10px}.hmh{position:relative}.hmh:before{content:"";position:absolute;left:-12px;top:-12px;bottom:0;width:4px;background:var(--hc);border-radius:0 0 4px 0}
+.hma{gap:2px!important;padding-top:10px}
+.hma button{background:none!important;border:0!important;padding:2px 0 0!important;gap:6px!important;font:500 11px Inter,sans-serif!important;white-space:nowrap;min-height:0!important}
+.hma u{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--pill);text-decoration:none}
+.hma button:first-child u{background:color-mix(in srgb,var(--hc) 26%,transparent)}
+.cl .hma u,.cld .hma u,.cl-g .hma u{background:none;border:1px solid var(--line)}
+.cl .hma button:first-child u,.cld .hma button:first-child u,.cl-g .hma button:first-child u{background:color-mix(in srgb,var(--hc) 22%,transparent);border-color:transparent}
+.ei .hma u,.ein .hma u{background:none!important;border:1.5px solid currentColor;border-radius:4px}
+.hma svg{width:19px;height:19px}
+.tl.held,.chd.held{z-index:6}
+.gd.cl-g .held{background:rgba(255,255,255,.62)!important;backdrop-filter:blur(14px)!important;border-radius:10px!important;border-top-color:transparent!important}
+.gn.cl-g .held{background:rgba(44,46,66,.72)!important;backdrop-filter:blur(14px)!important;border-radius:10px!important}
+.cl .srow.held,.cld .srow.held{border-radius:8px!important;border-top-color:transparent!important}
+.hren{margin-left:auto;width:32px;height:32px;border-radius:50%;border:0;background:var(--pill);color:inherit;display:grid;place-items:center;cursor:pointer;flex:none}
+.hren svg,.hic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hm .hl{font:700 9.5px Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:11px 2px 6px}
+.hm .hl em{font-style:normal;font-weight:500;text-transform:none;letter-spacing:0;margin-left:4px}
+.hsw{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px 3px 3px 3px;margin:0 -3px}
+.hsw i{width:24px;height:24px;border-radius:50%;flex:none;cursor:pointer;display:grid;place-items:center;font:700 10px Inter,sans-serif;font-style:normal}
+.hsw i.auto{background:var(--pill)}.hsw i.on{outline:2px solid currentColor;outline-offset:1.5px}
+.hic{display:flex;gap:6px}.hic span{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--pill);cursor:pointer;flex:none}
+.hic span.on{background:color-mix(in srgb,var(--hc) 30%,transparent);outline:1.5px solid var(--hc)}.hic svg{stroke:currentColor}
+.hic .mo{margin-left:auto;background:none;border:1px solid var(--line)}
+.hch{display:flex;gap:6px;flex-wrap:wrap}
+.hch button{border:1px solid var(--line);background:none;color:inherit;border-radius:999px;padding:6px 10px;font:600 11px Inter,sans-serif;cursor:pointer;min-height:28px}
+.hch button[aria-pressed=true]{background:#2D5BD8;border-color:#2D5BD8;color:#fff}
+.cl .hch button,.cld .hch button,.cl-g .hch button{border-radius:6px}.cl .hic span,.cld .hic span{border-radius:5px}
+.ei .hch button[aria-pressed=true],.ein .hch button[aria-pressed=true]{background:currentColor;border-color:currentColor}.ei .hch button[aria-pressed=true]{color:#fff}.ein .hch button[aria-pressed=true]{color:#111}
+.ei .hsw i,.ein .hsw i{filter:grayscale(1)}
+.ei .stk .av,.ein .stk .av{margin-left:0!important;margin-right:3px;border-radius:3px!important;border:1.2px solid currentColor!important;background:none!important;color:inherit!important}
+.ei .srow.rm .ministk,.ein .srow.rm .ministk,.ei .tl .ts,.ein .tl .ts{padding-left:0!important}
+.ei .tl .ts .av,.ein .tl .ts .av{width:17px;height:17px;font-size:7px;margin-right:2px}
+.ei .srow.rm .ministk .av,.ein .srow.rm .ministk .av{width:15px;height:15px;font-size:6px}
+.ei .srow.rm .ministk i,.ein .srow.rm .ministk i{margin-left:3px}
+.hm{animation:none}
+.ei .hmh:before,.ein .hmh:before{background:currentColor}
+.ei .hic span,.ein .hic span{background:none;border:1.2px solid transparent}
+.ei .hic span.on,.ein .hic span.on{background:none!important;outline:2px solid currentColor!important}
+.ei .srow.rm .ministk .av,.ein .srow.rm .ministk .av{width:13px;height:13px;font-size:5.5px;margin-right:2px;border-width:1px!important}
+.ei .srow.rm .ministk i,.ein .srow.rm .ministk i{font-size:11px;margin-left:2px}
+.ei .srow.rm .ministk .av:nth-child(n+3),.ein .srow.rm .ministk .av:nth-child(n+3){display:none}
+.ex .hch,.exn .hch{gap:5px}.ex .hch button,.exn .hch button{padding:6px 8px;font-size:10.5px}
+</style></head><body><main>
+<h1>Feeds page: the card, and the folder list under it</h1>
+<p class="lead"><b>New:</b> the folders under the card. Tap a folder's round button to open it, and use Pinch in / Pinch out to step through the ladder (the dashed step, Roomy + feed icons, is the new one). Hold a folder for its menu, then try Colour &amp; icon. The other steps look as they do today. <b>The card (done):</b> the big icon keeps today's shape: a circle in Classic and E-ink, the 9-sided cookie in Expressive, now filled solid (the app's main colour, icon in white; by night a light tile with a dark icon) so it reads clearly. The card keeps today's colours, and with Glass on it turns see-through and frosted with a thin white edge, as banners do now. This is the Unread card at the top of the Feeds page (Desk, version D). Tap the icon on the left of each card. Tapping the card or the arrow still opens the list, as it does now. The artwork loops gently for about 5 seconds, then settles.</p>
+<div class="sw" role="group" aria-label="Day or night"><button id="bd" aria-pressed="true">Day</button><button id="bn" aria-pressed="false">Night</button></div><div class="sw gsw" role="group" aria-label="Glass"><button id="gt" aria-pressed="true">Glass today</button><button id="gimp" aria-pressed="false">Glass improved</button></div>
+<div class="ctl"><button class="pbtn" id="pin">Pinch in (smaller)</button><button class="pbtn" id="pout">Pinch out (bigger)</button><div class="ladder" id="lad"></div><button class="pbtn" id="shm">Show the long-press menu</button></div>
+<div class="ctl"><span style="font-size:14px;font-weight:600">Expressive feeds in a folder:</span><div class="sw" style="margin:0"><button id="fl" aria-pressed="true">Lighter cards</button><button id="ft" aria-pressed="false">As today</button></div></div>
+<div class="grid" id="g"></div>
+<ol class="note">
+<li><b>Classic:</b> by day, a whole golden sun near the corner with warm rings that ripple out, and the orange arc redraws. By night, a full moon with rings as its halo, and stars that twinkle.</li>
+<li><b>Expressive:</b> by day the cookie shape is a golden, scalloped sun. By night a full moon sits in a dark cookie, with stars. Tap and the sun spins once (the moon glows) while the wave flows.</li>
+<li><b>With Glass on:</b> Classic and Expressive keep their own art, but it sits under frosted glass on a soft coloured page, and the card gets glass edges. The motion is the same, just softened by the frost.</li>
+<li><b>E-ink:</b> no motion. By day it's ink on paper, and by night paper on ink. The icon flips for a moment, so you can still see the tap.</li>
+<li><b>Folder rows:</b> as today, the round open arrow, then the folder icon, then the name. Classic (with or without Glass) has no cards, just thin lines between rows. Expressive keeps cards: the folder's card takes a tint of its own colour (or the theme colour if it has none), and its feeds sit inside as lighter cards, so they're easy to tell apart.</li>
+<li><b>New pinch step, Roomy + feed icons:</b> today's roomy row with the feeds' overlapping round icons on the right, so it's barely bigger than roomy. Folder tiles stay exactly as today: folder icon with the unread count pill on the right, then the name, the number of feeds and the overlapping feed icons.</li>
+<li><b>Hold menu:</b> one menu, opening right beside the folder you held (the folder lifts, the rest dims; it flips above when there is no room below). Top: folder name, counts and a pencil to rename. Then Open, Mark read, Clear and More (More holds move, alerts, full article, open in browser and delete, as today). Below that, live: Colour (A = automatic), Icon, and the switches for Side line, Row tint and, in Expressive, Light feeds. E-ink shows no colour rows, and its feed icons are separate small boxes instead of overlapping circles.</li>
+<li><b>Colour &amp; icon sheet:</b> the colour swatches and icon choice, plus the Side line and Soft row tint switches (moved here from Advanced; they apply to all folders), and in Expressive a choice for feeds inside an open folder: lighter cards on the folder’s colour, or as today.</li>
+<li><b>Glass improved (top card only):</b> the art behind shows through more clearly (lighter frost, richer colour), a bright line along the top edge catches the light, a soft inner shadow at the bottom gives depth, there's a faint grain so the blur never bands, and a very faint, slow sheen passes once when you tap the icon. The icon and arrow get the same small edge highlight. The rest of the app's glass stays as it is.</li>
+<li>All of it follows Lede's App animations setting: Fast halves it, and Off shows only the pop. Tapping again restarts the loop.</li>
+</ol>
+</main>
+<script>
+{
+const inbox='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 13h5l1 2h6l1-2h5"/></svg>';
+const arr='<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+let ck='';for(let i=0;i<=180;i++){const a=i/180*Math.PI*2,r=46+5*Math.cos(9*a);ck+=(i?'L':'M')+(70+r*Math.cos(a)).toFixed(1)+' '+(40+r*Math.sin(a)).toFixed(1)}ck+='Z';
+const art={
+cl:'<svg width="100%" height="100%" viewBox="0 0 300 90" preserveAspectRatio="xMaxYMin slice">'+[34,58,82,106].map((r,i)=>`<circle class="ring" cx="300" cy="0" r="${r}" stroke-opacity="${.13-i*.025}"/>`).join('')+'<path class="sun" d="M300 30 A30 30 0 0 1 270 0 L300 0Z" fill="#F25200"/><path class="arc" d="M170 0 A130 130 0 0 0 300 130" fill="none" stroke="#F25200" stroke-width="1.6" stroke-opacity=".75"/></svg>',
+ex:`<svg style="position:absolute;right:-26px;top:-34px" width="150" height="120" viewBox="0 0 150 120"><path class="cookie" d="${ck}" fill="#B7C7FF"/></svg><div style="position:absolute;left:0;right:0;bottom:0;height:34px;overflow:hidden"><svg class="wave" width="680" height="34" viewBox="0 0 680 34"><path d="M0 22 C40 34 85 6 170 16 S255 34 340 22 S425 6 510 16 S595 34 680 22 L680 34 L0 34Z" fill="#C9D5FF"/></svg></div>`,
+gl:'<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="sheen"></div>',
+ei:''};
+
+const st=p=>p.map(([x,y,r])=>`<circle class="star" cx="${x}" cy="${y}" r="${r}"/>`).join('');
+const CX=238,CY=14;
+const rings=(c,o)=>[44,64,86,110].map((r,i)=>`<circle class="ring" cx="${CX}" cy="${CY}" r="${r}" style="stroke:${c};transform-origin:${CX}px ${CY}px" stroke-opacity="${o-i*o/5}"/>`).join('');
+const sunC=`<circle class="sun" cx="${CX}" cy="${CY}" r="28" fill="url(#sg)" style="transform-origin:${CX}px ${CY}px"/>`;
+const moonC=()=>`<defs><radialGradient id="mg" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#FFFBEA"/><stop offset=".7" stop-color="#EFE8D2"/><stop offset="1" stop-color="#D9D0B4"/></radialGradient></defs><g class="moon" style="transform-origin:${CX}px ${CY}px"><circle cx="${CX}" cy="${CY}" r="26" fill="url(#mg)"/><circle cx="${CX-8}" cy="${CY-6}" r="5" fill="#d8cfb4" opacity=".7"/><circle cx="${CX+9}" cy="${CY+7}" r="3.5" fill="#d8cfb4" opacity=".7"/><circle cx="${CX+11}" cy="${CY-9}" r="2.2" fill="#d8cfb4" opacity=".7"/><circle cx="${CX-4}" cy="${CY+12}" r="2" fill="#d8cfb4" opacity=".6"/></g>`;
+const defs='<defs><radialGradient id="sg" cx=".4" cy=".4" r=".7"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".5" stop-color="#FFC24A"/><stop offset="1" stop-color="#FF7A1A"/></radialGradient></defs>';
+const arc='<path class="arc" d="M150 0 A140 140 0 0 0 300 120" fill="none" stroke="#F25200" stroke-width="1.6" stroke-opacity=".7"/>';
+const V='<svg width="100%" height="100%" viewBox="0 0 300 90" preserveAspectRatio="xMaxYMin slice">';
+const cookieAt=(fill)=>`<svg style="position:absolute;right:12px;top:-40px" width="140" height="110" viewBox="0 0 140 80"><path class="cookie" d="${ck}" fill="${fill}"/></svg>`;
+const waveS=c=>`<div style="position:absolute;left:0;right:0;bottom:0;height:34px;overflow:hidden"><svg class="wave" width="680" height="34" viewBox="0 0 680 34"><path d="M0 22 C40 34 85 6 170 16 S255 34 340 22 S425 6 510 16 S595 34 680 22 L680 34 L0 34Z" fill="${c}"/></svg></div>`;
+const exSun=`<svg style="position:absolute;right:12px;top:-40px" width="140" height="110" viewBox="0 0 140 80">${defs.replace('id="sg"','id="sg2"')}<path class="cookie" d="${ck}" fill="url(#sg2)"/></svg>`;
+const exMoon=`<svg style="position:absolute;right:12px;top:-40px" width="140" height="110" viewBox="0 0 140 80"><path class="cookie" d="${ck}" fill="#3a4685"/><defs><radialGradient id="mg2" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#FFFBEA"/><stop offset=".7" stop-color="#EFE8D2"/><stop offset="1" stop-color="#D9D0B4"/></radialGradient></defs><g class="moon" style="transform-origin:70px 40px"><circle cx="70" cy="40" r="26" fill="url(#mg2)"/><circle cx="62" cy="34" r="5" fill="#d8cfb4" opacity=".7"/><circle cx="79" cy="47" r="3.5" fill="#d8cfb4" opacity=".7"/><circle cx="81" cy="31" r="2.2" fill="#d8cfb4" opacity=".7"/></g></svg>`;
+const artD={
+cl:V+defs+rings('#E8862F',.4)+sunC+arc+'</svg>',
+ex:exSun+waveS('#C9D5FF'), ei:''};
+const artN={
+cl:V+rings('#E9E4D2',.22)+moonC()+st([[150,20,1.2],[195,60,1],[120,60,.9],[290,70,1],[170,40,.8]])+'<path class="arc" d="M150 0 A140 140 0 0 0 300 120" fill="none" stroke="#F25200" stroke-width="1.4" stroke-opacity=".45"/></svg>',
+ex:exMoon+`<svg style="position:absolute;inset:0" width="100%" height="100%" viewBox="0 0 300 90" preserveAspectRatio="none">${st([[40,14,1.2],[110,10,1],[160,22,1.3],[200,60,1],[90,40,.9]])}</svg>`+waveS('#323d78'),
+ei:''};
+const S=[['cl','Classic','Sun by day, moon by night, like the Classic Settings banner.',''],['cl','Classic + Glass','The same sun or moon and rings, softened under frosted glass.','g cl-g'],['ex','Expressive','The cookie shape is a scalloped sun by day and holds a full moon by night, over the wave.',''],['ex','Expressive + Glass','The same sun or moon and wave, seen through frost.','g ex-g'],['ei','E-ink','Ink only, no motion. Glass is off in E-ink.','']];
+const cls={day:{cl:'cld',ex:'ex',ei:'ei'},night:{cl:'cl',ex:'exn',ei:'ein'}};
+const draw=m=>{const A=m==='day'?artD:artN;document.getElementById('g').innerHTML=S.map(([k,n,d,g])=>`<div class="${g} ${g?(m==='day'?'gd':'gn'):''} ${g&&GI?'gi':''}"><div class="lbl">${n} · ${m}</div><div class="sub">${d}</div><div class="ph ${cls[m][k]} ${LINE?'line':''} ${TINT?'tint':''} ${FEEDS==='today'?'ftoday':''}"><div class="word">Lede</div><div class="date">Sunday 14 December</div><div class="card"><div class="art">${A[k]}</div>${g?'<div class="frost"></div><div class="gsheen"></div>':''}<button class="ic" aria-label="Unread icon, tap to play" data-k="${k}">${inbox}</button><div class="t"><b>Unread</b><span>1,140 unread items</span></div><div class="ar">${arr}</div></div><div class="lst">${list(k)}</div>${overlay(k)}</div></div>`).join('');bind()};
+
+const FD=[
+ {n:'Opinion & analysis',c:'#6E8CF0',k:78,a:[['r','#c0562c'],['NL','#7b2230']],f:[['r','The Rest Is Politics','#c0562c',41],['NL','New Lines','#7b2230',37]]},
+ {n:'Startups',c:'#E8803C',k:10,a:[['S','#e3a033']],f:[['S','Stratechery','#e3a033',10]]},
+ {n:'Local',c:'#E0626C',k:276,a:[['G','#c4262e'],['B','#7a4a55'],['TOI','#b01e1e']],f:[['B','BBC News','#7a4a55',102],['TOI','Jaipur News','#b01e1e',59],['G','The Globe and Mail','#c4262e',115]]},
+ {n:'World news',c:'#3BA9B8',k:744,a:[['A','#d68a1e'],['DW','#2a7fd4'],['G','#1d3b73'],['R','#f60'],['AP','#333'],['FT','#c9a27e'],['NY','#111']],nf:7,f:[['A','Al Jazeera','#d68a1e',301],['DW','DW','#2a7fd4',243],['G','The Guardian','#1d3b73',200]]},
+ {n:'Politics',c:'#9A86E8',k:20,a:[['In','#555']],f:[['In','The Indian Express','#555',20]]},
+ {n:'Marketing',c:'#3FB083',k:12,a:[['sg','#e07a1f']],f:[['sg',"Seth's Blog",'#e07a1f',12]]}];
+const STEPS=['Compact list','Standard · slim','Standard','Standard · roomy','Roomy + feed icons','Folder tiles'];
+let STEP=4;const OPEN=new Set([2]);
+const fold=o=>o?'<svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/><path d="M3 11h18"/></svg>':'<svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg>';
+const chev='<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';const rarr='<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+const stk=(a,m=4)=>`<div class="stk">${a.slice(0,a.length>m?m-1:m).map(([t,c])=>`<div class="av" style="background:${c}">${t}</div>`).join('')}${a.length>m?`<div class="av more">+${a.length-m+1}</div>`:''}</div>`;
+const feeds=(g,cls='')=>`<div class="feeds ${cls}">${g.f.map(([t,n,c,k])=>`<div class="fr"><div class="av" style="background:${c}">${t}</div><span class="nm">${n}</span><span class="pl">${k}</span></div>`).join('')}</div>`;
+const sum='<div class="sumr"><b>15</b>feeds in 6 folders<span class="sp"></span><button class="cv" data-all="1" aria-label="Open or close all">'+chev+'</button></div>';
+let LINE=true,TINT=false,FEEDS='light',HOLD=null,SHEET=null;const FCOL={};
+const PAL=['#6E8CF0','#9A86E8','#E36BA8','#E0626C','#E8803C','#C9A23A','#3FB083','#3BA9B8','#8B95A3'];
+const col=i=>FCOL[i]||FD[i].c;
+const FIC={};const ICS=[null,'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>','<svg viewBox="0 0 24 24"><path d="M4 19V5h11l5 5v9z"/></svg>','<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>','<svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 4 3-4 4 6zM4 5h16v14H4z"/></svg>'];
+const fic=(i,o)=>FIC[i]?ICS[FIC[i]]:fold(o);
+function list(k){
+ const op=i=>OPEN.has(i)?'open':'';
+ if(STEP===5) return sum+`<div class="tg">${FD.map((g,i)=>`<div class="tl ${HOLD===i?'held':''}" data-h="${i}" style="--c:${col(i)}"><div style="display:flex;align-items:center"><span class="ftile">${fic(i,0)}</span><span class="sp"></span><span class="pl">${g.k}</span></div><div class="tn">${g.n}</div><div class="tf">${g.nf||g.f.length} feed${(g.nf||g.f.length)>1?'s':''}</div><div class="ts">${stk(g.a,6)}</div></div>`).join('')}</div>`;
+ if(STEP===0) return FD.map((g,i)=>`<div class="chd ${HOLD===i?'held':''}" data-h="${i}" style="--c:${col(i)}">${g.n}<span class="sp"></span><span class="pl">${g.k}</span></div>`+g.f.map(([t,n,c,kk])=>`<div class="crow"><div class="av" style="background:${c}">${t}</div><span class="nm">${n}</span><span style="color:var(--mut)">${kk}</span></div>`).join('')).join('');
+ const pad=[0,5,10,13,13][STEP], roomy=STEP>=3, desk=STEP===4;
+ return sum+FD.map((g,i)=>`<div class="${op(i)}" style="--c:${col(i)}"><div class="srow ${roomy?'rm':''} ${HOLD===i?'held':''}" data-h="${i}" style="--pad:${pad}px"><button class="cv r" data-i="${i}" aria-label="Open ${g.n}">${rarr}</button><span class="ftile">${fic(i,OPEN.has(i))}</span><span class="nm">${g.n}${desk?`<span class="ministk">${stk(g.a,3)}<i>${g.nf||g.f.length} feed${(g.nf||g.f.length)>1?'s':''}</i></span>`:roomy?`<small>${g.nf||g.f.length} feed${(g.nf||g.f.length)>1?'s':''}</small>`:''}</span><span class="pl">${g.k}</span></div><div class="fwrap">${feeds(g)}</div></div>`).join('');
+}
+const IC2={pen:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>',bin:'<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>',more:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>',open:'<svg viewBox="0 0 24 24"><path d="M3 18V6h6l2 2h8v3"/><path d="M3 18l2.5-7h16L19 18z"/></svg>',read:'<svg viewBox="0 0 24 24"><path d="M2 13l4.5 4.5L16 8M11 16.5l1 1L22 8"/></svg>',pal:'<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.6 0-1.2-1-1.4-1-2.4 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.1-4-7.5-9-7.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/></svg>',opt:'<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>'};
+function overlay(kk){
+ if(HOLD===null&&SHEET===null)return '';
+ const i=HOLD??SHEET,g=FD[i];
+ const head=`<div class="hmh"><span class="ftile" style="--c:${col(i)};width:34px;height:34px">${fic(i,0)}</span><div style="flex:1;min-width:0"><b>${g.n}</b><span>${g.k} unread · ${g.nf||g.f.length} feed${(g.nf||g.f.length)>1?'s':''}</span></div><button class="hren" data-a="ren" aria-label="Rename">${IC2.pen}</button></div>`;
+ if(SHEET!==null) return `<div class="dim" data-x="1"></div><div class="sh"><div class="grab"></div><h4>Colour and icon</h4><div class="s2">${g.n}</div><div class="t3">Colour</div><div class="sws">${PAL.map(c=>`<i data-c="${c}" class="${col(i)===c?'on':''}" style="background:${c}"></i>`).join('')}</div><div class="t3">Icon</div><div class="ics">${[fold(0),'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>','<svg viewBox="0 0 24 24"><path d="M4 19V5h11l5 5v9z"/></svg>','<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>','<svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>'].map(x=>`<span>${x}</span>`).join('')}</div><div class="t3">How colour shows (all folders)</div><div class="tg2"><div>Side line<small>A thin line in the folder's colour at the start of its row</small></div><button class="tsw" data-t="line" aria-pressed="${LINE}" aria-label="Side line"></button></div><div class="tg2"><div>Soft row tint<small>A faint wash of the folder's colour over its row</small></div><button class="tsw" data-t="tint" aria-pressed="${TINT}" aria-label="Soft row tint"></button></div>${k_ex(i)}<button class="done" data-x="1">Done</button></div>`;
+ const ex=kk==='ex',ei=kk==='ei';
+ return `<div class="dim" data-x="1"></div><div class="hm" style="top:${HT}px;--hc:${col(i)}">${head}<div class="hma"><button data-a="open"><u>${IC2.open}</u>Open</button><button data-a="read"><u>${IC2.read}</u>Mark read</button><button data-a="clr"><u>${IC2.bin}</u>Clear</button><button data-a="opt"><u>${IC2.more}</u>More</button></div>${ei?'':`<div class="hl">Colour</div><div class="hsw"><i data-c="" class="auto ${FCOL[i]?'':'on'}">A</i>${PAL.map(c=>`<i data-c="${c}" class="${FCOL[i]===c?'on':''}" style="background:${c}"></i>`).join('')}</div>`}<div class="hl">Icon</div><div class="hic">${ICS.map((x,j)=>`<span data-ic="${j}" class="${(FIC[i]||0)===j?'on':''}">${x||fold(0)}</span>`).join('')}<span data-a="opt" class="mo">${IC2.more}</span></div>${ei?'':`<div class="hl">Show colour as <em>all folders</em></div><div class="hch"><button data-t="line" aria-pressed="${LINE}">Side line</button><button data-t="tint" aria-pressed="${TINT}">Row tint</button>${ex?`<button data-f="${FEEDS==='light'?'today':'light'}" aria-pressed="${FEEDS==='light'}">Light feeds</button>`:''}</div>`}</div>`;
+}
+let HT=0;function place(){document.querySelectorAll('.hm').forEach(h=>{const ph=h.closest('.ph'),r=ph.querySelector('.held');if(!r)return;const pb=ph.getBoundingClientRect(),rb=r.getBoundingClientRect(),H=h.offsetHeight;const below=rb.bottom-pb.top+8,above=rb.top-pb.top-H-8;h.style.top=(below+H<=pb.height-8?below:above>=8?above:pb.height-H-8)+'px'})}
+const k_ex=()=>`<div class="t3">Feeds inside an open folder (Expressive)</div><div class="seg2"><button data-f="light" aria-pressed="${FEEDS==='light'}">Lighter cards on the folder colour</button><button data-f="today" aria-pressed="${FEEDS==='today'}">As today</button></div>`;
+const lad=()=>{document.getElementById('lad').innerHTML=STEPS.map((n,i)=>`<span class="${i===STEP?'on':''} ${i===4?'new':''}">${n}</span>`).join('')};
+document.getElementById('pin').addEventListener('click',()=>{HOLD=null;STEP=Math.max(0,STEP-1);lad();draw(MODE)});
+document.getElementById('pout').addEventListener('click',()=>{HOLD=null;STEP=Math.min(5,STEP+1);lad();draw(MODE)});
+const G=document.getElementById('g');let pt=null;
+document.getElementById('shm').addEventListener('click',()=>{HOLD=HOLD===null?1:null;draw(MODE);place()});
+G.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-h]');if(!r||e.target.closest('.cv'))return;const ph=r.closest('.ph');pt=setTimeout(()=>{const rb=r.getBoundingClientRect(),pb=ph.getBoundingClientRect();const pc=ph.classList;const MH=pc.contains('ei')||pc.contains('ein')?190:(pc.contains('ex')||pc.contains('exn'))?358:324;const below=rb.bottom-pb.top+8;HT=below+MH>pb.height-8?(rb.top-pb.top-MH-8>=8?rb.top-pb.top-MH-8:pb.height-MH-8):below;HOLD=+r.dataset.h;draw(MODE);place();pt=null},450)});
+['pointerup','pointerleave','pointercancel'].forEach(t=>G.addEventListener(t,()=>{if(pt){clearTimeout(pt);pt=null}}));
+G.addEventListener('contextmenu',e=>{if(e.target.closest('[data-h]'))e.preventDefault()});
+G.addEventListener('click',e=>{
+ if(e.target.closest('[data-x]')){HOLD=null;SHEET=null;draw(MODE);return}
+ const a=e.target.closest('[data-a]');if(a){const i=HOLD;HOLD=null;if(a.dataset.a==='look')SHEET=i;draw(MODE);return}
+ const ic=e.target.closest('[data-ic]');if(ic){FIC[HOLD]=+ic.dataset.ic;draw(MODE);place();return}
+ const sw=e.target.closest('[data-c]');if(sw){const ii=HOLD??SHEET;if(sw.dataset.c)FCOL[ii]=sw.dataset.c;else delete FCOL[ii];draw(MODE);place();return}
+ const fb=e.target.closest('[data-f]');if(fb){setF(fb.dataset.f);place();return}
+ const t=e.target.closest('[data-t]');if(t){if(t.dataset.t==='line')LINE=!LINE;else TINT=!TINT;draw(MODE);place();return}
+});
+G.addEventListener('click',e=>{const b=e.target.closest('.cv');if(!b)return;
+ if(b.dataset.all){if(OPEN.size)OPEN.clear();else FD.forEach((_,i)=>OPEN.add(i))}else{const i=+b.dataset.i;OPEN.has(i)?OPEN.delete(i):OPEN.add(i)}draw(MODE)});
+lad();
+const fl=document.getElementById('fl'),ft=document.getElementById('ft');const setF=v=>{FEEDS=v;fl.setAttribute('aria-pressed',v==='light');ft.setAttribute('aria-pressed',v==='today');draw(MODE)};fl.addEventListener('click',()=>setF('light'));ft.addEventListener('click',()=>setF('today'));
+let GI=false,MODE='day';const gt=document.getElementById('gt'),gimp=document.getElementById('gimp');
+const setG=v=>{GI=v;gt.setAttribute('aria-pressed',!v);gimp.setAttribute('aria-pressed',v);draw(MODE)};gt.addEventListener('click',()=>setG(false));gimp.addEventListener('click',()=>setG(true));
+const bd=document.getElementById('bd'),bn=document.getElementById('bn');
+const setM=m=>{MODE=m;bd.setAttribute('aria-pressed',m==='day');bn.setAttribute('aria-pressed',m==='night');draw(m);place()};
+bd.addEventListener('click',()=>setM('day'));bn.addEventListener('click',()=>setM('night'));
+function bind(){
+document.querySelectorAll('.ic').forEach(b=>b.addEventListener('click',()=>{
+ const card=b.closest('.card'),k=b.dataset.k;
+ b.classList.remove('pop');card.classList.remove('on');void b.offsetWidth;
+ b.classList.add('pop');
+ if(k==='ei'){b.classList.add('inv');setTimeout(()=>b.classList.remove('inv'),350);return}
+ card.classList.add('on');clearTimeout(card._t);card._t=setTimeout(()=>card.classList.remove('on'),5200);
+}));
+}
+setM('day');
+}
+</script></body></html>
