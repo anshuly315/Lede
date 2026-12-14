@@ -207,7 +207,16 @@ private fun SchemePreview(option: SchemeStyle, source: me.ash.reader.brief.ui.Th
     ) {
         val colours = if (paper) MoodColours(ink, ink, ink.copy(alpha = 0.7f), page, ink, page, ink = true)
         else MoodColours(scheme.primary, scheme.tertiary, scheme.onSurfaceVariant, Color.White, if (dark) scheme.onSurface else Color(0xFF1B1B1B), if (dark) Color(0xFF1B1B1B) else Color.White)
-        MoodIcon(option, colours, Modifier.size(tile * 0.78f))
+        // Lede (owner, 14 Dec, pick C): the tile stays filled like its neighbours (Glass, Fonts), and the drawing
+        // sits on a pale disc with a white rim, so the symbol reads clearly in every colour and at night.
+        if (!paper) {
+            val disc = if (dark) androidx.compose.ui.graphics.lerp(scheme.primaryContainer, Color.White, 0.82f) else Color.White.copy(alpha = 0.86f)
+            androidx.compose.foundation.layout.Box(
+                Modifier.size(tile * 0.8f).clip(androidx.compose.foundation.shape.CircleShape).background(disc)
+                    .border(1.5.dp, Color.White, androidx.compose.foundation.shape.CircleShape),
+            )
+        }
+        MoodIcon(option, if (paper || !dark) colours else MoodColours(scheme.inversePrimary, scheme.tertiaryContainer, Color(0xFF5A5A5A), Color.White, Color(0xFF1B1B1B), Color.White), Modifier.size(tile * (if (paper) 0.78f else 0.66f)))
     }
 }
 
