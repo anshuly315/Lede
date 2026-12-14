@@ -133,6 +133,34 @@ object GlassStill {
     }
 }
 
+/**
+ * Lede (owner, 14 Dec): whether the page in front has been scrolled, so its glass bar can frost a little more
+ * while content runs under it and clear again at the top. Each list reports itself ([GlassScrollReport]); the
+ * newest one still on screen counts, like [GlassHost].
+ */
+object GlassScroll {
+    class Mark { var scrolled by mutableStateOf(false) }
+    private val marks = mutableStateListOf<Mark>()
+    val scrolled: Boolean get() = marks.lastOrNull()?.scrolled == true
+    fun add(m: Mark) { marks.remove(m); marks.add(m) }
+    fun remove(m: Mark) { marks.remove(m) }
+}
+
+/** Reports this list's scroll to [GlassScroll] while it is on screen. */
+@Composable
+fun GlassScrollReport(state: androidx.compose.foundation.lazy.LazyListState) {
+    if (!glassActive()) return
+    val mark = androidx.compose.runtime.remember { GlassScroll.Mark() }
+    DisposableEffect(mark) {
+        GlassScroll.add(mark)
+        onDispose { GlassScroll.remove(mark) }
+    }
+    androidx.compose.runtime.LaunchedEffect(state) {
+        androidx.compose.runtime.snapshotFlow { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 48 }
+            .collect { mark.scrolled = it }
+    }
+}
+
 /** Whether the glass look is on: the setting, and a phone that can draw it (Android 13+). */
 @Composable
 fun glassActive(): Boolean {
@@ -202,7 +230,7 @@ private val grainImage: ImageBitmap by lazy {
  * [overText]: the glass sits over the article's text, so "Stay readable" may make it more solid.
  */
 @Composable
-fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape, overText: Boolean = false, look: BriefGlass.Look? = null): Modifier {
+fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape, overText: Boolean = false, look: BriefGlass.Look? = null, scrolled: Float = 0f): Modifier {
     // Lede: [look] draws that look's values instead of the saved ones (the look picker's previews).
     BriefGlass.init(LocalContext.current)
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
@@ -211,10 +239,11 @@ fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape, overText: Boolean = fa
     val lookWash = me.ash.reader.brief.ui.currentColourLook()?.glassWash // Lede: each colour look tints the frost its own way
     val readable = overText && BriefGlass.readable
     val baseBlur = look?.blur ?: BriefGlass.blurDp()
-    val blurDp = if (readable) maxOf(baseBlur, 10f) else baseBlur
+    // Lede (owner, 14 Dec): [scrolled] 0..1 = content is running under this bar: a little more blur and frost.
+    val blurDp = (if (readable) maxOf(baseBlur, 10f) else baseBlur) * (1f + 0.3f * scrolled)
     // Lede (owner, 14 Dec): the glass a little lighter and more colourful everywhere: a touch less frost and a touch
     // more of the page's colour than the look's own numbers (never below what "Stay readable" needs over text).
-    val frost = ((look?.frost ?: BriefGlass.frostPct()) / 100f * 0.88f).let { if (readable) maxOf(it, if (isDark) 0.45f else 0.35f) else it }
+    val frost = ((look?.frost ?: BriefGlass.frostPct()) / 100f * 0.88f).let { if (readable) maxOf(it, if (isDark) 0.45f else 0.35f) else it } + 0.1f * scrolled
     val tintAmount = (look?.tint ?: BriefGlass.tintPct()) / 100f
     val saturation = (look?.saturation ?: BriefGlass.saturationPct()) / 100f + 0.1f
     val grain = (look?.grain ?: BriefGlass.grainPct()) / 100f
@@ -331,16 +360,23 @@ fun GlassOrSurface(
     enabled: Boolean = true,
     /** Lede: the glass sits over the article's text ("Stay readable" applies). */
     overText: Boolean = false,
+    /** Lede (owner, 14 Dec): a bar that frosts a little more once the page in front is scrolled ([GlassScroll]). */
+    followScroll: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val backdrop = GlassHost.backdrop
+    val scrolled by androidx.compose.animation.core.animateFloatAsState(
+        if (followScroll && GlassScroll.scrolled) 1f else 0f,
+        androidx.compose.animation.core.tween(260),
+        label = "glassScrolled",
+    )
     if (enabled && glassActive() && backdrop != null) {
         Box(modifier = Modifier
             .onGloballyPositioned { // Lede: where the bar is, for the article's copied strip
                 val y = it.positionInWindow().y
                 GlassStill.barTop = y; GlassStill.barBottom = y + it.size.height
             }
-            .glass(backdrop, shape, overText)) {
+            .glass(backdrop, shape, overText, scrolled = scrolled)) {
             CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
         }
     } else {

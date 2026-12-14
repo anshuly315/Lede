@@ -171,6 +171,7 @@ fun FeedsPage(
     // Brief You: Starred, Unread and All are pages you swipe between, each with its own list.
     val feedsPager = rememberBriefFeedsPager(filterState, feedsViewModel)
     val listState = feedsPager.listState
+    me.ash.reader.brief.ui.glass.GlassScrollReport(listState) // Lede (owner, 14 Dec): the glass bar frosts more once scrolled
 
     val owner = LocalLifecycleOwner.current
 
