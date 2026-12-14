@@ -389,6 +389,8 @@ fun FeedsPage(
                             // Lede (owner, 14 Dec): hold the arrow for the gist and Triage. Both live in the list page, so
                             // they open the way the app shortcuts do: the Unread list of everything, then the one asked for.
                             onGist = {
+                                me.ash.reader.brief.app.BriefShortcuts.gistAsCard = true
+                                me.ash.reader.brief.app.BriefShortcuts.gistCardAskedAt = android.os.SystemClock.uptimeMillis()
                                 me.ash.reader.brief.app.BriefShortcuts.pending = me.ash.reader.brief.app.BriefShortcuts.Action.Gist
                                 feedsViewModel.changeFilter(filterState.copy(filter = me.ash.reader.domain.model.general.Filter.Unread, group = null, feed = null))
                                 navigationToFlow()

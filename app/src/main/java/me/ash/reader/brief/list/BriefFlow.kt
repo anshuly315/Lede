@@ -103,7 +103,11 @@ class BriefFlowState internal constructor(private val triage: MutableState<Boole
 fun rememberBriefFlowState(filterUiState: FilterState): BriefFlowState {
     val triage = rememberSaveable { mutableStateOf(false) }
     val state = remember { BriefFlowState(triage) }
-    LaunchedEffect(filterUiState.copy(searchContent = null)) { state.fabHiddenByFinger = false; state.gistCardOpen = false }
+    LaunchedEffect(filterUiState.copy(searchContent = null)) {
+        state.fabHiddenByFinger = false
+        // Lede (14 Dec): a new list folds the gist card, unless the Feeds top card has just asked for it.
+        state.gistCardOpen = android.os.SystemClock.uptimeMillis() - me.ash.reader.brief.app.BriefShortcuts.gistCardAskedAt < 3000L && filterUiState.filter.isUnread()
+    }
     return state
 }
 
@@ -202,7 +206,11 @@ fun BriefFlowOverlays(
                 briefViewModel.triageResume = false
                 state.showTriage = true
             }
-            BriefShortcuts.Action.Gist -> state.showGist = true
+            BriefShortcuts.Action.Gist ->
+                if (BriefShortcuts.gistAsCard) {
+                    BriefShortcuts.gistAsCard = false
+                    state.gistCardOpen = true
+                } else state.showGist = true
             else -> {}
         }
     }

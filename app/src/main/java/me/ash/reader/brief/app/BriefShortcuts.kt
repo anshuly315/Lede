@@ -47,6 +47,15 @@ object BriefShortcuts {
     /** Triage or the gist, waiting for the Unread list to open (see BriefFlowOverlays). */
     var pending by mutableStateOf<Action?>(null)
 
+    /**
+     * Lede (owner's rule, 14 Dec): the Feeds top card's gist opens the gist card, with Write the gist,
+     * instead of the gist page, which writes at once. The AI writes only after Write the gist is tapped.
+     */
+    var gistAsCard = false
+
+    /** When the top card asked for the gist card (uptime ms): the new list's reset keeps it open for a moment. */
+    var gistCardAskedAt = 0L
+
     @EntryPoint
     @InstallIn(SingletonComponent::class)
     internal interface Dependencies {
