@@ -36,6 +36,7 @@ constructor(
     private val rssHelper: RssHelper,
     private val feedDao: FeedDao,
     private val iconOverrides: FeedIconOverrides, // Brief You
+    private val folderSorter: me.ash.reader.brief.feeds.AiFolderSorter, // Lede (14 Dec): AI-made folders go once empty
 ) : ViewModel() {
 
     private val _feedOptionUiState = MutableStateFlow(FeedOptionUiState())
@@ -91,6 +92,7 @@ constructor(
                     .get()
                     .moveFeed(originGroupId = it.groupId, feed = it.copy(groupId = groupId))
                 fetchFeed(it.id)
+                folderSorter.tidyMadeFolders()
             }
         }
     }
@@ -135,6 +137,7 @@ constructor(
             applicationScope.launch(ioDispatcher) {
                 rssService.get().deleteFeed(it)
                 runCatching { iconOverrides.feedDeleted(it.id, it.url) } // Brief You: its custom icon and noted picture go too
+                folderSorter.tidyMadeFolders()
                 withContext(mainDispatcher) { callback() }
             }
         }
