@@ -152,12 +152,15 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
                 if (open) Swatch("Custom", customSelected, Modifier.weight(1f), icon = Icons.Outlined.Add, colour = if (customSelected) hexColour(custom) else null) { customSheet = true }
                 else Swatch("More", false, Modifier.weight(1f), icon = Icons.Outlined.ExpandMore) { open = true }
             }
-            // Lede (owner, 12 Dec): three ready-made looks, each a whole scheme with its own light or dark.
-            Row {
-                ColourLook.entries.forEach { look ->
-                    Swatch(look.label, chosenLook == look, Modifier.weight(1f), mix = look.swatch) {
-                        CustomPrimaryColorPreference.put(context, scope, look.key); ThemeIndexPreference.put(context, scope, 4)
+                        // Lede (owner, 14 Dec): ten looks, five to a row like the row above: the day looks, then their night twins.
+            listOf(ColourLook.dayRow, ColourLook.nightRow).forEach { looks ->
+                Row {
+                    looks.forEach { look ->
+                        Swatch(look.label, chosenLook == look, Modifier.weight(1f), mix = look.swatch) {
+                            CustomPrimaryColorPreference.put(context, scope, look.key); ThemeIndexPreference.put(context, scope, 4)
+                        }
                     }
+                    repeat(5 - looks.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
             if (open) {
@@ -232,7 +235,7 @@ private fun Swatch(
             if (icon != null && colour == null) Icon(icon, null, modifier = Modifier.size(18.dp), tint = scheme.onSecondaryContainer)
             else if (selected && three == null) Icon(Icons.Outlined.Check, null, tint = if ((colour ?: Color.Black).luminanceSimple() > 0.6f) Color.Black else Color.White, modifier = Modifier.size(16.dp))
         }
-        Text(name, style = MaterialTheme.typography.labelSmall, fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(selected), maxLines = 1)
+        Text(name, style = MaterialTheme.typography.labelSmall, fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(selected), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp))
     }
 }
 

@@ -114,7 +114,7 @@ object LedeWidgetStyle {
 
 /**
  * Lede (12 Dec fixes): keeps widgets set to "the app's colour" in step with it from anywhere in the app,
- * not only while Settings → Widgets is open: when the colour or colour look (Ember, Paper and ink, Dusk)
+ * not only while Settings → Widgets is open: when the colour or colour look (Paper and ink, Night ink…)
  * changes, the saved widget colour follows and every Lede widget is redrawn. Nothing happens for widgets
  * set to the wallpaper or Lede blue.
  */
