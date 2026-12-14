@@ -161,7 +161,7 @@ fun BriefFlowFab(
         // Only in Unread, and not while searching.
         visible = filterUiState.filter.isUnread() && !searching && !empty && !me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort && !me.ash.reader.brief.ui.adaptive.LocalDeskLines.current && (!state.fabHiddenByFinger || me.ash.reader.brief.motion.HoldMenu.enabled), // Lede (phone test, 10 Dec): not on a phone on its side, where it sat over the stories // Lede: nothing to gist or triage on an empty list
         docked = state.fabHiddenByFinger || me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort, // Lede (owner, 10 Dec): a phone on its side keeps it docked, off the first story // Lede (Batch E): docks onto the bar while scrolling down (hides instead when motion is off)
-        onGist = { state.showGist = true },
+        onGist = { state.gistCardOpen = true }, // Lede (owner, 14 Dec): the card first, so the AI waits for Write the gist
         onTriage = {
             // A new run each time the button is pressed.
             briefViewModel.triageSession = null
@@ -206,11 +206,11 @@ fun BriefFlowOverlays(
                 briefViewModel.triageResume = false
                 state.showTriage = true
             }
-            BriefShortcuts.Action.Gist ->
-                if (BriefShortcuts.gistAsCard) {
-                    BriefShortcuts.gistAsCard = false
-                    state.gistCardOpen = true
-                } else state.showGist = true
+            // Lede (owner, 14 Dec): every way into the gist opens the gist card; the AI waits for Write the gist.
+            BriefShortcuts.Action.Gist -> {
+                BriefShortcuts.gistAsCard = false
+                state.gistCardOpen = true
+            }
             else -> {}
         }
     }

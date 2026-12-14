@@ -132,6 +132,7 @@ object BriefShortcuts {
                         }
                         backStack.add(Route.Reading(articleId = null))
                         pending = action.takeIf { it == Action.Triage || it == Action.Gist }
+                        if (action == Action.Gist) gistCardAskedAt = android.os.SystemClock.uptimeMillis() // Lede: the new list keeps the card open
                     }
                 }
             }
