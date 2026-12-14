@@ -3,6 +3,9 @@ package me.ash.reader.brief.feeds
 import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +44,8 @@ import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Palette
 import me.ash.reader.brief.list.OwnLookDot
+import me.ash.reader.brief.motion.holdCapture
+import me.ash.reader.brief.motion.rememberHoldCapture
 import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.domain.model.group.Group
 import me.ash.reader.domain.model.group.GroupWithFeed
@@ -74,6 +79,8 @@ object FeedsLayoutPrefs {
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).let {
             folderLine = it.getBoolean("folderLine", true)
             folderTint = it.getBoolean("folderTint", false)
+            lightFeeds = it.getBoolean("lightFeeds", true)
+            rowIcons = it.getBoolean("rowIcons", false)
         }
         ready = true
     }
@@ -93,6 +100,24 @@ object FeedsLayoutPrefs {
     fun setFolderLine(context: Context, on: Boolean) {
         folderLine = on
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("folderLine", on) }
+    }
+
+    /** Lede (owner, 14 Dec): Expressive: an open folder's feeds as lighter cards on the folder's own card (on), or as before (off). */
+    var lightFeeds by mutableStateOf(true)
+        private set
+
+    fun setLightFeeds(context: Context, on: Boolean) {
+        lightFeeds = on
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("lightFeeds", on) }
+    }
+
+    /** Lede (owner, 14 Dec): the pinch step after Roomy: roomy rows that also show the folder's feed icons under its name. */
+    var rowIcons by mutableStateOf(false)
+        private set
+
+    fun setRowIcons(context: Context, on: Boolean) {
+        rowIcons = on
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("rowIcons", on) }
     }
 
     fun setFolderTint(context: Context, on: Boolean) {
@@ -127,13 +152,20 @@ class FeedsActions(
     val openFeed: (Feed) -> Unit,
     val groupOptions: (Group) -> Unit,
     val feedOptions: (Feed) -> Unit,
-)
+    /** Lede (owner, 14 Dec): a held folder's menu card (lifts the tile or heading behind the capture); null = its options sheet. */
+    val groupHold: ((GroupWithFeed, me.ash.reader.brief.motion.HoldCapture) -> Unit)? = null,
+) {
+    fun holdGroup(gwf: GroupWithFeed, capture: me.ash.reader.brief.motion.HoldCapture) {
+        val hold = groupHold
+        if (hold != null && me.ash.reader.brief.motion.HoldMenu.enabled) hold(gwf, capture) else groupOptions(gwf.group)
+    }
+}
 
 /** Compact list: headings and slim rows, all feeds shown. */
 fun LazyListScope.compactFeedsList(list: List<GroupWithFeed>, actions: FeedsActions) {
     list.forEach { (group, feeds) ->
         item(key = "c-g-" + group.id) {
-            CompactGroupHeading(group, feeds.sumOf { it.important }, actions)
+            CompactGroupHeading(GroupWithFeed(group, feeds), feeds.sumOf { it.important }, actions)
         }
         feeds.forEach { feed ->
             item(key = "c-f-" + feed.id) { SlimFeedRow(feed, actions) }
@@ -208,10 +240,12 @@ private fun SlimRow(onClick: () -> Unit, onLongClick: () -> Unit, content: @Comp
 }
 
 @Composable
-private fun CompactGroupHeading(group: Group, count: Int, actions: FeedsActions) {
-    Column {
+private fun CompactGroupHeading(gwf: GroupWithFeed, count: Int, actions: FeedsActions) {
+    val group = gwf.group
+    val cap = rememberHoldCapture()
+    Column(Modifier.holdCapture(cap)) {
         Spacer(Modifier.height(10.dp))
-        SlimRow(onClick = { actions.openGroup(group) }, onLongClick = { actions.groupOptions(group) }) {
+        SlimRow(onClick = { actions.openGroup(group) }, onLongClick = { actions.holdGroup(gwf, cap) }) {
             // Lede (owner, 13 Dec): the name and its dot share one weighted row, so the count sits at
             // the row's end (a weighted Spacer beside a weighted name split the spare width in two,
             // which left every count at a different place).
@@ -226,7 +260,7 @@ private fun CompactGroupHeading(group: Group, count: Int, actions: FeedsActions)
                 )
                 OwnLookDot("group:" + group.id)
             }
-            if (count > 0) SlimCount(count)
+            if (count > 0) CountPill(count) // Lede (owner, 14 Dec): the folder's count is a pill on the right in every layout
         }
     }
 }
@@ -275,25 +309,34 @@ private fun SlimCount(n: Int) {
 @Composable
 private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modifier) {
     val (group, feeds) = gwf
+    val cap = rememberHoldCapture() // Lede (owner, 14 Dec): the tile lifts and its menu card opens beside it
+    // Lede (owner, 14 Dec): the folder tint is an extra (off by default): a soft wash of the folder's colour over the tile.
+    val colour = GroupColours.colourOf(group.id)
+    val base = MaterialTheme.colorScheme.surfaceContainerHigh
+    val fill = if (colour != null && FeedsLayoutPrefs.folderTint) colour.copy(alpha = 0.14f).compositeOver(base) else base
     Surface(
         shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(18.dp)), // Lede: follows Classic and E-ink
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = fill,
         modifier = modifier
+            .holdCapture(cap)
             .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(18.dp)))
-            .combinedClickable(onClick = { actions.openGroup(group) }, onLongClick = { actions.groupOptions(group) }),
+            .combinedClickable(onClick = { actions.openGroup(group) }, onLongClick = { actions.holdGroup(gwf, cap) }),
     ) {
-        Column(Modifier.padding(14.dp)) {
+        // Lede (owner, 14 Dec): the same order as before (icon and count, name, feeds, their icons), a little tighter so
+        // the tile is no taller, and more of the folder's feed icons.
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 11.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                GroupIconTile(group.id, size = 32.dp)
+                GroupIconTile(group.id, size = 30.dp)
                 Spacer(Modifier.weight(1f))
                 val n = feeds.sumOf { it.important }
                 if (n > 0) CountPill(n)
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     group.name,
                     style = MaterialTheme.typography.titleSmall,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -306,11 +349,38 @@ private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modi
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                feeds.take(5).forEach { FeedIcon(feedName = it.name, iconUrl = it.icon, size = 18.dp) }
-                if (feeds.size > 5) Text("+${feeds.size - 5}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            Spacer(Modifier.height(6.dp))
+            FeedIconStack(feeds, max = 6, size = 20.dp, ring = fill)
+        }
+    }
+}
+
+/**
+ * Lede (owner, 14 Dec): a folder's feed icons as a short row: overlapping circles with a ring in the row's own
+ * colour, at most [max] places, the last a "+N" chip when there are more. In E-ink the icons stand apart, each in
+ * a small square outline, never overlapping (overlap reads as a smudge there).
+ */
+@Composable
+fun FeedIconStack(feeds: List<Feed>, max: Int, size: androidx.compose.ui.unit.Dp, ring: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    if (feeds.isEmpty()) return
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val shown = if (feeds.size > max) feeds.take(max - 1) else feeds
+    val more = feeds.size - shown.size
+    val ink = MaterialTheme.colorScheme.onSurface
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(if (paper) 3.dp else -(size / 3.5f)), verticalAlignment = Alignment.CenterVertically) {
+        shown.forEach { feed ->
+            Box(
+                if (paper) Modifier.size(size).border(1.dp, ink, RoundedCornerShape(3.dp)).padding(2.dp)
+                else Modifier.size(size).clip(CircleShape).background(ring).padding(1.5.dp).clip(CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { FeedIcon(feedName = feed.name, iconUrl = feed.icon, size = if (paper) size - 4.dp else size - 3.dp) }
+        }
+        if (more > 0) Box(
+            if (paper) Modifier.height(size).border(1.dp, ink, RoundedCornerShape(3.dp)).padding(horizontal = 3.dp)
+            else Modifier.height(size).clip(CircleShape).background(ring).padding(1.5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("+$more", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontFeatureSettings = "tnum", letterSpacing = 0.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
 }
@@ -381,18 +451,21 @@ fun androidx.compose.foundation.layout.ColumnScope.FeedsHoldItems(
 }
 
 /**
- * Lede (owner, 12 Dec): the Feeds page's pinch ladder, five steps over the layout and the density:
+ * Lede (owner, 12 Dec; six steps since 14 Dec): the Feeds page's pinch ladder over the layout and the density:
  * 0 = Compact list; 1 = Standard, Compact density; 2 = Standard, Standard density (the default);
- * 3 = Standard, Roomy; 4 = Folder tiles. Folder chips stays a menu pick; pinching in from it goes to 4.
+ * 3 = Standard, Roomy; 4 = Roomy with the folder's feed icons under its name; 5 = Folder tiles.
+ * Folder chips stays a menu pick; pinching in from it goes to the tiles.
  */
 object FeedsPinch {
-    const val STEPS = 5
+    const val STEPS = 6
+    private const val TILES = 5
 
-    /** The current step, from the layout and the density; null on Folder chips. */
+    /** The current step, from the layout, the density and the feed icons switch; null on Folder chips. */
     fun current(): Int? = when (FeedsLayoutPrefs.layout) {
         FeedsLayout.CompactList -> 0
-        FeedsLayout.Standard -> 1 + me.ash.reader.brief.ui.FeedDensity.level
-        FeedsLayout.FolderTiles -> 4
+        FeedsLayout.Standard ->
+            if (me.ash.reader.brief.ui.FeedDensity.level == 2 && FeedsLayoutPrefs.rowIcons) 4 else 1 + me.ash.reader.brief.ui.FeedDensity.level
+        FeedsLayout.FolderTiles -> TILES
         FeedsLayout.FolderChips -> null
     }
 
@@ -402,16 +475,17 @@ object FeedsPinch {
         me.ash.reader.brief.ui.FeedDensity.init(context)
         val now = current()
         val next = when {
-            now == null -> if (dir < 0) 4 else return null
+            now == null -> if (dir < 0) TILES else return null
             else -> (now + dir).coerceIn(0, STEPS - 1)
         }
         if (next == now) return next
         when (next) {
             0 -> FeedsLayoutPrefs.set(context, FeedsLayout.CompactList)
-            4 -> FeedsLayoutPrefs.set(context, FeedsLayout.FolderTiles)
+            TILES -> FeedsLayoutPrefs.set(context, FeedsLayout.FolderTiles)
             else -> {
                 FeedsLayoutPrefs.set(context, FeedsLayout.Standard)
-                me.ash.reader.brief.ui.FeedDensity.set(context, next - 1)
+                me.ash.reader.brief.ui.FeedDensity.set(context, (next - 1).coerceAtMost(2))
+                FeedsLayoutPrefs.setRowIcons(context, next == 4)
             }
         }
         return next

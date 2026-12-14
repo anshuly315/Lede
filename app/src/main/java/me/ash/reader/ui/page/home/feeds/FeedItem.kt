@@ -53,9 +53,17 @@ private fun FeedItemImpl(
     onLongClick: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
+    // Lede (owner, 14 Dec): Expressive, "Light feeds": each feed is a lighter card on its folder's card.
+    val lightCard = me.ash.reader.brief.feeds.lightFeedCards()
+    val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(
+                if (lightCard) Modifier.padding(start = 8.dp, end = 8.dp, top = 3.dp, bottom = if (isLastItem()) 8.dp else 3.dp).clip(cardShape)
+                    .background(if (me.ash.reader.brief.ui.style.BriefStyle.glass) MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.7f) else MaterialTheme.colorScheme.surfaceContainerLowest)
+                else Modifier
+            )
             .combinedClickable(onClick = {
                 onClick()
             }, onLongClick = {
@@ -69,7 +77,7 @@ private fun FeedItemImpl(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 52.dp, end = 6.dp), // Lede: the icon under the group's folder (after its arrow button)
+                .padding(start = if (lightCard) 44.dp else 52.dp, end = if (lightCard) 0.dp else 6.dp), // Lede: the icon under the group's folder (after its arrow button)
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
