@@ -96,7 +96,7 @@ object WhatsNew {
             Note("Text size you can see", "The View menu shows two sample stories that change as you move the sliders.", Icons.Outlined.TextFields, highlight = true),
             Note("Add feeds helps you search", "Tap the empty search box for the link you copied, recent searches and popular topics.", Icons.Outlined.TravelExplore, highlight = true),
             Note("What Lede can do", "Every feature on one card each, in Help & info.", Icons.Outlined.AutoAwesome, target = LedeTour.Target.HelpAndInfo),
-            Note("A calmer opening tour", "Four pages in one style; the topic tiles fill the page."),
+            Note("A calmer opening tour", "Three pages in your style: E-ink, Expressive or Classic."),
             Note("Starred articles export", "Markdown, CSV and JSON now sit on one line."),
             Note("Upright videos", "YouTube Shorts get a tall picture with the title beside it."),
             Note("One selected look", "Everything you pick shows the same ring and fill."),
@@ -106,7 +106,7 @@ object WhatsNew {
             Note("Topics, countries, interests", "Add feeds has topic pages and feeds by country.", Icons.Outlined.Interests, highlight = true),
             Note("Trending across your sites", "Swipe up at the end of your feeds for the Front page.", Icons.Outlined.Newspaper, highlight = true, target = LedeTour.Target.Briefing),
             Note("A quieter Discover", "One line for your topics and an options sheet.", Icons.Outlined.TravelExplore, highlight = true, target = LedeTour.Target.ForYou),
-            Note("Expressive, Classic, E-ink", "Each look carries through shapes, motion, menus and fonts.", Icons.Outlined.Palette, highlight = true, target = LedeTour.Target.ColorAndStyle),
+            Note("Expressive, Classic, E-ink", "Each style carries through shapes, motion, menus and fonts.", Icons.Outlined.Palette, highlight = true, target = LedeTour.Target.ColorAndStyle),
             Note("An online copy, and your stars", "Your phone's Google backup keeps the newest Lede backup.", Icons.Outlined.FileDownload),
         )),
     )

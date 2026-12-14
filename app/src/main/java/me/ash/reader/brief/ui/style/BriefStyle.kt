@@ -197,6 +197,12 @@ object BriefStyle {
         prefs(context).edit { putString("opening_mode", value.name) }
     }
 
+    /** Lede (startup v2): true on the first launch after an update, until the opening has read it. */
+    private var updatedThisLaunch = false
+
+    /** Whether this launch follows an update; true once, so a replay plays the style's own opening. */
+    fun takeUpdated(): Boolean = updatedThisLaunch.also { updatedThisLaunch = false }
+
     /**
      * Whether the opening animation plays on this launch. Called once per fresh launch, before the
      * first frame. "After update" compares the app's version code with the one seen last time; the
@@ -211,6 +217,7 @@ object BriefStyle {
         }
         val last = prefs(context).getLong("opening_version", -1L)
         prefs(context).edit { putLong("opening_version", code) }
+        updatedThisLaunch = last != -1L && last != code // Lede (startup v2): the Night opening plays after an update
         return when (opening) {
             OpeningMode.EveryLaunch -> true
             OpeningMode.AfterUpdate -> last != code

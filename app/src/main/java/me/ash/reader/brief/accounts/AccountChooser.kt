@@ -141,6 +141,7 @@ fun AccountChooser(
     onLocal: () -> Unit,
     onPick: (AccountChoice) -> Unit,
     onBack: (() -> Unit)? = null,
+    banner: ChooserBanner? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val paper = BriefStyle.paper
@@ -154,8 +155,9 @@ fun AccountChooser(
                 val from = if (paper) (if (dark) Color(0xFF2B2B2B) else scheme.onSurface) else androidx.compose.ui.graphics.lerp(scheme.primary, Color.Black, if (dark) 0.72f else 0.62f)
                 val to = if (paper) from else androidx.compose.ui.graphics.lerp(scheme.primary, Color.Black, if (dark) 0.35f else 0.08f)
                 val line = if (paper) Color(0xFFF25200) else scheme.tertiary
-                val title = if (paper && !dark) scheme.surface else Color.White
-                Canvas(Modifier.matchParentSize()) {
+                val title = banner?.title ?: if (paper && !dark) scheme.surface else Color.White
+                if (banner != null) Canvas(Modifier.matchParentSize()) { banner.draw(this) }
+                else Canvas(Modifier.matchParentSize()) {
                     val w = size.width; val h = size.height
                     val y0 = h * 0.95f; val y1 = h * 0.76f
                     val edge = Path().apply { moveTo(0f, y0); cubicTo(w * 0.30f, y0 - (y0 - y1) * 0.10f, w * 0.55f, y0 - (y0 - y1) * 0.75f, w, y1) }
@@ -189,6 +191,12 @@ fun AccountChooser(
         }
     }
 }
+
+/**
+ * Lede (startup v2): a banner drawn for the first start's style instead of the app's own: its title colour and
+ * its drawing. Null everywhere else, so Settings → Accounts keeps today's banner.
+ */
+class ChooserBanner(val title: Color, val draw: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit)
 
 @Composable
 private fun Tile(icon: ImageVector, bg: Color, fg: Color) {
@@ -250,6 +258,7 @@ fun AccountChooserHost(
     onLocal: () -> Unit,
     onAdded: (Int) -> Unit,
     onBack: (() -> Unit)? = null,
+    banner: ChooserBanner? = null,
     addition: me.ash.reader.ui.page.settings.accounts.addition.AdditionViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
 ) {
     AccountChooser(
@@ -265,6 +274,7 @@ fun AccountChooserHost(
             }
         },
         onBack = onBack,
+        banner = banner,
     )
     me.ash.reader.ui.page.settings.accounts.addition.AddFeverAccountDialog({}, onAdded)
     me.ash.reader.ui.page.settings.accounts.addition.AddGoogleReaderAccountDialog({}, onAdded)
