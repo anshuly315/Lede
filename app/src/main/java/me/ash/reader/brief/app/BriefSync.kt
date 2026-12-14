@@ -28,8 +28,10 @@ constructor(
     private val rssService: me.ash.reader.domain.service.RssService, // Lede: Watch & listen folders
 ) {
     /** Runs a sync; the new-articles notification is posted once, when it's all done. */
-    suspend fun <T> duringSync(block: suspend () -> T): T {
+    suspend fun <T> duringSync(accountId: Int = -1, block: suspend () -> T): T {
         notificationHelper.syncStarted()
+        // Lede (owner, 14 Dec): how many articles there are before the refresh (see countNew).
+        heldBefore = if (accountId != -1) runCatching { articleDao.countAll(accountId) }.getOrNull() else null
         // Lede: the pull-to-sync signal greys out when a sync fails (offline, or the sync gave up).
         SyncStatus.failed = !online()
         try {
@@ -42,6 +44,21 @@ constructor(
         } finally {
             // Also when the sync was cancelled: otherwise the digest would wait for it forever.
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { notificationHelper.syncFinished() }
+        }
+    }
+
+    private var heldBefore: Int? = null
+
+    /**
+     * Lede (owner, 14 Dec): right after the refresh and before old articles are cleared, how many more articles
+     * there are than before it: the Feeds top card's "N new since last refresh".
+     */
+    suspend fun countNew(accountId: Int) {
+        val before = heldBefore ?: return
+        heldBefore = null
+        runCatching {
+            val n = (articleDao.countAll(accountId) - before).coerceAtLeast(0)
+            me.ash.reader.brief.feeds.NewSinceRefresh.set(context, accountId, n)
         }
     }
 

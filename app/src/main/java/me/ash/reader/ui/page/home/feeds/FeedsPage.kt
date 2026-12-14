@@ -380,7 +380,12 @@ fun FeedsPage(
                             filter = filterState.filter,
                             desc = importantSum.ifEmpty { stringResource(R.string.loading) },
                             // Lede (owner, 14 Dec): hold the count for the folder with the most waiting.
-                            extra = groupWithFeedList.maxByOrNull { g -> g.feeds.sumOf { it.important } }?.takeIf { g -> g.feeds.sumOf { it.important } > 0 }?.let { g -> "Busiest: ${g.group.name} (${g.feeds.sumOf { it.important }})" },
+                            extra = run {
+                                me.ash.reader.brief.feeds.NewSinceRefresh.init(context)
+                                val fresh = me.ash.reader.brief.feeds.NewSinceRefresh.of(feedsUiState.account?.id)?.let { n -> if (n == 0) "Nothing new since last refresh" else "$n new since last refresh" }
+                                val busiest = groupWithFeedList.maxByOrNull { g -> g.feeds.sumOf { it.important } }?.takeIf { g -> g.feeds.sumOf { it.important } > 0 }?.let { g -> "Busiest: ${g.group.name} (${g.feeds.sumOf { it.important }})" }
+                                listOfNotNull(fresh, busiest).joinToString(" · ").ifEmpty { null }
+                            },
                             // Lede (owner, 14 Dec): hold the arrow for the gist and Triage. Both live in the list page, so
                             // they open the way the app shortcuts do: the Unread list of everything, then the one asked for.
                             onGist = {

@@ -70,6 +70,10 @@ interface BriefArticleDao {
     @Query("UPDATE article SET img = :img WHERE id = :id AND (img IS NULL OR img = '')")
     suspend fun setPicture(id: String, img: String)
 
+    /** Lede (owner, 14 Dec): how many articles an account holds, to tell how many a refresh brought. */
+    @Query("SELECT COUNT(*) FROM article WHERE accountId = :accountId")
+    suspend fun countAll(accountId: Int): Int
+
     /** Lede: a feed's newest articles (to tell a podcast by its episodes). */
     @Query("SELECT * FROM article WHERE feedId = :feedId ORDER BY date DESC LIMIT :limit")
     suspend fun latestOfFeed(feedId: String, limit: Int): List<me.ash.reader.domain.model.article.Article>
