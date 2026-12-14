@@ -380,6 +380,18 @@ fun FeedsPage(
                             desc = importantSum.ifEmpty { stringResource(R.string.loading) },
                             // Lede (owner, 14 Dec): hold the count for the folder with the most waiting.
                             extra = groupWithFeedList.maxByOrNull { g -> g.feeds.sumOf { it.important } }?.takeIf { g -> g.feeds.sumOf { it.important } > 0 }?.let { g -> "Busiest: ${g.group.name} (${g.feeds.sumOf { it.important }})" },
+                            // Lede (owner, 14 Dec): hold the arrow for the gist and Triage. Both live in the list page, so
+                            // they open the way the app shortcuts do: the Unread list of everything, then the one asked for.
+                            onGist = {
+                                me.ash.reader.brief.app.BriefShortcuts.pending = me.ash.reader.brief.app.BriefShortcuts.Action.Gist
+                                feedsViewModel.changeFilter(filterState.copy(filter = me.ash.reader.domain.model.general.Filter.Unread, group = null, feed = null))
+                                navigationToFlow()
+                            },
+                            onTriage = {
+                                me.ash.reader.brief.app.BriefShortcuts.pending = me.ash.reader.brief.app.BriefShortcuts.Action.Triage
+                                feedsViewModel.changeFilter(filterState.copy(filter = me.ash.reader.domain.model.general.Filter.Unread, group = null, feed = null))
+                                navigationToFlow()
+                            },
                         ) {
                             feedsViewModel.changeFilter(filterState.copy(group = null, feed = null))
                             navigationToFlow()
