@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.border
 import androidx.compose.ui.unit.sp // Brief You
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import me.ash.reader.R
@@ -90,7 +91,10 @@ fun GroupItem(
                     .padding(start = 12.dp)
                     .size(30.dp)
                     .clip(me.ash.reader.brief.ui.Corner.Pill) // Lede (owner, 11 Dec): nearly square in E-ink
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .then( // Lede (owner, 15 Dec: as the approved mock-up): Classic's button is a thin outline, not a filled disc
+                        if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic && !me.ash.reader.brief.ui.style.BriefStyle.paper)
+                            Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, me.ash.reader.brief.ui.Corner.Pill)
+                        else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest))
                     // Lede (owner, 8 Dec): hold the arrow to arrange by dragging, on the page: this folder's feeds while it is open, the folders while it is closed.
                     .combinedClickable(onClick = { onExpanded() }, onLongClick = { arrowHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); me.ash.reader.brief.feeds.FeedArrange.target = if (isExpanded()) group.id else "" }),
                 contentAlignment = Alignment.Center,
@@ -115,6 +119,8 @@ fun GroupItem(
                 style = MaterialTheme.typography.rowTitle, // Brief You (Lede): the row title role, 16 sp like every row
                 fontFamily = me.ash.reader.brief.feeds.folderNameFont(), // Lede (owner, 14 Dec): serif in Classic
                 fontWeight = if (roomy) androidx.compose.ui.text.font.FontWeight.SemiBold else null, // Lede (14 Dec)
+                // Lede (owner, 15 Dec: as the approved mock-up): roomy names 15.5 sp, 17.5 sp in Classic's serif
+                fontSize = if (roomy) (if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic && !me.ash.reader.brief.ui.style.BriefStyle.paper) 17.5.sp else 15.5.sp) else androidx.compose.ui.unit.TextUnit.Unspecified,
                 color = MaterialTheme.colorScheme.onSurface, // Brief You
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
