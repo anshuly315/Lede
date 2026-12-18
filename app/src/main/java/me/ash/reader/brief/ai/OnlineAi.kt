@@ -116,7 +116,7 @@ class OnlineAi(context: Context) {
      * If the company answers with an error, or streaming gives nothing, [complete] asks once more the
      * plain way, which also explains the error and replaces a retired model.
      */
-    fun stream(system: String, user: String): Flow<String> =
+    fun stream(system: String, user: String, video: String? = null): Flow<String> =
         flow {
             val c = _config.value
             val p = c.provider
@@ -124,14 +124,14 @@ class OnlineAi(context: Context) {
             val base = normalizedBase(c.baseUrl, p)
             val model = c.model.trim().removePrefix("models/")
             if (!(base.startsWith("https://") || base.startsWith("http://")) || model.isEmpty()) {
-                emit(complete(system, user))
+                emit(complete(system, user, video = video))
                 return@flow
             }
             val so = StringBuilder()
-            val response = runCatching { client.newCall(buildRequest(system, user, base, model, key, p, stream = true)).execute() }.getOrNull()
+            val response = runCatching { client.newCall(buildRequest(system, user, base, model, key, p, stream = true, video = video)).execute() }.getOrNull()
             if (response == null || !response.isSuccessful) {
                 response?.close()
-                emit(complete(system, user))
+                emit(complete(system, user, video = video))
                 return@flow
             }
             response.use { r ->
@@ -148,7 +148,7 @@ class OnlineAi(context: Context) {
                     }
                 }
             }
-            if (so.isEmpty()) emit(complete(system, user))
+            if (so.isEmpty()) emit(complete(system, user, video = video))
         }.flowOn(Dispatchers.IO)
 
     /** The new text in one streamed event. */
@@ -169,7 +169,13 @@ class OnlineAi(context: Context) {
             }
         }
 
-    private fun buildRequest(system: String, user: String, base: String, model: String, key: String, p: OnlineProvider, stream: Boolean): Request =
+    /** Lede (18 Dec): Gemini reads a YouTube [video] link itself (other providers can't, so they never get one). */
+    fun readsVideoLinks(): Boolean = active() && _config.value.provider.format == OnlineProvider.Format.Gemini
+
+    private fun buildRequest(
+        system: String, user: String, base: String, model: String, key: String, p: OnlineProvider, stream: Boolean,
+        video: String? = null,
+    ): Request =
     when (p.format) {
                 OnlineProvider.Format.OpenAi -> {
                     val body = JSONObject()
@@ -195,10 +201,15 @@ class OnlineAi(context: Context) {
                         .post(body.toString().toRequestBody(JSON))
                 }
                 OnlineProvider.Format.Gemini -> {
+                    // Lede (18 Dec): a YouTube video goes first as a file Gemini watches (public videos only),
+                    // at low detail, so an hour-long video still fits and costs less.
+                    val parts = JSONArray()
+                    if (video != null) parts.put(JSONObject().put("fileData", JSONObject().put("fileUri", video)))
+                    parts.put(JSONObject().put("text", user))
                     val body = JSONObject()
                         .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
-                        .put("contents", JSONArray().put(JSONObject().put("role", "user")
-                            .put("parts", JSONArray().put(JSONObject().put("text", user)))))
+                        .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
+                        .apply { if (video != null) put("generationConfig", JSONObject().put("mediaResolution", "MEDIA_RESOLUTION_LOW")) }
                     Request.Builder().url(if (stream) "$base/v1beta/models/$model:streamGenerateContent?alt=sse" else "$base/v1beta/models/$model:generateContent")
                         .header("x-goog-api-key", key)
                         .post(body.toString().toRequestBody(JSON))
@@ -206,7 +217,7 @@ class OnlineAi(context: Context) {
             }.build()
 
 
-    suspend fun complete(system: String, user: String, retry: Boolean = true): String =
+    suspend fun complete(system: String, user: String, retry: Boolean = true, video: String? = null): String =
         withContext(Dispatchers.IO) {
             val c = _config.value
             val p = c.provider
@@ -215,17 +226,18 @@ class OnlineAi(context: Context) {
             require(base.startsWith("https://") || base.startsWith("http://")) { "Type the provider's address (Base URL) first." }
             val model = c.model.trim().removePrefix("models/")
             require(model.isNotEmpty()) { "Type a model name for ${p.label}." }
-            val request = buildRequest(system, user, base, model, key, p, stream = false)
+            val request = buildRequest(system, user, base, model, key, p, stream = false, video = if (p.format == OnlineProvider.Format.Gemini) video else null)
             client.newCall(request).execute().use { response ->
                 val text = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
                     // A model name that no longer exists (companies retire them): pick a current one
                     // from the company's own list, keep it, and ask again once.
-                    if (retry && (response.code == 404 || (response.code == 400 && text.contains("model", true)))) {
+                    // Lede (18 Dec): not for a video request, whose errors (too long, private) can name the model too.
+                    if (retry && video == null && (response.code == 404 || (response.code == 400 && text.contains("model", true)))) {
                         val better = runCatching { pickModel(listModels()) }.getOrNull()
                         if (better != null && better != model) {
                             setModel(better)
-                            return@withContext complete(system, user, retry = false)
+                            return@withContext complete(system, user, retry = false, video = video)
                         }
                     }
                     throw IllegalStateException(errorMessage(response.code, text, p))

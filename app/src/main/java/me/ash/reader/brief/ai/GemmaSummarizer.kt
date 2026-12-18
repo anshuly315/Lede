@@ -31,6 +31,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
@@ -302,45 +304,46 @@ constructor(
 
     /** Streams a summary of one article. Each emission is the full text generated so far. */
     fun summarize(title: String?, html: String): Flow<String> {
-        val prompt = buildString {
-            if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
-            append(htmlToText(html).take(maxInputChars()))
-        }
         // Lede: Short and Standard ask for less than the full summary (Detailed = the instructions as set).
         val length = SummaryLength.current(context).instruction
-        return generate(withLanguage(if (length == null) articlePrompt.value else length), prompt)
+        return answer(withLanguage(if (length == null) articlePrompt.value else length), html) { body ->
+            buildString {
+                if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
+                append(body)
+            }
+        }
     }
 
     /** Lede: runs one of your AI actions ([prompt] is its instruction) on an article. */
     fun runAction(prompt: String, title: String?, html: String): Flow<String> {
-        val body = htmlToText(html).take(maxInputChars())
         // Placeholders, as in Smart RSS: {title}, {content}, {language}. With {content}, the action's
         // text is the whole request; without it, the article is sent after the instruction.
         val filled = withLanguage(prompt).replace("{title}", title.orEmpty())
         if (filled.contains("{content}")) {
-            return generate(
+            return answer(
                 "You help a reader with a news article. Follow the request exactly. Use only facts from the article.",
-                filled.replace("{content}", body),
-            )
+                html,
+            ) { body -> filled.replace("{content}", body) }
         }
-        val text = buildString {
-            if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
-            append(body)
+        return answer(filled, html) { body ->
+            buildString {
+                if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
+                append(body)
+            }
         }
-        return generate(filled, text)
     }
 
     /**
      * Streams a very short summary for a Triage card: 3 bullet points of one short sentence each,
      * so it fits on the card. Each emission is the full text generated so far.
      */
-    fun summarizeForCard(title: String?, html: String): Flow<String> {
-        val prompt = buildString {
-            if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
-            append(htmlToText(html).take(maxInputChars()))
+    fun summarizeForCard(title: String?, html: String): Flow<String> =
+        answer(withLanguage(cardPrompt.value), html) { body ->
+            buildString {
+                if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
+                append(body)
+            }
         }
-        return generate(withLanguage(cardPrompt.value), prompt)
-    }
 
     /**
      * Streams an answer to a question about one article, from the article only (with the last
@@ -351,18 +354,74 @@ constructor(
         html: String,
         history: List<Pair<String, String>>,
         question: String,
-    ): Flow<String> {
-        val prompt = buildString {
-            if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
-            append("Article:\n").append(htmlToText(html).take(maxInputChars() - 2_000)).append("\n\n")
-            for ((q, a) in history.takeLast(3)) {
-                append("Question: ").append(q.take(300)).append('\n')
-                append("Answer: ").append(a.take(600)).append("\n\n")
+    ): Flow<String> =
+        answer(withLanguage(ASK_PROMPT), html, reserve = 2_000) { body ->
+            buildString {
+                if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
+                append("Article:\n").append(body).append("\n\n")
+                for ((q, a) in history.takeLast(3)) {
+                    append("Question: ").append(q.take(300)).append('\n')
+                    append("Answer: ").append(a.take(600)).append("\n\n")
+                }
+                append("Question: ").append(question.take(500))
             }
-            append("Question: ").append(question.take(500))
         }
-        return generate(withLanguage(ASK_PROMPT), prompt)
+
+    /**
+     * Lede (owner, 18 Dec): one answer about an article, [build] making the request around its text.
+     * A YouTube video ([VideoCaptions.markedId]) is summarised whole: Gemini gets the video's link and
+     * watches it; otherwise (or if Gemini can't) the video's captions are used, read part by part on
+     * the phone when they are longer than the model can take at once; with neither, its description.
+     */
+    private fun answer(system: String, html: String, reserve: Int = 0, build: (String) -> String): Flow<String> {
+        val text = htmlToText(html)
+        val videoId = VideoCaptions.markedId(html)
+            ?: return generate(system, build(text.take(maxInputChars() - reserve)))
+        return flow {
+            if (online.readsVideoLinks()) {
+                var failed = false
+                online.stream(system, build(text.take(maxInputChars() - reserve)), video = VideoCaptions.watchUrl(videoId))
+                    .catch { failed = true }
+                    .collect { emit(it) }
+                if (!failed) return@flow
+                // Gemini couldn't watch it (a private video, a limit reached…): try the captions.
+            }
+            val transcript = VideoCaptions.transcript(videoId)
+            if (transcript == null) {
+                emitAll(generate(system, build(text.take(maxInputChars() - reserve))))
+                return@flow
+            }
+            val words = "Transcript of the video:\n$transcript"
+            when {
+                online.active() -> emitAll(generate(system, build(words.take(MAX_TRANSCRIPT_CHARS_ONLINE - reserve))))
+                words.length <= maxInputChars() - reserve -> emitAll(generate(system, build(words)))
+                else -> emitAll(inParts(system, transcript, maxInputChars() - reserve, build))
+            }
+        }
     }
+
+    /**
+     * Lede (18 Dec): a transcript too long for the on-device model: notes on each part first (at most
+     * [MAX_VIDEO_PARTS]; a longer video gives each part's start), then the answer from the notes.
+     */
+    private fun inParts(system: String, transcript: String, room: Int, build: (String) -> String): Flow<String> =
+        flow {
+            val partRoom = (room - 300).coerceAtLeast(1_000)
+            val count = ((transcript.length + partRoom - 1) / partRoom).coerceIn(1, MAX_VIDEO_PARTS)
+            val step = (transcript.length + count - 1) / count
+            val parts = (0 until count).map { i ->
+                transcript.substring(i * step, minOf(transcript.length, (i + 1) * step)).take(partRoom)
+            }
+            val notes = StringBuilder()
+            for ((i, part) in parts.withIndex()) {
+                emit("Going through the video… part ${i + 1} of ${parts.size}")
+                var last = ""
+                generateOnDevice(VIDEO_PART_PROMPT, "Part ${i + 1} of ${parts.size}:\n$part").collect { last = it }
+                notes.append("Part ").append(i + 1).append(": ").append(last.trim()).append("\n\n")
+            }
+            val joined = "Notes on a video, part by part, made from its transcript:\n\n$notes"
+            emitAll(generate(system, build(joined.take(room))))
+        }
 
     /** Streams an answer to a question about a list's articles (the gist sheet). */
     fun askGist(
@@ -679,6 +738,15 @@ constructor(
         private const val FIRST_CHUNK_TIMEOUT_MS = 180_000L
         /** How long it may go quiet once it has started writing. */
         private const val NEXT_CHUNK_TIMEOUT_MS = 60_000L
+
+        /** Lede (18 Dec): a video's transcript sent online in one piece (about an hour of speech). */
+        private const val MAX_TRANSCRIPT_CHARS_ONLINE = 60_000
+        /** Lede (18 Dec): at most this many parts of a long transcript on the phone. */
+        private const val MAX_VIDEO_PARTS = 6
+        private const val VIDEO_PART_PROMPT =
+            "You take notes on one part of a video's transcript (automatic captions may have mistakes). " +
+                "Write 3 to 6 short bullet points with the main points, names, numbers and claims in this " +
+                "part. Do not add anything that is not in the transcript."
 
         private const val ASK_PROMPT =
             "You answer a reader's questions about a news article. Use the article first. You " +

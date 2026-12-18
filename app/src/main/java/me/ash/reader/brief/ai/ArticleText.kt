@@ -29,11 +29,15 @@ constructor(
         withContext(Dispatchers.IO) {
             val text = bestRaw(article, shown)
             // A newsletter's email: its text without footers, Outlook settings and hidden preview.
-            if (me.ash.reader.brief.reading.EmailContent.isEmail(text, article.link)) {
-                me.ash.reader.brief.reading.FeedContent.forReader(text, article.link)
-            } else {
-                text
-            }
+            val clean =
+                if (me.ash.reader.brief.reading.EmailContent.isEmail(text, article.link)) {
+                    me.ash.reader.brief.reading.FeedContent.forReader(text, article.link)
+                } else {
+                    text
+                }
+            // Lede (owner, 18 Dec): a YouTube video is marked, so the AI summarises the whole video
+            // (Gemini watches it; otherwise its captions), not only its description.
+            VideoCaptions.mark(clean, article.link)
         }
 
     /**
