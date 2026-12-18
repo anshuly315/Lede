@@ -91,6 +91,12 @@ enum class ColourLook(
         val dayRow: List<ColourLook> get() = entries.filter { !it.dark }
         val nightRow: List<ColourLook> get() = entries.filter { it.dark }
     }
+
+    /** Lede (owner, 15 Dec): looks come in day/night pairs, the day look and the night look under it. */
+    val twin: ColourLook get() = if (dark) dayRow[nightRow.indexOf(this)] else nightRow[dayRow.indexOf(this)]
+
+    /** The half of this look's pair that Theme mode (Day / Night / Follow phone) shows. */
+    fun forDark(isDark: Boolean): ColourLook = if (dark == isDark) this else twin
 }
 
 /** Lede: the look this custom colour value names, if any. */
@@ -106,7 +112,8 @@ fun String.colourLook(): ColourLook? = when (lowercase()) {
 fun currentColourLook(): ColourLook? {
     if (me.ash.reader.brief.ui.style.BriefStyle.paper) return null
     if (me.ash.reader.infrastructure.preference.LocalThemeIndex.current != 4) return null
-    return LocalCustomPrimaryColor.current.colourLook()
+    // Lede (owner, 15 Dec): the half of the chosen pair that Theme mode shows now.
+    return LocalCustomPrimaryColor.current.colourLook()?.forDark(me.ash.reader.infrastructure.preference.LocalDarkTheme.current.isDarkTheme())
 }
 
 /** Lede: the value of the custom colour setting that means the Lede colour (blank means it too). */
@@ -161,7 +168,7 @@ fun materialYouColorScheme(
     if (me.ash.reader.brief.ui.style.BriefStyle.paper) return einkScheme(isDark, isAmoled)
     // Lede: no colour choice leaves text unreadable; Warm or Gray laid on in light mode (View menu / Color & style).
     // Lede (12 Dec): a colour look is its own whole scheme (Warm / Gray paper does not apply).
-    if (source is ThemeColorSource.Look) return lookScheme(source.look).readable()
+    if (source is ThemeColorSource.Look) return lookScheme(source.look.forDark(isDark)).readable() // Lede (15 Dec): day/night pairs
     me.ash.reader.brief.list.ListLook.init(context)
     @Suppress("UNUSED_VARIABLE") val paperVersion = me.ash.reader.brief.list.ListLook.version
     return me.ash.reader.brief.list.LedePaper.forApp(materialYouColorSchemeRaw(context, source, isDark, isAmoled).readable())
@@ -182,7 +189,7 @@ fun currentThemeColorSource(): ThemeColorSource {
 
 /** Lede (9 Dec): the scheme the app would use for [source] with [style] and [contrast] (for previews). */
 fun previewColorScheme(context: android.content.Context, source: ThemeColorSource, isDark: Boolean, style: PaletteStyle, contrast: Double): ColorScheme =
-    if (source is ThemeColorSource.Look) lookScheme(source.look).readable() else me.ash.reader.brief.list.LedePaper.forApp(
+    if (source is ThemeColorSource.Look) lookScheme(source.look.forDark(isDark)).readable() else me.ash.reader.brief.list.LedePaper.forApp(
         materialYouColorSchemeRaw(context, source, isDark, isAmoled = false, style = style, contrast = contrast).readable()
     )
 
@@ -224,7 +231,7 @@ private fun materialYouColorSchemeRaw(
             }
         is ThemeColorSource.Seed -> seededScheme(source.color, isDark, isAmoled, style, contrast)
         ThemeColorSource.Lede -> ledeScheme(isDark, isAmoled, contrast)
-        is ThemeColorSource.Look -> lookScheme(source.look)
+        is ThemeColorSource.Look -> lookScheme(source.look.forDark(isDark))
     }
 }
 

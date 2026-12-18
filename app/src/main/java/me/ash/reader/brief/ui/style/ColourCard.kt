@@ -152,15 +152,36 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
                 if (open) Swatch("Custom", customSelected, Modifier.weight(1f), icon = Icons.Outlined.Add, colour = if (customSelected) hexColour(custom) else null) { customSheet = true }
                 else Swatch("More", false, Modifier.weight(1f), icon = Icons.Outlined.ExpandMore) { open = true }
             }
-                        // Lede (owner, 14 Dec): ten looks, five to a row like the row above: the day looks, then their night twins.
-            listOf(ColourLook.dayRow, ColourLook.nightRow).forEach { looks ->
-                Row {
-                    looks.forEach { look ->
-                        Swatch(look.label, chosenLook == look, Modifier.weight(1f), mix = look.swatch) {
-                            CustomPrimaryColorPreference.put(context, scope, look.key); ThemeIndexPreference.put(context, scope, 4)
-                        }
+            // Lede (owner, 15 Dec): the ten looks as five day/night pairs, a column each: the day look over its
+            // night twin. Picking either half picks the pair and sets Theme mode to match; the ring marks the
+            // half Theme mode shows now, and the chosen pair's column is tinted.
+            val darkNow = me.ash.reader.infrastructure.preference.LocalDarkTheme.current.isDarkTheme()
+            val followPhone = me.ash.reader.infrastructure.preference.LocalDarkTheme.current == me.ash.reader.infrastructure.preference.DarkThemePreference.UseDeviceTheme
+            val phoneDark = androidx.compose.foundation.isSystemInDarkTheme()
+            val shownLook = chosenLook?.forDark(darkNow)
+            fun pickLook(look: ColourLook) {
+                CustomPrimaryColorPreference.put(context, scope, look.key); ThemeIndexPreference.put(context, scope, 4)
+                // Follow phone stays on when the phone already shows the half you tapped.
+                if (!(followPhone && phoneDark == look.dark)) {
+                    (if (look.dark) me.ash.reader.infrastructure.preference.DarkThemePreference.ON
+                     else me.ash.reader.infrastructure.preference.DarkThemePreference.OFF).put(context, scope)
+                }
+                context.getSharedPreferences("lede_look_pairs", android.content.Context.MODE_PRIVATE).edit().putBoolean("done", true).apply()
+            }
+            Row {
+                ColourLook.dayRow.forEach { day ->
+                    val night = day.twin
+                    val pairChosen = chosenLook == day || chosenLook == night
+                    Column(
+                        Modifier.weight(1f)
+                            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small))
+                            .then(if (pairChosen) Modifier.background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)) else Modifier)
+                            .padding(vertical = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Swatch(day.label, shownLook == day, Modifier.fillMaxWidth(), mix = day.swatch) { pickLook(day) }
+                        Swatch(night.label, shownLook == night, Modifier.fillMaxWidth(), mix = night.swatch) { pickLook(night) }
                     }
-                    repeat(5 - looks.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
             if (open) {
