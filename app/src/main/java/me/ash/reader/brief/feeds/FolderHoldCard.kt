@@ -97,14 +97,21 @@ fun ColumnScope.FolderHoldCard(
     val scheme = MaterialTheme.colorScheme
     val colour = GroupColours.colourOf(group.id)
     val edge = colour ?: scheme.primary
+    // Lede (owner, 18 Dec): the lifted folder is a still picture, so the card's own top shows this folder's side line and
+    // row tint as they are now: a chip below changes them here at once (they were invisible until the card closed).
+    val look = folderRowLook(group.id)
     Column(
         Modifier.fillMaxWidth()
-            // The folder's colour down the card's start edge, like the side line on its row.
-            .drawBehind { if (!paper) drawRoundRect(edge, Offset(0f, 10.dp.toPx()), Size(3.dp.toPx(), 44.dp.toPx()), CornerRadius(2.dp.toPx())) }
+            // The folder's colour down the card's start edge, like the side line on its row (only while it is on).
+            .drawBehind { if (look?.line == true) drawRoundRect(look.colour, Offset(0f, 10.dp.toPx()), Size(3.dp.toPx(), 44.dp.toPx()), CornerRadius(2.dp.toPx())) }
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         // 1. Which folder this is: its icon and colour (they change live as you pick below), counts, rename.
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.clip(RoundedCornerShape(12.dp))
+                .drawBehind { if (look?.tint == true) drawRect(look.colour.copy(alpha = if (scheme.surface.luminance() < 0.5f) 0.16f else 0.11f)) },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             GroupIconTile(group.id, size = 38.dp)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(group.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -168,13 +175,20 @@ fun ColumnScope.FolderHoldCard(
             }
         }
 
-        // 5. How colour shows, for every folder. Not in E-ink.
+        // 5. How colour shows on THIS folder (owner, 18 Dec: they were switches for every folder, so a tap on one folder's
+        // card changed all of them). Settings keeps the switches for all folders, which a folder follows until set here.
         if (!paper) {
-            Label("Show colour as", note = "all folders")
+            Label("Show colour as", note = "this folder")
+            val id = group.id
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Chip("Side line", FeedsLayoutPrefs.folderLine) { FeedsLayoutPrefs.setFolderLine(context, !FeedsLayoutPrefs.folderLine) }
-                Chip("Row tint", FeedsLayoutPrefs.folderTint) { FeedsLayoutPrefs.setFolderTint(context, !FeedsLayoutPrefs.folderTint) }
-                if (!classic) Chip("Light feeds", FeedsLayoutPrefs.lightFeeds) { FeedsLayoutPrefs.setLightFeeds(context, !FeedsLayoutPrefs.lightFeeds) }
+                val line = look?.line == true
+                val tint = look?.tint == true
+                Chip("Side line", line) { GroupColours.setLine(context, id, !line) }
+                Chip("Row tint", tint) { GroupColours.setTint(context, id, !tint) }
+                if (!classic) {
+                    val light = GroupColours.lightOn(id)
+                    Chip("Light feeds", light) { GroupColours.setLight(context, id, !light) }
+                }
             }
         }
     }

@@ -156,7 +156,7 @@ inline fun GroupWithFeedsContainer(
 ) {
     // Lede (owner, 14 Dec): Expressive with "Light feeds" on: the whole folder is one card in the folder row's colour
     // (with the folder tint when that is on), and each feed inside is a lighter card (FeedItem). Off = as before.
-    val lightFeeds = me.ash.reader.brief.feeds.lightFeedCards()
+    val lightFeeds = me.ash.reader.brief.feeds.lightFeedCards(groupId) // Lede (owner, 18 Dec): per folder
     Column(
         modifier = modifier
             .padding(top = top) // Brief You

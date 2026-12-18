@@ -52,6 +52,13 @@ object GroupColours {
     private const val PREFS = "group_colours"
     /** Keys for "this folder's stories take its colour too" (commit 2): stored beside the colour. */
     private const val STORIES = "stories:"
+    /** Lede (owner, 18 Dec): this folder's own side line / row tint / light feeds, set from its hold card. A folder
+     *  with no entry follows the switch for all folders (Settings). Stored as true or false beside the colour. */
+    private const val LINE = "line:"
+    private const val TINT = "tint:"
+    private const val LIGHT = "light:"
+    private val PREFIXES = listOf(STORIES, LINE, TINT, LIGHT)
+    private fun idOf(key: String): String = PREFIXES.firstOrNull { key.startsWith(it) }?.let { key.removePrefix(it) } ?: key
 
     /** The palette: key, name, source colour. Auto (no key) is today's look. */
     val palette: List<Triple<String, String, Int>> = listOf(
@@ -70,6 +77,11 @@ object GroupColours {
     val colours = mutableStateMapOf<String, String>()
     /** Group ids whose stories take the folder's colour on their feed colour line. */
     val stories = mutableStateMapOf<String, Boolean>()
+    /** Group id → this folder's own choice (absent = follow the switch for all folders). */
+    val lines = mutableStateMapOf<String, Boolean>()
+    val tints = mutableStateMapOf<String, Boolean>()
+    val lights = mutableStateMapOf<String, Boolean>()
+    private fun mapFor(prefix: String) = when (prefix) { LINE -> lines; TINT -> tints; else -> lights }
     private var loaded = false
 
     private fun prefs(context: Context) =
@@ -80,6 +92,10 @@ object GroupColours {
         loaded = true
         prefs(context).all.forEach { (k, v) ->
             if (k.startsWith(STORIES)) { if (v == true) stories[k.removePrefix(STORIES)] = true }
+            else if (k.startsWith(LINE) || k.startsWith(TINT) || k.startsWith(LIGHT)) {
+                val prefix = PREFIXES.first { k.startsWith(it) }
+                if (v is Boolean) mapFor(prefix)[k.removePrefix(prefix)] = v
+            }
             else if (v is String && palette.any { it.first == v }) colours[k] = v
         }
     }
@@ -102,17 +118,43 @@ object GroupColours {
         if (on) stories[groupId] = true else stories.remove(groupId)
     }
 
-    /** The group was deleted: its colour goes. */
-    fun forget(context: Context, groupId: String) = clear(context, groupId)
+    private fun setOwn(context: Context, prefix: String, groupId: String, on: Boolean) {
+        prefs(context).edit { putBoolean(prefix + groupId, on) }
+        mapFor(prefix)[groupId] = on
+    }
+
+    /** This folder's side line, row tint and (Expressive) light feeds: its own choice, else the switch for all folders. */
+    fun lineOn(groupId: String): Boolean = lines[groupId] ?: FeedsLayoutPrefs.folderLine
+    fun tintOn(groupId: String): Boolean = tints[groupId] ?: FeedsLayoutPrefs.folderTint
+    fun lightOn(groupId: String): Boolean = lights[groupId] ?: FeedsLayoutPrefs.lightFeeds
+    fun setLine(context: Context, groupId: String, on: Boolean) = setOwn(context, LINE, groupId, on)
+    fun setTint(context: Context, groupId: String, on: Boolean) = setOwn(context, TINT, groupId, on)
+    fun setLight(context: Context, groupId: String, on: Boolean) = setOwn(context, LIGHT, groupId, on)
+
+    /** The group was deleted: its colour and its own choices go. */
+    fun forget(context: Context, groupId: String) {
+        clear(context, groupId)
+        prefs(context).edit { remove(LINE + groupId); remove(TINT + groupId); remove(LIGHT + groupId) }
+        lines.remove(groupId); tints.remove(groupId); lights.remove(groupId)
+    }
 
     /** Forgets the colours of groups that no longer exist ([groupIds]: every group's id). */
     fun sweep(context: Context, groupIds: Collection<String>) {
         val known = groupIds.toHashSet()
-        val gone = prefs(context).all.keys.filterNot { it.removePrefix(STORIES) in known }
+        val gone = prefs(context).all.keys.filterNot { idOf(it) in known }
         if (gone.isNotEmpty()) {
             prefs(context).edit { gone.forEach { remove(it) } }
             android.os.Handler(android.os.Looper.getMainLooper()).post {
-                gone.forEach { colours.remove(it); stories.remove(it.removePrefix(STORIES)) }
+                gone.forEach {
+                    val id = idOf(it)
+                    when {
+                        it.startsWith(STORIES) -> stories.remove(id)
+                        it.startsWith(LINE) -> lines.remove(id)
+                        it.startsWith(TINT) -> tints.remove(id)
+                        it.startsWith(LIGHT) -> lights.remove(id)
+                        else -> colours.remove(id)
+                    }
+                }
             }
         }
     }
@@ -125,6 +167,7 @@ object GroupColours {
             for ((id, name) in groups) {
                 p.getString(id, null)?.let { out[name] = it }
                 if (p.getBoolean(STORIES + id, false)) out[STORIES + name] = "on"
+                for (prefix in listOf(LINE, TINT, LIGHT)) if (p.contains(prefix + id)) out[prefix + name] = if (p.getBoolean(prefix + id, false)) "on" else "off"
             }
             out
         }
@@ -136,6 +179,7 @@ object GroupColours {
             for ((id, name) in groups) {
                 saved[name]?.let { set(context, id, it) }
                 if (saved[STORIES + name] == "on" && colours[id] != null) setStories(context, id, true)
+                for (prefix in listOf(LINE, TINT, LIGHT)) saved[prefix + name]?.let { setOwn(context, prefix, id, it == "on") }
             }
         }
 
@@ -159,10 +203,13 @@ object GroupColours {
 /** The soft wash a coloured folder's tile takes (about 17 % of the colour over the surface). */
 /** Lede (owner, 14 Dec): whether an open folder's feeds are drawn as lighter cards on the folder's card: Expressive only, and the switch on. */
 @Composable
-fun lightFeedCards(): Boolean {
+fun lightFeedCards(groupId: String? = null): Boolean {
     val context = LocalContext.current
     FeedsLayoutPrefs.init(context)
-    return FeedsLayoutPrefs.lightFeeds && !me.ash.reader.brief.ui.style.BriefStyle.paper &&
+    LaunchedEffect(Unit) { GroupColours.load(context) }
+    // Lede (owner, 18 Dec): per folder: the folder's own choice (its hold card), else the switch for all folders.
+    val on = if (groupId.isNullOrEmpty()) FeedsLayoutPrefs.lightFeeds else GroupColours.lightOn(groupId)
+    return on && !me.ash.reader.brief.ui.style.BriefStyle.paper &&
         me.ash.reader.brief.ui.style.BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic
 }
 
@@ -319,17 +366,38 @@ fun folderNameFont(): androidx.compose.ui.text.font.FontFamily? =
         androidx.compose.ui.text.font.FontFamily.Serif
     else null
 
+/** Lede (owner, 18 Dec): what a folder's row shows: its colour, and whether the side line and the tint are on. */
+class FolderRowLook(val colour: Color, val line: Boolean, val tint: Boolean)
+
+/**
+ * Lede (owner, 18 Dec): a folder's side line and tint follow its own choice (hold card) or the switch for all folders.
+ * A coloured folder shows them in its colour. A folder on Auto shows only what was switched on for it alone (else a
+ * tap on its hold card would seem to do nothing), in the theme's main colour. Null in E-ink, or when nothing shows.
+ */
+@Composable
+fun folderRowLook(groupId: String): FolderRowLook? {
+    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return null
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { GroupColours.load(context) }
+    val own = GroupColours.colourOf(groupId)
+    val line = if (own != null) GroupColours.lineOn(groupId) else GroupColours.lines[groupId] == true
+    val tint = if (own != null) GroupColours.tintOn(groupId) else GroupColours.tints[groupId] == true
+    if (!line && !tint) return null
+    return FolderRowLook(own ?: MaterialTheme.colorScheme.primary, line, tint)
+}
+
 /**
  * Lede (owner, 13 Dec): a coloured folder's row on the Feeds page: the side line (Settings, on by default) and the
  * soft tint (off by default), each a switch for all folders. Nothing for folders on Auto, and nothing in E-ink.
  */
 @Composable
 fun Modifier.groupRowColour(groupId: String, line: Boolean = true): Modifier {
-    val colour = GroupColours.colourOf(groupId) ?: return this
     val context = LocalContext.current
     FeedsLayoutPrefs.init(context)
-    val showLine = line && FeedsLayoutPrefs.folderLine
-    val tint = FeedsLayoutPrefs.folderTint
+    val look = folderRowLook(groupId) ?: return this
+    val colour = look.colour
+    val showLine = line && look.line
+    val tint = look.tint
     if (!showLine && !tint) return this
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
