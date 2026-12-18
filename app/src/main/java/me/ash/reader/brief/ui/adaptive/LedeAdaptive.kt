@@ -206,10 +206,12 @@ fun ledeClassicEdgeBar(): Boolean =
 val LedeEdgeBarHeight = 64.dp
 
 /** The edge-to-edge bar's double rule along its top, and an upright rule at its end (the list's bar beside a story). */
-fun Modifier.ledeEdgeRules(color: androidx.compose.ui.graphics.Color, endRule: Boolean = false): Modifier = drawWithContent {
+fun Modifier.ledeEdgeRules(color: androidx.compose.ui.graphics.Color, endRule: Boolean = false, top: Boolean = true): Modifier = drawWithContent {
     drawContent()
     val w = 1.dp.toPx()
-    drawRect(color, topLeft = androidx.compose.ui.geometry.Offset.Zero, size = androidx.compose.ui.geometry.Size(size.width, w))
-    drawRect(color, topLeft = androidx.compose.ui.geometry.Offset(0f, 3.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width, w))
+    if (top) { // Lede (owner, 17 Dec): Classic's top line can be switched off (Bottom bar > Look)
+        drawRect(color, topLeft = androidx.compose.ui.geometry.Offset.Zero, size = androidx.compose.ui.geometry.Size(size.width, w))
+        drawRect(color, topLeft = androidx.compose.ui.geometry.Offset(0f, 3.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width, w))
+    }
     if (endRule) drawRect(color, topLeft = androidx.compose.ui.geometry.Offset(size.width - w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height))
 }

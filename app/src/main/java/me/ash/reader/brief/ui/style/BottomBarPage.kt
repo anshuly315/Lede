@@ -4,6 +4,7 @@ import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material.icons.outlined.SettingsEthernet
 import androidx.compose.material.icons.outlined.ViewDay
 import androidx.compose.material.icons.outlined.Height
+import androidx.compose.material.icons.outlined.HorizontalRule
 import androidx.compose.material.icons.outlined.SpaceBar
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -125,6 +126,13 @@ fun BottomBarPage(onBack: () -> Unit) {
                             icon = Icons.Outlined.ViewDay,
                             onClick = { styleDialog = true },
                         ) {}
+                        // Lede (owner, 17 Dec): Classic's docked bar can drop the ink and orange line along its top.
+                        if (BriefStyle.design == DesignStyle.Classic && !BriefStyle.paper && !BriefLook.compactBar) SettingItem(
+                            title = "Line along the top",
+                            desc = if (BriefStyle.barRules) "Ink and orange rule over the bar" else "Off: a plain bar",
+                            icon = Icons.Outlined.HorizontalRule,
+                            onClick = { BriefStyle.setBarRules(context, !BriefStyle.barRules) },
+                        ) { me.ash.reader.ui.component.base.RYSwitch(activated = BriefStyle.barRules) { BriefStyle.setBarRules(context, !BriefStyle.barRules) } }
                     }
                     // Lede (owner, 7 Dec): the size and spacing sliders show only when asked for.
                     var showSizes by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }

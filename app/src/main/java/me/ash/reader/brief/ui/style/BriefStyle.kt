@@ -113,6 +113,9 @@ object BriefStyle {
     /** Lede (owner, 6 Dec): the glow around the bottom bar's pill, with either motion; off by default. */
     var pillGlow by mutableStateOf(false)
         private set
+    /** Lede (owner, 17 Dec): the ink and orange line along the top of Classic's docked bottom bar; on by default. */
+    var barRules by mutableStateOf(true)
+        private set
     var opening by mutableStateOf(OpeningMode.EveryLaunch)
     /** Lede: Hidden settings, unlocked by tapping the version seven times in About (like Android's developer options). */
     var hiddenUnlocked by mutableStateOf(false)
@@ -136,6 +139,7 @@ object BriefStyle {
         // Lede (owner, 12 Dec): a new key, so everyone starts on Follow style (the old Glide/Spring pick is not carried over).
         barMotion = BarMotion.entries.firstOrNull { it.name == prefs.getString("bar_motion_2", null) } ?: BarMotion.Follow
         pillGlow = prefs.getBoolean("pill_glow", false)
+        barRules = prefs.getBoolean("bar_rules", true)
         // Lede: a new key, so the opening animation plays on every launch again for everyone; the choice now lives in Hidden settings.
         opening = OpeningMode.entries.firstOrNull { it.name == prefs.getString("opening_mode", null) } ?: OpeningMode.EveryLaunch
         hiddenUnlocked = prefs.getBoolean("hidden_unlocked", false)
@@ -184,6 +188,11 @@ object BriefStyle {
     fun setBarMotion(context: Context, value: BarMotion) {
         init(context); barMotion = value
         prefs(context).edit { putString("bar_motion_2", value.name) }
+    }
+
+    fun setBarRules(context: Context, value: Boolean) {
+        init(context); barRules = value
+        prefs(context).edit { putBoolean("bar_rules", value) }
     }
 
     fun setPillGlow(context: Context, value: Boolean) {

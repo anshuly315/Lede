@@ -145,7 +145,7 @@ fun BottomBar(
                 overText = true, // Lede: "Stay readable" over the article
             ) {
                 Row(
-                    modifier = if (ledeEdge) Modifier.fillMaxWidth().ledeEdgeRules(MaterialTheme.colorScheme.outlineVariant).navigationBarsPadding().height(me.ash.reader.brief.ui.adaptive.LedeEdgeBarHeight) // Lede: one height with the list's bar, the double rule on top
+                    modifier = if (ledeEdge) Modifier.fillMaxWidth().ledeEdgeRules(MaterialTheme.colorScheme.outlineVariant, top = me.ash.reader.brief.ui.style.BriefStyle.paper || me.ash.reader.brief.ui.style.BriefStyle.barRules).navigationBarsPadding().height(me.ash.reader.brief.ui.adaptive.LedeEdgeBarHeight) // Lede: one height with the list's bar, the double rule on top
                     else if (classic) Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 4.dp)
                     else Modifier.padding(horizontal = me.ash.reader.brief.ui.style.BriefLook.readingBarPadding.dp, vertical = 4.dp),
                     horizontalArrangement = if (ledeEdge) Arrangement.SpaceEvenly else if (classic) Arrangement.SpaceAround else Arrangement.spacedBy((me.ash.reader.brief.ui.style.BriefLook.readingBarPadding * 0.6f).dp),

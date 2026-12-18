@@ -205,7 +205,7 @@ fun ArticleMediaCard(title: String, feedName: String, artwork: String?, modifier
                 )
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Artwork(now.artwork, Modifier.size(44.dp), RoundedCornerShape(14.dp), now.feedName, now.feedIcon)
+                    Artwork(now.artwork, Modifier.size(44.dp), RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(14.dp)), now.feedName, now.feedIcon) // Lede (17 Dec): the style's corner
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
                             text = feedName,
@@ -449,19 +449,23 @@ internal fun PlayButton(
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
     val press = rememberPressFeel(rest = 0.dp, held = 0.dp, squeezeTo = 0.9f)
+    val flat = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic || me.ash.reader.brief.ui.style.BriefStyle.paper
     val transition = updateTransition(playing, label = "play button")
     val shapeProgress by transition.animateFloat({ spring(stiffness = Spring.StiffnessMediumLow) }, label = "shape") { if (it) 1f else 0f }
     val shown by
         transition.animateDp(
             { spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessMedium) },
             label = "size",
-        ) { if (it) size else size * 0.86f }
+        ) { if (it || flat) size else size * 0.86f }
     val container by transition.animateColor(label = "colour") { if (it) scheme.primaryContainer else scheme.primary }
     val content by transition.animateColor(label = "icon colour") { if (it) scheme.onPrimaryContainer else scheme.onPrimary }
     val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
+    // Lede (owner, 17 Dec): Classic (and E-ink) has no turning cookie: a flat rounded square in the
+    // style's corner, the same while playing and paused (only the colour and icon change).
     // The cookie turns slowly while playing, and stops where it is when paused.
     val turn = remember { Animatable(0f) }
-    LaunchedEffect(playing, moving) {
+    LaunchedEffect(playing, moving, flat) {
+        if (flat) { turn.snapTo(0f); return@LaunchedEffect }
         if (!playing || !moving) return@LaunchedEffect
         val until = spinFor?.let { System.currentTimeMillis() + it }
         while (until == null || System.currentTimeMillis() < until) {
@@ -492,7 +496,7 @@ internal fun PlayButton(
                         scaleY = press.scale
                         rotationZ = turn.value
                     }
-                    .clip(MorphShape(morph, shapeProgress.coerceIn(0f, 1f)))
+                    .clip(if (flat) RoundedCornerShape(if (me.ash.reader.brief.ui.style.BriefStyle.paper) me.ash.reader.brief.ui.Corner.Inner else me.ash.reader.brief.ui.Corner.Card) else MorphShape(morph, shapeProgress.coerceIn(0f, 1f)))
                     .background(container)
         )
         if (buffering) {
@@ -1041,7 +1045,7 @@ fun NowPlayingSheet(onDismiss: () -> Unit) {
                     spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessLow),
                     label = "artwork",
                 )
-                Artwork(now.artwork, Modifier.size(180.dp).graphicsLayer { scaleX = art; scaleY = art }, RoundedCornerShape(32.dp), now.feedName, now.feedIcon)
+                Artwork(now.artwork, Modifier.size(180.dp).graphicsLayer { scaleX = art; scaleY = art }, RoundedCornerShape(if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive && !me.ash.reader.brief.ui.style.BriefStyle.paper) 32.dp else me.ash.reader.brief.ui.Corner.Banner), now.feedName, now.feedIcon) // Lede (17 Dec): the style's corner
             }
             Spacer(Modifier.height(14.dp))
             Text(now.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)

@@ -499,21 +499,29 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
                         androidx.compose.material3.Text(useLabel(i), maxLines = 1, softWrap = false, style = boldStyle, color = fg)
                     }
                 } else {
+                    // Lede (owner, 17 Dec): in Classic the chips take Classic's button, as "Use Classic" draws it: 4 dp
+                    // corners, and the one in use filled with a hairline and the orange rule along its bottom.
+                    val classicChips = BriefStyle.design == DesignStyle.Classic && !ink
+                    val classicShape = RoundedCornerShape(4.dp)
                     Row(
-                        sizeAnim.selectedLookClip(on, me.ash.reader.brief.ui.Corner.Pill) // Lede (owner, 9 Dec): the shared selected look (brief/ui/Selected.kt); 11 Dec: nearly square in E-ink
+                        (if (!classicChips) sizeAnim.selectedLookClip(on, me.ash.reader.brief.ui.Corner.Pill) // Lede (owner, 9 Dec): the shared selected look (brief/ui/Selected.kt); 11 Dec: nearly square in E-ink
+                        else if (on) sizeAnim.clip(classicShape).background(MaterialTheme.colorScheme.surfaceContainerHighest, classicShape)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, classicShape)
+                            .drawBehind { val h = 2.dp.toPx(); drawRect(me.ash.reader.brief.ui.LedeBrand.Orange, topLeft = Offset(0f, size.height - h), size = androidx.compose.ui.geometry.Size(size.width, h)) }
+                        else sizeAnim.border(1.dp, MaterialTheme.colorScheme.outlineVariant, classicShape).clip(classicShape))
                             .clickable { if (pager.settledPage != i || pager.isScrollInProgress) scope.launch { turnTo(i) } }
                             .padding(horizontal = if (on) 12.dp else plainPad, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        if (on || level < 3) Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) me.ash.reader.brief.ui.SelectedLook.ring(true) else MaterialTheme.colorScheme.outline))
+                        if (on || level < 3) Box(Modifier.size(8.dp).clip(if (classicChips) RoundedCornerShape(1.dp) else CircleShape).background(if (on && classicChips) MaterialTheme.colorScheme.onSurface else if (on) me.ash.reader.brief.ui.SelectedLook.ring(true) else MaterialTheme.colorScheme.outline))
                         androidx.compose.material3.Text(
                             // Lede: short names, so three chips fit on one line
                             designName(d),
                             maxLines = 1,
                             softWrap = false,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on)),
-                            color = me.ash.reader.brief.ui.SelectedLook.content(on),
+                            style = (if (on && classicChips) boldStyle else MaterialTheme.typography.labelLarge.copy(fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on))),
+                            color = if (classicChips) MaterialTheme.colorScheme.onSurface else me.ash.reader.brief.ui.SelectedLook.content(on),
                         )
                     }
                 }

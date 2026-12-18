@@ -219,9 +219,9 @@ fun BriefFilterBar(
         Box(
             modifier = Modifier
                 .then(if (compact) Modifier else Modifier.fillMaxWidth())
-                .then(if (edge) Modifier.ledeEdgeRules(MaterialTheme.colorScheme.outlineVariant, endRule = me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes) else Modifier) // Lede
+                .then(if (edge) Modifier.ledeEdgeRules(MaterialTheme.colorScheme.outlineVariant, endRule = me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes, top = paper || me.ash.reader.brief.ui.style.BriefStyle.barRules) else Modifier) // Lede
                 .then(if (paperCompact) Modifier.border(1.5.dp, MaterialTheme.colorScheme.onSurface, compactBarShape) else Modifier) // Lede (owner, 13 Dec): the docked E-ink bar's 1.5 dp ink line, all round
-                .then(if (!edge && classic && !compactBar) Modifier.classicBarRules(paper, MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.background.luminance() < 0.5f) else Modifier) // Lede (owner, 12 Dec)
+                .then(if (!edge && classic && !compactBar && (paper || me.ash.reader.brief.ui.style.BriefStyle.barRules)) Modifier.classicBarRules(paper, MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.background.luminance() < 0.5f) else Modifier) // Lede (owner, 12 Dec)
                 .then(if (sliding) Modifier.tabPillOrigin(pill).tabPillDrag(pill) { i ->
                 Filter.values.getOrNull(i)?.let { picked ->
                     if (me.ash.reader.brief.ui.LedeGestures.haptics) me.ash.reader.brief.ui.LedeHaptics.tick()
