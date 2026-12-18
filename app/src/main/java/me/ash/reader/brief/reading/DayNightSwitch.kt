@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import me.ash.reader.brief.ui.colourLook // Lede (15 Dec)
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.infrastructure.preference.AmoledDarkThemePreference
 import me.ash.reader.infrastructure.preference.DarkThemePreference
@@ -85,8 +86,12 @@ fun DayNightMenuRow() {
                         }
                     }
                 } else {
-                    Segment("Day", Icons.Outlined.LightMode, !dark, corner, Modifier.weight(1f)) { DarkThemePreference.OFF.put(context, scope) }
-                    Segment("Night", Icons.Outlined.DarkMode, dark, corner, Modifier.weight(1f)) { DarkThemePreference.ON.put(context, scope) }
+                    // Lede (owner, 15 Dec): with a colour look on, Day and Night switch within its pair and name each half.
+                    val pair = if (me.ash.reader.infrastructure.preference.LocalThemeIndex.current == 4)
+                        me.ash.reader.infrastructure.preference.LocalCustomPrimaryColor.current.colourLook()
+                    else null
+                    Segment("Day", Icons.Outlined.LightMode, !dark, corner, Modifier.weight(1f), sub = pair?.forDark(false)?.label) { DarkThemePreference.OFF.put(context, scope) }
+                    Segment("Night", Icons.Outlined.DarkMode, dark, corner, Modifier.weight(1f), sub = pair?.forDark(true)?.label) { DarkThemePreference.ON.put(context, scope) }
                 }
             }
         }
@@ -112,7 +117,7 @@ fun DayNightMenuRow() {
 }
 
 @Composable
-private fun Segment(label: String, icon: ImageVector?, selected: Boolean, corner: androidx.compose.ui.graphics.Shape, modifier: Modifier, onClick: () -> Unit) {
+private fun Segment(label: String, icon: ImageVector?, selected: Boolean, corner: androidx.compose.ui.graphics.Shape, modifier: Modifier, sub: String? = null, onClick: () -> Unit) {
     val ink = BriefStyle.paper
     Surface(
         onClick = onClick,
@@ -139,13 +144,16 @@ private fun Segment(label: String, icon: ImageVector?, selected: Boolean, corner
                 Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
             }
-            Text(
-                label,
-                maxLines = 1,
-                color = tint,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    label,
+                    maxLines = 1,
+                    color = tint,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                )
+                if (sub != null) Text(sub, maxLines = 1, color = tint.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }

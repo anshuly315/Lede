@@ -37,7 +37,7 @@ sealed class DarkThemePreference(val value: Int) : Preference() {
 
     @Composable
     @ReadOnlyComposable
-    fun isDarkTheme(): Boolean = me.ash.reader.brief.ui.currentColourLook()?.dark ?: when (this) { // Lede (12 Dec): a colour look brings its own light or dark
+    fun isDarkTheme(): Boolean = when (this) { // Lede (15 Dec): colour looks are day/night pairs now, so Theme mode decides again
         UseDeviceTheme -> isSystemInDarkTheme()
         ON -> true
         OFF -> false

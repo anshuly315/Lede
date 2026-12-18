@@ -6,6 +6,9 @@ import me.ash.reader.brief.motion.holdHint
 import android.view.HapticFeedbackConstants
 import android.view.SoundEffectConstants
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -133,6 +136,9 @@ fun TopBarButtonGroup(
     val pressed = interactions.map { it.collectIsPressedAsState().value }
     val pressedIndex = pressed.indexOf(true)
     val spatial = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
+    // Lede (owner, 15 Dec): the squeeze (pressed button widens, the others give way) is Expressive's; Classic
+    // and E-ink keep their buttons still.
+    val squeeze = me.ash.reader.brief.ui.style.LedeMotion.bouncy
     Row(
         modifier = modifier.padding(end = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(GroupGap),
@@ -141,7 +147,7 @@ fun TopBarButtonGroup(
         actions.forEachIndexed { index, action ->
             val target =
                 when {
-                    pressedIndex < 0 -> buttonWidth
+                    pressedIndex < 0 || !squeeze -> buttonWidth
                     // A single segment doesn't widen when pressed (nothing to squeeze).
                     actions.size == 1 -> buttonWidth
                     index == pressedIndex -> buttonWidth + PressedExtraWidth
@@ -174,6 +180,8 @@ private fun Segment(
     val softLook = me.ash.reader.brief.ui.LocalSoftBar.current?.look
     val softBar = softLook != null
     val softRing = if (softLook != null && !action.selected) me.ash.reader.brief.ui.softButtonRing(softLook) else null
+    // Lede (owner, 15 Dec): E-ink doesn't move, so a tapped button answers with a brief ink outline instead.
+    val inkPressed = me.ash.reader.brief.ui.style.BriefStyle.paper && interaction.collectIsPressedAsState().value
     val container by
         animateColorAsState(
             // A barely-there tone, so the buttons don't pull the eye; an action that is on
@@ -204,7 +212,8 @@ private fun Segment(
             ),
         color = container,
         contentColor = content,
-        border = softRing?.let { androidx.compose.foundation.BorderStroke(1.dp, it) },
+        border = if (inkPressed) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.onSurface)
+            else softRing?.let { androidx.compose.foundation.BorderStroke(1.dp, it) },
         modifier = Modifier.size(width = width, height = height),
     ) {
         Box(
@@ -229,11 +238,36 @@ private fun Segment(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = action.icon,
-                contentDescription = action.description,
-                modifier = Modifier.size(22.dp).alpha(if (action.enabled) 1f else LedeAlpha.Disabled),
-            )
+            // Lede (owner, 15 Dec): when a button's icon changes (the spark turning into ✕ and back), it moves the
+            // style's way: Expressive spins and pops it in, Classic cross-fades, E-ink (or motion off) swaps at once.
+            androidx.compose.animation.AnimatedContent(
+                targetState = action.icon,
+                transitionSpec = {
+                    val motion = me.ash.reader.brief.ui.style.LedeMotion
+                    when {
+                        motion.factor <= 0f -> androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                        motion.bouncy ->
+                            (androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium), initialScale = 0.4f) +
+                                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120))) togetherWith
+                                (androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(120), targetScale = 0.4f) +
+                                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(100)))
+                        else -> androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) togetherWith
+                            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+                    }
+                },
+                label = "topBarIcon",
+            ) { icon ->
+                val spin = me.ash.reader.brief.ui.style.LedeMotion.bouncy
+                val turn by transition.animateFloat(
+                    transitionSpec = { androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow) },
+                    label = "iconTurn",
+                ) { if (it == androidx.compose.animation.EnterExitState.Visible || !spin) 0f else -90f }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = action.description,
+                    modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = turn }.alpha(if (action.enabled) 1f else LedeAlpha.Disabled),
+                )
+            }
         }
     }
     } // Lede: LongPressHint

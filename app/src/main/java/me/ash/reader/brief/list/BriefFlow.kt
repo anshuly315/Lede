@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer // Lede (15 Dec)
 import androidx.paging.compose.LazyPagingItems
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import me.ash.reader.R
@@ -261,6 +262,21 @@ fun BriefFlowOverlays(
 
     // Triage is a full-screen overlay (not a dialog), so the predictive back gesture can animate it.
     if (state.showTriage) {
+        // Lede (owner, 15 Dec): Triage arrives the style's way when it starts (not when it comes back from an
+        // article): Expressive grows it out of the gist card with a small bounce, Classic glides it up, E-ink
+        // (or motion off) shows it at once.
+        val fresh = remember { briefViewModel.triageSession == null }
+        val motion = me.ash.reader.brief.ui.style.LedeMotion
+        val moves = fresh && motion.factor > 0f
+        val arrive = remember { androidx.compose.animation.core.Animatable(if (moves) 0f else 1f) }
+        LaunchedEffect(Unit) {
+            if (moves) arrive.animateTo(
+                1f,
+                if (motion.bouncy) androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)
+                else androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            )
+        }
+        val bouncyArrive = motion.bouncy
         // The unread articles at the moment triage was opened. The session itself is kept in the
         // view model, so it survives reading an article and coming back.
         val session = remember {
@@ -290,6 +306,18 @@ fun BriefFlowOverlays(
                         briefViewModel.triageSession = it
                     }
         }
+        androidx.compose.foundation.layout.Box(
+            androidx.compose.ui.Modifier.graphicsLayer {
+                val t = arrive.value
+                alpha = t.coerceIn(0f, 1f)
+                if (bouncyArrive) {
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.12f) // the gist card sits at the top
+                    scaleX = 0.88f + 0.12f * t; scaleY = 0.88f + 0.12f * t
+                } else {
+                    translationY = (1f - t) * 48.dp.toPx()
+                }
+            }
+        ) {
         TriageScreen(
             session = session,
             onRead = { viewModel.diffMapHolder.updateDiff(it, isUnread = false) },
@@ -328,6 +356,7 @@ fun BriefFlowOverlays(
             listPlaces = { feeds, visited -> briefViewModel.triagePlaces(feeds, visited) },
             feedsOf = { group, visited -> briefViewModel.triageFeedsOf(group, visited) }, // Brief You
         )
+        } // Lede (15 Dec): Triage's arrival
     }
 
     if (state.showGist) {

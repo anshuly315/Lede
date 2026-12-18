@@ -22,6 +22,7 @@ import me.ash.reader.ui.theme.palette.dynamic.extractTonalPalettesFromUserWallpa
 import me.ash.reader.brief.ui.ThemeColorSource // Brief You
 import me.ash.reader.brief.ui.materialYouColorScheme
 import me.ash.reader.brief.ui.themeColorSources
+import me.ash.reader.brief.ui.colourLook // Lede (15 Dec)
 import me.ash.reader.ui.theme.palette.dynamic.PresetColor
 import me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme
 
@@ -51,6 +52,25 @@ fun AppTheme(
     }
 
     val themeIndex = LocalThemeIndex.current
+
+    // Lede (owner, 15 Dec): colour looks became day/night pairs that follow Theme mode. Once, set Theme mode
+    // to the half already chosen, so nobody's look flips to its twin on the update.
+    run {
+        val context = LocalContext.current
+        val custom = me.ash.reader.infrastructure.preference.LocalCustomPrimaryColor.current
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        // Keyed on the values, and only acting once a look is really in use, so the defaults shown before the
+        // settings have loaded never count as "done".
+        LaunchedEffect(themeIndex, custom) {
+            val look = if (themeIndex == 4) custom.colourLook() else null
+            val flags = context.getSharedPreferences("lede_look_pairs", android.content.Context.MODE_PRIVATE)
+            if (look != null && !flags.getBoolean("done", false)) {
+                (if (look.dark) me.ash.reader.infrastructure.preference.DarkThemePreference.ON
+                 else me.ash.reader.infrastructure.preference.DarkThemePreference.OFF).put(context, scope)
+                flags.edit().putBoolean("done", true).apply()
+            }
+        }
+    }
 
     val tonalPalettes =
         wallpaperPalettes[
