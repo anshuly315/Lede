@@ -1,5 +1,6 @@
 package me.ash.reader.brief.looks
 
+import me.ash.reader.ui.ext.currentAccountId
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -72,14 +73,14 @@ internal object TourHandoff {
 /** Where each style's bridge hands over from the Startup page to the app (ms). */
 internal fun StartStyle.bridgeSplit(): Float = when (this) {
     StartStyle.Classic -> CLASSIC_LEAD + 1950f
-    StartStyle.Expressive -> 2100f
+    StartStyle.Expressive -> 3500f // Lede (owner, 15 Dec): the approved mock-up's timing (was 2100)
     StartStyle.Eink -> 1300f
 }
 
 /** And where it ends. */
 internal fun StartStyle.bridgeEnd(): Float = when (this) {
     StartStyle.Classic -> CLASSIC_LEAD + 2950f
-    StartStyle.Expressive -> 3150f
+    StartStyle.Expressive -> 4400f // (was 3150)
     StartStyle.Eink -> 1700f
 }
 
@@ -134,14 +135,16 @@ private fun ExpressiveBridge(ms: () -> Float, start: Offset?, tourClock: Float, 
             Canvas(Modifier.fillMaxSize()) {
                 val t = ms()
                 val d = density
-                val glide = eIO(seg(t, 0f, 900f))
-                val loop = eIO(seg(t, 900f, 2100f))
-                val lens = eIO(seg(t, 2100f, 2900f))
+                // Lede (owner, 15 Dec): the approved mock-up's timing and sizes: glide 150-1350 ms, one loop to
+                // 3500 ms, the lens 3500-4300 ms; the shape grows from 144 to 250 dp, centred just below the wordmark.
+                val glide = eIO(seg(t, 150f, 1350f))
+                val loop = eIO(seg(t, 1350f, 3500f))
+                val lens = eIO(seg(t, 3500f, 4300f))
                 // The app grows to full size under the lens.
                 if (overApp) OpeningApp.scale = mixf(.92f, 1f, lens)
                 val from = start ?: Offset(w / 2f, h * .2f)
-                val c = Offset(mixf(from.x, w / 2f, glide), mixf(from.y, h * .42f, glide))
-                val r = mixf(144f * .36f, 220f * .36f, glide) * d
+                val c = Offset(mixf(from.x, w / 2f, glide), mixf(from.y, h * .48f, glide))
+                val r = mixf(144f * .36f, 250f * .36f, glide) * d
                 val hole = if (lens > 0f) mixf(r * .9f, hypot(w, h), lens) else 0f
                 // The soft page, the lens cut out of it.
                 val holePath = Path().apply { if (hole > 0f) addOval(Rect(c, hole)) }
@@ -153,7 +156,7 @@ private fun ExpressiveBridge(ms: () -> Float, start: Offset?, tourClock: Float, 
             }
             // The wordmark: in the middle over the shape, then onto the Feeds logo.
             val anchor = if (overApp && !LogoAnchor.away) LogoAnchor.bounds else null
-            FlyingWordmark(ms, w, h, anchor, arrive = 300f to 900f, fly = 2200f to 3050f, centreY = .42f, restOnDark = dark)
+            FlyingWordmark(ms, w, h, anchor, arrive = 250f to 1350f, fly = 3500f to 4300f, centreY = .42f, restOnDark = dark)
         }
     }
 }
@@ -324,6 +327,12 @@ private fun Ear(text: String?, align: TextAlign, modifier: Modifier) {
 fun EinkMasthead(onFinished: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val number = remember { EinkEdition.next(context) }
+    // Lede (owner, 15 Dec: as the approved mock-up): the left ear shows the last refresh's count when there is one.
+    remember {
+        me.ash.reader.brief.feeds.NewSinceRefresh.init(context)
+        EinkEdition.newSinceLast = runCatching { me.ash.reader.brief.feeds.NewSinceRefresh.of(context.currentAccountId) }.getOrNull()
+        0
+    }
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(1600)
         onFinished()

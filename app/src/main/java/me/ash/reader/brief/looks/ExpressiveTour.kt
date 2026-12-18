@@ -75,8 +75,8 @@ import kotlin.math.abs
 /** The shape's size (dp) and its centre's height below the top inset (dp), on Welcome and from Topics on. */
 private const val SHAPE_WELCOME = 176f
 private const val SHAPE_LATER = 144f
-private const val SHAPE_Y_WELCOME = 172f
-private const val SHAPE_Y_LATER = 118f
+private const val SHAPE_Y_WELCOME = 188f // Lede (owner, 15 Dec): as the approved mock-up (was 172)
+private const val SHAPE_Y_LATER = 130f // Lede (owner, 15 Dec): as the approved mock-up (was 118)
 
 /** The page icon inside the shape. */
 private val PAGE_ICONS: List<ImageVector> = listOf(Icons.AutoMirrored.Outlined.Article, Icons.Outlined.Apps, Icons.Outlined.TouchApp)

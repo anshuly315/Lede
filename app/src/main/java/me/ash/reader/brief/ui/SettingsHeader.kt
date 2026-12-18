@@ -678,13 +678,12 @@ private fun DrawScope.classicSunMoon(k: Offset, w: Float, bandH: Float, night: B
         drawCircle(Color(0xFFFFB53F), radius = 70 * dp, center = k, style = Stroke(2 * dp))
         drawCircle(Color(0xFFFFF4E2).copy(alpha = 0.55f), radius = 78 * dp, center = k, style = Stroke(1 * dp))
     } else {
-        // Lede (owner, 14 Dec): a whole, round full moon inside the band (it was a quarter cut by the corner).
-        val m = Offset(k.x - 70 * dp, k.y - 66 * dp)
-        drawCircle(c0, radius = 54 * dp, center = m)
-        drawCircle(Brush.radialGradient(listOf(Color(0xFFDCE6FF).copy(alpha = 0.30f), Color.Transparent), center = m, radius = 120 * dp), radius = 120 * dp, center = m)
-        fullMoon(m, 38 * dp)
-        drawCircle(Color(0xFFF4ECDA).copy(alpha = 0.70f), radius = 45 * dp, center = m, style = Stroke(1.5f * dp))
-        drawCircle(Color(0xFFF4ECDA).copy(alpha = 0.35f), radius = 51 * dp, center = m, style = Stroke(1 * dp))
+        // Lede (owner, 15 Dec): Classic keeps its moon in the corner, as before 14 Dec.
+        drawCircle(c0, radius = 96 * dp, center = k)
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFDCE6FF).copy(alpha = 0.30f), Color.Transparent), center = k, radius = 156 * dp), radius = 156 * dp, center = k)
+        classicMoon(k, 60 * dp)
+        drawCircle(Color(0xFFF4ECDA).copy(alpha = 0.70f), radius = 70 * dp, center = k, style = Stroke(1.5f * dp))
+        drawCircle(Color(0xFFF4ECDA).copy(alpha = 0.35f), radius = 78 * dp, center = k, style = Stroke(1 * dp))
         for ((fx, fy, r, a) in ClassicStars) drawCircle(Color.White.copy(alpha = a), radius = r * dp, center = Offset(fx * w, fy * bandH))
     }
 }
