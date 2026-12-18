@@ -190,7 +190,7 @@ fun Modifier.articleTwoFingerTheme(): Modifier = composed {
                     } else {
                         val dy = y - startY
                         val dx = x - startX
-                        if (dy > need && dy > kotlin.math.abs(dx) * 1.5f) {
+                        if (dy > need && dy > kotlin.math.abs(dx) * 1.5f && !PinchState.pinching) { // Lede (19 Dec): not during a pinch
                             done = true
                             val night = !darkNow
                             (if (night) DarkThemePreference.ON else DarkThemePreference.OFF).put(context, scope)
@@ -205,4 +205,71 @@ fun Modifier.articleTwoFingerTheme(): Modifier = composed {
             }
         }
     }
+}
+
+/**
+ * Lede (owner, 17-19 Dec): two fingers pinching on the article change its text size, one step (1 sp)
+ * for every ~9% change in the gap between them, from 12 to 32 (the range the menu's − + had). No
+ * bubble: the text itself grows and shrinks (owner, 19 Dec). It only takes the touch once the gap has
+ * clearly changed, so the two-finger Day/Night swipe (fingers moving together, gap steady) and
+ * one-finger scrolling are left alone. Saved like the old menu row (ReadingTextFontSizePreference).
+ * Settings → Gestures → "Pinch to change text size" (on by default).
+ */
+fun Modifier.articlePinchText(): Modifier = composed {
+    if (!me.ash.reader.brief.ui.LedeButtons.pinchText) return@composed Modifier
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val size by androidx.compose.runtime.rememberUpdatedState(me.ash.reader.infrastructure.preference.LocalReadingTextFontSize.current)
+    Modifier.pointerInput(Unit) {
+        val pass = PointerEventPass.Initial
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = pass)
+            var startGap = Float.NaN
+            var startMid = androidx.compose.ui.geometry.Offset.Zero
+            var pinching = false
+            var baseSize = size
+            var lastSize = size
+            while (true) {
+                val event = awaitPointerEvent(pass)
+                val pressed = event.changes.filter { it.pressed }
+                if (pressed.isEmpty()) break
+                if (pressed.size == 2) {
+                    val a = pressed[0].position
+                    val b = pressed[1].position
+                    val gap = (a - b).getDistance()
+                    val mid = (a + b) / 2f
+                    if (startGap.isNaN() || startGap < 1f) {
+                        startGap = gap; startMid = mid; baseSize = size; lastSize = size
+                    } else {
+                        val gapMove = kotlin.math.abs(gap - startGap)
+                        val midMove = (mid - startMid).getDistance()
+                        // A pinch: the gap changes clearly, and more than the two fingers travel together.
+                        if (!pinching && gapMove > 36.dp.toPx() && gapMove > midMove) {
+                            pinching = true
+                            PinchState.pinching = true
+                        }
+                        if (pinching) {
+                            val ratio = gap / startGap
+                            val steps = (kotlin.math.ln(ratio) / kotlin.math.ln(1.09f)).toInt()
+                            val target = (baseSize + steps).coerceIn(12, 32)
+                            if (target != lastSize) {
+                                lastSize = target
+                                me.ash.reader.infrastructure.preference.ReadingTextFontSizePreference.put(context, scope, target)
+                                if (me.ash.reader.brief.ui.LedeGestures.haptics) me.ash.reader.brief.ui.LedeHaptics.tick()
+                            }
+                        }
+                    }
+                } else if (pressed.size != 2) {
+                    startGap = Float.NaN // a finger lifted or a third came down: measure afresh
+                }
+                if (pinching) event.changes.forEach { it.consume() }
+            }
+            PinchState.pinching = false
+        }
+    }
+}
+
+/** Lede (19 Dec): a pinch is under way, so the two-finger Day/Night swipe stands aside. */
+internal object PinchState {
+    @Volatile var pinching: Boolean = false
 }

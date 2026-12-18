@@ -181,6 +181,17 @@ fun InteractionPage(
                             me.ash.reader.brief.ui.LedeGestures.let { it.setTwoFingerTheme(context, !it.twoFingerTheme) }
                         }
                     }
+                    // Lede (owner, 17-19 Dec): pinch on the article for text size (the menu's size row is gone).
+                    me.ash.reader.brief.ui.LedeButtons.init(context)
+                    SettingItem(
+                        title = "Pinch to change text size",
+                        desc = "Two fingers apart for bigger text, together for smaller",
+                        onClick = { me.ash.reader.brief.ui.LedeButtons.let { it.setPinchText(context, !it.pinchText) } },
+                    ) {
+                        RYSwitch(activated = me.ash.reader.brief.ui.LedeButtons.pinchText) {
+                            me.ash.reader.brief.ui.LedeButtons.let { it.setPinchText(context, !it.pinchText) }
+                        }
+                    }
                     SettingItem(
                         title = "Pull on the article", // Lede: the switch for both pulls below
                         desc = "Pull past the top or end of an article",

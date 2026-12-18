@@ -36,6 +36,7 @@ fun FeedsPageStylePage(
 
     val scope = rememberCoroutineScope()
 
+    var ledeTopCardDialog by remember { mutableStateOf(false) } // Lede (owner, 17-19 Dec)
     var filterBarStyleDialogVisible by remember { mutableStateOf(false) }
     var filterBarPaddingDialogVisible by remember { mutableStateOf(false) }
     var filterBarTonalElevationDialogVisible by remember { mutableStateOf(false) }
@@ -107,6 +108,23 @@ fun FeedsPageStylePage(
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
+                // Lede (owner, 17-19 Dec): the top card's look (Lede art, Greeting or Plain).
+                item {
+                    me.ash.reader.brief.feeds.TopCard.init(context)
+                    Subtitle(
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        text = "Top card",
+                    )
+                    me.ash.reader.brief.ui.SettingGroup {
+                    SettingItem(
+                        title = "Look",
+                        desc = me.ash.reader.brief.feeds.TopCard.look.let { it.label + " · " + it.desc },
+                        onClick = { ledeTopCardDialog = true },
+                    ) {}
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+
                 // Group List
                 item {
                     Subtitle(
@@ -173,6 +191,21 @@ fun FeedsPageStylePage(
             }
         }
     )
+
+    RadioDialog( // Lede (owner, 17-19 Dec)
+        visible = ledeTopCardDialog,
+        title = "Top card",
+        options = me.ash.reader.brief.feeds.TopCardLook.entries.map {
+            RadioDialogOption(
+                text = it.label,
+                selected = me.ash.reader.brief.feeds.TopCard.look == it,
+            ) {
+                me.ash.reader.brief.feeds.TopCard.set(context, it)
+            }
+        }
+    ) {
+        ledeTopCardDialog = false
+    }
 
     RadioDialog(
         visible = filterBarStyleDialogVisible,
