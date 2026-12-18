@@ -379,6 +379,12 @@ fun FeedsPage(
                         FeedsBanner(
                             filter = filterState.filter,
                             desc = importantSum.ifEmpty { stringResource(R.string.loading) },
+                            // Lede (owner, 19 Dec): the Greeting look's figures (the count, feeds and folders on the page).
+                            numbers = me.ash.reader.brief.feeds.TopCardNumbers(
+                                count = groupWithFeedList.sumOf { g -> g.feeds.sumOf { it.important } },
+                                feeds = groupWithFeedList.sumOf { g -> g.feeds.size },
+                                groups = groupWithFeedList.size,
+                            ),
                             // Lede (owner, 14 Dec): hold the count for the folder with the most waiting.
                             extra = run {
                                 me.ash.reader.brief.feeds.NewSinceRefresh.init(context)

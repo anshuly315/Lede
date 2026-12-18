@@ -53,6 +53,8 @@ data class FilterBarSpec(
     /** False while the screen doesn't show the bar (for example while an article is open). */
     val enabled: Boolean = true,
     val onClick: (Filter) -> Unit,
+    /** Lede (owner, 19 Dec): the list's AI button when it sits by the bar. */
+    val ai: BarAiButton? = null,
 )
 
 /** The bar's state: what each screen asked for, by its navigation key. */
@@ -150,6 +152,7 @@ fun SharedFilterBar(
                 filterBarPadding = s.padding,
                 filterBarTonalElevation = s.tonalElevation,
                 filterOnClick = { s.onClick(it) },
+                ai = s.ai,
             )
         }
     }
@@ -206,6 +209,8 @@ fun SharedFilterBarSlot(
     filterBarPadding: Dp,
     filterBarTonalElevation: Dp,
     enabled: Boolean = true,
+    /** Lede (owner, 19 Dec): the AI button by the bar (the article list only). */
+    ai: BarAiButton? = null,
     filterOnClick: (Filter) -> Unit = {},
 ) {
     FilterBarSpace(filterBarStyle)
@@ -217,6 +222,7 @@ fun SharedFilterBarSlot(
             tonalElevation = filterBarTonalElevation,
             enabled = enabled,
             onClick = filterOnClick,
+            ai = ai,
         )
     )
 }

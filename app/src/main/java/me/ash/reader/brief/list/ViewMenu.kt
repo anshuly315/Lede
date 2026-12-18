@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.geometry.Offset
@@ -340,6 +341,9 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
                         TilesHeader("Show", "one at a time", null)
                         ShowTiles()
+                        // Lede (owner, 18-19 Dec): where the list's Mark as read and AI buttons sit (every list).
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
+                        ButtonSpots()
                     }
                 } },
                 modifier = Modifier.graphicsLayer { alpha = tabFade.value },
@@ -584,6 +588,33 @@ private fun TilesHeader(title: String, hint: String, onLongClick: (() -> Unit)?)
         Label(title, onLongClick)
         Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
+    }
+}
+
+/** Lede (owner, 18-19 Dec): the Mark as read and AI buttons' places and the AI button's tap (FloatingButtons.kt). */
+@Composable
+internal fun ButtonSpots(showHeader: Boolean = true) {
+    val context = LocalContext.current
+    val b = me.ash.reader.brief.ui.LedeButtons
+    b.init(context)
+    if (showHeader) TilesHeader("Buttons", "every list", null)
+    TilesCaption("MARK AS READ")
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        me.ash.reader.brief.ui.MarkReadSpot.entries.forEach { spot ->
+            FilterChip(selected = b.markRead == spot, onClick = { b.setMarkRead(context, spot) }, label = { Text(spot.label) })
+        }
+    }
+    TilesCaption("AI BUTTON")
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        me.ash.reader.brief.ui.AiSpot.entries.forEach { spot ->
+            FilterChip(selected = b.ai == spot, onClick = { b.setAi(context, spot) }, label = { Text(spot.label) })
+        }
+    }
+    TilesCaption("AI BUTTON TAP")
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        me.ash.reader.brief.ui.AiTap.entries.forEach { tap ->
+            FilterChip(selected = b.aiTap == tap, onClick = { b.setAiTap(context, tap) }, label = { Text(tap.label) })
+        }
     }
 }
 

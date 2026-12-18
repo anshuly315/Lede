@@ -272,28 +272,7 @@ fun BriefTopBar(
                                     leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.School, null) },
                                     onClick = { menu = false; onLearn() },
                                 )
-                                // Lede: the article's text size, right here (the list's size is in its View menu).
-                                val textSize = me.ash.reader.infrastructure.preference.LocalReadingTextFontSize.current
-                                val sizeScope = androidx.compose.runtime.rememberCoroutineScope()
-                                DropdownMenuItem(
-                                    text = { Text("$textSize") }, // Lede (owner, 6 Dec evening): compact: icon, size, − +
-                                    leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.FormatSize, null) },
-                                    trailingIcon = {
-                                        androidx.compose.foundation.layout.Row {
-                                            androidx.compose.material3.IconButton(
-                                                modifier = Modifier.size(36.dp),
-                                                onClick = { me.ash.reader.infrastructure.preference.ReadingTextFontSizePreference.put(context, sizeScope, (textSize - 1).coerceAtLeast(12)) },
-                                                enabled = textSize > 12,
-                                            ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Remove, contentDescription = "Smaller text") }
-                                            androidx.compose.material3.IconButton(
-                                                modifier = Modifier.size(36.dp),
-                                                onClick = { me.ash.reader.infrastructure.preference.ReadingTextFontSizePreference.put(context, sizeScope, (textSize + 1).coerceAtMost(32)) },
-                                                enabled = textSize < 32,
-                                            ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Add, contentDescription = "Larger text") }
-                                        }
-                                    },
-                                    onClick = {},
-                                )
+                                // Lede (owner, 19 Dec): the text size row left this menu; pinch the article instead (Settings → Gestures).
                                 DropdownMenuItem(
                                     text = { Text("Reading settings") },
                                     leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.TextFields, null) },

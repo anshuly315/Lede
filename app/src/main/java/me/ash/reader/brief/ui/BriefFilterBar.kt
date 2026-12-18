@@ -40,6 +40,10 @@ import me.ash.reader.brief.ui.adaptive.ledeEdgeRules // Lede
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -103,6 +107,8 @@ fun BriefFilterBar(
     filterBarPadding: Dp,
     filterBarTonalElevation: Dp,
     filterOnClick: (Filter) -> Unit = {},
+    /** Lede (owner, 19 Dec): the list's AI button "By the bar"; null on Feeds and in previews. */
+    ai: BarAiButton? = null,
 ) {
     val view = LocalView.current
     val themeIndex = LocalThemeIndex.current
@@ -203,7 +209,12 @@ fun BriefFilterBar(
         label = "barGrow",
     )
     val compactBarShape = RoundedCornerShape(if (edge) 0.dp else if (classic && !compactBar) me.ash.reader.brief.ui.style.BriefLook.classicBarCorner().dp else if (paperCompact) Corner.Card else if (classic) ClassicCompactBarCorner else 32.dp)
-    Box(Modifier.then(if (compact || edge) Modifier else Modifier.ledeWideCap(me.ash.reader.brief.ui.adaptive.LedeWidth.List)).graphicsLayer { // Lede (adaptive UI, phase 3): the full bar is capped at 640 dp and centred on wider windows
+    // Lede (owner, 19 Dec): the AI button by the bar. Beside a floating bar (Compact, Expressive) it is a round button of its
+    // own; in Classic's docked strip (and edge to edge) it is a fourth spot inside the strip, after a thin divider.
+    val aiInside = ai != null && (edge || (classic && !compactBar))
+    val aiBeside = ai != null && !aiInside
+    Row(verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.then(if (aiBeside) Modifier.weight(1f, fill = !compact) else Modifier).then(if (compact || edge) Modifier else Modifier.ledeWideCap(me.ash.reader.brief.ui.adaptive.LedeWidth.List)).graphicsLayer { // Lede (adaptive UI, phase 3): the full bar is capped at 640 dp and centred on wider windows
         scaleX = 1f + 0.05f * barGrow
         scaleY = 1f + 0.14f * barGrow
         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) // grows upward from its bottom edge
@@ -254,6 +265,7 @@ fun BriefFilterBar(
                 .then(if (compact) Modifier.widthIn(min = compactMin) else Modifier)
                 .then(if (insideInsets) Modifier.windowInsetsPadding(NavigationBarDefaults.windowInsets) else Modifier)
                 .then(if (compact) Modifier.padding(horizontal = 6.dp) else Modifier.fillMaxWidth())
+                .then(if (aiInside) Modifier.padding(end = 52.dp) else Modifier) // Lede (19 Dec): room for the AI spot
                 .then(if (edge) Modifier.height(me.ash.reader.brief.ui.adaptive.LedeEdgeBarHeight) else Modifier.defaultMinSize(minHeight = if (compact) 56.dp else containerHeight)) // Lede: one height with the story's bar
                 .selectableGroup(),
             horizontalArrangement = if (edge) Arrangement.SpaceEvenly else Arrangement.spacedBy(if (compact) 4.dp else 8.dp, Alignment.CenterHorizontally), // Lede: spread edge to edge
@@ -450,6 +462,34 @@ fun BriefFilterBar(
             Spacer(modifier = Modifier.width(filterBarPadding.coerceAtMost(MAX_BAR_PADDING.dp)))
             } // Brief You: not compact
         }
+        if (aiInside && ai != null) {
+            // Lede (owner, 19 Dec): Classic's fourth spot: a hairline divider, then the ✦ in the accent colour.
+            Row(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .then(if (insideInsets) Modifier.windowInsetsPadding(NavigationBarDefaults.windowInsets) else Modifier),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.width(1.dp).height(28.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                Box(
+                    modifier = Modifier
+                        .size(width = 51.dp, height = 48.dp)
+                        .clickable(onClickLabel = "AI gist") {
+                            view.playSoundEffect(SoundEffectConstants.CLICK)
+                            if (me.ash.reader.brief.ui.LedeGestures.haptics) me.ash.reader.brief.ui.LedeHaptics.tap()
+                            ai.onTap()
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.compose.material3.Icon(
+                        if (ai.open) androidx.compose.material.icons.Icons.Outlined.Close else androidx.compose.material.icons.Icons.Outlined.AutoAwesome,
+                        contentDescription = if (ai.open) "Close the gist" else "AI gist",
+                        tint = if (paper) MaterialTheme.colorScheme.onSurface else if (ai.open) MaterialTheme.colorScheme.primary else (if (classic) me.ash.reader.brief.ui.LedeBrand.Orange else MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+        }
         } // Lede: the box holding the sliding pill
     }
     // Lede (owner, 9 Dec, pill mock-up): the pill's glow, drawn over the bar but outside its clip (a
@@ -463,6 +503,19 @@ fun BriefFilterBar(
         })
     }
     } // Lede: SolCube expand
+    if (aiBeside && ai != null) {
+        // Lede (owner, 19 Dec): a round ✦ right beside the floating bar, as tall as the Compact bar.
+        Spacer(Modifier.width(8.dp))
+        LedeFloatingButton(
+            icon = androidx.compose.material.icons.Icons.Outlined.AutoAwesome,
+            description = if (ai.open) "Close the gist" else "AI gist",
+            round = true,
+            open = ai.open,
+            size = if (compact) 56.dp else 52.dp,
+            onClick = ai.onTap,
+        )
+    }
+    } // Lede: the Row with the AI button
 
     } // Brief You
 }

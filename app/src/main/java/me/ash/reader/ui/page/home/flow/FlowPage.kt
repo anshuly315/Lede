@@ -2,12 +2,15 @@ package me.ash.reader.ui.page.home.flow
 
 // Brief You
 import me.ash.reader.brief.ui.barScrolled
+import me.ash.reader.brief.ui.popOutBlur
+import me.ash.reader.brief.list.startTriage
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.MoreVert // Brief You (Lede)
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Close // Lede (12 Dec)
 import androidx.compose.material.icons.outlined.AutoAwesome // Lede (12 Dec)
+import androidx.compose.material.icons.outlined.Style // Lede (19 Dec)
 import me.ash.reader.brief.list.BriefFlowFab
 import me.ash.reader.brief.list.BriefFlowOverlays
 import me.ash.reader.brief.list.briefPullToLoadInsets
@@ -35,6 +38,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -209,6 +213,26 @@ fun FlowPage(
     var markAsRead by remember { mutableStateOf(false) }
     var onSearch by rememberSaveable { mutableStateOf(false) }
     val brief = rememberBriefFlowState(filterUiState) // Brief You
+    // Lede (owner, 18-19 Dec): where the Mark as read and AI buttons sit, and their pop-outs (FloatingButtons.kt).
+    me.ash.reader.brief.ui.LedeButtons.init(context)
+    val ledeButtons = me.ash.reader.brief.ui.LedeButtons
+    val briefListViewModel: me.ash.reader.brief.list.BriefListViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    var markReadPopOpen by remember { mutableStateOf(false) }
+    var aiPopOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(filterUiState.copy(searchContent = null)) { markReadPopOpen = false; aiPopOpen = false }
+    // The AI button shows where the spark did: on Unread lists (the gist card and Triage work there), not while searching.
+    val aiShown = filterUiState.filter.isUnread() && !onSearch
+    val aiOpen = if (ledeButtons.aiTap == me.ash.reader.brief.ui.AiTap.PopOut) aiPopOpen else brief.gistCardOpen
+    val onAiTap: () -> Unit = remember(brief, listState) { {
+        if (ledeButtons.aiTap == me.ash.reader.brief.ui.AiTap.PopOut) {
+            markReadPopOpen = false
+            aiPopOpen = !aiPopOpen
+        } else if (brief.gistCardOpen) brief.gistCardOpen = false
+        else scope.launch {
+            if (listState.firstVisibleItemIndex != 0) listState.animateScrollToItem(0)
+            brief.gistCardOpen = true
+        }
+    } } // remembered, so the bar's spec stays equal between frames
     var currentPullToLoadState: PullToLoadState? by remember { mutableStateOf(null) }
     var currentLoadAction: LoadAction? by remember { mutableStateOf(null) }
 
@@ -386,6 +410,7 @@ fun FlowPage(
     me.ash.reader.brief.list.ListThemed(ledeListKey) { // Brief You (Lede): the list's own theme, and its key for the rows
     Box(modifier = Modifier.fillMaxSize()) {
         RYScaffold(
+            modifier = Modifier.popOutBlur(), // Lede (19 Dec): the page blurs behind a pop-out
             softWhere = me.ash.reader.brief.ui.SoftWhere.App, // Lede (owner, 10 Dec): Whole app only
             // Lede (adaptive UI, phase 3): the story list uses the whole width (two columns on Medium and, alone, on wide windows).
             // Lede (phone test, 9 Dec): a list alone that stays in one column (E-ink, or two columns off) is capped and centred, not 1100 dp wide.
@@ -417,6 +442,10 @@ fun FlowPage(
                         title = {
                             val textStyle = LocalTextStyle.current
                             val color = LocalContentColor.current
+                            // Lede (owner, 19 Dec): the AI button can sit right after the title (Unread, a folder or a feed).
+                            val titleAi = aiShown && ledeButtons.ai == me.ash.reader.brief.ui.AiSpot.Title
+                            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f, fill = false)) {
                             me.ash.reader.brief.motion.MorphingText(titleText) { titleText -> // Brief You (Lede, 9 Dec): the title melts into the next one
                             if (textStyle.fontSize.value > 18f) {
                                 // One word (like "Entertainment") never breaks in the middle: it // Brief You
@@ -427,7 +456,7 @@ fun FlowPage(
                                     modifier =
                                         Modifier.padding(
                                             start = 8.dp,
-                                            end = 24.dp,
+                                            end = if (titleAi) 10.dp else 24.dp, // Lede: the ✦ follows the title
                                         ),
                                     text = titleText,
                                     maxLines = if (oneWord) 1 else 2,
@@ -454,6 +483,12 @@ fun FlowPage(
                                 )
                             }
                             } // Brief You (Lede): MorphingText
+                            } // Lede: the title's Box
+                            if (titleAi) {
+                                me.ash.reader.brief.ui.TitleAiButton(open = aiOpen, description = if (aiOpen) "Close the gist" else stringResource(R.string.flow_fab_gist), onClick = onAiTap)
+                                Spacer(Modifier.width(16.dp))
+                            }
+                            } // Lede: the title's Row
                         },
                         expandedHeight = if (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort || me.ash.reader.brief.ui.adaptive.LocalDeskLines.current) 64.dp else 172.dp, // Lede (phone test, 10 Dec): a phone on its side keeps the slim bar, the stories start at once
                         scrollBehavior = scrollBehavior,
@@ -471,7 +506,7 @@ fun FlowPage(
                         actions = {
                             TopBarButtonGroup( // Brief You
                                 buildList {
-                                    if (!filterUiState.filter.isStarred()) {
+                                    if (!filterUiState.filter.isStarred() && ledeButtons.markRead == me.ash.reader.brief.ui.MarkReadSpot.TopBar) { // Lede (19 Dec): unless it floats
                                         add(
                                             TopBarAction(
                                                 icon = Icons.Outlined.DoneAll,
@@ -495,18 +530,13 @@ fun FlowPage(
                                             }
                                         )
                                     }
-                                    if (filterUiState.filter.isUnread() && !onSearch) add( // Lede (12 Dec): the spark opens the gist card; ✕ while open
+                                    if (aiShown && ledeButtons.ai == me.ash.reader.brief.ui.AiSpot.TopBar) add( // Lede (12 Dec): the spark opens the gist card; ✕ while open. 19 Dec: or its pop-out, and only while it sits here
                                         TopBarAction(
-                                            icon = if (brief.gistCardOpen) Icons.Outlined.Close else Icons.Outlined.AutoAwesome,
-                                            description = if (brief.gistCardOpen) "Close the gist" else stringResource(R.string.flow_fab_gist),
-                                            selected = brief.gistCardOpen,
-                                        ) {
-                                            if (brief.gistCardOpen) brief.gistCardOpen = false
-                                            else scope.launch {
-                                                if (listState.firstVisibleItemIndex != 0) listState.animateScrollToItem(0)
-                                                brief.gistCardOpen = true
-                                            }
-                                        }
+                                            icon = if (aiOpen) Icons.Outlined.Close else Icons.Outlined.AutoAwesome,
+                                            description = if (aiOpen) "Close the gist" else stringResource(R.string.flow_fab_gist),
+                                            selected = aiOpen,
+                                            onClick = onAiTap,
+                                        )
                                     )
                                     add(
                                         TopBarAction(
@@ -866,6 +896,7 @@ fun FlowPage(
                     filterBarFilled = true,
                     filterBarPadding = filterBarPadding.dp,
                     filterBarTonalElevation = filterBarTonalElevation.value.dp,
+                    ai = if (aiShown && ledeButtons.ai == me.ash.reader.brief.ui.AiSpot.Bar) me.ash.reader.brief.ui.BarAiButton(aiOpen, onAiTap) else null, // Lede (19 Dec)
                 ) {
                     if (filterUiState.filter != it) {
                         me.ash.reader.brief.perf.PerfLog.action("List: switch filter") // Brief You: Nightly stutter log
@@ -894,35 +925,75 @@ fun FlowPage(
             )
         }
 
-        // Lede: the optional floating "Mark as read" button (Gestures → Article list).
-        val ledeFab = me.ash.reader.brief.ui.MarkReadFab.Off // Lede: dropped (the top bar has Mark as read)
-        if (ledeFab != me.ash.reader.brief.ui.MarkReadFab.Off && !brief.fabHiddenByFinger) {
-            // Lede: glass like the AI gist button when Glass → Floating buttons is on.
-            Box(
-                modifier = Modifier
-                    .align(if (ledeFab == me.ash.reader.brief.ui.MarkReadFab.Left) Alignment.BottomStart else Alignment.BottomEnd)
-                    .navigationBarsPadding()
-                    .padding(start = 20.dp, end = 20.dp, bottom = 96.dp),
-            ) {
-                me.ash.reader.brief.ui.glass.GlassOrSurface(
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), // Lede (design system): floating buttons
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    shadowElevation = me.ash.reader.brief.ui.LedeElevation.Floating,
-                    enabled = me.ash.reader.brief.ui.glass.BriefGlass.fabGlass,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp) // Lede: a full-size touch target
-                            .clickable(onClickLabel = "Mark everything here as read") {
-                                brief.markAllAsRead(pagingItems?.itemSnapshotList?.items.orEmpty(), viewModel.diffMapHolder) { viewModel.markAllAsRead() }
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Outlined.DoneAll, contentDescription = "Mark everything here as read")
+        // Lede (owner, 18-19 Dec, after Smart RSS): Mark as read and the AI button can float in a bottom corner, and the
+        // AI button can sit by the bottom bar. A tap blurs the page and pops the choices out above the button.
+        val markReadFloats = ledeButtons.markRead != me.ash.reader.brief.ui.MarkReadSpot.TopBar && !filterUiState.filter.isStarred() && !onSearch
+        val aiFloats = aiShown && (ledeButtons.ai == me.ash.reader.brief.ui.AiSpot.Left || ledeButtons.ai == me.ash.reader.brief.ui.AiSpot.Right)
+        val floatingBottom = 96.dp // above the bottom bar, as the old floating button sat
+        // The same call as the top bar's strip (7 days, 3 days, 1 day, all), so its rules and Undo are unchanged.
+        val markReadAll: (me.ash.reader.domain.model.general.MarkAsReadConditions) -> Unit = { condition ->
+            viewModel.updateReadStatus(groupId = filterUiState.group?.id, feedId = filterUiState.feed?.id, articleId = null, conditions = condition, isUnread = false)
+        }
+        me.ash.reader.brief.ui.PopOutMenu(
+            open = markReadPopOpen && markReadFloats,
+            alignEnd = ledeButtons.markRead != me.ash.reader.brief.ui.MarkReadSpot.Left,
+            bottom = floatingBottom + 52.dp + 12.dp,
+            items = listOf(
+                me.ash.reader.brief.ui.PopItem("Older than 7 days", null, badge = "7") { markReadAll(me.ash.reader.domain.model.general.MarkAsReadConditions.SevenDays) },
+                me.ash.reader.brief.ui.PopItem("Older than 3 days", null, badge = "3") { markReadAll(me.ash.reader.domain.model.general.MarkAsReadConditions.ThreeDays) },
+                me.ash.reader.brief.ui.PopItem("Older than 1 day", null, badge = "1") { markReadAll(me.ash.reader.domain.model.general.MarkAsReadConditions.OneDay) },
+                me.ash.reader.brief.ui.PopItem(stringResource(R.string.mark_all_as_read), Icons.Outlined.DoneAll, primary = true) { markReadAll(me.ash.reader.domain.model.general.MarkAsReadConditions.All) },
+            ),
+            onDismiss = { markReadPopOpen = false },
+        )
+        // The AI pop-out rises from wherever the ✦ sits: a bottom corner, by the bar, or (top bar, title) from the bottom right.
+        me.ash.reader.brief.ui.PopOutMenu(
+            open = aiPopOpen && aiShown && ledeButtons.aiTap == me.ash.reader.brief.ui.AiTap.PopOut,
+            alignEnd = ledeButtons.ai != me.ash.reader.brief.ui.AiSpot.Left,
+            bottom = if (aiFloats) floatingBottom + 52.dp + 12.dp else floatingBottom,
+            items = listOf(
+                me.ash.reader.brief.ui.PopItem(stringResource(R.string.triage), Icons.Outlined.Style) { brief.startTriage(briefListViewModel) },
+                me.ash.reader.brief.ui.PopItem(stringResource(R.string.shortcut_gist), Icons.Outlined.AutoAwesome, primary = true) {
+                    // The gist card first, so the AI waits for Write the gist (owner's rule, 13-14 Dec).
+                    scope.launch {
+                        if (listState.firstVisibleItemIndex != 0) listState.animateScrollToItem(0)
+                        brief.gistCardOpen = true
                     }
-                }
-            }
+                },
+            ),
+            onDismiss = { aiPopOpen = false },
+        )
+        androidx.compose.animation.AnimatedVisibility(
+            visible = markReadFloats && (!brief.fabHiddenByFinger || markReadPopOpen),
+            modifier = Modifier
+                .align(if (ledeButtons.markRead == me.ash.reader.brief.ui.MarkReadSpot.Left) Alignment.BottomStart else Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, bottom = floatingBottom),
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.8f),
+            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = 0.8f),
+        ) {
+            me.ash.reader.brief.ui.LedeFloatingButton(
+                icon = Icons.Outlined.DoneAll,
+                description = if (markReadPopOpen) "Close" else stringResource(R.string.mark_all_as_read),
+                open = markReadPopOpen,
+            ) { aiPopOpen = false; markReadPopOpen = !markReadPopOpen }
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = aiFloats && (!brief.fabHiddenByFinger || aiOpen),
+            modifier = Modifier
+                .align(if (ledeButtons.ai == me.ash.reader.brief.ui.AiSpot.Left) Alignment.BottomStart else Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, bottom = floatingBottom),
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.8f),
+            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = 0.8f),
+        ) {
+            me.ash.reader.brief.ui.LedeFloatingButton(
+                icon = Icons.Outlined.AutoAwesome,
+                description = if (aiOpen) "Close the gist" else stringResource(R.string.flow_fab_gist),
+                round = true,
+                open = aiOpen,
+                onClick = onAiTap,
+            )
         }
 
         // Brief You: inbox zero, Triage and the AI gist sheet.
