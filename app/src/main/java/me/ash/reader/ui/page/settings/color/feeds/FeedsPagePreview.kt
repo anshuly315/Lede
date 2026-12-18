@@ -100,9 +100,8 @@ fun FeedsPagePreview(
             filterBarFilled = filterBarFilled,
             filterBarPadding = filterBarPadding,
             filterBarTonalElevation = filterBarTonalElevation,
-        ) {
-            filter = it
-        }
+            filterOnClick = { filter = it }, // named: the bar's last parameter is now the AI button
+        )
     }
 }
 

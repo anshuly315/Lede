@@ -109,7 +109,8 @@ fun BottomBarPage(onBack: () -> Unit) {
                                 filterBarFilled = true,
                                 filterBarPadding = padding.dp,
                                 filterBarTonalElevation = elevation.value.dp,
-                            ) { previewFilter = it }
+                                filterOnClick = { previewFilter = it }, // named: the bar's last parameter is now the AI button
+                            )
                         }
                         Spacer(Modifier.height(8.dp))
                     }
