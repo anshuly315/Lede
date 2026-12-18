@@ -144,8 +144,17 @@ fun LedeFirstStart(onNavigateToFeeds: () -> Unit) {
             // The white wordmark glides from the opening's middle to the top of Pick your style.
             HandoverMark({ handover.value }, places, { origin })
         }
+        // Lede (owner, 15 Dec: as the approved mock-up): in Classic the Hold page sinks 60 dp as it fades (700 ms)
+        // while the hand disc glides into the curves' origin.
+        val sink = remember { Animatable(0f) }
+        LaunchedEffect(step) {
+            if (step == Step.LEAVING && style == StartStyle.Classic && LedeMotion.factor > 0f)
+                sink.animateTo(1f, tween((700 * LedeMotion.factor).toInt(), easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        }
         if (step >= Step.TOUR) Box(
             Modifier.fillMaxSize().graphicsLayer {
+                if (sink.value > 0f) { translationY = sink.value * 60.dp.toPx(); alpha = 1f - sink.value }
+            }.graphicsLayer {
                 val g = grow.value
                 val from = growFrom
                 if (from != null && g < 1f) {
