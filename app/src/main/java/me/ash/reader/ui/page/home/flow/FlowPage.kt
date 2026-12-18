@@ -203,6 +203,8 @@ fun FlowPage(
             filterUiState.feed != null -> filterUiState.feed.name
             else -> filterUiState.filter.toName()
         }
+    // Lede (owner, 14 Dec, as Brief You): "1,442 unread in 15 feeds" under the big title (not for Starred).
+    val ledeUnread = if (filterUiState.filter.isStarred()) null else me.ash.reader.brief.list.rememberUnreadLine(filterUiState.group, filterUiState.feed)
 
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
@@ -401,6 +403,7 @@ fun FlowPage(
                             titleLarge = MaterialTheme.typography.barTitle, // Brief You (Lede): the collapsed bar title role, 18 sp Medium
                         ),
                 ) {
+                    val ledeShowUnread = !onSearch // Lede (owner, 14 Dec): the unread line goes while searching
                     LargeTopAppBar(
                         modifier =
                             Modifier.clickable(
@@ -423,6 +426,7 @@ fun FlowPage(
                                 // stays on one line and shrinks further. Several words may wrap
                                 // onto two lines, between words.
                                 val oneWord = !titleText.trim().contains(' ')
+                                androidx.compose.foundation.layout.Column { // Lede (owner, 14 Dec): the title, then the unread line
                                 BasicText(
                                     modifier =
                                         Modifier.padding(
@@ -446,6 +450,12 @@ fun FlowPage(
                                             maxFontSize = textStyle.fontSize,
                                         ),
                                 )
+                                if (ledeShowUnread && ledeUnread != null) me.ash.reader.brief.list.UnreadLine(
+                                    ledeUnread,
+                                    showFeeds = filterUiState.feed == null,
+                                    modifier = Modifier.padding(start = 8.dp, end = 24.dp, top = 2.dp),
+                                )
+                                } // Lede: Column
                             } else {
                                 Text(
                                     text = titleText,
@@ -455,7 +465,7 @@ fun FlowPage(
                             }
                             } // Brief You (Lede): MorphingText
                         },
-                        expandedHeight = if (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort || me.ash.reader.brief.ui.adaptive.LocalDeskLines.current) 64.dp else 172.dp, // Lede (phone test, 10 Dec): a phone on its side keeps the slim bar, the stories start at once
+                        expandedHeight = if (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort || me.ash.reader.brief.ui.adaptive.LocalDeskLines.current) 64.dp else if (ledeShowUnread && ledeUnread != null) 204.dp else 172.dp, // Lede (owner, 14 Dec): room for the unread line // Lede (phone test, 10 Dec): a phone on its side keeps the slim bar, the stories start at once
                         scrollBehavior = scrollBehavior,
                         // Material 3 Expressive: tonal buttons, the actions connected into one // Brief You
                         // pill. An action that is on (marking as read, searching) is filled.

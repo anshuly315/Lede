@@ -54,7 +54,7 @@ private fun FeedItemImpl(
 ) {
     val scope = rememberCoroutineScope()
     // Lede (owner, 14 Dec): Expressive, "Light feeds": each feed is a lighter card on its folder's card.
-    val lightCard = me.ash.reader.brief.feeds.lightFeedCards()
+    val lightCard = me.ash.reader.brief.feeds.lightFeedCards(feed.groupId) // Lede (owner, 18 Dec): per folder
     val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
     Row(
         modifier = Modifier

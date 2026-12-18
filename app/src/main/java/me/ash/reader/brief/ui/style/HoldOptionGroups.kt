@@ -246,10 +246,10 @@ fun FeedsPageHoldOptions() {
     }
     // Lede (owner, 13 Dec): how a folder's chosen colour shows on its row (the icon always takes it).
     val fl = me.ash.reader.brief.feeds.FeedsLayoutPrefs.also { it.init(context) }
-    SettingItem(title = "Folder side line", desc = "A thin line in the folder's colour at the start of its row", icon = Icons.Outlined.Palette, onClick = { fl.setFolderLine(context, !fl.folderLine) }) {
+    SettingItem(title = "Folder side line", desc = "A thin line in the folder's colour at the start of its row. All folders, except those set on their own (hold a folder)", icon = Icons.Outlined.Palette, onClick = { fl.setFolderLine(context, !fl.folderLine) }) {
         RYSwitch(activated = fl.folderLine) { fl.setFolderLine(context, !fl.folderLine) }
     }
-    SettingItem(title = "Soft row tint", desc = "A faint wash of the folder's colour over its row", icon = Icons.Outlined.Palette, onClick = { fl.setFolderTint(context, !fl.folderTint) }) {
+    SettingItem(title = "Soft row tint", desc = "A faint wash of the folder's colour over its row. All folders, except those set on their own (hold a folder)", icon = Icons.Outlined.Palette, onClick = { fl.setFolderTint(context, !fl.folderTint) }) {
         RYSwitch(activated = fl.folderTint) { fl.setFolderTint(context, !fl.folderTint) }
     }
     val saved = me.ash.reader.brief.feeds.SavedPrefs.style

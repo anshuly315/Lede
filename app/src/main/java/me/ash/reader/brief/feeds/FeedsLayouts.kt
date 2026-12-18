@@ -312,9 +312,9 @@ private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modi
     val (group, feeds) = gwf
     val cap = rememberHoldCapture() // Lede (owner, 14 Dec): the tile lifts and its menu card opens beside it
     // Lede (owner, 14 Dec): the folder tint is an extra (off by default): a soft wash of the folder's colour over the tile.
-    val colour = GroupColours.colourOf(group.id)
     val base = MaterialTheme.colorScheme.surfaceContainerHigh
-    val fill = if (colour != null && FeedsLayoutPrefs.folderTint) colour.copy(alpha = 0.14f).compositeOver(base) else base
+    val look = folderRowLook(group.id) // Lede (owner, 18 Dec): the folder's own choice, else the switch for all folders
+    val fill = if (look != null && look.tint) look.colour.copy(alpha = 0.14f).compositeOver(base) else base
     Surface(
         shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(18.dp)), // Lede: follows Classic and E-ink
         color = fill,
@@ -327,13 +327,13 @@ private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modi
         // the tile is no taller, and more of the folder's feed icons.
         // Lede (owner, 14 Dec): in Classic a coloured folder's tile carries a short tab of its colour on the top edge,
         // above the icon. It is the tile's form of the side line, so the "Side line" switch turns it off too.
-        val classicTab = colour != null && FeedsLayoutPrefs.folderLine &&
+        val classicTab = look != null && look.line &&
             me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic && !me.ash.reader.brief.ui.style.BriefStyle.paper
         Column(
             Modifier
                 .then(
-                    if (classicTab && colour != null) Modifier.drawBehind {
-                        drawRect(colour, topLeft = androidx.compose.ui.geometry.Offset(12.dp.toPx(), 0f), size = androidx.compose.ui.geometry.Size(36.dp.toPx(), 3.dp.toPx()))
+                    if (classicTab && look != null) Modifier.drawBehind {
+                        drawRect(look.colour, topLeft = androidx.compose.ui.geometry.Offset(12.dp.toPx(), 0f), size = androidx.compose.ui.geometry.Size(36.dp.toPx(), 3.dp.toPx()))
                     } else Modifier
                 )
                 .padding(horizontal = 12.dp, vertical = 11.dp)
