@@ -100,13 +100,13 @@ fun BriefYouMark(
             modifier = Modifier.size(20.dp).clip(markShape).background(container),
             contentAlignment = androidx.compose.ui.Alignment.Center,
         ) {
-            // The glyph is drawn on 108 units with the icon in the middle 72, so it's drawn half
-            // as big again as the shape and cropped to it.
+            // Lede (icon v3, 19 Dec): at 20dp the full themed icon is too busy, so the mark uses the
+            // notification glyph (tilted page, first line, two waves), drawn for small sizes.
             androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(me.ash.reader.R.drawable.ic_launcher_monochrome),
+                painter = androidx.compose.ui.res.painterResource(me.ash.reader.R.drawable.ic_notification),
                 contentDescription = null,
                 colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(glyph),
-                modifier = Modifier.requiredSize(30.dp),
+                modifier = Modifier.size(17.dp),
             )
         }
         androidx.compose.material3.Text(
