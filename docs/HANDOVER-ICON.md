@@ -33,8 +33,10 @@ This section is newer than the rest of the note; where they differ, this one is 
   worktrees `D:\Repos\Lede-reading`, `Lede-build` and `Lede-daynight` were removed (their branches stay); the
   folders left are `D:\Repos\Lede` (the owner's) and `D:\Repos\Lede-icon` (this work).
 - **Seen on the phone (20 Dec, APK "icon3"):** Classic's combined opening, the Greeting name, the Greeting card in
-  Classic, the Filter bar section, the Reddit loading line and the Motion tile. Not seen: the Classic line draw and glass
-  on Greeting and Plain (the owner's Glass switch is off).
+  Classic, the Filter bar section, the Reddit loading line and the Motion tile; then with Glass on, the frosted Plain
+  and Greeting cards, and the Greeting card in Expressive (cookie, round card) and E-ink (paper card, ink outline,
+  square block). Not seen: the Classic line draw (the card said "over 700 waiting", which names no folder to underline),
+  and the launcher-side checks (themed icon, widget tile, notification icon, shortcuts gone, share mark, Listen art).
 - Decision 10 below still calls the look "Brief You"; read it as "Greeting".
 
 For Claude Duet (or anyone picking this up). Everything here was decided by the owner (Anshul) in the thread "Design a new Lede app icon". All code below was written in the cloud WITHOUT a compiler; nothing was built or seen on the phone when this note was written.
