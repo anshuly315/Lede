@@ -202,7 +202,7 @@ fun AiSettingsPage(
                     me.ash.reader.brief.ui.SettingGroup {
                         // Lede: which language summaries, gists, answers and actions are written in
                         me.ash.reader.ui.page.settings.SettingItem(
-                            title = "Summary language",
+                            title = "AI writes in", // Lede (20 Dec): the same setting and name as on Languages
                             desc = summaryLanguage.ifBlank { "Same as the article" },
                             icon = Icons.Outlined.Translate,
                             onClick = { languageDialog = true },
@@ -292,7 +292,7 @@ fun AiSettingsPage(
 
     me.ash.reader.ui.component.base.RadioDialog( // Lede
         visible = languageDialog,
-        title = "Summary language",
+        title = "AI writes in", // Lede (20 Dec): the same setting and name as on Languages
         options = (
             listOf("" to "Same as the article") +
                 LedeLanguages.SHORT.map { LedeLanguages.englishName(it) to LedeLanguages.label(it) }

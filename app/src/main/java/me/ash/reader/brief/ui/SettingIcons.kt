@@ -145,6 +145,7 @@ private val EXACT_ICONS: Map<String, ImageVector> by lazy {
         "tidy newsletters" to Icons.Outlined.MarkEmailRead,
         "title" to Icons.Outlined.Title,
         "tonal elevation" to Icons.Outlined.Layers,
+        "colour tint" to Icons.Outlined.Layers, // Lede (20 Dec): Tonal elevation's new name
         "upper case" to Icons.Outlined.TextFormat,
         "use system theme" to Icons.Outlined.BrightnessAuto,
         "videos" to Icons.Outlined.PlayCircle,

@@ -113,14 +113,7 @@ fun InteractionPage(
                         },
                     ) {}
 
-                    SettingItem(
-                        title = stringResource(R.string.sort_unread_articles),
-                        onClick = {
-                            showSortUnreadArticlesDialog = true
-                        },
-                        desc = sortUnreadArticles.description()
-                    ) {
-                    }
+                    // Lede (owner, 20 Dec, settings clean-up): Sort unread articles is a list setting, set on List defaults only.
 
                     SettingItem(
                         title = stringResource(R.string.mark_as_read_on_scroll),

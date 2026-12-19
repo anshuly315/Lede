@@ -378,7 +378,7 @@ fun TipsAndSupportPage(
                         AppDivider(variant)
                         StorageBar(
                             variant,
-                            title = "Summaries",
+                            title = "Saved AI summaries", // Lede (20 Dec): one name, one place (it was also in Troubleshooting)
                             value = "${summaries.first} \u00b7 " + android.text.format.Formatter.formatShortFileSize(context, summaries.second),
                             line = "AI summaries kept so they open at once",
                             share = summaries.second.toFloat() / total,

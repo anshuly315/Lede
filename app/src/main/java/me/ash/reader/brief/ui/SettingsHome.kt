@@ -127,6 +127,7 @@ fun FlatSettingsHome(
         Column(modifier.padding(top = 4.dp)) {
             HomeGroup("Look & feel") {
                 HomeTile(colorStyle, HomeTileSize.Full)
+                HomeTile(feedsPage, HomeTileSize.Full) // Lede (20 Dec): joins Look & feel
                 HomeTile(barButtons, HomeTileSize.Full)
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                     HomeTile(gestures, HomeTileSize.Half, Modifier.weight(1f))
@@ -134,10 +135,8 @@ fun FlatSettingsHome(
                 }
             }
             HomeGroup("Feeds") {
-                HomeTile(feedsPage, HomeTileSize.Full)
-                HomeTile(start, HomeTileSize.Full)
                 HomeTile(feeds, HomeTileSize.Full)
-                HomeTile(backupMove, HomeTileSize.Full)
+                HomeTile(start, HomeTileSize.Full)
                 HomeTile(filters, HomeTileSize.Full)
             }
             HomeGroup("Reading & AI") {
@@ -150,6 +149,7 @@ fun FlatSettingsHome(
                     HomeTile(stats, HomeTileSize.Half, Modifier.weight(1f))
                     HomeTile(help, HomeTileSize.Half, Modifier.weight(1f))
                 }
+                HomeTile(backupMove, HomeTileSize.Full) // Lede (20 Dec): backups join You
                 if (advanced != null) HomeTile(advanced, HomeTileSize.Full)
             }
             Spacer(Modifier.height(24.dp))
@@ -159,7 +159,7 @@ fun FlatSettingsHome(
     if (LedeAdvanced.settingsLook == SettingsLook.Flat) {
         // Lede (owner, 12 Dec): Flat: no group headings, no cards, no chevrons; the groups' rows one after another.
         Column(modifier.padding(top = 8.dp)) {
-            listOfNotNull(colorStyle, barButtons, gestures, widgets, feedsPage, start, feeds, filters, backupMove, ai, readAloud, languages, stats, help, advanced)
+            listOfNotNull(colorStyle, feedsPage, barButtons, gestures, widgets, feeds, start, filters, ai, readAloud, languages, stats, backupMove, help, advanced)
                 .forEach { FlatRow(it) }
             Spacer(Modifier.height(24.dp))
         }
@@ -170,10 +170,12 @@ fun FlatSettingsHome(
     Column(modifier.padding(top = 4.dp)) {
         // Lede (owner, 12 Dec): Look & feel, Feeds, Reading & AI, Help
         // Lede (owner, 19 Dec, settings board): Bar & buttons and Feeds page added; Statistics moves to You.
-        HomeSection("Look & feel", listOf(colorStyle, barButtons, gestures, widgets)) // Lede (10 Dec): Widgets
-        HomeSection("Feeds", listOf(feedsPage, start, feeds, filters, backupMove))
+        // Lede (owner, 20 Dec, settings clean-up): how things look together (Feeds page joins them); what feeds do
+        // together; backups beside your stats and help.
+        HomeSection("Look & feel", listOf(colorStyle, feedsPage, barButtons, gestures, widgets)) // Lede (10 Dec): Widgets
+        HomeSection("Feeds", listOf(feeds, start, filters))
         HomeSection("Reading & AI", listOf(ai, readAloud, languages))
-        HomeSection("You", listOfNotNull(stats, help, advanced))
+        HomeSection("You", listOfNotNull(stats, backupMove, help, advanced))
         Spacer(Modifier.height(24.dp))
     }
 }

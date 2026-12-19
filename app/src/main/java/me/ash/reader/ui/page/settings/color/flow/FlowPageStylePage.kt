@@ -183,36 +183,12 @@ fun FlowPageStylePage(
                     ) {
                     }
 
-                    SettingItem(
-                        title = stringResource(R.string.pull_from_bottom),
-                        icon = Icons.Outlined.SwipeUp, // Brief You
-                        desc = pullToSwitchFeed.description(),
-                        onClick = {
-                            showPullToLoadDialog = true
-                        },
-                    )
-
+                    // Lede (owner, 20 Dec, settings clean-up): Pull from bottom is set on Gestures only.
                     } // Brief You
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
-                // Brief You: the Feeds page's one list setting lives here too; the bottom bar has its own page
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.feeds_page),
-                    )
-                    me.ash.reader.brief.ui.SettingGroup {
-                        SettingItem(
-                            title = stringResource(R.string.always_expand),
-                            icon = Icons.Outlined.UnfoldMore, // Brief You
-                            onClick = { (!groupListExpand).put(context, scope) },
-                        ) {
-                            RYSwitch(activated = groupListExpand.value) { (!groupListExpand).put(context, scope) }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
+                // Lede (owner, 20 Dec, settings clean-up): the Feeds page's Always expand is set on the Feeds page only.
                 item { // Brief You: view mode, density, picture size and corners
                     Spacer(modifier = Modifier.height(24.dp))
                     me.ash.reader.brief.ui.style.ListLookSections()

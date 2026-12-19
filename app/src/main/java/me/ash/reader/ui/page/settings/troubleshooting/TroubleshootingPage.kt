@@ -153,42 +153,8 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                 }
-                item {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.app_preferences),
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    // Lede: each with a line saying what it does, and a round button for the action.
-                    SettingItem(
-                        title = "Restore settings",
-                        desc = "Load settings from a backup file. This replaces your current settings.",
-                        icon = Icons.Outlined.SettingsBackupRestore,
-                        onClick = { importLauncher.launch(arrayOf(MimeType.ANY)) },
-                    ) { me.ash.reader.brief.ui.RoundAction(Icons.Outlined.FileOpen, "Choose file") { importLauncher.launch(arrayOf(MimeType.ANY)) } }
-                    SettingItem(
-                        title = "Back up settings",
-                        desc = "Save your settings (look, reading, AI, filters) to a file you can restore later.",
-                        icon = Icons.Outlined.Save,
-                        onClick = { preferenceFileLauncher(context, exportLauncher) },
-                    ) { me.ash.reader.brief.ui.RoundAction(Icons.Outlined.Download, "Save file") { preferenceFileLauncher(context, exportLauncher) } }
-                    // Lede: saved AI summaries (kept so an article opens with its summary ready; at most 400).
-                    var summaries by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(me.ash.reader.brief.ai.SummaryCache.usage(context)) }
-                    val clearSummaries = {
-                        me.ash.reader.brief.ai.SummaryCache.clear(context)
-                        summaries = me.ash.reader.brief.ai.SummaryCache.usage(context)
-                        me.ash.reader.brief.motion.ledeToast(context, "Saved summaries cleared")
-                    }
-                    SettingItem(
-                        title = "Saved AI summaries",
-                        desc = "${summaries.first} saved · ${android.text.format.Formatter.formatShortFileSize(context, summaries.second)}. Clearing them frees the space; summaries are written again when you ask.",
-                        icon = Icons.Outlined.Save,
-                        onClick = clearSummaries,
-                    ) { me.ash.reader.brief.ui.RoundAction(Icons.Outlined.DeleteSweep, "Clear saved summaries", clearSummaries) }
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
+                // Lede (owner, 20 Dec, settings clean-up): Back up / Restore settings are on Backup & move (Settings only),
+                // and saved AI summaries are cleared from Help & info → App; the copies that were here are gone.
                 item {
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Background refresh")
                 }
