@@ -154,6 +154,9 @@ fun AddFeedPage(
     var error by remember { mutableStateOf<String?>(null) }
     var noFeedFor by remember { mutableStateOf<String?>(null) } // Lede (12 Dec): the typed site that has no feed
     var webSeed by remember { mutableStateOf<String?>(null) } // Lede (12 Dec): handed to "Follow any website"
+    var askFolder by remember { mutableStateOf(false) } // Lede (19 Dec, step 3): "Make a folder" for the ticked results
+    var followedNow by remember { mutableStateOf(emptySet<String>()) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { AddSelect.clear() } }
 
     val groupId = picked ?: groups.firstOrNull()?.id
     val groupName = groups.firstOrNull { it.id == groupId }?.name ?: ""
@@ -185,7 +188,7 @@ fun AddFeedPage(
     val followingMany = stringResource(R.string.add_page_following_many)
 
     /** Follows [text]; with [onResult] the caller handles the outcome (the feed address, or null), else a single Undo bar shows. */
-    fun follow(text: String, title: String, intoGroup: String? = null, fullContent: Boolean = false, notify: Boolean = false, onProblem: ((String) -> Unit)? = null, onResult: ((String?) -> Unit)? = null) {
+    fun follow(text: String, title: String, intoGroup: String? = null, fullContent: Boolean = false, notify: Boolean = false, onProblem: ((String) -> Unit)? = null, folderName: String? = null, onResult: ((String?) -> Unit)? = null) {
         if (text.isBlank() || text in followingNow) return
         followingNow = followingNow + text
         val targetGroup = intoGroup ?: groupId // Lede (Batch D): "Follow into folder"
@@ -196,7 +199,8 @@ fun AddFeedPage(
                 if (onResult != null) onResult(null) else toast(it.message ?: "Couldn't find a feed there")
                 return@launch
             }
-            viewModel.quickFollow(link, targetGroup, fullContent, notify) { problem, feedLink ->
+            // Lede (19 Dec, step 3): [folderName] follows into that folder, made once when the first feed goes there.
+            viewModel.quickFollow(link, if (folderName != null) null else targetGroup, fullContent, notify, folderName = folderName) { problem, feedLink ->
                 followingNow = followingNow - text
                 if (problem == null) FollowAliases.put(context, text, feedLink ?: link) // Lede (6 Dec)
                 // Lede (10 Dec): "File new feeds by themselves" (AI folder sort) moves it where it fits.
@@ -229,6 +233,25 @@ fun AddFeedPage(
         }
     }
 
+    /** Lede (owner, 19 Dec, plan step 3): the ticked results, into the folder below or a new folder [folderName]. */
+    fun followPicked(entries: List<FeedCatalogue.Entry>, folderName: String?) {
+        val todo = entries.filter { !FollowKey.isFollowed(it.url, followedNow) && it.url !in followingNow }
+        if (todo.isEmpty()) return
+        val name = folderName ?: groupName
+        var left = todo.size
+        val links = mutableListOf<String>()
+        todo.forEach { e ->
+            follow(e.url, e.title, null, folderName = folderName, onResult = { link ->
+                link?.let(links::add)
+                left--
+                if (left == 0) {
+                    if (links.isEmpty()) toast("Couldn't follow these")
+                    else undo = UndoBar(followingMany.format(links.size, name), links.toList())
+                }
+            })
+        }
+    }
+
     fun addTyped() {
         val text = query.trim()
         if (text.isBlank() || fetching || resolving) return
@@ -249,6 +272,7 @@ fun AddFeedPage(
     // Lede (6 Dec): YouTube @handles and the like follow under another address; count those as followed too.
     val aliases = remember(followedFeeds) { FollowAliases.match(context, followedFeeds) }
     val followed = remember(followedRaw, aliases) { followedRaw + aliases.keys }
+    followedNow = followed
     LaunchedEffect(Unit) { FeedPreview.start(context) } // Lede (6 Dec): the packed snapshot and remembered stories, read early
     // Lede (Batch D): the pages inside Add feeds (start, search, topic, site, trending, all topics).
     val pages = remember { androidx.compose.runtime.mutableStateListOf<AddPage>() }
@@ -463,6 +487,7 @@ fun AddFeedPage(
                                     startTab = pick
                                 }
                                 androidx.activity.compose.BackHandler(enabled = startTab != 0) { startTab = 0 }
+                                LaunchedEffect(startTab) { AddSelect.clear() } // Lede (19 Dec, step 3): ticks belong to one tab
                                 when (startTab) {
                                     0 -> DiscoverHome(actions)
                                     1 -> DescribePane(actions)
@@ -560,7 +585,15 @@ fun AddFeedPage(
 
                 // Lede (6 Dec): Follow pinned at the bottom, as in Inoreader. Always one box here, so the column's
                 // children never shift when the bar comes and goes (inserting it straight into the column crashed).
-                Box(Modifier.fillMaxWidth()) { (page as? AddPage.Site)?.let { SiteFollowBar(it, actions) } }
+                Box(Modifier.fillMaxWidth()) {
+                    (page as? AddPage.Site)?.let { SiteFollowBar(it, actions) }
+                    // Lede (owner, 19 Dec, plan step 3): the ticked results: add them, or make a folder of them.
+                    if (AddSelect.picked.isNotEmpty() && page !is AddPage.Site) SelectBar(
+                        count = AddSelect.picked.size,
+                        onAdd = { followPicked(AddSelect.picked.toList(), null); AddSelect.clear() },
+                        onFolder = { askFolder = true },
+                    )
+                }
                 // The group new feeds go to: one line at the bottom, in reach of the thumb.
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                 GroupLine(
@@ -573,6 +606,25 @@ fun AddFeedPage(
                         waitingForNewGroup = true
                         viewModel.showNewGroupDialog()
                     },
+                )
+            }
+            if (askFolder) {
+                var folder by remember { mutableStateOf("") }
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { askFolder = false },
+                    title = { Text("Make a folder") },
+                    text = {
+                        Column {
+                            Text("${AddSelect.picked.size} feeds go into a new folder on the Feeds page.", style = MaterialTheme.typography.bodyMedium)
+                            androidx.compose.material3.OutlinedTextField(value = folder, onValueChange = { folder = it }, label = { Text("Folder name") }, singleLine = true, modifier = Modifier.padding(top = 10.dp))
+                        }
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.Button(enabled = folder.isNotBlank(), shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = {
+                            followPicked(AddSelect.picked.toList(), folder.trim()); AddSelect.clear(); askFolder = false
+                        }) { Text("Make folder") }
+                    },
+                    dismissButton = { androidx.compose.material3.TextButton(onClick = { askFolder = false }) { Text("Cancel") } },
                 )
             }
             optionsFor?.let { url ->
@@ -1304,5 +1356,22 @@ private class DialogInput {
     fun letGo() {
         keyboard?.hide()
         focus?.clearFocus(force = true)
+    }
+}
+
+
+/** Lede (owner, 19 Dec, plan step 3): above "New feeds go to" while results are ticked. */
+@Composable
+private fun SelectBar(count: Int, onAdd: () -> Unit, onFolder: () -> Unit) {
+    androidx.compose.material3.Surface(
+        shape = AddLook.r(16), color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("$count selected", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            androidx.compose.material3.OutlinedButton(onClick = onFolder, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Make a folder") }
+            Spacer(Modifier.width(8.dp))
+            androidx.compose.material3.Button(onClick = onAdd, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Add $count") }
+        }
     }
 }

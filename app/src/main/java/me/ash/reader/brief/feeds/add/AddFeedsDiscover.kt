@@ -407,6 +407,80 @@ private fun SectionTitle(text: String, action: String? = null, onAction: (() -> 
     }
 }
 
+/** Lede (owner, 19 Dec, plan step 3): "Select" on result headings: tick several, then Add or Make a folder (bar in AddFeedPage). */
+internal object AddSelect {
+    var on by mutableStateOf(false)
+    val picked = androidx.compose.runtime.mutableStateListOf<FeedCatalogue.Entry>()
+    fun isPicked(url: String) = picked.any { it.url == url }
+    fun toggle(e: FeedCatalogue.Entry) { if (isPicked(e.url)) picked.removeAll { it.url == e.url } else picked.add(e) }
+    fun clear() { on = false; picked.clear() }
+}
+
+/** A result heading with Select (Done while ticking). */
+@Composable
+internal fun ResultsTitle(text: String, side: String? = null) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { SectionTitle(text) }
+        if (side != null) Text(side, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = { if (AddSelect.on) AddSelect.clear() else AddSelect.on = true }) { Text(if (AddSelect.on) "Done" else "Select") }
+    }
+}
+
+/** Lede (owner, 19 Dec, step 3): rows the shape of real results while a source loads (not an endless bar). */
+@Composable
+internal fun LoadingRows(count: Int = 3) {
+    val grey = MaterialTheme.colorScheme.surfaceContainerHigh
+    repeat(count) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(grey))
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Box(Modifier.fillMaxWidth(0.7f).height(12.dp).clip(RoundedCornerShape(4.dp)).background(grey))
+                Box(Modifier.padding(top = 6.dp).fillMaxWidth(0.4f).height(10.dp).clip(RoundedCornerShape(4.dp)).background(grey))
+            }
+        }
+    }
+}
+
+/** Lede (owner, 19 Dec, step 3): why a source shows nothing, said plainly, with Retry or Add a key. */
+@Composable
+internal fun ProblemCard(title: String, sub: String, action: String? = null, onAction: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(AddLook.r(12)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (action != null && onAction != null) androidx.compose.material3.OutlinedButton(onClick = onAction, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(action) }
+    }
+}
+
+/** A source's problem as a card: Reddit's missing key gets "Add a key", anything else Retry. */
+@Composable
+internal fun SourceProblem(label: String, problem: String, onRetry: () -> Unit) {
+    var keyOpen by remember { mutableStateOf(false) }
+    if (problem.contains("app key", ignoreCase = true)) ProblemCard("Reddit needs an app key", "Lemmy still works", "Add a key") { keyOpen = true }
+    else if (problem.startsWith("Nothing found")) ProblemCard(problem, "Try fewer or other words")
+    else ProblemCard("$label didn't answer", problem, "Retry", onRetry)
+    if (keyOpen) me.ash.reader.brief.discover.RedditKeyDialog { keyOpen = false }
+}
+
+/**
+ * Lede (owner, 19 Dec, step 2): web results (from the owner's SearXNG) turned into followable sites: each
+ * site's home page is checked for a feed, as Describe does with the AI's picks; sites without one are dropped.
+ */
+internal suspend fun feedsOnSites(context: Context, results: List<me.ash.reader.brief.discover.OwnServices.WebResult>, max: Int = 8): List<FeedCatalogue.Entry> = coroutineScope {
+    results.distinctBy { runCatching { java.net.URI(it.url).host.removePrefix("www.") }.getOrDefault(it.url) }.take(max + 4).map { r ->
+        async {
+            val host = runCatching { java.net.URI(r.url).host }.getOrNull() ?: return@async null
+            FeedSourceResolver.candidates("https://$host/").take(6).firstNotNullOfOrNull { feed ->
+                FeedPreview.load(context, feed)?.let { FeedCatalogue.Entry(r.title.ifBlank { host }.take(80), feed, host.removePrefix("www.") + if (r.text.isNotBlank()) " · " + r.text.take(90) else "", FeedCatalogue.Category.World, "", "") }
+            }
+        }
+    }.awaitAll().filterNotNull().distinctBy { FollowKey.of(it.url) }.take(max)
+}
+
 /** The start page: explore topics and more topics (Trending is a Discover filter now). */
 @Composable
 fun DiscoverHome(a: AddFeedsActions, columns: Int? = null) { // Lede (adaptive UI): columns = the right column of the two-column start page
@@ -740,7 +814,7 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
             Row(
                 Modifier.fillMaxWidth().background(if (card && !sideways) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.background).holdCapture(cap)
                     .combinedClickable(
-                        onClick = { a.open(AddPage.Site(e.url, e.title, e.desc)) },
+                        onClick = { if (AddSelect.on && !card) { if (!isFollowed) AddSelect.toggle(e) } else a.open(AddPage.Site(e.url, e.title, e.desc)) },
                         onLongClick = {
                             if (me.ash.reader.brief.motion.HoldMenu.enabled) {
                                 me.ash.reader.brief.motion.openHoldMenu(cap, onTap = { a.open(AddPage.Site(e.url, e.title, e.desc)) }) { close ->
@@ -757,7 +831,11 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
                     if (card && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (sideways) 2 else 1, overflow = TextOverflow.Ellipsis)
                     if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                FollowPill(e, a) { confirmUnfollow = true }
+                // Lede (owner, 19 Dec, step 3): a tick box while selecting; followed ones can't be ticked.
+                if (AddSelect.on && !card) {
+                    if (isFollowed) Icon(Icons.Outlined.Check, contentDescription = "Following", modifier = Modifier.padding(12.dp).size(20.dp), tint = MaterialTheme.colorScheme.outline)
+                    else androidx.compose.material3.Checkbox(checked = AddSelect.isPicked(e.url), onCheckedChange = { AddSelect.toggle(e) })
+                } else FollowPill(e, a) { confirmUnfollow = true }
             }
             HoldFollowMenu(e, a, menu, { confirmUnfollow = true }) { menu = false }
         }
@@ -948,10 +1026,15 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
 @Composable
 private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActions) {
     var results by remember(kind) { mutableStateOf<List<FeedCatalogue.Entry>?>(null) }
-    LaunchedEffect(kind, query) {
-        results = null
+    var problem by remember(kind) { mutableStateOf<String?>(null) }
+    var retry by remember { mutableStateOf(0) }
+    LaunchedEffect(kind, query, retry) {
+        results = null; problem = null
         kotlinx.coroutines.delay(450) // after a pause in typing
-        results = SourceDirectory.search(kind, query)
+        // Lede (owner, 19 Dec, step 3): what went wrong is kept, so it can be said instead of "nothing found".
+        val got = SourceDirectory.searchChecked(kind, query)
+        problem = got.problem
+        results = got.list
     }
     val text = query.trim()
     val looksLikeLink = FeedSourceResolver.detect(text) != null || "://" in text || (text.contains('.') && !text.contains(' '))
@@ -965,12 +1048,14 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
     if (kind == FeedCatalogue.Kind.Reddit && found != null && found.isNotEmpty()) {
         val reddit = found.filterNot { it.desc.startsWith("Lemmy ·") }
         val lemmy = found.filter { it.desc.startsWith("Lemmy ·") }
-        if (reddit.isNotEmpty()) { SectionTitle("From Reddit"); reddit.forEach { SourceItem(it, a, card = false) } }
-        if (lemmy.isNotEmpty()) { SectionTitle("From Lemmy"); lemmy.forEach { SourceItem(it, a, card = false) } }
+        if (reddit.isNotEmpty()) { ResultsTitle("From Reddit"); reddit.forEach { SourceItem(it, a, card = false) } }
+        if (lemmy.isNotEmpty()) { ResultsTitle("From Lemmy"); lemmy.forEach { SourceItem(it, a, card = false) } }
     } else {
-    SectionTitle("Results")
+    ResultsTitle("Results")
+    val why = problem
     when {
-        found == null -> me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+        found == null -> LoadingRows()
+        found.isEmpty() && why != null && !(kind == FeedCatalogue.Kind.Reddit && me.ash.reader.brief.discover.RedditKey.needsKey) -> SourceProblem(kind.label, why) { retry++ }
         found.isEmpty() -> Text("Nothing found on ${kind.label} for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else -> found.forEach { SourceItem(it, a, card = false) }
     }
@@ -1045,10 +1130,13 @@ private fun YouTubeLive(query: String, a: AddFeedsActions) {
         }
     }
     var results by remember { mutableStateOf<List<FeedCatalogue.Entry>?>(null) }
-    LaunchedEffect(query, c.type, c.newest, c.within, c.length) {
-        results = null
+    var timedOut by remember { mutableStateOf(false) }
+    var retry by remember { mutableStateOf(0) }
+    LaunchedEffect(query, c.type, c.newest, c.within, c.length, retry) {
+        results = null; timedOut = false
         kotlinx.coroutines.delay(450) // after a pause in typing
-        val found = YouTubeSearch.search(query, c.type, sortNewest = c.newest, within = if (videos) c.within else YouTubeSearch.When.Any, length = if (c.type == YouTubeSearch.Type.Videos) c.length else YouTubeSearch.Length.Any)
+        val found = kotlinx.coroutines.withTimeoutOrNull(25_000) { YouTubeSearch.search(query, c.type, sortNewest = c.newest, within = if (videos) c.within else YouTubeSearch.When.Any, length = if (c.type == YouTubeSearch.Type.Videos) c.length else YouTubeSearch.Length.Any) }
+        if (found == null) { timedOut = true; results = emptyList(); return@LaunchedEffect } // Lede (19 Dec, step 3): no endless loading
         results = if (found.isEmpty() && c.type == YouTubeSearch.Type.Channels) SourceDirectory.search(FeedCatalogue.Kind.YouTube, query) else found
     }
     val text = query.trim()
@@ -1056,10 +1144,11 @@ private fun YouTubeLive(query: String, a: AddFeedsActions) {
         SectionTitle("Add this")
         SourceItem(FeedCatalogue.Entry(text, text, "Follow what you pasted", FeedCatalogue.Category.World, "", "", FeedCatalogue.Kind.YouTube), a, card = false)
     }
-    SectionTitle(c.type.label)
+    ResultsTitle(c.type.label)
     val found = results
     when {
-        found == null -> me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+        found == null -> LoadingRows()
+        timedOut -> ProblemCard("YouTube didn't answer in 25 s", "Check the connection", "Retry") { retry++ }
         found.isEmpty() -> Text("Nothing found on YouTube for that" + (if (videos && (c.within != YouTubeSearch.When.Any || c.length != YouTubeSearch.Length.Any)) " with these filters." else "."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else -> found.forEach { SourceItem(it, a, card = false) }
     }
@@ -1079,11 +1168,11 @@ private fun PodcastResults(a: AddFeedsActions, picks: List<FeedCatalogue.Entry>)
     var top by remember { mutableStateOf<List<FeedCatalogue.Entry>>(emptyList()) }
     LaunchedEffect(Unit) { top = PodcastDirectory.top().map(PodcastDirectory::entryOf) }
     if (picks.isNotEmpty()) {
-        SectionTitle("Picked for Lede")
-        picks.forEach { SourceItem(it, a, card = AddFeedsPrefs.cards) }
+        ResultsTitle("Picked for Lede")
+        picks.forEach { SourceItem(it, a, card = AddFeedsPrefs.cards && !AddSelect.on) }
     }
     if (top.isNotEmpty()) {
-        SectionTitle("Top podcasts where you are")
+        ResultsTitle("Top podcasts " + (PodcastDirectory.countryOverride?.let { "in " + Places.name(it) } ?: "where you are"))
         top.forEach { SourceItem(it, a, card = false) }
     }
     Text("Charts: Apple's podcast directory, as GlassCast uses it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
@@ -1222,51 +1311,62 @@ fun DescribePane(a: AddFeedsActions) {
             e to words.count { it in hay }
         }.filter { it.second > 0 }.sortedByDescending { it.second }.take(10).map { it.first }
     }
+    // Lede (owner, 19 Dec, plan step 3): each source shows as soon as it answers, with why when it doesn't.
+    val parts = remember { androidx.compose.runtime.mutableStateListOf<DescribePart>() }
+    fun run(part: DescribePart) {
+        part.list = null; part.problem = null
+        scope.launch {
+            val got = kotlinx.coroutines.withTimeoutOrNull(part.limit) { runCatching { part.load() } }
+            when {
+                got == null -> { part.problem = "No answer in ${part.limit / 1000} s"; part.list = emptyList() }
+                got.isFailure -> { part.problem = got.exceptionOrNull()?.message ?: "No answer"; part.list = emptyList() }
+                else -> { val (list, why) = got.getOrThrow(); part.problem = why ?: if (list.isEmpty()) "Nothing found for \"$asked\"" else null; part.list = list }
+            }
+            if (parts.all { it.list != null }) {
+                working = false
+                note = if (parts.all { it.list.isNullOrEmpty() }) "Nothing more found. Try other words." else null
+            }
+        }
+    }
     fun searchFurther() {
         val wanted = asked.ifBlank { return }
         if (working) return
         val summarizer = me.ash.reader.brief.ai.summarizerOf(context)
         val aiReady = summarizer.canGenerate()
-        working = true; note = null; further = emptyList()
-        scope.launch {
-            val groups = mutableListOf<Pair<String, List<FeedCatalogue.Entry>>>()
-            if (aiReady) {
-                suspend fun ask(prompt: String): List<Triple<String, String, String>> {
-                    var answer = ""
-                    summarizer.runAction(prompt, "Find feeds", wanted).catch { }.collect { answer = it }
-                    return answer.lines().mapNotNull { line ->
-                        val parts = line.trim().trimStart('-', '*', '•', ' ').split("|").map { it.trim() }
-                        if (parts.size >= 2 && parts[1].contains('.')) Triple(parts[0], parts[1], parts.getOrElse(2) { "" }) else null
-                    }.take(12)
-                }
-                suspend fun check(picks: List<Triple<String, String, String>>) = coroutineScope {
-                    picks.map { (name, url, why) ->
-                        async {
-                            FeedSourceResolver.candidates(url).take(6).firstNotNullOfOrNull { feed ->
-                                FeedPreview.load(context, feed)?.let { FeedCatalogue.Entry(name, feed, why, FeedCatalogue.Category.World, "", "") }
-                            }
+        working = true; note = if (!aiReady) "Set up AI (Settings → AI) to also get sites suggested." else null; further = emptyList()
+        parts.clear()
+        if (aiReady) parts += DescribePart("Sites the AI suggests", 120_000) {
+            suspend fun ask(prompt: String): List<Triple<String, String, String>> {
+                var answer = ""
+                summarizer.runAction(prompt, "Find feeds", wanted).catch { }.collect { answer = it }
+                return answer.lines().mapNotNull { line ->
+                    // Lede (19 Dec, phone check): the AI sometimes numbers its lines ("10. Towards Data Science").
+                    val parts = line.trim().trimStart('-', '*', '•', ' ').replace(Regex("^\\d+[.)]\\s*"), "").split("|").map { it.trim() }
+                    if (parts.size >= 2 && parts[1].contains('.')) Triple(parts[0], parts[1], parts.getOrElse(2) { "" }) else null
+                }.take(12)
+            }
+            suspend fun check(picks: List<Triple<String, String, String>>) = coroutineScope {
+                picks.map { (name, url, why) ->
+                    async {
+                        FeedSourceResolver.candidates(url).take(6).firstNotNullOfOrNull { feed ->
+                            FeedPreview.load(context, feed)?.let { FeedCatalogue.Entry(name, feed, why, FeedCatalogue.Category.World, "", "") }
                         }
-                    }.awaitAll().filterNotNull()
-                }
-                val first = ask(DESCRIBE_PROMPT)
-                var sites = check(first)
-                if (sites.size < 4) sites = sites + check(ask(DESCRIBE_PROMPT_MORE + " Already tried: " + first.joinToString { it.second }))
-                if (sites.isNotEmpty()) groups += "Sites the AI suggests" to sites.distinctBy { FollowKey.of(it.url) }
-                further = groups.toList()
+                    }
+                }.awaitAll().filterNotNull()
             }
-            val live = coroutineScope {
-                listOf(FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.Bluesky)
-                    .map { k -> async { k to SourceDirectory.search(k, wanted).take(4) } }.awaitAll()
-            }
-            live.filter { it.second.isNotEmpty() }.forEach { (k, list) -> groups += "On ${k.label}" to list }
-            further = groups.toList()
-            working = false
-            note = when {
-                groups.isEmpty() -> "Nothing more found. Try other words."
-                !aiReady -> "Set up AI (Settings → AI) to also get sites suggested."
-                else -> null
-            }
+            val first = ask(DESCRIBE_PROMPT)
+            var sites = check(first)
+            if (sites.size < 4) sites = sites + check(ask(DESCRIBE_PROMPT_MORE + " Already tried: " + first.joinToString { it.second }))
+            sites.distinctBy { FollowKey.of(it.url) } to null
         }
+        listOf(FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.Bluesky).forEach { k ->
+            parts += DescribePart("On ${k.label}", 25_000) { SourceDirectory.searchChecked(k, wanted).let { it.list.take(4) to it.problem } }
+        }
+        // Lede (owner, 19 Dec, step 2): the web, through the owner's own SearXNG, when one is set.
+        if (me.ash.reader.brief.discover.OwnServices.searchReady) parts += DescribePart("From the web", 45_000) {
+            feedsOnSites(context, me.ash.reader.brief.discover.OwnServices.search(wanted)) to null
+        }
+        parts.forEach { run(it) }
     }
     Text("Describe what you want to read. Lede looks in its own list first; you can then search further.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
     Surface(shape = AddLook.r(16), color = addFill(), border = addBorder(), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
@@ -1293,18 +1393,33 @@ fun DescribePane(a: AddFeedsActions) {
                     Icon(Icons.Outlined.AutoAwesome, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text("Search further", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                        Text("Sites your AI suggests, and YouTube, Reddit, newsletters and Bluesky", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Text("Sites your AI suggests, and YouTube, Reddit, newsletters and Bluesky" + if (me.ash.reader.brief.discover.OwnServices.searchReady) ", and the web" else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
                     }
                 }
             }
         }
     }
-    if (working) me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
-    further?.forEach { (title, list) ->
-        SectionTitle(title)
-        list.forEach { SourceItem(it, a, card = false) }
+    if (further != null && parts.isNotEmpty()) {
+        val done = parts.count { it.list != null }
+        if (done < parts.size) Text("$done of ${parts.size} sources done", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+    }
+    if (further != null) parts.forEach { part -> // further = null: a new "Find feeds" hides the last search's parts
+        val list = part.list
+        val why = part.problem
+        ResultsTitle(part.title)
+        when {
+            list == null -> LoadingRows(2)
+            list.isEmpty() && why != null -> SourceProblem(part.title.removePrefix("On "), why) { run(part) }
+            else -> list.forEach { SourceItem(it, a, card = false) }
+        }
     }
     note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp)) }
+}
+
+/** Lede (owner, 19 Dec, step 3): one source of Describe's "Search further", filled in when it answers. */
+internal class DescribePart(val title: String, val limit: Long, val load: suspend () -> Pair<List<FeedCatalogue.Entry>, String?>) {
+    var list by mutableStateOf<List<FeedCatalogue.Entry>?>(null)
+    var problem by mutableStateOf<String?>(null)
 }
 
 private const val DESCRIBE_PROMPT =
@@ -1362,6 +1477,12 @@ private fun TelegramPane(a: AddFeedsActions) {
                 },
                 modifier = Modifier.padding(top = 10.dp),
             ) { Text(if (channels.size == 1) "Follow @$channel" else "Follow ${channels.size} channels as one feed") }
+            // Lede (owner, 19 Dec, step 2): the same channel through the owner's own RSSHub, when one is set.
+            if (channels.size == 1) me.ash.reader.brief.discover.OwnServices.rsshubFeed("/telegram/channel/$channel")?.let { hub ->
+                androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { a.follow(hub, "@$channel") }, modifier = Modifier.padding(top = 6.dp)) {
+                    Text("Follow through your RSSHub")
+                }
+            }
             var words by remember { mutableStateOf("") }
             androidx.compose.material3.OutlinedTextField(
                 value = words, onValueChange = { words = it },
@@ -1384,10 +1505,52 @@ private fun TelegramPane(a: AddFeedsActions) {
                 }
             }
         }
+        if (me.ash.reader.brief.discover.OwnServices.searchReady) TelegramChannelSearch(a)
         Text(
             "Public channels only. Lede reads each channel's public page from your phone, so no Telegram account is needed. Private groups can't be followed, and this is not a search of all of Telegram.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp),
         )
+    }
+}
+
+/**
+ * Lede (owner, 19 Dec, step 2): finds public channels through the owner's SearXNG ("site:t.me" and the
+ * words), keeping only addresses that name a channel. Shown only when a SearXNG address is set.
+ */
+@Composable
+private fun TelegramChannelSearch(a: AddFeedsActions) {
+    var words by remember { mutableStateOf("") }
+    var found by remember { mutableStateOf<List<FeedCatalogue.Entry>?>(null) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    var retry by remember { mutableStateOf(0) }
+    val skip = setOf("joinchat", "addstickers", "addemoji", "share", "proxy", "socks", "login", "contact", "iv", "setlanguage", "addtheme", "boost")
+    androidx.compose.material3.OutlinedTextField(
+        value = words, onValueChange = { words = it },
+        placeholder = { Text("Find channels about… (your SearXNG)") },
+        leadingIcon = { Icon(Icons.Outlined.Search, null) },
+        singleLine = true, shape = AddLook.r(14), modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+    )
+    if (words.isBlank()) return
+    LaunchedEffect(words, retry) {
+        found = null; problem = null
+        kotlinx.coroutines.delay(600)
+        runCatching { me.ash.reader.brief.discover.OwnServices.search("site:t.me " + words.trim()) }
+            .onSuccess { results ->
+                found = results.mapNotNull { r ->
+                    val name = me.ash.reader.brief.discover.TelegramFeed.channelOf(r.url)?.takeIf { it.lowercase() !in skip } ?: return@mapNotNull null
+                    FeedCatalogue.Entry("@$name", me.ash.reader.brief.feeds.WebFeed.addressOf("https://t.me/s/$name"), r.title.removeSuffix(" – Telegram").removeSuffix(" - Telegram").take(90), FeedCatalogue.Category.World, "", "", FeedCatalogue.Kind.Telegram)
+                }.distinctBy { it.title.lowercase() }
+            }
+            .onFailure { problem = it.message ?: "No answer"; found = emptyList() }
+    }
+    ResultsTitle("Channels")
+    val list = found
+    val why = problem
+    when {
+        list == null -> LoadingRows()
+        why != null -> SourceProblem("Your SearXNG", why) { retry++ }
+        list.isEmpty() -> Text("No public channels found for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else -> list.forEach { SourceItem(it, a, card = false) }
     }
 }
 

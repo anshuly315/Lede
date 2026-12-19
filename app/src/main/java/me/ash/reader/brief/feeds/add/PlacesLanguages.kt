@@ -402,6 +402,12 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
             }
         }
 
+        // ---- languages Google News lacks here: the web, through the owner's SearXNG (step 2) ----
+        val lacking = langs.filter { l -> places.none { p -> Places.edition(p, l) != null } }
+        if (lacking.isNotEmpty() && me.ash.reader.brief.discover.OwnServices.searchReady) {
+            lacking.forEach { l -> WebSitesFor(l, places.toList(), a) }
+        }
+
         // ---- picked several: add them, or make a folder of them ----
         if (picked.isNotEmpty()) {
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -752,3 +758,34 @@ private fun Note(text: String) =
         text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer,
         modifier = Modifier.fillMaxWidth().clip(AddLook.r(12)).background(MaterialTheme.colorScheme.tertiaryContainer).padding(12.dp),
     )
+
+
+/** Lede (owner, 19 Dec, step 2): news sites in [lang] found on the web by the owner's SearXNG, each checked for a feed. */
+@Composable
+private fun WebSitesFor(lang: String, places: List<String>, a: AddFeedsActions) {
+    val context = LocalContext.current
+    var asked by remember(lang) { mutableStateOf(false) }
+    var found by remember(lang) { mutableStateOf<List<FeedCatalogue.Entry>?>(null) }
+    var problem by remember(lang) { mutableStateOf<String?>(null) }
+    var retry by remember { mutableStateOf(0) }
+    Heading("Web · " + Places.label(lang), "your SearXNG")
+    if (!asked) {
+        OutlinedButton(onClick = { asked = true }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Search the web for " + Places.english(lang) + " news sites") }
+        return
+    }
+    LaunchedEffect(lang, retry) {
+        found = null; problem = null
+        runCatching {
+            val q = Places.english(lang) + " news " + places.joinToString(" ") { Places.name(it) }
+            feedsOnSites(context, me.ash.reader.brief.discover.OwnServices.search(q, language = lang))
+        }.onSuccess { found = it }.onFailure { problem = it.message ?: "No answer"; found = emptyList() }
+    }
+    val list = found
+    val why = problem
+    when {
+        list == null -> LoadingRows()
+        why != null -> SourceProblem("Your SearXNG", why) { retry++ }
+        list.isEmpty() -> Text("No sites with feeds found.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else -> list.forEach { SourceItem(it, a, card = false) }
+    }
+}

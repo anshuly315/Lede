@@ -127,6 +127,11 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                         me.ash.reader.brief.ui.style.PodcastIndexKeyRow()
                         me.ash.reader.brief.discover.RedditKeyRow()
                     }
+                    // Lede (owner, 19 Dec, plan step 2): addresses of the owner's own services; blank = as before.
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Your own services")
+                    SettingGroup {
+                        me.ash.reader.brief.discover.OwnServices.Kind.entries.forEach { me.ash.reader.brief.discover.OwnServiceRow(it) }
+                    }
                 }
                 item {
                     me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "For testing")

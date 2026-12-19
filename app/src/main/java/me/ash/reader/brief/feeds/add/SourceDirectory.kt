@@ -54,9 +54,15 @@ object SourceDirectory {
         FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Bluesky, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Podcast,
     ) || me.ash.reader.brief.discover.Providers.forKind(kind).isNotEmpty()
 
-    suspend fun search(kind: FeedCatalogue.Kind, term: String): List<FeedCatalogue.Entry> = withContext(Dispatchers.IO) {
-        if (term.isBlank()) return@withContext emptyList()
-        val own = runCatching {
+    suspend fun search(kind: FeedCatalogue.Kind, term: String): List<FeedCatalogue.Entry> = searchChecked(kind, term).list
+
+    /** Lede (owner, 19 Dec, step 3): results, and what went wrong with the source's own search (null: nothing). */
+    class Found(val list: List<FeedCatalogue.Entry>, val problem: String?)
+
+    suspend fun searchChecked(kind: FeedCatalogue.Kind, term: String): Found = withContext(Dispatchers.IO) {
+        if (term.isBlank()) return@withContext Found(emptyList(), null)
+        var problem: String? = null
+        val own = (kotlinx.coroutines.withTimeoutOrNull(20_000) { runCatching {
             when (kind) {
                 FeedCatalogue.Kind.Podcast -> PodcastDirectory.search(term).map(PodcastDirectory::entryOf).let { found -> found + topicMatches(term).filter { t -> found.none { it.url == t.url } } }
                 FeedCatalogue.Kind.Reddit -> reddit(term)
@@ -65,14 +71,14 @@ object SourceDirectory {
                 FeedCatalogue.Kind.YouTube -> youtube(term)
                 else -> emptyList()
             }
-        }.getOrDefault(emptyList())
+        }.getOrElse { problem = it.message ?: "No answer"; emptyList() } } ?: run { problem = "No answer in 20 s"; emptyList() })
         // Lede (19 Dec, discovery step 1): providers added for this tab (Lemmy beside Reddit…), after its own results.
         val more = kotlinx.coroutines.coroutineScope {
             me.ash.reader.brief.discover.Providers.forKind(kind).map { p ->
                 async { runCatching { p.search(me.ash.reader.brief.discover.SearchSpec(term)) }.getOrDefault(emptyList()) }
             }.awaitAll().flatten()
         }
-        (own + more).distinctBy { it.url }
+        Found((own + more).distinctBy { it.url }, problem)
     }
 
     /**

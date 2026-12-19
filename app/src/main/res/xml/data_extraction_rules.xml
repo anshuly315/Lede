@@ -9,6 +9,7 @@
         <exclude domain="sharedpref" path="brief_online_ai.xml" />
         <exclude domain="sharedpref" path="lede_cloud_backup.xml" />
         <exclude domain="sharedpref" path="lede_reddit_key.xml" />
+        <exclude domain="sharedpref" path="lede_own_services.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="database" path="." />
@@ -17,5 +18,6 @@
         <exclude domain="sharedpref" path="brief_online_ai.xml" />
         <exclude domain="sharedpref" path="lede_cloud_backup.xml" />
         <exclude domain="sharedpref" path="lede_reddit_key.xml" />
+        <exclude domain="sharedpref" path="lede_own_services.xml" />
     </device-transfer>
 </data-extraction-rules>

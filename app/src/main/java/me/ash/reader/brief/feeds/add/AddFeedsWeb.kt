@@ -125,8 +125,11 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
     // knows the site (it has bridges for hundreds of them); its "detect" link turns into the feed.
     if (note != null && found == null) AiButton()
     if (note != null && url.isNotBlank()) {
-        val bridge = "https://rss-bridge.org/bridge01/?action=detect&format=Atom&url=" + java.net.URLEncoder.encode(url.trim().let { if (it.startsWith("http")) it else "https://$it" }, "UTF-8")
-        androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { a.follow(bridge, url.trim()) }, modifier = Modifier.fillMaxWidth()) { Text("Try RSS-Bridge instead") }
+        val bridge = me.ash.reader.brief.discover.OwnServices.bridgeDetect(url) // Lede (19 Dec, step 2): the owner's own RSS-Bridge when set
+        val own = me.ash.reader.brief.discover.OwnServices.get(me.ash.reader.brief.discover.OwnServices.Kind.RssBridge)
+        androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { a.follow(bridge, url.trim()) }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (own != null) "Try RSS-Bridge (" + own.removePrefix("https://").removePrefix("http://") + ")" else "Try RSS-Bridge instead")
+        }
         Text("RSS-Bridge is a free service that makes feeds for sites without them. It works only for the sites it knows.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
     }
     found?.let { (title, stories) ->

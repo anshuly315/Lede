@@ -108,6 +108,7 @@ class AndroidApp : Application(), Configuration.Provider {
         me.ash.reader.brief.reading.ListReadingTime.start(this) { briefArticleDao.textOf(it) } // Brief You: the lists' reading times
         me.ash.reader.brief.feeds.FeedAccent.start(this) // Brief You: the feeds' colours, ready for the first list
         me.ash.reader.brief.discover.RedditKey.init(this) // Lede (19 Dec): the owner's Reddit app key, for refreshes in the background
+        me.ash.reader.brief.discover.OwnServices.init(this) // Lede (19 Dec, step 2): the owner's RSSHub, RSS-Bridge and SearXNG
         me.ash.reader.brief.media.ArticleMedia.start(this, briefArticleDao) // Brief You: articles' episodes, videos and comments links
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())

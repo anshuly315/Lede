@@ -212,6 +212,9 @@ object SettingsIndex {
         Extra("Hide Front page", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "briefing remove"),
         Extra("Podcast Index key", Route.HiddenSettings, "Advanced settings › Keys", "podcasts search indie api"),
         Extra("Reddit app key", Route.HiddenSettings, "Advanced settings › Keys", "reddit subreddit api key blocked lemmy"), // Lede (owner, 19 Dec)
+        Extra("RSSHub address", Route.HiddenSettings, "Advanced settings › Your own services", "rsshub route self-hosted telegram"), // Lede (owner, 19 Dec, step 2)
+        Extra("RSS-Bridge address", Route.HiddenSettings, "Advanced settings › Your own services", "rss-bridge bridge self-hosted web page"),
+        Extra("SearXNG address", Route.HiddenSettings, "Advanced settings › Your own services", "searxng search web self-hosted channels"),
         Extra("Add feeds: order of More topics", Route.Notifications, "Startup & alerts › On start (hold)", "topics sort"),
         Extra("Where the AI summary shows", Route.AiModel, "AI › At start (hold)", "summary box placement"),
         Extra("Pocket AI look", Route.AiModel, "AI › At start (hold)", "brain star icon"),

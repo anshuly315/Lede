@@ -128,6 +128,8 @@ object FeedSourceResolver {
      */
     suspend fun resolve(input: String): String {
         val text = input.trim()
+        // Lede (owner, 19 Dec, step 2): an RSSHub route ("/telegram/channel/durov") is a feed from the owner's RSSHub.
+        if (me.ash.reader.brief.discover.OwnServices.looksLikeRoute(text)) me.ash.reader.brief.discover.OwnServices.rsshubFeed(text)?.let { return it }
         val found = detect(text) ?: return text
         found.feedUrl?.let { return it }
         if (found.kind == Kind.Podcast) return withContext(Dispatchers.IO) { podcastFeed(text) }

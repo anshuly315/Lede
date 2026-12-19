@@ -115,9 +115,9 @@ falls back to the catalogue and SearXNG.
 
 ## 6. Roadmap (each step: mockup → owner's OK → build → phone check)
 
-1. **Places & languages** (one tab, replaces Countries; this round's mockup).
-2. **Own services settings:** RSSHub, RSS-Bridge, SearXNG addresses (Advanced settings › Keys).
-3. **Pick several, Add selected** on every result list; better loading and error states.
+1. **Places & languages** (one tab, replaces Countries). *Done 19 Dec (3b0ce52a).*
+2. **Own services settings:** RSSHub, RSS-Bridge, SearXNG addresses (Advanced settings › Your own services). *Built 19 Dec:* SearXNG finds Telegram channels, news sites for languages Google News lacks (Places) and sites for Describe; RSS-Bridge replaces the public one; an RSSHub route in the Add box becomes a feed, and the Telegram tab offers "Follow through your RSSHub". (Automatic fallback of a failing channel to RSSHub was left out: it would change how feeds refresh.)
+3. **Pick several, Add selected** on every result list; better loading and error states. *Built 19 Dec:* "Select" on result headings, a bar with Add N / Make a folder; loading rows; "needs a key", "didn't answer" (Retry) and "nothing found" said apart; Describe shows each source as it answers.
 4. **One saved-search editor:** name, words, leave-out words, place, language, pause, edit, delete.
 5. **Describe across sources** with source toggles, results arriving per source, one combined folder.
 6. **Telegram batch 2:** channel search via SearXNG/RSSHub, channel cards, media-only feeds.
