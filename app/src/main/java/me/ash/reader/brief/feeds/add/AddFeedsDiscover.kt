@@ -834,7 +834,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
     val list = remember(kind, topic) { FeedCatalogue.ofKind(context, kind, topic) }
     val hint = when (kind) {
         FeedCatalogue.Kind.YouTube -> "a channel link or @handle"
-        FeedCatalogue.Kind.Reddit -> "r/name or a subreddit link"
+        FeedCatalogue.Kind.Reddit -> "r/name, a subreddit link or !community@lemmy"
         FeedCatalogue.Kind.Podcast -> "an Apple Podcasts link or feed"
         FeedCatalogue.Kind.Newsletter -> "a Substack or newsletter link"
         FeedCatalogue.Kind.Bluesky -> "@name.bsky.social or a profile link"
@@ -951,7 +951,7 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
         when (kind) {
             FeedCatalogue.Kind.Podcast -> "Search: Apple's podcast directory, as GlassCast uses it."
             FeedCatalogue.Kind.YouTube -> "Search: YouTube's channel results."
-            FeedCatalogue.Kind.Reddit -> "Search: Reddit's community search."
+            FeedCatalogue.Kind.Reddit -> "Search: Reddit's community search, then Lemmy communities (lemmy.world). Reddit stopped its RSS in Nov 2026, so Lede reads Reddit itself; Reddit says that ends in March 2027. Lemmy feeds stay."
             FeedCatalogue.Kind.Newsletter -> "Search: Substack's newsletters."
             FeedCatalogue.Kind.Bluesky -> "Search: Bluesky's public directory."
             else -> ""

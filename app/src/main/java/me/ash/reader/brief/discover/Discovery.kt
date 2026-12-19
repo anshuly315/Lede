@@ -53,7 +53,8 @@ object Providers {
     fun ensure() {
         if (ready) return
         ready = true
-        // Step 2 and later register their providers and virtual sources here.
+        VirtualFeeds.register(RedditFeed) // Reddit's RSS is gone (17 Nov 2026): read as JSON
+        register(LemmyProvider) // beside Reddit in the Reddit tab
     }
 
     @Synchronized

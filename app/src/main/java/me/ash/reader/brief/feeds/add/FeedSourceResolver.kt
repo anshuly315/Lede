@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
  */
 object FeedSourceResolver {
 
-    enum class Kind { Reddit, YouTube, YouTubePlaylist, Substack, Medium, Mastodon, Bluesky, Podcast } // Lede: more platforms
+    enum class Kind { Reddit, YouTube, YouTubePlaylist, Substack, Medium, Mastodon, Bluesky, Podcast, Lemmy } // Lede: more platforms (Lemmy: 19 Dec)
 
     /** What the text looks like, found without the network: [feedUrl] is null when a lookup is needed. */
     data class Detected(val kind: Kind, val title: String, val feedUrl: String?)
@@ -43,6 +43,9 @@ object FeedSourceResolver {
     private val BLUESKY = Regex("^(?:(?:https?://)?bsky\\.app/profile/([\\w.:\\-]+)(?:/.*)?|@?([\\w\\-]+\\.bsky\\.social))$", RegexOption.IGNORE_CASE)
     private val MASTODON_HANDLE = Regex("^@([\\w.]+)@([a-z0-9.\\-]+\\.[a-z]{2,})$", RegexOption.IGNORE_CASE)
     private val MASTODON_URL = Regex("^(?:https?://)?((?:mastodon|mstdn|fosstodon|hachyderm|infosec|mas)\\.[a-z0-9.\\-]+)/@([\\w.]+)/?$", RegexOption.IGNORE_CASE)
+    // Lede (19 Dec): Lemmy communities, as !name@instance or a community link on a known instance.
+    private val LEMMY_BANG = Regex("^!([\\w]{2,40})@([a-z0-9.\\-]+\\.[a-z]{2,})$", RegexOption.IGNORE_CASE)
+    private val LEMMY_URL = Regex("^(?:https?://)?((?:[a-z0-9\\-]+\\.)*(?:lemmy\\.[a-z.]+|lemm\\.ee|sh\\.itjust\\.works|programming\\.dev|beehaw\\.org|sopuli\\.xyz|feddit\\.[a-z]+|discuss\\.tchncs\\.de|lemmy\\.zip))/c/([\\w]{2,40})(?:@([a-z0-9.\\-]+))?/?$", RegexOption.IGNORE_CASE)
     private val APPLE_PODCAST = Regex("podcasts\\.apple\\.com/.*?id(\\d{5,})", RegexOption.IGNORE_CASE)
 
     private fun channelFeed(id: String) = "https://www.youtube.com/feeds/videos.xml?channel_id=$id"
@@ -83,6 +86,13 @@ object FeedSourceResolver {
         }
         MASTODON_URL.matchEntire(text)?.let { m ->
             return Detected(Kind.Mastodon, "@${m.groupValues[2]}@${m.groupValues[1]}", "https://${m.groupValues[1]}/@${m.groupValues[2]}.rss")
+        }
+        LEMMY_BANG.matchEntire(text)?.let { m ->
+            return Detected(Kind.Lemmy, "!${m.groupValues[1]}@${m.groupValues[2]}", me.ash.reader.brief.discover.LemmyProvider.feedOf(m.groupValues[2], m.groupValues[1]))
+        }
+        LEMMY_URL.matchEntire(text)?.let { m ->
+            val home = m.groupValues[3].ifBlank { m.groupValues[1] }
+            return Detected(Kind.Lemmy, "!${m.groupValues[2]}@$home", me.ash.reader.brief.discover.LemmyProvider.feedOf(home, m.groupValues[2]))
         }
         APPLE_PODCAST.find(text)?.let { return Detected(Kind.Podcast, "Apple Podcasts show", null) }
 
