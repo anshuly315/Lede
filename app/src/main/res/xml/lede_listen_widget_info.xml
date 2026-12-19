@@ -1,6 +1,7 @@
 <!-- Lede (10 Dec): resizable; drawn in the look from Settings → Widgets -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_listen_desc"
+    android:previewLayout="@layout/lede_widget_preview_listen"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minWidth="110dp"
     android:minHeight="110dp"

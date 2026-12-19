@@ -1,6 +1,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="me.ash.reader.ui.widget.WidgetConfigActivity"
-    android:description="@string/widget_description"
+    android:description="@string/widget_card_desc"
+    android:previewLayout="@layout/lede_widget_preview_card"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:maxResizeWidth="624dp"
     android:maxResizeHeight="640dp"

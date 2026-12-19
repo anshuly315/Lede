@@ -844,4 +844,5 @@
     <!-- Lede (20 Dec, settings clean-up): page names as Settings shows them, for the settings search -->
     <string name="lede_bar_and_buttons">Bar &amp; buttons</string>
     <string name="lede_refresh_and_accounts">Refresh &amp; accounts</string>
+    <string name="widget_card_desc">One story with its picture</string> <!-- Lede (20 Dec): its own line in the widget list -->
 </resources>

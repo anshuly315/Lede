@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lede (owner, 20 Dec): colours of the widget previews in the launcher's widget list -->
+<resources>
+    <color name="lede_wp_bg">#FF1D1B22</color>
+    <color name="lede_wp_text">#FFE9E3F0</color>
+    <color name="lede_wp_sub">#FFB3ABC0</color>
+    <color name="lede_wp_accent">#FFCBBCFF</color>
+    <color name="lede_wp_chip">#FF3A3446</color>
+    <color name="lede_wp_on_accent">#FF2A1D5C</color>
+    <color name="lede_wp_art">#FF4A4458</color>
+</resources>

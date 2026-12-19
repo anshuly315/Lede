@@ -3,6 +3,7 @@
     android:configure="me.ash.reader.ui.widget.WidgetConfigActivity"
     android:widgetFeatures="reconfigurable|configuration_optional"
     android:description="@string/widget_readlater_desc"
+    android:previewLayout="@layout/lede_widget_preview_readlater"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minWidth="110dp"
     android:minHeight="110dp"
