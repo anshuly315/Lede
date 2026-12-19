@@ -1175,7 +1175,7 @@ private fun YouTubeLive(query: String, a: AddFeedsActions) {
             if (c.type == YouTubeSearch.Type.Videos) me.ash.reader.brief.ui.LedeFilterChip(selected = c.noShorts, onClick = { c.noShorts = !c.noShorts }, label = { Text("No Shorts") }) // Lede (step 7)
             }
             // Lede (19 Dec, step 7): search as a speaker of a language (YouTube ranks it first; there is no strict filter).
-            Box {
+            if (videos) Box {
                 me.ash.reader.brief.ui.LedeFilterChip(selected = c.language != null, onClick = { langOpen = true }, label = { Text("Language: " + (c.language?.let { Places.label(it) } ?: "phone's") + " ▾") })
                 me.ash.reader.brief.ui.BriefDropdownMenu(expanded = langOpen, onDismissRequest = { langOpen = false }) {
                     DropdownMenuItem(text = { Text("The phone's language") }, onClick = { c.language = null; langOpen = false })
@@ -1192,7 +1192,7 @@ private fun YouTubeLive(query: String, a: AddFeedsActions) {
     LaunchedEffect(query, c.type, c.newest, c.within, c.length, shortsMode, c.language, retry) {
         results = null; timedOut = false
         kotlinx.coroutines.delay(450) // after a pause in typing
-        val found = kotlinx.coroutines.withTimeoutOrNull(25_000) { YouTubeSearch.search(query, c.type, sortNewest = c.newest, within = if (videos) c.within else YouTubeSearch.When.Any, length = if (c.type == YouTubeSearch.Type.Videos) c.length else YouTubeSearch.Length.Any, shorts = shortsMode, language = c.language) }
+        val found = kotlinx.coroutines.withTimeoutOrNull(25_000) { YouTubeSearch.search(query, c.type, sortNewest = c.newest, within = if (videos) c.within else YouTubeSearch.When.Any, length = if (c.type == YouTubeSearch.Type.Videos) c.length else YouTubeSearch.Length.Any, shorts = shortsMode, language = if (videos) c.language else null) }
         if (found == null) { timedOut = true; results = emptyList(); return@LaunchedEffect } // Lede (19 Dec, step 3): no endless loading
         results = if (found.isEmpty() && c.type == YouTubeSearch.Type.Channels) SourceDirectory.search(FeedCatalogue.Kind.YouTube, query) else found
     }
@@ -1218,7 +1218,7 @@ private fun YouTubeLive(query: String, a: AddFeedsActions) {
         "Save this search as a feed",
         (if (shortsMode == YouTubeSearch.ShortsMode.Only) "New Shorts" else "New videos") + " for \"$text\"" + (if (c.within != YouTubeSearch.When.Any) " (" + c.within.label.lowercase() + ")" else "") +
             (if (shortsMode == YouTubeSearch.ShortsMode.Hide) ", without Shorts," else "") + " arrive with every refresh. Add -word to leave words out.",
-    ) { a.follow(YouTubeSearch.SavedSearch.addressOf(text, c.within.days, shortsMode, c.language), (if (shortsMode == YouTubeSearch.ShortsMode.Only) "YouTube Shorts: " else "YouTube: ") + text) }
+    ) { a.follow(YouTubeSearch.SavedSearch.addressOf(text, c.within.days, shortsMode, if (videos) c.language else null), (if (shortsMode == YouTubeSearch.ShortsMode.Only) "YouTube Shorts: " else "YouTube: ") + text) }
     Text(
         "Search: YouTube, read by NewPipe's extractor; no Google account. YouTube orders results; Newest, date and length sort and filter what it returns.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp),
@@ -1488,7 +1488,7 @@ fun SitePage(page: AddPage.Site, a: AddFeedsActions) {
         val facts = listOf(
             preview?.perWeek?.takeIf { it > 0 }?.let { "$it articles/week" } ?: "",
             if (entry.full) "Full article" else "",
-            preview?.items?.firstOrNull()?.date?.takeIf { it > 0 }?.let { "Updated ${FeedPreview.ago(it)} ago" } ?: "",
+            preview?.items?.firstOrNull()?.date?.takeIf { it > 0 }?.let { if (System.currentTimeMillis() - it > 7 * 86_400_000L) "Updated ${FeedPreview.ago(it)}" else "Updated ${FeedPreview.ago(it)} ago" } ?: "", // Lede (19 Dec): no "10 Dec ago"
         ).filter { it.isNotBlank() }
         if (facts.isNotEmpty()) Text(facts.joinToString("  ·  ").uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
         TextButton(onClick = { openLink(context, entry.url) }) { Text("Website ↗") }

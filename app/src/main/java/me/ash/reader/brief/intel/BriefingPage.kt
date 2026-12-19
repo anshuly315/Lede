@@ -277,10 +277,13 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                     )
                     // Lede (owner, 19 Dec: older item): lead with the first of the top stories that has a picture,
                     // and never with a page the owner saved (Saved articles); the first story when none has one.
-                    val lead = shownStories.take(8).firstOrNull { st ->
+                    val withPicture = { st: me.ash.reader.brief.intel.Story ->
                         !me.ash.reader.brief.readlater.ReadLater.isSavedFeed(st.lead.feed) &&
                             me.ash.reader.brief.reading.FeedContent.listImage(st.lead.article.img, st.lead.article.link) != null
-                    } ?: shownStories.firstOrNull { !me.ash.reader.brief.readlater.ReadLater.isSavedFeed(it.lead.feed) } ?: shownStories.firstOrNull()
+                    }
+                    // Lede (19 Dec): when the top 8 have no picture (a Google News folder fills them), look a little further.
+                    val lead = shownStories.take(8).firstOrNull(withPicture) ?: shownStories.take(20).firstOrNull(withPicture)
+                        ?: shownStories.firstOrNull { !me.ash.reader.brief.readlater.ReadLater.isSavedFeed(it.lead.feed) } ?: shownStories.firstOrNull()
                     if (lead != null) item(key = "lead-" + lead.lead.article.id) { card(lead, maxOf(size, 3)) }
                     val sections = shownStories.filter { it !== lead }.groupBy { it.lead.feed.groupId }.toList()
                     sections.forEach { (groupId, list) ->

@@ -55,6 +55,7 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
     var lookingForSitemap by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     var groups by remember { mutableStateOf<List<WebFeed.Group>?>(null) }
+    var picked by remember { mutableStateOf<WebFeed.Group?>(null) } // shown by name, not as its CSS selector
 
     fun analyze() {
         if (url.isBlank() || working) return
@@ -119,7 +120,7 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
                 androidx.compose.runtime.LaunchedEffect(page) {
                     groups = withContext(Dispatchers.Default) { runCatching { WebFeed.groups(WebFeed.pageOf(WebFeed.addressOf(url)), page) }.getOrDefault(emptyList()) }
                 }
-                ListPicker(groups) { g -> which = g.selector; picking = false; analyze() }
+                ListPicker(groups) { g -> which = g.selector; picked = g; picking = false; analyze() }
             }
         }
     }
@@ -134,7 +135,13 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
         placeholder = { Text("Web page address") }, singleLine = true, shape = AddLook.r(14),
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
     )
-    OutlinedTextField(
+    val chosen = picked?.takeIf { it.selector == which }
+    if (chosen != null) androidx.compose.material3.Surface(shape = AddLook.r(14), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("The list you picked (${chosen.size} links)", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f))
+            androidx.compose.material3.TextButton(onClick = { which = ""; picked = null; found = null }) { Text("Clear") }
+        }
+    } else OutlinedTextField(
         value = which, onValueChange = { which = it; found = null },
         placeholder = { Text("Which stories? (optional: words in their links or titles)") }, singleLine = true, shape = AddLook.r(14),
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
