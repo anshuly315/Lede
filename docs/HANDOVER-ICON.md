@@ -29,8 +29,12 @@ This section is newer than the rest of the note; where they differ, this one is 
     both, for Feeds and the lists together). Tonal elevation stays; the section hides in E-ink.
 - **One branch from 20 Dec:** the owner asked to combine the builds, so the Duet thread's work continues on
   `lede-icon-build` too (its Reddit fix, the loading line under a card that stops when a site refuses the preview,
-  is added here). `claude/project-thread-hb7am2` in `D:\Repos\Lede-reading` stops at `757e8b5c`.
-- **Not seen on the phone yet:** everything in the second round and the Reddit fix.
+  is added here). Branch `claude/project-thread-hb7am2` ends at `54bc4d5f` (the same fixes, local only). On 20 Dec the
+  worktrees `D:\Repos\Lede-reading`, `Lede-build` and `Lede-daynight` were removed (their branches stay); the
+  folders left are `D:\Repos\Lede` (the owner's) and `D:\Repos\Lede-icon` (this work).
+- **Seen on the phone (20 Dec, APK "icon3"):** Classic's combined opening, the Greeting name, the Greeting card in
+  Classic, the Filter bar section, the Reddit loading line and the Motion tile. Not seen: the Classic line draw and glass
+  on Greeting and Plain (the owner's Glass switch is off).
 - Decision 10 below still calls the look "Brief You"; read it as "Greeting".
 
 For Claude Duet (or anyone picking this up). Everything here was decided by the owner (Anshul) in the thread "Design a new Lede app icon". All code below was written in the cloud WITHOUT a compiler; nothing was built or seen on the phone when this note was written.
