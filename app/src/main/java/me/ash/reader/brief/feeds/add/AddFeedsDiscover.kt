@@ -11,6 +11,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import me.ash.reader.brief.discover.YouTubeSearch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -864,6 +865,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
             Icon(if (AddFeedsPrefs.cards) Icons.Outlined.ViewList else Icons.Outlined.GridView, contentDescription = if (AddFeedsPrefs.cards) "Show as a list" else "Show as cards")
         }
     }
+    if (live && query.isNotBlank() && kind == FeedCatalogue.Kind.YouTube) return YouTubeLive(query, a) // Lede (19 Dec): channels, videos, playlists, live
     if (live && query.isNotBlank()) return LiveResults(kind, query, a)
     if (kind == FeedCatalogue.Kind.Telegram) return TelegramPane(a) // Lede (8 Dec)
     // Lede (owner, 8 Dec): NewsBlur's catalogue, by its categories, in a drop-down (not pills).
@@ -956,6 +958,69 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
             FeedCatalogue.Kind.Bluesky -> "Search: Bluesky's public directory."
             else -> ""
         },
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp),
+    )
+}
+
+/**
+ * Lede (19 Dec, discovery step 3): YouTube search by type (channels, videos, playlists, live) with
+ * Newest, date and length filters, through NewPipeExtractor. Following a video or a live stream follows
+ * its channel. If the extractor finds nothing for channels, the older page reading is tried.
+ */
+private object YouTubeChoice {
+    var type by mutableStateOf(YouTubeSearch.Type.Channels)
+    var newest by mutableStateOf(false)
+    var within by mutableStateOf(YouTubeSearch.When.Any)
+    var length by mutableStateOf(YouTubeSearch.Length.Any)
+}
+
+@Composable
+private fun YouTubeLive(query: String, a: AddFeedsActions) {
+    val c = YouTubeChoice
+    Row(Modifier.padding(top = 10.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        YouTubeSearch.Type.entries.forEach { t -> me.ash.reader.brief.ui.LedeFilterChip(selected = c.type == t, onClick = { c.type = t }, label = { Text(t.label) }) }
+    }
+    val videos = c.type == YouTubeSearch.Type.Videos || c.type == YouTubeSearch.Type.Live
+    if (videos) {
+        var whenOpen by remember { mutableStateOf(false) }
+        var lengthOpen by remember { mutableStateOf(false) }
+        Row(Modifier.padding(top = 8.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            me.ash.reader.brief.ui.LedeFilterChip(selected = c.newest, onClick = { c.newest = !c.newest }, label = { Text("Newest first") })
+            Box {
+                me.ash.reader.brief.ui.LedeFilterChip(selected = c.within != YouTubeSearch.When.Any, onClick = { whenOpen = true }, label = { Text(c.within.label + " ▾") })
+                me.ash.reader.brief.ui.BriefDropdownMenu(expanded = whenOpen, onDismissRequest = { whenOpen = false }) {
+                    YouTubeSearch.When.entries.forEach { w -> DropdownMenuItem(text = { Text(w.label) }, onClick = { c.within = w; whenOpen = false }) }
+                }
+            }
+            if (c.type == YouTubeSearch.Type.Videos) Box {
+                me.ash.reader.brief.ui.LedeFilterChip(selected = c.length != YouTubeSearch.Length.Any, onClick = { lengthOpen = true }, label = { Text(c.length.label + " ▾") })
+                me.ash.reader.brief.ui.BriefDropdownMenu(expanded = lengthOpen, onDismissRequest = { lengthOpen = false }) {
+                    YouTubeSearch.Length.entries.forEach { l -> DropdownMenuItem(text = { Text(l.label) }, onClick = { c.length = l; lengthOpen = false }) }
+                }
+            }
+        }
+    }
+    var results by remember { mutableStateOf<List<FeedCatalogue.Entry>?>(null) }
+    LaunchedEffect(query, c.type, c.newest, c.within, c.length) {
+        results = null
+        kotlinx.coroutines.delay(450) // after a pause in typing
+        val found = YouTubeSearch.search(query, c.type, sortNewest = c.newest, within = if (videos) c.within else YouTubeSearch.When.Any, length = if (c.type == YouTubeSearch.Type.Videos) c.length else YouTubeSearch.Length.Any)
+        results = if (found.isEmpty() && c.type == YouTubeSearch.Type.Channels) SourceDirectory.search(FeedCatalogue.Kind.YouTube, query) else found
+    }
+    val text = query.trim()
+    if (FeedSourceResolver.detect(text) != null || "://" in text) {
+        SectionTitle("Add this")
+        SourceItem(FeedCatalogue.Entry(text, text, "Follow what you pasted", FeedCatalogue.Category.World, "", "", FeedCatalogue.Kind.YouTube), a, card = false)
+    }
+    SectionTitle(c.type.label)
+    val found = results
+    when {
+        found == null -> me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+        found.isEmpty() -> Text("Nothing found on YouTube for that" + (if (videos && (c.within != YouTubeSearch.When.Any || c.length != YouTubeSearch.Length.Any)) " with these filters." else "."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else -> found.forEach { SourceItem(it, a, card = false) }
+    }
+    Text(
+        "Search: YouTube, read by NewPipe's extractor; no Google account. YouTube orders results; Newest, date and length sort and filter what it returns.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp),
     )
 }

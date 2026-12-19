@@ -37,6 +37,19 @@ object VirtualFeeds {
         if (sources.none { it.name == source.name }) sources += source
     }
 
+    private val fallbacks = mutableListOf<Source>()
+
+    /** A source used only when an ordinary feed's own address fails (YouTube channel RSS 404s). */
+    @Synchronized
+    fun registerFallback(source: Source) {
+        if (fallbacks.none { it.name == source.name }) fallbacks += source
+    }
+
+    fun fallbackFor(url: String): Source? {
+        Providers.ensure()
+        return fallbacks.firstOrNull { runCatching { it.handles(url) }.getOrDefault(false) }
+    }
+
     /** The source that builds [url], or null for an ordinary feed. */
     fun find(url: String): Source? {
         Providers.ensure()

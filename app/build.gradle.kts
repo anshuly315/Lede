@@ -217,6 +217,7 @@ dependencies {
     implementation(libs.opml.parser)
     implementation(libs.readability4j)
     implementation(libs.rome)
+    implementation(libs.newpipe.extractor) // Lede (19 Dec): YouTube search (channels, videos, playlists) and a fallback when a channel's RSS fails
     implementation(libs.rome.modules)
     implementation(libs.telephoto)
     implementation(libs.okhttp)

@@ -49,3 +49,19 @@
 -dontwarn com.google.ai.edge.litertlm.**
 # Lede: sherpa-onnx (Piper voices) is reached from native code by class and field names.
 -keep class com.k2fsa.sherpa.onnx.** { *; }
+
+# Lede (19 Dec): NewPipeExtractor (YouTube search) and the Rhino engine it runs YouTube's player code in.
+# From NewPipe's own app/proguard-rules.pro.
+-keep class org.schabi.newpipe.extractor.timeago.patterns.** { *; }
+-keep class org.mozilla.javascript.* { *; }
+-keep class org.mozilla.javascript.** { *; }
+-keep class org.mozilla.javascript.engine.** { *; }
+-keep class org.mozilla.classfile.ClassFileWriter
+-dontwarn org.mozilla.javascript.JavaToJSONConverters
+-dontwarn org.mozilla.javascript.tools.**
+-keep class javax.script.** { *; }
+-dontwarn javax.script.**
+-keep class jdk.dynalink.** { *; }
+-dontwarn jdk.dynalink.**
+-keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { <fields>; }
+-keep class org.ocpsoft.prettytime.i18n.Resources* { *; }

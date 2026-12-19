@@ -71,7 +71,16 @@ constructor(
                 return@withContext SearchFeedResult(feed = feed, feedLink = feedLink)
             }
             val directResponse = response(okHttpClient, feedLink)
-            if (!directResponse.isSuccessful) throw IOException(directResponse.message) // Brief You
+            if (!directResponse.isSuccessful) { // Brief You
+                // Lede (19 Dec): a YouTube channel whose RSS is down for the moment is read from its Videos tab.
+                me.ash.reader.brief.discover.VirtualFeeds.fallbackFor(feedLink)?.let { fallback ->
+                    runCatching { fallback.build(okHttpClient, feedLink) }.getOrNull()?.takeIf { it.entries.isNotEmpty() }?.let { feed ->
+                        feed.icon = SyndImageImpl().apply { link = queryRssIconLink(feedLink, siteLink = fallback.siteOf(feedLink)); url = link }
+                        return@withContext SearchFeedResult(feed = feed, feedLink = feedLink)
+                    }
+                }
+                throw IOException(directResponse.message)
+            }
             val directBody = directResponse.body.bytes()
             val directHttpContentType = toHttpContentType(directResponse.header("Content-Type"))
 
@@ -241,8 +250,23 @@ constructor(
         } catch (e: Exception) {
             e.printStackTrace()
             Log.e("RLog", "queryRssXml[${feed.name}]: ${e.message}")
-            if (e !is kotlinx.coroutines.CancellationException) me.ash.reader.brief.feeds.FeedHealth.failed(context, feed.id, feed.name) // Lede (8 Dec)
-            listOf()
+            // Lede (19 Dec): a second way to read some feeds when their own address fails (YouTube channel RSS 404s).
+            val rescued = if (e is kotlinx.coroutines.CancellationException) null else me.ash.reader.brief.discover.VirtualFeeds.fallbackFor(feed.url)?.let { fallback ->
+                runCatching {
+                    val accountId = context.currentAccountId
+                    fallback.build(okHttpClient, feed.url).entries.asSequence()
+                        .takeWhile { latestLink == null || latestLink != it.link }
+                        .map { buildArticleFromSyndEntry(feed, accountId, it, preDate) }
+                        .toList()
+                }.onFailure { Log.e("RLog", "queryRssXml[${feed.name}] fallback: ${it.message}") }.getOrNull()
+            }
+            if (rescued != null) {
+                me.ash.reader.brief.feeds.FeedHealth.worked(context, feed.id)
+                rescued
+            } else {
+                if (e !is kotlinx.coroutines.CancellationException) me.ash.reader.brief.feeds.FeedHealth.failed(context, feed.id, feed.name) // Lede (8 Dec)
+                listOf()
+            }
         }
 
     fun buildArticleFromSyndEntry(

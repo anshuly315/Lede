@@ -55,6 +55,7 @@ object Providers {
         ready = true
         VirtualFeeds.register(RedditFeed) // Reddit's RSS is gone (17 Nov 2026): read as JSON
         register(LemmyProvider) // beside Reddit in the Reddit tab
+        VirtualFeeds.registerFallback(YouTubeSearch.ChannelFallback) // when a channel's RSS answers 404
     }
 
     @Synchronized
