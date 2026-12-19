@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import me.ash.reader.brief.feeds.add.FeedCatalogue
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.MediaType.Companion.toMediaType
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.ServiceList
@@ -42,11 +43,104 @@ object YouTubeSearch {
     enum class Type(val label: String, val filter: String) {
         Channels("Channels", YoutubeSearchQueryHandlerFactory.CHANNELS),
         Videos("Videos", YoutubeSearchQueryHandlerFactory.VIDEOS),
+        Shorts("Shorts", YoutubeSearchQueryHandlerFactory.VIDEOS), // Lede (19 Dec, step 7): only Shorts
         Playlists("Playlists", YoutubeSearchQueryHandlerFactory.PLAYLISTS),
         Live("Live", YoutubeSearchQueryHandlerFactory.VIDEOS),
     }
 
     enum class When(val label: String, val days: Long) { Any("Any time", 0), Today("Today", 1), Week("This week", 7), Month("This month", 31), Year("This year", 366) }
+
+    /** Lede (19 Dec, step 7): Shorts kept, left out, or the only thing kept. */
+    enum class ShortsMode(val key: String) { Any(""), Hide("no"), Only("only") }
+
+    /** A video is a Short when YouTube marks it so or links it as one. */
+    fun isShort(v: StreamInfoItem): Boolean = v.isShortFormContent || v.url.contains("/shorts/", ignoreCase = true)
+
+    /** The country searches are made from (Places & languages, else the phone's). */
+    private fun searchCountry(): String = countryOverride ?: Locale.getDefault().country.ifBlank { "US" }
+
+    /** Lede (19 Dec, step 7): search as a speaker of [language] (YouTube ranks that language first; it has no strict filter). */
+    private fun localise(extractor: org.schabi.newpipe.extractor.Extractor, language: String?) {
+        if (language.isNullOrBlank()) return
+        val country = searchCountry()
+        extractor.forceLocalization(Localization(language, country))
+        extractor.forceContentCountry(ContentCountry(country))
+    }
+
+    /**
+     * Lede (19 Dec, step 7): a channel's feed of only its videos (no Shorts), only its Shorts, or only its
+     * live streams: YouTube keeps each as a playlist named after the channel id (UULF, UUSH, UULV).
+     */
+    enum class ChannelPart(val label: String, val prefix: String, val suffix: String) {
+        Videos("Videos only (no Shorts)", "UULF", "videos"), Shorts("Shorts only", "UUSH", "Shorts"), Live("Live streams only", "UULV", "live"),
+    }
+    private val CHANNEL_FEED = Regex("feeds/videos\\.xml\\?channel_id=UC([\\w-]{22})")
+    fun channelIdOfFeed(url: String): String? = CHANNEL_FEED.find(url)?.groupValues?.get(1)
+    fun channelPartFeed(url: String, part: ChannelPart): String? =
+        channelIdOfFeed(url)?.let { "https://www.youtube.com/feeds/videos.xml?playlist_id=${part.prefix}$it" }
+
+    /** One Short from YouTube's own Shorts search. */
+    class Short(val id: String, val title: String, val channel: String, val channelId: String?, val views: String?, val length: String?, val ago: String?) {
+        val link get() = "https://www.youtube.com/shorts/$id"
+        /** The tall cover picture (1080 × 1920). */
+        val picture get() = "https://i.ytimg.com/vi/$id/oar2.jpg"
+        /** Roughly when it was posted, from "4 days ago" (0: unknown). */
+        val published: Long get() = agoMillis(ago)
+    }
+
+    private val AGO = Regex("(\\d+)\\s*(second|minute|hour|day|week|month|year)", RegexOption.IGNORE_CASE)
+    private fun agoMillis(text: String?): Long {
+        val m = text?.let { AGO.find(it) } ?: return 0L
+        val n = m.groupValues[1].toLong()
+        val unit = when (m.groupValues[2].lowercase()) {
+            "second" -> 1_000L; "minute" -> 60_000L; "hour" -> 3_600_000L; "day" -> 86_400_000L
+            "week" -> 7 * 86_400_000L; "month" -> 30 * 86_400_000L; else -> 365 * 86_400_000L
+        }
+        return System.currentTimeMillis() - n * unit
+    }
+
+    private val shortsClient by lazy { OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build() }
+
+    /**
+     * Lede (19 Dec, step 7): YouTube's own search with its "Shorts" type filter. NewPipe's search leaves
+     * Shorts out (it reads them only on channel pages), so this asks YouTube's web search directly, as the
+     * site does, and reads the plain video items it returns (each links to /shorts/). No account or key.
+     */
+    fun searchShorts(term: String, language: String? = null): List<Short> {
+        val client = org.json.JSONObject()
+            .put("clientName", "WEB").put("clientVersion", "2.20251201.01.00")
+            .put("hl", language?.ifBlank { null } ?: Locale.getDefault().language.ifBlank { "en" }).put("gl", searchCountry())
+        val body = org.json.JSONObject().put("context", org.json.JSONObject().put("client", client)).put("query", term.trim()).put("params", "EgIQCQ%3D%3D")
+        val request = okhttp3.Request.Builder()
+            .url("https://www.youtube.com/youtubei/v1/search?prettyPrint=false")
+            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+            .post(body.toString().toRequestBody("application/json".toMediaType()))
+            .build()
+        val text = shortsClient.newCall(request).execute().use { r -> if (!r.isSuccessful) throw java.io.IOException("YouTube said ${r.code}"); r.body.string() }
+        val found = ArrayList<org.json.JSONObject>()
+        fun walk(o: Any?) {
+            when (o) {
+                is org.json.JSONObject -> { o.optJSONObject("videoRenderer")?.let { found += it }; o.keys().forEach { k -> if (k != "videoRenderer") walk(o.opt(k)) } }
+                is org.json.JSONArray -> for (i in 0 until o.length()) walk(o.opt(i))
+            }
+        }
+        walk(org.json.JSONObject(text))
+        return found.mapNotNull { v ->
+            val id = v.optString("videoId").ifBlank { return@mapNotNull null }
+            val url = v.optJSONObject("navigationEndpoint")?.optJSONObject("commandMetadata")?.optJSONObject("webCommandMetadata")?.optString("url").orEmpty()
+            if (!url.startsWith("/shorts/")) return@mapNotNull null
+            val owner = v.optJSONObject("ownerText")?.optJSONArray("runs")?.optJSONObject(0)
+            Short(
+                id = id,
+                title = v.optJSONObject("title")?.optJSONArray("runs")?.optJSONObject(0)?.optString("text").orEmpty().ifBlank { "Short" },
+                channel = owner?.optString("text").orEmpty(),
+                channelId = owner?.optJSONObject("navigationEndpoint")?.optJSONObject("browseEndpoint")?.optString("browseId")?.takeIf { it.startsWith("UC") },
+                views = v.optJSONObject("shortViewCountText")?.optString("simpleText")?.ifBlank { null },
+                length = v.optJSONObject("lengthText")?.optString("simpleText")?.ifBlank { null },
+                ago = v.optJSONObject("publishedTimeText")?.optString("simpleText")?.ifBlank { null },
+            )
+        }.distinctBy { it.id }
+    }
 
     enum class Length(val label: String) { Any("Any length"), Short("Under 4 min"), Medium("4–20 min"), Long("Over 20 min") }
 
@@ -112,7 +206,7 @@ object YouTubeSearch {
     private fun dateOf(v: StreamInfoItem): Long = runCatching { v.uploadDate?.instant?.toEpochMilli() }.getOrNull() ?: 0L
 
     /** One result: a source to follow, or a video whose channel is followed. */
-    class Result(val entry: FeedCatalogue.Entry, val published: Long = 0L, val seconds: Long = 0L, val live: Boolean = false)
+    class Result(val entry: FeedCatalogue.Entry, val published: Long = 0L, val seconds: Long = 0L, val live: Boolean = false, val short: Boolean = false)
 
     suspend fun search(
         term: String,
@@ -120,22 +214,39 @@ object YouTubeSearch {
         sortNewest: Boolean = false,
         within: When = When.Any,
         length: Length = Length.Any,
+        shorts: ShortsMode = ShortsMode.Any,
+        language: String? = null,
     ): List<FeedCatalogue.Entry> = withContext(Dispatchers.IO) {
         if (term.isBlank()) return@withContext emptyList()
+        if (type == Type.Shorts || shorts == ShortsMode.Only) return@withContext runCatching {
+            val now = System.currentTimeMillis()
+            searchShorts(term, language)
+                .filter { s -> within == When.Any || (s.published > 0 && now - s.published <= within.days * 86_400_000L) }
+                .let { list -> if (sortNewest) list.sortedByDescending { it.published } else list }
+                .mapNotNull { s ->
+                    val feed = s.channelId?.let { "https://www.youtube.com/feeds/videos.xml?channel_id=$it" } ?: return@mapNotNull null
+                    entry(s.title, feed, listOfNotNull(s.channel.takeIf { it.isNotBlank() }?.let { "By $it" }, s.length, s.views, s.ago, "Following adds the channel").joinToString(" · "), s.picture)
+                }
+                .distinctBy { it.url + it.title }.take(30)
+        }.onFailure { android.util.Log.w("Lede", "YouTube Shorts search failed: ${it.message}") }.getOrDefault(emptyList())
         runCatching {
             init()
             val extractor = ServiceList.YouTube.getSearchExtractor(term.trim(), listOf(type.filter), "")
+            localise(extractor, language)
             extractor.fetchPage()
             var page = extractor.initialPage
             val items = ArrayList<InfoItem>(page.items)
-            // A second page when filters will throw many away.
-            if ((within != When.Any || length != Length.Any || type == Type.Live) && page.hasNextPage()) {
+            val onlyShorts = type == Type.Shorts || shorts == ShortsMode.Only
+            val hideShorts = !onlyShorts && shorts == ShortsMode.Hide && (type == Type.Videos || type == Type.Live)
+            // A second page when filters will throw many away (two more for Shorts only).
+            if ((within != When.Any || length != Length.Any || type == Type.Live || hideShorts) && page.hasNextPage()) {
                 page = extractor.getPage(page.nextPage)
                 items += page.items
             }
             val now = System.currentTimeMillis()
             items.mapNotNull { item -> resultOf(item, type) }
                 .filter { r -> type != Type.Live || r.live }
+                .filter { r -> if (onlyShorts) r.short else !(hideShorts && r.short) }
                 .filter { r -> within == When.Any || (r.published > 0 && now - r.published <= within.days * 86_400_000L) }
                 .filter { r ->
                     when (length) {
@@ -171,7 +282,7 @@ object YouTubeSearch {
                     ).joinToString(" · "),
                     picture(item),
                 ),
-                published = published, seconds = item.duration, live = live,
+                published = published, seconds = item.duration, live = live, short = isShort(item),
             )
         }
         else -> null
@@ -218,8 +329,13 @@ object YouTubeSearch {
         override val name = "youtube-search"
         private const val MARK = "#lede-search=yt"
 
-        fun addressOf(query: String, days: Long = 0): String =
-            "https://www.youtube.com/results?search_query=" + java.net.URLEncoder.encode(query.trim(), "UTF-8") + MARK + (if (days > 0) "&days=$days" else "")
+        fun addressOf(query: String, days: Long = 0, shorts: ShortsMode = ShortsMode.Any, language: String? = null): String =
+            "https://www.youtube.com/results?search_query=" + java.net.URLEncoder.encode(query.trim(), "UTF-8") + MARK + (if (days > 0) "&days=$days" else "") +
+                (if (shorts != ShortsMode.Any) "&shorts=${shorts.key}" else "") + (language?.takeIf { it.isNotBlank() }?.let { "&hl=$it" } ?: "") // Lede (19 Dec, step 7)
+
+        /** The Shorts setting and language kept in a saved search's address. */
+        fun shortsOf(url: String): ShortsMode = url.substringAfter("&shorts=", "").substringBefore('&').let { k -> ShortsMode.entries.firstOrNull { it.key == k && k.isNotEmpty() } } ?: ShortsMode.Any
+        fun languageOf(url: String): String? = url.substringAfter("&hl=", "").substringBefore('&').ifBlank { null }
 
         override fun handles(url: String) = url.contains(MARK)
         override fun siteOf(url: String) = "https://www.youtube.com/"
@@ -229,15 +345,19 @@ object YouTubeSearch {
         override suspend fun build(client: OkHttpClient, url: String): SyndFeed = withContext(Dispatchers.IO) {
             init()
             val query = queryOf(url)
-            val days = url.substringAfter("&days=", "").toLongOrNull() ?: 0L
+            val days = url.substringAfter("&days=", "").substringBefore('&').toLongOrNull() ?: 0L
+            val shorts = shortsOf(url)
+            if (shorts == ShortsMode.Only) return@withContext shortsFeed(url, query, days)
             val extractor = ServiceList.YouTube.getSearchExtractor(query, listOf(YoutubeSearchQueryHandlerFactory.VIDEOS), "")
+            localise(extractor, languageOf(url))
             extractor.fetchPage()
             var page = extractor.initialPage
             val videos = ArrayList(page.items.filterIsInstance<StreamInfoItem>())
-            if (page.hasNextPage()) runCatching { page = extractor.getPage(page.nextPage); videos += page.items.filterIsInstance<StreamInfoItem>() }
+            repeat(1) { if (page.hasNextPage()) runCatching { page = extractor.getPage(page.nextPage); videos += page.items.filterIsInstance<StreamInfoItem>() } }
             val now = System.currentTimeMillis()
             val kept = videos
                 .filter { v -> days <= 0 || dateOf(v).let { it > 0 && now - it <= days * 86_400_000L } }
+                .filter { v -> when (shorts) { ShortsMode.Any -> true; ShortsMode.Hide -> !isShort(v); ShortsMode.Only -> isShort(v) } }
                 .distinctBy { it.url }
                 .sortedByDescending { dateOf(it) }
             SyndFeedImpl().apply {
@@ -258,6 +378,32 @@ object YouTubeSearch {
                                 "<p>" + listOfNotNull(v.uploaderName, duration(v.duration), count(v.viewCount, "views")).joinToString(" · ") + "</p>" +
                                 (v.shortDescription?.let { "<p>$it</p>" } ?: "")
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Lede (19 Dec, step 7): a saved Shorts search, from YouTube's own Shorts search. */
+    private fun shortsFeed(url: String, query: String, days: Long): SyndFeed {
+        val now = System.currentTimeMillis()
+        val kept = searchShorts(query, SavedSearch.languageOf(url))
+            .filter { s -> days <= 0 || (s.published > 0 && now - s.published <= days * 86_400_000L) }
+        return SyndFeedImpl().apply {
+            feedType = "atom_1.0"
+            title = "YouTube Shorts: $query"
+            link = url.substringBefore('#')
+            description = "Shorts matching \"$query\""
+            entries = kept.map { s ->
+                SyndEntryImpl().apply {
+                    title = s.title
+                    link = s.link
+                    uri = s.link
+                    author = s.channel
+                    publishedDate = s.published.takeIf { it > 0 }?.let { Date(it) }
+                    description = SyndContentImpl().apply {
+                        type = "text/html"
+                        value = "<p><img src=\"${s.picture}\"></p><p>" + listOfNotNull(s.channel.ifBlank { null }, s.length, s.views).joinToString(" · ") + "</p>"
                     }
                 }
             }

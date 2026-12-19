@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
  */
 object FeedSourceResolver {
 
-    enum class Kind { Reddit, YouTube, YouTubePlaylist, Substack, Medium, Mastodon, Bluesky, Podcast, Lemmy, Telegram } // Lede: more platforms (Lemmy: 19 Dec)
+    enum class Kind { Reddit, YouTube, YouTubePlaylist, Substack, Medium, Mastodon, Bluesky, Podcast, Lemmy, Telegram, Buttondown } // Lede: more platforms (Lemmy: 19 Dec; Buttondown: 19 Dec, step 7)
 
     /** What the text looks like, found without the network: [feedUrl] is null when a lookup is needed. */
     data class Detected(val kind: Kind, val title: String, val feedUrl: String?)
@@ -65,6 +65,10 @@ object FeedSourceResolver {
             }
         }
 
+        // Lede (19 Dec, step 7): a Buttondown newsletter's page, turned into its feed.
+        NewsletterPlatforms.buttondownName(text)?.let { name ->
+            return Detected(Kind.Buttondown, "$name on Buttondown", NewsletterPlatforms.buttondownFeed(name))
+        }
         // Lede: Substack, Medium, Mastodon, Bluesky and Apple Podcasts links, turned into their feeds.
         SUBSTACK.matchEntire(text)?.let { m ->
             val name = m.groupValues[1]

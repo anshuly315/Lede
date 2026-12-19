@@ -167,6 +167,8 @@ object Places {
     fun pickedLangs(c: Context): List<String> = list(c, "langs") ?: pickedPlaces(c).first().let { p ->
         if (p == "IN") listOf("en", "hi") else (listOf("en") + editions(p).map { it.lang }).distinct().take(2)
     }
+    /** The languages picked in Places & languages, or null if none were ever picked (step 7: podcasts' default). */
+    fun savedLangs(c: Context): List<String>? = list(c, "langs")
     fun recentPlaces(c: Context) = list(c, "recent_places").orEmpty()
     fun recentLangs(c: Context) = list(c, "recent_langs").orEmpty()
 

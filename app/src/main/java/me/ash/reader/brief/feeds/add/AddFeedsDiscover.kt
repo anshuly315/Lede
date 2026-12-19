@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -788,6 +790,15 @@ private fun ColumnScope.HoldFollowItems(e: FeedCatalogue.Entry, a: AddFeedsActio
     if (!folders) {
         if (followed) DropdownMenuItem(text = { Text("Unfollow", fontWeight = FontWeight.SemiBold) }, leadingIcon = { Icon(Icons.Outlined.Close, null) }, onClick = { close(); askUnfollow() })
         else DropdownMenuItem(text = { Text("Follow", fontWeight = FontWeight.SemiBold) }, leadingIcon = { Icon(Icons.Outlined.Add, null) }, onClick = { close(); a.follow(e.url, e.title) })
+        // Lede (19 Dec, step 7): a YouTube channel can be followed for its videos only, its Shorts only or its live streams only.
+        if (!followed && me.ash.reader.brief.discover.YouTubeSearch.channelIdOfFeed(e.url) != null) {
+            val channel = e.desc.takeIf { it.startsWith("By ") }?.substringAfter("By ")?.substringBefore(" · ") ?: e.title
+            me.ash.reader.brief.discover.YouTubeSearch.ChannelPart.entries.forEach { part ->
+                DropdownMenuItem(text = { Text(part.label) }, leadingIcon = { Icon(Icons.Outlined.Add, null) }, onClick = {
+                    close(); me.ash.reader.brief.discover.YouTubeSearch.channelPartFeed(e.url, part)?.let { a.follow(it, "$channel · ${part.suffix}") }
+                })
+            }
+        }
         if (!followed && a.groups.size > 1) DropdownMenuItem(text = { Text("Follow into folder ›") }, leadingIcon = { Icon(Icons.Outlined.Folder, null) }, onClick = { folders = true })
         DropdownMenuItem(text = { Text("Preview") }, leadingIcon = { Icon(Icons.Outlined.Visibility, null) }, onClick = { close(); a.open(AddPage.Site(e.url, e.title, e.desc)) })
         DropdownMenuItem(text = { Text("Open website") }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) }, onClick = { close(); openLink(context, e.url) })
@@ -977,6 +988,8 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
             Icon(if (AddFeedsPrefs.cards) Icons.Outlined.ViewList else Icons.Outlined.GridView, contentDescription = if (AddFeedsPrefs.cards) "Show as a list" else "Show as cards")
         }
     }
+    if (kind == FeedCatalogue.Kind.Podcast) PodcastLanguageChip() // Lede (19 Dec, step 7)
+    if (kind == FeedCatalogue.Kind.Newsletter && live && query.isNotBlank()) NewsletterPlatformChips() // Lede (19 Dec, step 7)
     if (live && query.isNotBlank() && kind == FeedCatalogue.Kind.YouTube) return YouTubeLive(query, a) // Lede (19 Dec): channels, videos, playlists, live
     if (live && query.isNotBlank()) return LiveResults(kind, query, a)
     if (kind == FeedCatalogue.Kind.Telegram) return TelegramPane(a) // Lede (8 Dec)
@@ -1068,15 +1081,20 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
         if (reddit.isNotEmpty()) { ResultsTitle("From Reddit"); reddit.forEach { SourceItem(it, a, card = false) } }
         if (lemmy.isNotEmpty()) { ResultsTitle("From Lemmy"); lemmy.forEach { SourceItem(it, a, card = false) } }
     } else {
-    ResultsTitle("Results")
+    val substackOff = kind == FeedCatalogue.Kind.Newsletter && !NewsletterChoice.substack
+    if (!substackOff) {
+    ResultsTitle(if (kind == FeedCatalogue.Kind.Newsletter) "Substack" else "Results")
     val why = problem
     when {
         found == null -> LoadingRows()
         found.isEmpty() && why != null && !(kind == FeedCatalogue.Kind.Reddit && me.ash.reader.brief.discover.RedditKey.needsKey) -> SourceProblem(kind.label, why) { retry++ }
         found.isEmpty() -> Text("Nothing found on ${kind.label} for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        kind == FeedCatalogue.Kind.Podcast -> PodcastsInLanguage(found, a) // Lede (19 Dec, step 7)
         else -> found.forEach { SourceItem(it, a, card = false) }
     }
     }
+    }
+    if (kind == FeedCatalogue.Kind.Newsletter) NewsletterPlatformResults(text, looksLikeLink, a) // Lede (19 Dec, step 7)
     if (kind == FeedCatalogue.Kind.Reddit && !looksLikeLink) SaveSearchCard(
         "Follow Reddit posts about \"$text\"",
         "A feed of new posts across Reddit that match these words, newest first. Add -word to leave words out.",
@@ -1086,7 +1104,7 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
             FeedCatalogue.Kind.Podcast -> "Search: Apple's podcast directory, as GlassCast uses it."
             FeedCatalogue.Kind.YouTube -> "Search: YouTube's channel results."
             FeedCatalogue.Kind.Reddit -> if (me.ash.reader.brief.discover.RedditKey.configured) "Search: Reddit's community search with your app key, then Lemmy communities (lemmy.world)." else "Search: Reddit's community search, then Lemmy communities (lemmy.world). Reddit stopped its RSS in Nov 2026 and now wants an app key (Advanced settings → Keys). Lemmy feeds need none."
-            FeedCatalogue.Kind.Newsletter -> "Search: Substack's newsletters."
+            FeedCatalogue.Kind.Newsletter -> "Search: Substack's newsletters; Buttondown and Beehiiv through your own SearXNG (they have no public search)."
             FeedCatalogue.Kind.Bluesky -> "Search: Bluesky's public directory."
             else -> ""
         },
@@ -1118,6 +1136,8 @@ private object YouTubeChoice {
     var newest by mutableStateOf(false)
     var within by mutableStateOf(YouTubeSearch.When.Any)
     var length by mutableStateOf(YouTubeSearch.Length.Any)
+    var noShorts by mutableStateOf(false) // Lede (19 Dec, step 7)
+    var language by mutableStateOf<String?>(null) // null: the phone's language
 }
 
 @Composable
@@ -1126,11 +1146,19 @@ private fun YouTubeLive(query: String, a: AddFeedsActions) {
     Row(Modifier.padding(top = 10.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         YouTubeSearch.Type.entries.forEach { t -> me.ash.reader.brief.ui.LedeFilterChip(selected = c.type == t, onClick = { c.type = t }, label = { Text(t.label) }) }
     }
-    val videos = c.type == YouTubeSearch.Type.Videos || c.type == YouTubeSearch.Type.Live
-    if (videos) {
+    val videos = c.type == YouTubeSearch.Type.Videos || c.type == YouTubeSearch.Type.Live || c.type == YouTubeSearch.Type.Shorts
+    val context = LocalContext.current
+    val shortsMode = when {
+        c.type == YouTubeSearch.Type.Shorts -> YouTubeSearch.ShortsMode.Only
+        c.type == YouTubeSearch.Type.Videos && c.noShorts -> YouTubeSearch.ShortsMode.Hide
+        else -> YouTubeSearch.ShortsMode.Any
+    }
+    var langOpen by remember { mutableStateOf(false) }
+    run {
         var whenOpen by remember { mutableStateOf(false) }
         var lengthOpen by remember { mutableStateOf(false) }
         Row(Modifier.padding(top = 8.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (videos) {
             me.ash.reader.brief.ui.LedeFilterChip(selected = c.newest, onClick = { c.newest = !c.newest }, label = { Text("Newest first") })
             Box {
                 me.ash.reader.brief.ui.LedeFilterChip(selected = c.within != YouTubeSearch.When.Any, onClick = { whenOpen = true }, label = { Text(c.within.label + " ▾") })
@@ -1144,15 +1172,27 @@ private fun YouTubeLive(query: String, a: AddFeedsActions) {
                     YouTubeSearch.Length.entries.forEach { l -> DropdownMenuItem(text = { Text(l.label) }, onClick = { c.length = l; lengthOpen = false }) }
                 }
             }
+            if (c.type == YouTubeSearch.Type.Videos) me.ash.reader.brief.ui.LedeFilterChip(selected = c.noShorts, onClick = { c.noShorts = !c.noShorts }, label = { Text("No Shorts") }) // Lede (step 7)
+            }
+            // Lede (19 Dec, step 7): search as a speaker of a language (YouTube ranks it first; there is no strict filter).
+            Box {
+                me.ash.reader.brief.ui.LedeFilterChip(selected = c.language != null, onClick = { langOpen = true }, label = { Text("Language: " + (c.language?.let { Places.label(it) } ?: "phone's") + " ▾") })
+                me.ash.reader.brief.ui.BriefDropdownMenu(expanded = langOpen, onDismissRequest = { langOpen = false }) {
+                    DropdownMenuItem(text = { Text("The phone's language") }, onClick = { c.language = null; langOpen = false })
+                    remember { (Places.pickedLangs(context) + Places.POPULAR).map { Places.base(it) }.distinct() }.forEach { l ->
+                        DropdownMenuItem(text = { Text(Places.label(l)) }, onClick = { c.language = l; langOpen = false })
+                    }
+                }
+            }
         }
     }
     var results by remember { mutableStateOf<List<FeedCatalogue.Entry>?>(null) }
     var timedOut by remember { mutableStateOf(false) }
     var retry by remember { mutableStateOf(0) }
-    LaunchedEffect(query, c.type, c.newest, c.within, c.length, retry) {
+    LaunchedEffect(query, c.type, c.newest, c.within, c.length, shortsMode, c.language, retry) {
         results = null; timedOut = false
         kotlinx.coroutines.delay(450) // after a pause in typing
-        val found = kotlinx.coroutines.withTimeoutOrNull(25_000) { YouTubeSearch.search(query, c.type, sortNewest = c.newest, within = if (videos) c.within else YouTubeSearch.When.Any, length = if (c.type == YouTubeSearch.Type.Videos) c.length else YouTubeSearch.Length.Any) }
+        val found = kotlinx.coroutines.withTimeoutOrNull(25_000) { YouTubeSearch.search(query, c.type, sortNewest = c.newest, within = if (videos) c.within else YouTubeSearch.When.Any, length = if (c.type == YouTubeSearch.Type.Videos) c.length else YouTubeSearch.Length.Any, shorts = shortsMode, language = c.language) }
         if (found == null) { timedOut = true; results = emptyList(); return@LaunchedEffect } // Lede (19 Dec, step 3): no endless loading
         results = if (found.isEmpty() && c.type == YouTubeSearch.Type.Channels) SourceDirectory.search(FeedCatalogue.Kind.YouTube, query) else found
     }
@@ -1167,16 +1207,204 @@ private fun YouTubeLive(query: String, a: AddFeedsActions) {
         found == null -> LoadingRows()
         timedOut -> ProblemCard("YouTube didn't answer in 25 s", "Check the connection", "Retry") { retry++ }
         found.isEmpty() -> Text("Nothing found on YouTube for that" + (if (videos && (c.within != YouTubeSearch.When.Any || c.length != YouTubeSearch.Length.Any)) " with these filters." else "."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        c.type == YouTubeSearch.Type.Shorts -> ShortsTiles(found, a) // Lede (19 Dec, step 7): two tall tiles to a row
         else -> found.forEach { SourceItem(it, a, card = false) }
     }
+    if (found != null && found.isNotEmpty() && c.type != YouTubeSearch.Type.Playlists) Text(
+        "Hold a result to follow only the channel's videos, only its Shorts or only its live streams.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
+    )
     if (videos && text.isNotBlank()) SaveSearchCard(
         "Save this search as a feed",
-        "New videos for \"$text\"" + (if (c.within != YouTubeSearch.When.Any) " (" + c.within.label.lowercase() + ")" else "") + " arrive with every refresh. Add -word to leave words out.",
-    ) { a.follow(YouTubeSearch.SavedSearch.addressOf(text, c.within.days), "YouTube: $text") }
+        (if (shortsMode == YouTubeSearch.ShortsMode.Only) "New Shorts" else "New videos") + " for \"$text\"" + (if (c.within != YouTubeSearch.When.Any) " (" + c.within.label.lowercase() + ")" else "") +
+            (if (shortsMode == YouTubeSearch.ShortsMode.Hide) ", without Shorts," else "") + " arrive with every refresh. Add -word to leave words out.",
+    ) { a.follow(YouTubeSearch.SavedSearch.addressOf(text, c.within.days, shortsMode, c.language), (if (shortsMode == YouTubeSearch.ShortsMode.Only) "YouTube Shorts: " else "YouTube: ") + text) }
     Text(
         "Search: YouTube, read by NewPipe's extractor; no Google account. YouTube orders results; Newest, date and length sort and filter what it returns.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp),
     )
+}
+
+/**
+ * Lede (19 Dec, step 7): Shorts as tall tiles, two to a row: the picture, the title and the channel. A tap
+ * previews the channel; holding offers the same follow choices as the rows (Shorts only among them).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ShortsTiles(found: List<FeedCatalogue.Entry>, a: AddFeedsActions) {
+    found.chunked(2).forEach { pair ->
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            pair.forEach { e ->
+                var menu by remember { mutableStateOf(false) }
+                Column(
+                    Modifier.weight(1f).clip(AddLook.r(14))
+                        .combinedClickable(onClick = { a.open(AddPage.Site(e.url, e.desc.substringAfter("By ").substringBefore(" · "), e.desc)) }, onLongClick = { menu = true }),
+                ) {
+                    Box(Modifier.fillMaxWidth().aspectRatio(9f / 14f).clip(AddLook.r(14)).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                        e.image?.let { me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.fillMaxSize(), data = it, contentScale = ContentScale.Crop) }
+                    }
+                    Text(e.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                    Text(e.desc.substringBefore(" · Following"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    HoldFollowMenu(e, a, menu, {}) { menu = false }
+                }
+            }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+/** Lede (19 Dec, step 7): which languages the Podcasts tab keeps; it starts from Places & languages. */
+@Composable
+private fun PodcastLanguageChip() {
+    val context = LocalContext.current
+    val langs = PodcastLanguageChoice.langs(context)
+    var open by remember { mutableStateOf(false) }
+    val saved = remember { Places.savedLangs(context)?.map { Places.base(it) }?.distinct().orEmpty() }
+    Box(Modifier.padding(top = 10.dp)) {
+        me.ash.reader.brief.ui.LedeFilterChip(
+            selected = langs.isNotEmpty(), onClick = { open = true },
+            label = { Text("Language: " + (if (langs.isEmpty()) "any" else langs.joinToString(", ") { Places.label(it) }) + " ▾") },
+        )
+        me.ash.reader.brief.ui.BriefDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text("Any language") }, onClick = { PodcastLanguageChoice.chosen = emptySet(); open = false })
+            if (saved.size > 1) DropdownMenuItem(text = { Text("Your languages (" + saved.joinToString(", ") { Places.label(it) } + ")") }, onClick = { PodcastLanguageChoice.chosen = saved.toSet(); open = false })
+            remember { (saved + Places.POPULAR).map { Places.base(it) }.distinct() }.forEach { l ->
+                DropdownMenuItem(text = { Text(Places.label(l)) }, onClick = { PodcastLanguageChoice.chosen = setOf(l); open = false })
+            }
+        }
+    }
+}
+
+/**
+ * Lede (19 Dec, step 7): podcasts in the chosen languages. Each show's language comes from Podcast Index
+ * when it gave one, else from the show's own feed; shows that state another language are hidden behind
+ * "Show them", shows that state none are kept.
+ */
+@Composable
+private fun PodcastsInLanguage(list: List<FeedCatalogue.Entry>, a: AddFeedsActions) {
+    val context = LocalContext.current
+    val langs = PodcastLanguageChoice.langs(context)
+    if (langs.isEmpty()) { list.forEach { SourceItem(it, a, card = false) }; return }
+    val checked by androidx.compose.runtime.produceState<Map<String, String?>?>(null, list, langs) {
+        val gate = kotlinx.coroutines.sync.Semaphore(6)
+        value = kotlinx.coroutines.coroutineScope {
+            list.map { e ->
+                async {
+                    gate.withPermit { e.url to (e.language.ifBlank { null } ?: PodcastLanguage.of(e.url))?.let { Places.base(it) } }
+                }
+            }.awaitAll().toMap()
+        }
+    }
+    val got = checked
+    if (got == null) {
+        Text("Checking each show's language…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
+        LoadingRows(2)
+        return
+    }
+    fun labelled(e: FeedCatalogue.Entry) = got[e.url]?.let { e.copy(desc = Places.label(it) + " · " + e.desc) } ?: e
+    val (kept, other) = list.partition { e -> got[e.url].let { if (it == null) ScriptGuess.mayBe(e.title + " " + e.desc, langs) else it in langs } }
+    var showOthers by remember(list, langs) { mutableStateOf(false) }
+    if (kept.isEmpty()) Text("None of these shows is in " + langs.joinToString(" or ") { Places.label(it) } + ".", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    kept.forEach { SourceItem(labelled(it), a, card = false) }
+    if (other.isNotEmpty()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("${other.size} in other languages hidden", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            TextButton(onClick = { showOthers = !showOthers }) { Text(if (showOthers) "Hide them" else "Show them") }
+        }
+        if (showOthers) other.forEach { SourceItem(labelled(it), a, card = false) }
+    }
+}
+
+/** Lede (19 Dec, step 7): which newsletter platforms the Letters search shows. */
+private object NewsletterChoice {
+    var substack by mutableStateOf(true)
+    var buttondown by mutableStateOf(true)
+    var beehiiv by mutableStateOf(true)
+}
+
+@Composable
+private fun NewsletterPlatformChips() {
+    val c = NewsletterChoice
+    Row(Modifier.padding(top = 10.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        me.ash.reader.brief.ui.LedeFilterChip(selected = c.substack, onClick = { c.substack = !c.substack }, label = { Text("Substack") })
+        me.ash.reader.brief.ui.LedeFilterChip(selected = c.buttondown, onClick = { c.buttondown = !c.buttondown }, label = { Text("Buttondown") })
+        me.ash.reader.brief.ui.LedeFilterChip(selected = c.beehiiv, onClick = { c.beehiiv = !c.beehiiv }, label = { Text("Beehiiv") })
+    }
+}
+
+/**
+ * Lede (19 Dec, step 7): Buttondown and Beehiiv in the Letters tab. A pasted Beehiiv link is checked for a
+ * feed; searches go through the owner's SearXNG. A Beehiiv newsletter without a feed offers email instead.
+ */
+@Composable
+private fun NewsletterPlatformResults(term: String, pasted: Boolean, a: AddFeedsActions) {
+    val c = NewsletterChoice
+    val beehiivLink = remember(term) { NewsletterPlatforms.beehiivHome(term) }
+    if (pasted) {
+        if (beehiivLink != null) {
+            ResultsTitle("Beehiiv")
+            BeehiivRow(beehiivLink.substringAfter("//").substringBefore('.'), beehiivLink, null, a)
+        }
+        return
+    }
+    if (!c.buttondown && !c.beehiiv) return
+    if (!me.ash.reader.brief.discover.OwnServices.searchReady) {
+        ResultsTitle(listOfNotNull("Buttondown".takeIf { c.buttondown }, "Beehiiv".takeIf { c.beehiiv }).joinToString(" and "))
+        Text(
+            "These have no public search: Lede searches them through your own SearXNG (Advanced settings › Your own services). Pasting a newsletter's link works without it.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
+    if (c.buttondown) PlatformSection("Buttondown", term, a) { NewsletterPlatforms.buttondown(it) }
+    if (c.beehiiv) PlatformSection("Beehiiv", term, a) { NewsletterPlatforms.beehiiv(it) }
+}
+
+@Composable
+private fun PlatformSection(name: String, term: String, a: AddFeedsActions, search: suspend (String) -> List<NewsletterPlatforms.Found>) {
+    var found by remember(term) { mutableStateOf<List<NewsletterPlatforms.Found>?>(null) }
+    var problem by remember(term) { mutableStateOf<String?>(null) }
+    var retry by remember { mutableStateOf(0) }
+    LaunchedEffect(term, retry) {
+        found = null; problem = null
+        kotlinx.coroutines.delay(450)
+        found = kotlinx.coroutines.withTimeoutOrNull(25_000) { runCatching { search(term) }.getOrElse { problem = it.message; emptyList() } } ?: run { problem = "No answer in 25 s"; emptyList() }
+    }
+    ResultsTitle(name)
+    val list = found
+    val why = problem
+    when {
+        list == null -> LoadingRows(2)
+        list.isEmpty() && why != null -> SourceProblem(name, why) { retry++ }
+        list.isEmpty() -> Text("Nothing found on $name for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else -> list.forEach { f ->
+            if (f.feed != null) SourceItem(FeedCatalogue.Entry(f.title, f.feed, f.home.substringAfter("//") + " · has a feed", FeedCatalogue.Category.World, "", "", FeedCatalogue.Kind.Newsletter), a, card = false)
+            else BeehiivRow(f.title, f.home, false, a)
+        }
+    }
+}
+
+/** A Beehiiv newsletter: Follow when it has a feed, "By email" (Kill the Newsletter) when the writer hasn't turned one on. */
+@Composable
+private fun BeehiivRow(title: String, home: String, known: Boolean?, a: AddFeedsActions) {
+    val context = LocalContext.current
+    val feed by androidx.compose.runtime.produceState<String?>(null, home) { if (known != false) value = NewsletterPlatforms.beehiivFeed(home) ?: "" else value = "" }
+    val f = feed
+    if (f != null && f.isNotEmpty()) {
+        SourceItem(FeedCatalogue.Entry(title, f, home.substringAfter("//") + " · has a feed", FeedCatalogue.Category.World, "", "", FeedCatalogue.Kind.Newsletter), a, card = false)
+        return
+    }
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Avatar(title, url = home)
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (f == null) "Looking for its feed…" else "No feed: the writer hasn't turned it on",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (f != null) androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { openLink(context, "https://kill-the-newsletter.com/") }) { Text("By email") }
+    }
 }
 
 /** Lede (6 Dec): Podcasts: Lede's picks and the country's top shows (search is in the tab's box). */
@@ -1190,7 +1418,7 @@ private fun PodcastResults(a: AddFeedsActions, picks: List<FeedCatalogue.Entry>)
     }
     if (top.isNotEmpty()) {
         ResultsTitle("Top podcasts " + (PodcastDirectory.countryOverride?.let { "in " + Places.name(it) } ?: "where you are"))
-        top.forEach { SourceItem(it, a, card = false) }
+        PodcastsInLanguage(top, a) // Lede (19 Dec, step 7): only the chosen languages
     }
     Text("Charts: Apple's podcast directory, as GlassCast uses it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
 }

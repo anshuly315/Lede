@@ -1205,6 +1205,7 @@ private fun Results(query: String, onAdd: (url: String, title: String) -> Unit, 
                     FeedSourceResolver.Kind.Podcast -> "Podcast"
                     FeedSourceResolver.Kind.Lemmy -> "Lemmy community"
                     FeedSourceResolver.Kind.Telegram -> "Telegram channel"
+                    FeedSourceResolver.Kind.Buttondown -> "Buttondown newsletter"
                 }
             val icon =
                 when (detected.kind) {

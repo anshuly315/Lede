@@ -193,7 +193,7 @@ object SavedSearches {
                 val tokens = Regex("-?\"[^\"]+\"|\\S+").findAll(q).map { it.value }.toList()
                 val none = tokens.filter { it.startsWith("-") && it.length > 1 }.map { it.drop(1).trim('"') }
                 val any = tokens.filterNot { it.startsWith("-") && it.length > 1 }.map { it.trim('"') }
-                Spec(Kind.YouTube, any, none, url.substringAfter("&days=", "").toIntOrNull() ?: 0)
+                Spec(Kind.YouTube, any, none, url.substringAfter("&days=", "").substringBefore('&').toIntOrNull() ?: 0)
             }
             Regex("^https://(www\\.|old\\.)?reddit\\.com/(r/[^/]+/)?search\\.(rss|json)").containsMatchIn(url) -> {
                 val (any, none) = split(param(url, "q") ?: return null)
@@ -221,6 +221,7 @@ object SavedSearches {
         }
         Kind.YouTube -> me.ash.reader.brief.discover.YouTubeSearch.SavedSearch.addressOf(
             (s.any.map { quote(it) } + s.none.map { "-" + quote(it) }).joinToString(" "), s.days.toLong(),
+            me.ash.reader.brief.discover.YouTubeSearch.SavedSearch.shortsOf(old), me.ash.reader.brief.discover.YouTubeSearch.SavedSearch.languageOf(old), // Lede (step 7): kept on edit
         )
         Kind.Reddit -> {
             val base = old.substringBefore('?')

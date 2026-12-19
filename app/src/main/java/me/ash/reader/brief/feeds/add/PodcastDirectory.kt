@@ -16,7 +16,7 @@ import java.util.Locale
  * country store so local shows are found too, and its top charts for the Podcasts page.
  */
 object PodcastDirectory {
-    data class Show(val title: String, val author: String, val feedUrl: String, val artwork: String?, val genre: String)
+    data class Show(val title: String, val author: String, val feedUrl: String, val artwork: String?, val genre: String, val language: String? = null)
 
     private fun get(url: String): String? {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -82,7 +82,7 @@ object PodcastDirectory {
 
     fun entryOf(s: Show) = FeedCatalogue.Entry(
         title = s.title, url = s.feedUrl, desc = listOf(s.author, s.genre).filter { it.isNotBlank() }.joinToString(" · "),
-        category = FeedCatalogue.Category.Music, region = "", language = "", kind = FeedCatalogue.Kind.Podcast,
+        category = FeedCatalogue.Category.Music, region = "", language = s.language.orEmpty(), kind = FeedCatalogue.Kind.Podcast,
         image = s.artwork, // Lede (owner, 6 Dec): podcast results showed only a letter
     )
 }
@@ -124,9 +124,86 @@ object PodcastIndex {
                 val feeds = JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).optJSONArray("feeds") ?: return emptyList()
                 List(feeds.length()) { i -> feeds.getJSONObject(i) }.mapNotNull { o ->
                     val url = o.optString("url").ifBlank { null } ?: return@mapNotNull null
-                    PodcastDirectory.Show(o.optString("title"), o.optString("author"), url, o.optString("artwork").ifBlank { o.optString("image") }.ifBlank { null }, "Podcast Index")
+                    PodcastDirectory.Show(o.optString("title"), o.optString("author"), url, o.optString("artwork").ifBlank { o.optString("image") }.ifBlank { null }, "Podcast Index", o.optString("language").ifBlank { null }) // Lede (step 7): its language field
                 }
             } finally { conn.disconnect() }
         }.getOrDefault(emptyList())
     }
+}
+
+
+/**
+ * Lede (19 Dec, discovery step 7): a show's language, as its own feed states it (`<language>` near the top
+ * of every podcast feed). Only the first 16 KB is read; answers are kept for the session.
+ */
+object PodcastLanguage {
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val TAG = Regex("<(?:language|itunes:language|dc:language)>\\s*(?:<!\\[CDATA\\[)?\\s*([A-Za-z]{2,3})", RegexOption.IGNORE_CASE) // CDATA: Spotify/Anchor feeds
+
+    suspend fun of(feedUrl: String): String? = withContext(Dispatchers.IO) {
+        cache[feedUrl]?.let { return@withContext it.ifBlank { null } }
+        val found = runCatching {
+            // Redirects between http and https are followed by hand (HttpURLConnection won't).
+            var address = feedUrl
+            var conn: HttpURLConnection
+            var hops = 0
+            while (true) {
+                conn = (URL(address).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 8_000; readTimeout = 8_000; instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "Lede/1.0 (Android)")
+                }
+                val code = conn.responseCode
+                val next = conn.getHeaderField("Location")
+                if (code in 300..399 && next != null && hops++ < 4) { conn.disconnect(); address = URL(URL(address), next).toString(); continue }
+                break
+            }
+            try {
+                if (conn.responseCode !in 200..299) null else conn.inputStream.use { input ->
+                    val buf = ByteArray(16_384)
+                    var n = 0
+                    while (n < buf.size) { val r = input.read(buf, n, buf.size - n); if (r < 0) break; n += r }
+                    TAG.find(String(buf, 0, n, Charsets.UTF_8))?.groupValues?.get(1)?.lowercase(Locale.ROOT)
+                }
+            } finally { conn.disconnect() }
+        }.getOrNull()
+        cache[feedUrl] = found.orEmpty()
+        found
+    }
+}
+
+/**
+ * Lede (19 Dec, step 7): for a show whose feed states no language, a guess from the script of its name and
+ * description: the languages written in it (Devanagari: Hindi or Marathi…), "latin" for Latin letters only,
+ * or null when it can't tell.
+ */
+object ScriptGuess {
+    private val SCRIPTS = listOf(
+        Character.UnicodeScript.DEVANAGARI to setOf("hi", "mr", "ne"), Character.UnicodeScript.BENGALI to setOf("bn", "as"),
+        Character.UnicodeScript.TAMIL to setOf("ta"), Character.UnicodeScript.TELUGU to setOf("te"), Character.UnicodeScript.MALAYALAM to setOf("ml"),
+        Character.UnicodeScript.GUJARATI to setOf("gu"), Character.UnicodeScript.GURMUKHI to setOf("pa"), Character.UnicodeScript.KANNADA to setOf("kn"),
+        Character.UnicodeScript.ARABIC to setOf("ar", "ur", "fa"), Character.UnicodeScript.HAN to setOf("zh", "ja"), Character.UnicodeScript.HIRAGANA to setOf("ja"),
+        Character.UnicodeScript.KATAKANA to setOf("ja"), Character.UnicodeScript.HANGUL to setOf("ko"), Character.UnicodeScript.CYRILLIC to setOf("ru", "uk"),
+        Character.UnicodeScript.GREEK to setOf("el"), Character.UnicodeScript.HEBREW to setOf("he"), Character.UnicodeScript.THAI to setOf("th"),
+    ).toMap()
+    /** Languages written in Latin letters (others have their own script). */
+    private val NON_LATIN = SCRIPTS.values.flatten().toSet()
+
+    fun of(text: String): Set<String>? {
+        val counts = HashMap<Character.UnicodeScript, Int>()
+        text.codePoints().forEach { cp -> if (Character.isLetter(cp)) runCatching { Character.UnicodeScript.of(cp) }.getOrNull()?.let { counts.merge(it, 1, Int::plus) } }
+        val top = counts.filterKeys { it != Character.UnicodeScript.COMMON && it != Character.UnicodeScript.INHERITED }.maxByOrNull { it.value }?.key ?: return null
+        return SCRIPTS[top] ?: if (top == Character.UnicodeScript.LATIN) setOf("latin") else null
+    }
+
+    /** Whether a show with no stated language may be in one of [langs], judged by its script. */
+    fun mayBe(text: String, langs: Set<String>): Boolean {
+        val guess = of(text) ?: return true
+        return if ("latin" in guess) langs.any { it !in NON_LATIN } else guess.any { it in langs }
+    }
+}
+
+/** Lede (19 Dec, step 7): the languages the Podcasts tab keeps (empty: any). Starts from Places & languages. */
+object PodcastLanguageChoice {
+    var chosen by androidx.compose.runtime.mutableStateOf<Set<String>?>(null)
+    fun langs(c: android.content.Context): Set<String> = chosen ?: Places.savedLangs(c)?.map { Places.base(it) }?.toSet().orEmpty()
 }

@@ -259,7 +259,7 @@ The full feature list, section by section. For the short version, see the [READM
 - **Add feeds** (laid out after Inoreader's Discover, with NewsBlur's source cards): a search box with
   a paste button; a row of one-colour buttons that scrolls sideways: **Describe** (tell it what you want
   to read: Lede's own list at once, then *Search further* for the AI's picks, each home page searched
-  for its feed, and matches on YouTube, Reddit, newsletters and Bluesky), **YouTube**, **Reddit**, **Podcasts**, **Letters**
+  for its feed, and matches on YouTube, Reddit, newsletters and Bluesky), **YouTube** (channels, videos, **Shorts**, playlists and live; *No Shorts*; a language to search in; hold a result to follow only a channel's videos, only its Shorts or only its live streams), **Reddit**, **Podcasts** (a language chip keeps shows in your languages, read from each show's own feed), **Letters** (Substack, plus Buttondown and Beehiiv: their links become feeds, and your SearXNG searches them)
   (with "Get any newsletter by email" through Kill the Newsletter), **Telegram** (public channels, read
   from their public page, no login; each channel shows a card with its picture, subscribers, about and
   how often it posts, and **Keep posts** limits a feed to posts with pictures, with links or with text), **Web page** (after NewsBlur's Web Feed: follow a page that has no
