@@ -845,6 +845,23 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
     // (YouTube, Reddit, newsletters, Bluesky, podcasts); a pasted link or handle can be followed straight away.
     val live = SourceDirectory.canSearch(kind)
     var query by remember(kind) { mutableStateOf("") }
+    // Lede (owner, 19 Dec): set from Places & languages ("YouTube in Japan"); shown here so it can be undone.
+    var setPlace by remember(kind) {
+        mutableStateOf(when (kind) {
+            FeedCatalogue.Kind.YouTube -> me.ash.reader.brief.discover.YouTubeSearch.countryOverride
+            FeedCatalogue.Kind.Podcast -> PodcastDirectory.countryOverride
+            else -> null
+        })
+    }
+    setPlace?.let { code ->
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(Places.flag(code) + "  Searching in " + Places.name(code), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            TextButton(onClick = {
+                if (kind == FeedCatalogue.Kind.YouTube) me.ash.reader.brief.discover.YouTubeSearch.setCountry(null) else PodcastDirectory.countryOverride = null
+                setPlace = null
+            }) { Text("Use my country") }
+        }
+    }
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (live) {
             androidx.compose.material3.OutlinedTextField(
@@ -942,12 +959,21 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
         SectionTitle("Add this")
         SourceItem(FeedCatalogue.Entry(text, text, "Follow what you pasted", FeedCatalogue.Category.World, "", "", kind), a, card = false)
     }
-    SectionTitle("Results")
+    if (kind == FeedCatalogue.Kind.Reddit && !looksLikeLink) me.ash.reader.brief.discover.RedditNeedsKeyBanner() // Lede (owner, 19 Dec, board 3)
     val found = results
+    // Lede (owner, 19 Dec, board 4): Reddit's own results, then Lemmy's, each under its own heading.
+    if (kind == FeedCatalogue.Kind.Reddit && found != null && found.isNotEmpty()) {
+        val reddit = found.filterNot { it.desc.startsWith("Lemmy ·") }
+        val lemmy = found.filter { it.desc.startsWith("Lemmy ·") }
+        if (reddit.isNotEmpty()) { SectionTitle("From Reddit"); reddit.forEach { SourceItem(it, a, card = false) } }
+        if (lemmy.isNotEmpty()) { SectionTitle("From Lemmy"); lemmy.forEach { SourceItem(it, a, card = false) } }
+    } else {
+    SectionTitle("Results")
     when {
         found == null -> me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 8.dp))
         found.isEmpty() -> Text("Nothing found on ${kind.label} for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else -> found.forEach { SourceItem(it, a, card = false) }
+    }
     }
     if (kind == FeedCatalogue.Kind.Reddit && !looksLikeLink) SaveSearchCard(
         "Follow Reddit posts about \"$text\"",
@@ -957,7 +983,7 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
         when (kind) {
             FeedCatalogue.Kind.Podcast -> "Search: Apple's podcast directory, as GlassCast uses it."
             FeedCatalogue.Kind.YouTube -> "Search: YouTube's channel results."
-            FeedCatalogue.Kind.Reddit -> "Search: Reddit's community search, then Lemmy communities (lemmy.world). Reddit stopped its RSS in Nov 2026, so Lede reads Reddit itself; Reddit says that ends in March 2027. Lemmy feeds stay."
+            FeedCatalogue.Kind.Reddit -> if (me.ash.reader.brief.discover.RedditKey.configured) "Search: Reddit's community search with your app key, then Lemmy communities (lemmy.world)." else "Search: Reddit's community search, then Lemmy communities (lemmy.world). Reddit stopped its RSS in Nov 2026 and now wants an app key (Advanced settings → Keys). Lemmy feeds need none."
             FeedCatalogue.Kind.Newsletter -> "Search: Substack's newsletters."
             FeedCatalogue.Kind.Bluesky -> "Search: Bluesky's public directory."
             else -> ""

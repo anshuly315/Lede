@@ -221,7 +221,7 @@ private val sourceButtons = listOf(
     // Telegram is new, after NewsBlur's Add site sheet.
     SourceButton("Telegram", "comment", Color(0xFF229ED9)),
     SourceButton("Web page", "earth", Color(0xFF1E8E6E)),
-    SourceButton("Countries", "location", Color(0xFF2E7D32)), // Lede (owner, 8 Dec): news sources by country
+    SourceButton("Places", "location", Color(0xFF2E7D32)), // Lede (owner, 8 Dec): news sources by country; 19 Dec: Places & languages
     // Lede (owner, 8 Dec, later): Popular, Trending and Google News moved to Discover → Follow.
 )
 

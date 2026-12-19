@@ -51,7 +51,7 @@ object CountryFeeds {
                 Country(c.getString("name"), List(f.length()) { k ->
                     val e = f.getJSONArray(k)
                     val host = runCatching { android.net.Uri.parse(e.getString(1)).host.orEmpty().removePrefix("www.") }.getOrDefault("")
-                    FeedCatalogue.Entry(title = e.getString(0), url = e.getString(1), desc = e.optString(2).ifBlank { host }, category = FeedCatalogue.Category.World, region = c.getString("name"), language = "")
+                    FeedCatalogue.Entry(title = e.getString(0), url = e.getString(1), desc = e.optString(2).ifBlank { host }, category = FeedCatalogue.Category.World, region = c.getString("name"), language = e.optString(3)) // Lede (19 Dec): each paper's language
                 })
             }.sortedBy { it.name }
         }.getOrDefault(emptyList()).also { cache = it }

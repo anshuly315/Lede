@@ -38,14 +38,17 @@ object RedditFeed : VirtualFeeds.Source {
 
     private fun pathOf(url: String) = RSS.matchEntire(url)?.groupValues?.get(1)?.trimEnd('/') ?: throw IOException("Not a Reddit feed")
 
-    /** The JSON listing that replaces the RSS address [url]. */
-    fun jsonOf(url: String): String {
+    /** The listing (path without ".json", and query) that replaces the RSS address [url]. */
+    fun listingOf(url: String): Pair<String, String> {
         val m = RSS.matchEntire(url) ?: throw IOException("Not a Reddit feed")
         var path = m.groupValues[1].trimEnd('/')
         if (SUB_FRONT.matches(path)) path += "/new"
         val query = m.groupValues[2].split('&').filter { it.isNotBlank() && !it.startsWith("limit=") && !it.startsWith("raw_json=") }
-        return "https://www.reddit.com/$path.json?" + (listOf("raw_json=1", "limit=50") + query).joinToString("&")
+        return path to (listOf("raw_json=1", "limit=50") + query).joinToString("&")
     }
+
+    /** The JSON listing that replaces the RSS address [url]. */
+    fun jsonOf(url: String): String = listingOf(url).let { (path, query) -> "https://www.reddit.com/$path.json?$query" }
 
     override fun siteOf(url: String): String? = runCatching {
         val parts = pathOf(url).split('/')
@@ -53,11 +56,10 @@ object RedditFeed : VirtualFeeds.Source {
     }.getOrNull()
 
     override suspend fun build(client: OkHttpClient, url: String): SyndFeed {
-        val request = Request.Builder().url(jsonOf(url)).header("User-Agent", UA).header("Accept", "application/json").build()
-        val body = client.newCall(request).executeAsync().use { r ->
-            if (!r.isSuccessful) throw IOException(if (r.code == 403 || r.code == 401) "Reddit no longer lets apps read this without an account" else "Reddit answered ${r.code}")
-            r.body.string()
-        }
+        // Lede (owner, 19 Dec): through Reddit's API with the owner's app key, or directly without one
+        // (RedditKey notes when Reddit refuses, so the feed and the Reddit tab can say why).
+        val (path0, query) = listingOf(url)
+        val body = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { RedditKey.get(path0, query) }
         val children = mutableListOf<JSONObject>()
         fun listing(o: JSONObject?) {
             val kids = o?.optJSONObject("data")?.optJSONArray("children") ?: return

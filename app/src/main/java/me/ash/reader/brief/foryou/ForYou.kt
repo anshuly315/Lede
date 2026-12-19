@@ -1,5 +1,6 @@
 package me.ash.reader.brief.foryou
 
+import kotlinx.coroutines.flow.lastOrNull
 import me.ash.reader.brief.motion.slowDrift
 import me.ash.reader.brief.motion.tiltWithPhone
 import androidx.compose.foundation.horizontalScroll
@@ -396,7 +397,40 @@ class ForYouViewModel @javax.inject.Inject constructor(
     private val rssService: me.ash.reader.domain.service.RssService,
     private val rssHelper: me.ash.reader.infrastructure.rss.RssHelper,
     private val articles: me.ash.reader.brief.data.BriefArticleDao, // Lede
+    private val ai: me.ash.reader.brief.ai.GemmaSummarizer, // Lede (owner, 19 Dec): names topic folders
 ) : androidx.lifecycle.ViewModel() {
+    /** Lede (owner, 19 Dec): the AI's short folder name for [words]; null when no AI is set up or it fails. */
+    suspend fun suggestFolderName(words: List<String>): String? {
+        if (!ai.canGenerate()) return null
+        return kotlinx.coroutines.withTimeoutOrNull<String?>(25_000) {
+            ai.answer(
+                "You name news folders. Reply with only the folder name: 1 to 4 words, Title Case, no quotes, no punctuation at the end.",
+                "Words the folder's articles mention: " + words.joinToString(", "),
+            ).lastOrNull()
+        }?.lineSequence()?.firstOrNull { it.isNotBlank() }
+    }
+
+    /**
+     * Lede (owner, 19 Dec: "google news only"): a new folder named [name] holding one Google News search feed
+     * for [words] without [leaveOut], remembered as a topic folder. Returns a short message for a toast.
+     */
+    suspend fun makeTopicFolder(context: android.content.Context, name: String, words: List<String>, leaveOut: List<String>, edition: GoogleNews.Edition): String = runCatching {
+        val url = GoogleNews.searchFeed(TopicFolders.query(words, leaveOut), edition)
+        val result = rssHelper.searchFeed(url)
+        val service = rssService.get()
+        val groupId = service.addGroup(null, name)
+        service.subscribe(
+            searchedFeed = result.feed.apply { title = name },
+            feedLink = result.feedLink,
+            groupId = groupId,
+            isNotification = false,
+            isFullContent = false,
+            isBrowser = false,
+        )
+        TopicFolders.add(context, TopicFolder(groupId, name, words, leaveOut))
+        "Made the folder \"$name\" on the Feeds page"
+    }.getOrElse { "Couldn't make the folder: " + (it.message ?: "no answer from Google News") }
+
     /** Brings the story into the app (as an unstarred article in "Saved Articles") and returns where to find it; null if that wasn't possible. */
     suspend fun bringIn(item: ForYouItem): me.ash.reader.brief.readlater.ReadLater.Saved? {
         // Lede (owner, 6 Dec evening): Trending's stories are often already in Lede (from feeds you follow): open that one.
@@ -752,6 +786,8 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     var hiddenLinks by remember { mutableStateOf(ForYouStore.hiddenLinks(context)) }
     var hiddenSources by remember { mutableStateOf(ForYouStore.hiddenSources(context)) }
     var addVisible by remember { mutableStateOf(false) }
+    var folderSheetFor by remember { mutableStateOf<List<String>?>(null) } // Lede (owner, 19 Dec): the New topic folder sheet, with these topics picked
+    var askFolderFor by remember { mutableStateOf<String?>(null) } // Lede (owner, 19 Dec): "Make a folder for …?" after adding a topic
     var infoVisible by remember { mutableStateOf(false) }
     var opening by remember { mutableStateOf<String?>(null) }
     var picture by remember { mutableStateOf(ForYouFetcher.cachedPicture) } // Lede: ready from the warm-up
@@ -1162,6 +1198,25 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                     }
                     AssistChip(onClick = { addVisible = true }, label = { Text("+ " + stringResource(R.string.for_you_add_topic)) })
                 }
+                // Lede (owner, 19 Dec, board 1): topics made into folders on the Feeds page, and the ones made so far.
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp).clickable { folderSheetFor = emptyList(); optionsVisible = false }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Make a topic folder", style = MaterialTheme.typography.bodyLarge)
+                        Text("Pick topics and words; Lede keeps a folder of only matching articles", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Icon(Icons.Outlined.Add, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                @Suppress("UNUSED_VARIABLE") val tv = TopicFolders.version
+                val made = TopicFolders.all(context).values.toList()
+                if (made.isNotEmpty()) {
+                    Text("Topic folders", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
+                    made.forEach { f ->
+                        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                            Text(f.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(TopicFolders.line(f) + (if (f.leaveOut.isNotEmpty()) " · without " + f.leaveOut.joinToString(", ") else ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
                 // Google News as a feed: the section on screen, or each of your topics as a search.
                 val sec = GoogleNews.Section.entries.firstOrNull { it.name == section }
                 Row(Modifier.fillMaxWidth().clickable {
@@ -1232,12 +1287,29 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                         if (t.isNotEmpty() && t !in topics) {
                             topics = topics + t
                             ForYouStore.setTopics(context, topics)
+                            askFolderFor = t // Lede (owner, 19 Dec): offer a folder for the new topic
                         }
                         addVisible = false
                     },
                 ) { Text(stringResource(R.string.for_you_add)) }
             },
             dismissButton = { TextButton(onClick = { addVisible = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    askFolderFor?.let { t ->
+        MakeFolderPrompt(t, onMake = { askFolderFor = null; folderSheetFor = listOf(t) }, onDismiss = { askFolderFor = null })
+    }
+    folderSheetFor?.let { picked ->
+        TopicFolderSheet(
+            topics = topics,
+            picked = picked,
+            edition = edition.label,
+            suggestName = { w -> viewModel.suggestFolderName(w) },
+            onMake = { name, words, out ->
+                folderSheetFor = null
+                scope.launch { toast(viewModel.makeTopicFolder(context, name, words, out, edition)) }
+            },
+            onDismiss = { folderSheetFor = null },
         )
     }
 }

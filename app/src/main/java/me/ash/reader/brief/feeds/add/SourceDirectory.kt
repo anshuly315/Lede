@@ -94,7 +94,8 @@ object SourceDirectory {
     }
 
     private fun reddit(term: String): List<FeedCatalogue.Entry> {
-        val body = get("https://www.reddit.com/subreddits/search.json?limit=25&include_over_18=off&q=${q(term)}") ?: return emptyList()
+        // Lede (owner, 19 Dec): with the owner's Reddit app key through the API; without it Reddit now refuses (RedditKey says so).
+        val body = runCatching { me.ash.reader.brief.discover.RedditKey.get("subreddits/search", "limit=25&include_over_18=off&raw_json=1&q=${q(term)}") }.getOrNull() ?: return emptyList()
         val kids = JSONObject(body).optJSONObject("data")?.optJSONArray("children") ?: return emptyList()
         return (0 until kids.length()).mapNotNull { i ->
             val d = kids.optJSONObject(i)?.optJSONObject("data") ?: return@mapNotNull null
@@ -166,7 +167,7 @@ object SourceDirectory {
             when (e.kind) {
                 FeedCatalogue.Kind.Podcast -> PodcastDirectory.search(e.title).firstOrNull()?.artwork
                 FeedCatalogue.Kind.Reddit -> Regex("/r/([^/]+)").find(e.url)?.groupValues?.get(1)?.let { name ->
-                    get("https://www.reddit.com/r/$name/about.json")?.let { body ->
+                    runCatching { me.ash.reader.brief.discover.RedditKey.get("r/$name/about", "raw_json=1") }.getOrNull()?.let { body ->
                         JSONObject(body).optJSONObject("data")?.let { d -> d.optString("community_icon").substringBefore('?').ifBlank { d.optString("icon_img").substringBefore('?') } }
                     }
                 }

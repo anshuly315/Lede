@@ -132,10 +132,11 @@ fun GroupItem(
                     me.ash.reader.brief.feeds.FeedIconStack(feeds, max = if (me.ash.reader.brief.ui.style.BriefStyle.paper) 2 else 3, size = 24.dp, ring = rowBack) // Lede (owner, 14 Dec): larger (was 18 dp)
                     Spacer(Modifier.width(7.dp))
                 }
+                val topic = me.ash.reader.brief.foryou.TopicFolders.of(androidx.compose.ui.platform.LocalContext.current, group.id) // Lede (owner, 19 Dec)
                 Text(
-                    if (feeds.size == 1) "1 feed" else "${feeds.size} feeds",
+                    topic?.let { me.ash.reader.brief.foryou.TopicFolders.line(it) } ?: if (feeds.size == 1) "1 feed" else "${feeds.size} feeds",
                     style = MaterialTheme.typography.bodySmall.merge(fontFeatureSettings = "tnum"),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (topic != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),

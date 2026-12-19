@@ -46,7 +46,10 @@ constructor(
     private val dao: BriefArticleDao,
     private val accountService: AccountService,
     private val featured: FeaturedPicks, // Lede
+    private val groupDao: me.ash.reader.domain.repository.GroupDao, // Lede (owner, 19 Dec): folder names for the grouped Front page
 ) : ViewModel() {
+    /** Lede (owner, 19 Dec): folder id to name, for the Front page's sections. */
+    val groupNames = MutableStateFlow<Map<String, String>>(emptyMap())
     val range = MutableStateFlow(BriefingRange.Three)
     val stories = MutableStateFlow<List<Story>>(emptyList())
     val loading = MutableStateFlow(true)
@@ -71,6 +74,7 @@ constructor(
                     val account = accountService.getCurrentAccountId()
                     val now = System.currentTimeMillis()
                     val wk = dao.queryRecentForFilters(account, Date(now - 7L * 86_400_000), 1500)
+                    groupNames.value = runCatching { groupDao.queryAll(account).associate { it.id to it.name } }.getOrDefault(emptyMap())
                     val cut = now - days * 86_400_000L
                     wk.filter { it.article.date.time >= cut } to wk
                 }

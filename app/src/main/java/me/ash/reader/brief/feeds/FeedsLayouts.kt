@@ -358,10 +358,15 @@ private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modi
                 )
                 OwnLookDot("group:" + group.id)
             }
+            // Lede (owner, 19 Dec): a topic folder from Discover shows its words instead of its feed count.
+            @Suppress("UNUSED_VARIABLE") val tv = me.ash.reader.brief.foryou.TopicFolders.version
+            val topic = me.ash.reader.brief.foryou.TopicFolders.of(androidx.compose.ui.platform.LocalContext.current, group.id)
             Text(
-                if (feeds.size == 1) "1 feed" else "${feeds.size} feeds",
+                topic?.let { me.ash.reader.brief.foryou.TopicFolders.line(it) } ?: if (feeds.size == 1) "1 feed" else "${feeds.size} feeds",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (topic != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(6.dp))
             FeedIconStack(feeds, max = 6, size = 26.dp, ring = fill) // Lede (owner, 14 Dec): larger, easier to see (was 20 dp)

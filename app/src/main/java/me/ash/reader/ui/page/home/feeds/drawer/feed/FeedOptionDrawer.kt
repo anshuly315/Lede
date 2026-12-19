@@ -150,6 +150,11 @@ fun FeedOptionDrawer(
             }, // Brief You
         ) // Brief You
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { // Brief You
+            // Lede (owner, 19 Dec, board 4): a Reddit feed that can't refresh for want of a key says so, with a way out.
+            me.ash.reader.brief.discover.RedditFeedKeyNotice(feed?.url, feed?.name) { lemmyUrl ->
+                feedOptionViewModel.showFeedUrlDialog()
+                feedOptionViewModel.inputNewUrl(lemmyUrl)
+            }
             me.ash.reader.brief.list.OwnLookRow(feed?.id?.let { "feed:$it" }) // Brief You (Lede): "Own look · Reset"
             me.ash.reader.brief.feeds.FeedOptions( // Brief You
                 fullContent = feed?.isFullContent ?: false, // Brief You

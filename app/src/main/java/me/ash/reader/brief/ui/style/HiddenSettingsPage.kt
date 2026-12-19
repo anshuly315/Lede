@@ -121,10 +121,16 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                         }
                     }
                 }
+                item { // Lede (owner, 19 Dec, board 1): the keys get their own group
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Keys")
+                    SettingGroup {
+                        me.ash.reader.brief.ui.style.PodcastIndexKeyRow()
+                        me.ash.reader.brief.discover.RedditKeyRow()
+                    }
+                }
                 item {
                     me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "For testing")
                     SettingGroup {
-                        me.ash.reader.brief.ui.style.PodcastIndexKeyRow()
                         SettingItem(title = "Play the opening", desc = "Your design's opening, as on a start", onClick = {
                             me.ash.reader.brief.splash.OpeningPrefs.replay = me.ash.reader.brief.splash.OpeningPrefs.replay + 1
                         }) {}

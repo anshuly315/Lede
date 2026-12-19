@@ -75,6 +75,20 @@ object YouTubeSearch {
         val country = locale.country.ifBlank { "US" }
         NewPipe.init(OkDownloader(client), Localization(locale.language.ifBlank { "en" }, country), ContentCountry(country))
         ready = true
+        countryOverride?.let { setCountry(it) }
+    }
+
+    /** Lede (owner, 19 Dec): the country YouTube searches for, set by Places & languages; null: the phone's own. */
+    @Volatile var countryOverride: String? = null
+        private set
+
+    @Synchronized
+    fun setCountry(code: String?) {
+        countryOverride = code
+        if (!ready) return
+        val locale = Locale.getDefault()
+        val country = code ?: locale.country.ifBlank { "US" }
+        NewPipe.setupLocalization(Localization(locale.language.ifBlank { "en" }, country), ContentCountry(country))
     }
 
     private val CHANNEL_ID = Regex("/channel/(UC[\\w-]{22})")

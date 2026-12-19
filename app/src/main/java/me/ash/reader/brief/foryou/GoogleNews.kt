@@ -13,7 +13,16 @@ object GoogleNews {
         IndiaHindi("India · हिन्दी", "hi", "IN"),
         UsEnglish("United States · English", "en", "US"),
         UkEnglish("United Kingdom · English", "en", "GB"),
-        World("World · English", "en", "US");
+        World("World · English", "en", "US"),
+        // Lede (owner, 19 Dec): more Indian editions, checked on 19 Dec (Kannada and Urdu fall back to Hindi, so not here).
+        // Added at the end: the chosen edition is kept by its position.
+        IndiaBengali("India · বাংলা", "bn", "IN"),
+        IndiaMarathi("India · मराठी", "mr", "IN"),
+        IndiaTamil("India · தமிழ்", "ta", "IN"),
+        IndiaTelugu("India · తెలుగు", "te", "IN"),
+        IndiaMalayalam("India · മലയാളം", "ml", "IN"),
+        IndiaGujarati("India · ગુજરાતી", "gu", "IN"),
+        IndiaPunjabi("India · ਪੰਜਾਬੀ", "pa", "IN");
         val hl get() = if (lang == "en") "en-$region" else lang
         val ceid get() = "$region:$lang"
     }

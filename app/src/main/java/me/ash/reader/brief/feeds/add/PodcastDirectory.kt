@@ -32,7 +32,9 @@ object PodcastDirectory {
         }
     }
 
-    private fun country() = Locale.getDefault().country.ifBlank { "US" }
+    /** Lede (owner, 19 Dec): set by Places & languages ("Podcasts in India"); null: the phone's own country. */
+    @Volatile var countryOverride: String? = null
+    private fun country() = countryOverride ?: Locale.getDefault().country.ifBlank { "US" }
 
     private fun shows(body: String?): List<Show> {
         val results = runCatching { JSONObject(body ?: return emptyList()).optJSONArray("results") }.getOrNull() ?: return emptyList()

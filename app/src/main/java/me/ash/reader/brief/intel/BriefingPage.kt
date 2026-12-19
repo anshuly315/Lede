@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
@@ -68,6 +69,8 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
     // Lede: "Ask about this" opens a sheet for that story. It used to only switch the scope of the
     // question box at the top of the page, which was scrolled out of sight, so nothing seemed to happen.
     var askSheetFor by remember { mutableStateOf<Story?>(null) }
+    var openSections by remember { mutableStateOf(setOf<String>()) } // Lede (owner, 19 Dec): folder sections opened with "+ N more"
+    val groupNames by viewModel.groupNames.collectAsState() // Lede (owner, 19 Dec)
     // Lede: pinch the stories: 0 Headlines, 1 compact, 2 standard, 3 large (with the lead picture), 4 Pictures.
     val pinchContext = androidx.compose.ui.platform.LocalContext.current
     var level by remember { androidx.compose.runtime.mutableFloatStateOf(BriefingLook.level(pinchContext)) }
@@ -165,7 +168,7 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                             listOf(AskScope.All, AskScope.Week).forEach {
                                 FilterChip(selected = scope == it, onClick = { scope = it }, label = { Text(if (it == AskScope.Week) "This week only" else it.label) })
                             }
-                            Text("Answers cite their articles", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Answers cite their articles · hold a story to ask about it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -258,16 +261,44 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                             right = pair.getOrNull(1)?.let { st -> { card(st) } },
                         )
                     }
-                } else items(shownStories, key = { it.lead.article.id }) { story ->
-                    if (size == 0) StoryHeadline(story) { onOpenArticle(story.lead.article.id) }
-                    else StoryCard(
+                } else if (size == 0) items(shownStories, key = { it.lead.article.id }) { story ->
+                    StoryHeadline(story) { onOpenArticle(story.lead.article.id) }
+                } else {
+                    // Lede (owner, 19 Dec, topic-folders-mockup board 6): one lead story, large with its picture, then
+                    // the rest by folder (topic folders included), two each with "+ N more from …".
+                    @Composable fun card(story: Story, cardSize: Int) = StoryCard(
                         story = story,
                         ai = compare[story.lead.article.id],
                         onOpen = onOpenArticle,
                         onCompare = { viewModel.compare(story) },
                         onAsk = { askSheetFor = story },
-                        size = size,
+                        size = cardSize,
                     )
+                    val lead = shownStories.firstOrNull()
+                    if (lead != null) item(key = "lead-" + lead.lead.article.id) { card(lead, maxOf(size, 3)) }
+                    val sections = shownStories.drop(1).groupBy { it.lead.feed.groupId }.toList()
+                    sections.forEach { (groupId, list) ->
+                        val name = groupNames[groupId] ?: "Other"
+                        item(key = "sec-$groupId") {
+                            Text(
+                                "${name.uppercase()} · ${list.size} " + if (list.size == 1) "STORY" else "STORIES",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 2.dp),
+                            )
+                        }
+                        val open = groupId in openSections
+                        val shown = if (open) list else list.take(2)
+                        items(shown, key = { it.lead.article.id }) { story -> card(story, size) }
+                        if (!open && list.size > 2) item(key = "more-$groupId") {
+                            Text(
+                                "+ ${list.size - 2} more from $name",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.fillMaxWidth().clickable { openSections = openSections + groupId }.padding(horizontal = 24.dp, vertical = 10.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -377,8 +408,11 @@ private fun lightMarkdown(text: String): androidx.compose.ui.text.AnnotatedStrin
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StoryCard(story: Story, ai: AiText?, onOpen: (String) -> Unit, onCompare: () -> Unit, onAsk: () -> Unit, size: Int = 2) {
+    // Lede (owner, 19 Dec, board 6): tap opens the story, hold asks about it (the "Ask about this" chip on every card is gone).
     Card(
-        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
+            .combinedClickable(onClick = { onOpen(story.lead.article.id) }, onLongClick = onAsk),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card), // Lede: follows Expressive / Classic
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
@@ -394,9 +428,18 @@ private fun StoryCard(story: Story, ai: AiText?, onOpen: (String) -> Unit, onCom
             if (story.developing) {
                 Text("Developing story · ${story.sources} sources", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             }
-            Text(story.lead.article.title, style = if (size >= 3) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            // Lede (owner, 19 Dec, board 6): at the standard size a small picture sits beside the headline.
+            val thumb = if (size == 2) remember(story.lead.article.id) { me.ash.reader.brief.reading.FeedContent.listImage(story.lead.article.img, story.lead.article.link) } else null
+            Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
+                Text(story.lead.article.title, style = if (size >= 3) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (thumb != null) me.ash.reader.ui.component.base.RYAsyncImage(
+                    modifier = Modifier.padding(start = 12.dp).size(width = 76.dp, height = 58.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small)),
+                    data = thumb,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                )
+            }
             if (size == 1) { // Lede: compact: the newest report only
-                story.articles.maxByOrNull { it.article.date }?.let { SourceLine(it, onOpen) }
+                story.articles.maxByOrNull { it.article.date }?.let { SourceLine(it, onOpen, story.lead.article.title) }
                 return@Column
             }
             // Timeline: oldest report first. Lede: long stories show the 3 newest, then "+N more reports".
@@ -411,14 +454,9 @@ private fun StoryCard(story: Story, ai: AiText?, onOpen: (String) -> Unit, onCom
                     modifier = Modifier.clickable { allReports = true }.padding(vertical = 4.dp),
                 )
             }
-            timeline.drop(hidden).forEach { a -> SourceLine(a, onOpen) }
+            timeline.drop(hidden).forEach { a -> SourceLine(a, onOpen, story.lead.article.title) }
             if (story.articles.size > 1) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AssistChip(onClick = onCompare, label = { Text("Where sources differ") })
-                    AssistChip(onClick = onAsk, label = { Text("Ask about this") })
-                }
-            } else {
-                AssistChip(onClick = onAsk, label = { Text("Ask about this") })
+                AssistChip(onClick = onCompare, label = { Text("Where sources differ") })
             }
             ai?.let {
                 when {
@@ -432,10 +470,13 @@ private fun StoryCard(story: Story, ai: AiText?, onOpen: (String) -> Unit, onCom
 }
 
 @Composable
-private fun SourceLine(a: ArticleWithFeed, onOpen: (String) -> Unit) {
+private fun SourceLine(a: ArticleWithFeed, onOpen: (String) -> Unit, headline: String? = null) {
     val time = android.text.format.DateUtils.getRelativeTimeSpanString(a.article.date.time).toString()
+    // Lede (owner, 19 Dec, board 6): the report's own title only when it says something the headline doesn't.
+    fun plain(t: String) = t.lowercase().filter { it.isLetterOrDigit() }
+    val same = headline != null && plain(a.article.title).let { t -> t.isEmpty() || plain(headline).startsWith(t.take(40)) || t.startsWith(plain(headline).take(40)) }
     Text(
-        "${a.feed.name} · $time · ${a.article.title}",
+        if (same) "${a.feed.name} · $time" else "${a.feed.name} · $time · ${a.article.title}",
         modifier = Modifier.fillMaxWidth().clickable { onOpen(a.article.id) }.padding(vertical = 2.dp),
         style = MaterialTheme.typography.bodySmall,
         maxLines = 2,

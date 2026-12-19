@@ -210,7 +210,8 @@ object SettingsIndex {
         Extra("Trending on the Front page", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "trending story"),
         Extra("Hide Discover", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "for you remove"),
         Extra("Hide Front page", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "briefing remove"),
-        Extra("Podcast Index key", Route.HiddenSettings, "Advanced settings › For testing", "podcasts search indie api"),
+        Extra("Podcast Index key", Route.HiddenSettings, "Advanced settings › Keys", "podcasts search indie api"),
+        Extra("Reddit app key", Route.HiddenSettings, "Advanced settings › Keys", "reddit subreddit api key blocked lemmy"), // Lede (owner, 19 Dec)
         Extra("Add feeds: order of More topics", Route.Notifications, "Startup & alerts › On start (hold)", "topics sort"),
         Extra("Where the AI summary shows", Route.AiModel, "AI › At start (hold)", "summary box placement"),
         Extra("Pocket AI look", Route.AiModel, "AI › At start (hold)", "brain star icon"),

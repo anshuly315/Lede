@@ -103,6 +103,13 @@ private fun FeedItemImpl(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = 12.dp, end = 6.dp), // Brief You (Lede): leaves room for the mark
                 )
+                if (me.ash.reader.brief.discover.RedditKey.needsKey && me.ash.reader.brief.discover.RedditFeed.handles(feed.url)) Text( // Lede (owner, 19 Dec, board 4)
+                    "Reddit needs an app key",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 12.dp, top = 1.dp),
+                )
                 if (density.roomy) Text(
                     if (feed.important == 0) "All read" else "${feed.important} unread",
                     style = MaterialTheme.typography.bodySmall.merge(fontFeatureSettings = "tnum"), // Lede (12 Dec): even figures
