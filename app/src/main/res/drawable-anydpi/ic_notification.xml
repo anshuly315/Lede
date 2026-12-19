@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lede notification icon: the L and the RSS waves of the Lede mark, in one colour. -->
+<!-- Lede notification icon (icon v3, Dec 2026): the tilted page with its first line, and the two
+     feed waves, in one colour. Sparkles and back pages are left out: too small at 24dp. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">
-    <group android:translateX="11.6" android:translateY="12.3" android:scaleX="0.245" android:scaleY="0.245">
-        <path android:fillColor="#FFFFFFFF" android:pathData="M-40,-40 h18 a10,10 0 0 1 10,10 v52 h34 a14,14 0 0 1 14,14 v2 h-66 a10,10 0 0 1 -10,-10 z"/>
-        <path android:fillColor="#FFFFFFFF" android:pathData="M-3,12 a7,7 0 1 0 14,0 a7,7 0 1 0 -14,0 z"/>
-        <path android:pathData="M-3,-10 a22,22 0 0 1 29,22" android:strokeColor="#FFFFFFFF" android:strokeWidth="9" android:strokeLineCap="round"/>
-        <path android:pathData="M-3,-28 a40,40 0 0 1 47,40" android:strokeColor="#FFFFFFFF" android:strokeWidth="9" android:strokeLineCap="round"/>
+    <group android:rotation="-7" android:pivotX="10" android:pivotY="12">
+        <!-- page above the first line -->
+        <path android:fillColor="#FFFFFFFF" android:pathData="M7.5,4h6a2.5,2.5 0 0 1 2.5,2.5v0.1h-11v-0.1a2.5,2.5 0 0 1 2.5,-2.5z" />
+        <!-- page below the first line, with one text line cut out -->
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+            android:pathData="M5,13.6h11v3.9a2.5,2.5 0 0 1 -2.5,2.5h-6a2.5,2.5 0 0 1 -2.5,-2.5z M7.8,15h4.9a0.8,0.8 0 0 1 0,1.6h-4.9a0.8,0.8 0 0 1 0,-1.6z" />
+        <!-- the first line, sticking out past the page -->
+        <path android:fillColor="#FFFFFFFF" android:pathData="M5.3,7.8h7.4a2.3,2.3 0 0 1 0,4.6h-7.4a2.3,2.3 0 0 1 0,-4.6z" />
     </group>
+    <path android:pathData="M19.00,7.70 A3.4,3.4 0 0 1 19.00,12.50" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" />
+    <path android:pathData="M21.13,5.57 A6.4,6.4 0 0 1 21.13,14.63" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" />
 </vector>

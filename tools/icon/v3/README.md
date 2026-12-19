@@ -20,3 +20,11 @@ Files here are the source art (108dp adaptive canvas, safe zone = 66dp circle):
 
 The old v2 "soft sparkles" art and `tools/icon/make_launcher_icons.py` are kept for reference;
 that script would overwrite the v3 monochrome and widget PNGs, so don't run it.
+
+Also from this art:
+
+- `hero.svg` → `res/drawable-nodpi/lede_hero_art.webp` (512 px, rendered with `render_png.js`,
+  saved as WebP): the icon on its blue tile with a few gold stars. Used by the Expressive Help &
+  info header, the Licences page and the Night edition startup look.
+- `res/drawable-anydpi/ic_notification.xml` is hand-drawn on the 24dp grid: tilted page, first
+  line, two waves (no sparkles or back pages, too small there).
