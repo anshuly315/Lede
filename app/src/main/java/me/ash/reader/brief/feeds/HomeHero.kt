@@ -155,8 +155,14 @@ fun HomeHero(
     val watchedHits = 0
     val watchedWords = emptyList<String>()
     val view = LocalView.current
-    val container = bannerContainer()
-    val ink = MaterialTheme.colorScheme.contentColorFor(container)
+    // Lede (owner, 19 Dec): the card follows the design style. Expressive is Brief You's card as it is. Classic is the
+    // same card made quiet: flat colour, smaller corners, a plain circle, still shapes, no squeeze, turn or pulse.
+    // E-ink is a paper card: an ink outline, no shapes and no motion at all.
+    val style = me.ash.reader.brief.looks.StartStyle.current()
+    val eink = style == me.ash.reader.brief.looks.StartStyle.Eink
+    val expressive = style == me.ash.reader.brief.looks.StartStyle.Expressive
+    val container = if (eink) MaterialTheme.colorScheme.surface else bannerContainer()
+    val ink = if (eink) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.contentColorFor(container)
     // As on Trainable's membership card: the colour runs diagonally into a deeper tone.
     val gradientEnd =
         if (me.ash.reader.infrastructure.preference.LocalDarkTheme.current.isDarkTheme()) {
@@ -164,7 +170,9 @@ fun HomeHero(
         } else {
             androidx.compose.ui.graphics.lerp(container, MaterialTheme.colorScheme.primary, 0.22f)
         }
-    val press = rememberPressFeel(rest = 32.dp, held = 18.dp, bumps = 9, squeezeTo = 0.98f)
+    val cardCorner = me.ash.reader.brief.ui.Corner.Card
+    val press = if (expressive) rememberPressFeel(rest = 32.dp, held = 18.dp, bumps = 9, squeezeTo = 0.98f)
+        else rememberPressFeel(rest = cardCorner, held = cardCorner, bumps = 0, squeezeTo = 1f)
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     val noFeeds = hasFeeds == false
@@ -330,7 +338,7 @@ fun HomeHero(
     val syncedClean = problem == HeroProblem.None && online
     val syncedCleanNow by androidx.compose.runtime.rememberUpdatedState(syncedClean)
     LaunchedEffect(syncing) {
-        if (wasSyncing && !syncing && syncedCleanNow) {
+        if (expressive && wasSyncing && !syncing && syncedCleanNow) {
             pulse.animateTo(1.14f, androidx.compose.animation.core.tween(110, easing = androidx.compose.animation.core.FastOutSlowInEasing))
             pulse.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.32f, stiffness = 380f))
         }
@@ -396,6 +404,7 @@ fun HomeHero(
         modifier = with(press) { modifier.padding(horizontal = 16.dp).squeeze().fillMaxWidth() },
         color = Color.Transparent,
         shape = RoundedCornerShape(press.corner),
+        border = if (eink) androidx.compose.foundation.BorderStroke(1.5.dp, ink) else null,
         contentColor = ink,
         interactionSource = press.interaction,
         onClick = {
@@ -405,8 +414,8 @@ fun HomeHero(
         },
     ) {
         androidx.compose.runtime.CompositionLocalProvider(LocalPressFeel provides press) {
-            Box(Modifier.background(Brush.linearGradient(listOf(container, gradientEnd)))) {
-                FaintCookies(animateBackground, Modifier.matchParentSize())
+            Box(if (expressive) Modifier.background(Brush.linearGradient(listOf(container, gradientEnd))) else Modifier.background(container)) {
+                if (!eink) FaintCookies(animateBackground && expressive, Modifier.matchParentSize())
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp)) {
                     Row(
                         Modifier.fillMaxWidth().height(28.dp),
@@ -512,8 +521,8 @@ fun HomeHero(
                         Box(Modifier.size(cookieSize).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }, contentAlignment = Alignment.Center) {
                             Box(
                                 Modifier.matchParentSize()
-                                    .graphicsLayer { rotationZ = press.turn }
-                                    .clip(MaterialShapes.Cookie9Sided.toShape())
+                                    .graphicsLayer { rotationZ = if (expressive) press.turn else 0f }
+                                    .clip(if (expressive) MaterialShapes.Cookie9Sided.toShape() else if (eink) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Inner) else CircleShape)
                                     .background(ink)
                             )
                             // An icon (caught up, no stars) and the number fade into each other.
@@ -537,7 +546,7 @@ fun HomeHero(
                                         style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold, fontSize = 40.sp),
                                     )
                                 } else {
-                                    HeroDigits(count, number, container, cookieSize * 0.62f)
+                                    HeroDigits(count, number, container, cookieSize * 0.62f, roll = !eink)
                                 }
                                 }
                             }
@@ -563,7 +572,7 @@ fun HomeHero(
                                         fontSize = 22.sp,
                                     ),
                                 )
-                                if (sentenceText.isNotEmpty()) HeroSentence(sentenceText, nameText, ink, animateBackground)
+                                if (sentenceText.isNotEmpty()) HeroSentence(sentenceText, nameText, ink, animateBackground && expressive)
                             }
                         }
                     }
@@ -580,7 +589,7 @@ fun HomeHero(
  * [number], so nothing resizes while it rolls.
  */
 @Composable
-private fun HeroDigits(value: Int, number: String, color: Color, available: androidx.compose.ui.unit.Dp) {
+private fun HeroDigits(value: Int, number: String, color: Color, available: androidx.compose.ui.unit.Dp, roll: Boolean = true) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     val last = remember { androidx.compose.runtime.mutableIntStateOf(value) }
     val up = value >= last.intValue
@@ -596,6 +605,10 @@ private fun HeroDigits(value: Int, number: String, color: Color, available: andr
             lineHeight = size.sp,
             fontFeatureSettings = "tnum",
         )
+    if (!roll) { // Lede: E-ink sets the new count at once, no rolling
+        androidx.compose.foundation.text.BasicText(text = number, color = { color }, maxLines = 1, softWrap = false, style = style)
+        return
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         number.forEachIndexed { i, ch ->
             androidx.compose.runtime.key(number.length - i) {
@@ -666,6 +679,7 @@ private fun HeroSentence(text: String, name: String?, ink: Color, animate: Boole
                         val end = (start + name!!.length).coerceAtMost(text.length)
                         val half = 3.dp.toPx()
                         val amp = 1.6.dp.toPx()
+                        val bend = if (me.ash.reader.brief.ui.style.BriefStyle.paper) 0f else amp // Lede: a straight rule in E-ink
                         val stroke = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round)
                         // One wavy line under each line of the name: its span, and the wave drawn once from just left of it.
                         class Underline(val from: Float, val to: Float, val y: Float, val path: Path)
@@ -682,7 +696,7 @@ private fun HeroSentence(text: String, name: String?, ink: Color, animate: Boole
                                             moveTo(x, y)
                                             var up = true
                                             while (x < to + half) {
-                                                quadraticTo(x + half / 2, y + if (up) -amp * 2 else amp * 2, x + half, y)
+                                                quadraticTo(x + half / 2, y + if (up) -bend * 2 else bend * 2, x + half, y)
                                                 x += half
                                                 up = !up
                                             }
