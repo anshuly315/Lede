@@ -30,7 +30,7 @@ import me.ash.reader.ui.page.nav3.key.Route
 
 /**
  * App shortcuts (long-press the app icon): Triage, AI gist and the Unread list of everything, and
- * Sync now. Published from Brief You's own code (no manifest entry) and handled by Brief You's
+ * Sync now. No longer published since 19 Dec 2026 (see [publish]); the actions stay. Were published from Brief You's own code (no manifest entry) and handled by Brief You's
  * navigation host, so Read You's files aren't involved.
  */
 object BriefShortcuts {
@@ -64,21 +64,17 @@ object BriefShortcuts {
         fun rssService(): RssService
     }
 
-    /** Publishes the shortcuts (on every start, so their labels follow the app's language). */
+    /**
+     * Lede (owner, 19 Dec 2026): no shortcuts on the app icon's long-press menu any more. This runs
+     * on every start and takes away the four an earlier version published (Triage, Gist, Unread,
+     * Sync). A shortcut someone already pinned to the home screen stays theirs and still opens,
+     * since the handling below is kept (the digest's Triage button uses it too).
+     */
     fun publish(context: Context) {
-        runCatching {
-            ShortcutManagerCompat.setDynamicShortcuts(
-                context,
-                listOf(
-                    shortcut(context, Action.Triage, R.string.shortcut_triage, R.drawable.ic_shortcut_triage, 0),
-                    shortcut(context, Action.Gist, R.string.shortcut_gist, R.drawable.ic_shortcut_gist, 1),
-                    shortcut(context, Action.Unread, R.string.shortcut_unread, R.drawable.ic_shortcut_unread, 2),
-                    shortcut(context, Action.Sync, R.string.shortcut_sync, R.drawable.ic_shortcut_sync, 3),
-                ),
-            )
-        }
+        runCatching { ShortcutManagerCompat.removeAllDynamicShortcuts(context) }
     }
 
+    @Suppress("unused") // kept so the shortcuts can come back with one line in publish()
     private fun shortcut(context: Context, action: Action, label: Int, icon: Int, rank: Int) =
         ShortcutInfoCompat.Builder(context, action.id)
             .setShortLabel(context.getString(label))
