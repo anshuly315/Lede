@@ -86,6 +86,13 @@ class TabPillState {
 
     fun local(i: Int): Rect? = bounds[i]?.translate(-origin)
 
+    /** Lede (19 Dec): whether [x] (the holding box's coordinates) is on the row of tabs, give or take [slack]. */
+    fun onTabs(x: Float, slack: Float): Boolean {
+        val rects = bounds.keys.mapNotNull { local(it) }
+        if (rects.isEmpty()) return false
+        return x >= rects.minOf { it.left } - slack && x <= rects.maxOf { it.right } + slack
+    }
+
     fun nearest(x: Float): Int? = bounds.keys.minByOrNull { i -> local(i)?.let { abs(it.center.x - x) } ?: Float.MAX_VALUE }
 }
 
@@ -124,7 +131,10 @@ fun Modifier.tabPillDrag(state: TabPillState, onPick: (Int) -> Unit): Modifier =
             // Lede: the pill sets off the moment a finger touches a tab, not when it lifts (a tap's
             // click only fires on release, which left the pill a beat behind the finger).
             if (!wasPressed && state.pressed) {
-                e.changes.firstOrNull { it.pressed }?.position?.x?.let { x -> state.nearest(x)?.let(onPick) }
+                // Lede (19 Dec): only a touch on the tabs themselves picks one. A touch beside them (the AI button
+                // "By the bar" in Classic's strip sits in this same box) used to pick the nearest tab, so tapping
+                // the AI button switched to All instead of opening the gist.
+                e.changes.firstOrNull { it.pressed }?.position?.x?.let { x -> if (state.onTabs(x, 8.dp.toPx())) state.nearest(x)?.let(onPick) }
             }
         }
     }

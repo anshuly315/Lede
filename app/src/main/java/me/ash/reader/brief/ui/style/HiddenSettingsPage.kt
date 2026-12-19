@@ -69,25 +69,25 @@ import me.ash.reader.ui.page.settings.SettingItem
  * version seven times in About, like Android's developer options; the row then shows at the bottom
  * of About. Add a minor setting here rather than in Colour & style.
  */
+/**
+ * Lede (owner, 19 Dec, settings board): Advanced settings (seven taps on the version in Help & info) is the index of
+ * every hidden option. The options themselves stay where they are, opened by holding their heading (owner's rule);
+ * each row here opens that page with the group already open. Below: tools for testing, and Hide Advanced settings.
+ * The dialogs left here from before 9 Dec (their buttons had moved away) are gone.
+ */
 @Composable
 fun HiddenSettingsPage(onBack: () -> Unit) {
     val context = LocalContext.current
     BriefStyle.init(context)
-    var openingDialog by remember { mutableStateOf(false) }
-    var openingPick by remember { mutableStateOf<String?>(null) } // Lede (owner, 6 Dec): style, ring, reveal or background
-    var motionDialog by remember { mutableStateOf(false) }
-    var motionStyleDialog by remember { mutableStateOf(false) } // Lede (9 Dec)
-    var barMotionDialog by remember { mutableStateOf(false) }
-    var boxDialog by remember { mutableStateOf(false) }
-    var feedsLayoutDialog by remember { mutableStateOf(false) } // Lede: Feeds page layout
-    var unevenDialog by remember { mutableStateOf(false) } // Lede (9 Dec): Uneven layouts
-    var topicOrderDialog by remember { mutableStateOf(false) } // Lede (Batch D): More topics order
-    var trendingDialog by remember { mutableStateOf(false) } // Lede: Trending source
     val backStack = me.ash.reader.brief.ui.LocalBackStack.current
     @Suppress("UNCHECKED_CAST")
     fun go(route: me.ash.reader.ui.page.nav3.key.Route) { (backStack as? MutableList<Any>)?.add(route) }
-    me.ash.reader.brief.ai.SummaryBox.init(context)
-    LedeMotion.init(context)
+    /** Opens [route] with the hold group that holds [key] open, as the settings search does. */
+    fun open(route: me.ash.reader.ui.page.nav3.key.Route, key: String) {
+        me.ash.reader.brief.search.SettingsSearch.target = key
+        go(route)
+    }
+    val expandTitle = stringResource(me.ash.reader.R.string.always_expand)
 
     @Suppress("DEPRECATION")
     RYScaffold(
@@ -95,36 +95,45 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
         navigationIcon = {
             FeedbackIconButton(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(R.string.back),
+                contentDescription = stringResource(me.ash.reader.R.string.back),
                 tint = MaterialTheme.colorScheme.onSurface,
                 onClick = onBack,
             )
         },
         content = {
-            // Lede (owner, 6 Dec evening): the page in folds, each with its icon and a summary; it fills the
-            // screen and scrolls only when folds are open.
-            val g = me.ash.reader.brief.ui.LedeGestures
-            g.init(context)
-            me.ash.reader.brief.feeds.FeedsLayoutPrefs.init(context)
-            me.ash.reader.brief.feeds.add.AddFeedsPrefs.init(context)
-            me.ash.reader.brief.feeds.MediaFolders.init(context)
-            me.ash.reader.brief.feeds.SavedPrefs.init(context)
-            me.ash.reader.brief.ui.SettingsHeaderPrefs.init(context)
-            me.ash.reader.brief.splash.OpeningPrefs.init(context)
-            val add = me.ash.reader.brief.feeds.add.AddFeedsPrefs
-            val scopeX = androidx.compose.runtime.rememberCoroutineScope()
-            val expand = me.ash.reader.infrastructure.preference.LocalFeedsGroupListExpand.current
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 12.dp) { // Lede (owner, 7 Dec): a little more room
-                item { DisplayText(text = stringResource(R.string.hidden_settings), desc = "") }
-                // Lede (owner, 9 Dec): Motion, Lists and Feeds page, Add feeds and Discover, Reading and AI, Media and
-                // links and Glass fine-tuning moved next to the settings they belong to, held open in place
-                // (HoldOptionGroups.kt). What is left here is about Settings itself.
-                // Lede (owner, 12 Dec): Look is gone: Feeds page title moved to Startup & alerts, and the Settings look,
-                // header and Descriptions are one pinch ladder on the settings home (pinch out or in there).
+            me.ash.reader.brief.ui.LedeSettingsPage(gap = 12.dp) {
+                item { DisplayText(text = stringResource(me.ash.reader.R.string.hidden_settings), desc = "") }
+                item {
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Hidden options")
+                    SettingGroup {
+                        // (title, where it lives, how many, route, a key inside the group)
+                        listOf(
+                            HiddenGroup("Motion", "Color & style \u203a hold Design style", 7, me.ash.reader.ui.page.nav3.key.Route.ColorAndStyle, "Motion level"),
+                            HiddenGroup("Glass", "Color & style \u203a hold Glass", 2, me.ash.reader.ui.page.nav3.key.Route.ColorAndStyle, "Glass looks and fine-tuning"),
+                            HiddenGroup("Bottom bar", "Bar & buttons \u203a hold the bar's heading", 6, me.ash.reader.ui.page.nav3.key.Route.BottomBar, "Sliding tabs"),
+                            HiddenGroup("Lists", "Lists \u203a hold Layouts", 4, me.ash.reader.ui.page.nav3.key.Route.FlowPageStyle, "Uneven layouts"),
+                            HiddenGroup("Feeds page", "Feeds page \u203a hold Feeds page", 13, me.ash.reader.ui.page.nav3.key.Route.FeedsPageStyle, "Feeds page layout"),
+                            HiddenGroup("Add feeds", "Start & alerts \u203a hold On start", 2, me.ash.reader.ui.page.nav3.key.Route.Notifications, "Add feeds: order of More topics"),
+                            HiddenGroup("Reading & video", "Reading \u203a hold its heading", 5, me.ash.reader.ui.page.nav3.key.Route.ReadingPageStyle, "Reopen the last article"),
+                            HiddenGroup("AI", "AI \u203a hold Summaries", 3, me.ash.reader.ui.page.nav3.key.Route.AiModel, "Where the AI summary shows"),
+                        ).forEach { g ->
+                            SettingItem(title = "${g.title} \u00b7 ${g.count}", desc = g.where, onClick = { open(g.route, g.key) }) {}
+                        }
+                    }
+                }
+                item {
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "For testing")
+                    SettingGroup {
+                        me.ash.reader.brief.ui.style.PodcastIndexKeyRow()
+                        SettingItem(title = "Play the opening", desc = "Your design's opening, as on a start", onClick = {
+                            me.ash.reader.brief.splash.OpeningPrefs.replay = me.ash.reader.brief.splash.OpeningPrefs.replay + 1
+                        }) {}
+                    }
+                    me.ash.reader.brief.perf.PerfLogButton() // moved from Help & info (Nightly only)
+                }
                 item {
                     SettingGroup {
-                        // Lede (owner, 6 Dec evening): hidden again with seven taps' worth of ease; everything set here stays.
-                        SettingItem(title = "Hide Advanced settings", desc = "Takes this page out of Settings; your changes here stay. Tap the version in Help & info seven times to bring it back", icon = Icons.Outlined.VisibilityOff, onClick = {
+                        SettingItem(title = "Hide Advanced settings", desc = "Takes this page out of Settings; your changes stay. Tap the version in Help & info seven times to bring it back", onClick = {
                             me.ash.reader.brief.ui.LedeAdvanced.set(context, false)
                             onBack()
                         }) {}
@@ -133,104 +142,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
             }
         },
     )
-
-    run { // Lede (owner, 6 Dec): one dialog for the opening's four choices
-        val op = me.ash.reader.brief.splash.OpeningPrefs
-        val (title, options) = when (openingPick) {
-            "ring" -> "Final ring" to me.ash.reader.brief.splash.OpeningRing.entries.map { RadioDialogOption(text = it.label, selected = it == op.ring) { op.setRing(context, it) } }
-            "reveal" -> "Reveal" to me.ash.reader.brief.splash.OpeningReveal.entries.map { RadioDialogOption(text = it.label, selected = it == op.reveal) { op.setReveal(context, it) } }
-            "background" -> "Background" to me.ash.reader.brief.splash.OpeningBackground.entries.map { RadioDialogOption(text = it.label, selected = it == op.background) { op.setBackground(context, it) } }
-            else -> "" to emptyList()
-        }
-        RadioDialog(visible = openingPick != null, title = title, options = options) { openingPick = null }
-    }
-
-    RadioDialog(
-        visible = topicOrderDialog,
-        title = "Order of More topics",
-        options = me.ash.reader.brief.feeds.add.TopicOrder.entries.map {
-            RadioDialogOption(text = it.label + " · " + it.desc, selected = it == me.ash.reader.brief.feeds.add.AddFeedsPrefs.order) {
-                me.ash.reader.brief.feeds.add.AddFeedsPrefs.setOrder(context, it)
-            }
-        },
-    ) { topicOrderDialog = false }
-
-    RadioDialog( // Lede (owner, 6 Dec)
-        visible = trendingDialog,
-        title = "Trending: where it looks",
-        options = me.ash.reader.brief.feeds.add.TrendingSource.entries.map {
-            RadioDialogOption(text = it.label + " · " + it.desc, selected = it == me.ash.reader.brief.feeds.add.AddFeedsPrefs.trending) {
-                me.ash.reader.brief.feeds.add.AddFeedsPrefs.setTrending(context, it)
-            }
-        },
-    ) { trendingDialog = false }
-
-    RadioDialog( // Lede (9 Dec)
-        visible = unevenDialog,
-        title = "Uneven layouts",
-        options = me.ash.reader.brief.list.UnevenLayouts.entries.map {
-            RadioDialogOption(text = it.label, desc = it.desc, selected = it == me.ash.reader.brief.list.ListShapes.uneven) {
-                me.ash.reader.brief.list.ListShapes.setUneven(context, it)
-            }
-        },
-    ) { unevenDialog = false }
-
-    RadioDialog(
-        visible = feedsLayoutDialog,
-        title = "Feeds page layout",
-        options = me.ash.reader.brief.feeds.FeedsLayout.entries.map {
-            RadioDialogOption(text = it.label + " · " + it.desc, selected = it == me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout) {
-                me.ash.reader.brief.feeds.FeedsLayoutPrefs.set(context, it)
-            }
-        },
-    ) { feedsLayoutDialog = false }
-
-    RadioDialog(
-        visible = openingDialog,
-        title = stringResource(R.string.opening_animation),
-        options = OpeningMode.entries.map {
-            RadioDialogOption(
-                text = stringResource(it.title),
-                selected = it == BriefStyle.opening,
-            ) { BriefStyle.setOpening(context, it) }
-        },
-    ) { openingDialog = false }
-
-    RadioDialog(
-        visible = boxDialog,
-        title = "Where the AI summary shows",
-        options = me.ash.reader.brief.ai.SummaryBoxMode.entries.map { m ->
-            RadioDialogOption(text = m.label, selected = me.ash.reader.brief.ai.SummaryBox.mode == m) { me.ash.reader.brief.ai.SummaryBox.setMode(context, m) }
-        },
-    ) { boxDialog = false }
-
-    RadioDialog(
-        visible = motionDialog,
-        title = stringResource(R.string.motion_level),
-        options = MotionLevel.entries.map {
-            RadioDialogOption(
-                text = stringResource(it.title) + " · " + stringResource(it.desc),
-                selected = it == LedeMotion.level,
-            ) { LedeMotion.set(context, it) }
-        },
-    ) { motionDialog = false }
-
-    RadioDialog( // Lede (9 Dec)
-        visible = motionStyleDialog,
-        title = "Animation style",
-        options = MotionStyle.entries.map {
-            RadioDialogOption(text = it.label, selected = it == LedeMotion.style) { LedeMotion.setStyle(context, it) }
-        },
-    ) { motionStyleDialog = false }
-
-    RadioDialog(
-        visible = barMotionDialog,
-        title = stringResource(R.string.bar_motion),
-        options = BarMotion.entries.map {
-            RadioDialogOption(
-                text = stringResource(it.title),
-                selected = it == BriefStyle.barMotion,
-            ) { BriefStyle.setBarMotion(context, it) }
-        },
-    ) { barMotionDialog = false }
+    @Suppress("UNUSED_VARIABLE") val unused = expandTitle
 }
+
+private data class HiddenGroup(val title: String, val where: String, val count: Int, val route: me.ash.reader.ui.page.nav3.key.Route, val key: String)

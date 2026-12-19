@@ -214,7 +214,8 @@ fun LedeDateLine(dateString: String, readingMinutes: Int?, titleAlign: androidx.
 @Composable
 fun LedeSourceLine(feedName: String, author: String?, titleAlign: androidx.compose.ui.text.style.TextAlign) {
     val icon = LocalArticleFeedIcon.current
-    val by = author?.takeIf { it.isNotBlank() && it != feedName }
+    // Lede (19 Dec): some feeds put HTML in the author (a portrait's <img>, a profile link); show only its words.
+    val by = remember(author) { author?.let { if ('<' in it) org.jsoup.Jsoup.parse(it).text() else it }?.trim() }?.takeIf { it.isNotBlank() && it != feedName }
     val align = when (titleAlign) {
         androidx.compose.ui.text.style.TextAlign.Center -> androidx.compose.ui.Alignment.CenterHorizontally
         androidx.compose.ui.text.style.TextAlign.End, androidx.compose.ui.text.style.TextAlign.Right -> androidx.compose.ui.Alignment.End

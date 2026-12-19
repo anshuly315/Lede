@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Widgets
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.CallToAction
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.outlined.AccountCircle
@@ -106,7 +108,7 @@ fun FlatSettingsHome(
     val ai = HomeEntry(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_settings), "Models, providers, actions", c(0xFFF4511E, 0xFFFFAB91), onAi, route = Route.AiModel, live = live.ai)
     val widgets = HomeEntry(Icons.Rounded.Widgets, "Widgets", "Home-screen widgets, day and night, colours", c(0xFF00838F, 0xFF80DEEA), onClick = { go(Route.Widgets) }, route = Route.Widgets) // Lede (10 Dec)
     val readAloud = HomeEntry(Icons.Rounded.RecordVoiceOver, "Read aloud", "Voices, speed, sleep timer", c(0xFFD81B60, 0xFFF48FB1), onClick = { go(Route.ReadAloud) }, route = Route.ReadAloud)
-    val start = HomeEntry(Icons.Rounded.Notifications, stringResource(R.string.start_and_feeds), "On start, Feeds page, Triage, alerts", c(0xFFE53935, 0xFFEF9A9A), onClick = { go(Route.Notifications) }, route = Route.Notifications, live = live.alerts)
+    val start = HomeEntry(Icons.Rounded.Notifications, stringResource(R.string.start_and_feeds), "On start, Triage, alerts", c(0xFFE53935, 0xFFEF9A9A), onClick = { go(Route.Notifications) }, route = Route.Notifications, live = live.alerts)
     val filters = HomeEntry(Icons.Rounded.FilterAlt, stringResource(R.string.filters_settings), "Keywords to hide or show", c(0xFFF9A825, 0xFFFFE082), onFilters, route = Route.Filters)
     val stats = HomeEntry(Icons.Rounded.Insights, stringResource(R.string.stats_title), "Your reading in numbers", c(0xFF43A047, 0xFFA5D6A7), onClick = { go(Route.ReadingStats) }, route = Route.ReadingStats)
     // Lede (owner, 12 Dec): Feeds & sync is split; this half keeps the route and the account page.
@@ -114,6 +116,9 @@ fun FlatSettingsHome(
     val backupMove = HomeEntry(Icons.Rounded.SwapVert, stringResource(R.string.backup_and_move), "Import, export, back up, online copy", c(0xFF0277BD, 0xFF81D4FA), onClick = { go(Route.BackupMove) }, route = Route.BackupMove, live = live.backup) // Lede (owner, 12 Dec)
     val help = HomeEntry(Icons.AutoMirrored.Rounded.HelpOutline, // Lede (owner, 9 Dec): a question in a circle, not a light bulb
          stringResource(R.string.tips_and_support), "Tour, updates, report a bug", c(0xFF546E7A, 0xFFB0BEC5), onTips, route = Route.TipsAndSupport)
+    // Lede (owner, 19 Dec, settings board): the Feeds page and the bar with its buttons get entries of their own.
+    val feedsPage = HomeEntry(Icons.Rounded.Home, stringResource(R.string.feeds_page), "Top card, title, layout", c(0xFF6D4C41, 0xFFBCAAA4), onClick = { go(Route.FeedsPageStyle) }, route = Route.FeedsPageStyle)
+    val barButtons = HomeEntry(Icons.Rounded.CallToAction, "Bar & buttons", "Bottom bar, Mark as read and AI buttons", c(0xFF3949AB, 0xFF9FA8DA), onClick = { go(Route.BottomBar) }, route = Route.BottomBar)
     // Advanced shows only once it is unlocked (seven taps on the version in Help & about).
     val advanced = if (LedeAdvanced.unlocked) HomeEntry(Icons.Rounded.Tune, stringResource(R.string.hidden_settings), "Fine controls", c(0xFF5E35B1, 0xFFB39DDB), onClick = { go(Route.HiddenSettings) }, route = Route.HiddenSettings) else null
     if (LedeAdvanced.settingsLook == SettingsLook.Tiles) {
@@ -122,12 +127,14 @@ fun FlatSettingsHome(
         Column(modifier.padding(top = 4.dp)) {
             HomeGroup("Look & feel") {
                 HomeTile(colorStyle, HomeTileSize.Full)
+                HomeTile(barButtons, HomeTileSize.Full)
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                     HomeTile(gestures, HomeTileSize.Half, Modifier.weight(1f))
                     HomeTile(widgets, HomeTileSize.Half, Modifier.weight(1f)) // Lede (10 Dec)
                 }
             }
             HomeGroup("Feeds") {
+                HomeTile(feedsPage, HomeTileSize.Full)
                 HomeTile(start, HomeTileSize.Full)
                 HomeTile(feeds, HomeTileSize.Full)
                 HomeTile(backupMove, HomeTileSize.Full)
@@ -136,13 +143,13 @@ fun FlatSettingsHome(
             HomeGroup("Reading & AI") {
                 HomeTile(ai, HomeTileSize.Full)
                 HomeTile(readAloud, HomeTileSize.Full)
-                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                    HomeTile(languages, HomeTileSize.Half, Modifier.weight(1f))
-                    HomeTile(stats, HomeTileSize.Half, Modifier.weight(1f))
-                }
+                HomeTile(languages, HomeTileSize.Full)
             }
-            HomeGroup("Help") {
-                HomeTile(help, HomeTileSize.Full)
+            HomeGroup("You") { // Lede (19 Dec): Statistics joins Help
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    HomeTile(stats, HomeTileSize.Half, Modifier.weight(1f))
+                    HomeTile(help, HomeTileSize.Half, Modifier.weight(1f))
+                }
                 if (advanced != null) HomeTile(advanced, HomeTileSize.Full)
             }
             Spacer(Modifier.height(24.dp))
@@ -152,7 +159,7 @@ fun FlatSettingsHome(
     if (LedeAdvanced.settingsLook == SettingsLook.Flat) {
         // Lede (owner, 12 Dec): Flat: no group headings, no cards, no chevrons; the groups' rows one after another.
         Column(modifier.padding(top = 8.dp)) {
-            listOfNotNull(colorStyle, gestures, widgets, start, feeds, backupMove, filters, ai, readAloud, languages, stats, help, advanced)
+            listOfNotNull(colorStyle, barButtons, gestures, widgets, feedsPage, start, feeds, filters, backupMove, ai, readAloud, languages, stats, help, advanced)
                 .forEach { FlatRow(it) }
             Spacer(Modifier.height(24.dp))
         }
@@ -162,10 +169,11 @@ fun FlatSettingsHome(
     // a short line). The lines are short so none is cut off.
     Column(modifier.padding(top = 4.dp)) {
         // Lede (owner, 12 Dec): Look & feel, Feeds, Reading & AI, Help
-        HomeSection("Look & feel", listOf(colorStyle, gestures, widgets)) // Lede (10 Dec): Widgets
-        HomeSection("Feeds", listOf(start, feeds, backupMove, filters))
-        HomeSection("Reading & AI", listOf(ai, readAloud, languages, stats))
-        HomeSection("Help", listOfNotNull(help, advanced))
+        // Lede (owner, 19 Dec, settings board): Bar & buttons and Feeds page added; Statistics moves to You.
+        HomeSection("Look & feel", listOf(colorStyle, barButtons, gestures, widgets)) // Lede (10 Dec): Widgets
+        HomeSection("Feeds", listOf(feedsPage, start, feeds, filters, backupMove))
+        HomeSection("Reading & AI", listOf(ai, readAloud, languages))
+        HomeSection("You", listOfNotNull(stats, help, advanced))
         Spacer(Modifier.height(24.dp))
     }
 }

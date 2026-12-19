@@ -28,7 +28,7 @@ object SettingsIndex {
         SettingsEntry(R.string.accounts, null, Route.Accounts, R.string.accounts, listOf()),
         SettingsEntry(R.string.initial_page, null, Route.Notifications, R.string.start_and_feeds, listOf(R.string.start_and_feeds)),
         SettingsEntry(R.string.initial_filter, null, Route.Notifications, R.string.start_and_feeds, listOf(R.string.start_and_feeds)),
-        SettingsEntry(R.string.hide_empty_groups, null, Route.Notifications, R.string.start_and_feeds, listOf(R.string.start_and_feeds)),
+        SettingsEntry(R.string.hide_empty_groups, null, Route.FeedsPageStyle, R.string.feeds_page, listOf(R.string.feeds_page)), // Lede (19 Dec): moved
         SettingsEntry(R.string.swipe_to_start, null, Route.Interaction, R.string.interaction, listOf(R.string.interaction)),
         SettingsEntry(R.string.swipe_to_end, null, Route.Interaction, R.string.interaction, listOf(R.string.interaction)),
         SettingsEntry(R.string.sort_unread_articles, null, Route.Interaction, R.string.interaction, listOf(R.string.interaction)),
@@ -179,7 +179,10 @@ object SettingsIndex {
         Extra("Voice", Route.ReadAloud, "Read aloud", "speech tts accent"),
         Extra("Engine", Route.ReadAloud, "Read aloud", "speech engine tts google"),
         Extra("Lede's voices", Route.ReadAloud, "Read aloud", "piper kokoro kitten studio quick narrators natural light classic offline"),
-        Extra("Feeds page title", Route.Notifications, "Startup & alerts › Feeds page", "logo name wordmark header top of feeds"), // Lede (12 Dec)
+        Extra("Mark as read button", Route.BottomBar, "Bar & buttons › Buttons", "mark all read floating corner where"), // Lede (19 Dec)
+        Extra("AI button", Route.BottomBar, "Bar & buttons › Buttons", "gist triage spark sparkle floating where"), // Lede (19 Dec)
+        Extra("AI button tap", Route.BottomBar, "Bar & buttons › Buttons", "gist card pop-out triage"), // Lede (19 Dec)
+        Extra("Feeds page title", Route.FeedsPageStyle, "Feeds page", "logo name wordmark header top of feeds"), // Lede (12 Dec)
         Extra("Start page", Route.Notifications, "Startup & alerts", "open first discover front page start"),
         Extra("Pronunciation", Route.ReadAloud, "Read aloud", "say word name pronounce"),
         Extra("Equalizer", Route.ReadAloud, "Read aloud", "bass treble vocal warm sound"),
@@ -199,15 +202,15 @@ object SettingsIndex {
         Extra("Glass looks and fine-tuning", Route.ColorAndStyle, "Color and style › Surfaces (hold)", "blur tint refraction"),
         Extra("\"more\" at the end of a story's text", Route.FlowPageStyle, "Lists page › Article display mode (hold)", "inline more read more expand"),
         Extra("Up next card", Route.ReadingPageStyle, "Reading page › Advanced (hold)", "next article end"),
-        Extra("Feeds page layout", Route.Notifications, "Startup & alerts › On start (hold)", "folders grid standard"),
-        Extra("Folder side line", Route.Notifications, "Startup & alerts › On start (hold)", "folder colour color line edge"),
-        Extra("Soft row tint", Route.Notifications, "Startup & alerts › On start (hold)", "folder colour color wash tint row"),
-        Extra("Saved folder look", Route.Notifications, "Startup & alerts › On start (hold)", "bookmark starred card"),
-        Extra("Watch & listen", Route.Notifications, "Startup & alerts › On start (hold)", "youtube podcasts top bottom"),
-        Extra("Trending on the Front page", Route.Notifications, "Startup & alerts › On start (hold)", "trending story"),
-        Extra("Hide Discover", Route.Notifications, "Startup & alerts › On start (hold)", "for you remove"),
-        Extra("Hide Front page", Route.Notifications, "Startup & alerts › On start (hold)", "briefing remove"),
-        Extra("Podcast Index key", Route.Notifications, "Startup & alerts › On start (hold)", "podcasts search indie api"),
+        Extra("Feeds page layout", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "folders grid standard"),
+        Extra("Folder side line", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "folder colour color line edge"),
+        Extra("Soft row tint", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "folder colour color wash tint row"),
+        Extra("Saved folder look", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "bookmark starred card"),
+        Extra("Watch & listen", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "youtube podcasts top bottom"),
+        Extra("Trending on the Front page", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "trending story"),
+        Extra("Hide Discover", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "for you remove"),
+        Extra("Hide Front page", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "briefing remove"),
+        Extra("Podcast Index key", Route.HiddenSettings, "Advanced settings › For testing", "podcasts search indie api"),
         Extra("Add feeds: order of More topics", Route.Notifications, "Startup & alerts › On start (hold)", "topics sort"),
         Extra("Where the AI summary shows", Route.AiModel, "AI › At start (hold)", "summary box placement"),
         Extra("Pocket AI look", Route.AiModel, "AI › At start (hold)", "brain star icon"),

@@ -379,6 +379,7 @@ fun FeedsPage(
                         FeedsBanner(
                             filter = filterState.filter,
                             desc = importantSum.ifEmpty { stringResource(R.string.loading) },
+                            syncing = isSyncing, // Lede (owner, 19 Dec): the card animates while syncing
                             // Lede (owner, 19 Dec): the Greeting look's figures (the count, feeds and folders on the page).
                             numbers = me.ash.reader.brief.feeds.TopCardNumbers(
                                 count = groupWithFeedList.sumOf { g -> g.feeds.sumOf { it.important } },

@@ -317,29 +317,7 @@ fun AddFeedsHoldOptions() {
     val expand = me.ash.reader.infrastructure.preference.LocalFeedsGroupListExpand.current
     var topicOrderDialog by remember { mutableStateOf(false) }
     @Suppress("UNUSED_VARIABLE") val unused = listOf(add, scopeX, expand, g)
-    run { // Lede (owner, 8 Dec): Podcast Index key
-        val pi = me.ash.reader.brief.feeds.add.PodcastIndex
-        pi.init(context)
-        var piDialog by remember { mutableStateOf(false) }
-        SettingItem(title = "Podcast Index key", desc = if (pi.configured) "Added: podcast search includes indie shows" else "Optional: adds indie shows to podcast search. Free at podcastindex.org", icon = Icons.Outlined.Podcasts, onClick = { piDialog = true }) {}
-        if (piDialog) {
-            var k by remember { mutableStateOf(pi.key) }
-            var sec by remember { mutableStateOf(pi.secret) }
-            androidx.compose.material3.AlertDialog(
-                onDismissRequest = { piDialog = false },
-                title = { Text("Podcast Index key") },
-                text = {
-                    androidx.compose.foundation.layout.Column {
-                        Text("Sign up free at podcastindex.org, then paste the API key and secret here.", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
-                        androidx.compose.material3.OutlinedTextField(value = k, onValueChange = { k = it }, label = { Text("API key") }, singleLine = true, modifier = Modifier.padding(top = 8.dp))
-                        androidx.compose.material3.OutlinedTextField(value = sec, onValueChange = { sec = it }, label = { Text("API secret") }, singleLine = true, modifier = Modifier.padding(top = 8.dp))
-                    }
-                },
-                confirmButton = { androidx.compose.material3.TextButton(onClick = { pi.set(context, k, sec); piDialog = false }) { Text("Save") } },
-                dismissButton = { androidx.compose.material3.TextButton(onClick = { piDialog = false }) { Text("Cancel") } },
-            )
-        }
-    }
+    // Lede (owner, 19 Dec, settings board): Podcast Index key moved to Advanced settings → For testing (PodcastIndexKeyRow).
     SettingItem(title = "Add feeds: order of More topics", desc = add.order.label + " · " + add.order.desc, icon = Icons.AutoMirrored.Outlined.Sort, onClick = { topicOrderDialog = true }) {}
     SettingItem(title = "Add feeds: show suggested sites", desc = "A few sites under More topics on the start page", icon = Icons.Outlined.Recommend, onClick = { add.setSuggested(context, !add.suggested) }) {
         RYSwitch(activated = add.suggested) { add.setSuggested(context, !add.suggested) }
@@ -450,4 +428,33 @@ fun GlassHoldOptions() {
         val all = me.ash.reader.brief.ui.SoftBackground.entries
         soft.set(context, all[(soft.mode.ordinal + 1) % all.size])
     }) {}
+}
+
+/** Lede (owner, 8 Dec; 19 Dec moved to Advanced settings → For testing): the optional Podcast Index key. */
+@androidx.compose.runtime.Composable
+fun PodcastIndexKeyRow() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    run { // Lede (owner, 8 Dec): Podcast Index key
+        val pi = me.ash.reader.brief.feeds.add.PodcastIndex
+        pi.init(context)
+        var piDialog by remember { mutableStateOf(false) }
+        SettingItem(title = "Podcast Index key", desc = if (pi.configured) "Added: podcast search includes indie shows" else "Optional: adds indie shows to podcast search. Free at podcastindex.org", icon = Icons.Outlined.Podcasts, onClick = { piDialog = true }) {}
+        if (piDialog) {
+            var k by remember { mutableStateOf(pi.key) }
+            var sec by remember { mutableStateOf(pi.secret) }
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { piDialog = false },
+                title = { Text("Podcast Index key") },
+                text = {
+                    androidx.compose.foundation.layout.Column {
+                        Text("Sign up free at podcastindex.org, then paste the API key and secret here.", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+                        androidx.compose.material3.OutlinedTextField(value = k, onValueChange = { k = it }, label = { Text("API key") }, singleLine = true, modifier = Modifier.padding(top = 8.dp))
+                        androidx.compose.material3.OutlinedTextField(value = sec, onValueChange = { sec = it }, label = { Text("API secret") }, singleLine = true, modifier = Modifier.padding(top = 8.dp))
+                    }
+                },
+                confirmButton = { androidx.compose.material3.TextButton(onClick = { pi.set(context, k, sec); piDialog = false }) { Text("Save") } },
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { piDialog = false }) { Text("Cancel") } },
+            )
+        }
+    }
 }

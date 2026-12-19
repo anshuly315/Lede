@@ -1132,10 +1132,11 @@ private fun Results(query: String, onAdd: (url: String, title: String) -> Unit, 
                     FeedSourceResolver.Kind.Bluesky -> "Bluesky account"
                     FeedSourceResolver.Kind.Podcast -> "Podcast"
                     FeedSourceResolver.Kind.Lemmy -> "Lemmy community"
+                    FeedSourceResolver.Kind.Telegram -> "Telegram channel"
                 }
             val icon =
                 when (detected.kind) {
-                    FeedSourceResolver.Kind.Reddit, FeedSourceResolver.Kind.Mastodon, FeedSourceResolver.Kind.Bluesky, FeedSourceResolver.Kind.Lemmy -> Icons.Outlined.Forum
+                    FeedSourceResolver.Kind.Reddit, FeedSourceResolver.Kind.Mastodon, FeedSourceResolver.Kind.Bluesky, FeedSourceResolver.Kind.Lemmy, FeedSourceResolver.Kind.Telegram -> Icons.Outlined.Forum
                     FeedSourceResolver.Kind.YouTube, FeedSourceResolver.Kind.YouTubePlaylist -> Icons.Outlined.PlayCircle
                     FeedSourceResolver.Kind.Podcast -> Icons.Outlined.Podcasts
                     else -> Icons.Outlined.Newspaper

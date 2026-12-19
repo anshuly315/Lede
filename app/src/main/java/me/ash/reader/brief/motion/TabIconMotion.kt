@@ -23,7 +23,8 @@ fun tabMoveAt(index: Int): TabMove = when (index) { 0 -> TabMove.Turn; 1 -> TabM
  * - Starred **turns** (its RAMRotationAnimation, here two star points, 144°, with a little overshoot);
  * - Unread **pops** (RAMBounceAnimation: scale 1 → 1.4 → 0.9 → 1.15 → 0.95 → 1.02 → 1 in 0.5 s);
  * - All **hops** (a short jump and land, like its RAMTransitionItemAnimations).
- * Classic and E-ink settle without overshoot ([LedeMotion.bounce]); nothing moves with App animations off.
+ * Those three moves are Expressive's. Classic's icons only press in and settle; E-ink's do not move; nothing
+ * moves with App animations off.
  */
 @Composable
 fun Modifier.tabIconMotion(move: TabMove, selected: Boolean): Modifier {
@@ -41,6 +42,14 @@ fun Modifier.tabIconMotion(move: TabMove, selected: Boolean): Modifier {
         val p = t.value
         if (p >= 1f) return@graphicsLayer
         val bouncy = LedeMotion.bouncy
+        // Lede (owner, 19 Dec): each design moves its own way. Expressive keeps the three playful moves (the star
+        // turns, Unread pops, All hops). Classic only presses in and settles, the same for every icon, with no
+        // turn and no hop. E-ink does not move at all (nothing starts while LedeMotion.still).
+        if (!bouncy) {
+            val s = 0.86f + 0.14f * ease((p / 0.45f).coerceAtMost(1f))
+            scaleX = s; scaleY = s
+            return@graphicsLayer
+        }
         when (move) {
             TabMove.Turn -> rotationZ = 144f * (if (bouncy) frame(p, TurnTimes, TurnValues) else ease(p)) - 144f
             TabMove.Pop -> {

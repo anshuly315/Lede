@@ -49,12 +49,23 @@ fun FeedsBanner(
     onTriage: (() -> Unit)? = null,
     /** Lede (owner, 19 Dec): the numbers the Greeting look shows; null keeps the card's usual look. */
     numbers: me.ash.reader.brief.feeds.TopCardNumbers? = null,
+    /** Lede (owner, 19 Dec): true while a sync runs; the card then plays its tap animation. */
+    syncing: Boolean = false,
     onClick: () -> Unit = {},
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current // Brief You
     // Lede (owner, 14 Dec): the card keeps its words and its tap; it gains artwork per style (day and night), a solid
     // icon tile that pops and plays the art once when tapped, and a second line shown by holding the count.
     var pulse by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    // Lede (owner, 19 Dec): while a sync runs, the card plays its tap animation: the icon pops once as the sync starts
+    // and the art loops until the sync ends (the loop under way then finishes on its own).
+    var iconPop by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(syncing) {
+        if (syncing) {
+            iconPop++
+            while (true) { pulse++; kotlinx.coroutines.delay(5000) }
+        }
+    }
     var showExtra by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var held by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val canHold = onGist != null || onTriage != null
@@ -92,7 +103,7 @@ fun FeedsBanner(
         icon = {
             // Plain: the card's cookie as it was before the artwork (it turns while the card is held).
             if (plain) me.ash.reader.brief.ui.BannerCookie(filter.iconOutline, androidx.compose.material3.MaterialTheme.colorScheme.contentColorFor(background))
-            else me.ash.reader.brief.feeds.FeedsBannerIcon(filter.iconOutline) { pulse++ }
+            else me.ash.reader.brief.feeds.FeedsBannerIcon(filter.iconOutline, popKey = iconPop) { pulse++ }
             androidx.compose.foundation.layout.Spacer(Modifier.width(16.dp))
         },
         art = if (plain) null else ({ me.ash.reader.brief.feeds.FeedsBannerArt(pulse) }),

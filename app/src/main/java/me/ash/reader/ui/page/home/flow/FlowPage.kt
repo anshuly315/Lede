@@ -224,6 +224,9 @@ fun FlowPage(
     LaunchedEffect(filterUiState.copy(searchContent = null)) { markReadPopOpen = false; aiPopOpen = false }
     // The AI button shows where the spark did: on Unread lists (the gist card and Triage work there), not while searching.
     val aiShown = filterUiState.filter.isUnread() && !onSearch
+    // Lede (owner, 19 Dec, choice B): in a docked strip (Classic, E-ink, edge to edge) "By the bar" puts the ✦ beside the title.
+    val barDocked = me.ash.reader.brief.ui.barIsDocked()
+    val aiByTitle = ledeButtons.ai == me.ash.reader.brief.ui.AiSpot.Title || (ledeButtons.ai == me.ash.reader.brief.ui.AiSpot.Bar && barDocked)
     val aiOpen = if (ledeButtons.aiTap == me.ash.reader.brief.ui.AiTap.PopOut) aiPopOpen else brief.gistCardOpen
     val onAiTap: () -> Unit = remember(brief, listState) { {
         if (ledeButtons.aiTap == me.ash.reader.brief.ui.AiTap.PopOut) {
@@ -446,7 +449,7 @@ fun FlowPage(
                             val textStyle = LocalTextStyle.current
                             val color = LocalContentColor.current
                             // Lede (owner, 19 Dec): the AI button can sit right after the title (Unread, a folder or a feed).
-                            val titleAi = aiShown && ledeButtons.ai == me.ash.reader.brief.ui.AiSpot.Title
+                            val titleAi = aiShown && aiByTitle
                             androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f, fill = false)) {
                             me.ash.reader.brief.motion.MorphingText(titleText) { titleText -> // Brief You (Lede, 9 Dec): the title melts into the next one
@@ -906,7 +909,7 @@ fun FlowPage(
                     filterBarFilled = true,
                     filterBarPadding = filterBarPadding.dp,
                     filterBarTonalElevation = filterBarTonalElevation.value.dp,
-                    ai = if (aiShown && ledeButtons.ai == me.ash.reader.brief.ui.AiSpot.Bar) me.ash.reader.brief.ui.BarAiButton(aiOpen, onAiTap) else null, // Lede (19 Dec)
+                    ai = if (aiShown && ledeButtons.ai == me.ash.reader.brief.ui.AiSpot.Bar && !barDocked) me.ash.reader.brief.ui.BarAiButton(aiOpen, onAiTap) else null, // Lede (19 Dec)
                 ) {
                     if (filterUiState.filter != it) {
                         me.ash.reader.brief.perf.PerfLog.action("List: switch filter") // Brief You: Nightly stutter log

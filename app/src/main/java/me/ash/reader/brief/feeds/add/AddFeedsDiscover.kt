@@ -1317,34 +1317,49 @@ private fun NewsletterByEmail() {
 @Composable
 private fun TelegramPane(a: AddFeedsActions) {
     var name by remember { mutableStateOf("") }
-    val channel = name.trim().removePrefix("https://").removePrefix("http://").removePrefix("t.me/s/").removePrefix("t.me/").removePrefix("@").substringBefore('/').substringBefore('?')
+    // Lede (19 Dec, Telegram batch 1): several channels (commas or spaces between them) make one feed.
+    val channels = remember(name) { me.ash.reader.brief.discover.TelegramFeed.channelsOf(name) }
     Column(Modifier.padding(top = 12.dp)) {
         androidx.compose.material3.OutlinedTextField(
             value = name, onValueChange = { name = it },
-            placeholder = { Text("Channel name or t.me link") },
+            placeholder = { Text("Channel names or t.me links") },
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
             singleLine = true, shape = AddLook.r(14), modifier = Modifier.fillMaxWidth(),
         )
-        if (channel.isNotBlank()) {
+        if (channels.isNotEmpty()) {
+            val channel = channels.first()
+            val label = channels.take(3).joinToString(", ") { "@$it" } + (if (channels.size > 3) " +${channels.size - 3}" else "")
             androidx.compose.material3.Button(shape = me.ash.reader.brief.ui.ledeButtonShape(),
-                onClick = { a.follow(me.ash.reader.brief.feeds.WebFeed.addressOf("https://t.me/s/$channel"), "@$channel") },
+                onClick = {
+                    if (channels.size == 1) a.follow(me.ash.reader.brief.feeds.WebFeed.addressOf("https://t.me/s/$channel"), "@$channel")
+                    else a.follow(me.ash.reader.brief.discover.TelegramFeed.addressOf(channels), "Telegram: $label")
+                },
                 modifier = Modifier.padding(top = 10.dp),
-            ) { Text("Follow @$channel") }
-            // Lede (19 Dec, discovery step 4): only the posts of this channel that match some words or a #hashtag,
-            // from Telegram's own search of the channel's public page (t.me/s/name?q=…), as RSSHub does. No login.
+            ) { Text(if (channels.size == 1) "Follow @$channel" else "Follow ${channels.size} channels as one feed") }
             var words by remember { mutableStateOf("") }
             androidx.compose.material3.OutlinedTextField(
                 value = words, onValueChange = { words = it },
-                placeholder = { Text("Only posts about… (words or #hashtag)") },
+                placeholder = { Text("Only posts about… (words, #hashtag, -leave out)") },
                 singleLine = true, shape = AddLook.r(14), modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
             )
-            if (words.isNotBlank()) SaveSearchCard(
-                "Follow @$channel posts about \"${words.trim()}\"",
-                "Telegram searches the channel at every refresh; only matching posts come in.",
-            ) { a.follow(me.ash.reader.brief.feeds.WebFeed.addressOf("https://t.me/s/$channel?q=" + java.net.URLEncoder.encode(words.trim(), "UTF-8")), "@$channel: ${words.trim()}") }
+            if (words.isNotBlank()) {
+                val parsed = remember(words) { me.ash.reader.brief.discover.TelegramFeed.wordsOf(words) }
+                // One channel and plain words: Telegram's own search of that channel's page (t.me/s/name?q=…), as RSSHub
+                // does; it reaches further back. Several channels, several word groups or left-out words: Lede reads the
+                // channels' newest posts and keeps the matching ones on the phone.
+                val simple = channels.size == 1 && parsed.none.isEmpty() && parsed.any.size == 1
+                if (!parsed.isEmpty) SaveSearchCard(
+                    if (channels.size == 1) "Follow @$channel posts about \"${words.trim()}\"" else "Follow posts about \"${words.trim()}\" in ${channels.size} channels",
+                    if (simple) "Telegram searches the channel at every refresh; only matching posts come in."
+                    else "Lede checks these channels' newest posts at every refresh and keeps the matching ones. Commas mean \"or\"; -word leaves posts out.",
+                ) {
+                    if (simple) a.follow(me.ash.reader.brief.feeds.WebFeed.addressOf("https://t.me/s/$channel?q=" + java.net.URLEncoder.encode(words.trim(), "UTF-8")), "@$channel: ${words.trim()}")
+                    else a.follow(me.ash.reader.brief.discover.TelegramFeed.addressOf(channels, parsed), "Telegram: ${words.trim()}")
+                }
+            }
         }
         Text(
-            "Public channels only. Lede reads the channel's public page from your phone, so no Telegram account is needed. Private groups can't be followed.",
+            "Public channels only. Lede reads each channel's public page from your phone, so no Telegram account is needed. Private groups can't be followed, and this is not a search of all of Telegram.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp),
         )
     }

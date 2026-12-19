@@ -92,11 +92,23 @@ fun SettingsPage(
                     ) { _, drag -> swiped += drag }
                 }).ledeWideCap(me.ash.reader.brief.ui.adaptive.LedeWidth.Form) // Lede (adaptive UI, phase 3): capped and centred on wider windows
                     // Lede (owner, 12 Dec): one 4-step ladder: Compact + Flat, Title + Flat, Banner + List, Banner + Tiles
-                    .pinchToStep { d ->
-                        val adv = me.ash.reader.brief.ui.LedeAdvanced
-                        adv.setSettingsStep(ledeCtx, adv.settingsStep + d)
-                        me.ash.reader.brief.ui.PinchStep.show("Settings look ${adv.settingsStep + 1} of ${adv.STEPS}")
-                    }
+                    // Lede (owner, 19 Dec, pinch mock-up): the step is named and previewed while pinching, made on lifting,
+                    // and the first and last looks resist.
+                    .pinchToStep(
+                        onStep = { d ->
+                            val adv = me.ash.reader.brief.ui.LedeAdvanced
+                            adv.setSettingsStep(ledeCtx, adv.settingsStep + d)
+                            me.ash.reader.brief.ui.PinchStep.show(settingsStepNames[adv.settingsStep], adv.settingsStep, adv.STEPS)
+                        },
+                        commitOnRelease = true,
+                        canStep = { d -> (me.ash.reader.brief.ui.LedeAdvanced.settingsStep + d) in 0 until me.ash.reader.brief.ui.LedeAdvanced.STEPS },
+                        onPreview = { d, allowed ->
+                            val adv = me.ash.reader.brief.ui.LedeAdvanced
+                            val at = if (allowed) adv.settingsStep + d else adv.settingsStep
+                            me.ash.reader.brief.ui.PinchStep.show(settingsStepNames[at], at, adv.STEPS)
+                            if (!allowed) me.ash.reader.brief.ui.PinchStep.nudge()
+                        },
+                    )
             ) {
                 item {
                     me.ash.reader.brief.ui.SettingsHeader(stringResource(R.string.settings), onBack, searchQuery, { searchQuery = it }) // Lede: the search bar sits in the header
@@ -160,3 +172,6 @@ fun SettingsPage(
 
     UpdateDialog()
 }
+
+/** Lede (owner, 19 Dec): the Settings pinch's four looks by name, for its pill. */
+private val settingsStepNames = listOf("Compact", "Title", "List", "Tiles")

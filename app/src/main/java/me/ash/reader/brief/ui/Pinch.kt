@@ -17,6 +17,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
@@ -75,8 +79,19 @@ object FeedDensity {
  * finger is down. While pinching, the content stretches a little with the fingers and then settles
  * back: springy in Expressive, smooth in Classic, at once in E-ink or with motion Off.
  */
+/*
+ * Lede (owner, 19 Dec, Settings pinch mock-up): with [commitOnRelease] the step is only previewed while the fingers are
+ * down ([onPreview] with the direction, or 0 when the pinch falls back short of a step) and made when they lift; letting
+ * go short of it springs back with no change. Where [canStep] says there is no step that way (the first or last look),
+ * the page resists the fingers and [onPreview] gets the direction with allowed = false (the pill nudges).
+ */
 @Composable
-fun Modifier.pinchToStep(onStep: (Int) -> Unit): Modifier {
+fun Modifier.pinchToStep(
+    commitOnRelease: Boolean = false,
+    canStep: (Int) -> Boolean = { true },
+    onPreview: (dir: Int, allowed: Boolean) -> Unit = { _, _ -> },
+    onStep: (Int) -> Unit,
+): Modifier {
     val scope = rememberCoroutineScope()
     val live = remember { Animatable(1f) }
     return this
@@ -86,6 +101,7 @@ fun Modifier.pinchToStep(onStep: (Int) -> Unit): Modifier {
                 var zoom = 1f
                 var stepped = false
                 var pinching = false
+                var pending = 0
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     val down = event.changes.count { it.pressed }
@@ -94,13 +110,24 @@ fun Modifier.pinchToStep(onStep: (Int) -> Unit): Modifier {
                         pinching = true
                         zoom *= event.calculateZoom()
                         event.changes.forEach { it.consume() } // the list does not scroll under two fingers
-                        if (!stepped) {
+                        if (commitOnRelease) {
+                            val dir = when { zoom > 1.10f -> 1; zoom < 0.91f -> -1; else -> 0 }
+                            val allowed = dir == 0 || canStep(dir)
+                            val shown = if (allowed) zoom.coerceIn(0.88f, 1.14f) else 1f + (zoom - 1f).coerceIn(-0.25f, 0.25f) * 0.2f
+                            scope.launch { live.snapTo(shown) }
+                            if (dir != pending) {
+                                pending = dir
+                                if (dir != 0 && allowed) LedeHaptics.tick()
+                                onPreview(dir, allowed)
+                            }
+                        } else if (!stepped) {
                             scope.launch { live.snapTo((zoom).coerceIn(0.9f, 1.12f)) }
                             val dir = when { zoom > 1.15f -> 1; zoom < 0.87f -> -1; else -> 0 }
                             if (dir != 0) { stepped = true; LedeHaptics.tick(); onStep(dir) }
                         }
                     }
                 }
+                if (commitOnRelease && pending != 0 && canStep(pending)) onStep(pending)
                 if (pinching) scope.launch {
                     if (LedeMotion.factor == 0f) live.snapTo(1f)
                     else live.animateTo(1f, if (LedeMotion.bouncy) spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow) else tween(220))
@@ -122,10 +149,21 @@ object PinchStep {
         private set
     var shownAt by androidx.compose.runtime.mutableLongStateOf(0L)
         private set
-    fun show(text: String) {
+    /** Lede (19 Dec): which step the pill marks (-1: no dots) of how many, and a count that makes the pill nudge. */
+    var step by androidx.compose.runtime.mutableIntStateOf(-1)
+        private set
+    var steps by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
+    var nudges by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
+    fun show(text: String, step: Int = -1, steps: Int = 0) {
         this.text = text
+        this.step = step
+        this.steps = steps
         shownAt = System.currentTimeMillis()
     }
+    /** The end stop: the pill shakes a little (there is no further step that way). */
+    fun nudge() { nudges++; shownAt = System.currentTimeMillis() }
 }
 
 /** Draws [PinchStep]'s pill in a Box, at the bottom centre, for about a second after each step. */
@@ -139,12 +177,18 @@ fun androidx.compose.foundation.layout.BoxScope.PinchStepPill(bottom: Dp = 96.dp
         kotlinx.coroutines.delay(1100)
         visible = false
     }
+    val shake = remember { Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(PinchStep.nudges) {
+        if (PinchStep.nudges == 0 || LedeMotion.factor == 0f) return@LaunchedEffect
+        for (x in listOf(8f, -6f, 4f, -2f, 0f)) shake.animateTo(x, tween(45))
+    }
     androidx.compose.animation.AnimatedVisibility(
         visible = visible,
         enter = androidx.compose.animation.fadeIn(),
         exit = androidx.compose.animation.fadeOut(),
         modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
-            .navigationBarsPadding().padding(bottom = bottom),
+            .navigationBarsPadding().padding(bottom = bottom)
+            .graphicsLayer { translationX = shake.value * density },
     ) {
         val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
         androidx.compose.material3.Surface(
@@ -153,11 +197,24 @@ fun androidx.compose.foundation.layout.BoxScope.PinchStepPill(bottom: Dp = 96.dp
             contentColor = if (paper) androidx.compose.material3.MaterialTheme.colorScheme.onSurface else androidx.compose.material3.MaterialTheme.colorScheme.inverseOnSurface,
             border = if (paper) androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.onSurface) else null,
         ) {
-            androidx.compose.material3.Text(
-                PinchStep.text.orEmpty(),
-                style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
+            androidx.compose.foundation.layout.Row(
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
+            ) {
+                androidx.compose.material3.Text(PinchStep.text.orEmpty(), style = androidx.compose.material3.MaterialTheme.typography.labelLarge)
+                if (PinchStep.steps > 1 && PinchStep.step >= 0) {
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
+                    val ink = androidx.compose.material3.LocalContentColor.current
+                    repeat(PinchStep.steps) { i ->
+                        if (i > 0) androidx.compose.foundation.layout.Spacer(Modifier.width(5.dp))
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.size(6.dp)
+                                .clip(if (paper) androidx.compose.foundation.shape.RoundedCornerShape(1.dp) else androidx.compose.foundation.shape.CircleShape)
+                                .background(ink.copy(alpha = if (i == PinchStep.step) 1f else 0.35f))
+                        )
+                    }
+                }
+            }
         }
     }
 }

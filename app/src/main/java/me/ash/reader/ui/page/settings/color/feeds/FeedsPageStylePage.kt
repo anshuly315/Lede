@@ -108,6 +108,27 @@ fun FeedsPageStylePage(
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
+                // Lede (owner, 19 Dec, settings board): the Feeds page has its own entry in Settings; its title and Hide
+                // empty folders moved here from Startup & alerts, and holding "Feeds page" shows its hidden options.
+                item {
+                    val hideEmptyGroups = me.ash.reader.infrastructure.preference.LocalHideEmptyGroups.current
+                    val held = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Feeds page layout", stringResource(R.string.always_expand), "Folder side line", "Soft row tint", "Saved folder look", "Watch & listen", "Trending on the Front page", "Trending: where it looks", "Hide Discover", "Hide Front page", "Feeds density", "Tablet layout", "Feeds page on wide screens"))
+                    me.ash.reader.brief.ui.RevealSubtitle(stringResource(R.string.feeds_page), open = held.value, onToggle = { held.value = !held.value })
+                    me.ash.reader.brief.ui.SettingGroup {
+                        me.ash.reader.brief.ui.style.FeedsTitleSettings()
+                        SettingItem(
+                            title = stringResource(R.string.hide_empty_groups),
+                            onClick = { hideEmptyGroups.toggle(context, scope) },
+                        ) {
+                            me.ash.reader.ui.component.base.RYSwitch(activated = hideEmptyGroups.value) { hideEmptyGroups.toggle(context, scope) }
+                        }
+                    }
+                    me.ash.reader.brief.ui.HoldOptions(held.value, "Feeds page, Front page and Discover") {
+                        me.ash.reader.brief.ui.style.FeedsPageHoldOptions()
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+
                 // Lede (owner, 17-19 Dec): the top card's look (Lede art, Greeting or Plain).
                 item {
                     me.ash.reader.brief.feeds.TopCard.init(context)

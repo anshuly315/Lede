@@ -13,6 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -111,7 +112,6 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
     val ledeSelected = themeIndex == 4 && custom.isLedeColour()
     val chosenLook = if (themeIndex == 4) custom.colourLook() else null // Lede (12 Dec)
     val customSelected = themeIndex == 4 && chosenNamed == null && !ledeSelected && chosenLook == null
-    var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(chosenNamed != null || customSelected) } // Lede (9 Dec): kept when the card scrolls out of the list
     var customSheet by remember { mutableStateOf(false) }
     // Lede (owner, 9 Dec): hold the card to show the colour scheme style and contrast (they were in Advanced).
     var extrasShown by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -133,6 +133,8 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
         Column(Modifier.padding(horizontal = 6.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Lede (owner, 19 Dec, colour mock-up): three short rows, nothing to open. Row one: Lede, the wallpaper blends
+            // (or the first fixed colours) and Custom.
             Row {
                 Swatch("Lede", ledeSelected, Modifier.weight(1f), lede = true) {
                     CustomPrimaryColorPreference.put(context, scope, LEDE_COLOUR); ThemeIndexPreference.put(context, scope, 4)
@@ -149,54 +151,37 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
                         Swatch(name, chosenNamed?.second == hex, Modifier.weight(1f), colour = hexColour(hex)) { pickNamed(hex) }
                     }
                 }
-                if (open) Swatch("Custom", customSelected, Modifier.weight(1f), icon = Icons.Outlined.Add, colour = if (customSelected) hexColour(custom) else null) { customSheet = true }
-                else Swatch("More", false, Modifier.weight(1f), icon = Icons.Outlined.ExpandMore) { open = true }
+                Swatch("Custom", customSelected, Modifier.weight(1f), icon = Icons.Outlined.Add, colour = if (customSelected) hexColour(custom) else null) { customSheet = true }
             }
-            // Lede (owner, 15 Dec): the ten looks as five day/night pairs, a column each: the day look over its
-            // night twin. Picking either half picks the pair and sets Theme mode to match; the ring marks the
-            // half Theme mode shows now, and the chosen pair's column is tinted.
+            // Row two: the five looks, one circle per day/night pair. A tap picks the pair; Theme mode decides which half
+            // shows (the half matching what the app shows now is stored), so picking a look never changes Theme mode.
             val darkNow = me.ash.reader.infrastructure.preference.LocalDarkTheme.current.isDarkTheme()
-            val followPhone = me.ash.reader.infrastructure.preference.LocalDarkTheme.current == me.ash.reader.infrastructure.preference.DarkThemePreference.UseDeviceTheme
-            val phoneDark = androidx.compose.foundation.isSystemInDarkTheme()
-            val shownLook = chosenLook?.forDark(darkNow)
-            fun pickLook(look: ColourLook) {
-                CustomPrimaryColorPreference.put(context, scope, look.key); ThemeIndexPreference.put(context, scope, 4)
-                // Follow phone stays on when the phone already shows the half you tapped.
-                if (!(followPhone && phoneDark == look.dark)) {
-                    (if (look.dark) me.ash.reader.infrastructure.preference.DarkThemePreference.ON
-                     else me.ash.reader.infrastructure.preference.DarkThemePreference.OFF).put(context, scope)
-                }
-                context.getSharedPreferences("lede_look_pairs", android.content.Context.MODE_PRIVATE).edit().putBoolean("done", true).apply()
-            }
             Row {
                 ColourLook.dayRow.forEach { day ->
                     val night = day.twin
-                    val pairChosen = chosenLook == day || chosenLook == night
-                    Column(
-                        Modifier.weight(1f)
-                            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small))
-                            .then(if (pairChosen) Modifier.background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)) else Modifier)
-                            .padding(vertical = 2.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Swatch(day.label, shownLook == day, Modifier.fillMaxWidth(), mix = day.swatch) { pickLook(day) }
-                        Swatch(night.label, shownLook == night, Modifier.fillMaxWidth(), mix = night.swatch) { pickLook(night) }
+                    Swatch(day.label, chosenLook == day || chosenLook == night, Modifier.weight(1f), split = day.swatch to night.swatch) {
+                        val look = if (darkNow) night else day
+                        CustomPrimaryColorPreference.put(context, scope, look.key); ThemeIndexPreference.put(context, scope, 4)
+                        context.getSharedPreferences("lede_look_pairs", android.content.Context.MODE_PRIVATE).edit().putBoolean("done", true).apply()
                     }
                 }
             }
-            if (open) {
-                val rest = if (walls.isNotEmpty()) LedeNamedColours else LedeNamedColours.drop(3)
-                rest.chunked(5).forEach { row ->
-                    Row {
-                        row.forEach { (name, hex) -> Swatch(name, chosenNamed?.second == hex, Modifier.weight(1f), colour = hexColour(hex)) { pickNamed(hex) } }
-                        repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
+            // Row three: the fixed colours as one strip of small dots, no names; the chosen one's name at the strip's end.
+            val rest = if (walls.isNotEmpty()) LedeNamedColours else LedeNamedColours.drop(3)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                rest.forEach { (name, hex) ->
+                    val on = chosenNamed?.second == hex
+                    Box(
+                        Modifier.size(26.dp)
+                            .then(if (on) Modifier.selectedLook(true, CircleShape).padding(3.dp) else Modifier)
+                            .clip(CircleShape)
+                            .background(hexColour(hex) ?: Color.Gray)
+                            .clickable(onClickLabel = name) { pickNamed(hex) },
+                    )
                 }
-                TextButton(onClick = { open = false }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Icon(Icons.Outlined.ExpandLess, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Less")
-                }
+                Spacer(Modifier.weight(1f))
+                val shownName = rest.firstOrNull { chosenNamed?.second == it.second }?.first
+                if (shownName != null) Text(shownName, style = MaterialTheme.typography.labelSmall, fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(true), maxLines = 1)
             }
         }
     }
@@ -226,6 +211,7 @@ private fun Swatch(
     mix: List<Color>? = null,
     lede: Boolean = false,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    split: Pair<List<Color>, List<Color>>? = null, // Lede (19 Dec): a day/night pair, the day page over the night page
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -246,6 +232,14 @@ private fun Swatch(
                 .clip(CircleShape)
                 .then(
                     when {
+                        split != null -> Modifier.drawBehind {
+                            drawRect(split.first[0])
+                            val night = androidx.compose.ui.graphics.Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }
+                            drawPath(night, split.second[0])
+                            // Each half's accent as a small dot, so pairs with the same pages still read apart.
+                            drawCircle(split.first[2], radius = size.minDimension * .11f, center = androidx.compose.ui.geometry.Offset(size.width * .32f, size.height * .32f))
+                            drawCircle(split.second[2], radius = size.minDimension * .11f, center = androidx.compose.ui.geometry.Offset(size.width * .68f, size.height * .68f))
+                        }
                         three != null -> Modifier.background(Brush.sweepGradient(0f to three[0], 0.33f to three[0], 0.33f to three[1], 0.66f to three[1], 0.66f to three[2], 1f to three[2]))
                         colour != null -> Modifier.background(colour)
                         else -> Modifier.background(scheme.secondaryContainer)

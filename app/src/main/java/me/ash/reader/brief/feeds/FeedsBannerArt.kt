@@ -222,7 +222,7 @@ private fun DrawScope.stars(t: Float, spots: List<Pair<Float, Float>>, u: Float,
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun FeedsBannerIcon(icon: ImageVector, onTap: () -> Unit) {
+fun FeedsBannerIcon(icon: ImageVector, popKey: Int = 0, onTap: () -> Unit) {
     val press = LocalPressFeel.current
     val scheme = MaterialTheme.colorScheme
     val paper = BriefStyle.paper
@@ -232,6 +232,16 @@ fun FeedsBannerIcon(icon: ImageVector, onTap: () -> Unit) {
     val tilt = remember { Animatable(0f) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val still = LedeMotion.factor == 0f
+    // Lede (owner, 15 Dec: as the mock-up): up to 1.22 with a small tilt, a dip to 0.94, back, in 550 ms.
+    val bounce: suspend () -> Unit = {
+        kotlinx.coroutines.coroutineScope {
+            tilt.snapTo(0f)
+            launch { tilt.animateTo(0f, androidx.compose.animation.core.keyframes { durationMillis = 550; -6f at 165; 2f at 330 }) }
+            pop.animateTo(1f, androidx.compose.animation.core.keyframes { durationMillis = 550; 1.22f at 165; 0.94f at 330 })
+        }
+    }
+    // Lede (owner, 19 Dec): [popKey] goes up when a sync starts; the icon then pops as if tapped.
+    LaunchedEffect(popKey) { if (popKey > 0 && !still) bounce() }
     Box(
         modifier = Modifier.size(40.dp)
             .graphicsLayer { rotationZ = (press?.turn ?: 0f) + tilt.value; scaleX = pop.value; scaleY = pop.value }
@@ -239,12 +249,7 @@ fun FeedsBannerIcon(icon: ImageVector, onTap: () -> Unit) {
             .background(fill)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button) {
                 onTap()
-                if (!still) scope.launch {
-                    // Lede (owner, 15 Dec: as the mock-up): up to 1.22 with a small tilt, a dip to 0.94, back, in 550 ms.
-                    tilt.snapTo(0f)
-                    launch { tilt.animateTo(0f, androidx.compose.animation.core.keyframes { durationMillis = 550; -6f at 165; 2f at 330 }) }
-                    pop.animateTo(1f, androidx.compose.animation.core.keyframes { durationMillis = 550; 1.22f at 165; 0.94f at 330 })
-                }
+                if (!still) scope.launch { bounce() }
             },
         contentAlignment = Alignment.Center,
     ) {

@@ -86,7 +86,7 @@ fun BottomBarPage(onBack: () -> Unit) {
         },
         content = {
             me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
-                item { DisplayText(text = stringResource(R.string.bottom_bar), desc = "") }
+                item { DisplayText(text = "Bar & buttons", desc = "") } // Lede (owner, 19 Dec, settings board)
                 // The bar itself stays on screen while you scroll, so every change shows at once.
                 stickyHeader {
                     Column(
@@ -197,6 +197,15 @@ fun BottomBarPage(onBack: () -> Unit) {
                             steps = 12,
                             onChange = { BriefLook.setReadingBarPadding(context, it) },
                         )
+                    }
+                }
+                // Lede (owner, 19 Dec, settings board): the list's Mark as read and AI buttons, the same switches as the
+                // View menu's Buttons tab, so the settings search finds them.
+                item {
+                    Spacer(Modifier.height(16.dp))
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Buttons")
+                    androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+                        me.ash.reader.brief.list.ButtonSpots(showHeader = false)
                     }
                 }
                 item {

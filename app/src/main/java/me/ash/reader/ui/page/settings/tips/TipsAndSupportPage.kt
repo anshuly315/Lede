@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material.icons.rounded.TouchApp // Brief You
 import androidx.compose.material.icons.rounded.VolunteerActivism
@@ -222,27 +223,18 @@ fun TipsAndSupportPage(
             me.ash.reader.brief.ui.LedeFillColumn(Modifier.fillMaxSize().navigationBarsPadding(), gap = 14.dp) { // Brief You (Lede, owner, 7 Dec): relaxed, nothing cut off; scrolls a little if needed
                 me.ash.reader.ui.component.base.DisplayText(text = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.tips_and_support), desc = "")
                 when (variant) {
+                    // Lede (owner, 19 Dec, Help board): Expressive's top card is one row (it took most of the first screen).
                     AboutVariant.Expressive -> Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
                         androidx.compose.material3.Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         ) {
-                            Column(Modifier.padding(horizontal = 16.dp, vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                // The full sparkle picture with a soft blue glow; a tap checks for updates.
-                                Box(
-                                    Modifier.size(150.dp).drawBehind {
-                                        drawCircle(
-                                            brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                                                listOf(Color(0x662D7FF9), Color(0x002D7FF9)),
-                                                center = center, radius = size.minDimension / 2f,
-                                            ),
-                                        )
-                                    },
-                                    contentAlignment = Alignment.Center,
-                                ) {
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    // The sparkle picture; a tap checks for updates.
                                     Box(
-                                        modifier = Modifier.size(108.dp).clip(bgShape).pointerInput(Unit) {
+                                        modifier = Modifier.size(64.dp).clip(bgShape).pointerInput(Unit) {
                                             detectTapGestures(
                                                 onPress = {
                                                     scope.launch { morphProgress.animateTo(1f, morphSpec) }
@@ -262,12 +254,16 @@ fun TipsAndSupportPage(
                                             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                         )
                                     }
+                                    Spacer(Modifier.width(14.dp))
+                                    Column {
+                                        Text(text = "Lede", style = MaterialTheme.typography.headlineSmall)
+                                        Spacer(Modifier.height(4.dp))
+                                        AboutChip(variant, "Version $currentVersion" + (status?.let { " \u00b7 $it" } ?: ""), null, onClick = versionTap)
+                                    }
                                 }
-                                Text(text = "Lede", style = MaterialTheme.typography.headlineSmall)
-                                Spacer(Modifier.height(8.dp))
-                                AboutChip(variant, "Version $currentVersion" + (status?.let { " \u00b7 $it" } ?: ""), null, onClick = versionTap)
-                                Spacer(Modifier.height(8.dp))
+                                Spacer(Modifier.height(12.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (me.ash.reader.ui.ext.isGitHub) AboutChip(variant, "Check", null, onClick = checkUpdate)
                                     AboutChip(variant, "Source", painterResource(R.drawable.ic_github), onClick = openSource)
                                     AboutChip(variant, "Licences", androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.Balance), onClick = navigateToLicenseList)
                                 }
@@ -283,20 +279,17 @@ fun TipsAndSupportPage(
                                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 onClick = checkUpdate,
                             ) {
-                                Image(painterResource(R.drawable.ic_launcher_pure), contentDescription = "Lede: check for updates", modifier = Modifier.padding(6.dp).size(76.dp))
+                                Image(painterResource(R.drawable.ic_launcher_pure), contentDescription = "Lede: check for updates", modifier = Modifier.padding(4.dp).size(52.dp))
                             }
                             Spacer(Modifier.width(18.dp))
                             Column {
-                                Text("Lede", style = MaterialTheme.typography.displaySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif))
-                                // Lede's ink and orange as a double rule.
-                                Box(Modifier.width(132.dp).height(2.dp).background(MaterialTheme.colorScheme.onSurface))
-                                Spacer(Modifier.height(3.dp))
-                                Box(Modifier.width(132.dp).height(2.dp).background(me.ash.reader.brief.brand.LedeOrange))
+                                // Lede (owner, 19 Dec, Help board): sans like the rest of Classic (the serif name and its rule are gone).
+                                Text("Lede", style = MaterialTheme.typography.headlineSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                                 Text(
                                     "Version $currentVersion" + (status?.let { " \u00b7 $it" } ?: ""),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(4.dp)).clickable(onClick = versionTap).padding(vertical = 2.dp),
+                                    modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(4.dp)).clickable(onClick = versionTap).padding(vertical = 2.dp),
                                 )
                             }
                         }
@@ -341,9 +334,10 @@ fun TipsAndSupportPage(
                         }
                     }
                 }
+                // Lede (owner, 19 Dec, Help board): the same order in every design: About as six equal tiles (Report a bug
+                // and Privacy policy join the four), then one App group (updates and storage), then the credits.
                 Column(Modifier.fillMaxWidth()) {
                     me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "About")
-                    // Lede (owner, 9 Dec): one matching set of four tiles (same size, icon, title and line).
                     AboutTiles(
                         variant,
                         listOf(
@@ -354,32 +348,21 @@ fun TipsAndSupportPage(
                                 me.ash.reader.brief.tour.BriefHints.reset(context)
                                 context.showToast(context.getString(R.string.hint_reset_done))
                             },
+                            AboutTileItem(Icons.Outlined.BugReport, "Report a bug", "Opens GitHub's issue page; add what happened and your phone") {
+                                context.openURL(context.getString(R.string.issue_tracer_url), OpenLinkPreference.AutoPreferCustomTabs)
+                            },
+                            AboutTileItem(Icons.Outlined.Shield, "Privacy policy", "No account, no ads, no analytics; what Lede connects to and why") { navigateToPrivacy() },
                         ),
                     )
-                    Spacer(Modifier.height(6.dp))
-                    me.ash.reader.brief.ui.SettingGroup {
-                        me.ash.reader.ui.page.settings.SettingItem(
-                            title = "Report a bug",
-                            desc = "Opens GitHub's issue page; add what happened and your phone",
-                            icon = Icons.Outlined.BugReport,
-                            onClick = { context.openURL(context.getString(R.string.issue_tracer_url), OpenLinkPreference.AutoPreferCustomTabs) },
-                        ) {}
-                        me.ash.reader.ui.page.settings.SettingItem(
-                            title = "Privacy policy",
-                            desc = "No account, no ads, no analytics; what Lede connects to and why",
-                            icon = Icons.Outlined.Shield,
-                            onClick = navigateToPrivacy,
-                        ) {}
-                    }
-                }
-                if (me.ash.reader.ui.ext.isGitHub) Column(Modifier.fillMaxWidth()) {
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Updates")
-                    me.ash.reader.brief.ui.SettingGroup { me.ash.reader.brief.update.UpdateCheckSetting() }
                 }
                 Column(Modifier.fillMaxWidth()) {
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Storage")
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "App")
                     val total = (cacheBytes + summaries.second).coerceAtLeast(1L)
-                    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(if (variant == AboutVariant.Expressive) 8.dp else 0.dp)) {
+                    AppGroup(variant) {
+                        if (me.ash.reader.ui.ext.isGitHub) {
+                            me.ash.reader.brief.update.UpdateCheckSetting()
+                            AppDivider(variant)
+                        }
                         StorageBar(
                             variant,
                             title = "Cache",
@@ -391,6 +374,7 @@ fun TipsAndSupportPage(
                             cacheBytes = context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
                             context.showToast("Cache cleared")
                         }
+                        AppDivider(variant)
                         StorageBar(
                             variant,
                             title = "Summaries",
@@ -415,7 +399,7 @@ fun TipsAndSupportPage(
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
                     )
-                    me.ash.reader.brief.perf.PerfLogButton(); Spacer(Modifier.height(16.dp)) // Brief You: Nightly only
+                    Spacer(Modifier.height(16.dp)) // Lede (owner, 19 Dec): Copy stutter log moved to Advanced settings → For testing
                 }
             }
         }
@@ -470,70 +454,95 @@ private fun AboutChip(variant: AboutVariant, text: String, icon: androidx.compos
  * an icon tile. Classic: no cards, a hairline grid, plain orange outline icons and serif titles. E-ink:
  * outlined in ink with square corners.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun AboutTiles(variant: AboutVariant, items: List<AboutTileItem>) {
+    // Lede (owner, 19 Dec, Help board): six equal tiles, three by two, title only; a long hold shows the tile's line.
+    // Classic: a hairline grid, orange icons, sans titles. E-ink: one box ruled in ink. Expressive: tonal tiles.
     val scheme = MaterialTheme.colorScheme
-    if (variant == AboutVariant.Classic) {
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            androidx.compose.material3.HorizontalDivider(color = scheme.outlineVariant)
-            items.chunked(2).forEach { row ->
+    val context = LocalContext.current
+    val tap: (AboutTileItem) -> Unit = { me.ash.reader.brief.ui.LedeHaptics.tap(); it.onClick() }
+    val hold: (AboutTileItem) -> Unit = { me.ash.reader.brief.ui.LedeHaptics.tick(); android.widget.Toast.makeText(context, it.line, android.widget.Toast.LENGTH_SHORT).show() }
+    if (variant != AboutVariant.Expressive) {
+        val ink = variant == AboutVariant.Ink
+        val rule = if (ink) scheme.onSurface else scheme.outlineVariant
+        Column(
+            Modifier.padding(horizontal = 16.dp)
+                .then(if (ink) Modifier.border(1.5.dp, scheme.onSurface) else Modifier),
+        ) {
+            if (!ink) androidx.compose.material3.HorizontalDivider(color = rule)
+            items.chunked(3).forEachIndexed { r, row ->
+                if (r > 0 && ink) androidx.compose.material3.HorizontalDivider(color = rule)
                 Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
                     row.forEachIndexed { i, item ->
-                        if (i > 0) androidx.compose.material3.VerticalDivider(color = scheme.outlineVariant)
+                        if (i > 0) androidx.compose.material3.VerticalDivider(color = rule)
                         Column(
-                            Modifier.weight(1f).clickable { me.ash.reader.brief.ui.LedeHaptics.tap(); item.onClick() }.padding(horizontal = 12.dp, vertical = 14.dp),
+                            Modifier.weight(1f).combinedClickable(onClick = { tap(item) }, onLongClick = { hold(item) })
+                                .padding(horizontal = 10.dp, vertical = 12.dp),
                         ) {
-                            Icon(item.icon, contentDescription = null, tint = me.ash.reader.brief.brand.LedeOrange, modifier = Modifier.size(22.dp))
-                            Spacer(Modifier.height(10.dp))
-                            Text(item.title, style = MaterialTheme.typography.titleMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            Text(item.line, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Icon(item.icon, contentDescription = null, tint = if (ink) scheme.onSurface else me.ash.reader.brief.brand.LedeOrange, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.height(8.dp))
+                            Text(item.title, style = MaterialTheme.typography.titleSmall, minLines = 2, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                     }
                 }
-                androidx.compose.material3.HorizontalDivider(color = scheme.outlineVariant)
+                if (!ink) androidx.compose.material3.HorizontalDivider(color = rule)
             }
         }
         return
     }
+    val (fill, border) = me.ash.reader.brief.ui.lookCardFill()
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items.chunked(2).forEach { row ->
+        items.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { item -> AboutTile(variant, item, Modifier.weight(1f)) }
+                row.forEach { item ->
+                    androidx.compose.material3.Surface(
+                        color = fill, border = border,
+                        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+                        modifier = Modifier.weight(1f).height(100.dp).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile))
+                            .combinedClickable(onClick = { tap(item) }, onLongClick = { hold(item) }),
+                    ) {
+                        Column(Modifier.padding(12.dp)) {
+                            Box(Modifier.size(34.dp).clip(CircleShape).background(scheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                                Icon(item.icon, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(19.dp))
+                            }
+                            Spacer(Modifier.weight(1f))
+                            Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }
+                    }
+                }
             }
         }
     }
 }
 
-/** Lede (owner, 9 Dec): one About tile; all four share its size, icon and type. */
+/** Lede (owner, 19 Dec, Help board): the App group (updates and storage): one card in Expressive, ruled rows otherwise. */
 @Composable
-private fun AboutTile(variant: AboutVariant, item: AboutTileItem, modifier: Modifier = Modifier) {
+private fun AppGroup(variant: AboutVariant, content: @Composable () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val ink = variant == AboutVariant.Ink
-    val (fill, border) = me.ash.reader.brief.ui.lookCardFill()
-    androidx.compose.material3.Surface(
-        onClick = { me.ash.reader.brief.ui.LedeHaptics.tap(); item.onClick() },
-        color = if (ink) Color.Transparent else fill,
-        border = if (ink) androidx.compose.foundation.BorderStroke(1.dp, scheme.onSurface) else border,
-        shape = RoundedCornerShape(if (ink) 0.dp else me.ash.reader.brief.ui.Corner.Tile),
-        modifier = modifier.height(112.dp),
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            if (ink) {
-                Icon(item.icon, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(24.dp))
-            } else {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(scheme.secondaryContainer), contentAlignment = Alignment.Center) {
-                    Icon(item.icon, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            Text(
-                item.title,
-                style = if (ink) MaterialTheme.typography.titleSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif) else MaterialTheme.typography.titleSmall,
-                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-            Text(item.line, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    when (variant) {
+        AboutVariant.Expressive -> {
+            val (fill, border) = me.ash.reader.brief.ui.lookCardFill()
+            androidx.compose.material3.Surface(color = fill, border = border, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth()) { Column { content() } }
+        }
+        AboutVariant.Ink -> Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().border(1.5.dp, scheme.onSurface)) { content() }
+        AboutVariant.Classic -> Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+            androidx.compose.material3.HorizontalDivider(color = scheme.outlineVariant)
+            content()
+            androidx.compose.material3.HorizontalDivider(color = scheme.outlineVariant)
         }
     }
+}
+
+@Composable
+private fun AppDivider(variant: AboutVariant) {
+    val scheme = MaterialTheme.colorScheme
+    androidx.compose.material3.HorizontalDivider(color = when (variant) {
+        AboutVariant.Ink -> scheme.onSurface
+        AboutVariant.Classic -> scheme.outlineVariant
+        AboutVariant.Expressive -> scheme.outlineVariant.copy(alpha = 0.5f)
+    })
 }
 
 /**
@@ -573,14 +582,7 @@ private fun StorageBar(variant: AboutVariant, title: String, value: String, line
             androidx.compose.material3.TextButton(onClick = onClear, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Clear") }
         }
     }
-    if (variant == AboutVariant.Expressive) {
-        androidx.compose.material3.Surface(color = fill, border = border, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) { body() }
-    } else {
-        Column(Modifier.fillMaxWidth()) {
-            body()
-            androidx.compose.material3.HorizontalDivider(color = if (variant == AboutVariant.Ink) scheme.onSurface else scheme.outlineVariant)
-        }
-    }
+    body() // Lede (19 Dec): AppGroup draws the card or the rules around it
 }
 
 @Immutable

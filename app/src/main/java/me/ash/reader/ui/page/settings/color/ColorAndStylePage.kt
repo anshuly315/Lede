@@ -39,6 +39,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Home // Lede (19 Dec)
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.TextFields // Brief You
 import androidx.compose.material.icons.outlined.ViewDay // Brief You
@@ -221,11 +222,8 @@ fun ColorAndStylePage(
                             icon = Icons.Outlined.TextFields,
                             onClick = { fontsDialogVisible = true },
                         ) {}
-                        SettingItem(
-                            title = stringResource(R.string.bottom_bar),
-                            icon = Icons.Outlined.ViewDay,
-                            onClick = navigateToBottomBar,
-                        ) {}
+                        // Lede (owner, 19 Dec, settings board): Feeds page and Bottom bar have their own entries on the settings
+                        // home now (Feeds page; Bar & buttons), so they are not repeated here.
                         SettingItem(
                             title = stringResource(R.string.reading_page),
                             icon = Icons.Outlined.ChromeReaderMode,

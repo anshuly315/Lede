@@ -52,25 +52,7 @@ object WebFeed {
      * Lede (owner, 8 Dec): the posts of a public Telegram channel's page (t.me/s/name), newest first:
      * the text (its first line as the title), the picture, the date and the post's link.
      */
-    private fun telegram(doc: Document): List<SyndEntry> =
-        doc.select(".tgme_widget_message_wrap").mapNotNull { wrap ->
-            val msg = wrap.selectFirst(".tgme_widget_message") ?: return@mapNotNull null
-            val link = msg.selectFirst("a.tgme_widget_message_date")?.absUrl("href")?.ifBlank { null } ?: return@mapNotNull null
-            val textEl = msg.selectFirst(".tgme_widget_message_text")
-            val text = textEl?.text().orEmpty()
-            val photo = msg.selectFirst(".tgme_widget_message_photo_wrap")?.attr("style")?.let { Regex("url\\('([^']+)'\\)").find(it)?.groupValues?.get(1) }
-            val date = msg.selectFirst("time[datetime]")?.attr("datetime")?.let { parseDate(it) }
-            SyndEntryImpl().apply {
-                title = text.lineSequence().firstOrNull { it.isNotBlank() }?.take(140)?.ifBlank { null } ?: "Post"
-                this.link = link
-                uri = link
-                publishedDate = date
-                description = SyndContentImpl().apply {
-                    type = "text/html"
-                    value = (photo?.let { "<p><img src=\"$it\"></p>" } ?: "") + (textEl?.html() ?: "")
-                }
-            }
-        }.reversed()
+    private fun telegram(doc: Document): List<SyndEntry> = me.ash.reader.brief.discover.TelegramFeed.entries(doc) // Lede (19 Dec): albums, videos, polls, forwards
 
     /**
      * Lede (owner, 8 Dec): from the stories the reader kept and the ones they unticked, a part of the

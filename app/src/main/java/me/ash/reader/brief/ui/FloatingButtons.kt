@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -203,67 +206,89 @@ fun PopOutMenu(
             .background(if (paper) Color.White.copy(alpha = 0.55f) else Color(0xFF141828).copy(alpha = 0.30f))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onDismiss() },
     ) {
+        // Lede (owner, 19 Dec, pop-out mock-up): one joined menu of equal-width rows instead of separate pills. It clears the
+        // navigation bar as the button does (it overlapped the button before); its shape follows the design: Classic's small
+        // corners, a rounded card in Expressive, square with an ink line in E-ink. Expressive's rows rise one after another;
+        // Classic's menu fades and slides up once; E-ink's just appears.
+        val expressive = BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive && !paper
+        val cardShape = RoundedCornerShape(if (paper) Corner.Inner else if (expressive) Corner.Card else Corner.Small)
+        val rise by animateFloatAsState(
+            if (open) 1f else 0f,
+            when {
+                LedeMotion.factor == 0f -> tween(0)
+                expressive -> spring(dampingRatio = LedeMotion.bounce(0.7f), stiffness = 480f)
+                else -> tween((200 * LedeMotion.factor).toInt(), easing = androidx.compose.animation.core.FastOutSlowInEasing)
+            },
+            label = "popMenu",
+        )
         Column(
             modifier = Modifier
                 .align(if (alignEnd) Alignment.BottomEnd else Alignment.BottomStart)
-                .padding(start = side, end = side, bottom = bottom),
-            horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(9.dp),
+                .navigationBarsPadding()
+                .padding(start = side, end = side, bottom = bottom)
+                .width(androidx.compose.foundation.layout.IntrinsicSize.Max)
+                .graphicsLayer {
+                    alpha = rise.coerceIn(0f, 1f)
+                    translationY = (1f - rise) * 16.dp.toPx()
+                    transformOrigin = TransformOrigin(if (alignEnd) 1f else 0f, 1f)
+                    if (expressive) { scaleX = 0.9f + 0.1f * rise; scaleY = 0.9f + 0.1f * rise }
+                }
+                .then(if (paper) Modifier else Modifier.shadow(6.dp, cardShape))
+                .clip(cardShape)
+                .background(if (paper) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerLowest)
+                .then(if (paper) Modifier.border(1.5.dp, MaterialTheme.colorScheme.onSurface, cardShape) else Modifier),
         ) {
             items.forEachIndexed { i, item ->
-                // The lowest choice comes first, then the ones above it.
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(if (paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)))
+                // The lowest choice comes first, then the ones above it (Expressive only).
                 val fromBottom = items.size - 1 - i
-                PopChip(item, alignEnd, open, delayMs = fromBottom * 35) { item.onClick(); onDismiss() }
+                PopRow(item, alignEnd, open, delayMs = fromBottom * 35, stagger = expressive) { item.onClick(); onDismiss() }
             }
         }
     }
 }
 
 @Composable
-private fun PopChip(item: PopItem, alignEnd: Boolean, open: Boolean, delayMs: Int, onClick: () -> Unit) {
+private fun PopRow(item: PopItem, alignEnd: Boolean, open: Boolean, delayMs: Int, stagger: Boolean, onClick: () -> Unit) {
     val paper = BriefStyle.paper
-    var go by remember { mutableStateOf(false) }
+    var go by remember { mutableStateOf(!stagger) }
     LaunchedEffect(open) {
+        if (!stagger) return@LaunchedEffect
         if (open && LedeMotion.factor > 0f) kotlinx.coroutines.delay((delayMs * LedeMotion.factor).toLong())
         go = open
     }
     val t by animateFloatAsState(
         if (go) 1f else 0f,
-        if (LedeMotion.factor == 0f) tween(0) else spring(dampingRatio = LedeMotion.bounce(0.62f), stiffness = 520f),
-        label = "popChip",
+        if (LedeMotion.factor == 0f || !stagger) tween(0) else spring(dampingRatio = LedeMotion.bounce(0.62f), stiffness = 520f),
+        label = "popRow",
     )
-    val shape = if (paper) RoundedCornerShape(Corner.Inner) else Corner.Full
     val fill = when {
-        paper -> MaterialTheme.colorScheme.surface
+        paper -> Color.Transparent
         item.primary -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.surfaceContainerLowest
+        else -> Color.Transparent
     }
     val ink = if (item.primary && !paper) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Row(
         modifier = Modifier
-            .graphicsLayer {
-                alpha = t.coerceIn(0f, 1f)
-                translationY = (1f - t) * 28.dp.toPx()
-                scaleX = 0.85f + 0.15f * t
-                scaleY = 0.85f + 0.15f * t
-                transformOrigin = TransformOrigin(if (alignEnd) 1f else 0f, 1f)
-            }
-            .then(if (paper) Modifier else Modifier.shadow(6.dp, shape))
-            .clip(shape)
+            .fillMaxWidth()
             .background(fill)
-            .then(if (paper) Modifier.border(1.5.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier)
             .clickable {
                 if (LedeGestures.haptics) LedeHaptics.tap()
                 onClick()
             }
-            .padding(horizontal = 15.dp, vertical = 10.dp),
+            .graphicsLayer {
+                alpha = t.coerceIn(0f, 1f)
+                translationY = (1f - t) * 14.dp.toPx()
+            }
+            .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (alignEnd) Arrangement.End else Arrangement.Start,
     ) {
         val mark: @Composable () -> Unit = {
             Box(
                 Modifier
                     .size(26.dp)
-                    .clip(if (paper) RoundedCornerShape(Corner.Inner) else CircleShape)
+                    .clip(if (paper) RoundedCornerShape(Corner.Inner) else if (BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive) CircleShape else RoundedCornerShape(6.dp))
                     .background(if (paper) Color.Transparent else if (item.primary) Color.White.copy(alpha = 0.22f) else MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
@@ -272,16 +297,12 @@ private fun PopChip(item: PopItem, alignEnd: Boolean, open: Boolean, delayMs: In
             }
         }
         // The mark sits on the button's side, so the words line up away from the screen edge.
-        if (!alignEnd) { mark(); Spacer(Modifier.width(9.dp)) }
+        if (!alignEnd) { mark(); Spacer(Modifier.width(10.dp)) }
         Text(item.label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = ink)
-        if (alignEnd) { Spacer(Modifier.width(9.dp)); mark() }
+        if (alignEnd) { Spacer(Modifier.width(10.dp)); mark() }
     }
 }
 
-/**
- * The small ✦ beside the list's title (AI button "Beside title"): a 30 dp tonal circle, filled
- * while its card or pop-out is open.
- */
 @Composable
 fun TitleAiButton(open: Boolean, description: String, onClick: () -> Unit) {
     val paper = BriefStyle.paper

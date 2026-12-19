@@ -57,6 +57,7 @@ object Providers {
         register(LemmyProvider) // beside Reddit in the Reddit tab
         VirtualFeeds.registerFallback(YouTubeSearch.ChannelFallback) // when a channel's RSS answers 404
         VirtualFeeds.register(YouTubeSearch.SavedSearch) // "Save this search as a feed"
+        VirtualFeeds.register(TelegramFeed) // several public channels as one feed, with words to keep or leave out
     }
 
     @Synchronized

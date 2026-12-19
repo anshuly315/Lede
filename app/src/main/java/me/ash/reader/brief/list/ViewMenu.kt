@@ -1,5 +1,13 @@
 package me.ash.reader.brief.list
 
+import androidx.compose.material.icons.outlined.North
+import androidx.compose.material.icons.outlined.SouthWest
+import androidx.compose.material.icons.outlined.SouthEast
+import androidx.compose.material.icons.outlined.Title
+import androidx.compose.material.icons.outlined.CallToAction
+import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -41,6 +49,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
@@ -217,12 +226,18 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                         androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Close, contentDescription = "Close")
                     }
                 }
-                if (listKey != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { ScopeChip(onlyHere, listName) { onlyHere = it } }
+                if (listKey != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    // Lede (19 Dec): the button spots are the same on every list, so Buttons shows that instead of the list chip.
+                    if (tab == 2) Text("Every list", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 8.dp))
+                    else ScopeChip(onlyHere, listName) { onlyHere = it }
+                }
                 // Lede (owner, 11 Dec): "Use All lists' look" sits at the top, a small reset pill under the list chip
                 // (it was at the very bottom, under the fold); shown only while this list has a look of its own.
                 if (hasOwnLook) Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) { ResetLookPill { ListLook.reset(context, key!!) } }
                 Spacer(Modifier.height(12.dp))
-                JoinedChoices(count = 2, selected = tab, onPick = { tab = it }, modifier = Modifier.height(48.dp)) { i, on -> JoinedLabel(if (i == 0) "Style" else "Layout", on) }
+                // Lede (owner, 19 Dec, View menu board): a third tab, Buttons, so no tab scrolls.
+                JoinedChoices(count = 3, selected = tab, onPick = { tab = it }, modifier = Modifier.height(48.dp)) { i, on -> JoinedLabel(listOf("Style", "Layout", "Buttons")[i], on) }
             }
             Column(
                 Modifier.fillMaxWidth().heightIn(max = bodyCap).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 12.dp), // Lede (owner, 6 Dec evening): as tall as its content, no scrolling
@@ -232,7 +247,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
             val tabFade = remember { androidx.compose.animation.core.Animatable(1f) }
             LaunchedEffect(tab) { tabFade.snapTo(0f); tabFade.animateTo(1f, androidx.compose.animation.core.tween(180)) }
             androidx.compose.ui.layout.Layout(
-                content = { for (t in 0..1) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                content = { for (t in 0..2) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (t == 0) {
                         // Lede (owner, 6 Dec evening): Font and Size share a row; the four margins are one small
                         // drawing of a story row with a slider, so the sheet fits without scrolling.
@@ -301,7 +316,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                             onPadH = { x -> edit { it.copy(padH = x) } },
                             onPadV = { x -> edit { it.copy(padV = x) } },
                         )
-                    } else {
+                    } else if (t == 1) {
                         // Lede (owner, 6 Dec evening): Order and Layout share a row.
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             JoinedChoices(count = 2, selected = if (ascending) 1 else 0, onPick = { i ->
@@ -341,9 +356,9 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
                         TilesHeader("Show", "one at a time", null)
                         ShowTiles()
-                        // Lede (owner, 18-19 Dec): where the list's Mark as read and AI buttons sit (every list).
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
-                        ButtonSpots()
+                    } else if (t == 2) {
+                        // Lede (owner, 19 Dec): where the list's Mark as read and AI buttons sit (every list), on a tab of its own.
+                        ButtonSpots(showHeader = false)
                     }
                 } },
                 modifier = Modifier.graphicsLayer { alpha = tabFade.value },
@@ -598,22 +613,73 @@ internal fun ButtonSpots(showHeader: Boolean = true) {
     val b = me.ash.reader.brief.ui.LedeButtons
     b.init(context)
     if (showHeader) TilesHeader("Buttons", "every list", null)
+    // Lede (owner, 19 Dec, View menu board): a small phone showing where both buttons sit; tap a spot on it to move
+    // the AI button there. Below, equal tiles with short names, so every choice fits on one row.
+    ButtonSpotsPhone(b.markRead, b.ai) { b.setAi(context, it) }
+    val I = androidx.compose.material.icons.Icons.Outlined
     TilesCaption("MARK AS READ")
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         me.ash.reader.brief.ui.MarkReadSpot.entries.forEach { spot ->
-            FilterChip(selected = b.markRead == spot, onClick = { b.setMarkRead(context, spot) }, label = { Text(spot.label) })
+            val icon = when (spot) { me.ash.reader.brief.ui.MarkReadSpot.TopBar -> I.North; me.ash.reader.brief.ui.MarkReadSpot.Left -> I.SouthWest; else -> I.SouthEast }
+            OptionTile(spot.label, icon, b.markRead == spot, Modifier.weight(1f), radio = true) { b.setMarkRead(context, spot) }
         }
     }
     TilesCaption("AI BUTTON")
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         me.ash.reader.brief.ui.AiSpot.entries.forEach { spot ->
-            FilterChip(selected = b.ai == spot, onClick = { b.setAi(context, spot) }, label = { Text(spot.label) })
+            val (name, icon) = when (spot) {
+                me.ash.reader.brief.ui.AiSpot.TopBar -> "Top" to I.North
+                me.ash.reader.brief.ui.AiSpot.Title -> "Title" to I.Title
+                me.ash.reader.brief.ui.AiSpot.Bar -> "Bar" to I.CallToAction
+                me.ash.reader.brief.ui.AiSpot.Left -> "Left" to I.SouthWest
+                me.ash.reader.brief.ui.AiSpot.Right -> "Right" to I.SouthEast
+            }
+            OptionTile(name, icon, b.ai == spot, Modifier.weight(1f), radio = true) { b.setAi(context, spot) }
         }
     }
     TilesCaption("AI BUTTON TAP")
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         me.ash.reader.brief.ui.AiTap.entries.forEach { tap ->
-            FilterChip(selected = b.aiTap == tap, onClick = { b.setAiTap(context, tap) }, label = { Text(tap.label) })
+            val (name, icon) = if (tap == me.ash.reader.brief.ui.AiTap.PopOut) "Gist + Triage" to I.Style else "Gist card" to I.AutoAwesome
+            OptionTile(name, icon, b.aiTap == tap, Modifier.weight(1f), radio = true) { b.setAiTap(context, tap) }
+        }
+    }
+}
+
+/** Lede (19 Dec): a small phone with the list's top bar, title and bottom bar, and the buttons where they sit now. */
+@Composable
+private fun ButtonSpotsPhone(markRead: me.ash.reader.brief.ui.MarkReadSpot, ai: me.ash.reader.brief.ui.AiSpot, onAi: (me.ash.reader.brief.ui.AiSpot) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val line = scheme.outlineVariant
+    Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(width = 132.dp, height = 176.dp).clip(RoundedCornerShape(16.dp)).background(scheme.surfaceContainerLowest)
+            .then(Modifier.border(1.5.dp, scheme.outline, RoundedCornerShape(16.dp)))) {
+            // the list: a title and a few story lines, and the bottom bar
+            Column(Modifier.padding(start = 10.dp, top = 34.dp, end = 10.dp)) {
+                Box(Modifier.size(width = 52.dp, height = 7.dp).clip(RoundedCornerShape(4.dp)).background(scheme.onSurfaceVariant.copy(alpha = 0.6f)))
+                repeat(4) { Box(Modifier.padding(top = 9.dp).fillMaxWidth(if (it % 2 == 0) 1f else 0.7f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(line)) }
+            }
+            Box(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 8.dp).size(width = 86.dp, height = 18.dp).clip(RoundedCornerShape(9.dp)).background(scheme.surfaceContainerHigh))
+            @Composable fun spot(x: androidx.compose.ui.unit.Dp, y: androidx.compose.ui.unit.Dp, target: me.ash.reader.brief.ui.AiSpot?, mark: Boolean) {
+                val aiHere = target != null && ai == target
+                val shape = RoundedCornerShape(7.dp)
+                Box(
+                    Modifier.offset(x, y).size(22.dp).clip(shape)
+                        .background(if (aiHere || mark) scheme.primaryContainer else Color.Transparent)
+                        .border(if (aiHere || mark) 1.5.dp else 1.dp, if (aiHere || mark) scheme.primary else line, shape)
+                        .then(if (target != null) Modifier.clickable { me.ash.reader.brief.ui.LedeHaptics.tick(); onAi(target) } else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val icon = if (mark) androidx.compose.material.icons.Icons.Outlined.DoneAll else androidx.compose.material.icons.Icons.Outlined.AutoAwesome
+                    if (aiHere || mark || target != null) androidx.compose.material3.Icon(icon, null, Modifier.size(12.dp), tint = if (aiHere || mark) scheme.onPrimaryContainer else line)
+                }
+            }
+            spot(102.dp, 6.dp, me.ash.reader.brief.ui.AiSpot.TopBar, false)
+            spot(66.dp, 26.dp, me.ash.reader.brief.ui.AiSpot.Title, false)
+            spot(102.dp, 146.dp, me.ash.reader.brief.ui.AiSpot.Bar, false)
+            spot(8.dp, 116.dp, me.ash.reader.brief.ui.AiSpot.Left, markRead == me.ash.reader.brief.ui.MarkReadSpot.Left && ai != me.ash.reader.brief.ui.AiSpot.Left)
+            spot(102.dp, 116.dp, me.ash.reader.brief.ui.AiSpot.Right, markRead == me.ash.reader.brief.ui.MarkReadSpot.Right && ai != me.ash.reader.brief.ui.AiSpot.Right)
+            if (markRead == me.ash.reader.brief.ui.MarkReadSpot.TopBar) spot(78.dp, 6.dp, null, true)
         }
     }
 }

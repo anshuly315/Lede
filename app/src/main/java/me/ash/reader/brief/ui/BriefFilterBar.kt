@@ -533,7 +533,8 @@ private fun BarIndicator(
 ) {
     val wiggle = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
     androidx.compose.runtime.LaunchedEffect(selected) {
-        if (selected) {
+        // Lede (owner, 19 Dec): the highlight's little turn and swell belong to Expressive; Classic and E-ink keep it still.
+        if (selected && me.ash.reader.brief.ui.style.LedeMotion.bouncy) {
             wiggle.snapTo(1f)
             wiggle.animateTo(
                 0f,
@@ -546,7 +547,8 @@ private fun BarIndicator(
     }
     // Held down: the highlight swells under the finger, like a drop of glass, and springs back when let go.
     val swell by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (pressed) 1.22f else 1f,
+        // Lede (owner, 19 Dec): Expressive swells like a drop; Classic only a touch; E-ink not at all.
+        targetValue = if (!pressed || me.ash.reader.brief.ui.style.LedeMotion.still) 1f else if (me.ash.reader.brief.ui.style.LedeMotion.bouncy) 1.22f else 1.06f,
         animationSpec = androidx.compose.animation.core.spring(
             dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.5f),
             stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
@@ -588,4 +590,16 @@ private fun Modifier.classicBarRules(paper: Boolean, ink: Color, night: Boolean)
             size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()),
         )
     }
+}
+
+/**
+ * Lede (owner, 19 Dec, choice B): whether the bottom bar is a docked strip (Classic, E-ink, or edge to edge) rather than a
+ * floating bar. There the AI button set to "By the bar" sits beside the list's title instead, so the strip keeps three
+ * centred tabs; beside a floating bar it stays a round button of its own.
+ */
+@Composable
+fun barIsDocked(): Boolean {
+    val edge = me.ash.reader.brief.ui.adaptive.ledeClassicEdgeBar()
+    val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic || me.ash.reader.brief.ui.style.BriefStyle.paper
+    return edge || (classic && !me.ash.reader.brief.ui.style.BriefLook.compactBar)
 }

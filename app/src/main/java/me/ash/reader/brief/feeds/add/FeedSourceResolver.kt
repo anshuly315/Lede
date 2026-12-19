@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
  */
 object FeedSourceResolver {
 
-    enum class Kind { Reddit, YouTube, YouTubePlaylist, Substack, Medium, Mastodon, Bluesky, Podcast, Lemmy } // Lede: more platforms (Lemmy: 19 Dec)
+    enum class Kind { Reddit, YouTube, YouTubePlaylist, Substack, Medium, Mastodon, Bluesky, Podcast, Lemmy, Telegram } // Lede: more platforms (Lemmy: 19 Dec)
 
     /** What the text looks like, found without the network: [feedUrl] is null when a lookup is needed. */
     data class Detected(val kind: Kind, val title: String, val feedUrl: String?)
@@ -44,6 +44,7 @@ object FeedSourceResolver {
     private val MASTODON_HANDLE = Regex("^@([\\w.]+)@([a-z0-9.\\-]+\\.[a-z]{2,})$", RegexOption.IGNORE_CASE)
     private val MASTODON_URL = Regex("^(?:https?://)?((?:mastodon|mstdn|fosstodon|hachyderm|infosec|mas)\\.[a-z0-9.\\-]+)/@([\\w.]+)/?$", RegexOption.IGNORE_CASE)
     // Lede (19 Dec): Lemmy communities, as !name@instance or a community link on a known instance.
+    private val TELEGRAM = Regex("^(?:https?://)?(?:www\\.)?(?:t|telegram)\\.me/(?!joinchat|addstickers|share|\\+)", RegexOption.IGNORE_CASE)
     private val LEMMY_BANG = Regex("^!([\\w]{2,40})@([a-z0-9.\\-]+\\.[a-z]{2,})$", RegexOption.IGNORE_CASE)
     private val LEMMY_URL = Regex("^(?:https?://)?((?:[a-z0-9\\-]+\\.)*(?:lemmy\\.[a-z.]+|lemm\\.ee|sh\\.itjust\\.works|programming\\.dev|beehaw\\.org|sopuli\\.xyz|feddit\\.[a-z]+|discuss\\.tchncs\\.de|lemmy\\.zip))/c/([\\w]{2,40})(?:@([a-z0-9.\\-]+))?/?$", RegexOption.IGNORE_CASE)
     private val APPLE_PODCAST = Regex("podcasts\\.apple\\.com/.*?id(\\d{5,})", RegexOption.IGNORE_CASE)
@@ -86,6 +87,10 @@ object FeedSourceResolver {
         }
         MASTODON_URL.matchEntire(text)?.let { m ->
             return Detected(Kind.Mastodon, "@${m.groupValues[2]}@${m.groupValues[1]}", "https://${m.groupValues[1]}/@${m.groupValues[2]}.rss")
+        }
+        // Lede (19 Dec): a pasted or shared Telegram link (t.me/name, t.me/s/name, a post's link) is that public channel.
+        if (TELEGRAM.containsMatchIn(text)) me.ash.reader.brief.discover.TelegramFeed.channelOf(text)?.let { name ->
+            return Detected(Kind.Telegram, "@$name", me.ash.reader.brief.feeds.WebFeed.addressOf("https://t.me/s/$name"))
         }
         LEMMY_BANG.matchEntire(text)?.let { m ->
             return Detected(Kind.Lemmy, "!${m.groupValues[1]}@${m.groupValues[2]}", me.ash.reader.brief.discover.LemmyProvider.feedOf(m.groupValues[2], m.groupValues[1]))

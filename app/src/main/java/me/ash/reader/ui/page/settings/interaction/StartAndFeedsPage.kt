@@ -52,7 +52,7 @@ fun StartFeedsTriageSections() {
     var initialFilterDialogVisible by remember { mutableStateOf(false) }
 
     androidx.compose.foundation.layout.Column {
-                    val feedsOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Feeds page layout", stringResource(R.string.always_expand), "Folder side line", "Soft row tint", "Saved folder look", "Watch & listen", "Trending on the Front page", "Trending: where it looks", "Hide Discover", "Hide Front page", "Podcast Index key", "Add feeds: order of More topics", "Add feeds: show suggested sites"))
+                    val feedsOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Add feeds: order of More topics", "Add feeds: show suggested sites"))
                     // Lede (owner, 9 Dec): hold the words "On start" for the Feeds page, Front page, Discover and Add feeds options
                     me.ash.reader.brief.ui.RevealSubtitle(stringResource(R.string.on_start), open = feedsOpen.value, onToggle = { feedsOpen.value = !feedsOpen.value })
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
@@ -76,31 +76,13 @@ fun StartFeedsTriageSections() {
                         },
                     ) {}
                     } // Brief You
-                    me.ash.reader.brief.ui.HoldOptions(feedsOpen.value, "Feeds page, Front page and Discover") {
-                        me.ash.reader.brief.ui.style.FeedsPageHoldOptions()
+                    // Lede (owner, 19 Dec, settings board): the Feeds page's hidden options moved to Settings → Feeds page.
+                    me.ash.reader.brief.ui.HoldOptions(feedsOpen.value, "Add feeds") {
                         me.ash.reader.brief.ui.style.AddFeedsHoldOptions()
                     }
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.feeds_page),
-                    )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    // Lede (owner, 12 Dec): Logo or Name at the top of the Feeds page, moved here from Advanced → Look
-                    me.ash.reader.brief.ui.style.FeedsTitleSettings()
-                    SettingItem(
-                        title = stringResource(R.string.hide_empty_groups),
-                        onClick = {
-                            hideEmptyGroups.toggle(context, scope)
-                        },
-                    ) {
-                        RYSwitch(activated = hideEmptyGroups.value) {
-                            hideEmptyGroups.toggle(context, scope)
-                        }
-                    }
-                    } // Brief You
-                    Spacer(modifier = Modifier.height(24.dp))
+                    // Lede (owner, 19 Dec, settings board): the Feeds page title and Hide empty folders moved to Settings → Feeds page.
                     me.ash.reader.brief.triage.TriageSettings()
     }
 
