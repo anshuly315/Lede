@@ -37,6 +37,23 @@ This section is newer than the rest of the note; where they differ, this one is 
   and Greeting cards, and the Greeting card in Expressive (cookie, round card) and E-ink (paper card, ink outline,
   square block). Not seen: the Classic line draw (the card said "over 700 waiting", which names no folder to underline),
   and the launcher-side checks (themed icon, widget tile, notification icon, shortcuts gone, share mark, Listen art).
+- **Settings clean-up, commits `fb5ebfef` and `2541e5ce`** (owner, 20 Dec; board
+  `D:\Repos\_scratch\lede-mockups-2026-12-20\settings-cleanup-mockup.png`, approved as "use your picks"):
+  - One place for each setting: Pull from bottom and Always expand left List defaults (they are on Gestures and
+    Feeds page); Sort unread articles left Gestures (it is on List defaults); Troubleshooting lost Back up / Restore
+    settings (Backup & move → Settings only has them) and Saved AI summaries (Help & info → App clears the same ones).
+  - One name for each thing: AI model's "Summary language" is "AI writes in" (as on Languages); Help & info's
+    "Summaries" is "Saved AI summaries"; "Tonal elevation" is "Colour tint"; the Lists page is "List defaults";
+    "Usage" is "Gestures". Other languages' translations still carry the old words (English is what the app shows).
+  - Settings home regrouped: Look & feel = Color & style, Feeds page, Bar & buttons, Gestures, Widgets; Feeds =
+    Refresh & accounts, Startup & alerts, Filters; Reading & AI unchanged; You = Reading stats, Backup & move,
+    Help & info, Advanced. The list, tile and flat looks use the same order (`brief/ui/SettingsHome.kt`).
+  - Settings search (`brief/search/SettingsIndex.kt`, edited by hand; do not run `tools/settings_index.py`):
+    entries for removed rows dropped, about 40 paths brought up to date, stale Color & style results for List
+    defaults and Bottom bar removed.
+  - Seen on the phone (APK "icon5"): the new groups, Gestures without Sort unread, "Saved AI summaries" in Help &
+    info, "AI writes in" on AI model, and search for "sort", "list", "bar", "writes". Not seen: List defaults and
+    Troubleshooting themselves (Advanced is locked on the owner's phone), and "Colour tint".
 - Decision 10 below still calls the look "Brief You"; read it as "Greeting".
 
 For Claude Duet (or anyone picking this up). Everything here was decided by the owner (Anshul) in the thread "Design a new Lede app icon". All code below was written in the cloud WITHOUT a compiler; nothing was built or seen on the phone when this note was written.

@@ -111,7 +111,7 @@ The full feature list, section by section. For the short version, see the [READM
 - **Learn a language** (article ⋮): the article rewritten in Spanish, Portuguese, French, German or
   Hindi at Beginner, Intermediate or Advanced level, with the English under each paragraph. Tap a
   word for its meaning and sound, save it to your words, and listen to a paragraph or the whole piece.
-- **Summary language**: summaries, answers and actions in English, the article's own language, or
+- **AI writes in** (AI model and Languages): summaries, answers and actions in English, the article's own language, or
   any other; English, Hindi, Spanish, Portuguese, French and German come first in every language list.
 - **Summary length and styles** (ideas from Artifact): the summary in the article is *Short* (the gist
   and three points). Turn on *Summary length and style in the box* in Advanced settings → AI for a

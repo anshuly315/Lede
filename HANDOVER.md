@@ -1138,3 +1138,5 @@ Full note: `docs/HANDOVER-ICON.md` (read its "Status on 20 Dec" first). In short
 - Feeds page settings lost the Filter bar's Style and Horizontal padding rows (duplicates of Bar & buttons).
 - Based on `757e8b5c` + the "r36" fixes; pushed; not merged anywhere. From 20 Dec this is the one working branch:
   the Duet thread (Add feeds, polish) continues here too.
+- Settings clean-up (20 Dec, `fb5ebfef`, `2541e5ce`): each setting in one place, one name each, Settings home
+  regrouped (Feeds page under Look & feel, Backup & move under You), settings search brought up to date.

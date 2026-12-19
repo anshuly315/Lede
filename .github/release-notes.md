@@ -28,6 +28,7 @@
   a tab.
 - **Settings** in four short groups under a new header, and **Hidden settings** for the extras
   (seven taps on the version in About), including one speed for every animation in the app.
+- **Settings tidied**: each setting in one place under one name, and the settings search finds them where they are.
 - The first of a group of similar stories is a picture card; the rest stay in the strip.
 - **Lede voices**: natural voices for Read aloud that work offline once downloaded.
 
