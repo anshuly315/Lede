@@ -56,6 +56,12 @@ constructor(
     @Throws(Exception::class)
     suspend fun searchFeed(feedLink: String): SearchFeedResult {
         return withContext(ioDispatcher) {
+            me.ash.reader.brief.discover.VirtualFeeds.find(feedLink)?.let { source -> // Lede (19 Dec): a feed Lede builds itself
+                val feed = source.build(okHttpClient, feedLink)
+                if (feed.entries.isEmpty()) throw IOException("Nothing found there yet")
+                feed.icon = SyndImageImpl().apply { link = queryRssIconLink(feedLink, siteLink = source.siteOf(feedLink) ?: feed.link); url = link }
+                return@withContext SearchFeedResult(feed = feed, feedLink = feedLink)
+            }
             if (me.ash.reader.brief.feeds.WebFeed.isWeb(feedLink)) { // Lede (6 Dec): a page without RSS, read as a feed
                 val page = response(okHttpClient, me.ash.reader.brief.feeds.WebFeed.pageOf(feedLink))
                 if (!page.isSuccessful) throw IOException(page.message) // Brief You
@@ -195,7 +201,13 @@ constructor(
     ): List<Article> =
         try {
             val accountId = context.currentAccountId
-            if (me.ash.reader.brief.feeds.WebFeed.isWeb(feed.url)) { // Lede (6 Dec): a web feed is the page itself, read again
+            val virtual = me.ash.reader.brief.discover.VirtualFeeds.find(feed.url) // Lede (19 Dec): a feed Lede builds itself
+            if (virtual != null) {
+                virtual.build(okHttpClient, feed.url).entries.asSequence()
+                    .takeWhile { latestLink == null || latestLink != it.link }
+                    .map { buildArticleFromSyndEntry(feed, accountId, it, preDate) }
+                    .toList()
+            } else if (me.ash.reader.brief.feeds.WebFeed.isWeb(feed.url)) { // Lede (6 Dec): a web feed is the page itself, read again
                 val page = response(okHttpClient, me.ash.reader.brief.feeds.WebFeed.pageOf(feed.url))
                 me.ash.reader.brief.feeds.WebFeed.build(feed.url, page.body.string()).entries.asSequence()
                     .takeWhile { latestLink == null || latestLink != it.link }
@@ -355,6 +367,7 @@ constructor(
     private suspend fun websiteOf(feedLink: String): String? =
         withContext(ioDispatcher) {
             runCatching {
+                me.ash.reader.brief.discover.VirtualFeeds.find(feedLink)?.let { return@runCatching it.siteOf(feedLink) } // Lede (19 Dec)
                 if (me.ash.reader.brief.feeds.WebFeed.isWeb(feedLink)) return@runCatching me.ash.reader.brief.feeds.WebFeed.pageOf(feedLink)
                 response(okHttpClient, feedLink).use { r ->
                     if (!r.isSuccessful) return@use null

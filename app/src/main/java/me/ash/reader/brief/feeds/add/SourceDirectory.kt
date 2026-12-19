@@ -4,6 +4,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -50,11 +52,11 @@ object SourceDirectory {
     /** Whether this tab can search live. */
     fun canSearch(kind: FeedCatalogue.Kind) = kind in setOf(
         FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Bluesky, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Podcast,
-    )
+    ) || me.ash.reader.brief.discover.Providers.forKind(kind).isNotEmpty()
 
     suspend fun search(kind: FeedCatalogue.Kind, term: String): List<FeedCatalogue.Entry> = withContext(Dispatchers.IO) {
         if (term.isBlank()) return@withContext emptyList()
-        runCatching {
+        val own = runCatching {
             when (kind) {
                 FeedCatalogue.Kind.Podcast -> PodcastDirectory.search(term).map(PodcastDirectory::entryOf).let { found -> found + topicMatches(term).filter { t -> found.none { it.url == t.url } } }
                 FeedCatalogue.Kind.Reddit -> reddit(term)
@@ -64,6 +66,13 @@ object SourceDirectory {
                 else -> emptyList()
             }
         }.getOrDefault(emptyList())
+        // Lede (19 Dec, discovery step 1): providers added for this tab (Lemmy beside Reddit…), after its own results.
+        val more = kotlinx.coroutines.coroutineScope {
+            me.ash.reader.brief.discover.Providers.forKind(kind).map { p ->
+                async { runCatching { p.search(me.ash.reader.brief.discover.SearchSpec(term)) }.getOrDefault(emptyList()) }
+            }.awaitAll().flatten()
+        }
+        (own + more).distinctBy { it.url }
     }
 
     /**
