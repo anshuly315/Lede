@@ -1,43 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Lede icon v3 (Dec 2026): blue tile with a soft glass glow and sheen. Art: tools/icon/v3/bg_day.svg -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-
-    <!-- Full-bleed Royal-to-Deep Sapphire Gradient Background -->
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="0"
-                android:startY="0"
-                android:endX="108"
-                android:endY="108">
-                <item android:offset="0.0" android:color="#2563EB" />
-                <item android:offset="0.55" android:color="#123D99" />
-                <item android:offset="1.0" android:color="#071E54" />
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="108" android:endY="108">
+                <item android:offset="0" android:color="#2B62EE" />
+                <item android:offset="1" android:color="#0B2577" />
             </gradient>
         </aapt:attr>
     </path>
-
-    <!-- Radial Center Glass Luminance -->
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="radial"
-                android:centerX="44"
-                android:centerY="40"
-                android:gradientRadius="68">
-                <item android:offset="0.0" android:color="#5560A5FA" />
-                <item android:offset="1.0" android:color="#00071E54" />
+            <gradient android:type="radial" android:centerX="34.56" android:centerY="30.24" android:gradientRadius="64.8">
+                <item android:offset="0" android:color="#597FA6FF" />
+                <item android:offset="1" android:color="#007FA6FF" />
             </gradient>
         </aapt:attr>
     </path>
-
-    <!-- Subtle Diagonal Top-Left Glass Sheen -->
-    <path
-        android:fillColor="#24FFFFFF"
-        android:pathData="M0,0 L74,0 L42,54 L0,54 Z" />
+    <path android:pathData="M0,0 L80,0 L40,60 L0,60 Z" android:fillColor="#FFFFFF" android:fillAlpha="0.10" />
 </vector>
