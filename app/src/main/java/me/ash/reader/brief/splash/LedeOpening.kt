@@ -102,6 +102,9 @@ import kotlin.math.sqrt
 
 // ---- Settings (Advanced settings → Motion → Opening animation) ----
 
+/** Lede (owner, 19 Dec): which opening plays: the app icon building itself (the default), or the design style's own. */
+enum class OpeningKind(val label: String) { Icon("Icon"), Style("By style") }
+
 /** Lede: the big ring before the reveal. */
 enum class OpeningRing(val label: String) { Blue("Signal blue"), Orange("Orange"), None("No ring") }
 
@@ -118,6 +121,7 @@ enum class OpeningBackground(val label: String) { None("None"), Ticker("Headline
 object OpeningPrefs {
     private const val FILE = "lede_opening"
     private var ready = false
+    var kind by mutableStateOf(OpeningKind.Icon); private set
     var ring by mutableStateOf(OpeningRing.Blue); private set
     var reveal by mutableStateOf(OpeningReveal.Lens); private set
     var background by mutableStateOf(OpeningBackground.None); private set
@@ -132,6 +136,7 @@ object OpeningPrefs {
         val p = prefs(context)
         // Lede (startup v2): the opening follows the design style now; the old style and look choices are dropped.
         if (p.contains("style") || p.contains("tour_look")) p.edit { remove("style"); remove("tour_look") }
+        kind = OpeningKind.entries.firstOrNull { it.name == p.getString("kind", null) } ?: OpeningKind.Icon
         ring = OpeningRing.entries.firstOrNull { it.name == p.getString("ring", null) } ?: OpeningRing.Blue
         reveal = OpeningReveal.entries.firstOrNull { it.name == p.getString("reveal", null) } ?: OpeningReveal.Lens
         background = OpeningBackground.entries.firstOrNull { it.name == p.getString("background", null) } ?: OpeningBackground.None
@@ -139,10 +144,11 @@ object OpeningPrefs {
     }
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-    /** Play full screen (Advanced settings): the next replay plays the Expressive opening, whatever the style. */
+    /** Play full screen (Advanced settings): the next replay plays the opening shown on that page (Icon, or the Expressive one), whatever the style. */
     private var playExpressive = false
     fun playExpressiveOnce() { playExpressive = true; replay++ }
     fun takePlayExpressive(): Boolean = playExpressive.also { playExpressive = false }
+    fun setKind(c: Context, v: OpeningKind) { init(c); kind = v; prefs(c).edit { putString("kind", v.name) } }
     fun setRing(c: Context, v: OpeningRing) { init(c); ring = v; prefs(c).edit { putString("ring", v.name) } }
     fun setReveal(c: Context, v: OpeningReveal) { init(c); reveal = v; prefs(c).edit { putString("reveal", v.name) } }
     fun setBackground(c: Context, v: OpeningBackground) { init(c); background = v; prefs(c).edit { putString("background", v.name) } }
@@ -706,19 +712,24 @@ fun OpeningPage(onBack: () -> Unit) {
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)),
                 ) {
                     // Lede (startup v2): only Expressive's opening has choices; Classic and E-ink have their own.
-                    androidx.compose.runtime.key(p.ring, p.reveal, p.background) {
-                        LedeOpening(onFinished = {}, preview = true)
+                    // Lede (owner, 19 Dec): the Icon opening is the default; "By style" brings back each style's own.
+                    androidx.compose.runtime.key(p.kind, p.ring, p.reveal, p.background) {
+                        if (p.kind == OpeningKind.Icon) IconOpening(onFinished = {}, preview = true) else LedeOpening(onFinished = {}, preview = true)
                     }
                 }
+                OpeningChoices("Opening", OpeningKind.entries.map { k -> Triple(k.label, if (k == OpeningKind.Icon) Icons.Outlined.Newspaper else Icons.Outlined.Category, k == p.kind) }) { p.setKind(context, OpeningKind.entries[it]) }
                 androidx.compose.material3.Text(
-                    "For the Expressive style. Classic plays Classic Signal and E-ink shows its still masthead.",
+                    if (p.kind == OpeningKind.Icon) "The app icon builds itself, then glides into the Feeds bar. E-ink keeps its still masthead."
+                    else "Each style plays its own: the choices below are for Expressive. Classic plays Classic Signal and E-ink shows its still masthead.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 24.dp),
                 )
+                if (p.kind == OpeningKind.Style) {
                 OpeningChoices("Final ring", OpeningRing.entries.map { r -> Triple(r.label, if (r == OpeningRing.None) Icons.Outlined.RadioButtonUnchecked else Icons.Outlined.Circle, r == p.ring) },
                     tints = listOf(Color(0xFF2D7FF9), Orange2, null)) { p.setRing(context, OpeningRing.entries[it]) }
                 OpeningChoices("Reveal", OpeningReveal.entries.map { r -> Triple(r.label, if (r == OpeningReveal.Lens) Icons.Outlined.Camera else Icons.Outlined.Category, r == p.reveal) }) { p.setReveal(context, OpeningReveal.entries[it]) }
                 OpeningChoices("Background", OpeningBackground.entries.map { b -> Triple(when (b) { OpeningBackground.None -> "None"; OpeningBackground.Ticker -> "Ticker"; OpeningBackground.Newspaper -> "Newspaper" }, when (b) { OpeningBackground.None -> Icons.Outlined.CropSquare; OpeningBackground.Ticker -> Icons.Outlined.ViewStream; OpeningBackground.Newspaper -> Icons.Outlined.Newspaper }, b == p.background) }) { p.setBackground(context, OpeningBackground.entries[it]) }
+                }
                 androidx.compose.material3.Button(
                     shape = me.ash.reader.brief.ui.ledeButtonShape(),
                     onClick = { p.playExpressiveOnce() },

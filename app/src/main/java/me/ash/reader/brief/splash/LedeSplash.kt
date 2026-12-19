@@ -67,13 +67,16 @@ fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     me.ash.reader.brief.ui.style.BriefStyle.init(context)
     val updated = remember { me.ash.reader.brief.ui.style.BriefStyle.takeUpdated() }
     val expressiveOnly = remember { OpeningPrefs.takePlayExpressive() }
+    // Lede (owner, 19 Dec): the Icon opening is the default for Expressive and Classic; "By style" (Advanced settings →
+    // Motion → Opening animation) brings back each style's own. E-ink keeps its still masthead (no motion on paper).
+    val icon = OpeningPrefs.kind == OpeningKind.Icon
     when {
-        expressiveOnly -> LedeOpening(onFinished, modifier)
+        expressiveOnly -> if (icon) IconOpening(onFinished, modifier) else LedeOpening(onFinished, modifier)
         updated -> me.ash.reader.brief.looks.LookOpening(me.ash.reader.brief.looks.StartupLook.Night, onFinished, modifier)
         else -> when (me.ash.reader.brief.looks.StartStyle.current()) {
             me.ash.reader.brief.looks.StartStyle.Eink -> me.ash.reader.brief.looks.EinkMasthead(onFinished)
-            me.ash.reader.brief.looks.StartStyle.Classic -> ClassicSignal(onFinished, modifier)
-            me.ash.reader.brief.looks.StartStyle.Expressive -> LedeOpening(onFinished, modifier)
+            me.ash.reader.brief.looks.StartStyle.Classic -> if (icon) IconOpening(onFinished, modifier) else ClassicSignal(onFinished, modifier)
+            me.ash.reader.brief.looks.StartStyle.Expressive -> if (icon) IconOpening(onFinished, modifier) else LedeOpening(onFinished, modifier)
         }
     }
 }
