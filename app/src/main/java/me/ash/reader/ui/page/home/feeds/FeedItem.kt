@@ -103,6 +103,13 @@ private fun FeedItemImpl(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = 12.dp, end = 6.dp), // Brief You (Lede): leaves room for the mark
                 )
+                if (me.ash.reader.brief.feeds.Paused.version >= 0 && me.ash.reader.brief.feeds.Paused.isPaused(feed.id)) Text( // Lede (owner, 19 Dec, step 4)
+                    "Paused",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 12.dp, top = 1.dp),
+                )
                 if (me.ash.reader.brief.discover.RedditKey.needsKey && me.ash.reader.brief.discover.RedditFeed.handles(feed.url)) Text( // Lede (owner, 19 Dec, board 4)
                     "Reddit needs an app key",
                     style = MaterialTheme.typography.bodySmall,

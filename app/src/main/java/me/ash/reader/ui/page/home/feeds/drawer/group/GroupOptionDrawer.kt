@@ -106,6 +106,7 @@ fun GroupOptionDrawer(
             }, // Brief You
         ) // Brief You
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { // Brief You
+            me.ash.reader.brief.feeds.TopicFolderSearchCard(group?.id) // Lede (owner, 19 Dec, step 4): a topic folder's words, Edit search, Pause
             // Lede (owner, 13 Dec): the folder's look first: its colour, its icon (quick picks and More), the stories switch.
             me.ash.reader.brief.feeds.GroupColourPicker(group?.id, iconRow = { me.ash.reader.brief.feeds.GroupIconQuickRow(group?.id) { showIconDialog = true } })
             me.ash.reader.brief.list.OwnLookRow(group?.id?.let { "group:$it" }) // Brief You (Lede): "Own look · Reset"

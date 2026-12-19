@@ -151,6 +151,7 @@ fun FeedOptionDrawer(
         ) // Brief You
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { // Brief You
             // Lede (owner, 19 Dec, board 4): a Reddit feed that can't refresh for want of a key says so, with a way out.
+            if (feedOptionViewModel.rssService.get().updateSubscription) me.ash.reader.brief.feeds.SavedSearchCard(feed) // Lede (owner, 19 Dec, step 4): a saved search's words, Edit search, Pause
             me.ash.reader.brief.discover.RedditFeedKeyNotice(feed?.url, feed?.name) { lemmyUrl ->
                 feedOptionViewModel.showFeedUrlDialog()
                 feedOptionViewModel.inputNewUrl(lemmyUrl)

@@ -118,7 +118,7 @@ falls back to the catalogue and SearXNG.
 1. **Places & languages** (one tab, replaces Countries). *Done 19 Dec (3b0ce52a).*
 2. **Own services settings:** RSSHub, RSS-Bridge, SearXNG addresses (Advanced settings › Your own services). *Built 19 Dec:* SearXNG finds Telegram channels, news sites for languages Google News lacks (Places) and sites for Describe; RSS-Bridge replaces the public one; an RSSHub route in the Add box becomes a feed, and the Telegram tab offers "Follow through your RSSHub". (Automatic fallback of a failing channel to RSSHub was left out: it would change how feeds refresh.)
 3. **Pick several, Add selected** on every result list; better loading and error states. *Built 19 Dec:* "Select" on result headings, a bar with Add N / Make a folder; loading rows; "needs a key", "didn't answer" (Retry) and "nothing found" said apart; Describe shows each source as it answers.
-4. **One saved-search editor:** name, words, leave-out words, place, language, pause, edit, delete.
+4. **One saved-search editor:** name, words, leave-out words, place, language, pause, edit, delete. *Built 19 Dec (round 24): Edit search on any saved search's sheet (Google News, YouTube, Reddit, Telegram, topic folders), a Saved searches list in Add feeds, Pause (refresh skips paused feeds). Saving changes the address in place, so stories stay.*
 5. **Describe across sources** with source toggles, results arriving per source, one combined folder.
 6. **Telegram batch 2:** channel search via SearXNG/RSSHub, channel cards, media-only feeds.
 7. **YouTube Shorts and language;** podcasts by language; Buttondown and Beehiiv newsletters.

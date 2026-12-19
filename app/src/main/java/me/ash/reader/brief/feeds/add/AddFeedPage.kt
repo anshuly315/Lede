@@ -488,6 +488,7 @@ fun AddFeedPage(
                                 }
                                 androidx.activity.compose.BackHandler(enabled = startTab != 0) { startTab = 0 }
                                 LaunchedEffect(startTab) { AddSelect.clear() } // Lede (19 Dec, step 3): ticks belong to one tab
+                                if (startTab == 0) me.ash.reader.brief.feeds.SavedSearchesLine() // Lede (owner, 19 Dec, step 4)
                                 when (startTab) {
                                     0 -> DiscoverHome(actions)
                                     1 -> DescribePane(actions)

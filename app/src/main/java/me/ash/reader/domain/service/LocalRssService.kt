@@ -88,6 +88,7 @@ constructor(
 
             val feedsToSync =
                 pick().filterNot { me.ash.reader.brief.readlater.ReadLater.isSavedFeed(it) } // Brief You: saved pages aren't fetched
+                    .filterNot { me.ash.reader.brief.feeds.Paused.isPaused(it.id) } // Lede (owner, 19 Dec: "build pause too"): paused feeds aren't fetched
 
             feedsToSync
                 .mapIndexed { _, currentFeed ->
