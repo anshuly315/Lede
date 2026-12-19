@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds.add
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.ash.reader.brief.feeds.WebFeed
+import me.ash.reader.brief.feeds.WebSitemap
 
 /**
  * Lede (owner, 6 Dec, after NewsBlur's Web Feed): follow any website, even one without RSS. Lede reads
@@ -46,11 +48,23 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
     var working by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<Pair<String, List<Pair<String, String>>>?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
+    // Lede (19 Dec, step 8): leave-out words, the site's sitemap, and picking the list by hand.
+    var leave by remember { mutableStateOf("") }
+    var leftOut by remember { mutableStateOf(0) }
+    var sitemap by remember { mutableStateOf<WebSitemap.Result?>(null) }
+    var lookingForSitemap by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
+    var groups by remember { mutableStateOf<List<WebFeed.Group>?>(null) }
 
     fun analyze() {
         if (url.isBlank() || working) return
-        working = true; note = null; found = null; html = null
-        val address = WebFeed.addressOf(url, which)
+        working = true; note = null; found = null; html = null; leftOut = 0; picking = false; groups = null
+        val leaveWords = WebFeed.words(leave)
+        val address = WebFeed.addressOf(url, which, leaveWords)
+        if (which.isBlank()) { // the sitemap is looked for alongside the page
+            sitemap = null; lookingForSitemap = true
+            scope.launch { sitemap = me.ash.reader.brief.feeds.WebSitemap.find(url.trim(), leaveWords); lookingForSitemap = false }
+        }
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
@@ -63,6 +77,7 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
                         val text = conn.inputStream.bufferedReader().use { it.readText() }
                         html = text
                         val feed = WebFeed.build(address, text)
+                        if (leaveWords.isNotEmpty()) leftOut = (WebFeed.build(WebFeed.addressOf(url, which), text).entries.size - feed.entries.size).coerceAtLeast(0)
                         feed.title to feed.entries.map { it.title to it.link }
                     } finally { conn.disconnect() }
                 }
@@ -94,6 +109,19 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
         if (aiReady && html != null) androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { askAi() }, enabled = !asking && !working, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
             Text(if (asking) "Asking the AI…" else "Let AI find the stories")
         }
+        // Lede (19 Dec, step 8): or pick the list yourself, from the groups of similar links on the page.
+        val page = html
+        if (page != null) {
+            androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { picking = !picking }, enabled = !working, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                Text(if (picking) "Hide the lists" else "Pick the list yourself")
+            }
+            if (picking) {
+                androidx.compose.runtime.LaunchedEffect(page) {
+                    groups = withContext(Dispatchers.Default) { runCatching { WebFeed.groups(WebFeed.pageOf(WebFeed.addressOf(url)), page) }.getOrDefault(emptyList()) }
+                }
+                ListPicker(groups) { g -> which = g.selector; picking = false; analyze() }
+            }
+        }
     }
 
     Text("Follow any website", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 14.dp))
@@ -111,6 +139,11 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
         placeholder = { Text("Which stories? (optional: words in their links or titles)") }, singleLine = true, shape = AddLook.r(14),
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
     )
+    OutlinedTextField( // Lede (19 Dec, step 8)
+        value = leave, onValueChange = { leave = it; found = null },
+        placeholder = { Text("Leave out stories with… (words, comma between)") }, singleLine = true, shape = AddLook.r(14),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    )
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { analyze() }, enabled = url.isNotBlank() && !working) { Text(if (working) "Reading the page…" else "Find stories") }
     }
@@ -120,6 +153,7 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
         modifier = Modifier.padding(top = 8.dp),
     ) { Text("Watch this page for changes") }
     if (working) me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
+    SitemapCard(sitemap, lookingForSitemap, a, WebFeed.words(leave))
     note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp)) }
     // Lede (owner, 8 Dec, from the RSS toolbox): when Lede can't find the stories, RSS-Bridge often
     // knows the site (it has bridges for hundreds of them); its "detect" link turns into the feed.
@@ -138,7 +172,7 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
         var off by remember(stories) { mutableStateOf(setOf<Int>()) }
         Spacer(Modifier.height(14.dp))
         Text(title, style = MaterialTheme.typography.titleMedium)
-        Text("${stories.size} stories found. Untick any that aren't stories:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("${stories.size} stories found" + (if (leftOut > 0) " · $leftOut left out (" + WebFeed.words(leave).joinToString(", ") + ")" else "") + ". Untick any that aren't stories:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Column(Modifier.padding(vertical = 6.dp)) {
             shownStories.forEachIndexed { i, (t, _) ->
                 if (i > 0) HorizontalDivider()
@@ -150,8 +184,68 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
         }
         val keep = if (off.isEmpty()) which else WebFeed.hintFrom(shownStories.filterIndexed { i, _ -> i !in off }.map { it.second }, shownStories.filterIndexed { i, _ -> i in off }.map { it.second }) ?: which
         if (off.isNotEmpty() && keep.isNotBlank() && keep != which) Text("Keeping links with \"$keep\" in them.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
-        Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { a.follow(WebFeed.addressOf(url, keep), title) }, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Follow this page") }
+        Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { a.follow(WebFeed.addressOf(url, keep, WebFeed.words(leave)), title) }, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Follow this page") }
         Text("Wrong stories? Add words that their links share (like news/2026) above and find again" + (if (aiReady) ", or let the AI pick them." else "."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
         AiButton()
+    }
+}
+
+/**
+ * Lede (19 Dec, discovery step 8): the site's own list of stories for search engines, offered as a feed when
+ * it has one (a news sitemap has titles, dates and pictures).
+ */
+@Composable
+private fun SitemapCard(result: WebSitemap.Result?, looking: Boolean, a: AddFeedsActions, leaveOut: List<String>) {
+    if (looking) {
+        Text("Looking for the site's sitemap…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+        return
+    }
+    when (result) {
+        is WebSitemap.Result.Found -> androidx.compose.material3.Surface(shape = AddLook.r(16), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            Column(Modifier.padding(14.dp)) {
+                Text(if (result.news) "This site lists its news for search engines" else "This site lists its pages for search engines", style = MaterialTheme.typography.titleSmall)
+                val newest = result.stories.firstOrNull()?.publishedDate
+                Text(
+                    result.address.substringAfterLast('/') + " · ${result.stories.size} stories" + (if (result.news) " with titles and dates" else ", titles made from their addresses") +
+                        (newest?.let { " · newest " + android.text.format.DateUtils.getRelativeTimeSpanString(it.time).toString().lowercase() } ?: ""),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp),
+                )
+                result.stories.take(3).forEach { e ->
+                    HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                    Text(e.title.orEmpty(), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                Button(
+                    shape = me.ash.reader.brief.ui.ledeButtonShape(),
+                    onClick = { a.follow(WebFeed.addressOf(result.address, WebSitemap.HINT, leaveOut), (runCatching { java.net.URI(result.address).host.removePrefix("www.") }.getOrNull() ?: "Sitemap") + (if (result.news) " · news" else "")) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                ) { Text("Follow the sitemap") }
+            }
+        }
+        WebSitemap.Result.Blocked -> Text("This site has a sitemap but turns away readers that aren't search engines.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+        else -> Unit
+    }
+}
+
+/** Lede (19 Dec, step 8): the groups of similar links on a page, to choose the stories from. */
+@Composable
+private fun ListPicker(groups: List<WebFeed.Group>?, onPick: (WebFeed.Group) -> Unit) {
+    androidx.compose.material3.Surface(shape = AddLook.r(16), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Column(Modifier.padding(14.dp)) {
+            Text("Which list are the stories?", style = MaterialTheme.typography.titleSmall)
+            when {
+                groups == null -> me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 10.dp))
+                groups.isEmpty() -> Text("No groups of similar links on this page.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                else -> groups.forEachIndexed { i, g ->
+                    if (i > 0) HorizontalDivider()
+                    Row(Modifier.fillMaxWidth().clickable { onPick(g) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(selected = false, onClick = { onPick(g) })
+                        Column(Modifier.padding(start = 4.dp)) {
+                            Text("${g.size} links", style = MaterialTheme.typography.bodyMedium)
+                            Text(g.samples.joinToString(" · ") { "\"$it\"" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

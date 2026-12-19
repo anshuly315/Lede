@@ -263,7 +263,7 @@ The full feature list, section by section. For the short version, see the [READM
   (with "Get any newsletter by email" through Kill the Newsletter), **Telegram** (public channels, read
   from their public page, no login; each channel shows a card with its picture, subscribers, about and
   how often it posts, and **Keep posts** limits a feed to posts with pictures, with links or with text), **Web page** (after NewsBlur's Web Feed: follow a page that has no
-  RSS; the phone reads the page, finds its list of stories and checks it at every refresh; if it finds
+  RSS; the phone reads the page, finds its list of stories and checks it at every refresh; words to **leave out**; the site's **sitemap** as a feed when it has one; **Pick the list yourself** from the groups of links on the page; if it finds
   none, *Try RSS-Bridge instead*; **Watch this page for changes** makes one story whenever the page's text
   changes, and you can untick found stories you don't want kept; when the stories are wrong, **Let AI find
   the stories** has the AI pick the page's story list once, and later refreshes just read the page). A site

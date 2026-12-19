@@ -25,9 +25,21 @@ object WebFeed {
 
     fun isWeb(url: String) = url.contains(MARK)
 
-    fun addressOf(page: String, which: String = ""): String {
+    fun addressOf(page: String, which: String = "", leaveOut: List<String> = emptyList()): String {
         val base = page.trim().substringBefore('#').let { if (it.startsWith("http", true)) it else "https://$it" }
-        return if (which.isBlank()) base + MARK else base + MARK + "=" + java.net.URLEncoder.encode(which.trim(), "UTF-8")
+        // Lede (19 Dec, step 8): leave-out words ride along as "-word" after the rest.
+        val all = (listOf(which.trim()) + leaveOut.map { it.trim().removePrefix("-") }.filter { it.isNotBlank() }.map { "-$it" }).filter { it.isNotBlank() }.joinToString(" ")
+        return if (all.isBlank()) base + MARK else base + MARK + "=" + java.net.URLEncoder.encode(all, "UTF-8")
+    }
+
+    /** Lede (19 Dec, step 8): words, comma or space separated, as a clean list. */
+    fun words(text: String): List<String> = text.split(',', ' ', ';').map { it.trim().removePrefix("-") }.filter { it.length >= 2 }.distinct()
+
+    /** The hint without its leave-out words, and the leave-out words. */
+    private fun split(hint: String): Pair<String, List<String>> {
+        val parts = hint.split(' ')
+        val none = parts.filter { it.length > 1 && it.startsWith("-") }.map { it.drop(1).lowercase() }
+        return parts.filterNot { it.length > 1 && it.startsWith("-") }.joinToString(" ").trim() to none
     }
 
     fun pageOf(url: String) = url.substringBefore('#')
@@ -38,7 +50,10 @@ object WebFeed {
     fun build(url: String, html: String): SyndFeed {
         val page = pageOf(url)
         val doc = Jsoup.parse(html, page)
-        val stories = stories(doc, page, hintOf(url))
+        val (want, none) = split(hintOf(url))
+        val stories =
+            if (want == WebSitemap.HINT) WebSitemap.entries(html, page, none) // Lede (19 Dec, step 8): a site's sitemap
+            else stories(doc, page, want).filterNot { e -> none.any { w -> w in e.title.orEmpty().lowercase() || w in e.link.orEmpty().lowercase() } }
         return SyndFeedImpl().apply {
             feedType = "rss_2.0"
             title = doc.title().substringBefore(" | ").substringBefore(" – ").trim().ifBlank { URI(page).host.removePrefix("www.") }
