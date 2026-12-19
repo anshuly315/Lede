@@ -8,13 +8,14 @@ import androidx.core.content.edit
 
 /**
  * Lede (owner, 17-19 Dec): the Feeds page's top card has three looks to pick from. [Art] is the
- * card with the sun and moon artwork (14 Dec), [Greeting] a Brief You-style greeting with the big
- * count, [Plain] the card as it was before the artwork. The words, the tap, the hold for the gist
- * and Triage and the "Busiest" line are the same in all three. Chosen on Settings → Feeds page.
+ * card with the sun and moon artwork (14 Dec), [Greeting] is Brief You's own animated hero card
+ * (HomeHero.kt, ported 19 Dec on the owner's word), [Plain] the card as it was before the artwork.
+ * Art and Plain keep the hold for the gist and Triage and the "Busiest" line; the Brief You card
+ * works as it does in Brief You (tap to open, "triage them" chip on a big pile). Chosen on Settings → Feeds page.
  */
 enum class TopCardLook(val label: String, val desc: String) {
     Art("Lede art", "Sun by day, moon by night"),
-    Greeting("Greeting", "A greeting, the big count and \"triage them\""),
+    Greeting("Brief You", "Brief You's animated card: greeting, count in a cookie"),
     Plain("Plain", "The card without artwork"),
 }
 
@@ -36,6 +37,3 @@ object TopCard {
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("lede_top_card", Context.MODE_PRIVATE)
 }
-
-/** What the Greeting look shows beside the card's usual words. */
-data class TopCardNumbers(val count: Int, val feeds: Int, val groups: Int)

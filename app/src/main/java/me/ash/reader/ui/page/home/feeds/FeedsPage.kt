@@ -376,16 +376,47 @@ fun FeedsPage(
                     item(key = "lede-update-card") { me.ash.reader.brief.update.UpdateCard(newVersion, currentVersion, skipVersion) } // Brief You (Lede): "Lede … is out", after GlassCast
                     item(key = "lede-broken-feeds") { me.ash.reader.brief.feeds.BrokenFeedsNote() } // Lede (owner, 8 Dec)
                     item {
+                        // Lede (owner, 19 Dec): the "Brief You" top card look is Brief You's own animated hero card (HomeHero.kt).
+                        me.ash.reader.brief.feeds.TopCard.init(context)
+                        if (me.ash.reader.brief.feeds.TopCard.look == me.ash.reader.brief.feeds.TopCardLook.Greeting) {
+                            val heroCount = groupWithFeedList.sumOf { g -> g.feeds.sumOf { it.important } }
+                            val heroTop = groupWithFeedList.maxByOrNull { g -> g.feeds.sumOf { it.important } }
+                                ?.takeIf { g -> g.feeds.any { it.important > 0 } }?.group?.name
+                            val heroFeeds = groupWithFeedList.sumOf { it.feeds.size }
+                            me.ash.reader.brief.feeds.HomeHero(
+                                filter = filterState.filter,
+                                count = heroCount,
+                                groupCount = groupWithFeedList.count { g -> g.feeds.any { it.important > 0 } },
+                                feedCount = heroFeeds,
+                                topGroup = heroTop,
+                                topShare = if (heroCount > 0) (groupWithFeedList.maxOfOrNull { g -> g.feeds.sumOf { it.important } } ?: 0) / heroCount.toFloat() else 1f,
+                                updatedAt = feedsUiState.account?.updateAt,
+                                hasFeeds = heroFeeds > 0,
+                                loading = importantSum.isEmpty() && heroFeeds > 0,
+                                cameOutToday = -1, // not counted in Lede
+                                oldestDays = null,
+                                topFeed = groupWithFeedList.flatMap { it.feeds }.maxByOrNull { it.important }?.takeIf { it.important > 0 }?.name,
+                                syncing = isSyncing,
+                                online = true, // Lede doesn't watch the connection (no network-state permission)
+                                onRetry = doSync,
+                                accountSignsIn = false,
+                                onSignIn = {},
+                                onTriage = {
+                                    me.ash.reader.brief.app.BriefShortcuts.pending = me.ash.reader.brief.app.BriefShortcuts.Action.Triage
+                                    feedsViewModel.changeFilter(filterState.copy(filter = me.ash.reader.domain.model.general.Filter.Unread, group = null, feed = null))
+                                    navigationToFlow()
+                                },
+                                onClick = {
+                                    feedsViewModel.changeFilter(filterState.copy(group = null, feed = null))
+                                    navigationToFlow()
+                                },
+                                onAddFeed = { subscribeViewModel.showDrawer() },
+                            )
+                        } else
                         FeedsBanner(
                             filter = filterState.filter,
                             desc = importantSum.ifEmpty { stringResource(R.string.loading) },
                             syncing = isSyncing, // Lede (owner, 19 Dec): the card animates while syncing
-                            // Lede (owner, 19 Dec): the Greeting look's figures (the count, feeds and folders on the page).
-                            numbers = me.ash.reader.brief.feeds.TopCardNumbers(
-                                count = groupWithFeedList.sumOf { g -> g.feeds.sumOf { it.important } },
-                                feeds = groupWithFeedList.sumOf { g -> g.feeds.size },
-                                groups = groupWithFeedList.size,
-                            ),
                             // Lede (owner, 14 Dec): hold the count for the folder with the most waiting.
                             extra = run {
                                 me.ash.reader.brief.feeds.NewSinceRefresh.init(context)

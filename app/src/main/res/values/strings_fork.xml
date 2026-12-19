@@ -776,4 +776,69 @@
     <string name="cat_pill_languages">Languages</string>
     <string name="start_and_feeds">Startup &amp; alerts</string>
     <string name="design_use">Use %1$s</string>
+    <!-- Lede (owner, 19 Dec): Brief You's hero card, the "Brief You" top card look (brief/feeds/HomeHero.kt) -->
+    <string name="hero_greeting_morning">Good morning</string>
+    <string name="hero_greeting_afternoon">Good afternoon</string>
+    <string name="hero_greeting_evening">Good evening</string>
+    <string name="hero_greeting_night">Good night</string>
+    <string name="hero_unread">unread</string>
+    <string name="hero_starred">starred</string>
+    <string name="hero_articles">articles</string>
+    <string name="hero_caught_up">caught up</string>
+    <string name="hero_caught_up_desc">nothing left to read</string>
+    <string name="hero_no_stars">no stars yet</string>
+    <string name="hero_no_stars_desc">tap the star on an article</string>
+    <string name="hero_counting">counting…</string>
+    <string name="hero_add_feed">add a feed</string>
+    <string name="hero_add_feed_desc">search or paste an address</string>
+    <string name="hero_in">in %1$s</string>
+    <string name="hero_across">mostly in %1$s</string>
+    <string name="hero_top_group">%1$s has the most</string>
+    <string name="hero_today">%1$d came out today</string>
+    <string name="hero_today_none">nothing new today</string>
+    <string name="hero_just_now">just now</string>
+    <string name="hero_minutes_ago">%1$dm ago</string>
+    <string name="hero_hours_ago">%1$dh ago</string>
+    <string name="hero_days_ago">%1$dd ago</string>
+    <string name="hero_synced_ago">synced %1$s</string>
+    <plurals name="hero_groups">
+        <item quantity="one">%1$d folder</item>
+        <item quantity="other">%1$d folders</item>
+    </plurals>
+    <string name="hero_first_sync">first sync</string>
+    <string name="hero_first_sync_desc">getting your articles…</string>
+    <string name="hero_watched_more">%1$s +%2$d</string>
+    <plurals name="hero_failed_feeds">
+        <item quantity="one">%1$s couldn’t update</item>
+        <item quantity="other">%1$d feeds couldn’t update</item>
+    </plurals>
+    <string name="hero_chip_retry">retry</string>
+    <string name="hero_backlog">over %1$s waiting</string>
+    <string name="hero_backlog_old">most are over a month old</string>
+    <string name="hero_chip_triage">triage them</string>
+    <string name="hero_chip_tidy">mark old as read</string>
+    <string name="hero_chip_tidy_confirm">mark %1$s as read?</string>
+    <string name="hero_syncing_desc">syncing your feeds…</string>
+    <string name="hero_chip_syncing">syncing</string>
+    <string name="hero_chip_progress">%1$d of %2$d</string>
+    <string name="hero_failed_desc">sync failed, showing saved</string>
+    <string name="hero_chip_failed">failed · retry</string>
+    <string name="hero_offline_desc">showing saved articles</string>
+    <string name="hero_chip_offline">offline</string>
+    <string name="hero_signin_desc">sign in again to keep syncing</string>
+    <string name="hero_chip_signin">sign in</string>
+    <string name="hero_mostly_from">mostly from %1$s</string>
+    <plurals name="hero_oldest_days">
+        <item quantity="one">oldest is %1$d day old</item>
+        <item quantity="other">oldest is %1$d days old</item>
+    </plurals>
+    <plurals name="hero_oldest_in">
+        <item quantity="one">oldest is in %2$s, %1$d day old</item>
+        <item quantity="other">oldest is in %2$s, %1$d days old</item>
+    </plurals>
+    <string name="hero_today_in">%1$d came out today, most in %2$s</string>
+    <plurals name="hero_chip_problems">
+        <item quantity="one">%1$d feed failing</item>
+        <item quantity="other">%1$d feeds failing</item>
+    </plurals>
 </resources>
