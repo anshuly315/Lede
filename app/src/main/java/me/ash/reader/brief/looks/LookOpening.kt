@@ -214,6 +214,7 @@ fun LookOpening(look: StartupLook, onFinished: () -> Unit, modifier: Modifier = 
         // Let the app's first heavy frames pass before the clock starts (as the other openings do).
         withFrameNanos { }
         withFrameNanos { }
+        if (preview && me.ash.reader.brief.ui.style.LedeMotion.factor <= 0f) { clock.snapTo(STARTUP_HOLD.toFloat()); return@LaunchedEffect } // Lede (polish 11): the full picture (before it fades) with Motion off
         if (preview) {
             while (true) {
                 clock.snapTo(0f)

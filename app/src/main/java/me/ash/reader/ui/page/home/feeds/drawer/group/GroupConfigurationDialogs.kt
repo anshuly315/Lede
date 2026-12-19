@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.OpenInBrowser
-import androidx.compose.material3.AlertDialog
 import me.ash.reader.brief.ui.Button // Brief You
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -75,7 +74,7 @@ fun AllAllowNotificationDialog(
     if (groupOptionUiState.allAllowNotificationDialogVisible) {
         var enabled by remember { mutableStateOf(true) }
 
-        AlertDialog(
+        me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { groupOptionViewModel.hideAllAllowNotificationDialog() },
             confirmButton = {
                 ApplyButton(
@@ -132,7 +131,7 @@ fun AllOpenInBrowserDialog(
     if (groupOptionUiState.allOpenInBrowserDialogVisible) {
         var enabled by remember { mutableStateOf(true) }
 
-        AlertDialog(
+        me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { groupOptionViewModel.hideAllOpenInBrowserDialog() },
             confirmButton = {
                 ApplyButton(
@@ -189,7 +188,7 @@ fun AllParseFullContentDialog(
     if (groupOptionUiState.allParseFullContentDialogVisible) {
         var enabled by remember { mutableStateOf(true) }
 
-        AlertDialog(
+        me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { groupOptionViewModel.hideAllParseFullContentDialog() },
             confirmButton = {
                 ApplyButton(

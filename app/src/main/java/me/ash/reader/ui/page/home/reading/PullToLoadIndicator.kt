@@ -91,7 +91,7 @@ fun BoxScope.PullToLoadIndicator(
         androidx.compose.runtime.LaunchedEffect(Unit) { androidx.compose.runtime.snapshotFlow { state.absProgress }.collect { me.ash.reader.brief.motion.GestureHaptics.resist(it) } } // Brief You
         val fill by androidx.compose.animation.core.animateFloatAsState(
             if (armed) 1f else 0f,
-            androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 800f),
+            androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.7f), stiffness = 800f), // Lede (polish 10): no bounce in Classic and E-ink
             label = "pullFill",
         )
         val colours = MaterialTheme.colorScheme

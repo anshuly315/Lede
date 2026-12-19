@@ -112,6 +112,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import me.ash.reader.R
 import me.ash.reader.domain.model.group.Group
 import me.ash.reader.ui.component.base.TextFieldDialog
@@ -183,7 +184,7 @@ fun AddFeedPage(
             undo = null
         }
     }
-    val toast: (String) -> Unit = { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
+    val toast: (String) -> Unit = { me.ash.reader.brief.motion.ledeToast(context, it) }
     val followingOne = stringResource(R.string.add_page_following_one)
     val followingMany = stringResource(R.string.add_page_following_many)
 
@@ -234,7 +235,7 @@ fun AddFeedPage(
     }
 
     /** Lede (owner, 19 Dec, plan step 3): the ticked results, into the folder below or a new folder [folderName]. */
-    fun followPicked(entries: List<FeedCatalogue.Entry>, folderName: String?) {
+    fun followPicked(entries: List<FeedCatalogue.Entry>, folderName: String?, then: (() -> Unit)? = null) {
         val todo = entries.filter { !FollowKey.isFollowed(it.url, followedNow) && it.url !in followingNow }
         if (todo.isEmpty()) return
         val name = folderName ?: groupName
@@ -246,7 +247,7 @@ fun AddFeedPage(
                 left--
                 if (left == 0) {
                     if (links.isEmpty()) toast("Couldn't follow these")
-                    else undo = UndoBar(followingMany.format(links.size, name), links.toList())
+                    else { undo = UndoBar(followingMany.format(links.size, name), links.toList()); then?.invoke() }
                 }
             })
         }
@@ -479,8 +480,8 @@ fun AddFeedPage(
                     if (ledeTwo) { SourceButtons(startTab) { pick -> startTab = pick }; PopularBelow(onTopic = { c -> pages.add(AddPage.Topic(c.id)) }, onFollow = { e -> follow(e.url, e.title) }, onOptions = { optionsFor = it }) } else { // Lede (emulator test, 9 Dec): popular topics and sites fill the left column // Lede (adaptive UI): the topics go in the right column
                     androidx.compose.animation.AnimatedVisibility(
                         visible = query.isBlank() && !searchFocused,
-                        enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260, delayMillis = 60)),
-                        exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)),
+                        enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, delayMillis = 60)),
+                        exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick)),
                     ) {
                         Column {
                                 SourceButtons(startTab) { pick ->
@@ -509,8 +510,8 @@ fun AddFeedPage(
                     // Lede (owner, 9 Dec): the box tapped and still empty: the search helper in the space that folded away.
                     androidx.compose.animation.AnimatedVisibility(
                         visible = query.isEmpty() && searchFocused,
-                        enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260, delayMillis = 60)),
-                        exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)),
+                        enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, delayMillis = 60)),
+                        exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick)),
                     ) {
                         SearchHelper(
                             onPasteFollow = {
@@ -610,19 +611,37 @@ fun AddFeedPage(
                 )
             }
             if (askFolder) {
-                var folder by remember { mutableStateOf("") }
-                androidx.compose.material3.AlertDialog(
+                var folder by remember { mutableStateOf(AddSelect.folderHint ?: "") }
+                // Lede (owner, 19 Dec, step 5): picks with a Google News search can also become a topic folder (✦ words on the Feeds page).
+                val words = AddSelect.topicWords?.takeIf { AddSelect.picked.any { it.url.startsWith("https://news.google.com/rss/search") } }
+                var asTopic by remember { mutableStateOf(words != null) }
+                me.ash.reader.brief.ui.InWindowAlertDialog(
                     onDismissRequest = { askFolder = false },
                     title = { Text("Make a folder") },
                     text = {
                         Column {
                             Text("${AddSelect.picked.size} feeds go into a new folder on the Feeds page.", style = MaterialTheme.typography.bodyMedium)
-                            androidx.compose.material3.OutlinedTextField(value = folder, onValueChange = { folder = it }, label = { Text("Folder name") }, singleLine = true, modifier = Modifier.padding(top = 10.dp))
+                            androidx.compose.material3.OutlinedTextField(
+                                value = folder, onValueChange = { folder = it; AddSelect.folderHintByAi = false }, label = { Text("Folder name") }, singleLine = true, modifier = Modifier.padding(top = 10.dp),
+                                supportingText = if (AddSelect.folderHintByAi) ({ Text("✦ Named by AI · type over it if you like") }) else null,
+                            )
+                            if (words != null) Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("Also a topic folder (✦ ${words.joinToString(" · ")} on the Feeds page)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                androidx.compose.material3.Switch(checked = asTopic, onCheckedChange = { asTopic = it })
+                            }
                         }
                     },
                     confirmButton = {
                         androidx.compose.material3.Button(enabled = folder.isNotBlank(), shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = {
-                            followPicked(AddSelect.picked.toList(), folder.trim()); AddSelect.clear(); askFolder = false
+                            val name = folder.trim()
+                            val topic = words?.takeIf { asTopic }
+                            followPicked(AddSelect.picked.toList(), name, then = topic?.let { w -> {
+                                scope.launch {
+                                    val id = runCatching { me.ash.reader.brief.feeds.SavedSearches.service(context).pullGroups().first().firstOrNull { it.name.equals(name, ignoreCase = true) }?.id }.getOrNull()
+                                    if (id != null) me.ash.reader.brief.foryou.TopicFolders.add(context, me.ash.reader.brief.foryou.TopicFolder(id, name, w, emptyList()))
+                                }
+                            } })
+                            AddSelect.clear(); askFolder = false
                         }) { Text("Make folder") }
                     },
                     dismissButton = { androidx.compose.material3.TextButton(onClick = { askFolder = false }) { Text("Cancel") } },
@@ -673,10 +692,10 @@ private data class UndoBar(val message: String, val links: List<String>, val id:
 private fun AddFeedButton(enabled: Boolean, busy: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val bg by androidx.compose.animation.animateColorAsState(
         if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surfaceContainerHighest,
-        androidx.compose.animation.core.tween(200), label = "addBg")
+        androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick), label = "addBg")
     val fg by androidx.compose.animation.animateColorAsState(
         if (enabled) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-        androidx.compose.animation.core.tween(200), label = "addFg")
+        androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick), label = "addFg")
     Surface(
         shape = AddLook.pill,
         color = bg,
@@ -819,7 +838,7 @@ private fun TopicGrid(
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(TileGap),
-        modifier = Modifier.fillMaxWidth().animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 420f)),
+        modifier = Modifier.fillMaxWidth().animateContentSize(androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.9f), stiffness = 420f)), // Lede (polish 10): no bounce in Classic and E-ink
     ) {
         topicBlocks.forEach { block ->
             TopicBlockRow(block, open, followed, onToggle)
@@ -830,9 +849,9 @@ private fun TopicGrid(
                     androidx.compose.animation.AnimatedVisibility(
                         visibleState = visible,
                         enter = androidx.compose.animation.expandVertically(
-                            animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 380f),
+                            animationSpec = androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.9f), stiffness = 380f), // Lede (polish 10): no bounce in Classic and E-ink
                             expandFrom = Alignment.Top,
-                        ) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, delayMillis = 40)),
+                        ) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick, delayMillis = 40)),
                     ) {
                         TopicCard(open!!, followed, onClose = { onToggle(open) }, onAdd = onAdd, onAddAll = onAddAll, onOptions = onOptions)
                     }
@@ -869,14 +888,14 @@ private fun TopicTile(key: String, followed: Set<String>, isOpen: Boolean, tall:
     val count = remember(key, followed) { entries.count { FollowKey.isFollowed(it.url, followed) } }
     val tone = topicTone(key)
     val s = MaterialTheme.colorScheme
-    val top by androidx.compose.animation.animateColorAsState(if (isOpen) s.primary else tone.top, androidx.compose.animation.core.tween(220), label = "tileTop")
-    val bottom by androidx.compose.animation.animateColorAsState(if (isOpen) s.primary else tone.bottom, androidx.compose.animation.core.tween(220), label = "tileBottom")
-    val fg by androidx.compose.animation.animateColorAsState(if (isOpen) s.onPrimary else s.onSurface, androidx.compose.animation.core.tween(220), label = "tileFg")
-    val iconTint by androidx.compose.animation.animateColorAsState(if (isOpen) s.onPrimary else tone.icon, androidx.compose.animation.core.tween(220), label = "tileIcon")
+    val top by androidx.compose.animation.animateColorAsState(if (isOpen) s.primary else tone.top, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard), label = "tileTop")
+    val bottom by androidx.compose.animation.animateColorAsState(if (isOpen) s.primary else tone.bottom, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard), label = "tileBottom")
+    val fg by androidx.compose.animation.animateColorAsState(if (isOpen) s.onPrimary else s.onSurface, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard), label = "tileFg")
+    val iconTint by androidx.compose.animation.animateColorAsState(if (isOpen) s.onPrimary else tone.icon, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard), label = "tileIcon")
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by androidx.compose.animation.core.animateFloatAsState(
-        if (pressed) 0.95f else 1f, androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.6f), stiffness = 700f), label = "tilePress")
+        if (pressed && !me.ash.reader.brief.ui.style.BriefStyle.paper) 0.95f else 1f, /* Lede (polish 12) */ androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.6f), stiffness = 700f), label = "tilePress")
     val shape = RoundedCornerShape(Corner.Tile)
     Box(
         modifier = modifier
@@ -962,7 +981,7 @@ private fun TopicPill(key: String, followed: Set<String>, open: Boolean, onClick
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by androidx.compose.animation.core.animateFloatAsState(
-        if (pressed) 0.94f else 1f, androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.55f), stiffness = 600f), label = "pillPress")
+        if (pressed && !me.ash.reader.brief.ui.style.BriefStyle.paper) 0.94f else 1f, /* Lede (polish 12) */ androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.55f), stiffness = 600f), label = "pillPress")
     val fg = if (open) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Surface(
         shape = AddLook.pill,

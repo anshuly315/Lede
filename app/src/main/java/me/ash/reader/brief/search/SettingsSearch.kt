@@ -102,8 +102,8 @@ fun Modifier.searchHighlight(title: String): Modifier = composed {
         delay(200) // the page has laid itself out
         bring.bringIntoView()
         repeat(3) {
-            flash.animateTo(1f, tween(260))
-            flash.animateTo(0f, tween(360))
+            flash.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Standard))
+            flash.animateTo(0f, tween(me.ash.reader.brief.ui.LedeDuration.Emphasized))
         }
         SettingsSearch.target = null
         SettingsSearch.found = false

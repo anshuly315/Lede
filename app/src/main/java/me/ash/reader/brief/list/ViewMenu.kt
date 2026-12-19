@@ -245,7 +245,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
             // Lede (owner, 10 Dec): Style and Layout keep the same height. Both tabs are measured, the taller
             // one sets the height, and only the chosen tab is placed (so only it draws and takes touches).
             val tabFade = remember { androidx.compose.animation.core.Animatable(1f) }
-            LaunchedEffect(tab) { tabFade.snapTo(0f); tabFade.animateTo(1f, androidx.compose.animation.core.tween(180)) }
+            LaunchedEffect(tab) { tabFade.snapTo(0f); tabFade.animateTo(1f, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick)) }
             androidx.compose.ui.layout.Layout(
                 content = { for (t in 0..2) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (t == 0) {

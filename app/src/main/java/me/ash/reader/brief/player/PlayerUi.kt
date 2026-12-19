@@ -469,7 +469,7 @@ internal fun PlayButton(
         if (!playing || !moving) return@LaunchedEffect
         val until = spinFor?.let { System.currentTimeMillis() + it }
         while (until == null || System.currentTimeMillis() < until) {
-            turn.animateTo(turn.value + 40f, tween(durationMillis = 667, easing = LinearEasing))
+            turn.animateTo(turn.value + 40f, tween(durationMillis = me.ash.reader.brief.ui.LedeDuration.Long, easing = LinearEasing))
             turn.snapTo(turn.value % 360f)
         }
         // Settles on one of the cookie's nine turns (it looks the same there), with a bounce.
@@ -900,9 +900,9 @@ fun NowPlayingPill(modifier: Modifier = Modifier) {
                             if (past) {
                                 val dir = if (dragX.value > 0) 1f else -1f
                                 if (c.episode) BriefPlayer.stop() else tts?.stop()
-                                dragX.animateTo(dir * boxWidth * 1.1f, androidx.compose.animation.core.tween(180))
+                                dragX.animateTo(dir * boxWidth * 1.1f, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick))
                             } else {
-                                dragX.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 500f))
+                                dragX.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.8f), stiffness = 500f)) // Lede (polish 10): no bounce in Classic and E-ink
                             }
                             armed = false
                         }

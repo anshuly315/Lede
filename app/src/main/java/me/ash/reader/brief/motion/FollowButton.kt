@@ -84,7 +84,7 @@ fun FollowMorphButton(
             Box(contentAlignment = Alignment.Center) {
                 AnimatedContent(
                     targetState = when { busy -> 1; followed -> 2; else -> 0 },
-                    transitionSpec = { (fadeIn(tween(160)) + scaleIn(initialScale = 0.8f)) togetherWith fadeOut(tween(100)) },
+                    transitionSpec = { (fadeIn(tween(me.ash.reader.brief.ui.LedeDuration.Quick)) + scaleIn(initialScale = 0.8f)) togetherWith fadeOut(tween(me.ash.reader.brief.ui.LedeDuration.Quick)) },
                     label = "followState",
                 ) { s ->
                     when (s) {

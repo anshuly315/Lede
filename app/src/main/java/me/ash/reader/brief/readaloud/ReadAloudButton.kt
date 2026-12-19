@@ -254,7 +254,7 @@ fun Context.openTtsSettings() {
             Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
     } catch (e: ActivityNotFoundException) {
-        Toast.makeText(this, "TTS settings screen not found.", Toast.LENGTH_SHORT).show()
+        me.ash.reader.brief.motion.ledeToast(this, "TTS settings screen not found.")
     }
 }
 

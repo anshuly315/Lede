@@ -28,7 +28,7 @@ fun Modifier.stepIn(step: Int, key: Any?): Modifier {
     LaunchedEffect(key) {
         if (p.value >= 1f) return@LaunchedEffect
         delay((120L + step * 120L).times(LedeMotion.factor).toLong())
-        p.animateTo(1f, tween(420, easing = Decelerate))
+        p.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Emphasized, easing = Decelerate))
     }
     return graphicsLayer {
         translationY = (1f - p.value) * rise

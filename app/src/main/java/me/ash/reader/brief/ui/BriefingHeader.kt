@@ -309,7 +309,7 @@ private fun QuarterMark(modifier: Modifier, colour: Color = LedeOrange) {
 private fun NameDialog(onDone: () -> Unit) {
     val context = LocalContext.current
     var text by remember { mutableStateOf(LedeProfile.name.orEmpty()) }
-    androidx.compose.material3.AlertDialog(
+    me.ash.reader.brief.ui.InWindowAlertDialog(
         onDismissRequest = onDone,
         title = { Text("Your name") },
         text = {

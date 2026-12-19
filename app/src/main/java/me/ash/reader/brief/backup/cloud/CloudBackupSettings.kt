@@ -9,7 +9,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -74,7 +73,7 @@ fun CloudBackupRows() {
     details?.let { t ->
         val failure = CloudBackup.lastFailure(context, t)
         val last = CloudBackup.lastOk(context, t)
-        AlertDialog(
+        me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { details = null },
             icon = { androidx.compose.material3.Icon(t.icon(), contentDescription = null) },
             title = { Text(t.title) },
@@ -117,7 +116,7 @@ fun CloudBackupRows() {
         var password by remember { mutableStateOf("") }
         var busy by remember { mutableStateOf(false) }
         var error by remember { mutableStateOf<String?>(null) }
-        AlertDialog(
+        me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { if (!busy) davDialog = false },
             icon = { androidx.compose.material3.Icon(Icons.Outlined.Dns, contentDescription = null) },
             title = { Text("Nextcloud or WebDAV") },

@@ -216,14 +216,7 @@ private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modi
         shape = shape,
         modifier = modifier.fillMaxWidth(),
     ) {
-        val badge: @Composable () -> Unit = {
-            Box(
-                Modifier.size(40.dp).clip(
-                    if (expressive) RoundedCornerShape(13.dp) else androidx.compose.foundation.shape.CircleShape
-                ).background(if (style.paper) Color.Transparent else e.tint.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center,
-            ) { Icon(e.icon, null, tint = if (style.paper) MaterialTheme.colorScheme.onSurface else readableOn(e.tint, MaterialTheme.colorScheme.surfaceContainer, 3f), modifier = Modifier.size(22.dp)) } // Lede (8 Dec): yellow and green icons were faint on tinted cards
-        }
+        val badge: @Composable () -> Unit = { HomeBadge(e) } // Lede (polish 5): the same badge as the rows
         if (size == HomeTileSize.Third) {
             Column(Modifier.padding(vertical = 14.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 badge()
@@ -353,6 +346,27 @@ private fun HomeSection(title: String, entries: List<HomeEntry>) {
     }
 }
 
+/**
+ * Lede (polish 5, 19 Dec): one icon badge for Settings home's tiles and rows: the style's icon-tile corner
+ * (a circle in Classic, 14 dp in Expressive, nearly square in E-ink), a light tint of the entry's colour, and
+ * in E-ink no fill and an ink icon.
+ */
+@Composable
+private fun HomeBadge(e: HomeEntry) {
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    Box(
+        Modifier.size(40.dp).clip(RoundedCornerShape(Corner.IconTile))
+            .background(if (paper) Color.Transparent else e.tint.copy(alpha = 0.18f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            e.icon, null,
+            tint = if (paper) MaterialTheme.colorScheme.onSurface else readableOn(e.tint, MaterialTheme.colorScheme.surfaceContainer, 3f), // Lede (8 Dec): yellow and green icons were faint on tinted cards
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
 @Composable
 private fun HomeRow(e: HomeEntry, badge: Boolean) {
     Row(
@@ -360,12 +374,7 @@ private fun HomeRow(e: HomeEntry, badge: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (badge) {
-            Box(
-                Modifier.size(40.dp).clip(
-                    if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive) RoundedCornerShape(14.dp) else androidx.compose.foundation.shape.CircleShape
-                ).background(e.tint.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center,
-            ) { Icon(e.icon, null, tint = readableOn(e.tint, MaterialTheme.colorScheme.surfaceContainer, 3f), modifier = Modifier.size(22.dp)) }
+            HomeBadge(e) // Lede (polish 5): the same badge as the tiles
         } else {
             Icon(e.icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp).padding(1.dp))
         }

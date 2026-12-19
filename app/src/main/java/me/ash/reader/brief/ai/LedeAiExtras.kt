@@ -122,7 +122,7 @@ object AiTitles {
         if (working[id] == true) return
         val summarizer = summarizerOf(context)
         if (!summarizer.canGenerate()) {
-            android.widget.Toast.makeText(context, "Set up AI first (Settings → AI).", android.widget.Toast.LENGTH_SHORT).show()
+            me.ash.reader.brief.motion.ledeToast(context, "Set up AI first (Settings → AI).")
             return
         }
         working[id] = true
@@ -142,7 +142,7 @@ object AiTitles {
                 showingOriginal.remove(id)
                 prefs(context).edit { putString(id, clean) }
             } else {
-                android.widget.Toast.makeText(context, "The AI couldn't rewrite this title.", android.widget.Toast.LENGTH_SHORT).show()
+                me.ash.reader.brief.motion.ledeToast(context, "The AI couldn't rewrite this title.")
             }
         }
     }
@@ -287,7 +287,7 @@ fun LedeAiMenuItems(articleWithFeed: ArticleWithFeed, iconSize: DpSize, onItemCl
         leadingIcon = { Icon(Icons.Outlined.RemoveCircleOutline, null, modifier = Modifier.size(iconSize)) },
         onClick = {
             FewerTopics.add(context, articleWithFeed.article.title)
-            android.widget.Toast.makeText(context, "You'll see fewer stories like this on the Front page and Discover. Undo in Filters.", android.widget.Toast.LENGTH_LONG).show()
+            me.ash.reader.brief.motion.ledeToast(context, "You'll see fewer stories like this on the Front page and Discover. Undo in Filters.", long = true)
             onItemClick?.invoke()
         },
     )

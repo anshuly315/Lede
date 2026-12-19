@@ -118,7 +118,7 @@ object BriefShortcuts {
                 when (action) {
                     Action.Sync -> {
                         deps.rssService().get().doSyncOneTime()
-                        Toast.makeText(context, R.string.shortcut_syncing, Toast.LENGTH_SHORT).show()
+                        me.ash.reader.brief.motion.ledeToast(context, R.string.shortcut_syncing)
                     }
                     else -> {
                         deps.filterStateUseCase().init(feedId = null, groupId = null)

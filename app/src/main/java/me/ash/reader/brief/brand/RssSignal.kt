@@ -62,7 +62,7 @@ fun RssSignal(
     LaunchedEffect(syncing) {
         if (wasSyncing && !syncing && !failed) {
             glow.snapTo(1f)
-            glow.animateTo(0f, tween(700))
+            glow.animateTo(0f, tween(me.ash.reader.brief.ui.LedeDuration.Long))
         }
         wasSyncing = syncing
     }

@@ -187,9 +187,9 @@ private fun MotionPreview(scene: String, onScene: (String) -> Unit) {
         p.snapTo(0f)
         repeat(2) {
             delay(900)
-            p.animateTo(1f, if (LedeMotion.bouncy) spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow) else tween(420))
+            p.animateTo(1f, if (LedeMotion.bouncy) spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow) else tween(me.ash.reader.brief.ui.LedeDuration.Emphasized))
             delay(1300)
-            if (scene == "deck") p.snapTo(0f) else p.animateTo(0f, tween(320)) // a swiped card does not come back
+            if (scene == "deck") p.snapTo(0f) else p.animateTo(0f, tween(me.ash.reader.brief.ui.LedeDuration.Standard)) // a swiped card does not come back
         }
         onScene(next)
     }

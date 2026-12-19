@@ -125,10 +125,10 @@ fun ReaderImageViewer(
                 events.collect { event ->
                     drag.snapTo(Offset(0f, event.progress * size.height * DismissFraction))
                 }
-                drag.animateTo(Offset(0f, size.height * 1.2f), tween(220))
+                drag.animateTo(Offset(0f, size.height * 1.2f), tween(me.ash.reader.brief.ui.LedeDuration.Standard))
                 onDismissRequest()
             } catch (e: CancellationException) {
-                scope.launch { drag.animateTo(Offset.Zero, spring(dampingRatio = 0.7f, stiffness = 500f)) }
+                scope.launch { drag.animateTo(Offset.Zero, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.7f), stiffness = 500f) /* Lede (polish 4): no bounce in Classic and E-ink */) }
             }
         }
 
@@ -188,14 +188,14 @@ fun ReaderImageViewer(
                                         else drag.value / drag.value.getDistance().coerceAtLeast(1f)
                                     val target = drag.value + direction * (size.height * 1.2f)
                                     scope.launch {
-                                        drag.animateTo(target, tween(220))
+                                        drag.animateTo(target, tween(me.ash.reader.brief.ui.LedeDuration.Standard))
                                         onDismissRequest()
                                     }
                                 } else {
                                     scope.launch {
                                         drag.animateTo(
                                             Offset.Zero,
-                                            spring(dampingRatio = 0.7f, stiffness = 500f),
+                                            spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.7f), stiffness = 500f) /* Lede (polish 4): no bounce in Classic and E-ink */,
                                         )
                                     }
                                 }

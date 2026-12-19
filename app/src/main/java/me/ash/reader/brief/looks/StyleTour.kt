@@ -125,7 +125,7 @@ internal fun StyleTour(
     if (!preview) LookSystemBars(!startupDark())
     // The idle clock (the Expressive shape's turn); still in previews that are not in front, and in E-ink.
     val clock = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    val moving = !preview && !style.still()
+    val moving = !preview && !style.still() && me.ash.reader.brief.ui.style.LedeMotion.factor > 0f // Lede (polish 11): still with Motion off
     if (moving) LaunchedEffect(Unit) {
         val start = withFrameMillis { it }
         while (true) withFrameMillis { clock.value = (it - start).toFloat() }
@@ -357,7 +357,7 @@ internal fun HoldDemoRows(f: TourFrame) {
                                 onPress = { o ->
                                     at = o
                                     val still = f.style.still()
-                                    val job = scope.launch { if (!still) { ring.snapTo(0f); ring.animateTo(1f, tween(700)) } }
+                                    val job = scope.launch { if (!still) { ring.snapTo(0f); ring.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Long)) } }
                                     tryAwaitRelease()
                                     job.cancel(); ring.snapTo(0f)
                                 },

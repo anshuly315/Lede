@@ -442,7 +442,7 @@ fun PodcastIndexKeyRow() {
         if (piDialog) {
             var k by remember { mutableStateOf(pi.key) }
             var sec by remember { mutableStateOf(pi.secret) }
-            androidx.compose.material3.AlertDialog(
+            me.ash.reader.brief.ui.InWindowAlertDialog(
                 onDismissRequest = { piDialog = false },
                 title = { Text("Podcast Index key") },
                 text = {

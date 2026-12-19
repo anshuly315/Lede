@@ -89,6 +89,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -411,9 +412,25 @@ private fun SectionTitle(text: String, action: String? = null, onAction: (() -> 
 internal object AddSelect {
     var on by mutableStateOf(false)
     val picked = androidx.compose.runtime.mutableStateListOf<FeedCatalogue.Entry>()
+    /** Lede (owner, 19 Dec, step 5): Describe's suggested folder name, and its words when a Google News search is among the picks. */
+    var folderHint by mutableStateOf<String?>(null)
+    var folderHintByAi by mutableStateOf(false)
+    var topicWords by mutableStateOf<List<String>?>(null)
     fun isPicked(url: String) = picked.any { it.url == url }
     fun toggle(e: FeedCatalogue.Entry) { if (isPicked(e.url)) picked.removeAll { it.url == e.url } else picked.add(e) }
-    fun clear() { on = false; picked.clear() }
+    fun clear() { on = false; picked.clear(); folderHint = null; folderHintByAi = false; topicWords = null }
+}
+
+/** Lede (owner, 19 Dec, step 5, "use your picks"): the sources Describe searches, chosen by chips and remembered. */
+internal enum class DescribeSource(val key: String, val label: String) {
+    Ai("ai", "✦ Sites the AI suggests"), GoogleNews("gnews", "Google News"), YouTube("yt", "YouTube"), Reddit("reddit", "Reddit"),
+    Newsletters("news", "Newsletters"), Bluesky("bsky", "Bluesky"), Podcasts("pod", "Podcasts"), Telegram("tg", "Telegram"), Web("web", "The web");
+    companion object {
+        private val DEFAULT = setOf("ai", "gnews", "yt", "reddit", "news", "pod", "tg", "web")
+        private fun prefs(c: Context) = c.getSharedPreferences("lede_describe", Context.MODE_PRIVATE)
+        fun chosen(c: Context): Set<String> = prefs(c).getStringSet("sources", null)?.toSet() ?: DEFAULT
+        fun save(c: Context, keys: Set<String>) = prefs(c).edit().putStringSet("sources", keys).apply()
+    }
 }
 
 /** A result heading with Select (Done while ticking). */
@@ -1300,6 +1317,8 @@ fun DescribePane(a: AddFeedsActions) {
     var further by remember { mutableStateOf<List<Pair<String, List<FeedCatalogue.Entry>>>?>(null) }
     var working by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
+    var sources by remember { mutableStateOf(DescribeSource.chosen(context)) }
+    var oneFolderNote by remember { mutableStateOf<String?>(null) }
     fun findInLede() {
         val wanted = text.text.toString().trim()
         if (wanted.isBlank()) return
@@ -1333,9 +1352,18 @@ fun DescribePane(a: AddFeedsActions) {
         if (working) return
         val summarizer = me.ash.reader.brief.ai.summarizerOf(context)
         val aiReady = summarizer.canGenerate()
-        working = true; note = if (!aiReady) "Set up AI (Settings → AI) to also get sites suggested." else null; further = emptyList()
-        parts.clear()
-        if (aiReady) parts += DescribePart("Sites the AI suggests", 120_000) {
+        working = true; note = if (!aiReady && DescribeSource.Ai.key in sources) "Set up AI (Settings → AI) to also get sites suggested." else null; further = emptyList()
+        parts.clear(); AddSelect.clear(); oneFolderNote = null
+        fun on(src: DescribeSource) = src.key in sources
+        // Lede (owner, 19 Dec, step 5): a Google News search for the words, as a saved search (editable later).
+        if (on(DescribeSource.GoogleNews)) parts += DescribePart("Google News", 25_000) {
+            val edition = me.ash.reader.brief.foryou.GoogleNews.edition(context)
+            val url = me.ash.reader.brief.foryou.GoogleNews.searchFeed(wanted, edition)
+            val n = Places.stories(url).size
+            if (n == 0) emptyList<FeedCatalogue.Entry>() to null
+            else listOf(FeedCatalogue.Entry("Google News: $wanted", url, "${edition.label} · $n stories now · a saved search", FeedCatalogue.Category.World, "", "")) to null
+        }
+        if (aiReady && on(DescribeSource.Ai)) parts += DescribePart("Sites the AI suggests", 120_000) {
             suspend fun ask(prompt: String): List<Triple<String, String, String>> {
                 var answer = ""
                 summarizer.runAction(prompt, "Find feeds", wanted).catch { }.collect { answer = it }
@@ -1359,14 +1387,62 @@ fun DescribePane(a: AddFeedsActions) {
             if (sites.size < 4) sites = sites + check(ask(DESCRIBE_PROMPT_MORE + " Already tried: " + first.joinToString { it.second }))
             sites.distinctBy { FollowKey.of(it.url) } to null
         }
-        listOf(FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.Bluesky).forEach { k ->
+        listOf(
+            DescribeSource.YouTube to FeedCatalogue.Kind.YouTube, DescribeSource.Reddit to FeedCatalogue.Kind.Reddit,
+            DescribeSource.Newsletters to FeedCatalogue.Kind.Newsletter, DescribeSource.Bluesky to FeedCatalogue.Kind.Bluesky,
+            DescribeSource.Podcasts to FeedCatalogue.Kind.Podcast,
+        ).filter { on(it.first) }.forEach { (_, k) ->
             parts += DescribePart("On ${k.label}", 25_000) { SourceDirectory.searchChecked(k, wanted).let { it.list.take(4) to it.problem } }
         }
+        val ownSearch = me.ash.reader.brief.discover.OwnServices.searchReady
+        // Lede (owner, 19 Dec, step 5): Telegram channels about it, through the owner's SearXNG.
+        if (ownSearch && on(DescribeSource.Telegram)) parts += DescribePart("On Telegram", 45_000) {
+            val skip = setOf("s", "share", "joinchat", "addstickers", "proxy", "iv", "addlist")
+            me.ash.reader.brief.discover.OwnServices.search("site:t.me $wanted").mapNotNull { r ->
+                val name = me.ash.reader.brief.discover.TelegramFeed.channelOf(r.url)?.takeIf { it.lowercase() !in skip } ?: return@mapNotNull null
+                FeedCatalogue.Entry("@$name", me.ash.reader.brief.feeds.WebFeed.addressOf("https://t.me/s/$name"), r.title.removeSuffix(" – Telegram").removeSuffix(" - Telegram").take(90), FeedCatalogue.Category.World, "", "", FeedCatalogue.Kind.Telegram)
+            }.distinctBy { it.title.lowercase() }.take(4) to null
+        }
         // Lede (owner, 19 Dec, step 2): the web, through the owner's own SearXNG, when one is set.
-        if (me.ash.reader.brief.discover.OwnServices.searchReady) parts += DescribePart("From the web", 45_000) {
+        if (ownSearch && on(DescribeSource.Web)) parts += DescribePart("From the web", 45_000) {
             feedsOnSites(context, me.ash.reader.brief.discover.OwnServices.search(wanted)) to null
         }
+        if (parts.isEmpty()) { working = false; further = null; note = "Pick at least one source." ; return }
         parts.forEach { run(it) }
+    }
+    // Lede (owner, 19 Dec, step 5): one folder from the best of every source. The AI ticks the ones that fit
+    // (and names the folder); without a model, Select simply turns on and the owner ticks.
+    fun oneFolder() {
+        val all = parts.flatMap { it.list.orEmpty() }.distinctBy { it.url }
+        if (all.isEmpty()) return
+        val gn = all.firstOrNull { it.url.startsWith("https://news.google.com/rss/search") }
+        AddSelect.clear()
+        AddSelect.on = true
+        AddSelect.folderHint = asked.replaceFirstChar { it.uppercase() }.take(40)
+        AddSelect.topicWords = gn?.let { listOf(asked) }
+        val summarizer = me.ash.reader.brief.ai.summarizerOf(context)
+        if (!summarizer.canGenerate()) { oneFolderNote = "Tick the ones you want, then Make a folder."; return }
+        oneFolderNote = "✦ The AI is picking the ones that fit best…"
+        scope.launch {
+            val listText = all.mapIndexed { i, e -> "${i + 1}. ${e.title} — ${e.desc.take(80)}" }.joinToString("\n")
+            val picks = kotlinx.coroutines.withTimeoutOrNull(60_000) {
+                summarizer.answer(
+                    "You pick news and blog feeds. Reply with only the numbers of the best ones, separated by commas, nothing else.",
+                    "Which of these (up to 6) fit \"$asked\" best?\n$listText",
+                ).catch { }.lastOrNull()
+            }?.let { Regex("\\d+").findAll(it).mapNotNull { m -> m.value.toIntOrNull()?.minus(1) }.filter { it in all.indices }.distinct().take(6).toList() }.orEmpty()
+            val chosen = (listOfNotNull(gn) + picks.map { all[it] }).distinctBy { it.url }
+            chosen.forEach { if (!AddSelect.isPicked(it.url)) AddSelect.picked.add(it) }
+            val name = kotlinx.coroutines.withTimeoutOrNull(30_000) {
+                summarizer.answer(
+                    "You name folders in a news reader. Reply with only a short folder name of one to three words, nothing else.",
+                    "A folder for: $asked",
+                ).catch { }.lastOrNull()
+            }?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()?.trim('"', '.', '*')?.takeIf { it.isNotBlank() && it.length <= 40 }
+            if (name != null) { AddSelect.folderHint = name; AddSelect.folderHintByAi = true }
+            oneFolderNote = if (picks.isEmpty()) "The AI couldn't pick; tick the ones you want, then Make a folder."
+            else "✦ The AI ticked the ${chosen.size} that fit \"$asked\" best. Untick or tick others, then Make a folder."
+        }
     }
     Text("Describe what you want to read. Lede looks in its own list first; you can then search further.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
     Surface(shape = AddLook.r(16), color = addFill(), border = addBorder(), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
@@ -1388,13 +1464,31 @@ fun DescribePane(a: AddFeedsActions) {
         if (list.isEmpty()) Text("Nothing in Lede's list for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         list.forEach { SourceItem(it, a, card = false) }
         if (further == null) {
-            Surface(shape = AddLook.r(16), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).clip(AddLook.r(16)).clickable { searchFurther() }) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.AutoAwesome, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text("Search further", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                        Text("Sites your AI suggests, and YouTube, Reddit, newsletters and Bluesky" + if (me.ash.reader.brief.discover.OwnServices.searchReady) ", and the web" else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                    }
+            // Lede (owner, 19 Dec, step 5): choose where to look; the choice is remembered.
+            val aiReady = remember { me.ash.reader.brief.ai.summarizerOf(context).canGenerate() }
+            val own = me.ash.reader.brief.discover.OwnServices.searchReady
+            fun why(src: DescribeSource): String? = when (src) {
+                DescribeSource.Ai -> if (aiReady) null else "needs an AI model"
+                DescribeSource.Telegram, DescribeSource.Web -> if (own) null else "needs SearXNG"
+                else -> null
+            }
+            SectionTitle("Search further in")
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                DescribeSource.entries.forEach { src ->
+                    val off = why(src)
+                    androidx.compose.material3.FilterChip(
+                        selected = off == null && src.key in sources,
+                        enabled = off == null,
+                        onClick = { sources = if (src.key in sources) sources - src.key else sources + src.key; DescribeSource.save(context, sources) },
+                        label = { Text(src.label + (off?.let { " · $it" } ?: "")) },
+                    )
+                }
+            }
+            val count = DescribeSource.entries.count { why(it) == null && it.key in sources }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.End) {
+                androidx.compose.material3.Button(onClick = { searchFurther() }, enabled = count > 0, shape = me.ash.reader.brief.ui.ledeButtonShape()) {
+                    Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
+                    Text("Search $count " + if (count == 1) "source" else "sources")
                 }
             }
         }
@@ -1411,6 +1505,19 @@ fun DescribePane(a: AddFeedsActions) {
             list == null -> LoadingRows(2)
             list.isEmpty() && why != null -> SourceProblem(part.title.removePrefix("On "), why) { run(part) }
             else -> list.forEach { SourceItem(it, a, card = false) }
+        }
+    }
+    if (further != null && parts.isNotEmpty() && parts.all { it.list != null } && parts.sumOf { it.list.orEmpty().size } > 1) {
+        val hint = oneFolderNote
+        if (hint != null) Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 10.dp))
+        else Surface(shape = AddLook.r(16), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).clip(AddLook.r(16)).clickable { oneFolder() }) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.AutoAwesome, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text("Make one folder from these", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Text("The AI ticks the best from every source and names the folder; you can change both", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+            }
         }
     }
     note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp)) }
@@ -1477,6 +1584,15 @@ private fun TelegramPane(a: AddFeedsActions) {
                 },
                 modifier = Modifier.padding(top = 10.dp),
             ) { Text(if (channels.size == 1) "Follow @$channel" else "Follow ${channels.size} channels as one feed") }
+            // Lede (owner, 19 Dec, step 6): the channel's card, and which posts to keep.
+            var card by remember { mutableStateOf(false) }
+            var keepFor by remember { mutableStateOf(false) }
+            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (channels.size == 1) androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { card = true }) { Text("See the channel") }
+                androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { keepFor = true }) { Text("Keep posts…") }
+            }
+            if (card) TelegramChannelCard(channel, a) { card = false }
+            if (keepFor) KeepPostsDialog(channels, a) { keepFor = false }
             // Lede (owner, 19 Dec, step 2): the same channel through the owner's own RSSHub, when one is set.
             if (channels.size == 1) me.ash.reader.brief.discover.OwnServices.rsshubFeed("/telegram/channel/$channel")?.let { hub ->
                 androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { a.follow(hub, "@$channel") }, modifier = Modifier.padding(top = 6.dp)) {
@@ -1550,7 +1666,7 @@ private fun TelegramChannelSearch(a: AddFeedsActions) {
         list == null -> LoadingRows()
         why != null -> SourceProblem("Your SearXNG", why) { retry++ }
         list.isEmpty() -> Text("No public channels found for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        else -> list.forEach { SourceItem(it, a, card = false) }
+        else -> list.take(12).forEach { if (AddSelect.on) SourceItem(it, a, card = false) else TelegramChannelRow(it, a) } // Lede (step 6): picture, size and pace; tap for the card
     }
 }
 

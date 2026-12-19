@@ -214,7 +214,7 @@ fun RecapCard(
     val t by
         animateFloatAsState(
             if (open) 1f else 0f,
-            animationSpec = tween(550, easing = FastOutSlowInEasing),
+            animationSpec = tween(me.ash.reader.brief.ui.LedeDuration.Long, easing = FastOutSlowInEasing),
             label = "recap open",
         )
     // A gentle squeeze and spring when pressed (Triage's press, softer for a big card).
@@ -258,7 +258,7 @@ fun RecapCard(
                     Spacer(Modifier.height(12.dp))
                     // Tiles while closed, every highlight while open: one fades into the other as
                     // the card grows or shrinks.
-                    Box(Modifier.animateContentSize(tween(550, easing = FastOutSlowInEasing))) {
+                    Box(Modifier.animateContentSize(tween(me.ash.reader.brief.ui.LedeDuration.Long, easing = FastOutSlowInEasing))) {
                         if (open) {
                             HighlightRows(recap, scheme.onPrimaryContainer, Modifier.graphicsLayer { alpha = ((t - 0.4f) / 0.6f).coerceIn(0f, 1f) })
                         } else {

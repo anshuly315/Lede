@@ -34,7 +34,7 @@ fun MorphingText(text: String, content: @Composable (String) -> Unit) {
             old = shown
             shown = text
             p.snapTo(0f)
-            p.animateTo(1f, tween(550, easing = FastOutSlowInEasing))
+            p.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Long, easing = FastOutSlowInEasing))
             old = null
         }
     }

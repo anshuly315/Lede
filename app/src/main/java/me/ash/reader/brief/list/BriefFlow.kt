@@ -273,7 +273,7 @@ fun BriefFlowOverlays(
             if (moves) arrive.animateTo(
                 1f,
                 if (motion.bouncy) androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)
-                else androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                else androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = androidx.compose.animation.core.FastOutSlowInEasing),
             )
         }
         val bouncyArrive = motion.bouncy

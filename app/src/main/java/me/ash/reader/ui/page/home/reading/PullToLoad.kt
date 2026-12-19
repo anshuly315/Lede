@@ -116,7 +116,7 @@ fun rememberPullToLoadState(
     onLoadNext: (() -> Unit)?,
     loadThreshold: Dp = PullToLoadDefaults.loadThreshold(),
     snapAnimationSpec: AnimationSpec<Float> = spring(
-        dampingRatio = Spring.DampingRatioLowBouncy,
+        dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioLowBouncy), // Lede (polish 10): no bounce in Classic and E-ink
         stiffness = Spring.StiffnessLow
     )
 ): PullToLoadState {

@@ -36,10 +36,16 @@ private val ClassicButtonShape = RoundedCornerShape(4.dp)
 
 /**
  * Lede (owner, 12 Dec): the shape for a Material button drawn directly (not through the buttons here):
- * nearly square in E-ink ([Corner.Inner]), [default] (Material's pill) in the other looks.
+ * nearly square in E-ink ([Corner.Inner]), Classic's 4 dp for a plain button, [default] (Material's pill) in Expressive.
  */
 @Composable
-fun ledeButtonShape(default: Shape = ButtonDefaults.shape): Shape = if (BriefStyle.paper) RoundedCornerShape(Corner.Inner) else default
+fun ledeButtonShape(default: Shape = ButtonDefaults.shape): Shape = when {
+    BriefStyle.paper -> RoundedCornerShape(Corner.Inner)
+    // Lede (owner, 19 Dec, classic-buttons-mockup B): in Classic a plain button takes Classic's square corners,
+    // like the buttons above; a caller's own shape (a circle…) stays as it is, and pills/chips are unchanged.
+    classicButtons() && default == ButtonDefaults.shape -> ClassicButtonShape
+    else -> default
+}
 
 @Composable
 private fun tonalColors(colors: ButtonColors?): ButtonColors {

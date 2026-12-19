@@ -100,11 +100,7 @@ fun TtsButton(
                                 }
                                 context.startActivity(intent)
                             } catch (e: ActivityNotFoundException) {
-                                Toast.makeText(
-                                    context,
-                                    "TTS settings screen not found.",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                me.ash.reader.brief.motion.ledeToast(context, "TTS settings screen not found.")
                             }
                         }), contentAlignment = Alignment.Center
                 ) {

@@ -58,11 +58,11 @@ fun <Role : PaneScaffoldRole> PaneScaffoldMotionDataProvider<Role>.briefEnterTra
     if (quickFade && singlePane && grow != null && me.ash.reader.brief.motion.HoldMenu.enabled &&
         motion != PaneMotion.NoMotion && motion != PaneMotion.AnimateBounds && motion != PaneMotion.EnterFromLeft) {
         return androidx.compose.animation.scaleIn(
-            tween(340, easing = Emphasized),
+            tween(me.ash.reader.brief.ui.LedeDuration.Emphasized, easing = Emphasized),
             initialScale = 0.82f,
             transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, grow),
         ) + androidx.compose.animation.expandIn(
-            tween(340, easing = Emphasized),
+            tween(me.ash.reader.brief.ui.LedeDuration.Emphasized, easing = Emphasized),
             expandFrom = androidx.compose.ui.Alignment.Center,
             clip = true,
         ) { full -> androidx.compose.ui.unit.IntSize(full.width, (full.height * 0.18f).toInt().coerceAtLeast(1)) } +

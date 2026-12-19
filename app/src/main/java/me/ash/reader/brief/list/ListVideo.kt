@@ -204,7 +204,7 @@ private fun BoxScope.InlineYouTube(id: String, muted: Boolean, poster: @Composab
     if (!started) {
         poster()
         Box(Modifier.size(52.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
-            androidx.compose.material3.CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(30.dp))
+            me.ash.reader.brief.ui.BriefLoading(color = Color.White, modifier = Modifier.size(30.dp)) // Lede (polish 8): the current look's spinner
         }
     }
     DisposableEffect(id) {

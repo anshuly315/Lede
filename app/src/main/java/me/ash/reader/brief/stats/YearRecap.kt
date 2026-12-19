@@ -186,7 +186,7 @@ fun YearRecapCard(
     val t by
         animateFloatAsState(
             if (open) 1f else 0f,
-            animationSpec = tween(650, easing = FastOutSlowInEasing),
+            animationSpec = tween(me.ash.reader.brief.ui.LedeDuration.Long, easing = FastOutSlowInEasing),
             label = "year open",
         )
     // A gentle squeeze and spring when pressed (Triage's press, softer for a big card).
@@ -229,7 +229,7 @@ fun YearRecapCard(
                         if (open && picked >= 0) YearDayDetail(recap, picked / 32, picked % 32)
                     }
                     Spacer(Modifier.height(12.dp))
-                    Box(Modifier.animateContentSize(tween(650, easing = FastOutSlowInEasing))) {
+                    Box(Modifier.animateContentSize(tween(me.ash.reader.brief.ui.LedeDuration.Long, easing = FastOutSlowInEasing))) {
                         if (open) {
                             YearRows(recap, scheme.onPrimaryContainer, Modifier.graphicsLayer { alpha = ((t - 0.4f) / 0.6f).coerceIn(0f, 1f) })
                         } else {

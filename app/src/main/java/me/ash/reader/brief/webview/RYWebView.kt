@@ -204,7 +204,7 @@ fun RYWebView(
         val textAlpha by
             androidx.compose.animation.core.animateFloatAsState(
                 targetValue = if (drawn) 1f else 0f,
-                animationSpec = androidx.compose.animation.core.tween(180),
+                animationSpec = androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick),
                 label = "article text",
             )
         // In case the page never reports it (an error): shown anyway.

@@ -72,7 +72,7 @@ fun InboxZeroCelebration(visible: Boolean, onFinished: () -> Unit, modifier: Mod
             launch { burst.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
         }
         delay(if (me.ash.reader.brief.motion.MotionExtras.confetti) 1900 else 700) // Lede (8 Dec motion batch): longer with confetti
-        fade.animateTo(0f, tween(300, easing = LinearEasing))
+        fade.animateTo(0f, tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = LinearEasing))
         onFinished()
     }
 

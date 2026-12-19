@@ -228,6 +228,7 @@ fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
         // Let the app's first heavy frames pass before the clock starts (as Classic Signal does).
         withFrameNanos { }
         withFrameNanos { }
+        if (preview && me.ash.reader.brief.ui.style.LedeMotion.factor <= 0f) { clock.snapTo(T * 1000f); return@LaunchedEffect } // Lede (polish 11): the finished picture with Motion off
         if (preview) {
             // Lede (6 Dec evening): the Opening animation page's small preview plays on a loop.
             while (true) {

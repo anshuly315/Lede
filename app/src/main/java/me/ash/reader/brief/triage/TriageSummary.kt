@@ -215,7 +215,7 @@ fun Modifier.aiGlow(
             summary.working -> 1f
             else -> 0.3f
         }
-    val strength by animateFloatAsState(target, tween(500), label = "glow")
+    val strength by animateFloatAsState(target, tween(me.ash.reader.brief.ui.LedeDuration.Emphasized), label = "glow")
     // The colours turn only while the long press charges and while the summary is being written.
     // Once it's done the faint glow stays still where it stopped: a glow turning for as long as
     // the summary is shown redrew the whole card every frame, which made going back lag.

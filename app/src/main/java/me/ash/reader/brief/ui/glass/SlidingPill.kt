@@ -180,7 +180,7 @@ fun SlidingTabPill(
     // Off) jumps straight to the tab, and while a finger drags it hops from tab to tab.
     val feel = me.ash.reader.brief.ui.style.BriefStyle.barFeel()
     val solCube = feel == me.ash.reader.brief.ui.style.BarFeel.Spring
-    val still = feel == me.ash.reader.brief.ui.style.BarFeel.Still
+    val still = feel == me.ash.reader.brief.ui.style.BarFeel.Still || me.ash.reader.brief.ui.style.LedeMotion.factor <= 0f // Lede (polish 11): its physics stop with Motion off
     val timeScale = me.ash.reader.brief.ui.style.LedeMotion.factor.coerceAtLeast(0.05f) // Fast halves the time
     val springDamping = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.62f)
     val keys = state.bounds.keys.sorted()

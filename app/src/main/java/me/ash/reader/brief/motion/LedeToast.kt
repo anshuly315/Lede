@@ -89,7 +89,7 @@ fun LedeToastHost() {
             drop.animateTo(1f, spring(dampingRatio = LedeMotion.bounce(0.8f), stiffness = 420f))
             kotlinx.coroutines.delay(if (m.action != null) 5000 else if (m.long) 3500 else 2000)
         }
-        drop.animateTo(0f, tween(200, easing = FastOutLinearInEasing))
+        drop.animateTo(0f, tween(me.ash.reader.brief.ui.LedeDuration.Quick, easing = FastOutLinearInEasing))
         if (LedeToast.current?.id == m.id) LedeToast.current = null
     }
     Box(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
@@ -125,3 +125,15 @@ fun LedeToastHost() {
         }
     }
 }
+
+/**
+ * Lede (polish 6, 19 Dec): a short message in Lede's own card while Lede is on screen, Android's toast
+ * otherwise. Use this instead of Toast.makeText(…).show().
+ */
+fun ledeToast(context: android.content.Context, text: CharSequence?, long: Boolean = false) {
+    val s = text?.toString()
+    if (LedeToast.show(s, long)) return
+    android.widget.Toast.makeText(context, s, if (long) android.widget.Toast.LENGTH_LONG else android.widget.Toast.LENGTH_SHORT).show()
+}
+
+fun ledeToast(context: android.content.Context, text: Int, long: Boolean = false) = ledeToast(context, context.getString(text), long)

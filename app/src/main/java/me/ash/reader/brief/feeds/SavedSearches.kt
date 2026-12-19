@@ -227,7 +227,7 @@ object SavedSearches {
             val rest = params(old).filter { it.first != "q" }.joinToString("") { "&" + it.first + "=" + it.second }
             "$base?q=" + enc(join(s.any, s.none)) + rest
         }
-        Kind.Telegram -> TelegramFeed.addressOf(s.channels, TelegramFeed.Words(s.any.map { it.lowercase() }, s.none.map { it.lowercase() }))
+        Kind.Telegram -> TelegramFeed.addressOf(s.channels, TelegramFeed.Words(s.any.map { it.lowercase() }, s.none.map { it.lowercase() }), TelegramFeed.Keep.of(old))
     }
 
     /** "Any of: a · b · Leave out: c · India · हिन्दी", for the sheet's card. */
@@ -461,8 +461,8 @@ fun EditSearchDialog(feeds: List<Feed>, start: SavedSearches.Spec, topicGroup: S
                                         SavedSearches.save(context, f, s, if (i == 0) editions.drop(1) else emptyList())
                                     }
                                     if (topicGroup != null) TopicFolders.of(context, topicGroup)?.let { TopicFolders.add(context, it.copy(words = spec.any, leaveOut = spec.none)) }
-                                }.onFailure { android.widget.Toast.makeText(context, "Couldn't save: " + (it.message ?: "error"), android.widget.Toast.LENGTH_LONG).show() }
-                                    .onSuccess { android.widget.Toast.makeText(context, "Search saved · refreshing it", android.widget.Toast.LENGTH_SHORT).show() }
+                                }.onFailure { me.ash.reader.brief.motion.ledeToast(context, "Couldn't save: " + (it.message ?: "error"), long = true) }
+                                    .onSuccess { me.ash.reader.brief.motion.ledeToast(context, "Search saved · refreshing it") }
                                 saving = false
                                 onDismiss()
                             }

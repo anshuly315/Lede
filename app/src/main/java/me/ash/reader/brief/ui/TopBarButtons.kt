@@ -62,6 +62,7 @@ private val ButtonHeight = 40.dp
 private val ButtonWidth = 48.dp
 private val PressedExtraWidth = 12.dp
 private val CircleSize = 40.dp
+private val TouchSize = 48.dp // Lede (polish 3): the touch area around a 40 dp circle
 private val SquircleCorner = 12.dp
 // Brief You: Classic Material 3 has squarer buttons.
 private val OuterCorner get() = if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) 8.dp else 20.dp
@@ -84,8 +85,9 @@ fun TonalCircleButton(
     val pressed by interaction.collectIsPressedAsState()
     val spatial = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
     val corner by animateDpAsState(if (pressed) SquircleCorner else CircleSize / 2, spatial, label = "corner")
+    val view = LocalView.current
     BadgedBox(
-        modifier = modifier.padding(horizontal = 8.dp),
+        modifier = modifier.padding(horizontal = 4.dp),
         badge = {
             if (showBadge) {
                 Badge(
@@ -95,14 +97,31 @@ fun TonalCircleButton(
             }
         },
     ) {
-        Segment(
-            action = TopBarAction(icon, description, selected = selected, onLongClick = onLongClick, onClick = onClick),
-            interaction = interaction,
-            width = CircleSize,
-            height = CircleSize,
-            leadingCorner = corner,
-            trailingCorner = corner,
-        )
+        // Lede (polish 3, 19 Dec): a 48 dp touch area around the same 40 dp circle. A tap just outside the
+        // circle counts too, and shows the same press (the interaction is shared); spacing stays as before.
+        Box(
+            Modifier.size(TouchSize).combinedClickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClickLabel = description,
+                onLongClick = onLongClick?.let { long -> { me.ash.reader.brief.ui.LedeHaptics.hold(); long() } },
+            ) {
+                me.ash.reader.brief.ui.LedeHaptics.tap()
+                view.playSoundEffect(SoundEffectConstants.CLICK)
+                onClick()
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            Segment(
+                action = TopBarAction(icon, description, selected = selected, onLongClick = onLongClick, onClick = onClick),
+                interaction = interaction,
+                width = CircleSize,
+                height = CircleSize,
+                leadingCorner = corner,
+                trailingCorner = corner,
+            )
+        }
     }
 }
 
@@ -248,11 +267,11 @@ private fun Segment(
                         motion.factor <= 0f -> androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
                         motion.bouncy ->
                             (androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium), initialScale = 0.4f) +
-                                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120))) togetherWith
-                                (androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(120), targetScale = 0.4f) +
-                                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(100)))
-                        else -> androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) togetherWith
-                            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+                                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick))) togetherWith
+                                (androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick), targetScale = 0.4f) +
+                                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick)))
+                        else -> androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick)) togetherWith
+                            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick))
                     }
                 },
                 label = "topBarIcon",

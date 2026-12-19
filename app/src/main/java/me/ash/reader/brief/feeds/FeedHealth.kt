@@ -96,7 +96,7 @@ fun BrokenFeedsNote() {
                     shape = me.ash.reader.brief.ui.ledeButtonShape(),
                     onClick = {
                         FeedHealth.retry(context)
-                        android.widget.Toast.makeText(context, if (broken.size == 1) "Trying it again" else "Trying them again", android.widget.Toast.LENGTH_SHORT).show()
+                        me.ash.reader.brief.motion.ledeToast(context, if (broken.size == 1) "Trying it again" else "Trying them again")
                     },
                     modifier = androidx.compose.ui.Modifier.padding(top = 8.dp),
                 ) { androidx.compose.material3.Text("Try again") }

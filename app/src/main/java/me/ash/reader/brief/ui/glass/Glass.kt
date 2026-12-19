@@ -306,6 +306,7 @@ fun GlassPreview(modifier: Modifier = Modifier) {
     val pill = rememberTabPillState()
     var selected by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (me.ash.reader.brief.ui.style.LedeMotion.factor <= 0f) return@LaunchedEffect // Lede (polish 11): no demo loop with Motion off
         while (true) { kotlinx.coroutines.delay(1600); selected = (selected + 1) % 3 }
     }
     val round = me.ash.reader.brief.ui.style.BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic
@@ -367,7 +368,7 @@ fun GlassOrSurface(
     val backdrop = GlassHost.backdrop
     val scrolled by androidx.compose.animation.core.animateFloatAsState(
         if (followScroll && GlassScroll.scrolled) 1f else 0f,
-        androidx.compose.animation.core.tween(260),
+        androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard),
         label = "glassScrolled",
     )
     if (enabled && glassActive() && backdrop != null) {

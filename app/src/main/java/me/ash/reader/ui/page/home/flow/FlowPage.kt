@@ -241,7 +241,7 @@ fun FlowPage(
     var currentPullToLoadState: PullToLoadState? by remember { mutableStateOf(null) }
     var currentLoadAction: LoadAction? by remember { mutableStateOf(null) }
 
-    val settleSpec = remember { spring<Float>(dampingRatio = Spring.DampingRatioLowBouncy) }
+    val settleSpec = remember(me.ash.reader.brief.ui.style.LedeMotion.bouncy) { spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioLowBouncy)) } // Lede (polish 10): no bounce in Classic and E-ink
 
     val lastVisibleIndex =
         remember(listState) {

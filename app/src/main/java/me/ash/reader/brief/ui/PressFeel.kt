@@ -64,14 +64,14 @@ fun rememberPressFeel(rest: Dp, held: Dp, bumps: Int = 0, squeezeTo: Float = 0.9
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val bounce = spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow)
-    val scale = animateFloatAsState(if (pressed) squeezeTo else 1f, bounce, label = "press size")
+    val scale = animateFloatAsState(if (pressed && !me.ash.reader.brief.ui.style.BriefStyle.paper) squeezeTo else 1f, bounce, label = "press size") // Lede (polish 12): E-ink doesn't shrink
     val corner =
         animateDpAsState(
             if (pressed) held else rest,
             spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow),
             label = "press corner",
         )
-    val turn = animateFloatAsState(if (pressed && bumps > 0) 360f / bumps else 0f, bounce, label = "press turn")
+    val turn = animateFloatAsState(if (pressed && bumps > 0 && !me.ash.reader.brief.ui.style.BriefStyle.paper) 360f / bumps else 0f, bounce, label = "press turn")
     val progress = animateFloatAsState(if (pressed) 1f else 0f, bounce, label = "press progress")
     return remember(interaction) { PressFeel(interaction, corner, turn, scale, progress) }
 }

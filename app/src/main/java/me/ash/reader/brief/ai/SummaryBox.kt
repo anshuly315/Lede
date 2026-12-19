@@ -179,7 +179,7 @@ fun ArticleSummaryBox(
 
     AnimatedVisibility(
         visible = visible,
-        enter = expandVertically(spring(dampingRatio = 0.9f, stiffness = 400f)) + fadeIn(),
+        enter = expandVertically(spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.9f), stiffness = 400f)) + fadeIn(), // Lede (polish 10): no bounce in Classic and E-ink
         exit = shrinkVertically() + fadeOut(),
     ) {
         Surface(
@@ -189,7 +189,7 @@ fun ArticleSummaryBox(
                 .padding(top = 14.dp)
                 .glassGlow(accent, me.ash.reader.brief.ui.Corner.Card) // Lede (owner, 9 Dec): the glass pieces' shared glow and edge
                 .glassEdge(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
-                .animateContentSize(spring(dampingRatio = 0.9f, stiffness = 400f)),
+                .animateContentSize(spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.9f), stiffness = 400f)), // Lede (polish 10): no bounce in Classic and E-ink
             shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
             color = colours.surfaceContainerHigh,
         ) {

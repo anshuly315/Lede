@@ -165,7 +165,7 @@ fun materialYouColorScheme(
 ): ColorScheme {
     val context = LocalContext.current
     // Lede: the e-ink look replaces the whole scheme, whatever the colour source.
-    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return einkScheme(isDark, isAmoled)
+    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return einkScheme(isDark, isAmoled) // (its flat white cards and outlines are by design: no separation step)
     // Lede: no colour choice leaves text unreadable; Warm or Gray laid on in light mode (View menu / Color & style).
     // Lede (12 Dec): a colour look is its own whole scheme (Warm / Gray paper does not apply).
     if (source is ThemeColorSource.Look) return lookScheme(source.look.forDark(isDark)).readable() // Lede (15 Dec): day/night pairs
@@ -619,7 +619,29 @@ fun readableOn(fg: Color, bg: Color, min: Float): Color {
  * gets at least 4.5 : 1 on the page and 3 : 1 on filled parts (buttons, chips, cards), outlines 2 : 1.
  * Colours that already pass are left exactly as they are.
  */
-fun ColorScheme.readable(): ColorScheme = copy(
+fun ColorScheme.readable(): ColorScheme = separated().readableText()
+
+/**
+ * Lede (owner, 19 Dec): cards, boxes and selected chips keep a visible step from what is behind them.
+ * Measured in every colour, Light, Dark and AMOLED: cards were only ~1.1 : 1 from the page (least in
+ * AMOLED) and a selected chip by day was nearly the card's colour. Each moves (lighter at night,
+ * darker by day) just far enough: cards 1.2 : 1, raised boxes 1.3 / 1.4 : 1, selected chips 1.5 : 1
+ * on the page and on a card, divider lines 1.6 : 1 on a card. Already-clear colours stay as they are;
+ * AMOLED's page stays black. Text is checked afterwards against these final fills.
+ */
+private fun ColorScheme.separated(): ColorScheme {
+    val page = background
+    val card = readableOn(surfaceContainer, page, 1.2f)
+    return copy(
+        surfaceContainer = card,
+        surfaceContainerHigh = readableOn(surfaceContainerHigh, page, 1.3f),
+        surfaceContainerHighest = readableOn(surfaceContainerHighest, page, 1.4f),
+        secondaryContainer = readableOn(readableOn(secondaryContainer, page, 1.5f), card, 1.5f),
+        outlineVariant = readableOn(outlineVariant, card, 1.6f),
+    )
+}
+
+private fun ColorScheme.readableText(): ColorScheme = copy(
     // First the accent colours used as text on the page …
     // Lede (owner, 8 Dec): 4.5 : 1, since these colour small words too (section names, links, counts).
     primary = readableOn(primary, surface, 4.5f),

@@ -191,7 +191,7 @@ fun PictureFlightHost() {
             shown = true
             PictureFlight.backReady(f.id)
         }
-        val flying = launch { progress.animateTo(1f, tween(420, easing = Emphasized)) }
+        val flying = launch { progress.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Emphasized, easing = Emphasized)) }
         // Lede (12 Dec): melt only once it has landed on the article's own picture (or, for a story
         // whose page shows none, after a short wait), so the picture never vanishes in mid-air.
         flying.join() // Lede (round 8): until it has reached its place
@@ -200,7 +200,7 @@ fun PictureFlightHost() {
         val hasLanding = f.back || kotlinx.coroutines.withTimeoutOrNull(150) { androidx.compose.runtime.snapshotFlow { PictureFlight.landing }.first { it != null } } != null
         if (PictureFlight.flight?.id == f.id) PictureFlight.landed = true // the article's own picture shows under it
         if (hasLanding) kotlinx.coroutines.delay(120)
-        fade.animateTo(0f, tween(220, easing = LinearEasing))
+        fade.animateTo(0f, tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = LinearEasing))
         if (PictureFlight.flight?.id == f.id) { PictureFlight.flight = null; PictureFlight.landing = null; PictureFlight.landed = true }
     }
     Box(Modifier.fillMaxSize()) {

@@ -119,7 +119,7 @@ fun SyncStatusCard(viewModel: TroubleshootingViewModel = hiltViewModel()) {
                     Modifier.fillMaxWidth().padding(top = 8.dp).clip(if (paper) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Inner) else RoundedCornerShape(12.dp))
                         .clickable {
                             clipboard.setPrimaryClip(android.content.ClipData.newPlainText(log.fileName, log.content))
-                            android.widget.Toast.makeText(context, "Error copied", android.widget.Toast.LENGTH_SHORT).show()
+                            me.ash.reader.brief.motion.ledeToast(context, "Error copied")
                         }.padding(8.dp),
                 ) {
                     Text(log.fileName, style = MaterialTheme.typography.labelLarge)
@@ -147,7 +147,7 @@ fun SettingsBackupItems(viewModel: TroubleshootingViewModel = hiltViewModel()) {
         uri?.let {
             context.contentResolver.openInputStream(it)?.use { input ->
                 viewModel.tryImport(context, input.readBytes())
-                android.widget.Toast.makeText(context, "Settings restored", android.widget.Toast.LENGTH_SHORT).show()
+                me.ash.reader.brief.motion.ledeToast(context, "Settings restored")
             }
         }
     }

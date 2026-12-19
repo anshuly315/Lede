@@ -217,9 +217,9 @@ private fun HoldMenuLayer() {
         if (open) {
             progress.snapTo(0f)
             // Under-damped on purpose: the small overshoot is the row coming off the page.
-            progress.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 420f)) { HoldMenu.depth = value.coerceIn(0f, 1f) }
+            progress.animateTo(1f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.72f), stiffness = 420f)) { HoldMenu.depth = value.coerceIn(0f, 1f) } // Lede (polish 10): no bounce in Classic and E-ink
         } else {
-            progress.animateTo(0f, tween(220, easing = FastOutSlowInEasing)) { HoldMenu.depth = value.coerceIn(0f, 1f) }
+            progress.animateTo(0f, tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = FastOutSlowInEasing)) { HoldMenu.depth = value.coerceIn(0f, 1f) }
             HoldMenu.depth = 0f
             last = null
         }

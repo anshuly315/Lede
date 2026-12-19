@@ -36,7 +36,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import me.ash.reader.brief.ui.LedeFilterChip as FilterChip
 import androidx.compose.material3.Icon
@@ -132,7 +131,7 @@ fun FeedArrangeSection(groups: List<GroupWithFeed>, viewModel: FeedSortViewModel
     }
 
     askFeed?.let { feed ->
-        AlertDialog(
+        me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { askFeed = null },
             title = { Text("Unfollow ${feed.name}?") },
             text = { Text("Its articles are removed from this phone.") },
@@ -143,7 +142,7 @@ fun FeedArrangeSection(groups: List<GroupWithFeed>, viewModel: FeedSortViewModel
     askFolder?.let { g ->
         val n = g.feeds.size
         val keepIn = groups.firstOrNull { it.group.id == defaultId && it.group.id != g.group.id }?.group ?: viewModel.defaultGroup()
-        AlertDialog(
+        me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { askFolder = null },
             title = { Text("Delete ${g.group.name}?") },
             text = {

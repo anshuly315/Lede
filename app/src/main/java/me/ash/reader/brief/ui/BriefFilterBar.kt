@@ -348,7 +348,7 @@ fun BriefFilterBar(
                             // spring and its text only shows once the pill is nearly there, so no letters
                             // sit outside the pill while it travels.
                             enter = if (paper) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.expandHorizontally(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 1400f)) +
-                                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(140, delayMillis = if (sliding) 130 else 0)),
+                                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick, delayMillis = if (sliding) 130 else 0)),
                             exit = if (paper) androidx.compose.animation.ExitTransition.None else androidx.compose.animation.shrinkHorizontally(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 1400f)) +
                                 androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(60)),
                         ) {

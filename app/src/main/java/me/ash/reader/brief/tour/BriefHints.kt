@@ -203,7 +203,7 @@ fun ShowHintsAgain() {
     TextButton(
         onClick = {
             BriefHints.reset(context)
-            android.widget.Toast.makeText(context, R.string.hint_reset_done, android.widget.Toast.LENGTH_SHORT).show()
+            me.ash.reader.brief.motion.ledeToast(context, R.string.hint_reset_done)
         },
         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary),
     ) {

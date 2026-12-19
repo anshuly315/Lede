@@ -605,7 +605,7 @@ fun TriageScreen(
     val tossSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     LaunchedEffect(Unit) {
         me.ash.reader.brief.perf.PerfLog.action("Triage: open") // Nightly stutter log
-        enter.animateTo(1f, tween(220))
+        enter.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Standard))
     }
 
     // Finishes the exit and only then removes Triage, so it never vanishes in a single frame.
@@ -927,8 +927,8 @@ private fun TriageContent(
         if (!session.canGoBack || loadingNext) return
         loadingNext = true
         scope.launch {
-            if (done) doneExit.animateTo(1f, tween(180))
-            else stackRise.animateTo(1f, tween(200, easing = FastOutLinearInEasing))
+            if (done) doneExit.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Quick))
+            else stackRise.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Quick, easing = FastOutLinearInEasing))
             session.goBack()
             undoCard(flyBack = false)
             doneExit.snapTo(0f)
@@ -1008,8 +1008,8 @@ private fun TriageContent(
             // Load the cards while the current screen moves out of the way (already started when the
             // place was pressed in the sheet).
             val loading = takeAhead(target) ?: async { runCatching { loadNext(target, 0) }.getOrDefault(TriageLoad.EMPTY) }
-            if (done) doneExit.animateTo(1f, tween(180))
-            else stackRise.animateTo(1f, tween(200, easing = FastOutLinearInEasing))
+            if (done) doneExit.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Quick))
+            else stackRise.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Quick, easing = FastOutLinearInEasing))
             val load = loading.await()
             val cards = load.cards
             session.noteRows(target.id, load.rows, fromStart = true)
@@ -1211,7 +1211,7 @@ private fun TriageContent(
         // A new group starts from where it is (empty), it doesn't slide down from the last one.
         val progressAnim = remember(hereId) { Animatable(targetProgress) }
         LaunchedEffect(progressAnim, targetProgress) {
-            progressAnim.animateTo(targetProgress, tween(durationMillis = 450))
+            progressAnim.animateTo(targetProgress, tween(durationMillis = me.ash.reader.brief.ui.LedeDuration.Emphasized))
         }
         // While swiping: this group's wavy bar. Once it's done: the whole run, one piece per
         // group, and the bar turns into one into the other (see TriageBar).
@@ -1452,8 +1452,8 @@ private fun TriageStack(
                             TriageAction.Skip -> dragX.value to heightPx * 1.2f
                         }
                     coroutineScope {
-                        launch { dragX.animateTo(tx, tween(220)) }
-                        launch { dragY.animateTo(ty, tween(220)) }
+                        launch { dragX.animateTo(tx, tween(me.ash.reader.brief.ui.LedeDuration.Standard)) }
+                        launch { dragY.animateTo(ty, tween(me.ash.reader.brief.ui.LedeDuration.Standard)) }
                     }
                     onDecide(action)
                 }
@@ -1474,8 +1474,8 @@ private fun TriageStack(
                             }
                         // A short nudge so the overlay shows what is about to happen.
                         coroutineScope {
-                            launch { dragX.animateTo(px, tween(120)) }
-                            launch { dragY.animateTo(py, tween(120)) }
+                            launch { dragX.animateTo(px, tween(me.ash.reader.brief.ui.LedeDuration.Quick)) }
+                            launch { dragY.animateTo(py, tween(me.ash.reader.brief.ui.LedeDuration.Quick)) }
                         }
                         settle(action, feedback = false)
                     }
@@ -1769,7 +1769,7 @@ private fun ActionButton(
     val size = if (big) 64.dp else 48.dp // Lede (12 Dec): sized for the dock
     val bounce = spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow)
     val roundness by animateFloatAsState(if (pressed) 0.55f else 1f, bounce, label = "press shape")
-    val squeeze by animateFloatAsState(if (pressed) 0.94f else 1f, bounce, label = "press size")
+    val squeeze by animateFloatAsState(if (pressed && !me.ash.reader.brief.ui.style.BriefStyle.paper) 0.94f else 1f, bounce, label = "press size") // Lede (polish 12)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         FilledIconButton(
             onClick = onClick,
@@ -1914,7 +1914,7 @@ private fun TriageCard(
                     animateDpAsState(
                         if (summary == null) 150.dp else 0.dp,
                         // Brief You: no spring here, it overshot and squashed the picture against the header.
-                        androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                        androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = androidx.compose.animation.core.FastOutSlowInEasing),
                         label = "picture",
                     )
                 if (FeedContent.listImage(item.img, item.link) != null && imageHeight > 0.5.dp) {
@@ -1959,11 +1959,11 @@ private fun TriageCard(
                     transitionSpec = {
                         // Brief You: the old text fades out first, then the new one fades in as the height
                         // eases to it, so the two never overlap (they were drawn on top of each other).
-                        (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 110)))
-                            .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(100)))
+                        (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, delayMillis = 110)))
+                            .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick)))
                             .using(
                                 androidx.compose.animation.SizeTransform(clip = true) { _, _ ->
-                                    androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                                    androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = androidx.compose.animation.core.FastOutSlowInEasing)
                                 }
                             )
                     },
@@ -2431,7 +2431,7 @@ private fun NextCard(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val bounce = spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow)
-    val squeeze by animateFloatAsState(if (pressed) 0.96f else 1f, bounce, label = "next press size")
+    val squeeze by animateFloatAsState(if (pressed && !me.ash.reader.brief.ui.style.BriefStyle.paper) 0.96f else 1f, bounce, label = "next press size") // Lede (polish 12)
     val corner by animateDpAsState(if (pressed) 18.dp else 28.dp, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow), label = "next press corner")
     val turn by animateFloatAsState(if (pressed) 360f / 7 else 0f, bounce, label = "next press turn")
     Surface(

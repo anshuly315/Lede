@@ -22,7 +22,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -174,7 +173,7 @@ private fun ActionRow(action: AiAction, shape: androidx.compose.ui.graphics.Shap
 private fun ActionDialog(action: AiAction?, onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
     var name by remember { mutableStateOf(action?.name ?: "") }
     var prompt by remember { mutableStateOf(action?.prompt ?: "") }
-    AlertDialog(
+    me.ash.reader.brief.ui.InWindowAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (action == null) "New AI action" else "Edit AI action") },
         text = {
@@ -252,7 +251,7 @@ private fun SummaryStylesSection() {
     }
     editing?.let { st ->
         var prompt by remember(st) { mutableStateOf(SummaryStyle.promptOf(context, st)) }
-        AlertDialog(
+        me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { editing = null },
             title = { Text(st.label) },
             text = {

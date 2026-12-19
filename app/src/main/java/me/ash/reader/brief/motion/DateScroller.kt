@@ -88,8 +88,8 @@ fun DateScroller(
         // The bubble, to the left of the thumb.
         AnimatedVisibility(
             visible = dragging && day != null,
-            enter = fadeIn(tween(120)) + scaleIn(initialScale = 0.8f),
-            exit = fadeOut(tween(200)) + scaleOut(targetScale = 0.8f),
+            enter = fadeIn(tween(me.ash.reader.brief.ui.LedeDuration.Quick)) + scaleIn(initialScale = 0.8f),
+            exit = fadeOut(tween(me.ash.reader.brief.ui.LedeDuration.Quick)) + scaleOut(targetScale = 0.8f),
             modifier = Modifier.align(Alignment.TopEnd).offset { IntOffset(-36.dp.roundToPx(), y + 6.dp.roundToPx()) },
         ) {
             Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.primary, shadowElevation = 4.dp) {

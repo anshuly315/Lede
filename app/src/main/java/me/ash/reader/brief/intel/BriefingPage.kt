@@ -168,8 +168,9 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                             listOf(AskScope.All, AskScope.Week).forEach {
                                 FilterChip(selected = scope == it, onClick = { scope = it }, label = { Text(if (it == AskScope.Week) "This week only" else it.label) })
                             }
-                            Text("Answers cite their articles · hold a story to ask about it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        // Lede (owner, 19 Dec: older item): on its own line, so it isn't squeezed beside the chips.
+                        Text("Answers cite their articles · hold a story to ask about it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 ask?.let { a ->
@@ -274,9 +275,14 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                         onAsk = { askSheetFor = story },
                         size = cardSize,
                     )
-                    val lead = shownStories.firstOrNull()
+                    // Lede (owner, 19 Dec: older item): lead with the first of the top stories that has a picture,
+                    // and never with a page the owner saved (Saved articles); the first story when none has one.
+                    val lead = shownStories.take(8).firstOrNull { st ->
+                        !me.ash.reader.brief.readlater.ReadLater.isSavedFeed(st.lead.feed) &&
+                            me.ash.reader.brief.reading.FeedContent.listImage(st.lead.article.img, st.lead.article.link) != null
+                    } ?: shownStories.firstOrNull { !me.ash.reader.brief.readlater.ReadLater.isSavedFeed(it.lead.feed) } ?: shownStories.firstOrNull()
                     if (lead != null) item(key = "lead-" + lead.lead.article.id) { card(lead, maxOf(size, 3)) }
-                    val sections = shownStories.drop(1).groupBy { it.lead.feed.groupId }.toList()
+                    val sections = shownStories.filter { it !== lead }.groupBy { it.lead.feed.groupId }.toList()
                     sections.forEach { (groupId, list) ->
                         val name = groupNames[groupId] ?: "Other"
                         item(key = "sec-$groupId") {

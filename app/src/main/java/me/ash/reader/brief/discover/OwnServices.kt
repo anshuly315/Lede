@@ -9,7 +9,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -174,7 +173,7 @@ fun OwnServiceDialog(k: OwnServices.Kind, onDismiss: () -> Unit) {
     var result by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     var testing by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
-    AlertDialog(
+    me.ash.reader.brief.ui.InWindowAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(k.label) },
         text = {

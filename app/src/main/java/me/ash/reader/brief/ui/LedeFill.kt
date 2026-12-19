@@ -195,8 +195,8 @@ fun LedeFold(
             }
             AnimatedVisibility(
                 visible = open,
-                enter = expandVertically(tween(280, easing = FastOutSlowInEasing)) + fadeIn(tween(200, delayMillis = 60)),
-                exit = shrinkVertically(tween(240, easing = FastOutSlowInEasing)) + fadeOut(tween(140)),
+                enter = expandVertically(tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = FastOutSlowInEasing)) + fadeIn(tween(me.ash.reader.brief.ui.LedeDuration.Quick, delayMillis = 60)),
+                exit = shrinkVertically(tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = FastOutSlowInEasing)) + fadeOut(tween(me.ash.reader.brief.ui.LedeDuration.Quick)),
             ) {
                 Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) { content() }
             }

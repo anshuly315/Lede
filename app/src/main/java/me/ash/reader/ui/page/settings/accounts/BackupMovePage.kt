@@ -97,7 +97,7 @@ fun BackupMovePage(
         uri?.let {
             context.contentResolver.openInputStream(it)?.let { input ->
                 subscribe.importFromInputStream(input)
-                android.widget.Toast.makeText(context, "Importing feeds…", android.widget.Toast.LENGTH_SHORT).show()
+                me.ash.reader.brief.motion.ledeToast(context, "Importing feeds…")
             }
         }
     }

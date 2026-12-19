@@ -93,8 +93,8 @@ fun UpdateCard(newVersion: Version, current: Version, skip: Version) {
     var tray by remember { mutableStateOf(false) }
     AnimatedVisibility(
         visible = visible,
-        enter = slideInVertically(spring(dampingRatio = 0.7f, stiffness = 400f)) { -it } + fadeIn(tween(160)),
-        exit = slideOutVertically(tween(200)) { -it / 2 } + fadeOut(tween(160)),
+        enter = slideInVertically(spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.7f), stiffness = 400f)) { -it } + fadeIn(tween(me.ash.reader.brief.ui.LedeDuration.Quick)), // Lede (polish 10): no bounce in Classic and E-ink
+        exit = slideOutVertically(tween(me.ash.reader.brief.ui.LedeDuration.Quick)) { -it / 2 } + fadeOut(tween(me.ash.reader.brief.ui.LedeDuration.Quick)),
     ) {
         val shape = RoundedCornerShape(24.dp)
         Row(

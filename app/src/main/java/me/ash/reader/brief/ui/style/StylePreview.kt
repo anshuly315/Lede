@@ -65,7 +65,7 @@ fun StylePreview(modifier: Modifier = Modifier, design: DesignStyle = BriefStyle
     val classicFlat = classic && !compact // Lede: Classic's bar is a plain full-width bar
     // Lede (owner, 7 Dec): with glass on, the bar becomes real glass over bright tiles (as on the Glass
     // page), fading and settling in when glass is switched on.
-    val glassIn by androidx.compose.animation.core.animateFloatAsState(if (glassOn) 1f else 0f, androidx.compose.animation.core.tween(450), label = "glassIn")
+    val glassIn by androidx.compose.animation.core.animateFloatAsState(if (glassOn) 1f else 0f, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Emphasized), label = "glassIn")
     val backdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
     val barShape = if (classicFlat) RoundedCornerShape(0.dp) else if (classic) RoundedCornerShape((BriefLook.classicBarCorner() * 12f / 32f).dp) else if (compact) CircleShape else RoundedCornerShape(12.dp)
     Box(modifier = modifier.fillMaxSize()) {

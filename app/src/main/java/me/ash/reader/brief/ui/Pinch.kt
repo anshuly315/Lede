@@ -130,7 +130,7 @@ fun Modifier.pinchToStep(
                 if (commitOnRelease && pending != 0 && canStep(pending)) onStep(pending)
                 if (pinching) scope.launch {
                     if (LedeMotion.factor == 0f) live.snapTo(1f)
-                    else live.animateTo(1f, if (LedeMotion.bouncy) spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow) else tween(220))
+                    else live.animateTo(1f, if (LedeMotion.bouncy) spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow) else tween(me.ash.reader.brief.ui.LedeDuration.Standard))
                 }
             }
         }

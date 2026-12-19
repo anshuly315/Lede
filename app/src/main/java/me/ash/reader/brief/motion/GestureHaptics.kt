@@ -128,7 +128,7 @@ fun androidx.compose.ui.Modifier.dragWobble(): androidx.compose.ui.Modifier {
         initialValue = -1.2f,
         targetValue = 1.2f,
         animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = androidx.compose.animation.core.FastOutSlowInEasing),
             androidx.compose.animation.core.RepeatMode.Reverse,
         ),
         label = "wobble",

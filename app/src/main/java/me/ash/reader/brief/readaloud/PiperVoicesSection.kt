@@ -85,7 +85,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
     PiperVoices.init(context)
     var tick by remember { mutableIntStateOf(0) } // re-reads what is on disk after a download or delete
     val selected = PiperVoices.selected
-    val toast: (String) -> Unit = { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
+    val toast: (String) -> Unit = { me.ash.reader.brief.motion.ledeToast(context, it) }
     val scheme = MaterialTheme.colorScheme
     DisposableEffect(Unit) { onDispose { VoiceSample.stop() } }
     val tabs = listOf("Natural", "Light", "Classic") // Lede (owner, 6 Dec): what each pack is for (was Studio / Quick / Lede)

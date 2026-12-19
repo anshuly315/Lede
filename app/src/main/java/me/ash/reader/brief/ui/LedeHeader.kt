@@ -127,7 +127,7 @@ private fun ExpressiveGreeting(title: String, countLine: String?) {
     }
     if (asking) {
         var text by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(LedeProfile.name.orEmpty()) }
-        androidx.compose.material3.AlertDialog(
+        me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { asking = false },
             title = { Text("Your name") },
             text = {

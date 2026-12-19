@@ -194,8 +194,8 @@ fun Modifier.articleTwoFingerTheme(): Modifier = composed {
                             done = true
                             val night = !darkNow
                             (if (night) DarkThemePreference.ON else DarkThemePreference.OFF).put(context, scope)
-                            if (me.ash.reader.brief.ui.LedeGestures.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-                            android.widget.Toast.makeText(context, if (night) "Night" else "Day", android.widget.Toast.LENGTH_SHORT).show()
+                            if (me.ash.reader.brief.ui.LedeGestures.haptics) me.ash.reader.brief.ui.LedeHaptics.confirm() // Lede (polish 12): through Lede's haptics, so it follows the strength setting
+                            me.ash.reader.brief.motion.ledeToast(context, if (night) "Night" else "Day")
                         }
                     }
                 } else if (pressed.size != 2) {

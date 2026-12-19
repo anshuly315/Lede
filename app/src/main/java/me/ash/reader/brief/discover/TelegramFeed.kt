@@ -71,11 +71,18 @@ object TelegramFeed : VirtualFeeds.Source {
     }
 
     /** The address of a feed made of [channels], keeping only posts that match [words] (all posts when empty). */
-    fun addressOf(channels: List<String>, words: Words = Words(emptyList(), emptyList())): String {
+    fun addressOf(channels: List<String>, words: Words = Words(emptyList(), emptyList()), keep: Keep = Keep.All): String {
         fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
         return "https://t.me/s/${channels.first()}$MARK" + channels.joinToString("+") +
             (if (words.any.isNotEmpty()) "&w=" + enc(words.any.joinToString("|")) else "") +
-            (if (words.none.isNotEmpty()) "&x=" + enc(words.none.joinToString("|")) else "")
+            (if (words.none.isNotEmpty()) "&x=" + enc(words.none.joinToString("|")) else "") +
+            (if (keep != Keep.All) "&k=" + keep.key else "")
+    }
+
+    /** Lede (owner, 19 Dec, step 6): which posts a feed keeps. Kept in the address (`&k=`), like the words. */
+    enum class Keep(val key: String, val label: String) {
+        All("all", "All posts"), Media("media", "Only with pictures or videos"), Links("link", "Only with links (articles)"), Text("text", "Only text");
+        companion object { fun of(url: String?): Keep = entries.firstOrNull { k -> url?.substringAfter(MARK, "")?.split('&')?.any { it == "k=" + k.key } == true } ?: All }
     }
 
     override fun handles(url: String) = url.contains(MARK)
@@ -92,16 +99,26 @@ object TelegramFeed : VirtualFeeds.Source {
         if (channels.isEmpty()) throw IOException("No Telegram channels in this feed")
         val any = part(url, "w")
         val none = part(url, "x")
+        val keep = Keep.of(url)
+        val kinds = HashMap<String, Set<String>>()
         val all = mutableListOf<SyndEntry>()
         var read = 0
         var lastError: String? = null
         for (channel in channels) {
             runCatching { page(client, channel) }
-                .onSuccess { doc -> read++; all += entries(doc) }
+                .onSuccess { doc -> read++; all += entries(doc, kinds) }
                 .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; lastError = it.message }
         }
         if (read == 0) throw IOException(lastError ?: "Telegram's channel pages couldn't be read")
         val kept = all.filter { e ->
+            val k = kinds[e.link].orEmpty()
+            when (keep) {
+                Keep.All -> true
+                Keep.Media -> "media" in k
+                Keep.Links -> "link" in k
+                Keep.Text -> "media" !in k
+            }
+        }.filter { e ->
             if (any.isEmpty() && none.isEmpty()) return@filter true
             val text = (e.title.orEmpty() + " " + Jsoup.parse(e.description?.value.orEmpty()).text()).lowercase()
             (any.isEmpty() || any.any { it in text }) && none.none { it in text }
@@ -129,6 +146,41 @@ object TelegramFeed : VirtualFeeds.Source {
         return doc
     }
 
+    /** Lede (owner, 19 Dec, step 6): what a channel's public page says about it, for its card. */
+    data class ChannelInfo(val name: String, val title: String, val photo: String?, val subscribers: String?, val about: String, val posts: List<SyndEntry>, val perWeek: Double?)
+
+    suspend fun channelInfo(name: String): ChannelInfo = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val doc = page(cardClient, name)
+        val posts = entries(doc)
+        val dates = posts.mapNotNull { it.publishedDate?.time }.sorted()
+        val perWeek = if (dates.size >= 2) {
+            val days = ((System.currentTimeMillis() - dates.first()) / 86_400_000.0).coerceAtLeast(1.0)
+            dates.size / days * 7
+        } else null
+        val counters = doc.select(".tgme_channel_info_counter").associate { c ->
+            c.selectFirst(".counter_type")?.text().orEmpty().lowercase() to c.selectFirst(".counter_value")?.text().orEmpty()
+        }
+        ChannelInfo(
+            name = name,
+            title = doc.selectFirst(".tgme_channel_info_header_title")?.text()?.ifBlank { null } ?: "@$name",
+            photo = doc.selectFirst(".tgme_page_photo_image img, .tgme_channel_info_header img")?.absUrl("src")?.ifBlank { null },
+            subscribers = counters.entries.firstOrNull { it.key.startsWith("subscriber") }?.value?.ifBlank { null },
+            about = doc.selectFirst(".tgme_channel_info_description")?.text().orEmpty(),
+            posts = posts.sortedByDescending { it.publishedDate?.time ?: 0L },
+            perWeek = perWeek,
+        )
+    }
+
+    private val cardClient by lazy { OkHttpClient() }
+
+    /** "~4 a week", "~10 a day", "~2 a month". */
+    fun pace(perWeek: Double?): String? = when {
+        perWeek == null -> null
+        perWeek >= 14 -> "~${(perWeek / 7).toInt()} a day"
+        perWeek >= 1 -> "~${perWeek.toInt()} a week"
+        else -> "~${(perWeek * 30 / 7).toInt().coerceAtLeast(1)} a month"
+    }
+
     private val STYLE_URL = Regex("url\\(['\"]?([^'\")]+)['\"]?\\)")
 
     private fun styleUrl(e: Element?) = e?.attr("style")?.let { STYLE_URL.find(it)?.groupValues?.get(1) }?.takeIf { it.startsWith("http") }
@@ -138,7 +190,7 @@ object TelegramFeed : VirtualFeeds.Source {
     private fun parseDate(s: String): Date? = runCatching { Date.from(java.time.OffsetDateTime.parse(s).toInstant()) }.getOrNull()
 
     /** The posts on a channel page, newest first. */
-    fun entries(doc: Document): List<SyndEntry> {
+    fun entries(doc: Document, kinds: MutableMap<String, Set<String>>? = null): List<SyndEntry> {
         val channelTitle = doc.selectFirst(".tgme_channel_info_header_title")?.text()?.ifBlank { null }
         return doc.select(".tgme_widget_message_wrap").mapNotNull { wrap ->
             val msg = wrap.selectFirst(".tgme_widget_message") ?: return@mapNotNull null
@@ -214,6 +266,11 @@ object TelegramFeed : VirtualFeeds.Source {
                     photos.size == 1 -> "Photo"
                     else -> "Post"
                 }
+            // Lede (owner, 19 Dec, step 6): what the post carries, for "Keep posts".
+            kinds?.put(link, buildSet {
+                if (photos.isNotEmpty() || videos.isNotEmpty()) add("media")
+                if (preview != null || textEl?.select("a[href]")?.any { a -> a.absUrl("href").let { h -> h.startsWith("http") && "//t.me/" !in h } } == true) add("link")
+            })
             SyndEntryImpl().apply {
                 title = if (headline.length > 140) headline.take(139).trimEnd() + "…" else headline
                 this.link = link

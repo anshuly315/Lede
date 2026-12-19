@@ -39,12 +39,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
-import androidx.compose.material.icons.automirrored.rounded.Article
+import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ExpandCircleDown
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -61,7 +61,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -151,10 +151,11 @@ fun BottomBar(
                     horizontalArrangement = if (ledeEdge) Arrangement.SpaceEvenly else if (classic) Arrangement.SpaceAround else Arrangement.spacedBy((me.ash.reader.brief.ui.style.BriefLook.readingBarPadding * 0.6f).dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // Lede (polish 1, 19 Dec): one icon family: Outlined when off, Filled when on.
                     // Lede (owner, 6 Dec): ‹ Previous · AI · Full article (centre) · Star · Next ›. Read aloud moved to
                     // the top bar, left of Translate.
                     PillButton(
-                        icon = Icons.Rounded.ChevronLeft,
+                        icon = Icons.Outlined.ChevronLeft,
                         description = "Previous article",
                         enabled = isPreviousArticleAvailable,
                     ) {
@@ -167,7 +168,7 @@ fun BottomBar(
                     val aiOn = here != null && me.ash.reader.brief.ai.SummaryBox.shownFor == here
                     Box {
                     PillButton(
-                        icon = if (aiOn) Icons.Rounded.AutoAwesome else Icons.Outlined.AutoAwesome,
+                        icon = if (aiOn) Icons.Filled.AutoAwesome else Icons.Outlined.AutoAwesome,
                         tint = if (aiOn) barAccent(0xFF1565C0, 0xFF64B5F6) else null,
                         burst = aiOn, // Lede (owner, 9 Dec): a blue sparkle burst as the summary opens, like the star's
                         burstCircle = androidx.compose.ui.graphics.Color(0xFF1565C0),
@@ -191,7 +192,7 @@ fun BottomBar(
                     }
                     PillButton(
                         icon =
-                            if (isFullContent) Icons.AutoMirrored.Rounded.Article
+                            if (isFullContent) Icons.AutoMirrored.Filled.Article
                             else Icons.AutoMirrored.Outlined.Article,
                         description = stringResource(R.string.parse_full_content),
                         hint = "Opening in browser",
@@ -204,7 +205,7 @@ fun BottomBar(
                         onFullContent(!isFullContent)
                     }
                     PillButton(
-                        icon = if (isStarred) Icons.Rounded.Star else Icons.Outlined.StarOutline,
+                        icon = if (isStarred) Icons.Filled.Star else Icons.Outlined.StarOutline,
                         tint = if (isStarred) StarGold else null, // Lede: a gold star
                         burst = isStarred, // Lede (8 Dec motion batch): a star burst when starred
                         hint = if (isUnread) "Marked as read" else "Marked as unread",
@@ -222,7 +223,7 @@ fun BottomBar(
                         onStarred(!isStarred)
                     }
                     PillButton(
-                        icon = Icons.Rounded.ChevronRight,
+                        icon = Icons.Outlined.ChevronRight,
                         description = stringResource(R.string.next_article),
                         enabled = isNextArticleAvailable,
                     ) {
@@ -322,7 +323,7 @@ private fun HintLabel(text: String) {
         offset = androidx.compose.ui.unit.IntOffset(0, -150),
     ) {
         androidx.compose.material3.Surface(
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Badge), // Lede (polish 2): the style's corner (square in E-ink)
             color = MaterialTheme.colorScheme.inverseSurface,
             contentColor = MaterialTheme.colorScheme.inverseOnSurface,
         ) {
@@ -379,11 +380,11 @@ fun ArticleBarPreview(modifier: Modifier = Modifier) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     listOf(
-                        Icons.Rounded.ChevronLeft,
+                        Icons.Outlined.ChevronLeft,
                         Icons.Outlined.AutoAwesome,
                         Icons.AutoMirrored.Outlined.Article,
                         Icons.Outlined.StarOutline,
-                        Icons.Rounded.ChevronRight,
+                        Icons.Outlined.ChevronRight,
                     ).forEach { icon ->
                         Box(Modifier.size(LocalPillSize.current), contentAlignment = Alignment.Center) {
                             Icon(icon, contentDescription = null, tint = content)

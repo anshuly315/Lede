@@ -428,5 +428,5 @@ private fun pin(context: android.content.Context, receiver: Class<*>) {
     val manager = AppWidgetManager.getInstance(context)
     val ok = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.isRequestPinAppWidgetSupported &&
         runCatching { manager.requestPinAppWidget(ComponentName(context, receiver), null, null) }.getOrDefault(false)
-    if (!ok) Toast.makeText(context, "Hold an empty spot on the home screen, then Widgets → Lede", Toast.LENGTH_LONG).show()
+    if (!ok) me.ash.reader.brief.motion.ledeToast(context, "Hold an empty spot on the home screen, then Widgets → Lede", long = true)
 }

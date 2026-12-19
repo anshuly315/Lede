@@ -63,7 +63,6 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -561,8 +560,8 @@ private fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?,
     // back); press and hold to see it full screen.
     var revealed by remember { mutableStateOf(false) }
     var fullScreen by remember { mutableStateOf(false) }
-    val blurDp by androidx.compose.animation.core.animateDpAsState(if (glass && !revealed) 22.dp else 0.dp, androidx.compose.animation.core.tween(320), label = "pictureBlur")
-    val overlay by androidx.compose.animation.core.animateFloatAsState(if (revealed) 0f else 1f, androidx.compose.animation.core.tween(280), label = "pictureOverlay")
+    val blurDp by androidx.compose.animation.core.animateDpAsState(if (glass && !revealed) 22.dp else 0.dp, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard), label = "pictureBlur")
+    val overlay by androidx.compose.animation.core.animateFloatAsState(if (revealed) 0f else 1f, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard), label = "pictureOverlay")
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Box(Modifier.fillMaxWidth().height(me.ash.reader.brief.ui.adaptive.shortSafeHeight(330.dp)).clipToBounds() // Lede (adaptive UI, phase 3): no taller than 45% of a short window
         .pointerInput(Unit) {
@@ -809,7 +808,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     val trendItems = remember(trends) {
         trends?.distinctBy { it.item.link }?.map { t -> ForYouItem(t.item.title, t.item.link, t.source + if (t.sources > 1) " · ${t.sources} sites" else "", t.item.date, "Trending") } // distinct: the list keys by link
     }
-    val toast: (String) -> Unit = { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
+    val toast: (String) -> Unit = { me.ash.reader.brief.motion.ledeToast(context, it) }
 
     var inBrowser by remember { mutableStateOf(ForYouStore.openInBrowser(context)) }
     // Lede: pinch the stories smaller (a compact list with small pictures) or bigger (large pictures).
@@ -1244,7 +1243,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
         }
     }
     if (infoVisible) {
-        AlertDialog(
+        me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { infoVisible = false },
             title = { Text("How this page is made") },
             text = {
@@ -1269,7 +1268,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     }
     if (addVisible) {
         var text by remember { mutableStateOf("") }
-        AlertDialog(
+        me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { addVisible = false },
             title = { Text(stringResource(R.string.for_you_add_topic)) },
             text = {

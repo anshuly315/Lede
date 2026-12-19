@@ -442,7 +442,7 @@ fun Modifier.designChangeFade(): Modifier {
         if (shown != (BriefStyle.design to BriefStyle.paper)) {
             shown = BriefStyle.design to BriefStyle.paper
             fade.snapTo(0.25f)
-            fade.animateTo(1f, androidx.compose.animation.core.tween(380))
+            fade.animateTo(1f, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Emphasized))
         }
     }
     return this.graphicsLayer { alpha = fade.value }

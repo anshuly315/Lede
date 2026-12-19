@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -102,7 +101,7 @@ object TopicFolders {
 /** Lede (owner, 19 Dec): after a topic is added in Discover, offer to make a folder for it. */
 @Composable
 fun MakeFolderPrompt(topic: String, onMake: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+    me.ash.reader.brief.ui.InWindowAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Make a folder for \"$topic\"?") },
         text = { Text("A folder on the Feeds page with only articles about it, from Google News. Pull down in the folder to get new ones.") },

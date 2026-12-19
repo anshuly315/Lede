@@ -102,7 +102,7 @@ fun ArticlePageTurn(
                 val destination = if (towardsNext == true) latestNext else if (towardsNext == false) latestPrevious else null
                 g.pageRequest = null
                 if (towardsNext == null || destination == null) {
-                    animate(g.pageX, 0f, velocity, spring(dampingRatio = 0.9f, stiffness = 800f)) { x, _ -> g.pageX = x }
+                    animate(g.pageX, 0f, velocity, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.9f), stiffness = 800f)) { x, _ -> g.pageX = x } // Lede (polish 10): no bounce in Classic and E-ink
                     g.actionSwipe = null // Lede: the action's chip goes with the page back in place
                     g.actionArmed = false
                     g.turning = false

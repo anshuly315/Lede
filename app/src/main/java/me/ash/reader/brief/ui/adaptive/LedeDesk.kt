@@ -360,7 +360,7 @@ fun DeskListStory(
             androidx.compose.runtime.CompositionLocalProvider(LocalDeskGrid provides columns) {
                 ProvidePaneWidth(width) { list() }
             }
-            AnimatedVisibility(storyOpen, enter = fadeIn(tween(220)), exit = fadeOut(tween(220))) {
+            AnimatedVisibility(storyOpen, enter = fadeIn(tween(me.ash.reader.brief.ui.LedeDuration.Standard)), exit = fadeOut(tween(me.ash.reader.brief.ui.LedeDuration.Standard))) {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClose() })
             }
             val sheet = if (width < height) width * 0.9f else maxOf(width * 0.62f, minOf(width, 560.dp))
@@ -369,8 +369,8 @@ fun DeskListStory(
             AnimatedVisibility(
                 storyOpen,
                 modifier = Modifier.align(Alignment.CenterEnd),
-                enter = slideInHorizontally(tween(280)) { it },
-                exit = slideOutHorizontally(tween(240)) { it },
+                enter = slideInHorizontally(tween(me.ash.reader.brief.ui.LedeDuration.Standard)) { it },
+                exit = slideOutHorizontally(tween(me.ash.reader.brief.ui.LedeDuration.Standard)) { it },
             ) {
                 Box(
                     Modifier

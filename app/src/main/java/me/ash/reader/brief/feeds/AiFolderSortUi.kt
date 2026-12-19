@@ -26,7 +26,6 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -295,7 +294,7 @@ private fun AiSortSheet(
     changeFor?.let { p ->
         val options = (existing + placed.mapNotNull { folderOf(it) }).distinctBy { it.lowercase() }
         var typed by remember(p) { mutableStateOf("") }
-        AlertDialog(
+        me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { changeFor = null },
             title = { Text(p.feed.label(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
             text = {
@@ -322,7 +321,7 @@ private fun AiSortSheet(
 
     renameFor?.let { old ->
         var typed by remember(old) { mutableStateOf(old) }
-        AlertDialog(
+        me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { renameFor = null },
             title = { Text("Rename folder") },
             text = { OutlinedTextField(typed, { typed = it.take(30) }, singleLine = true) },

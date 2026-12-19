@@ -178,7 +178,7 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
                     val clearSummaries = {
                         me.ash.reader.brief.ai.SummaryCache.clear(context)
                         summaries = me.ash.reader.brief.ai.SummaryCache.usage(context)
-                        android.widget.Toast.makeText(context, "Saved summaries cleared", android.widget.Toast.LENGTH_SHORT).show()
+                        me.ash.reader.brief.motion.ledeToast(context, "Saved summaries cleared")
                     }
                     SettingItem(
                         title = "Saved AI summaries",

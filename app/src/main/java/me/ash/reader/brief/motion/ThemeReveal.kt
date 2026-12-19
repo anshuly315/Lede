@@ -56,7 +56,7 @@ fun ThemeReveal(dark: Boolean, key: Any?, content: @Composable (dark: Boolean) -
         if (picture != null) {
             reveal.snapTo(0f)
             try {
-                reveal.animateTo(1f, tween(620, easing = FastOutSlowInEasing))
+                reveal.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Long, easing = FastOutSlowInEasing))
             } finally {
                 frozen = null
             }

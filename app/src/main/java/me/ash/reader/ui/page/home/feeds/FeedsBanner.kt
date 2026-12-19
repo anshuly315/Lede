@@ -63,7 +63,7 @@ fun FeedsBanner(
     androidx.compose.runtime.LaunchedEffect(syncing) {
         if (syncing) {
             iconPop++
-            while (true) { pulse++; kotlinx.coroutines.delay(5000) }
+            if (me.ash.reader.brief.ui.style.LedeMotion.factor > 0f) while (true) { pulse++; kotlinx.coroutines.delay(5000) } // Lede (polish 11): no pulse with Motion off
         }
     }
     var showExtra by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }

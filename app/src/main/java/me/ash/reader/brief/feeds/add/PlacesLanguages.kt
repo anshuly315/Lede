@@ -22,7 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -286,7 +285,7 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
     var folderFor by remember { mutableStateOf<Pair<List<Pair<String, String>>, Pair<List<String>, List<String>>?>?>(null) }
     var showAllPapers by remember { mutableStateOf(false) }
     val many = places.size > 1 // one place: an Add button on each; several places: tick boxes and "Add selected"
-    fun toast(s: String) = android.widget.Toast.makeText(context, s, android.widget.Toast.LENGTH_SHORT).show()
+    fun toast(s: String) = me.ash.reader.brief.motion.ledeToast(context, s)
     fun followNow(feeds: List<Pair<String, String>>) = scope.launch { toast(Places.follow(context, feeds, a.groupId ?: a.groups.firstOrNull()?.id)) }
     fun isFollowed(url: String) = FollowKey.isFollowed(url, followed)
     fun toggle(url: String, name: String) { val p = url to name; if (p in picked) picked.remove(p) else picked.add(p) }
@@ -447,7 +446,7 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
 
     folderFor?.let { (feeds, words) ->
         var name by remember(feeds) { mutableStateOf(words?.first?.joinToString(", ")?.take(40) ?: places.joinToString(" & ") { Places.name(it) } + " news") }
-        AlertDialog(
+        me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { folderFor = null },
             title = { Text("Make a folder") },
             text = {

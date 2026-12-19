@@ -217,7 +217,7 @@ fun ArticleItem(
         if (shownMode != lookMode) {
             shownMode = lookMode
             fade.snapTo(0.3f)
-            fade.animateTo(1f, androidx.compose.animation.core.tween(260))
+            fade.animateTo(1f, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard))
         }
     }
 

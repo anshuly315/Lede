@@ -204,19 +204,20 @@ fun TipsAndSupportPage(
             val versionTap: () -> Unit = tap@{
                 versionToast?.cancel()
                 if (me.ash.reader.brief.ui.LedeAdvanced.unlocked) {
-                    versionToast = android.widget.Toast.makeText(context, "Advanced settings are already in Settings", android.widget.Toast.LENGTH_SHORT).also { it.show() }
+                    me.ash.reader.brief.motion.ledeToast(context, "Advanced settings are already in Settings") // Lede (polish 6)
                     return@tap
                 }
                 versionTaps++
                 val left = 7 - versionTaps
                 // Lede (9 Dec): a tick per counted tap, a reveal when Advanced opens
                 if (left <= 0) me.ash.reader.brief.ui.LedeHaptics.reveal() else if (left <= 4) me.ash.reader.brief.ui.LedeHaptics.tick()
-                versionToast = when {
+                // Lede (polish 6): Lede's own message card (each one replaces the last, so no cancelling needed).
+                when {
                     left <= 0 -> { me.ash.reader.brief.ui.LedeAdvanced.set(context, true); versionTaps = 0
-                        android.widget.Toast.makeText(context, "Advanced settings are now in Settings \u2192 Help", android.widget.Toast.LENGTH_SHORT) }
-                    left <= 4 -> android.widget.Toast.makeText(context, "$left more ${if (left == 1) "tap" else "taps"} to show Advanced settings", android.widget.Toast.LENGTH_SHORT)
-                    else -> null
-                }?.also { it.show() }
+                        me.ash.reader.brief.motion.ledeToast(context, "Advanced settings are now in Settings \u2192 Help") }
+                    left <= 4 -> me.ash.reader.brief.motion.ledeToast(context, "$left more ${if (left == 1) "tap" else "taps"} to show Advanced settings")
+                    else -> {}
+                }
             }
             val openSource: () -> Unit = { context.openURL(context.getString(R.string.github_link), OpenLinkPreference.AutoPreferCustomTabs) }
             val variant = when { paper -> AboutVariant.Ink; classic -> AboutVariant.Classic; else -> AboutVariant.Expressive }
@@ -462,7 +463,7 @@ private fun AboutTiles(variant: AboutVariant, items: List<AboutTileItem>) {
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
     val tap: (AboutTileItem) -> Unit = { me.ash.reader.brief.ui.LedeHaptics.tap(); it.onClick() }
-    val hold: (AboutTileItem) -> Unit = { me.ash.reader.brief.ui.LedeHaptics.tick(); android.widget.Toast.makeText(context, it.line, android.widget.Toast.LENGTH_SHORT).show() }
+    val hold: (AboutTileItem) -> Unit = { me.ash.reader.brief.ui.LedeHaptics.tick(); me.ash.reader.brief.motion.ledeToast(context, it.line) }
     if (variant != AboutVariant.Expressive) {
         val ink = variant == AboutVariant.Ink
         val rule = if (ink) scheme.onSurface else scheme.outlineVariant
