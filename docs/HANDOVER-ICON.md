@@ -1,5 +1,38 @@
 # Lede handover: new app icon, Icon opening, top card looks (19 Dec 2026)
 
+## Status on 20 Dec 2026 (laptop, Duet thread): built, installed once, extended
+
+This section is newer than the rest of the note; where they differ, this one is right.
+
+- **Built on the laptop.** Worktree `D:\Repos\Lede-icon`, branch **`lede-icon-build`** (pushed). Base: `757e8b5c` (Add feeds
+  step 8) + `67b901e4` (the fixes that were on the phone as "r36"), then the six icon commits and the two top card
+  commits cherry-picked. Everything compiled on the first try; no fixes were needed.
+- **One clash, settled:** the top card commits clashed with the Duet thread in `FeedsBanner.kt` and `FeedsPage.kt`.
+  The old Greeting card and `TopCardNumbers` are gone (replaced by `HomeHero`); the Duet thread's
+  `syncing` parameter (the Art card animates while a sync runs) is kept.
+- **Installed over Nightly** on 19 Dec at 23:41 (APK "icon1": the eight commits, nothing else). Data kept. The
+  owner looked at it himself; the phone checks listed under "Not done / to check" below were not run by a session.
+- **Second round, commit `2957392f`** (owner, 20 Dec; mock-ups in `D:\Repos\_scratch\lede-mockups-2026-12-20\`):
+  - The "Brief You" look is named **Greeting** in Settings ("A greeting and the count in a cookie"). It is still
+    Brief You's card; the credit in `HomeHero.kt` and Help stays. The enum value was already `Greeting`, so the
+    saved choice carries over.
+  - **Glass for all three looks:** with Glass effect on, Greeting and Plain frost like Lede art (see-through fill,
+    pale rim, top light, grain, one sheen per tap). Shared code: `CardGlassLight` in `brief/feeds/FeedsBannerArt.kt`.
+    Nothing changes with Glass off.
+  - **Classic's Greeting card moves a little:** the line under the folder's name is straight and draws once when
+    the card appears and after a sync (`lineDraw` in `HomeHero.kt`). The count already rolled and the words already
+    faded in Classic.
+  - **Classic's Icon opening gains Signal's moment** (`IconOpening(signal = true)`, about 2.9 s): ripple, the icon
+    steps left, "Lede", the swish and the curves are drawn beside it, "News, understood." shows, then icon and name
+    glide to the Feeds logo. Expressive keeps the plain Icon opening (2.35 s). "By style" is unchanged.
+  - **Feeds page settings:** the Filter bar's Style and Horizontal padding rows are removed (Bar & buttons sets
+    both, for Feeds and the lists together). Tonal elevation stays; the section hides in E-ink.
+- **One branch from 20 Dec:** the owner asked to combine the builds, so the Duet thread's work continues on
+  `lede-icon-build` too (its Reddit fix, the loading line under a card that stops when a site refuses the preview,
+  is added here). `claude/project-thread-hb7am2` in `D:\Repos\Lede-reading` stops at `757e8b5c`.
+- **Not seen on the phone yet:** everything in the second round and the Reddit fix.
+- Decision 10 below still calls the look "Brief You"; read it as "Greeting".
+
 For Claude Duet (or anyone picking this up). Everything here was decided by the owner (Anshul) in the thread "Design a new Lede app icon". All code below was written in the cloud WITHOUT a compiler; nothing was built or seen on the phone when this note was written.
 
 ## Where the code is

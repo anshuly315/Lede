@@ -19,7 +19,10 @@
 - **The Lede colour**, now the default: the logo's exact blue, orange and navy across the whole app.
 - **Feeds** look like a tidy list: open a group from the round arrow on the left, counts in orange
   pills on the right.
-- **A new opening animation**: the logo draws itself and glides into the top bar.
+- **A new app icon**: a page with an orange first line sending out feed waves; violet in dark mode.
+- **A new opening animation**: the app icon builds itself and glides into the top bar (in Classic, with
+  the name and "News, understood." on the way).
+- **Three looks for the Feeds top card**: Lede art, Greeting or Plain (Settings → Feeds page → Top card).
 - **Sync shows in the logo** on Feeds; the article lists use a loader that matches your look.
 - **Glass looks** picked by swiping live previews; the bottom bar's pill sets off the moment you touch
   a tab.

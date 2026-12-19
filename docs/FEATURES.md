@@ -138,9 +138,17 @@ The full feature list, section by section. For the short version, see the [READM
   are written.
 
 ## Read your way
-- **Opening**: the Lede mark builds itself and opens onto your feeds like a lens. Choose the ring
-  colour, Lens or Shapes, and a background (none, a headline ticker or an old newspaper) in Advanced
-  settings, or keep the Classic Signal opening. Or pick one of the three startup looks (Front page,
+- **Opening**: the app icon builds itself (pages fan out, the orange first line sweeps in, sparkles and
+  feed waves), then glides into the Lede logo on Feeds. In Classic the name, the blue swish and "News,
+  understood." join it in the middle first. E-ink shows a still masthead. Advanced settings → Motion →
+  Opening animation → *By style* brings back each style's own opening instead: in Expressive the Lede
+  mark builds itself and opens onto your feeds like a lens (choose the ring colour, Lens or Shapes, and
+  a background: none, a headline ticker or an old newspaper); in Classic, the Signal opening.
+- **Feeds top card**: three looks in Settings → Feeds page → Top card. *Lede art* (the default): the
+  sun by day and the moon by night. *Greeting*: a greeting for the time of day, the count in a cookie
+  and your busiest folder (Brief You's animated card; quieter in Classic, a paper card in E-ink).
+  *Plain*: the card without artwork. With Glass effect on, all three frost.
+- **Startup looks**: or pick one of the three startup looks (Front page,
   Night edition, Signal line): it draws its own opening, which ends in the middle, the mark growing a
   little as it fades into your feeds; *Take the tour* follows the look.
 - **Article bars**: Read aloud and Translate at the top; Previous · Star · Full article · AI · Next at
@@ -212,7 +220,7 @@ The full feature list, section by section. For the short version, see the [READM
 - **Readable colours**: whatever colour, style and contrast you pick, text is kept readable on what
   it sits on. With another colour than Lede's, the Settings banner and icons take that colour; the
   Settings header can also be a plain title or a compact row (Advanced settings → Look).
-- **Animations**: a short opening animation in which the logo draws itself and lands in the top bar,
+- **Animations**: a short opening animation in which the app icon builds itself and lands in the top bar,
   and one setting for every animation in the app: like the system, full, fast or off.
 - **Find missing pictures**: for articles whose feed sends no picture, Lede uses the one the
   article's page shares (after each refresh, on Wi-Fi).

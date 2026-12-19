@@ -23,8 +23,11 @@ Last updated: 5 December 2026.
 - App IDs: **`com.ay.lede`** (release) and **`com.ay.lede.nightly`** (test builds, named *Lede
   Nightly*, installs next to Lede). The Kotlin package is still `me.ash.reader` and Brief You's code
   sits in `brief/` (on purpose, see §3): renaming them would break backups and every merge.
-- Icon: a bold **L** beside the opening lines of a story, the first line (the lede) in orange, ink
-  `#1F3A5F` on paper `#F4EFE6` (`res/drawable/ic_launcher_*`). Nightly uses a cool blue background.
+- Icon (v3, 19 Dec 2026, branch `lede-icon-build`; see `docs/HANDOVER-ICON.md`): a cream page tilted 7 degrees
+  with two blue pages fanned behind it, a bold orange first line with three sparkles, and two feed waves. Blue
+  tile by day, violet in dark mode and for Nightly (`res/drawable/ic_launcher_*`, source art in `tools/icon/v3`;
+  do not run the old `tools/icon/make_launcher_icons.py`). Until that branch is merged, main still has the
+  earlier icon: a bold **L** beside the opening lines of a story.
 - Phones: Android 8.0+ (minSdk 26), 64-bit ARM only.
 - The owner: a psychiatrist in India who reads mostly English; Local account; tests on a vivo phone
   (Android 17). Builds are checked only through GitHub Actions.
@@ -1121,3 +1124,17 @@ Owner's checklist, in order:
   (line height of every list text; seen on previews and wrapped titles, 0.8–1.8×) are labelled sliders
   with a tick per step, over a live two-story sample (`ViewTextSample`) drawn with the list's styles; a
   muted line says when line spacing can't show (Headlines, or previews off).
+
+### 19-20 Dec 2026: icon v3, Icon opening, top card looks (branch `lede-icon-build`, worktree `D:\Repos\Lede-icon`)
+
+Full note: `docs/HANDOVER-ICON.md` (read its "Status on 20 Dec" first). In short:
+
+- New launcher, themed and notification icons; the four launcher shortcuts are no longer published.
+- Opening animation: "Icon" is the default (Advanced settings → Motion → Opening animation → Opening: Icon / By
+  style). In Classic the Icon opening has Signal's moment in the middle (`IconOpening(signal = true)`).
+- Feeds top card: three looks (Lede art, Greeting, Plain) in Settings → Feeds page → Top card. Greeting is Brief
+  You's animated card (`brief/feeds/HomeHero.kt`, GPL-3.0, credit kept), restyled per design style. All three frost
+  with Glass on (`CardGlassLight`).
+- Feeds page settings lost the Filter bar's Style and Horizontal padding rows (duplicates of Bar & buttons).
+- Based on `757e8b5c` + the "r36" fixes; pushed; not merged anywhere. From 20 Dec this is the one working branch:
+  the Duet thread (Add feeds, polish) continues here too.
