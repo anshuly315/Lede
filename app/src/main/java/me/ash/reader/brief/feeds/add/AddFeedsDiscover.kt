@@ -949,6 +949,10 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
         found.isEmpty() -> Text("Nothing found on ${kind.label} for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else -> found.forEach { SourceItem(it, a, card = false) }
     }
+    if (kind == FeedCatalogue.Kind.Reddit && !looksLikeLink) SaveSearchCard(
+        "Follow Reddit posts about \"$text\"",
+        "A feed of new posts across Reddit that match these words, newest first. Add -word to leave words out.",
+    ) { a.follow("https://www.reddit.com/search.rss?sort=new&q=" + java.net.URLEncoder.encode(text, "UTF-8"), "Reddit: $text") }
     Text(
         when (kind) {
             FeedCatalogue.Kind.Podcast -> "Search: Apple's podcast directory, as GlassCast uses it."
@@ -967,6 +971,20 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
  * Newest, date and length filters, through NewPipeExtractor. Following a video or a live stream follows
  * its channel. If the extractor finds nothing for channels, the older page reading is tried.
  */
+/** Lede (19 Dec, discovery step 4): turns the search on screen into a feed that keeps finding new matches. */
+@Composable
+internal fun SaveSearchCard(title: String, sub: String, onSave: () -> Unit) {
+    Surface(shape = AddLook.r(16), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).clip(AddLook.r(16)).clickable { onSave() }) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
+        }
+    }
+}
+
 private object YouTubeChoice {
     var type by mutableStateOf(YouTubeSearch.Type.Channels)
     var newest by mutableStateOf(false)
@@ -1019,6 +1037,10 @@ private fun YouTubeLive(query: String, a: AddFeedsActions) {
         found.isEmpty() -> Text("Nothing found on YouTube for that" + (if (videos && (c.within != YouTubeSearch.When.Any || c.length != YouTubeSearch.Length.Any)) " with these filters." else "."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else -> found.forEach { SourceItem(it, a, card = false) }
     }
+    if (videos && text.isNotBlank()) SaveSearchCard(
+        "Save this search as a feed",
+        "New videos for \"$text\"" + (if (c.within != YouTubeSearch.When.Any) " (" + c.within.label.lowercase() + ")" else "") + " arrive with every refresh. Add -word to leave words out.",
+    ) { a.follow(YouTubeSearch.SavedSearch.addressOf(text, c.within.days), "YouTube: $text") }
     Text(
         "Search: YouTube, read by NewPipe's extractor; no Google account. YouTube orders results; Newest, date and length sort and filter what it returns.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp),
@@ -1308,6 +1330,18 @@ private fun TelegramPane(a: AddFeedsActions) {
                 onClick = { a.follow(me.ash.reader.brief.feeds.WebFeed.addressOf("https://t.me/s/$channel"), "@$channel") },
                 modifier = Modifier.padding(top = 10.dp),
             ) { Text("Follow @$channel") }
+            // Lede (19 Dec, discovery step 4): only the posts of this channel that match some words or a #hashtag,
+            // from Telegram's own search of the channel's public page (t.me/s/name?q=…), as RSSHub does. No login.
+            var words by remember { mutableStateOf("") }
+            androidx.compose.material3.OutlinedTextField(
+                value = words, onValueChange = { words = it },
+                placeholder = { Text("Only posts about… (words or #hashtag)") },
+                singleLine = true, shape = AddLook.r(14), modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+            )
+            if (words.isNotBlank()) SaveSearchCard(
+                "Follow @$channel posts about \"${words.trim()}\"",
+                "Telegram searches the channel at every refresh; only matching posts come in.",
+            ) { a.follow(me.ash.reader.brief.feeds.WebFeed.addressOf("https://t.me/s/$channel?q=" + java.net.URLEncoder.encode(words.trim(), "UTF-8")), "@$channel: ${words.trim()}") }
         }
         Text(
             "Public channels only. Lede reads the channel's public page from your phone, so no Telegram account is needed. Private groups can't be followed.",

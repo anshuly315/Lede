@@ -195,6 +195,61 @@ object YouTubeSearch {
         }
     }
 
+    /**
+     * Lede (19 Dec, discovery step 4): a saved YouTube search, kept as a feed. Its address is the search
+     * page with `#lede-search=yt` (and `&days=N` for "only the last N days"); each refresh searches again
+     * and the newest videos become the feed's items. Words with a minus (-word) are left out by YouTube.
+     */
+    object SavedSearch : VirtualFeeds.Source {
+        override val name = "youtube-search"
+        private const val MARK = "#lede-search=yt"
+
+        fun addressOf(query: String, days: Long = 0): String =
+            "https://www.youtube.com/results?search_query=" + java.net.URLEncoder.encode(query.trim(), "UTF-8") + MARK + (if (days > 0) "&days=$days" else "")
+
+        override fun handles(url: String) = url.contains(MARK)
+        override fun siteOf(url: String) = "https://www.youtube.com/"
+
+        private fun queryOf(url: String) = java.net.URLDecoder.decode(url.substringAfter("search_query=").substringBefore('#').substringBefore('&'), "UTF-8")
+
+        override suspend fun build(client: OkHttpClient, url: String): SyndFeed = withContext(Dispatchers.IO) {
+            init()
+            val query = queryOf(url)
+            val days = url.substringAfter("&days=", "").toLongOrNull() ?: 0L
+            val extractor = ServiceList.YouTube.getSearchExtractor(query, listOf(YoutubeSearchQueryHandlerFactory.VIDEOS), "")
+            extractor.fetchPage()
+            var page = extractor.initialPage
+            val videos = ArrayList(page.items.filterIsInstance<StreamInfoItem>())
+            if (page.hasNextPage()) runCatching { page = extractor.getPage(page.nextPage); videos += page.items.filterIsInstance<StreamInfoItem>() }
+            val now = System.currentTimeMillis()
+            val kept = videos
+                .filter { v -> days <= 0 || dateOf(v).let { it > 0 && now - it <= days * 86_400_000L } }
+                .distinctBy { it.url }
+                .sortedByDescending { dateOf(it) }
+            SyndFeedImpl().apply {
+                feedType = "atom_1.0"
+                title = "YouTube: $query"
+                link = url.substringBefore('#')
+                description = "Videos matching \"$query\""
+                entries = kept.map { v ->
+                    SyndEntryImpl().apply {
+                        title = v.name
+                        link = v.url
+                        uri = v.url
+                        author = v.uploaderName
+                        publishedDate = dateOf(v).takeIf { it > 0 }?.let { Date(it) }
+                        description = SyndContentImpl().apply {
+                            type = "text/html"
+                            value = (picture(v)?.let { "<p><img src=\"$it\"></p>" } ?: "") +
+                                "<p>" + listOfNotNull(v.uploaderName, duration(v.duration), count(v.viewCount, "views")).joinToString(" · ") + "</p>" +
+                                (v.shortDescription?.let { "<p>$it</p>" } ?: "")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /** Used by RssHelper only after a YouTube channel's RSS failed. */
     object ChannelFallback : VirtualFeeds.Source {
         override val name = "youtube-channel-fallback"
