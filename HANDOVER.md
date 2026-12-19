@@ -282,6 +282,18 @@ a "N files updated" notice when done.
 (On a computer with Android Studio you can build normally: `./gradlew assembleGithubRelease`,
 or `assembleGithubNightly`.)
 
+**Laptop folders (19 Dec 2026).** `D:\Repos` keeps only what builds Lede: `D:\Repos\Lede` (main checkout,
+branch `lede-test`, holds the owner's own uncommitted Gradle files: leave them) and `D:\Repos\Lede-reading`
+(worktree used for integration builds; on 19 Dec it held `claude/project-thread-hb7am2`). Two more worktrees
+are kept because they hold work not on GitHub: `Lede-build` (`lede-test-build`, 5 local commits ahead of
+origin) and `Lede-daynight` (`lede-daynight`, one local WIP commit, the Day/Night menu row). `Lede-topicart`
+was removed (its branch `topic-art-mockups` is on GitHub; its loose mock-ups were moved to
+`D:\Repos\_scratch\topicart-mockups-2026-12-19`). Command-line build the way Android Studio does it: JDK is
+`C:\Program Files\Android\Android Studio1\jbr` (note the **1**), then from the worktree
+`gradlew.bat :app:assembleGithubNightly --no-daemon` (about 5 minutes); APK at
+`app\build\outputs\apk\github\nightly\app-github-nightly.apk`. Run it detached (`Start-Process` with a
+`cd /d <worktree> &&` prefix and full paths, or cmd can't find `gradlew.bat`) and log to a file.
+
 | Workflow | When | What |
 | --- | --- | --- |
 | `build.yaml` "Build" | push to `main` (not when a push only changes documents: `.md` files, the README's pictures in `.github/assets` and `.github/readme`, issue templates, FUNDING or LICENSE) | Builds `githubRelease` and publishes a **GitHub release "Lede 1.0.0 (build N)"** (tag `1.0.0.N`), marked latest. N = this workflow's run number (also the versionCode). Release notes = the **last commit message on main** (so a merge commit with a full changelog becomes the release notes). |
