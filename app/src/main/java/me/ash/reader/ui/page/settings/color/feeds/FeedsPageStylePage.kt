@@ -176,27 +176,14 @@ fun FeedsPageStylePage(
                 }
 
                 // Filter Bar
-                item {
+                if (!me.ash.reader.brief.ui.style.BriefStyle.paper) item { // Lede (20 Dec): its one row left has no effect in E-ink
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = stringResource(R.string.filter_bar),
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    SettingItem(
-                        title = stringResource(R.string.style),
-                        desc = filterBarStyle.toDesc(context),
-                        onClick = {
-                            filterBarStyleDialogVisible = true
-                        },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.horizontal_padding),
-                        desc = "${filterBarPadding}dp",
-                        onClick = {
-                            filterBarPaddingValue = filterBarPadding
-                            filterBarPaddingDialogVisible = true
-                        },
-                    ) {}
+                    // Lede (owner, 20 Dec): Style and Horizontal padding were here too; they are set on Bar & buttons
+                    // (for Feeds and the lists together), so only the row that page lacks stays.
                     if (!me.ash.reader.brief.ui.style.BriefStyle.paper) SettingItem( // Lede (owner, 12 Dec): no effect in E-ink
                         title = stringResource(R.string.tonal_elevation),
                         desc = "${filterBarTonalElevation.value}dp",

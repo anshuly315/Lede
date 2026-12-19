@@ -75,7 +75,7 @@ fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
         updated -> me.ash.reader.brief.looks.LookOpening(me.ash.reader.brief.looks.StartupLook.Night, onFinished, modifier)
         else -> when (me.ash.reader.brief.looks.StartStyle.current()) {
             me.ash.reader.brief.looks.StartStyle.Eink -> me.ash.reader.brief.looks.EinkMasthead(onFinished)
-            me.ash.reader.brief.looks.StartStyle.Classic -> if (icon) IconOpening(onFinished, modifier) else ClassicSignal(onFinished, modifier)
+            me.ash.reader.brief.looks.StartStyle.Classic -> if (icon) IconOpening(onFinished, modifier, signal = true) else ClassicSignal(onFinished, modifier) // Lede (owner, 20 Dec): Classic's Icon opening has Signal's moment in the middle
             me.ash.reader.brief.looks.StartStyle.Expressive -> if (icon) IconOpening(onFinished, modifier) else LedeOpening(onFinished, modifier)
         }
     }

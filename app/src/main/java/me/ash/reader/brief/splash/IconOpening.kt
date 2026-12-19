@@ -47,6 +47,7 @@ import me.ash.reader.brief.brand.ledeLettersVector
 import me.ash.reader.brief.brand.ledeSwishVector
 
 private const val ICON_MS = 2350f
+private const val ICON_SIGNAL_MS = 2900f
 private fun seg(t: Float, from: Float, to: Float): Float = ((t - from) / (to - from)).coerceIn(0f, 1f)
 private fun ease(t: Float): Float = t * t * (3f - 2f * t)
 private fun easeOut(t: Float): Float = 1f - (1f - t) * (1f - t) * (1f - t)
@@ -61,9 +62,15 @@ private fun mix(a: Float, b: Float, k: Float): Float = a + (b - a) * k
  * "Lede" mark is drawn out of it, and the icon shrinks away into the mark while the background clears. Blue tile
  * on light themes, violet on dark ones (as the launcher icon). About 2.3 s. Drawn from the icon's own numbers
  * (tools/icon/v3/fg_day.svg, 108 units; the launcher shows the middle 72).
+ *
+ * Lede (owner, 20 Dec): with [signal] (Classic's opening) the middle gains Classic Signal's moment before it flies:
+ * a ripple spreads from the first line's end, the icon steps left, "Lede" is drawn out beside it, the blue swish and
+ * the two orange curves follow, and "News, understood." shows for a moment. Then icon and name glide to the Feeds
+ * logo together. About 2.9 s.
  */
 @Composable
-fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: Boolean = false) {
+fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: Boolean = false, signal: Boolean = false) {
+    val total = if (signal) ICON_SIGNAL_MS else ICON_MS
     val ms = remember { Animatable(0f) }
     DisposableEffect(Unit) {
         if (!preview) LogoAnchor.splashShowing = true
@@ -77,11 +84,11 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
             // The Opening animation page's small preview plays on a loop.
             while (true) {
                 ms.snapTo(0f)
-                ms.animateTo(ICON_MS, tween(ICON_MS.toInt(), easing = LinearEasing))
+                ms.animateTo(total, tween(total.toInt(), easing = LinearEasing))
                 delay(900)
             }
         }
-        ms.animateTo(ICON_MS, tween(ICON_MS.toInt(), easing = LinearEasing))
+        ms.animateTo(total, tween(total.toInt(), easing = LinearEasing))
         LogoAnchor.splashShowing = false
         onFinished()
     }
@@ -111,10 +118,16 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
     val s3 = pop(seg(t, 1050f, 1350f))
     val w1 = easeOut(seg(t, 1000f, 1300f))
     val w2 = easeOut(seg(t, 1120f, 1420f))
-    val fly = easeInOut(seg(t, 1350f, 1950f))
-    val wipe = ease(seg(t, 1650f, 2100f))
-    val melt = ease(seg(t, 1950f, 2300f))
-    val fade = ease(seg(t, 1500f, 2100f))
+    val fly = if (signal) easeInOut(seg(t, 2150f, 2750f)) else easeInOut(seg(t, 1350f, 1950f))
+    val wipe = if (signal) ease(seg(t, 1400f, 1850f)) else ease(seg(t, 1650f, 2100f))
+    val melt = if (signal) ease(seg(t, 2500f, 2850f)) else ease(seg(t, 1950f, 2300f))
+    val fade = if (signal) ease(seg(t, 2250f, 2800f)) else ease(seg(t, 1500f, 2100f))
+    // Signal's moment (Classic): the ripple, the step to the left, the swish, the curves and the line of words.
+    val ripple = seg(t, 1000f, 1600f)
+    val slide = if (signal) easeInOut(seg(t, 1300f, 1750f)) else 0f
+    val swishIn = if (signal) easeOut(seg(t, 1700f, 1980f)) else 1f
+    val curves = if (signal) easeOut(seg(t, 1650f, 1980f)) else 1f
+    val words = if (signal) ease(seg(t, 1850f, 2050f)) * (1f - ease(seg(t, 2150f, 2330f))) else 0f
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val density = LocalDensity.current
@@ -133,8 +146,16 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
         // With a logo to land on: it lands on the start of the mark, as tall as the mark, then shrinks away into it.
         // Without one (a page covers Feeds): it leaves where it stands, a little larger.
         val endS = markH * 1.1f
-        val side = if (anchor != null) mix(restS, endS, fly) * (1f - melt) else restS * (1f + 0.06f * melt)
-        val centre = if (anchor != null) Offset(mix(restC.x, anchor.left + endS / 2f, fly), mix(restC.y, anchor.top + markH / 2f, fly)) else restC
+        // Classic's lock-up in the middle: the icon a little smaller on the left, the name beside it.
+        val lockS = restS * 0.8f
+        val bigH = lockS * 0.6f
+        val bigW = bigH * MARK_W / MARK_H
+        val gap = lockS * 0.14f
+        val lockLeft = (screenW - (lockS + gap + bigW)) / 2f
+        val midS = mix(restS, lockS, slide)
+        val midC = Offset(mix(restC.x, lockLeft + lockS / 2f, slide), restC.y)
+        val side = if (anchor != null) mix(midS, endS, fly) * (1f - melt) else midS * (1f + 0.06f * melt)
+        val centre = if (anchor != null) Offset(mix(midC.x, anchor.left + endS / 2f, fly), mix(midC.y, anchor.top + markH / 2f, fly)) else midC
 
         // The background: the system splash's flat colour with a soft glow, clearing as the icon lands.
         Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = if (preview) 1f else 1f - fade }) {
@@ -144,8 +165,46 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
             drawRect(Brush.radialGradient(listOf(c.copy(alpha = glow), base.copy(alpha = 0f)), center = Offset(size.width / 2f, size.height * 0.4f), radius = size.maxDimension * 0.6f))
         }
 
+        // Classic (signal): the name beside the icon, then gliding with it to the Feeds logo (or fading where it stands).
+        if (signal && wipe > 0f) {
+            val bigLeft = lockLeft + lockS + gap
+            val bigTop = restC.y - bigH / 2f
+            val w = if (anchor != null) mix(bigW, markW, fly) else bigW
+            val h = w * MARK_H / MARK_W
+            val left = if (anchor != null) mix(bigLeft, anchor.left, fly) else bigLeft
+            val top = if (anchor != null) mix(bigTop, anchor.top, fly) else bigTop
+            Box(
+                Modifier
+                    .offset { IntOffset(left.toInt(), top.toInt()) }
+                    .size(with(density) { w.toDp() }, with(density) { h.toDp() })
+                    .graphicsLayer { alpha = if (anchor != null) 1f else 1f - melt },
+            ) {
+                Image(swish, null, Modifier.fillMaxSize().drawWithContent { clipRect(right = size.width * swishIn) { this@drawWithContent.drawContent() } })
+                Image(letters, "Lede", Modifier.fillMaxSize().drawWithContent { clipRect(right = size.width * wipe) { this@drawWithContent.drawContent() } })
+                Canvas(Modifier.fillMaxSize()) {
+                    val k = size.width / MARK_W
+                    val o = Offset((475.57f - MARK_X) * k, (130f - MARK_Y) * k)
+                    val st = Stroke(16f * k, cap = StrokeCap.Round)
+                    val orange = Brush.linearGradient(listOf(Color(0xFFFF931E), Color(0xFFF25200)), start = Offset((475.57f - MARK_X) * k, (58f - MARK_Y) * k), end = Offset((547.57f - MARK_X) * k, o.y))
+                    if (curves > 0f) {
+                        drawArc(orange, -90f, 90f * curves, false, topLeft = o - Offset(40f * k, 40f * k), size = Size(80f * k, 80f * k), style = st)
+                        drawArc(orange, -90f, 90f * curves, false, topLeft = o - Offset(72f * k, 72f * k), size = Size(144f * k, 144f * k), style = st)
+                    }
+                }
+            }
+            if (words > 0f) {
+                androidx.compose.material3.Text(
+                    "News, understood.",
+                    color = ink.copy(alpha = 0.75f * words),
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.offset { IntOffset(0, (restC.y + lockS * 0.62f).toInt()) }.then(Modifier.size(maxWidth, 28.dp)),
+                )
+            }
+        }
+
         // The real mark, drawn out of the icon from its left end.
-        if (anchor != null && wipe > 0f) {
+        if (!signal && anchor != null && wipe > 0f) {
             Box(
                 Modifier
                     .offset { IntOffset(anchor.left.toInt(), anchor.top.toInt()) }
@@ -176,6 +235,10 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
                 translate(-18f, -18f)
             }) {
                 clipPath(squircle) { drawIcon(dark, fan, bar, s1, s2, s3, w1, w2) }
+                // Classic Signal's ripple, spreading once from where the feed waves start (the first line's right end).
+                if (signal && ripple > 0f && ripple < 1f) {
+                    drawCircle(Color(0xFFFF9A3A).copy(alpha = 0.7f * (1f - ripple)), radius = 4f + 62f * easeOut(ripple), center = Offset(62f, 42.4f), style = Stroke(1.6f))
+                }
             }
         }
     }

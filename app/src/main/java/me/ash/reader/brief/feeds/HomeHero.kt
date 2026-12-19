@@ -161,6 +161,15 @@ fun HomeHero(
     val style = me.ash.reader.brief.looks.StartStyle.current()
     val eink = style == me.ash.reader.brief.looks.StartStyle.Eink
     val expressive = style == me.ash.reader.brief.looks.StartStyle.Expressive
+    // Lede (owner, 20 Dec): with Glass on the card frosts like the Lede art card: see-through fill, a pale rim, the glass light.
+    val glass = !eink && me.ash.reader.brief.ui.style.BriefStyle.glass
+    var glassTaps by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val classic = !eink && !expressive
+    // Lede (owner, 20 Dec): Classic moves a little: the line under the name draws once when the card appears and after a sync.
+    val lineDraw = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(classic) {
+        if (classic && me.ash.reader.brief.ui.style.LedeMotion.factor > 0f) { lineDraw.snapTo(0f); lineDraw.animateTo(1f, tween(450, delayMillis = 150)) }
+    }
     val container = if (eink) MaterialTheme.colorScheme.surface else bannerContainer()
     val ink = if (eink) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.contentColorFor(container)
     // As on Trainable's membership card: the colour runs diagonally into a deeper tone.
@@ -338,6 +347,7 @@ fun HomeHero(
     val syncedClean = problem == HeroProblem.None && online
     val syncedCleanNow by androidx.compose.runtime.rememberUpdatedState(syncedClean)
     LaunchedEffect(syncing) {
+        if (classic && wasSyncing && !syncing && me.ash.reader.brief.ui.style.LedeMotion.factor > 0f) { lineDraw.snapTo(0f); lineDraw.animateTo(1f, tween(450)) }
         if (expressive && wasSyncing && !syncing && syncedCleanNow) {
             pulse.animateTo(1.14f, androidx.compose.animation.core.tween(110, easing = androidx.compose.animation.core.FastOutSlowInEasing))
             pulse.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.32f, stiffness = 380f))
@@ -404,18 +414,21 @@ fun HomeHero(
         modifier = with(press) { modifier.padding(horizontal = 16.dp).squeeze().fillMaxWidth() },
         color = Color.Transparent,
         shape = RoundedCornerShape(press.corner),
-        border = if (eink) androidx.compose.foundation.BorderStroke(1.5.dp, ink) else null,
+        border = if (eink) androidx.compose.foundation.BorderStroke(1.5.dp, ink) else if (glass) me.ash.reader.brief.ui.lookCardFill(container).second else null,
         contentColor = ink,
         interactionSource = press.interaction,
         onClick = {
             view.playSoundEffect(SoundEffectConstants.CLICK)
             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
+            glassTaps++
             if (noFeeds) onAddFeed() else onClick()
         },
     ) {
         androidx.compose.runtime.CompositionLocalProvider(LocalPressFeel provides press) {
-            Box(if (expressive) Modifier.background(Brush.linearGradient(listOf(container, gradientEnd))) else Modifier.background(container)) {
+            val frost = if (glass) 0.55f else 1f
+            Box(if (expressive) Modifier.background(Brush.linearGradient(listOf(container.copy(alpha = frost), gradientEnd.copy(alpha = frost)))) else Modifier.background(container.copy(alpha = frost))) {
                 if (!eink) FaintCookies(animateBackground && expressive, Modifier.matchParentSize())
+                if (glass) CardGlassLight(glassTaps, Modifier.matchParentSize())
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp)) {
                     Row(
                         Modifier.fillMaxWidth().height(28.dp),
@@ -572,7 +585,7 @@ fun HomeHero(
                                         fontSize = 22.sp,
                                     ),
                                 )
-                                if (sentenceText.isNotEmpty()) HeroSentence(sentenceText, nameText, ink, animateBackground && expressive)
+                                if (sentenceText.isNotEmpty()) HeroSentence(sentenceText, nameText, ink, animateBackground && expressive, straight = classic, reveal = { lineDraw.value })
                             }
                         }
                     }
@@ -635,7 +648,7 @@ private fun fontScaleOf(density: androidx.compose.ui.unit.Density): Float = dens
 
 /** The card's sentence: numbers in bold, and a group's name under a wavy line. */
 @Composable
-private fun HeroSentence(text: String, name: String?, ink: Color, animate: Boolean = true) {
+private fun HeroSentence(text: String, name: String?, ink: Color, animate: Boolean = true, straight: Boolean = false, reveal: () -> Float = { 1f }) {
     // The wavy line drifts sideways, one wave per 1.6 s, only while the screen is in front and motion is allowed.
     // It is drawn in a small layer of its own over the text, from a path built once, so the text is not
     // redrawn with it and nothing is allocated per frame.
@@ -679,7 +692,7 @@ private fun HeroSentence(text: String, name: String?, ink: Color, animate: Boole
                         val end = (start + name!!.length).coerceAtMost(text.length)
                         val half = 3.dp.toPx()
                         val amp = 1.6.dp.toPx()
-                        val bend = if (me.ash.reader.brief.ui.style.BriefStyle.paper) 0f else amp // Lede: a straight rule in E-ink
+                        val bend = if (me.ash.reader.brief.ui.style.BriefStyle.paper || straight) 0f else amp // Lede: a straight rule in E-ink and Classic
                         val stroke = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round)
                         // One wavy line under each line of the name: its span, and the wave drawn once from just left of it.
                         class Underline(val from: Float, val to: Float, val y: Float, val path: Path)
@@ -706,7 +719,7 @@ private fun HeroSentence(text: String, name: String?, ink: Color, animate: Boole
                         onDrawBehind {
                             val shift = wave.value * half * 2
                             for (u in lines) {
-                                clipRect(u.from, u.y - amp * 3, u.to, u.y + amp * 3) {
+                                clipRect(u.from, u.y - amp * 3, u.from + (u.to - u.from) * reveal().coerceIn(0f, 1f), u.y + amp * 3) {
                                     translate(left = shift) { drawPath(u.path, ink.copy(alpha = 0.7f), style = stroke) }
                                 }
                             }

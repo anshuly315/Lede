@@ -15,7 +15,7 @@ import androidx.core.content.edit
  */
 enum class TopCardLook(val label: String, val desc: String) {
     Art("Lede art", "Sun by day, moon by night"),
-    Greeting("Brief You", "Brief You's animated card: greeting, count in a cookie"),
+    Greeting("Greeting", "A greeting and the count in a cookie"), // Lede (owner, 20 Dec): renamed from "Brief You"; it is still Brief You's card (credited in HomeHero.kt and Help)
     Plain("Plain", "The card without artwork"),
 }
 

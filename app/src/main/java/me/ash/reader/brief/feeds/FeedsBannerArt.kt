@@ -79,25 +79,48 @@ fun FeedsBannerArt(pulse: Int, modifier: Modifier = Modifier) {
         // card's top right and scaled to cover it; [u] is one unit of that box.
         val u = maxOf(size.width / 300f, size.height / 90f)
         if (classic) classicArt(night, u, t, wave, accent) else expressiveArt(night, u, t, wave, waveColour)
-        if (glass) {
-            // The glass's own light: a bright line along the top edge, a soft inner shadow at the bottom, a faint grain
-            // so the frost never bands, and one slow, faint sheen per tap.
-            drawLine(Color.White.copy(alpha = if (night) 0.28f else 0.85f), Offset(20.dp.toPx(), 0.5.dp.toPx()), Offset(size.width - 20.dp.toPx(), 0.5.dp.toPx()), 1.dp.toPx())
-            drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = if (night) 0.06f else 0.22f), 0.22f to Color.Transparent))
-            drawRect(Brush.verticalGradient(0.7f to Color.Transparent, 1f to Color.Black.copy(alpha = if (night) 0.22f else 0.10f)))
-            drawPoints(grainPoints(size), androidx.compose.ui.graphics.PointMode.Points, (if (night) Color.White else Color.Black).copy(alpha = 0.06f), strokeWidth = 1.dp.toPx())
-            if (t > 0f && t < 0.45f) {
-                val x = (t / 0.45f) * (size.width + 160.dp.toPx()) - 80.dp.toPx()
-                val peak = if (night) 0.07f else 0.18f
-                drawRect(
-                    Brush.linearGradient(
-                        listOf(Color.Transparent, Color.White.copy(alpha = peak), Color.Transparent),
-                        start = Offset(x - 60.dp.toPx(), 0f), end = Offset(x + 60.dp.toPx(), size.height),
-                    ),
-                )
-            }
+        if (glass) glassLight(night, t)
+    }
+}
+
+/**
+ * The glass's own light on a card: a bright line along the top edge, a soft inner shadow at the bottom, a faint grain
+ * so the frost never bands, and one slow, faint sheen while [t] runs from 0 to 0.45.
+ */
+private fun DrawScope.glassLight(night: Boolean, t: Float) {
+    drawLine(Color.White.copy(alpha = if (night) 0.28f else 0.85f), Offset(20.dp.toPx(), 0.5.dp.toPx()), Offset(size.width - 20.dp.toPx(), 0.5.dp.toPx()), 1.dp.toPx())
+    drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = if (night) 0.06f else 0.22f), 0.22f to Color.Transparent))
+    drawRect(Brush.verticalGradient(0.7f to Color.Transparent, 1f to Color.Black.copy(alpha = if (night) 0.22f else 0.10f)))
+    drawPoints(grainPoints(size), androidx.compose.ui.graphics.PointMode.Points, (if (night) Color.White else Color.Black).copy(alpha = 0.06f), strokeWidth = 1.dp.toPx())
+    if (t > 0f && t < 0.45f) {
+        val x = (t / 0.45f) * (size.width + 160.dp.toPx()) - 80.dp.toPx()
+        val peak = if (night) 0.07f else 0.18f
+        drawRect(
+            Brush.linearGradient(
+                listOf(Color.Transparent, Color.White.copy(alpha = peak), Color.Transparent),
+                start = Offset(x - 60.dp.toPx(), 0f), end = Offset(x + 60.dp.toPx(), size.height),
+            ),
+        )
+    }
+}
+
+/**
+ * Lede (owner, 20 Dec): the same glass light for the top card's other two looks (Greeting and Plain), which have no
+ * artwork. Draws nothing unless Glass is on; one sheen passes each time [pulse] goes up.
+ */
+@Composable
+fun CardGlassLight(pulse: Int, modifier: Modifier = Modifier) {
+    if (BriefStyle.paper || !BriefStyle.glass) return
+    val night = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val loop = remember { Animatable(0f) }
+    LaunchedEffect(pulse) {
+        if (pulse > 0 && LedeMotion.factor > 0f) {
+            loop.snapTo(0f)
+            loop.animateTo(1f, tween(5000, easing = LinearEasing))
+            loop.snapTo(0f)
         }
     }
+    Canvas(modifier.fillMaxSize()) { glassLight(night, loop.value) }
 }
 
 /** A fixed scatter of grain dots over [s] (the same every frame, so it never shimmers). */

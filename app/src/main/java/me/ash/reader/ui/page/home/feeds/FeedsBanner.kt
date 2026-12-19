@@ -67,7 +67,9 @@ fun FeedsBanner(
     var showExtra by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var held by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val canHold = onGist != null || onTriage != null
+    var taps by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) } // Lede (20 Dec): the Plain look's glass sheen, once per tap
     val tapCard = {
+        taps++
         haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
         onClick()
     }
@@ -92,7 +94,7 @@ fun FeedsBanner(
             else me.ash.reader.brief.feeds.FeedsBannerIcon(filter.iconOutline, popKey = iconPop) { pulse++ }
             androidx.compose.foundation.layout.Spacer(Modifier.width(16.dp))
         },
-        art = if (plain) null else ({ me.ash.reader.brief.feeds.FeedsBannerArt(pulse) }),
+        art = if (plain) ({ me.ash.reader.brief.feeds.CardGlassLight(taps) }) else ({ me.ash.reader.brief.feeds.FeedsBannerArt(pulse) }), // Lede (owner, 20 Dec): Plain gets the glass light too (nothing with Glass off)
         extra = extra?.takeIf { showExtra },
         onDescHold = if (extra != null) ({ haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); showExtra = !showExtra }) else null,
         action = {
