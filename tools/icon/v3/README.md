@@ -9,7 +9,7 @@ Files here are the source art (108dp adaptive canvas, safe zone = 66dp circle):
 
 - `fg_day.svg`, `fg_night.svg`: foreground layers (night tints the back pages violet).
 - `bg_day.svg`, `bg_night.svg`: background tiles (the XMLs in res/drawable are hand-written to match).
-- `mono.svg`: themed (monochrome) icon, white glyph on transparent.
+- `mono.svg`: themed (monochrome) icon, white glyph on transparent: front page plus the two back pages, solid with gaps (Anshul's pick, variant "solid" in `mono_variants.js`).
 - `svg2vd.py`: turns `fg_*.svg` into `res/drawable/ic_launcher_foreground(_dark).xml`:
   `python3 tools/icon/v3/svg2vd.py tools/icon/v3/fg_day.svg app/src/main/res/drawable/ic_launcher_foreground.xml`
 - `render_png.js`: renders an SVG to a transparent PNG with Playwright's Chromium:
