@@ -134,11 +134,11 @@ internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { c ->
                     Row(
-                        Modifier.weight(1f).height(52.dp).addTile(AddLook.r(14)).clickable { onOpen(c) }.padding(horizontal = 12.dp),
+                        Modifier.weight(1f).height(52.dp).topicTint(c).clickable { onOpen(c) }.padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Image(painterResource(TopicEmoji.of(c)), null, Modifier.size(26.dp), colorFilter = if (AddLook.paper) GreyPhoto else null)
-                        Text(tileName(c), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp))
+                        Text(tileName(c), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = if (topicColoured) Color.White else Color.Unspecified, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp))
                     }
                 }
                 repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
@@ -150,6 +150,49 @@ internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, 
 
 /** E-ink shows pictures and icons in greys, like the rest of that look. */
 internal val GreyPhoto = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) })
+
+/**
+ * Lede (owner, 19 Dec, after Folo's coloured Discover categories; picked the colour fade over a soft tint):
+ * each More topics tile is filled with its topic's own colour, fading from lighter on the left to full on the
+ * right, with the name in white; Lede's 3D symbols stay as they are. Slightly darker at night. Classic gets
+ * flat colour (no fade); E-ink stays ink on paper with no colour.
+ */
+internal fun topicColour(c: Category): Color = when (c) {
+    Category.World, Category.Local -> Color(0xFF42A5F5)
+    Category.Politics, Category.Opinion -> Color(0xFF78909C)
+    Category.Money, Category.Startups, Category.Crypto, Category.Marketing -> Color(0xFF43A047)
+    Category.Tech, Category.Programming, Category.Security -> Color(0xFF42A5F5)
+    Category.Ai -> Color(0xFF5C6BC0)
+    Category.Medicine, Category.Health, Category.Fitness -> Color(0xFFEC407A)
+    Category.Science -> Color(0xFF26A69A)
+    Category.Space -> Color(0xFF5C6BC0)
+    Category.Planet, Category.Outdoors -> Color(0xFF66BB6A)
+    Category.Focus -> Color(0xFF7E57C2)
+    Category.Books, Category.LongReads, Category.Languages -> Color(0xFF3F8BB7)
+    Category.Arts, Category.Museums, Category.Photography, Category.Comics -> Color(0xFFFF7043)
+    Category.Music, Category.Movies, Category.Gaming, Category.Humor -> Color(0xFFAB47BC)
+    Category.Food -> Color(0xFFEF5350)
+    Category.Travel -> Color(0xFF29B6F6)
+    Category.Fashion, Category.Home -> Color(0xFFA1887F)
+    Category.Sport -> Color(0xFFFFA726)
+    Category.Uplifting -> Color(0xFFFFCA28)
+}
+
+/** Whether More topics tiles are drawn in colour (not in E-ink). Their text is then white. */
+internal val topicColoured get() = !AddLook.paper
+
+@Composable
+internal fun Modifier.topicTint(c: Category): Modifier {
+    if (AddLook.paper) return addTile(AddLook.r(14))
+    val s = MaterialTheme.colorScheme.surface
+    val night = s.red + s.green + s.blue < 1.5f
+    val base = topicColour(c).let { if (night) Color(it.red * 0.82f, it.green * 0.82f, it.blue * 0.82f) else it }
+    val shape = AddLook.r(14)
+    return clip(shape).then(
+        if (AddLook.classic) Modifier.background(base)
+        else Modifier.background(Brush.horizontalGradient(listOf(base.copy(alpha = 0.67f), base)))
+    )
+}
 
 /** A photo tile of Explore topics: no icon, the name over a dark foot. */
 @Composable
