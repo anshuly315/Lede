@@ -88,7 +88,11 @@ fun MotionPanel(onOpening: () -> Unit) {
             Triple("Opening a story", MotionExtras.open.label, Icons.Outlined.OpenInFull) to { sheet = "open" },
             Triple("Triage cards", MotionExtras.deck.label, Icons.Outlined.Style) to { sheet = "deck" },
             Triple("Hold menu", MotionExtras.hold.label, Icons.Outlined.TouchApp) to { sheet = "hold" },
-            Triple("Opening animation", when (me.ash.reader.brief.looks.StartStyle.current()) { me.ash.reader.brief.looks.StartStyle.Expressive -> "Expressive"; me.ash.reader.brief.looks.StartStyle.Classic -> "Classic Signal"; me.ash.reader.brief.looks.StartStyle.Eink -> "Masthead" }, Icons.Outlined.Slideshow) to onOpening,
+            Triple("Opening animation", run {
+                // Lede (20 Dec): the Icon opening is the default; the tile names what plays in this style.
+                val icon = me.ash.reader.brief.splash.OpeningPrefs.kind == me.ash.reader.brief.splash.OpeningKind.Icon
+                when (me.ash.reader.brief.looks.StartStyle.current()) { me.ash.reader.brief.looks.StartStyle.Expressive -> if (icon) "Icon" else "Expressive"; me.ash.reader.brief.looks.StartStyle.Classic -> if (icon) "Icon and Signal" else "Classic Signal"; me.ash.reader.brief.looks.StartStyle.Eink -> "Masthead" }
+            }, Icons.Outlined.Slideshow) to onOpening,
         )
         tiles.chunked(2).forEachIndexed { r, row ->
             if (r > 0) Spacer(Modifier.height(8.dp))

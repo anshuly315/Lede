@@ -822,7 +822,8 @@ private fun HoldFollowMenu(e: FeedCatalogue.Entry, a: AddFeedsActions, open: Boo
 fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sideways: Boolean = false) {
     val context = LocalContext.current
     var preview by remember(e.url, FeedPreview.version) { mutableStateOf(FeedPreview.cached(e.url)) }
-    if (card) LaunchedEffect(e.url) { FeedPreview.load(context, e.url)?.let { preview = it } } // shown at once from what is known, then fresh
+    var previewFailed by remember(e.url) { mutableStateOf(false) } // Lede (19 Dec): stop the loading line when the site refuses (Reddit without a key)
+    if (card) LaunchedEffect(e.url) { FeedPreview.load(context, e.url)?.let { preview = it } ?: run { previewFailed = true } } // shown at once from what is known, then fresh
     var menu by remember { mutableStateOf(false) }
     val cap = me.ash.reader.brief.motion.rememberHoldCapture() // Lede: the row lifts in the hold menu
     val isFollowed = FollowKey.isFollowed(e.url, LocalFollowed.current)
@@ -869,7 +870,8 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
         }
         if (card) {
             val stories = preview?.items.orEmpty()
-            if (preview == null && sideways) {
+            if (preview == null && previewFailed) Unit
+            else if (preview == null && sideways) {
                 // Lede (owner, 8 Dec): grey boxes the size of the stories while a site loads, so the page doesn't jump.
                 val grey = MaterialTheme.colorScheme.surfaceContainerHigh
                 Row(Modifier.padding(top = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
