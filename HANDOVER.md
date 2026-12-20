@@ -1125,7 +1125,7 @@ Owner's checklist, in order:
   with a tick per step, over a live two-story sample (`ViewTextSample`) drawn with the list's styles; a
   muted line says when line spacing can't show (Headlines, or previews off).
 
-### 19-20 Dec 2026: icon v3, Icon opening, top card looks (branch `lede-icon-build`, worktree `D:\Repos\Lede-icon`)
+### 19-20 Dec 2026: icon v3, Icon opening, top card looks (branch `lede-icon-build`, now merged into main and deleted; worktree `D:\Repos\Lede-icon` is on `main`)
 
 Full note: `docs/HANDOVER-ICON.md` (read its "Status on 20 Dec" first). In short:
 
@@ -1142,3 +1142,6 @@ Full note: `docs/HANDOVER-ICON.md` (read its "Status on 20 Dec" first). In short
   regrouped (Feeds page under Look & feel, Backup & move under You), settings search brought up to date.
 - Widget previews (20 Dec, `8f9176ed`, `75c4ba18`): the launcher's widget list shows a small sample of each of the
   seven widgets (previewLayout, Android 12+), in the phone's colours.
+- Merged into main on 20 Dec (`2f59b5da`, then `2c15e05f`). Branches cleaned the same day: GitHub keeps only
+  `main` and the owner's `lede-test`; `lede-icon-build` and about 60 other merged or superseded branches were
+  deleted after a line-by-line check that their work is on main. Work continues on `main` in `D:\Repos\Lede-icon`.

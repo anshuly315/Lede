@@ -4,6 +4,11 @@
 
 This section is newer than the rest of the note; where they differ, this one is right.
 
+**Since 20 Dec evening:** `lede-icon-build` is merged into `main` and deleted (GitHub has only `main` and the
+owner's `lede-test`). The worktree `D:\Repos\Lede-icon` is on `main`; read "branch `lede-icon-build`" below as history.
+Open on the phone (20 Dec, 23:01): the Nightly showed fresh data (other feeds, no AI model, light tile look) with the
+same install; not caused by an install here (all `adb install -r`); the owner was told and nothing was changed.
+
 - **Built on the laptop.** Worktree `D:\Repos\Lede-icon`, branch **`lede-icon-build`** (pushed). Base: `757e8b5c` (Add feeds
   step 8) + `67b901e4` (the fixes that were on the phone as "r36"), then the six icon commits and the two top card
   commits cherry-picked. Everything compiled on the first try; no fixes were needed.
