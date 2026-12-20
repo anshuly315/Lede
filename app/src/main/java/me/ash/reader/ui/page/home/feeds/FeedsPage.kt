@@ -375,6 +375,7 @@ fun FeedsPage(
                     }
                     item(key = "lede-update-card") { me.ash.reader.brief.update.UpdateCard(newVersion, currentVersion, skipVersion) } // Brief You (Lede): "Lede … is out", after GlassCast
                     item(key = "lede-broken-feeds") { me.ash.reader.brief.feeds.BrokenFeedsNote() } // Lede (owner, 8 Dec)
+                    item(key = "lede-safety-net") { me.ash.reader.brief.backup.SafetyNetCard(feedsUiState.account?.id, groupWithFeedList.sumOf { it.feeds.size }) } // Lede (owner, 20 Dec)
                     item {
                         // Lede (owner, 19 Dec): the "Brief You" top card look is Brief You's own animated hero card (HomeHero.kt).
                         me.ash.reader.brief.feeds.TopCard.init(context)

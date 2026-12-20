@@ -477,7 +477,7 @@ private fun ModelHero(
                 }
                 if (model !is ModelState.Importing) Box {
                     androidx.compose.material3.IconButton(onClick = { menu = true }) {
-                        Icon(Icons.Outlined.MoreVert, contentDescription = null)
+                        Icon(Icons.Outlined.MoreVert, contentDescription = "Model options")
                     }
                     me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { // Lede: the jelly menu
                         if (model is ModelState.Ready) { // Lede (owner, 12 Dec): pick another size

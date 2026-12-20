@@ -399,7 +399,7 @@ fun FeedIconStack(feeds: List<Feed>, max: Int, size: androidx.compose.ui.unit.Dp
             else Modifier.height(size).clip(CircleShape).background(ring).padding(1.5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("+$more", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontFeatureSettings = "tnum", letterSpacing = 0.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text("+$more", style = MaterialTheme.typography.labelSmall.copy(fontSize = me.ash.reader.brief.ui.LedeText.Floor, fontFeatureSettings = "tnum", letterSpacing = 0.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
 }

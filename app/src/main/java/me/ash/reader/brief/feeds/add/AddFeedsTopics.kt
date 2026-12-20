@@ -254,7 +254,7 @@ fun SourceButtons(selected: Int, onPick: (Int) -> Unit) {
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Icon(addIcon(b.icon), contentDescription = b.label, tint = if (AddLook.paper) MaterialTheme.colorScheme.onSurface else if (on) b.colour else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(if (on) 17.dp else 20.dp))
-                        if (on) Text(b.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                        if (on) Text(b.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = me.ash.reader.brief.ui.LedeText.Floor, lineHeight = 13.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                     }
                 }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }

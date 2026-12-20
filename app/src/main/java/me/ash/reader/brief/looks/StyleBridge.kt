@@ -242,7 +242,7 @@ private fun EinkBridge(ms: () -> Float) {
     }
 }
 
-private val edLabel = TextStyle(fontFamily = GoogleSansFontFamily, fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = .14.em)
+private val edLabel = TextStyle(fontFamily = GoogleSansFontFamily, fontWeight = FontWeight.Medium, fontSize = me.ash.reader.brief.ui.LedeText.Floor, letterSpacing = .10.em)
 
 /** A paper front page: the sun and Lede masthead, a double rule with a date line, and (optionally) columns. */
 @Composable

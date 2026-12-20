@@ -127,7 +127,7 @@ private fun EinkWelcome(f: TourFrame) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 listOf("WELCOME", date, "YOUR EDITION").forEachIndexed { i, t ->
-                    Text(t, style = sans.copy(fontWeight = FontWeight.Medium, fontSize = 9.5.sp, letterSpacing = .12.em), color = scheme.onSurface, maxLines = 1)
+                    Text(t, style = sans.copy(fontWeight = FontWeight.Medium, fontSize = me.ash.reader.brief.ui.LedeText.Floor, letterSpacing = .08.em), color = scheme.onSurface, maxLines = 1)
                     if (i < 2) Spacer(Modifier.weight(1f))
                 }
             }

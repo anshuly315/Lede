@@ -120,6 +120,7 @@ fun BackupMovePage(
                 item {
                     DisplayText(text = "Backup & move", desc = "")
                     Spacer(modifier = Modifier.height(16.dp))
+                    me.ash.reader.brief.backup.BackupHealthLine() // Lede (owner, 20 Dec, Safety net): covered or not
                 }
                 // Lede (owner, 12 Dec): the card look (LedeActionCard), one section per kind of file.
                 item {

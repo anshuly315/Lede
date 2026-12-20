@@ -112,7 +112,7 @@ private fun FontIcon(modifier: Modifier, size: Dp, feedName: String) {
             text = feedName.ifEmpty { " " }.first().toString(),
             style = MaterialTheme.typography.bodyMedium.merge(
                 color = MaterialTheme.colorScheme.onPrimary,
-                fontSize = 10.sp,
+                fontSize = me.ash.reader.brief.ui.LedeText.Floor,
                 fontWeight = FontWeight.Bold,
             )
         )

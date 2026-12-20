@@ -77,6 +77,7 @@ object AutoBackup {
     fun setFrequency(context: Context, value: Frequency) {
         prefs(context).edit { putInt("frequency", value.ordinal) }
         schedule(context)
+        SafetyNet.changes.intValue++ // Lede (20 Dec): the Safety net card and line read it again
     }
 
     fun setFolder(context: Context, uri: Uri) {
@@ -88,6 +89,7 @@ object AutoBackup {
         }
         prefs(context).edit { putString("folder", uri.toString()) }
         schedule(context)
+        SafetyNet.changes.intValue++
     }
 
     /** The last backup made here: when and how big, or null. */

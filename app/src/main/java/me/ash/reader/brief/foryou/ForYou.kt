@@ -1188,10 +1188,10 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                 FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     topics.forEach { t ->
                         InputChip(
-                            selected = false, onClick = {}, label = { Text(t) },
+                            selected = false, onClick = { topics = topics - t; ForYouStore.setTopics(context, topics) }, label = { Text(t) }, // Lede (design round 1): the whole chip removes, not only the 18 dp cross
                             trailingIcon = {
                                 Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.for_you_remove_topic),
-                                    modifier = Modifier.size(18.dp).clickable { topics = topics - t; ForYouStore.setTopics(context, topics) })
+                                    modifier = Modifier.size(18.dp))
                             },
                         )
                     }

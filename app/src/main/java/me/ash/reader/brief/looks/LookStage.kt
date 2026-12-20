@@ -179,7 +179,7 @@ internal fun LookStage(
         when (look) {
             StartupLook.FrontPage -> {
                 val ink = if (paper) inkOnPaper else Ink
-                val dateStyle = sans.copy(fontSize = 9.5.sp, letterSpacing = .12.em, color = ink)
+                val dateStyle = sans.copy(fontSize = me.ash.reader.brief.ui.LedeText.Floor, letterSpacing = .08.em, color = ink)
                 put("no", "NO. 1", dateStyle)
                 put("date", java.text.SimpleDateFormat("EEEE d MMMM", java.util.Locale.getDefault()).format(java.util.Date()).uppercase(), dateStyle)
                 put("edition", "YOUR EDITION", dateStyle)

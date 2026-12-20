@@ -65,6 +65,31 @@ object LedeSpace {
     val SheetBottom = L
 }
 
+/**
+ * Lede (design round 1, 20 Dec; docs/DESIGN-AUDIT.md): the smallest sizes anything may use. Text never goes
+ * below [Floor]; a new screen picks a role from MaterialTheme.typography or the roles at the end of this file
+ * rather than writing its own fontSize.
+ */
+object LedeText {
+    /** The smallest text anywhere (badges, counts, a tile's caption). */
+    val Floor = 11.sp
+    /** Metadata under a headline: source, time, reading time. */
+    val Meta = 13.sp
+    /** A story headline in a list. */
+    val Headline = 18.sp
+    /** The reader's default body size (the reader's own setting still wins). */
+    val Body = 17.sp
+}
+
+/** Icon sizes: in a row, in a bar, and the smallest area a finger gets. */
+object LedeIcon {
+    val Small = 18.dp
+    val Row = 20.dp
+    val Bar = 24.dp
+    /** Compose stretches a smaller tap area to this by itself, as long as nothing clips it or sits closer. */
+    val Touch = 48.dp
+}
+
 /** Three elevation levels: flat on pages, raised over photos, floating bars (glass replaces the shadow when on). */
 object LedeElevation {
     val Flat = 0.dp
