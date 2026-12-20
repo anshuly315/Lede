@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Button
@@ -103,32 +104,23 @@ fun SafetyNetCard(accountId: Int?, feedCount: Int) {
     var sheet by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val corner = if (BriefStyle.paper) 2.dp else 16.dp
+    // Lede (design round 2, 20 Dec, approved mock-up): one quiet outlined row under the top card, not a filled card.
     Surface(
         shape = RoundedCornerShape(corner),
-        color = scheme.surfaceContainerHigh,
-        border = if (BriefStyle.paper) androidx.compose.foundation.BorderStroke(1.dp, scheme.onSurface) else null,
+        color = androidx.compose.ui.graphics.Color.Transparent,
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (BriefStyle.paper) scheme.onSurface else scheme.outlineVariant),
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(),
     ) {
-        Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 6.dp)) {
-            Box(
-                Modifier.size(30.dp).let { if (BriefStyle.paper) it else it.background(scheme.primaryContainer, CircleShape) },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Outlined.Shield, null, tint = if (BriefStyle.paper) scheme.onSurface else scheme.onPrimaryContainer, modifier = Modifier.size(18.dp)) }
-            Spacer(Modifier.width(10.dp))
+        Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Shield, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(me.ash.reader.brief.ui.LedeIcon.Row))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Keep your feeds safe", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
-                Text(
-                    "Your $feedCount feeds, folders, starred stories and settings have no backup yet. " +
-                        "A weekly copy to a folder you pick, while the phone charges.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = { sheet = true }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Turn on") }
-                    Spacer(Modifier.width(4.dp))
-                    TextButton(onClick = { SafetyNet.notNow(context) }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Not now") }
-                }
+                Text("Keep your feeds safe", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text("No backup yet · $feedCount feeds", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+            TextButton(onClick = { sheet = true }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Turn on") }
+            androidx.compose.material3.IconButton(onClick = { SafetyNet.notNow(context) }) {
+                Icon(androidx.compose.material.icons.Icons.Outlined.Close, contentDescription = "Not now", tint = scheme.onSurfaceVariant, modifier = Modifier.size(me.ash.reader.brief.ui.LedeIcon.Small))
             }
         }
     }
@@ -221,19 +213,19 @@ fun BackupHealthLine() {
             "No backup yet" to "If this phone is reset, your feeds and setup are lost. Turn on automatic backup below."
         }
     val good = healthy && last != null
+    // Lede (design round 2): an outlined note; only the icon carries the colour (it was a solid orange block).
     Surface(
         shape = RoundedCornerShape(if (paper) 2.dp else 16.dp),
-        color = if (paper) scheme.surface else if (good) scheme.secondaryContainer else scheme.tertiaryContainer,
-        border = if (paper) androidx.compose.foundation.BorderStroke(if (good) 1.dp else 2.dp, scheme.onSurface) else null,
+        color = if (paper || !good) androidx.compose.ui.graphics.Color.Transparent else scheme.surfaceContainerLow,
+        border = androidx.compose.foundation.BorderStroke(if (paper && !good) 2.dp else 1.dp, if (paper) scheme.onSurface else if (good) scheme.outlineVariant else scheme.tertiary),
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth(),
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            val ink = if (paper) scheme.onSurface else if (good) scheme.onSecondaryContainer else scheme.onTertiaryContainer
-            Icon(if (good) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline, null, tint = ink, modifier = Modifier.size(22.dp))
+            Icon(if (good) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline, null, tint = if (paper) scheme.onSurface else if (good) scheme.primary else scheme.tertiary, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(12.dp))
             Column {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = ink)
-                Text(line, style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.85f))
+                Text(title, style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                Text(line, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
         }
     }

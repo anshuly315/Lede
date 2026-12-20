@@ -375,7 +375,6 @@ fun FeedsPage(
                     }
                     item(key = "lede-update-card") { me.ash.reader.brief.update.UpdateCard(newVersion, currentVersion, skipVersion) } // Brief You (Lede): "Lede … is out", after GlassCast
                     item(key = "lede-broken-feeds") { me.ash.reader.brief.feeds.BrokenFeedsNote() } // Lede (owner, 8 Dec)
-                    item(key = "lede-safety-net") { me.ash.reader.brief.backup.SafetyNetCard(feedsUiState.account?.id, groupWithFeedList.sumOf { it.feeds.size }) } // Lede (owner, 20 Dec)
                     item {
                         // Lede (owner, 19 Dec): the "Brief You" top card look is Brief You's own animated hero card (HomeHero.kt).
                         me.ash.reader.brief.feeds.TopCard.init(context)
@@ -444,6 +443,7 @@ fun FeedsPage(
                             navigationToFlow()
                         }
                     }
+                    item(key = "lede-safety-net") { me.ash.reader.brief.backup.SafetyNetCard(feedsUiState.account?.id, groupWithFeedList.sumOf { it.feeds.size }) } // Lede (owner, 20 Dec; design round 2: under the top card)
                     if (!ledeSide) item { me.ash.reader.brief.stats.HomeRecapTeaser() } // Brief You: last month's recap (first week)
                     me.ash.reader.brief.feeds.SavedPrefs.init(context) // Brief You (Lede): Saved's look
                     if (!ledeSide && savedFolder != null && filterState.filter.isStarred() && me.ash.reader.brief.feeds.SavedPrefs.style == me.ash.reader.brief.feeds.SavedStyle.Slim) item(key = "lede-saved-slim") { // Lede: !ledeSide // Lede (owner, 6 Dec): Starred tab only // Brief You (Lede)
@@ -475,7 +475,7 @@ fun FeedsPage(
                         ) {
                             Text(
                                 text = stringResource(R.string.feeds),
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, // Lede (design round 2): ink, not the tap colour; it is a label
                                 style = MaterialTheme.typography.labelLarge,
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {

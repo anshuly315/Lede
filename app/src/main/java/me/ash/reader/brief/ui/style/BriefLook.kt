@@ -45,8 +45,14 @@ object BriefLook {
     var imageSize by mutableFloatStateOf(IMAGE_DEFAULT)
         private set
     /** Corner radius in dp of the list pictures and the cards. */
-    var corner by mutableFloatStateOf(CORNER_DEFAULT)
-        private set
+    private var cornerStored by mutableFloatStateOf(CORNER_DEFAULT)
+    private var cornerPicked by mutableStateOf(false)
+    /**
+     * Lede (design round 2, 20 Dec): until the reader moves the Corners slider, Classic's pictures take
+     * Classic's small corner (8 dp) rather than the 16 dp made for Expressive.
+     */
+    val corner: Float
+        get() = if (!cornerPicked && BriefStyle.design == DesignStyle.Classic && !BriefStyle.paper) 8f else cornerStored
 
     /** The bottom bar's own measures in dp; -1 means "automatic" (it depends on the design style). */
     var barHeight by mutableFloatStateOf(-1f)
@@ -203,7 +209,8 @@ object BriefLook {
         modePicked = prefs.contains("mode")
         density = ListDensity.entries.firstOrNull { it.name == prefs.getString("density", null) } ?: ListDensity.Comfortable
         imageSize = prefs.getFloat("imageSize", IMAGE_DEFAULT).coerceIn(48f, 140f)
-        corner = prefs.getFloat("corner", CORNER_DEFAULT).coerceIn(0f, 32f)
+        cornerStored = prefs.getFloat("corner", CORNER_DEFAULT).coerceIn(0f, 32f)
+        cornerPicked = prefs.contains("corner")
         barHeight = prefs.getFloat("barHeight", -1f)
         barSide = prefs.getFloat("barSide", -1f)
         barBottom = prefs.getFloat("barBottom", 0f)
@@ -260,7 +267,7 @@ object BriefLook {
     }
 
     fun setCorner(context: Context, value: Float) {
-        init(context); corner = value.coerceIn(0f, 32f)
-        prefs(context).edit { putFloat("corner", corner) }
+        init(context); cornerStored = value.coerceIn(0f, 32f); cornerPicked = true
+        prefs(context).edit { putFloat("corner", cornerStored) }
     }
 }

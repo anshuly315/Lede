@@ -143,7 +143,7 @@ fun LedeFloatingButton(
     modifier: Modifier = Modifier,
     round: Boolean = false,
     open: Boolean = false,
-    size: Dp = 52.dp,
+    size: Dp = 46.dp, // Lede (design round 2, 20 Dec): was 52 dp; smaller, so it covers less of a headline (the touch area is still 48 dp)
     onClick: () -> Unit,
 ) {
     val paper = BriefStyle.paper

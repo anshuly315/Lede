@@ -34,6 +34,8 @@ object LedeAlpha {
     const val Tint = 0.18f
     const val Disabled = 0.38f
     const val Muted = 0.60f
+    /** A read story in a list: faded, but its small text still clears 4.5:1. */
+    const val Read = 0.75f
     const val ScrimLight = 0.12f
     const val ScrimDark = 0.35f
     const val PhotoTop = 0.30f

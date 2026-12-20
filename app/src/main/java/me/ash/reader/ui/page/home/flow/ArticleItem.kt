@@ -247,8 +247,8 @@ fun ArticleItem(
     if (wideVideo && imgData != null && tallVideo && !leadCard) { // Lede (owner, 9 Dec): an upright video on its own: the upright picture with the title beside it
         val readAlpha = when (articleListReadIndicator) { // Lede
             FlowArticleReadIndicatorPreference.None -> 1f // Lede
-            FlowArticleReadIndicatorPreference.AllRead -> if (isUnread) 1f else 0.5f // Lede
-            FlowArticleReadIndicatorPreference.ExcludingStarred -> if (isUnread || isStarred) 1f else 0.5f // Lede
+            FlowArticleReadIndicatorPreference.AllRead -> if (isUnread) 1f else me.ash.reader.brief.ui.LedeAlpha.Read // Lede
+            FlowArticleReadIndicatorPreference.ExcludingStarred -> if (isUnread || isStarred) 1f else me.ash.reader.brief.ui.LedeAlpha.Read // Lede
         } // Lede
         me.ash.reader.brief.list.TallVideoRow( // Lede
             look, feedName, feedIconUrl, title, timeLabel, imgData, me.ash.reader.brief.list.rememberVideoLength(articleId, rawImg), // Lede
@@ -260,6 +260,12 @@ fun ArticleItem(
         return // Lede
     } // Lede
 
+    // Lede (design round 2, 20 Dec): a read story steps back by weight and a gentle fade, as the Read indicator setting says.
+    val readLook = when (articleListReadIndicator) {
+        FlowArticleReadIndicatorPreference.None -> false
+        FlowArticleReadIndicatorPreference.AllRead -> !isUnread
+        FlowArticleReadIndicatorPreference.ExcludingStarred -> !isUnread && !isStarred
+    }
     Column(
         modifier =
             modifier
@@ -271,19 +277,7 @@ fun ArticleItem(
                 .then(if (lookCards) Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow) else Modifier) // Brief You
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(horizontal = look.padH.dp, vertical = look.padV.dp) // Brief You: density (Lede: View menu → inside)
-                .alpha(
-                    when (articleListReadIndicator) {
-                        FlowArticleReadIndicatorPreference.None -> 1f
-
-                        FlowArticleReadIndicatorPreference.AllRead -> {
-                            if (isUnread) 1f else 0.5f
-                        }
-
-                        FlowArticleReadIndicatorPreference.ExcludingStarred -> {
-                            if (isUnread || isStarred) 1f else 0.5f
-                        }
-                    }
-                )
+                .alpha(if (readLook) me.ash.reader.brief.ui.LedeAlpha.Read else 1f) // Lede (design round 2): was 0.5, which put a read story's small text under 4.5:1
                 .clearAndSetSemantics { // Brief You
                     contentDescription = rowDescription // Brief You
                     this.onClick(label = null) { rowClick(); true } // Brief You
@@ -308,30 +302,23 @@ fun ArticleItem(
                     modifier = Modifier.weight(1f, fill = false),
                     text = if (look.showAuthor && !author.isNullOrBlank()) "$feedName · $author" else feedName, // Brief You (Lede): Show author
                     // Brief You: a muted accent taken from the feed's icon.
-                    color = rememberFeedAccent(feedIconUrl) ?: MaterialTheme.colorScheme.tertiary,
+                    // Lede (design round 2, 20 Dec, approved mock-up): the source is grey like the time and the two
+                    // read as one line (source · reading time · time). The feed's colour stays in the side line only.
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (look.showTime && timeLabel.isNotBlank()) Text( // Brief You (Lede): View menu
+                    text = " · $timeLabel", // Brief You
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium.merge(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
+                    maxLines = 1,
+                )
                 me.ash.reader.brief.filters.WatchedChip(title, isUnread) // Brief You: watched words
                 } // Brief You
 
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier) {
-                    // Starred
-                    if (isStarred) {
-                        StarredIcon()
-                    }
-
-                    if (look.showTime) { // Brief You (Lede): View menu
-                        // Time
-                        Text(
-                            modifier = Modifier,
-                            text = timeLabel, // Brief You
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                }
+                if (isStarred) StarredIcon()
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (look.showIcon) { // Brief You: the icon inline
@@ -426,10 +413,14 @@ fun ArticleItem(
                         style =
                             MaterialTheme.typography.titleMedium
                                 .applyTextDirection(title.requiresBidi())
-                                .merge(lineHeight = 22.sp)
+                                // Lede (design round 2, 20 Dec, approved mock-up): with the app font, Classic sets headlines in
+                                // the serif its folder names use, a step larger; a read story's headline drops to regular weight.
+                                .let { s -> if (look.font == me.ash.reader.brief.list.ListFont.App) me.ash.reader.brief.feeds.folderNameFont()?.let { s.merge(fontFamily = it, fontSize = me.ash.reader.brief.ui.LedeText.Headline, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium) } ?: s else s }
+                                .merge(lineHeight = if (look.font == me.ash.reader.brief.list.ListFont.App && me.ash.reader.brief.feeds.folderNameFont() != null) 24.sp else 22.sp)
+                                .let { s -> if (readLook) s.merge(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal) else s }
                                 .forList(look), // Brief You: list text size (Lede: size, line height and font from the View menu)
                         maxLines =
-                            if (me.ash.reader.brief.ui.style.BriefLook.shortenTitles || look.showDesc) 2 else 4, // Brief You: shorten titles
+                            if (me.ash.reader.brief.ui.style.BriefLook.shortenTitles) 2 else if (look.showDesc) 3 else 4, // Brief You: shorten titles (Lede, design round 2: three lines beside a description)
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )

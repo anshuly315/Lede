@@ -97,15 +97,15 @@ fun CountPill(count: Int, modifier: Modifier = Modifier) {
     androidx.compose.foundation.layout.Box(
         modifier
             .widthIn(min = minWidth)
-            .clip(me.ash.reader.brief.ui.Corner.Pill) // Lede (owner, 11 Dec): nearly square in E-ink
-            .background(if (amoledBlack()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer)
-            .padding(horizontal = 10.dp, vertical = 3.dp),
-        contentAlignment = androidx.compose.ui.Alignment.Center,
+            // Lede (design round 2, 20 Dec, approved mock-up): no pill behind the count. The figure itself carries
+            // the accent, right-aligned in the same fixed width, so the counts still line up down the page.
+            .padding(start = 10.dp, end = 6.dp, top = 3.dp, bottom = 3.dp),
+        contentAlignment = androidx.compose.ui.Alignment.CenterEnd,
     ) {
         me.ash.reader.brief.motion.RollingNumber(
             value = count,
             style = MaterialTheme.typography.labelMedium,
-            color = if (amoledBlack()) Color.Black else MaterialTheme.colorScheme.onTertiaryContainer,
+            color = if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.tertiary,
             // Lede (12 Dec): SemiBold in every style (was only on AMOLED; Classic/E-ink/Glass got
             // Medium, which looked thin and soft in the tonal pill). RollingNumber makes the figures
             // tabular and evenly spaced.
