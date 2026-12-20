@@ -1140,3 +1140,5 @@ Full note: `docs/HANDOVER-ICON.md` (read its "Status on 20 Dec" first). In short
   the Duet thread (Add feeds, polish) continues here too.
 - Settings clean-up (20 Dec, `fb5ebfef`, `2541e5ce`): each setting in one place, one name each, Settings home
   regrouped (Feeds page under Look & feel, Backup & move under You), settings search brought up to date.
+- Widget previews (20 Dec, `8f9176ed`, `75c4ba18`): the launcher's widget list shows a small sample of each of the
+  seven widgets (previewLayout, Android 12+), in the phone's colours.

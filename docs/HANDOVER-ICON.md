@@ -54,6 +54,16 @@ This section is newer than the rest of the note; where they differ, this one is 
   - Seen on the phone (APK "icon5"): the new groups, Gestures without Sort unread, "Saved AI summaries" in Help &
     info, "AI writes in" on AI model, and search for "sort", "list", "bar", "writes". Not seen: List defaults and
     Troubleshooting themselves (Advanced is locked on the owner's phone), and "Colour tint".
+- **Launcher checks (20 Dec, on the phone):** the new launcher icon on the home screen; the long-press menu has no
+  Lede shortcuts (only the launcher's own items; `dumpsys shortcut` agrees); Share as a picture works (the sheet's
+  thumbnail is too small to judge the mark). Not seen: themed icon (the owner's launcher shows full-colour icons),
+  notification icon (no Lede notification was showing), Listen artwork (would need audio).
+- **Widget previews, commits `8f9176ed` and `75c4ba18`** (owner: "the widgets can show a small preview while on the
+  selection screen"; board `widget-previews-mockup.png`): each of the seven widgets has `android:previewLayout`
+  (`res/layout/lede_widget_preview_*.xml`, Android 12+; older phones keep the icon), made-up stories, colours from
+  `lede_wp_*` (system palette on 12+, `values-night*` for dark). Each sample is fitted to its widget's default size
+  (Reading week and Worth reading are one row, Listen is stacked); widget sizes are unchanged. Article card has its own
+  description, "One story with its picture". Seen on the phone (APK "icon7"), all seven, at night only.
 - Decision 10 below still calls the look "Brief You"; read it as "Greeting".
 
 For Claude Duet (or anyone picking this up). Everything here was decided by the owner (Anshul) in the thread "Design a new Lede app icon". All code below was written in the cloud WITHOUT a compiler; nothing was built or seen on the phone when this note was written.
