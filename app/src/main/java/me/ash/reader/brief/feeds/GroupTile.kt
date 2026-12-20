@@ -91,6 +91,7 @@ fun CountPill(count: Int, modifier: Modifier = Modifier) {
     val style = MaterialTheme.typography.labelMedium.merge(
         fontFeatureSettings = "tnum", letterSpacing = 0.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
     )
+    val pills = FeedsLayoutPrefs.countPills
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val density = androidx.compose.ui.platform.LocalDensity.current
     val minWidth = remember(style, measurer, density) { with(density) { measurer.measure("888", style).size.width.toDp() } + 20.dp }
@@ -99,13 +100,20 @@ fun CountPill(count: Int, modifier: Modifier = Modifier) {
             .widthIn(min = minWidth)
             // Lede (design round 2, 20 Dec, approved mock-up): no pill behind the count. The figure itself carries
             // the accent, right-aligned in the same fixed width, so the counts still line up down the page.
-            .padding(start = 10.dp, end = 6.dp, top = 3.dp, bottom = 3.dp),
-        contentAlignment = androidx.compose.ui.Alignment.CenterEnd,
+            // Lede (owner, 21 Dec): Settings > Feeds page > Count pills brings the pill back.
+            .then(
+                if (pills) Modifier.clip(me.ash.reader.brief.ui.Corner.Pill)
+                    .background(if (amoledBlack()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer)
+                    .padding(horizontal = 10.dp, vertical = 3.dp)
+                else Modifier.padding(start = 10.dp, end = 6.dp, top = 3.dp, bottom = 3.dp)
+            ),
+        contentAlignment = if (pills) androidx.compose.ui.Alignment.Center else androidx.compose.ui.Alignment.CenterEnd,
     ) {
         me.ash.reader.brief.motion.RollingNumber(
             value = count,
             style = MaterialTheme.typography.labelMedium,
-            color = if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.tertiary,
+            color = if (pills) (if (amoledBlack()) Color.Black else MaterialTheme.colorScheme.onTertiaryContainer)
+                else if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.tertiary,
             // Lede (12 Dec): SemiBold in every style (was only on AMOLED; Classic/E-ink/Glass got
             // Medium, which looked thin and soft in the tonal pill). RollingNumber makes the figures
             // tabular and evenly spaced.

@@ -122,6 +122,15 @@ fun FeedsPageStylePage(
                         ) {
                             me.ash.reader.ui.component.base.RYSwitch(activated = hideEmptyGroups.value) { hideEmptyGroups.toggle(context, scope) }
                         }
+                        // Lede (owner, 21 Dec): the pills behind the unread counts, as before design round 2.
+                        val flp = me.ash.reader.brief.feeds.FeedsLayoutPrefs.also { it.init(context) }
+                        SettingItem(
+                            title = "Count pills",
+                            desc = if (flp.countPills) "Unread counts sit in pills" else "Unread counts are plain numbers",
+                            onClick = { flp.setCountPills(context, !flp.countPills) },
+                        ) {
+                            me.ash.reader.ui.component.base.RYSwitch(activated = flp.countPills) { flp.setCountPills(context, !flp.countPills) }
+                        }
                     }
                     me.ash.reader.brief.ui.HoldOptions(held.value, "Feeds page, Front page and Discover") {
                         me.ash.reader.brief.ui.style.FeedsPageHoldOptions()

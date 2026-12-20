@@ -128,7 +128,46 @@ private fun FeedItemImpl(
                 me.ash.reader.brief.list.OwnLookDot("feed:" + feed.id) // Brief You (Lede): this feed's list has its own look
             }
             me.ash.reader.brief.filters.WatchedCount(me.ash.reader.brief.filters.WatchedWords.feedCounts[feed.id] ?: 0) // Brief You: watched words
-            if (feed.important != 0 && !me.ash.reader.brief.ui.FeedDensity.roomy) {
+            val pills = me.ash.reader.brief.feeds.FeedsLayoutPrefs.countPills // Lede (owner, 21 Dec): Settings > Feeds page > Count pills
+            if (pills && feed.important != 0 && !me.ash.reader.brief.ui.FeedDensity.roomy && me.ash.reader.brief.ui.style.BriefStyle.paper) {
+                // Lede (owner, 11 Dec): E-ink's badge is nearly square (Material's Badge is always round); same colours and text.
+                // Lede (owner, 13 Dec): its count gets the same fixed width as the round badge's, centred.
+                val feedCountStyle = MaterialTheme.typography.labelSmall.merge(fontFeatureSettings = "tnum", letterSpacing = 0.sp)
+                val feedCountWidth = rememberFeedCountWidth(feedCountStyle)
+                androidx.compose.foundation.layout.Box(
+                    Modifier
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Badge))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(horizontal = 4.dp),
+                ) {
+                    Text(
+                        text = feed.important.toString(),
+                        style = feedCountStyle,
+                        color = MaterialTheme.colorScheme.outline,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.widthIn(min = feedCountWidth),
+                    )
+                }
+            } else if (pills && feed.important != 0 && !me.ash.reader.brief.ui.FeedDensity.roomy) {
+                val feedCountStyle = MaterialTheme.typography.labelSmall.merge(fontFeatureSettings = "tnum", letterSpacing = 0.sp)
+                val feedCountWidth = rememberFeedCountWidth(feedCountStyle)
+                Badge(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.outline,
+                    content = {
+                        Text(
+                            text = feed.important.toString(),
+                            // Lede (12 Dec): tabular figures, no letter spacing, so the feed's count
+                            // reads evenly spaced like the folder's pill.
+                            style = feedCountStyle,
+                            // Lede (owner, 13 Dec): the same width for every feed's count (three
+                            // figures), centred, so the badges line up under the folder pills.
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.widthIn(min = feedCountWidth),
+                        )
+                    },
+                )
+            } else if (feed.important != 0 && !me.ash.reader.brief.ui.FeedDensity.roomy) {
                 // Lede (design round 2, 20 Dec, approved mock-up): the feed's count is a plain number, no badge, in
                 // every look. Tabular figures in a fixed three-figure width, right-aligned under the folder's count.
                 val feedCountStyle = MaterialTheme.typography.labelMedium.merge(fontFeatureSettings = "tnum", letterSpacing = 0.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal)

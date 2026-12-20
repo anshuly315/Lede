@@ -194,6 +194,7 @@ object SettingsIndex {
         Extra("Feeds page layout", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "folders grid standard"),
         Extra("Folder side line", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "folder colour color line edge"),
         Extra("Soft row tint", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "folder colour color wash tint row"),
+        Extra("Count pills", Route.FeedsPageStyle, "Feeds page › Feeds page", "unread count number badge pill bubble"),
         Extra("Saved folder look", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "bookmark starred card"),
         Extra("Watch & listen", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "youtube podcasts top bottom"),
         Extra("Trending on the Front page", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "trending story"),

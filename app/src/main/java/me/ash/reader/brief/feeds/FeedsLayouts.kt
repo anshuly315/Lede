@@ -82,6 +82,7 @@ object FeedsLayoutPrefs {
             folderTint = it.getBoolean("folderTint", false)
             lightFeeds = it.getBoolean("lightFeeds", true)
             rowIcons = it.getBoolean("rowIcons", false)
+            countPills = it.getBoolean("countPills", false)
         }
         ready = true
     }
@@ -119,6 +120,15 @@ object FeedsLayoutPrefs {
     fun setRowIcons(context: Context, on: Boolean) {
         rowIcons = on
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("rowIcons", on) }
+    }
+
+    /** Lede (owner, 21 Dec): the unread counts on Feeds sit in pills, as before design round 2 (off: plain numbers). */
+    var countPills by mutableStateOf(false)
+        private set
+
+    fun setCountPills(context: Context, on: Boolean) {
+        countPills = on
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("countPills", on) }
     }
 
     fun setFolderTint(context: Context, on: Boolean) {

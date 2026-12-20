@@ -412,6 +412,23 @@ fun FeedsPage(
                                 },
                                 onAddFeed = { subscribeViewModel.showDrawer() },
                             )
+                        } else if (me.ash.reader.brief.feeds.TopCard.look == me.ash.reader.brief.feeds.TopCardLook.Numbers) {
+                            // Lede (owner, 20 Dec, docs/DESIGN-ADDITIONS.md item 1): the count and the busiest folder, no artwork.
+                            val top = groupWithFeedList.maxByOrNull { g -> g.feeds.sumOf { it.important } }
+                            me.ash.reader.brief.feeds.NumbersCard(
+                                count = groupWithFeedList.sumOf { g -> g.feeds.sumOf { it.important } },
+                                what = when {
+                                    filterState.filter.isStarred() -> "starred"
+                                    filterState.filter == me.ash.reader.domain.model.general.Filter.Unread -> "unread"
+                                    else -> "stories"
+                                },
+                                busiest = top?.group?.name,
+                                busiestCount = top?.feeds?.sumOf { it.important } ?: 0,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            ) {
+                                feedsViewModel.changeFilter(filterState.copy(group = null, feed = null))
+                                navigationToFlow()
+                            }
                         } else
                         FeedsBanner(
                             filter = filterState.filter,
@@ -475,7 +492,7 @@ fun FeedsPage(
                         ) {
                             Text(
                                 text = stringResource(R.string.feeds),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, // Lede (design round 2): ink, not the tap colour; it is a label
+                                color = MaterialTheme.colorScheme.primary, // Lede (owner, 21 Dec): back to the main colour; in ink it no longer stood out
                                 style = MaterialTheme.typography.labelLarge,
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {

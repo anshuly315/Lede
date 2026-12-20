@@ -41,7 +41,7 @@ fun StickyHeader(
                 .padding(start = 24.dp) // Brief You
                 .padding(top = 8.dp, bottom = 4.dp),
             text = dateString,
-            color = MaterialTheme.colorScheme.onSurface, // Lede (design round 2): ink; the tap colour is kept for things to tap
+            color = MaterialTheme.colorScheme.primary, // Lede (owner, 21 Dec): back to the main colour; in ink it blended in
             style = MaterialTheme.typography.labelLarge,
         )
         if (dayCount != null && dayCount.count > 0) { // Brief You

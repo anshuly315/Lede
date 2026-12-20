@@ -39,6 +39,13 @@ Round 1 (the floor) is done in code; it also showed that parts of this audit wer
 - **Skeletons (item 15):** a `brief/motion/Shimmer.kt` exists; round 2 checks where it is and isn't used.
 - `tools/design_check.py` now fails on text under 11 sp or an unlabelled icon button, for the Phase 5 audit.
 
+## Round 3 survey (21 Dec, code only, before the reader's mock-up)
+
+The reader already has what items 14 and 20 asked for: a capped text width (`Content.kt`,
+`widthIn(max = textContentWidth)`), a progress bar under the top bar with the time left
+(`ReadingTopBar.kt`), toolbars that hide while reading, and its own text settings. So round 3 is about
+type, spacing and the header on the real screen, judged from phone screenshots, not about adding those.
+
 ## Summary
 
 Rating: **Needs work** (two Critical findings, several High).
@@ -230,6 +237,24 @@ token is re-checked at 4.5:1 when a mood is chosen.
 shared element). Spring standard (damping 0.9, medium stiffness); bouncy (damping 0.7) for
 Expressive only; E-ink is still. Every animation reads the reduce-motion setting.
 
+## Additions agreed in a side chat (docs/DESIGN-ADDITIONS.md, added to the plan 21 Dec)
+
+Nothing existing is replaced; these sit beside the bar styles, Glass switches and top card looks Lede has.
+
+- **"Numbers" top card look** (round 2 follow-up, built 21 Dec): the count in serif and the busiest folder,
+  no artwork; a fourth choice in Settings, Feeds page, Top card. Plain, Greeting and Lede art are unchanged.
+- **"Places" bottom bar option** (its own round after the reader, mock-up of each destination first, needs
+  the owner's approval): Feeds, Front page, Discover and Search in the bar; Starred, Unread and All in a
+  small switch under the top bar. Off by default. This replaces audit item 11's proposal.
+- **Only if the owner asks:** a short orange mark under the chosen tab, as a choice in "Line along the top".
+- Not to do: replace the existing bar, remove the ink and orange line, or remove the top card's art.
+
+## Round 2 follow-up (owner, 21 Dec)
+
+- "Count pills" switch (Settings, Feeds page): the pills behind the counts, as before; off by default.
+- The "Feeds" label, the day headers and the source's name are back in colour; in ink they blended in.
+- The day header stays pinned while scrolling by default (the existing setting, now on unless switched off).
+
 # Phase 4: order of work (one build and phone check per round)
 
 1. Tokens file plus the accessibility floor (text sizes, labels, 48 dp targets, contrast). Little
@@ -241,7 +266,8 @@ Expressive only; E-ink is still. Every animation reads the reduce-motion setting
    subscriptions.
 5. Settings, sheets and dialogs: sentence case, progressive disclosure, one spelling.
 6. Wide screens: rail, two panes, reader measure on tablets and foldables.
-7. Phase 5: run the skill again on the result, then fix what it finds.
+7. The "Places" bottom bar option (see the additions above), if the owner approves its mock-up.
+8. Phase 5: run the skill again on the result, then fix what it finds.
 
 Each round keeps all functionality, adds no dependencies and changes no data or navigation
 structure. Item 11 (bar destinations) waits for the owner's word.

@@ -28,7 +28,7 @@ sealed class FlowArticleListDateStickyHeaderPreference(val value: Boolean) : Pre
 
     companion object {
 
-        val default = OFF
+        val default = ON // Lede (owner, 21 Dec): the day stays pinned at the top while scrolling, unless switched off
         val values = listOf(ON, OFF)
 
         fun fromPreferences(preferences: Preferences) =

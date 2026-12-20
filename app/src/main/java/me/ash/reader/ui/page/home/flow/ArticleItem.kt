@@ -304,7 +304,9 @@ fun ArticleItem(
                     // Brief You: a muted accent taken from the feed's icon.
                     // Lede (design round 2, 20 Dec, approved mock-up): the source is grey like the time and the two
                     // read as one line (source · reading time · time). The feed's colour stays in the side line only.
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // Lede (owner, 21 Dec): the source's name is back in its feed's colour (in grey it blended in); the
+                    // time after it stays grey.
+                    color = rememberFeedAccent(feedIconUrl) ?: MaterialTheme.colorScheme.tertiary,
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

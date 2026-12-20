@@ -17,6 +17,7 @@ enum class TopCardLook(val label: String, val desc: String) {
     Art("Lede art", "Sun by day, moon by night"),
     Greeting("Greeting", "A greeting and the count in a cookie"), // Lede (owner, 20 Dec): renamed from "Brief You"; it is still Brief You's card (credited in HomeHero.kt and Help)
     Plain("Plain", "The card without artwork"),
+    Numbers("Numbers", "The count in serif and the busiest folder, no artwork"), // Lede (owner, 20 Dec, docs/DESIGN-ADDITIONS.md)
 }
 
 object TopCard {
