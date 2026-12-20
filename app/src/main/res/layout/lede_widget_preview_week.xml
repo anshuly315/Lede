@@ -1,28 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lede (owner, 20 Dec): sample shown in the launcher's widget list (previewLayout, Android 12+); made-up stories -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/lede_wp_card" android:padding="14dp">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="6dp">
+<!-- Lede (owner, 20 Dec): sample shown in the launcher's widget list (previewLayout, Android 12+); made-up stories. Fitted to the widget's own default size. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/lede_wp_card" android:paddingStart="14dp" android:paddingEnd="14dp">
 <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@mipmap/ic_launcher" android:importantForAccessibility="no" />
-<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Reading week" android:textSize="13sp" android:textStyle="bold" android:textColor="@color/lede_wp_text" android:maxLines="1" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5-day streak" android:textSize="11sp" android:textColor="@color/lede_wp_sub" android:maxLines="1" />
+<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="8dp">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5-day streak" android:textSize="13sp" android:textColor="@color/lede_wp_text" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="42 articles · 3 h 10 min" android:textSize="11sp" android:textColor="@color/lede_wp_sub" android:maxLines="1" android:ellipsize="end" />
 </LinearLayout>
-<LinearLayout android:layout_width="match_parent" android:layout_height="60dp" android:orientation="horizontal" android:gravity="bottom" android:layout_marginTop="4dp">
-<FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="24dp" android:layout_marginEnd="7dp" android:background="@drawable/lede_wp_bar" />
-<FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp" android:layout_marginEnd="7dp" android:background="@drawable/lede_wp_bar" />
-<FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="15dp" android:layout_marginEnd="7dp" android:background="@drawable/lede_wp_bar" />
-<FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="54dp" android:layout_marginEnd="7dp" android:background="@drawable/lede_wp_bar" />
-<FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="33dp" android:layout_marginEnd="7dp" android:background="@drawable/lede_wp_bar" />
-<FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:layout_marginEnd="7dp" android:background="@drawable/lede_wp_bar" />
-<FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="21dp" android:layout_marginEnd="0dp" android:background="@drawable/lede_wp_bar" />
+<LinearLayout android:layout_width="wrap_content" android:layout_height="26dp" android:orientation="horizontal" android:gravity="bottom">
+<FrameLayout android:layout_width="7dp" android:layout_height="10dp" android:layout_marginStart="4dp" android:background="@drawable/lede_wp_bar" />
+<FrameLayout android:layout_width="7dp" android:layout_height="18dp" android:layout_marginStart="4dp" android:background="@drawable/lede_wp_bar" />
+<FrameLayout android:layout_width="7dp" android:layout_height="6dp" android:layout_marginStart="4dp" android:background="@drawable/lede_wp_bar" />
+<FrameLayout android:layout_width="7dp" android:layout_height="24dp" android:layout_marginStart="4dp" android:background="@drawable/lede_wp_bar" />
+<FrameLayout android:layout_width="7dp" android:layout_height="14dp" android:layout_marginStart="4dp" android:background="@drawable/lede_wp_bar" />
+<FrameLayout android:layout_width="7dp" android:layout_height="21dp" android:layout_marginStart="4dp" android:background="@drawable/lede_wp_bar" />
+<FrameLayout android:layout_width="7dp" android:layout_height="9dp" android:layout_marginStart="4dp" android:background="@drawable/lede_wp_bar" />
 </LinearLayout>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="7dp" android:gravity="center" android:text="M" android:textSize="10sp" android:textColor="@color/lede_wp_sub" />
-<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="7dp" android:gravity="center" android:text="T" android:textSize="10sp" android:textColor="@color/lede_wp_sub" />
-<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="7dp" android:gravity="center" android:text="W" android:textSize="10sp" android:textColor="@color/lede_wp_sub" />
-<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="7dp" android:gravity="center" android:text="T" android:textSize="10sp" android:textColor="@color/lede_wp_sub" />
-<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="7dp" android:gravity="center" android:text="F" android:textSize="10sp" android:textColor="@color/lede_wp_sub" />
-<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="7dp" android:gravity="center" android:text="S" android:textSize="10sp" android:textColor="@color/lede_wp_sub" />
-<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="0dp" android:gravity="center" android:text="S" android:textSize="10sp" android:textColor="@color/lede_wp_sub" />
-</LinearLayout>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="42 articles · 3 h 10 min" android:textSize="11sp" android:textColor="@color/lede_wp_sub" android:maxLines="1" android:ellipsize="end" android:layout_marginTop="4dp" />
 </LinearLayout>
