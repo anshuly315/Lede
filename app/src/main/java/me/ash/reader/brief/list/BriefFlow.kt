@@ -326,7 +326,7 @@ fun BriefFlowOverlays(
                 viewModel.updateStarredStatus(articleId = article.article.id, isStarred = starred)
             },
             onOpen = { articleWithFeed ->
-                if (articleWithFeed.feed.isBrowser) {
+                if (me.ash.reader.brief.reading.OpenMode.of(articleWithFeed.feed) == me.ash.reader.brief.reading.OpenMode.Mode.Browser) { // Lede (21 Dec): the app's or the feed's open mode
                     // Triage stays open underneath; you return to it from the browser.
                     viewModel.diffMapHolder.updateDiff(articleWithFeed, isUnread = false)
                     uriHandler.openUri(articleWithFeed.article.link)

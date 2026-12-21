@@ -122,6 +122,7 @@ private fun bundled(context: Context) = listOf(
     Credit("Motion", "Timings and curves from iOS animation libraries, rewritten in Compose", "MIT", "https://github.com/roberthein/fantastic-ios-animation") { context.asset("MotionLibraries-MIT.txt") },
     Credit("Shimmer", "Facebook · the loading shimmer", "BSD", "https://github.com/facebookarchive/shimmer-android") { context.asset("Shimmer-BSD.txt") },
     Credit("sherpa-onnx", "k2-fsa · the read-aloud voice engine", "Apache-2.0", "https://github.com/k2-fsa/sherpa-onnx") { context.asset("Roboto-Apache.txt") },
+    Credit("Readability", "Mozilla · finds the story on a saved page (version 0.6.0)", "Apache-2.0", "https://github.com/mozilla/readability") { context.asset("Roboto-Apache.txt") },
     Credit("eSpeak NG data", "Pronunciation data for the voices", "GPL-3.0", "https://github.com/espeak-ng/espeak-ng") { context.asset("Lede-GPL-3.0.txt") },
 )
 

@@ -241,7 +241,7 @@ constructor(
         _boxStyle.value = style
         val key = Triple(req.articleId, if (style == SummaryStyle.Normal) length else SummaryLength.Detailed, style)
         if (again) boxTexts.remove(key)
-        boxTexts[key]?.let { actionJob?.cancel(); _action.value = Triple(style.label, it, true); return }
+        boxTexts[key]?.takeIf { !headlineOnly(req.html, req.title) }?.let { actionJob?.cancel(); _action.value = Triple(style.label, it, true); return }
         val prompt = when {
             style != SummaryStyle.Normal -> stylePrompt ?: style.prompt
             else -> length.instruction ?: BOX_PROMPT
@@ -251,6 +251,8 @@ constructor(
         actionJob = viewModelScope.launch {
             val html = articleHtml?.takeIf { it.first == req.articleId }?.second
                 ?: articleText.best(req.articleId, req.html).also { articleHtml = req.articleId to it }
+            // Lede (owner, 21 Dec): the box says so too when there's only a headline.
+            if (headlineOnly(html, req.title)) { _action.value = Triple(style.label, HEADLINE_ONLY, true); return@launch }
             var latest = ""
             summarizer.runAction(prompt, req.title, html)
                 .catch { _action.value = Triple(style.label, it.message ?: "The AI could not answer.", true); latest = "" }
@@ -340,6 +342,10 @@ constructor(
 
     fun retry() = load()
 
+    /** Lede (owner, 21 Dec): only a headline (or a line or two) gives a made-up summary. */
+    private fun headlineOnly(html: String, title: String?): Boolean =
+        org.jsoup.Jsoup.parse(html).text().replace(title.orEmpty(), "").trim().length < 280
+
     private fun load() {
         val req = request ?: return
         job?.cancel()
@@ -354,8 +360,9 @@ constructor(
                     _state.value = SummaryUiState.Error("The article hasn't finished loading yet.")
                     return
                 }
-                // Lede: a summary written before shows at once.
-                summarizer.savedSummary(req.articleId)?.let {
+                // Lede: a summary written before shows at once (not for a story that is only a headline: an
+                // older made-up one is skipped and the check below says so).
+                summarizer.savedSummary(req.articleId)?.takeIf { !headlineOnly(req.html, req.title) }?.let {
                     _state.value = SummaryUiState.Streaming(it, done = true, null)
                     return
                 }
@@ -370,11 +377,12 @@ constructor(
                                     articleHtml = req.articleId to it
                                 }
                         // Lede (owner, 21 Dec): only a headline (or a line or two) gives a made-up summary; say so instead.
-                        val words = org.jsoup.Jsoup.parse(html).text().replace(req.title.orEmpty(), "").trim().length
-                        if (words < 280) {
-                            _state.value = SummaryUiState.Error("This story is only a headline here, so there is nothing to summarise. Open the full article (▤) or the page first.")
+                        if (headlineOnly(html, req.title)) {
+                            _state.value = SummaryUiState.Error(HEADLINE_ONLY)
                             return@launch
                         }
+                        // A teaser whose full article has the story: a summary written before is still good.
+                        summarizer.savedSummary(req.articleId)?.let { _state.value = SummaryUiState.Streaming(it, done = true, null); return@launch }
                         collect(summarizer.summarize(req.title, html), null)?.let { summarizer.saveSummary(req.articleId, it) }
                     }
             }
@@ -620,3 +628,5 @@ internal const val BOX_PROMPT =
         "Use only facts stated in the article for the summary, takeaways and timeline, and never invent " +
         "numbers, names, quotes or dates. If the article text looks cut off or behind a paywall, end with " +
         "the line: The article text looks incomplete."
+
+private const val HEADLINE_ONLY = "This story is only a headline here, so there is nothing to summarise. Open the full article (▤) or the page first."

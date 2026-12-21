@@ -157,6 +157,10 @@ fun ReadingPage(
                         onTranslateTo = { tag -> translate.start(tag) }, // Brief You (Lede): a language from the menu
                         translateSelected = brief.translation.status != me.ash.reader.brief.ai.TranslationState.Status.Idle && brief.translation.showing, // Brief You
                         showTranslate = true, // Lede (owner, 6 Dec): Translate shows on every article; tap = your language, hold = English or another
+                        pageShown = readingUiState.articleWithFeed?.takeIf { it.article.id == readerState.articleId }?.let { me.ash.reader.brief.reading.OpenMode.pageShown(it.article.id, it.feed) }, // Lede (21 Dec)
+                        onTogglePage = readingUiState.articleWithFeed?.takeIf { it.article.id == readerState.articleId && it.article.link.startsWith("http") }?.let { a ->
+                            { me.ash.reader.brief.reading.OpenMode.showing[a.article.id] = !me.ash.reader.brief.reading.OpenMode.pageShown(a.article.id, a.feed) }
+                        },
                         onShareNewspaper = briefNewspaper(readingUiState.articleWithFeed, readerState.content.text), // Brief You
                         onLearn = { brief.showLearn = true }, // Lede
                         readAloud = { me.ash.reader.brief.reading.BriefReadAloudButton(brief, viewModel, readerState) }, // Brief You (Lede): read aloud moved to the top bar
@@ -417,7 +421,12 @@ fun ReadingPage(
                                         // Lede (owner, 21 Dec): a page saved from another app reads better in the web renderer (its own layout, tables,
                                         // embeds); stories from feeds keep the renderer picked in settings.
                                         val ledeSaved = readingUiState.articleWithFeed?.takeIf { it.article.id == articleId }?.feed?.url == me.ash.reader.brief.readlater.ReadLater.SAVED_FEED_URL
-                                        androidx.compose.runtime.CompositionLocalProvider(
+                                        // Lede (owner, 21 Dec, mock-up "open-mode"): the site's own page instead of the reader, by the
+                                        // app's or the feed's choice, or flipped from the ⋮ menu.
+                                        val ledePage = readingUiState.articleWithFeed?.takeIf { it.article.id == articleId }
+                                            ?.let { me.ash.reader.brief.reading.OpenMode.pageShown(it.article.id, it.feed) && it.article.link.startsWith("http") } == true
+                                        if (ledePage) me.ash.reader.brief.reading.SitePageView(readingUiState.articleWithFeed!!.article.link, paddings)
+                                        else androidx.compose.runtime.CompositionLocalProvider(
                                             me.ash.reader.infrastructure.preference.LocalReadingRenderer provides
                                                 if (ledeSaved) me.ash.reader.infrastructure.preference.ReadingRendererPreference.WebView else me.ash.reader.infrastructure.preference.LocalReadingRenderer.current,
                                         ) {

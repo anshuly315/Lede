@@ -47,6 +47,8 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.automirrored.outlined.Article
+import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -110,6 +112,9 @@ fun BriefTopBar(
     onLearn: (() -> Unit)? = null,
     /** Lede (owner, 6 Dec): the read aloud button, left of Translate (it was in the reading bar). */
     readAloud: (@Composable () -> Unit)? = null,
+    /** Lede (owner, 21 Dec, mock-up "open-mode"): whether the site's page is showing, and the flip between it and the reader. */
+    pageShown: Boolean? = null,
+    onTogglePage: (() -> Unit)? = null,
 ) {
     androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.motion.LocalHoldHint provides false) { // Lede (owner, 9 Dec): no hold rings on the article's top bar
     val context = LocalContext.current
@@ -213,6 +218,12 @@ fun BriefTopBar(
                         }
                     },
                     actions = {
+                        // Lede (21 Dec): on the site's page, "Reader" flips back to Lede's own page.
+                        if (pageShown == true && onTogglePage != null) androidx.compose.material3.OutlinedButton(
+                            onClick = onTogglePage, shape = me.ash.reader.brief.ui.ledeButtonShape(),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            modifier = Modifier.height(34.dp).padding(end = 6.dp),
+                        ) { Text("Reader", style = MaterialTheme.typography.labelLarge) }
                         TopBarButtonGroup(
                             buildList {
                                 if (onSummarize != null) {
@@ -326,6 +337,11 @@ fun BriefTopBar(
                                     text = { Text("Open in browser") },
                                     leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.OpenInBrowser, null) },
                                     onClick = { menu = false; runCatching { uriHandler.openUri(link) } },
+                                )
+                                if (onTogglePage != null) DropdownMenuItem(
+                                    text = { Text(if (pageShown == true) "Show the reader" else "Show the page") },
+                                    leadingIcon = { androidx.compose.material3.Icon(if (pageShown == true) androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Article else androidx.compose.material.icons.Icons.Outlined.Web, null) },
+                                    onClick = { menu = false; onTogglePage() },
                                 )
                                 // Lede (owner, 6 Dec): Translate left this menu for its own button in the bar.
                                 if (onLearn != null) DropdownMenuItem(

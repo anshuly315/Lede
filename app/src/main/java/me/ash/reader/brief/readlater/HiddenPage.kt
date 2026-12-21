@@ -36,6 +36,43 @@ object HiddenPage {
     private const val READY_JS = "(function(){var b=0;document.querySelectorAll('script[type=\"application/ld+json\"]').forEach(function(s){if(s.textContent.indexOf('articleBody')>=0)b=1;});" +
         "var t=0;document.querySelectorAll('p').forEach(function(p){t+=p.textContent.length;});return (b&&t>300)||t>=1500;})()"
 
+    /**
+     * Lede (owner, 21 Dec, learnt from how Smart RSS reads pages): pictures that load late keep their address in a
+     * data attribute and an empty src; the address is put in place before the page is taken, so the story keeps them.
+     */
+    private const val PICTURES_JS = "(function(){document.querySelectorAll('img').forEach(function(i){var s=i.getAttribute('src')||'';" +
+        "var l=i.getAttribute('data-src')||i.getAttribute('data-original')||i.getAttribute('data-lazy-src');" +
+        "if(l&&(s===''||s.indexOf('data:')===0||s.indexOf('about:')===0))i.setAttribute('src',l);i.removeAttribute('loading');});return 1;})()"
+
+    /**
+     * Lede (owner, 21 Dec, the same lesson): a page that asks "are you a person?" (a captcha or a browser check) with
+     * hardly any story on it. Lede never answers such a check itself; the reader offers the page so the owner can.
+     */
+    private const val CHECK_JS = "(function(){var m=document.querySelector('[id*=\"captcha\" i],[class*=\"captcha\" i],iframe[src*=\"captcha\" i]," +
+        "script[src*=\"captcha\" i],[id*=\"challenge\" i],script[src*=\"challenge\" i],.cf-turnstile,.g-recaptcha,.h-captcha');" +
+        "var t=0;document.querySelectorAll('p').forEach(function(p){t+=p.textContent.length;});return !!m&&t<500;})()"
+
+    /**
+     * Lede (owner, 21 Dec: "can we also get that hidden browser with readability"): Mozilla's Readability (the reader
+     * mode of Firefox; assets/readability, Apache-2.0) is run on the page while it is open, after the site's own scripts
+     * have put the story in place; that is how Smart RSS reads pages. What it finds is kept per address in [stories]
+     * and the saver uses it when it holds more of the story than Lede's own reader found in the page's HTML.
+     */
+    private const val STORY_JS = "(function(){try{if(typeof Readability!=='function')return '';" +
+        "var a=new Readability(document.cloneNode(true),{charThreshold:200}).parse();return a&&a.content?a.content:'';}catch(e){return '';}})()"
+    private var readabilitySource: String? = null
+    private val stories = java.util.Collections.synchronizedMap(object : LinkedHashMap<String, String>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean = size > 4
+    })
+
+    /** The story Mozilla's Readability found the last time the hidden browser loaded [url], if any. */
+    fun story(url: String): String? = stories[url]
+
+    /** Sites (hosts) whose page asked for a human check the last time Lede loaded it, this run of the app. */
+    val askedForCheck: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
+
+    private fun host(url: String): String = runCatching { java.net.URI(url).host.orEmpty().removePrefix("www.") }.getOrDefault("")
+
     @SuppressLint("SetJavaScriptEnabled")
     suspend fun html(context: Context, url: String): String? = withContext(Dispatchers.Main) {
         val web = runCatching { WebView(context.applicationContext) }.getOrNull() ?: return@withContext null
@@ -71,12 +108,23 @@ object HiddenPage {
                     delay(LOOK_MS)
                 }
             }
+            if (ask(CHECK_JS) == "true") askedForCheck.add(host(url)) else askedForCheck.remove(host(url))
+            ask(PICTURES_JS)
+            stories.remove(url)
+            val source = readabilitySource ?: runCatching {
+                context.assets.open("readability/Readability.js").bufferedReader().use { it.readText() }
+            }.getOrNull()?.also { readabilitySource = it }
+            if (source != null) {
+                ask("$source;0")
+                ask(STORY_JS)?.let { runCatching { JSONArray("[$it]").getString(0) }.getOrNull() }
+                    ?.takeIf { org.jsoup.Jsoup.parse(it).text().length >= 500 }?.let { stories[url] = it }
+            }
             val raw = ask("(function(){return document.documentElement.outerHTML;})()") ?: return@withContext null
             // evaluateJavascript hands back a JSON string; read it as one.
             val page = runCatching { JSONArray("[$raw]").getString(0) }.getOrNull() ?: return@withContext null
             val words = org.jsoup.Jsoup.parse(page).body()?.text()?.length ?: 0
-            android.util.Log.d("LedeHiddenPage", "took ${android.os.SystemClock.elapsedRealtime() - started} ms, finished=$finished, text=$words")
-            page.takeIf { words >= MIN_TEXT }
+            android.util.Log.d("LedeHiddenPage", "took ${android.os.SystemClock.elapsedRealtime() - started} ms, finished=$finished, text=$words, readability=${stories[url]?.length ?: 0}")
+            page.takeIf { words >= MIN_TEXT || stories.containsKey(url) }
         } finally {
             runCatching { web.stopLoading(); web.destroy() }
         }

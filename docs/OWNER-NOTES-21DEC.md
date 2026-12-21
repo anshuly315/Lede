@@ -204,3 +204,28 @@ of India too now.
 
 **Still open**: the NYT "Eisenkot vows not to surrender" article; light feeds showing off on the phone; timing a new
 link-only save; the sliding pill's plain edge; device checks of Words, Round arrows, ⋮ extras, Sideways and E-ink titles.
+
+## 21 Dec night (builds r85 to r90)
+
+**Classic and E-ink lists**: the list title sits small in the top bar with the unread count beside it; the bar stays put.
+
+**Saved pages (the NYT "Eisenkot" blank page)**: the site sent its page frame without the story, and Lede kept it as a
+full save with an empty body. Now a page with no story is loaded in the hidden browser (on saving and on opening), where
+Mozilla's Readability 0.6.0 (assets/readability, Apache-2.0, credited in Licences) reads the live page, as Smart RSS does;
+its story is used when it holds more than Lede's own reader found. Late-loading pictures are kept. If that fails too, the
+reader shows a card instead of an empty page: "Load it inside Lede" ("Do the check here" when the page asked for a human
+check) opens the site's page in Lede with a Done button that loads the story again, and "Open the page". Lede answers no
+check itself. Emulator: a fresh NYT link got its story in 3.6 s on opening. Not yet seen on the phone.
+
+**AI**: the headline-only check also covers a summary written earlier and the in-article AI box.
+
+**How a story opens** (mock-up open-mode): Settings › Colour & style › Reading page › "When I tap a story" (Reader, Page
+inside Lede, Browser); feed options › "Stories from this feed open as"; article ⋮ › "Show the page", and a "Reader" button
+on the site's page. Left: grey AI and full article on the site's page; the old "In browser" tile is still beside the boxes.
+
+**Smart RSS, how it reads pages** (from its app, v1.2.61): native display; a plain request first, then a hidden browser
+running Readability on the live page; a "human check" step the owner completes; it remembers which sites need the browser.
+
+**Mock-up waiting**: ai-titles (AI titles for the app, a folder, a feed or one story; Plain and Shorter prompts).
+
+**Still open**: phone checks of r84 to r90; light feeds off on the phone; the plain sliding pill's edge.

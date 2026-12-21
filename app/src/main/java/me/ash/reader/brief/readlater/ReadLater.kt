@@ -107,6 +107,9 @@ constructor(
                         }
                     }
                     .getOrNull()
+                    // Lede (owner, 21 Dec, NYT "Eisenkot"): a page with no story in it (only the site's shell) is
+                    // tried in the hidden browser too; the plain one is kept if that fails.
+                    ?.let { plain -> if (storyLength(plain, url) >= 500) plain else HiddenPage.html(context, url)?.takeIf { storyLength(it, url) > storyLength(plain, url) } ?: plain }
                     // Lede (owner, 21 Dec): a site that refuses the plain request may still show the page to a browser.
                     ?: HiddenPage.html(context, url)
                     ?: return@withContext saveLinkOnly(url, sharedTitle, accountId, feed, star, sharedText)
@@ -114,12 +117,7 @@ constructor(
             val title = meta(page, "og:title") ?: page.title().takeIf { it.isNotBlank() } ?: url
             val description = meta(page, "og:description") ?: meta(page, "description")
             val content =
-                fuller(
-                    Readability.parseToElement(html, url)
-                        ?.apply { selectFirst("h1")?.takeIf { it.text() == title }?.remove() }
-                        ?.toString(),
-                    page,
-                )
+                story(html, url, title, page)
                     ?: description?.let { "<p>${Entities.escape(it)}</p>" }
                     ?: ""
             // Lede (owner, 21 Dec): the story's own first picture when it starts with one; a page's share picture
@@ -281,22 +279,19 @@ constructor(
     suspend fun refetch(articleId: String): Boolean = withContext(ioDispatcher) {
         val a = articleDao.queryById(articleId)?.article ?: return@withContext false
         val url = a.link.takeIf { it.startsWith("http") } ?: return@withContext false
+        // Lede (owner, 21 Dec, NYT "Eisenkot"): the plain page counts only when it holds the story; a page shell
+        // with menus and no story (the New York Times) goes on to the hidden browser.
         val html = runCatching {
             okHttpClient.newCall(Request.Builder().url(url).build()).executeAsync().use {
                 if (!it.isSuccessful) throw IOException(it.message)
                 it.peekBody(MAX_PAGE_BYTES).string()
             }
-        }.getOrNull()?.takeIf { (Jsoup.parse(it).body()?.text()?.length ?: 0) >= 600 }
+        }.getOrNull()?.takeIf { storyLength(it, url) >= 500 }
             ?: HiddenPage.html(context, url)
             ?: return@withContext false
         val page = Jsoup.parse(html, url)
         val title = meta(page, "og:title") ?: page.title().takeIf { it.isNotBlank() } ?: a.title
-        val content = fuller(
-            Readability.parseToElement(html, url)
-                ?.apply { selectFirst("h1")?.takeIf { it.text() == title }?.remove() }
-                ?.toString(),
-            page,
-        )
+        val content = story(html, url, title, page)
             ?.takeIf { Jsoup.parse(it).text().length >= 500 } // Lede: the same floor as LinkOnlyCard, so a thin page never reloads in a loop
             ?: return@withContext false
         val description = meta(page, "og:description") ?: meta(page, "description")
@@ -318,6 +313,25 @@ constructor(
      * sites give search engines the whole story as "articleBody" in their NewsArticle details (JSON-LD); when
      * that is clearly longer than what Readability found, it is used instead, one paragraph per line.
      */
+    /** Lede: how much story text Lede would keep from [html] (what Readability or the page's articleBody gives). */
+    private fun storyLength(html: String, url: String): Int = runCatching {
+        story(html, url, null, Jsoup.parse(html, url))?.let { Jsoup.parse(it).text().length } ?: 0
+    }.getOrDefault(0)
+
+    /**
+     * Lede (owner, 21 Dec): the story in [html]. Lede's own reader reads the HTML; when the hidden browser loaded this
+     * address, Mozilla's Readability read the live page too (HiddenPage.story), and its story is used when it has real
+     * length and isn't much shorter than what Lede's reader found. The page's articleBody still wins when clearly longer.
+     */
+    private fun story(html: String, url: String, title: String?, page: Document): String? {
+        val own = Readability.parseToElement(html, url)
+            ?.apply { selectFirst("h1")?.takeIf { title != null && it.text() == title }?.remove() }
+            ?.toString()
+        val ownLength = own?.let { Jsoup.parse(it).text().length } ?: 0
+        val live = HiddenPage.story(url)?.takeIf { Jsoup.parse(it).text().length.let { n -> n >= 500 && n >= ownLength * 0.6 } }
+        return fuller(live ?: own, page)
+    }
+
     private fun fuller(readable: String?, page: Document): String? {
         val found = readable?.let { Jsoup.parse(it).text().length } ?: 0
         val body = articleBody(page) ?: return readable

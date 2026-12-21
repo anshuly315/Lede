@@ -297,15 +297,15 @@ fun FlowPage(
 
     // Brief You: the row tap, made once. Made inside the list's item builder, it was a new one every
     // time the page recomposed, so every row on screen was rebuilt (behind an open article too).
+    me.ash.reader.brief.reading.OpenMode.init(context) // Lede (21 Dec): how stories open
     val latestArticleClick =
         androidx.compose.runtime.rememberUpdatedState { articleWithFeed: ArticleWithFeed, index: Int -> // Brief You
             // Lede (owner, 21 Dec, board 4 item 2): a saved link whose page couldn't be loaded opens as the page.
             // Lede (owner, 21 Dec): a link-only saved page now opens in the reader, which loads it in a hidden browser view.
-            if (articleWithFeed.feed.isBrowser) { // Brief You
+            if (me.ash.reader.brief.reading.OpenMode.of(articleWithFeed.feed) == me.ash.reader.brief.reading.OpenMode.Mode.Browser) { // Brief You; Lede (21 Dec): the app's or the feed's open mode
                 viewModel.diffMapHolder.updateDiff(articleWithFeed, isUnread = false) // Brief You
                 // Lede (owner, 21 Dec): a saved link opens over Lede (an in-app browser tab), not in a separate browser app.
-                if (!articleWithFeed.feed.isBrowser) context.openURL(articleWithFeed.article.link, me.ash.reader.infrastructure.preference.OpenLinkPreference.CustomTabs)
-                else context.openURL(articleWithFeed.article.link, openLink, openLinkSpecificBrowser) // Brief You
+                context.openURL(articleWithFeed.article.link, openLink, openLinkSpecificBrowser) // Brief You
             } else { // Brief You
                 me.ash.reader.brief.perf.PerfLog.note("list: article opened from row ${listState.firstVisibleItemIndex}") // Brief You: Nightly stutter log
                 me.ash.reader.brief.perf.PerfLog.action("Open an article", windowMs = 3_000) // Brief You: Nightly stutter log

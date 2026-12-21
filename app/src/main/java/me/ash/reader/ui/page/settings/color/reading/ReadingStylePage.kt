@@ -156,6 +156,12 @@ fun ReadingStylePage(
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
+                // Lede (owner, 21 Dec, mock-up "open-mode"): Reader, the page inside Lede, or the browser.
+                item {
+                    me.ash.reader.brief.reading.OpenModeSetting()
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+
                 // General
                 item {
                     Subtitle(
