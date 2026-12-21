@@ -119,13 +119,25 @@ fun CountPill(count: Int, modifier: Modifier = Modifier) {
             value = count,
             style = MaterialTheme.typography.labelMedium,
             color = if (pills) pillInk
-                else if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.tertiary,
+                else if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else ledeCountInk(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.surface),
             // Lede (12 Dec): SemiBold in every style (was only on AMOLED; Classic/E-ink/Glass got
             // Medium, which looked thin and soft in the tonal pill). RollingNumber makes the figures
             // tabular and evenly spaced.
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
         )
     }
+}
+
+/**
+ * Lede (owner, 21 Dec, count-orange mock-up B): on a light page the Lede look's counts are the logo's spark orange
+ * #F25200 (3.3:1), brighter than the 4.5:1 burnt orange they had; the owner chose it over the contrast floor. Other
+ * colour looks (their accent isn't orange) and dark pages keep the accent as it is.
+ */
+internal fun ledeCountInk(accent: Color, page: Color): Color {
+    if (page.luminance() < 0.5f) return accent
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(android.graphics.Color.argb(255, (accent.red * 255).toInt(), (accent.green * 255).toInt(), (accent.blue * 255).toInt()), hsv)
+    return if (hsv[0] in 10f..35f && hsv[1] > 0.6f) Color(0xFFF25200) else accent
 }
 
 /** Lede (round 1): [fill] moved toward black (light [ink]) or white (dark [ink]) until [ink] on it reaches [ratio]. */

@@ -378,16 +378,20 @@ fun ArticleItem(
                 }
             }
         } else if (lookCards && imgData != null && look.showImage) { // Brief You (Lede): View menu
-            RYAsyncImage(
-                modifier = Modifier.padding(top = 8.dp).fillMaxWidth()
-                    .then(if (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isCompact && !me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes) Modifier.height(lookImage * 2) else Modifier.aspectRatio(361f / (lookImage * 2).value)) // Lede (adaptive UI, phase 3): wider windows keep the phone's shape, not a thin strip; Lede (phone test, 9 Dec): the narrow list beside a story too, not a taller crop
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData).listParallax(), // Brief You (Lede): flies into the article
-                data = imgData,
-                scale = Scale.FILL,
-                precision = Precision.INEXACT,
-                size = with(androidx.compose.ui.platform.LocalDensity.current) { coil3.size.Size(720.dp.roundToPx(), (lookImage * 2).roundToPx()) }, // Brief You: Coil 3
-                contentScale = me.ash.reader.brief.list.GentleCrop, // Lede (owner, 21 Dec): no heavy crops
-            )
+            // Lede (round 8 review, 21 Dec): the frame keeps its shape; a picture that stops short of it has its own
+            // blurred copy behind it instead of a grey band.
+            Box(Modifier.padding(top = 8.dp).fillMaxWidth().then(if (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isCompact && !me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes) Modifier.height(lookImage * 2) else Modifier.aspectRatio(361f / (lookImage * 2).value)).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner))) {
+                me.ash.reader.brief.list.GentleBackdrop(imgData)
+                RYAsyncImage(
+                    modifier = Modifier.matchParentSize().pictureSource(articleId, imgData).listParallax(), // Brief You (Lede): flies into the article
+                    data = imgData,
+                    scale = Scale.FILL,
+                    precision = Precision.INEXACT,
+                    size = with(androidx.compose.ui.platform.LocalDensity.current) { coil3.size.Size(720.dp.roundToPx(), (lookImage * 2).roundToPx()) }, // Brief You: Coil 3
+                    contentScale = me.ash.reader.brief.list.GentleCrop, // Lede (owner, 21 Dec): no heavy crops
+                    backdrop = false,
+                )
+            }
         }
 
         // Bottom

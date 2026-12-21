@@ -49,7 +49,7 @@ object ArticleButtons {
      */
     enum class BarStyle(val label: String, val line: String) {
         Arrows("Arrows", "↑ ↓ on the right; stories change up and down"),
-        SmartRss("Smart RSS", "Words under each button; Next on the right"),
+        SmartRss("Round arrows", "↑ and ↓ as two round buttons, apart"),
         Sideways("Sideways", "‹ and › at the ends; stories slide sideways"),
     }
     var barStyle by androidx.compose.runtime.mutableStateOf(BarStyle.Arrows)
@@ -57,6 +57,26 @@ object ArticleButtons {
     fun setBarStyle(context: Context, style: BarStyle) {
         barStyle = style
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("barStyle", style.name) }
+    }
+
+    /** Lede (owner, 21 Dec): a word under each button; off by default, for any style. */
+    var words by androidx.compose.runtime.mutableStateOf(false)
+        private set
+    fun setWords(context: Context, on: Boolean) {
+        words = on
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("words", on) }
+    }
+
+    /**
+     * Lede (round 8 review, 21 Dec): the plain ring in the Arrows bar has no word, so its first three taps say what
+     * they did ("Marked as read"). True while that is still to happen; counts the tap.
+     */
+    fun tellUnread(context: Context): Boolean {
+        val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        val n = prefs.getInt("unreadTold", 0)
+        if (n >= 3) return false
+        prefs.edit { putInt("unreadTold", n + 1) }
+        return true
     }
 
     /** Set by the ↑ ↓ buttons just before the story changes, so the change moves up or down (read once). */
@@ -73,14 +93,121 @@ object ArticleButtons {
         if (ready) return
         val p = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         Button.entries.forEach { shown[it] = p.getBoolean(it.name, true) }
+        words = p.getBoolean("words", false)
         barStyle = p.getString("barStyle", null)?.let { n -> BarStyle.entries.firstOrNull { it.name == n } } ?: BarStyle.Arrows
         val bar = Button.entries.filter { !it.top }
         val saved = p.getString("barOrder", null)?.split(",")?.mapNotNull { n -> bar.firstOrNull { it.name == n } }.orEmpty().distinct()
         barOrder.clear(); barOrder.addAll(saved + bar.filter { it !in saved })
+        // Lede (bar-button-picker): each style's own list; the first time, it starts from the buttons switched on before.
+        BarStyle.entries.forEach { st ->
+            val raw = p.getString("items_" + st.name, null)
+            if (raw != null) items[st] = raw.split(",").mapNotNull { n -> Item.entries.firstOrNull { it.name == n } }.distinct()
+                // Lede (owner, 21 Dec, B3): ○ leaves the bars it was in once; it can be added back from the list.
+                .let { l -> if (!p.getBoolean("readGone", false)) l - Item.Read else l }
+            else {
+                fun was(b: Button) = p.getBoolean(b.name, true)
+                val start = if (st == BarStyle.Sideways) barOrder.filter { it != Button.Unread && was(it) }.map {
+                    when (it) { Button.Previous -> Item.Back; Button.Next -> Item.Forward; Button.Ai -> Item.Ai; Button.FullText -> Item.FullText; else -> Item.Star }
+                } else defaultItems(st).filter { i ->
+                    when (i) {
+                        Item.Read -> was(Button.Unread); Item.Star -> was(Button.Star); Item.Ai -> was(Button.Ai); Item.FullText -> was(Button.FullText)
+                        Item.Up -> was(Button.Previous); Item.Down -> was(Button.Next); Item.UpDown -> was(Button.Previous) || was(Button.Next)
+                        else -> true
+                    }
+                }
+                if (start != defaultItems(st)) items[st] = start
+            }
+        }
+        if (!p.getBoolean("readGone", false)) p.edit {
+            items.forEach { (st, l) -> putString("items_" + st.name, l.joinToString(",") { it.name }) }
+            putBoolean("readGone", true)
+        }
         ready = true
     }
 
     fun on(b: Button): Boolean = shown[b] ?: true
+
+    /**
+     * Lede (owner, 21 Dec, bar-button-picker mock-ups): what can sit in the bar. Any action the article page has, and
+     * the ways to change story: ‹ › slide the story sideways, ↑ ↓ move it up or down, alone or as a joined pair.
+     */
+    enum class Item(val label: String, val word: String, val pair: Boolean = false, val nav: Boolean = false) {
+        Read("Read / unread", "Read"),
+        Star("Star", "Star"),
+        Ai("AI summary", "AI"),
+        FullText("Full article", "Full text"),
+        Share("Share link", "Share"),
+        ReadAloud("Read aloud", "Listen"),
+        Translate("Translate", "Translate"),
+        Browser("Open in browser", "Browser"),
+        CopyLink("Copy link", "Copy"),
+        Picture("Share as a picture", "Picture"),
+        ReadingSettings("Reading settings", "Text"),
+        Back("‹  Previous story (slides sideways)", "Previous", nav = true),
+        Forward("›  Next story (slides sideways)", "Next", nav = true),
+        Up("↑  Previous story (moves down)", "Previous", nav = true),
+        Down("↓  Next story (moves up)", "Next", nav = true),
+        SidePair("‹ ›  joined (slide sideways)", "", pair = true, nav = true),
+        UpDown("↑ ↓  joined (move up and down)", "", pair = true, nav = true),
+    }
+
+    /** The most buttons the bar takes (a joined pair counts as two). */
+    const val MOST = 7
+
+    private val items = mutableStateMapOf<BarStyle, List<Item>>()
+
+    fun defaultItems(style: BarStyle): List<Item> = when (style) {
+        // Lede (owner, 21 Dec, star mock-up B3): no ○; the star shows read and unread too (hold it to change).
+        BarStyle.Arrows -> listOf(Item.Star, Item.Ai, Item.FullText, Item.UpDown)
+        BarStyle.SmartRss -> listOf(Item.Star, Item.Ai, Item.FullText, Item.Up, Item.Down) // owner: mock-up C
+        BarStyle.Sideways -> listOf(Item.Back, Item.Ai, Item.FullText, Item.Star, Item.Forward)
+    }
+
+    /** The bar's buttons for [style], in order. */
+    fun itemsFor(style: BarStyle): List<Item> = items[style] ?: defaultItems(style)
+
+    /** The bar's buttons for the style in use. */
+    val bar: List<Item> get() = itemsFor(barStyle)
+
+    fun weight(list: List<Item>) = list.sumOf { if (it.pair) 2 else 1 }
+
+    private fun save(context: Context, style: BarStyle, list: List<Item>) {
+        items[style] = list
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("items_" + style.name, list.joinToString(",") { it.name }) }
+    }
+
+    /** Puts [item] at [index] (an item already elsewhere in the bar swaps places with the one there); null removes. */
+    fun put(context: Context, style: BarStyle, index: Int, item: Item?) {
+        val list = itemsFor(style).toMutableList()
+        if (index !in list.indices) return
+        if (item == null) { list.removeAt(index); save(context, style, list); return }
+        val j = list.indexOf(item)
+        if (j >= 0) { list[j] = list[index]; list[index] = item }
+        else {
+            if (weight(list) - (if (list[index].pair) 2 else 1) + (if (item.pair) 2 else 1) > MOST) return
+            list[index] = item
+        }
+        save(context, style, list)
+    }
+
+    fun add(context: Context, style: BarStyle, item: Item) {
+        val list = itemsFor(style)
+        if (item in list || weight(list) + (if (item.pair) 2 else 1) > MOST) return
+        save(context, style, list + item)
+    }
+
+    fun shift(context: Context, style: BarStyle, index: Int, by: Int) {
+        val list = itemsFor(style).toMutableList()
+        val j = index + by
+        if (index !in list.indices || j !in list.indices) return
+        val it = list.removeAt(index); list.add(j, it)
+        save(context, style, list)
+    }
+
+    fun reset(context: Context, style: BarStyle) {
+        items.remove(style)
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { remove("items_" + style.name) }
+    }
 
     /** Lede (owner, 21 Dec, board 4): the bar's buttons in the order you set (drag the handles on Bar & buttons). */
     val barOrder = androidx.compose.runtime.mutableStateListOf<Button>()
@@ -98,11 +225,11 @@ object ArticleButtons {
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean(b.name, value) }
     }
 
-    /** How many of the bar's buttons are on. */
-    val barCount: Int get() = Button.entries.count { !it.top && on(it) }
+    /** How many buttons the bar shows (a joined pair counts as two). */
+    val barCount: Int get() = weight(bar)
 
     /** True when the bottom bar has nothing left to show. */
-    val barEmpty: Boolean get() = Button.entries.none { !it.top && on(it) }
+    val barEmpty: Boolean get() = bar.isEmpty()
 }
 
 /** The switches, for Bar & buttons: the top of the article, then its bar. */
@@ -156,6 +283,11 @@ fun ArticleButtonSwitches() {
             }
         }
     }
-    Text(if (ArticleButtons.barStyle == ArticleButtons.BarStyle.Sideways) "Its buttons · drag ≡ to reorder" else "Its buttons", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 2.dp))
-    me.ash.reader.brief.ui.SettingGroup { rows(false) }
+    me.ash.reader.brief.ui.SettingGroup {
+        SettingItem(title = "Words under the buttons", desc = "Read, Star, AI… under each one", onClick = { ArticleButtons.setWords(context, !ArticleButtons.words) }) {
+            RYSwitch(activated = ArticleButtons.words) { ArticleButtons.setWords(context, !ArticleButtons.words) }
+        }
+    }
+    Text("Its buttons · tap one to change or move it", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 2.dp))
+    BarButtonsEditor()
 }

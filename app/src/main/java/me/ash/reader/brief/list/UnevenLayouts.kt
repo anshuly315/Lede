@@ -57,17 +57,12 @@ private fun lines(text: String, perLine: Int, max: Int) = if (text.isBlank()) 0 
 /** Two columns of tiles of different heights; [tiles] pairs each tile with its rough height. */
 @Composable
 fun UnevenColumns(look: Look, tiles: List<Pair<Float, @Composable (Modifier) -> Unit>>) {
-    val left = mutableListOf<@Composable (Modifier) -> Unit>()
-    val right = mutableListOf<@Composable (Modifier) -> Unit>()
-    var hl = 0f; var hr = 0f
-    tiles.forEach { (h, tile) -> if (hl <= hr) { left += tile; hl += h } else { right += tile; hr += h } }
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = look.sideMargin.dp).padding(bottom = look.gap.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { left.forEach { it(Modifier.fillMaxWidth()) } }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { right.forEach { it(Modifier.fillMaxWidth()) } }
-    }
+    // Lede (round 8 review, 21 Dec): placed by their measured heights, split so the two columns end evenly (rough
+    // heights left a hole above the next six).
+    me.ash.reader.brief.ui.adaptive.FilledColumns(
+        tiles.map { it.second }, gap = 8.dp,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = look.sideMargin.dp).padding(bottom = look.gap.dp),
+    )
 }
 
 /** Lede (2A, and 2B's pair): a card in a column: the picture at [ratio], else the story's lead as text. */
@@ -86,7 +81,8 @@ fun UnevenCardTile(
     ) {
         if (picture != null && look.showImage) {
             Box(Modifier.fillMaxWidth().aspectRatio(ratio).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
-                RYAsyncImage(modifier = Modifier.fillMaxSize(), data = picture, contentScale = me.ash.reader.brief.list.GentleCrop) // Lede (owner, 21 Dec): no heavy crops
+                me.ash.reader.brief.list.GentleBackdrop(picture) // Lede (round 8): no grey bands
+                RYAsyncImage(modifier = Modifier.fillMaxSize(), data = picture, contentScale = me.ash.reader.brief.list.GentleCrop, backdrop = false) // Lede (owner, 21 Dec): no heavy crops
                 if (isUnread) UnreadDot(Modifier.align(Alignment.TopEnd))
             }
         }

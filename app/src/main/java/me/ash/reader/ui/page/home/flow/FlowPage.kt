@@ -509,12 +509,28 @@ fun FlowPage(
                             } else {
                                 // Lede (owner, 21 Dec): the folded bar's title is cut after a whole word too, with a little
                                 // room before the AI button.
-                                me.ash.reader.brief.ui.WordCutBox(titleText, textStyle, 1, Modifier.padding(end = if (titleAi) 8.dp else 0.dp)) { shownTitle ->
+                                // Lede (owner, 21 Dec, mock-ups B and D): Classic and E-ink keep the title in the bar, in the
+                                // normal font (a serif in E-ink), with the unread line under it.
+                                val plain = me.ash.reader.brief.ui.plainTitles
+                                val smallStyle = when {
+                                    plain && me.ash.reader.brief.ui.style.BriefStyle.paper -> textStyle.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 19.sp)
+                                    plain -> textStyle.copy(fontSize = 20.sp)
+                                    else -> textStyle
+                                }
+                                androidx.compose.foundation.layout.Column {
+                                me.ash.reader.brief.ui.WordCutBox(titleText, smallStyle, 1, Modifier.padding(end = if (titleAi) 8.dp else 0.dp)) { shownTitle ->
                                     Text(
                                         text = shownTitle,
+                                        style = smallStyle,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
+                                }
+                                if (plain && ledeShowUnread && ledeUnread != null) me.ash.reader.brief.list.UnreadLine(
+                                    ledeUnread,
+                                    showFeeds = filterUiState.feed == null,
+                                    modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
+                                )
                                 }
                             }
                             } // Brief You (Lede): MorphingText
@@ -553,7 +569,7 @@ fun FlowPage(
                             }
                             } // Lede: the title's Row
                         },
-                        expandedHeight = if (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort || me.ash.reader.brief.ui.adaptive.LocalDeskLines.current) 64.dp else if (ledeShowUnread && ledeUnread != null) 204.dp else 172.dp, // Lede (owner, 14 Dec): room for the unread line // Lede (phone test, 10 Dec): a phone on its side keeps the slim bar, the stories start at once
+                        expandedHeight = if (me.ash.reader.brief.ui.plainTitles || me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort || me.ash.reader.brief.ui.adaptive.LocalDeskLines.current) 64.dp else if (ledeShowUnread && ledeUnread != null) 204.dp else 172.dp, // Lede (owner, 14 Dec): room for the unread line // Lede (phone test, 10 Dec): a phone on its side keeps the slim bar, the stories start at once
                         scrollBehavior = scrollBehavior,
                         // Material 3 Expressive: tonal buttons, the actions connected into one // Brief You
                         // pill. An action that is on (marking as read, searching) is filled.

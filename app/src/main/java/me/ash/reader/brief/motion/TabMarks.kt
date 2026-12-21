@@ -72,11 +72,17 @@ object TabMarks {
     /** Whether [m] makes sense in [look]: E-ink never moves; the tick needs the rule along the bar's top. */
     fun applies(m: Mark, look: String = look()): Boolean = when (m) {
         Mark.Press, Mark.Own -> look != "eink"
-        Mark.Tick -> look == "eink" || (look == "classic" && BriefStyle.barRules)
+        Mark.Tick -> look == "eink" || look == "classic" // Lede (owner, 21 Dec): rides the bar's top edge with or without the rule
         else -> true
     }
 
     fun on(m: Mark, look: String = look()): Boolean = applies(m, look) && (state["$look.${m.name}"] ?: default(look, m))
+
+    /** Lede (owner, 21 Dec): back to the style's own mix. */
+    fun reset(context: Context, look: String = look()) {
+        init(context)
+        Mark.entries.forEach { m -> val k = "$look.${m.name}"; state.remove(k); prefs?.edit()?.remove(k)?.apply() }
+    }
 
     fun set(context: Context, m: Mark, value: Boolean, look: String = look()) {
         init(context)
@@ -86,7 +92,7 @@ object TabMarks {
     }
 
     /** No motion: E-ink, or App animations off. */
-    val still: Boolean get() = BriefStyle.paper || LedeMotion.factor <= 0f || LedeMotion.still
+    val still: Boolean get() = BriefStyle.paper || LedeMotion.factor <= 0f || LedeMotion.still || BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.Still
 
     /** The colour of the underline and the tick: orange in Classic, the accent in Expressive, ink in E-ink. */
     @Composable
@@ -177,7 +183,7 @@ fun TabMarkSwitches() {
         TabMarks.Mark.Own -> "Icon's own move" to (if (look == "classic") "The star fills, the dot settles, the lines set in" else "The star turns, the dot pops, the lines hop")
         TabMarks.Mark.Bold -> "Bold name" to "The icon turns solid and the name bold"
         TabMarks.Mark.Underline -> "Underline" to "A rule draws in under the name"
-        TabMarks.Mark.Tick -> "Tick on the top rule" to "A short mark rides along the line above the bar"
+        TabMarks.Mark.Tick -> "Tick along the top" to "A short mark rides along the top of the bar"
     }
     TabMarks.Mark.entries.filter { TabMarks.applies(it, look) }.forEach { m ->
         val (title, desc) = row(m)

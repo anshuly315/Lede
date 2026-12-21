@@ -431,13 +431,17 @@ private fun ledeListRow(
             me.ash.reader.brief.ui.adaptive.DeskGridRow(deskGrid, row.map { (a, at) -> @androidx.compose.runtime.Composable { m: Modifier -> card(a, at, m, 16f / 10f) } }) // Lede
             return ROW_DONE // Lede
         } // Lede
-        Grouping.Columns -> { // Lede (phase 3): two stories to a row, each with its usual row look
-            if (position % 2 == 1) return ROW_DONE // Lede: drawn beside the story before it
-            val p = following(1).firstOrNull() // Lede
-            me.ash.reader.brief.ui.adaptive.StoryColumnsRow( // Lede
-                left = { m -> cell!!(articleWithFeed, index, m) }, // Lede
-                right = p?.let { (a, at) -> { m: Modifier -> cell!!(a, at, m) } }, // Lede
-            ) // Lede
+        Grouping.Columns -> { // Lede (phase 3): two columns of stories, each with its usual row look
+            // Lede (owner, 21 Dec, grid mock-up B): six stories at a time are shared between the two columns by
+            // height, so a tall video card no longer leaves the story beside it with a blank under it.
+            if (position % 6 != 0) return ROW_DONE // Lede: drawn in the group of the story before it
+            val group = listOf(articleWithFeed to index) + following(5) // Lede
+            me.ash.reader.brief.ui.adaptive.StoryColumnsFilled(group.map { (a, at) -> // Lede
+                val pic = look.showImage && picture(a.article) != null
+                val video = me.ash.reader.brief.webview.LedeYouTube.videoId(a.article.link) != null
+                me.ash.reader.brief.list.cardTileHeight(if (video) 0.9f else if (pic) 1.6f else null, a.article.title, if (look.showDesc) a.article.shortDescription else "") to
+                    @androidx.compose.runtime.Composable { m: Modifier -> cell!!(a, at, m) }
+            }) // Lede
             return ROW_DONE // Lede
         }
         else -> {}

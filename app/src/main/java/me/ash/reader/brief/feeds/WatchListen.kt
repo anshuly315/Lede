@@ -183,15 +183,23 @@ private fun WatchListenRow(
         ) {
             GroupIconTile(group.id, size = 36.dp)
             Spacer(Modifier.width(12.dp))
-            Text(group.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                kind.pill,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp),
-                color = tint.ink,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(tint.tile).padding(horizontal = 8.dp, vertical = 2.dp),
-            )
-            Spacer(Modifier.weight(1f))
+            // Lede (round 8 review, 21 Dec): in the tablet's narrow side column the name was cut to "You…" while the
+            // VIDEO pill repeated what the icon says. The name comes first; the pill shows only when there is room.
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
+                val roomy = maxWidth >= 170.dp
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(group.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (roomy) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            kind.pill,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp),
+                            color = tint.ink,
+                            modifier = Modifier.clip(RoundedCornerShape(50)).background(tint.tile).padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+            }
             if (count > 0) CountPill(count)
             Box(
                 Modifier.size(40.dp).clip(RoundedCornerShape(50)).clickable { MediaFolders.toggleOpen(context, group.id) },

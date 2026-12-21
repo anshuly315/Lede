@@ -208,7 +208,7 @@ private fun HomeGroup(title: String, content: @Composable androidx.compose.found
 
 /** Lede: one entry of the settings home as a tile (the look follows the design, like the cards elsewhere). */
 @Composable
-private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modifier) {
+private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modifier) = ChosenInk(e.chosen()) {
     val style = me.ash.reader.brief.ui.style.BriefStyle
     val expressive = style.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive
     val (fill0, border0) = lookCardFill()
@@ -305,6 +305,20 @@ private class HomeEntry(val icon: ImageVector, val title: String, val desc: Stri
 /** Lede (adaptive UI, phase 3): the settings page open beside the settings home (Settings in two panes), or null. */
 val LocalSettingsSelected = androidx.compose.runtime.compositionLocalOf<Any?> { null }
 
+/**
+ * Lede (round 8 review, 21 Dec): the chosen entry beside its page sits on primaryContainer; its grey line
+ * measured 2.45:1 there. Text and icons on it take one ink that reaches 4.5:1.
+ */
+@Composable
+private fun ChosenInk(on: Boolean, content: @Composable () -> Unit) {
+    if (!on) { content(); return }
+    val s = MaterialTheme.colorScheme
+    val ink = readableOn(s.onPrimaryContainer, s.primaryContainer, 4.5f)
+    MaterialTheme(colorScheme = s.copy(onSurface = ink, onSurfaceVariant = ink, primary = ink)) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides ink) { content() }
+    }
+}
+
 @Composable
 private fun HomeEntry.chosen(): Boolean = route != null && route == LocalSettingsSelected.current
 
@@ -389,7 +403,7 @@ private fun HomeBadge(e: HomeEntry) {
 }
 
 @Composable
-private fun HomeRow(e: HomeEntry, badge: Boolean) {
+private fun HomeRow(e: HomeEntry, badge: Boolean) = ChosenInk(e.chosen()) {
     Row(
         Modifier.fillMaxWidth().then(if (e.chosen()) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier).clickable(onClick = e.onClick).padding(horizontal = 16.dp, vertical = 12.dp), // Lede (adaptive UI): the chosen row, as ChoiceRow shows it
         verticalAlignment = Alignment.CenterVertically,
@@ -412,7 +426,7 @@ private fun HomeRow(e: HomeEntry, badge: Boolean) {
 
 /** Lede (owner, 12 Dec): one row of the Flat settings home: a plain icon, the name and (from step 1) a line. */
 @Composable
-private fun FlatRow(e: HomeEntry) {
+private fun FlatRow(e: HomeEntry) = ChosenInk(e.chosen()) {
     Row(
         Modifier.fillMaxWidth().then(if (e.chosen()) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier)
             .clickable(onClick = e.onClick).padding(horizontal = 24.dp, vertical = if (LedeAdvanced.homeDescriptions) 12.dp else 14.dp),

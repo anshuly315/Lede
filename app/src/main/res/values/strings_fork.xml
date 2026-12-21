@@ -757,6 +757,7 @@
     <string name="bar_motion_follow">Follow style</string>
     <string name="bar_motion_current">Glide</string>
     <string name="bar_motion_solcube">Spring</string>
+    <string name="bar_motion_still">Still</string>
     <string name="eink_look">E-ink look</string>
     <string name="eink_look_desc">Paper colours, flat surfaces, hairline rules between stories and a newspaper-style first story; no glass</string>
     <!-- Lede: Discover -->

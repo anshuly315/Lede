@@ -300,7 +300,8 @@ fun PictureTile(
             contentAlignment = Alignment.Center,
         ) {
             if (picture != null) {
-                RYAsyncImage(modifier = Modifier.fillMaxSize(), data = picture, contentScale = me.ash.reader.brief.list.GentleCrop) // Lede (owner, 21 Dec): no heavy crops
+                me.ash.reader.brief.list.GentleBackdrop(picture) // Lede (round 8): no grey bands
+                RYAsyncImage(modifier = Modifier.fillMaxSize(), data = picture, contentScale = me.ash.reader.brief.list.GentleCrop, backdrop = false) // Lede (owner, 21 Dec): no heavy crops
             } else {
                 Text(feedName.take(1).uppercase(), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -359,6 +360,14 @@ fun PinboardRow(look: Look, tiles: List<Pair<String, @Composable (Modifier, Floa
         val r = ratios[(id.hashCode() and 0x7fffffff) % ratios.size]
         val h = 1f / r + 0.28f // the picture plus about two lines of title
         if (hl <= hr) { left += r to tile; hl += h } else { right += r to tile; hr += h }
+    }
+    // Lede (round 8 review, 21 Dec): the group's two columns ended unevenly, leaving a hole above the next six. The
+    // last picture of the shorter column takes up the difference (within 0.6–2.4 of the width tall).
+    val short = if (hl < hr) left else right
+    val d = kotlin.math.abs(hl - hr)
+    if (short.isNotEmpty() && d > 0.02f) {
+        val (r, t) = short.last()
+        short[short.lastIndex] = (1f / (1f / r + d).coerceIn(1f / 2.4f, 1f / 0.6f)) to t
     }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = look.sideMargin.dp).padding(bottom = look.gap.dp),

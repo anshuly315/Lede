@@ -168,3 +168,39 @@ Smart RSS's circles, both styles offered)
 - The emulator can't look up some picture servers (BBC), so pictures there are grey; card crops not checked.
 
 **Laptop**: ffmpeg (winget) and OpenCV for Python installed for screen-recording checks.
+
+## 21 Dec evening (builds r67 to r84)
+
+**Round 8 review** (docs/DESIGN-REVIEW-R8.md): all seven fixed. Grid B (columns that fill, measured), blurred backdrop behind
+pictures that don't fill their frame, Settings chosen-row contrast 4.5:1, Watch & listen names whole, fade under the status bar.
+
+**Counts**: Lede orange #F25200 on light pages.
+
+**Article bar**
+- Buttons are picked per bar style (Arrows, Round arrows, Sideways): a switch list with ≡ handles, and hold-and-drag on the
+  pinned preview. ↑ ↓ change the story up or down, ‹ › sideways; the joined pair is narrower; only arrows get a solid ring.
+- Words under the buttons is a switch (off). Buttons not in the bar move into the ⋮ menu.
+- Star mock-up B3: no ○. The star is blue while unread (its blue outline fills up from the bottom), grey once read, gold when
+  starred (a blue edge while unread). Tap stars, hold marks read/unread. ○ left the saved bars once; it can be added back.
+- Arrows nudge in their direction on a tap.
+- Read aloud's grey disc shows only while it reads.
+
+**Bar & buttons page** (mock-up G): one pinned preview with List bar / Article page boxes; it follows the scroll both ways.
+Look (Bar style pop-up, top line, sizes), Chosen tab (each mark its own switch, Motion pop-up: Style, Still, Glide, Spring),
+Pill (Glow, Glow size, Tint, Edge for the plain pill too), List buttons, article bar and buttons, and a reset at the end.
+The article preview is one framed mini page and answers taps.
+
+**Titles**: Classic and E-ink put page titles in the top bar (E-ink: serif with a rule under the bar). The main Settings page
+and the Feeds page keep theirs.
+
+**Feeds**: the folder button beside "Feeds" uses the folder arrows' circle (outline in Classic/E-ink, grey in Expressive); a
+hold still opens Sort.
+
+**Saved pages**: shared-in pages open in the web renderer. The hidden browser takes the page as soon as the story is there
+(polled every 0.7 s, gives up at 15 s) instead of waiting for the whole page. Smart RSS gets "Access Denied" from The Times
+of India too now.
+
+**AI**: no summary for a story that is only a headline; it says to open the full article first.
+
+**Still open**: the NYT "Eisenkot vows not to surrender" article; light feeds showing off on the phone; timing a new
+link-only save; the sliding pill's plain edge; device checks of Words, Round arrows, ⋮ extras, Sideways and E-ink titles.

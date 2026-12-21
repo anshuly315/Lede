@@ -414,6 +414,13 @@ fun ReadingPage(
                                         val ledeKept = remember(articleId) { arrayOf<String?>(null) }
                                         if (ledeLive != null) ledeKept[0] = ledeLive
                                         val ledeOwnPicture = ledeKept[0]
+                                        // Lede (owner, 21 Dec): a page saved from another app reads better in the web renderer (its own layout, tables,
+                                        // embeds); stories from feeds keep the renderer picked in settings.
+                                        val ledeSaved = readingUiState.articleWithFeed?.takeIf { it.article.id == articleId }?.feed?.url == me.ash.reader.brief.readlater.ReadLater.SAVED_FEED_URL
+                                        androidx.compose.runtime.CompositionLocalProvider(
+                                            me.ash.reader.infrastructure.preference.LocalReadingRenderer provides
+                                                if (ledeSaved) me.ash.reader.infrastructure.preference.ReadingRendererPreference.WebView else me.ash.reader.infrastructure.preference.LocalReadingRenderer.current,
+                                        ) {
                                         Content(
                                             modifier =
                                                 Modifier.pullToLoad(
@@ -450,6 +457,7 @@ fun ReadingPage(
                                             // Lede (12 Dec): the list picture on top when the article has none of its own (not for episodes and videos, whose cards show it)
                                             listPicture = if (brief.extras?.mediaUrl == null && me.ash.reader.brief.webview.LedeYouTube.videoId(link) == null) me.ash.reader.brief.reading.FeedContent.listImage(ledeOwnPicture, link) else null, // Lede (emulator, 21 Dec): only this page's own picture; the next story's details arrive first and swapped it on the page leaving
                                         )
+                                        }
                                         PullToLoadIndicator(
                                             modifier = Modifier.padding( // Brief You (Lede): from just under the top bar / above the article bar
                                                 top = maxOf(paddings.calculateTopPadding(), WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 56.dp),

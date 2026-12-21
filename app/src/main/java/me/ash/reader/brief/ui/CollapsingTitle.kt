@@ -43,6 +43,35 @@ class CollapsingTitle {
 
     /** Where the top bar ends, in window pixels. */
     var barBottom by mutableFloatStateOf(0f)
+
+    /** Lede (owner, 21 Dec): the page has no big title; its title stays in the bar (Classic, E-ink). */
+    var plain by mutableStateOf(false)
+
+    /** Lede: the scaffold's own top bar is shown, which is where a plain title appears. */
+    var barShowsTitle = false
+}
+
+/**
+ * Lede (owner, 21 Dec, title mock-ups B and D): Classic and E-ink show page titles in the top bar in the normal font
+ * (a serif with a rule under the bar in E-ink), not the big wide Expressive heading above the page.
+ */
+val plainTitles: Boolean
+    get() = me.ash.reader.brief.ui.style.BriefStyle.paper ||
+        me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+
+/** Lede: the title of a page that has no big title, shown in the bar from the start. */
+@Composable
+fun ReportsPlainTitle(text: String) {
+    val title = LocalCollapsingTitle.current ?: return
+    val me = androidx.compose.runtime.remember { Any() }
+    DisposableEffect(title, text) {
+        title.text = text
+        title.logo = false
+        title.reporter = me
+        title.plain = true
+        title.shown = 0f
+        onDispose { if (title.reporter === me) title.plain = false }
+    }
 }
 
 /** Provided by the screen's scaffold; null where nothing shows a small title. */
@@ -102,8 +131,10 @@ fun CollapsedTitle() {
         softWrap = false,
         overflow = TextOverflow.Clip,
         onTextLayout = { fits = !it.hasVisualOverflow },
-        // Like the article list's collapsed title.
-        style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium),
+        // Like the article list's collapsed title. Lede: a serif in E-ink, like a page header in print.
+        style = if (me.ash.reader.brief.ui.style.BriefStyle.paper)
+            MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.SemiBold, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
+        else MaterialTheme.typography.titleLarge.copy(fontSize = if (title.plain) 20.sp else 18.sp, fontWeight = FontWeight.Medium),
         modifier =
             Modifier.graphicsLayer {
                 val hidden = title.shown

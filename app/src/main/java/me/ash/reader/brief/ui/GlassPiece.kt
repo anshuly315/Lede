@@ -53,6 +53,24 @@ object GlassPiece {
 
     val edgeNames = listOf("Off", "Soft", "Clear")
 
+    /**
+     * Lede (owner, 21 Dec: every option works on its own): the plain (not glass) pill's own tint and edge. A tint below 0
+     * keeps the style's own pill colour; the edge starts Off, so nothing changes until it is picked.
+     */
+    var tintPlain by mutableFloatStateOf(-1f)
+        private set
+    var edgePlain by mutableIntStateOf(0)
+        private set
+    fun setTintPlain(context: Context, v: Float) { init(context); tintPlain = v; prefs(context).edit { putFloat("tint_plain", v) } }
+    fun setEdgePlain(context: Context, v: Int) { init(context); edgePlain = v.coerceIn(0, 2); prefs(context).edit { putInt("edge_plain", edgePlain) } }
+
+    /** Lede (owner, 21 Dec): back to Lede's own pill. */
+    fun reset(context: Context) {
+        init(context)
+        edge = 1; glow = 0f; glowSize = 14f; tint = 24f; tintPlain = -1f; edgePlain = 0
+        prefs(context).edit { clear() }
+    }
+
     fun init(context: Context) {
         if (ready) return
         val p = prefs(context)
@@ -62,6 +80,8 @@ object GlassPiece {
         glow = p.getFloat("glow", if (legacy.getBoolean("pill_glow", false)) 60f else 0f)
         glowSize = p.getFloat("glow_size", 14f)
         tint = p.getFloat("tint", 24f)
+        tintPlain = p.getFloat("tint_plain", -1f)
+        edgePlain = p.getInt("edge_plain", 0)
         ready = true
     }
 

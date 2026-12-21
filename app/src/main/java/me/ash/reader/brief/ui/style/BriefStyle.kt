@@ -46,6 +46,7 @@ enum class BarMotion(val title: Int) {
     Follow(R.string.bar_motion_follow),
     Current(R.string.bar_motion_current),
     SolCube(R.string.bar_motion_solcube),
+    Still(R.string.bar_motion_still), // Lede (owner, 21 Dec): no motion in the bar, in any style
 }
 
 /** Lede (owner, 12 Dec): the motion the bottom bar actually uses now; see [BriefStyle.barFeel]. */
@@ -104,7 +105,7 @@ object BriefStyle {
      * Spring for Expressive motion, Glide for Classic.
      */
     fun barFeel(): BarFeel = when {
-        paper || LedeMotion.factor <= 0f || LedeMotion.still -> BarFeel.Still
+        paper || LedeMotion.factor <= 0f || LedeMotion.still || barMotion == BarMotion.Still -> BarFeel.Still
         barMotion == BarMotion.SolCube -> BarFeel.Spring
         barMotion == BarMotion.Current -> BarFeel.Glide
         LedeMotion.effectiveStyle == MotionStyle.Expressive -> BarFeel.Spring

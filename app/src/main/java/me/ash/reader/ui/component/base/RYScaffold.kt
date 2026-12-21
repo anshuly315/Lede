@@ -55,6 +55,7 @@ fun RYScaffold(
     val softColours = if (soft) me.ash.reader.brief.ui.softColours() else null
     // Brief You: the page's big title moves into the top bar as you scroll (like the article list).
     val collapsingTitle = remember { CollapsingTitle() } // Brief You
+    collapsingTitle.barShowsTitle = topBar == null && (navigationIcon != null || actions != null) // Lede
     CompositionLocalProvider(LocalCollapsingTitle provides collapsingTitle) { // Brief You
     androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.ui.LocalSoftBar provides softColours) { // Lede (owner, 10 Dec): bars sit in the soft background
     Scaffold(
@@ -82,10 +83,16 @@ fun RYScaffold(
             val ink = MaterialTheme.colorScheme.onSurface
             val ruleAccent = if (me.ash.reader.brief.ui.isLedeColour()) me.ash.reader.brief.brand.LedeOrange else MaterialTheme.colorScheme.tertiary
             val scrolled by androidx.compose.animation.core.animateFloatAsState(
-                if (softColours != null && collapsingTitle.reporter != null && collapsingTitle.shown < 0.5f) 1f else 0f,
+                if (softColours != null && collapsingTitle.reporter != null && !collapsingTitle.plain && collapsingTitle.shown < 0.5f) 1f else 0f,
                 androidx.compose.animation.core.tween(150), label = "softBar")
             Box(Modifier.measuresTitleBar(collapsingTitle).then( // Brief You
-                if (softColours != null) Modifier.drawBehind { drawSoftBar(softColours, scrolled, ink, ruleAccent) } else Modifier)) {
+                if (softColours != null) Modifier.drawBehind { drawSoftBar(softColours, scrolled, ink, ruleAccent) } else Modifier).then(
+                // Lede (owner, 21 Dec, mock-up D): in E-ink a page's title in the bar has a ruled line under it, like print.
+                if (me.ash.reader.brief.ui.style.BriefStyle.paper && collapsingTitle.plain) Modifier.drawWithContent {
+                    drawContent()
+                    val y = size.height - 1.dp.toPx()
+                    drawLine(ink, androidx.compose.ui.geometry.Offset(12.dp.toPx(), y), androidx.compose.ui.geometry.Offset(size.width - 12.dp.toPx(), y), 2.dp.toPx())
+                } else Modifier)) {
             if (topBar != null) topBar()
             else if (navigationIcon != null || actions != null) {
                 TopAppBar(

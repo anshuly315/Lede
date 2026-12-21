@@ -374,12 +374,17 @@ fun BriefReadAloudButton(
             tts.readHtml(html, readerState.title, readerState.articleId, pageAccent)
         }
     }
+    // Lede (owner, 21 Dec): the grey disc is the track of the progress ring, so it shows only while this article is
+    // being read aloud (or paused); at rest the button is plain like the others in the bar.
+    val ledeTts = tts.stateFlow.collectAsStateValue()
+    val ledeActive = tts.sourceKey == readerState.articleId &&
+        (ledeTts is TextToSpeechManager.State.Reading || ledeTts is TextToSpeechManager.State.Paused || ledeTts == TextToSpeechManager.State.Preparing)
     androidx.compose.foundation.layout.Box(
         modifier = androidx.compose.ui.Modifier
             .padding(horizontal = 8.dp)
             .size(40.dp)
             .clip(androidx.compose.foundation.shape.CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer),
+            .then(if (ledeActive) androidx.compose.ui.Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else androidx.compose.ui.Modifier),
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
         androidx.compose.runtime.CompositionLocalProvider(

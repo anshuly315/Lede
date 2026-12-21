@@ -162,7 +162,9 @@ fun BriefFilterBar(
     fun lit(item: Filter): Boolean = if (sliding && pill.over >= 0) pill.over == Filter.values.indexOf(item) else selectedIndex == Filter.values.indexOf(item)
     val density = androidx.compose.ui.platform.LocalDensity.current
     // Lede (owner, 9 Dec): the shared selected look (Selected.kt): soft fill and a ring, as every picker.
-    val indicatorColor = me.ash.reader.brief.ui.SelectedLook.fill(true)
+    // Lede (owner, 21 Dec): the plain pill's own tint, when one is picked (the glass pill has its own).
+    val indicatorColor = me.ash.reader.brief.ui.GlassPiece.tintPlain.takeIf { it >= 0f && !glassBar }
+        ?.let { MaterialTheme.colorScheme.primary.copy(alpha = it / 100f) } ?: me.ash.reader.brief.ui.SelectedLook.fill(true)
 
     val containerHeight = filterBarContainerHeight(filterBarStyle)
     // Brief You: Classic Material 3 is a flat full-width bar; Expressive is the floating rounded bar.
@@ -245,7 +247,7 @@ fun BriefFilterBar(
                 .then(if (edge) Modifier.ledeEdgeRules(MaterialTheme.colorScheme.outlineVariant, endRule = me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes, top = paper || me.ash.reader.brief.ui.style.BriefStyle.barRules) else Modifier) // Lede
                 .then(if (paperCompact) Modifier.border(1.5.dp, MaterialTheme.colorScheme.onSurface, compactBarShape) else Modifier) // Lede (owner, 13 Dec): the docked E-ink bar's 1.5 dp ink line, all round
                 .then(if (!edge && classic && !compactBar && (paper || me.ash.reader.brief.ui.style.BriefStyle.barRules)) Modifier.classicBarRules(paper, MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.background.luminance() < 0.5f) else Modifier) // Lede (owner, 12 Dec)
-                .then(if (marksOn && marks.on(me.ash.reader.brief.motion.TabMarks.Mark.Tick) && !edge && classic && !compactBar && (paper || me.ash.reader.brief.ui.style.BriefStyle.barRules)) {
+                .then(if (marksOn && marks.on(me.ash.reader.brief.motion.TabMarks.Mark.Tick) && !edge && classic && !compactBar) { // Lede (owner, 21 Dec): with the top line off too
                     val target = (tabCenters[selectedIndex] ?: 0f) - boxLeft[0]
                     val tickX = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(target) }
                     androidx.compose.runtime.LaunchedEffect(target) {
@@ -563,9 +565,11 @@ private fun BarIndicator(
     content: @Composable () -> Unit,
 ) {
     val wiggle = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    val glowInk = MaterialTheme.colorScheme.primary
+    val edgeSoft = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
     androidx.compose.runtime.LaunchedEffect(selected) {
         // Lede (owner, 19 Dec): the highlight's little turn and swell belong to Expressive; Classic and E-ink keep it still.
-        if (selected && me.ash.reader.brief.ui.style.LedeMotion.bouncy) {
+        if (selected && me.ash.reader.brief.ui.style.LedeMotion.bouncy && !me.ash.reader.brief.motion.TabMarks.still) {
             wiggle.snapTo(1f)
             wiggle.animateTo(
                 0f,
@@ -579,7 +583,7 @@ private fun BarIndicator(
     // Held down: the highlight swells under the finger, like a drop of glass, and springs back when let go.
     val swell by androidx.compose.animation.core.animateFloatAsState(
         // Lede (owner, 19 Dec): Expressive swells like a drop; Classic only a touch; E-ink not at all.
-        targetValue = if (!pressed || me.ash.reader.brief.ui.style.LedeMotion.still) 1f else if (me.ash.reader.brief.ui.style.LedeMotion.bouncy) 1.22f else 1.06f,
+        targetValue = if (!pressed || me.ash.reader.brief.ui.style.LedeMotion.still || me.ash.reader.brief.motion.TabMarks.still) 1f else if (me.ash.reader.brief.ui.style.LedeMotion.bouncy) 1.22f else 1.06f,
         animationSpec = androidx.compose.animation.core.spring(
             dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.5f),
             stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
@@ -594,9 +598,14 @@ private fun BarIndicator(
                 scaleX = (1f + 0.10f * w) * swell
                 scaleY = (1f + 0.10f * w) * swell
             }
+            // Lede (owner, 21 Dec): the glow around the plain pill too (it was only round the sliding one).
+            .then(if (selected && color != Color.Transparent && !me.ash.reader.brief.ui.style.BriefStyle.paper) Modifier.glassGlow(glowInk, 16.dp) else Modifier)
             .clip(shape)
             .background(if (selected) color else if (pressed) color.copy(alpha = color.alpha * 0.7f) else Color.Transparent)
             .then(if (outline != null && selected) Modifier.border(2.dp, outline, shape) else Modifier) // Lede (12 Dec): E-ink
+            // Lede (owner, 21 Dec): the plain pill's edge (Soft: a faint line; Clear: an accent line).
+            .then(if (outline == null && selected && color != Color.Transparent && me.ash.reader.brief.ui.GlassPiece.edgePlain > 0)
+                Modifier.border(if (me.ash.reader.brief.ui.GlassPiece.edgePlain == 1) 1.dp else 1.5.dp, if (me.ash.reader.brief.ui.GlassPiece.edgePlain == 1) edgeSoft else glowInk.copy(alpha = 0.7f), shape) else Modifier)
             .padding(horizontal = 20.dp, vertical = 4.dp)
     ) { content() }
 }

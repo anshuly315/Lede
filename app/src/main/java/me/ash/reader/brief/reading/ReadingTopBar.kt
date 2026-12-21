@@ -38,6 +38,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Translate
@@ -133,7 +135,16 @@ fun BriefTopBar(
         // the picture shows through and the buttons stay readable; once the page scrolls it is the solid bar again.
         val overPicture = me.ash.reader.brief.reading.ReaderHero.over && !isScrolled
         val fadeTop = MaterialTheme.colorScheme.surface.copy(alpha = 0.30f) // only enough for the clock; the buttons have their own backing
-        Column(modifier = Modifier.drawBehind {
+        // Lede (round 8 review, 21 Dec): with the bar hidden, the text was cut off sharp under the clock; it now fades out
+        // over a short band below the status bar.
+        var barHeight by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        if (!isShow && !overPicture) {
+            Box(
+                Modifier.fillMaxWidth().height(20.dp).offset { androidx.compose.ui.unit.IntOffset(0, barHeight) }
+                    .drawBehind { drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(containerColor, containerColor.copy(alpha = 0f)))) }
+            )
+        }
+        Column(modifier = Modifier.onSizeChanged { barHeight = it.height }.drawBehind {
             if (overPicture) drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(fadeTop, fadeTop.copy(alpha = 0f))))
             else drawRect(containerColor)
         }) {
@@ -217,6 +228,18 @@ fun BriefTopBar(
                             }
                         )
                         me.ash.reader.brief.reading.ArticleButtons.init(context) // Lede (owner, 21 Dec, note 9): each button can be switched off
+                        // Lede (bar-button-picker): this bar's actions, for the bottom bar's buttons.
+                        androidx.compose.runtime.SideEffect {
+                            val a = me.ash.reader.brief.reading.ArticleActions
+                            a.share = if (!link.isNullOrBlank()) { { sharedContent.share(context, title, link) } } else null
+                            a.copyLink = if (!link.isNullOrBlank()) { {
+                                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                cm.setPrimaryClip(android.content.ClipData.newPlainText("link", link))
+                            } } else null
+                            a.picture = onShareNewspaper
+                            a.translate = if (onTranslate != null && (showTranslate || translateSelected)) { { onTranslate() } } else null
+                            a.readingSettings = onNavigateToStylePage
+                        }
                         if (me.ash.reader.brief.reading.ArticleButtons.on(me.ash.reader.brief.reading.ArticleButtons.Button.ReadAloud)) readAloud?.invoke() // Lede (owner, 6 Dec): read aloud sits left of Translate
                         // Lede (owner, 6 Dec): one Translate button, only for an article in another language.
                         // A tap translates into the language set in Languages; a long press offers English or another language.
@@ -269,6 +292,22 @@ fun BriefTopBar(
                             TonalCircleButton(icon = Icons.Outlined.MoreVert, description = "More") { menu = true }
                             me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { // Lede: the jelly menu
                                 DayNightMenuRow() // Lede (owner, 11 Dec): Day / Night at the top of ⋮
+                                // Lede (bar-button-picker, mock-up C): a bar button taken out of the bar is still here.
+                                run {
+                                    val a = me.ash.reader.brief.reading.ArticleActions
+                                    val inBar = me.ash.reader.brief.reading.ArticleButtons.bar
+                                    @Composable fun extra(item: me.ash.reader.brief.reading.ArticleButtons.Item, text: String, run: (() -> Unit)?) {
+                                        if (item !in inBar && run != null) DropdownMenuItem(
+                                            text = { Text(text) },
+                                            leadingIcon = { androidx.compose.material3.Icon(item.icon(), null) },
+                                            onClick = { menu = false; run() },
+                                        )
+                                    }
+                                    extra(ArticleButtons.Item.Ai, "AI summary", a.summarize)
+                                    extra(ArticleButtons.Item.Star, if (a.isStarred) "Remove the star" else "Star", a.star)
+                                    extra(ArticleButtons.Item.Read, if (a.isUnread) "Mark as read" else "Mark as unread", a.unread)
+                                    extra(ArticleButtons.Item.FullText, if (a.isFull) "Back to the feed's text" else "Full article", a.fullText)
+                                }
                                 // Lede (owner, 21 Dec, note 9): with the Share button switched off, sharing lives here.
                                 if (!me.ash.reader.brief.reading.ArticleButtons.on(me.ash.reader.brief.reading.ArticleButtons.Button.Share)) {
                                     if (!link.isNullOrBlank()) DropdownMenuItem(

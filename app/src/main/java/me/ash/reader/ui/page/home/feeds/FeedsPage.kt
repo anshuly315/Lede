@@ -1,6 +1,7 @@
 package me.ash.reader.ui.page.home.feeds
 
 // Brief You
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import me.ash.reader.brief.ui.adaptive.ledeWideCap
 import me.ash.reader.brief.ui.barScrolled
 import androidx.compose.foundation.border
@@ -530,13 +531,15 @@ fun FeedsPage(
                             if (me.ash.reader.brief.feeds.FeedsLayoutPrefs.layout == me.ash.reader.brief.feeds.FeedsLayout.Standard) androidx.compose.foundation.layout.Box( // Brief You (Lede): only folders that open and close need this
                                 modifier = Modifier
                                     .padding(end = 8.dp)
-                                    .size(32.dp)
+                                    .size(30.dp) // Lede (owner, 21 Dec): the size of the ring by each folder
                                     // Lede (owner, 9 Dec, option C): a soft tonal circle, no dotted ring; a ring fills only while held.
                                     // While Sort is open: the shared selected look. E-ink: an ink outline.
                                     .then(
                                         if (sortOpen) Modifier.then(Modifier.selectedLookClip(true, androidx.compose.foundation.shape.CircleShape))
                                         else if (me.ash.reader.brief.ui.style.BriefStyle.paper) Modifier.clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, MaterialTheme.colorScheme.onSurface, androidx.compose.foundation.shape.CircleShape)
-                                        else Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.secondaryContainer)
+                                        // Lede (owner, 21 Dec: "don't highlight it"): the same quiet circle as the ring by each folder, a thin outline in Classic.
+                                        else if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) Modifier.clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, androidx.compose.foundation.shape.CircleShape)
+                                        else Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)
                                     )
                                     .holdHint(true, sortHold, dotted = false).combinedClickable(interactionSource = sortHold, indication = androidx.compose.material3.ripple(), // Brief You (Lede, 9 Dec): dotted ring, fills while held
                                         hapticFeedbackEnabled = false, // Lede: its own buzz below
@@ -561,7 +564,7 @@ fun FeedsPage(
                                             else -> me.ash.reader.brief.feeds.FolderClosedIcon
                                         },
                                         contentDescription = if (sorting) stringResource(R.string.sort_title) else if (open) "Fold all folders" else "Open all folders",
-                                        tint = if (sorting) me.ash.reader.brief.ui.SelectedLook.content(true) else if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
+                                        tint = if (sorting) me.ash.reader.brief.ui.SelectedLook.content(true) else MaterialTheme.colorScheme.onSurface, // Lede (owner, 21 Dec): ink like the folder arrows
                                         modifier = Modifier, // Lede: Sort and the folders share one size, so the fade reads as the folder gaining arrows
                                     )
                                 }

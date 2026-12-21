@@ -64,6 +64,8 @@ fun RYAsyncImage(
     contentDescription: String? = null,
     @DrawableRes placeholder: Int? = null,
     @DrawableRes error: Int? = null,
+    /** Lede (round 8): false for a picture with its own blurred copy behind it (the frame colour hid that copy). */
+    backdrop: Boolean = true,
 ) {
     val context = LocalContext.current // Brief You
     // Brief You: the request is made once per picture, not again on every recomposition of a row.
@@ -94,7 +96,7 @@ fun RYAsyncImage(
         contentScale = contentScale,
         // Lede: E-ink shows pictures in shades of grey, like a printed page.
         colorFilter = if (me.ash.reader.brief.ui.style.BriefStyle.paper && me.ash.reader.brief.ui.style.BriefStyle.paperGreyPictures) EinkGrey else null,
-        modifier = modifier.then(imageBackdrop(painter.state.collectAsState().value !is coil3.compose.AsyncImagePainter.State.Success)), // Brief You: Coil 3
+        modifier = modifier.then(if (backdrop) imageBackdrop(painter.state.collectAsState().value !is coil3.compose.AsyncImagePainter.State.Success) else Modifier), // Brief You: Coil 3
     )
 
     //    coil3.compose.AsyncImage( // Brief You: Coil 3

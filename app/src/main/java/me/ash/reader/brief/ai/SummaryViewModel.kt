@@ -369,6 +369,12 @@ constructor(
                                 ?: articleText.best(req.articleId, req.html).also {
                                     articleHtml = req.articleId to it
                                 }
+                        // Lede (owner, 21 Dec): only a headline (or a line or two) gives a made-up summary; say so instead.
+                        val words = org.jsoup.Jsoup.parse(html).text().replace(req.title.orEmpty(), "").trim().length
+                        if (words < 280) {
+                            _state.value = SummaryUiState.Error("This story is only a headline here, so there is nothing to summarise. Open the full article (▤) or the page first.")
+                            return@launch
+                        }
                         collect(summarizer.summarize(req.title, html), null)?.let { summarizer.saveSummary(req.articleId, it) }
                     }
             }

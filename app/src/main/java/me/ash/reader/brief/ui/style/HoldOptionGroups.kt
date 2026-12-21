@@ -118,7 +118,9 @@ fun BottomBarHoldOptions() {
     @Suppress("UNUSED_VARIABLE") val unused = listOf(add, scopeX, expand, g)
     // Lede (owner, 12 Dec): E-ink is always still and has no glass, so Bar motion, Edge and Pill tint hide there (values kept).
     val paper = BriefStyle.paper
-    if (!paper) SettingItem(title = stringResource(R.string.bar_motion), desc = stringResource(BriefStyle.barMotion.title), icon = Icons.Outlined.Swipe, onClick = { barMotionDialog = true }) {}
+    // Lede (owner, 21 Dec: "always per style, can't be changed"): the motion is how the sliding pill travels, so it
+    // only shows (and only does anything) with Sliding tabs on.
+    if (!paper && me.ash.reader.brief.ui.glass.BriefGlass.slidingTabs) SettingItem(title = stringResource(R.string.bar_motion), desc = stringResource(BriefStyle.barMotion.title), icon = Icons.Outlined.Swipe, onClick = { barMotionDialog = true }) {}
     val bg = me.ash.reader.brief.ui.glass.BriefGlass
     SettingItem(title = "Sliding tabs", desc = "The chosen tab's pill slides and stretches between tabs; drag it to switch", icon = Icons.Outlined.SwipeRight, onClick = { bg.setSlidingTabs(context, !bg.slidingTabs) }) {
         RYSwitch(activated = bg.slidingTabs) { bg.setSlidingTabs(context, !bg.slidingTabs) }
@@ -128,9 +130,22 @@ fun BottomBarHoldOptions() {
     // Lede (owner, 9 Dec, pill mock-up): the pill's edge, glow and tint; the AI gist box and the
     // Triage card use the same edge and glow (GlassPiece). The bar preview at the top follows along.
     val gp = me.ash.reader.brief.ui.GlassPiece.also { it.init(context) }
+    // Lede (owner, 21 Dec: "don't work clearly"): each shows only where it changes something. Glow is drawn around the
+    // sliding pill (Sliding tabs, or the compact bar); Edge and Pill tint belong to the glass pill.
+    val glassOn = !paper && me.ash.reader.brief.ui.glass.glassActive()
+    val glowOn = !paper && (bg.slidingTabs || BriefLook.compactBar)
     androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp)) {
-        if (!paper) Text("Edge", style = MaterialTheme.typography.labelLarge, modifier = androidx.compose.ui.Modifier.padding(start = 4.dp, top = 8.dp, bottom = 6.dp))
-        if (!paper) androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        if (!paper && !(glassOn && glowOn)) Text(
+            when {
+                !glassOn && !glowOn -> "Glow shows when Sliding tabs is on; Edge and Pill tint with the Glass look."
+                !glassOn -> "Edge and Pill tint show with the Glass look."
+                else -> "Glow shows when Sliding tabs is on."
+            },
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = androidx.compose.ui.Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp),
+        )
+        if (glassOn) Text("Edge", style = MaterialTheme.typography.labelLarge, modifier = androidx.compose.ui.Modifier.padding(start = 4.dp, top = 8.dp, bottom = 6.dp))
+        if (glassOn) androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
             gp.edgeNames.forEachIndexed { i, name ->
                 val on = gp.edge == i
                 androidx.compose.foundation.layout.Box(
@@ -142,9 +157,9 @@ fun BottomBarHoldOptions() {
             }
         }
         Spacer(androidx.compose.ui.Modifier.height(6.dp))
-        LookSlider(icon = Icons.Outlined.LightMode, label = "Glow", value = gp.glow, range = 0f..100f, steps = 9, onChange = { gp.setGlow(context, it) }, unit = "%")
-        LookSlider(icon = Icons.Outlined.BlurOn, label = "Glow size", value = gp.glowSize, range = 4f..28f, steps = 11, onChange = { gp.setGlowSize(context, it) })
-        if (!paper) LookSlider(icon = Icons.Outlined.Palette, label = "Pill tint", value = gp.tint, range = 10f..50f, steps = 7, onChange = { gp.setTint(context, it) }, unit = "%")
+        if (glowOn) LookSlider(icon = Icons.Outlined.LightMode, label = "Glow", value = gp.glow, range = 0f..100f, steps = 9, onChange = { gp.setGlow(context, it) }, unit = "%")
+        if (glowOn) LookSlider(icon = Icons.Outlined.BlurOn, label = "Glow size", value = gp.glowSize, range = 4f..28f, steps = 11, onChange = { gp.setGlowSize(context, it) })
+        if (glassOn) LookSlider(icon = Icons.Outlined.Palette, label = "Pill tint", value = gp.tint, range = 10f..50f, steps = 7, onChange = { gp.setTint(context, it) }, unit = "%")
     }
     RadioDialog(
         visible = barMotionDialog,

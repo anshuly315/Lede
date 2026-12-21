@@ -3,6 +3,7 @@ package me.ash.reader.ui.component.base
 import me.ash.reader.brief.ui.reportsCollapsingTitle // Brief You
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -23,6 +24,20 @@ fun DisplayText(
     desc: String,
     onTextClick: (() -> Unit)? = null,
 ) {
+    // Lede (owner, 21 Dec, mock-ups B and D): in Classic and E-ink the title sits in the top bar instead. The Feeds
+    // page's title (the account name, tapped to switch accounts) keeps its big heading.
+    if (me.ash.reader.brief.ui.plainTitles && onTextClick == null && me.ash.reader.brief.ui.LocalCollapsingTitle.current?.barShowsTitle == true) {
+        me.ash.reader.brief.ui.ReportsPlainTitle(text)
+        if (desc.isNotEmpty()) Text(
+            text = desc,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 8.dp),
+        ) else androidx.compose.foundation.layout.Spacer(modifier.height(8.dp))
+        return
+    }
     Column(
         modifier =
             modifier
