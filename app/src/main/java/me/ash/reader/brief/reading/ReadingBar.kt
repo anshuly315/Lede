@@ -44,6 +44,11 @@ import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ExpandCircleDown
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Text
+import androidx.compose.material.icons.filled.Circle
+import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material3.Icon
@@ -245,6 +250,69 @@ fun BottomBar(
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         onNextArticle()
                     } }
+                    // Lede (owner, 21 Dec, article-buttons mock-up): the Arrows and Smart RSS bars. Each button sits in a soft
+                    // circle, as Smart RSS draws them; ↑ ↓ tell the reader to change the story up or down.
+                    val bUnread: @Composable () -> Unit = { PillButton(
+                        icon = if (isUnread) Icons.Filled.Circle else Icons.Outlined.Circle,
+                        tint = if (isUnread) barAccent(0xFF1565C0, 0xFF64B5F6) else null,
+                        description = if (isUnread) "Mark as read" else "Mark as unread",
+                        hint = if (isUnread) "Marked as read" else "Marked as unread",
+                        iconSize = if (isUnread) 16.dp else 22.dp,
+                    ) {
+                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        onUnread(!isUnread)
+                    } }
+                    val style = ab.barStyle
+                    val wide = ledeEdge || classic
+                    if (style != me.ash.reader.brief.reading.ArticleButtons.BarStyle.Sideways) {
+                        androidx.compose.runtime.CompositionLocalProvider(LocalRing provides true) {
+                            val words = style == me.ash.reader.brief.reading.ArticleButtons.BarStyle.SmartRss
+                            @Composable fun item(b: me.ash.reader.brief.reading.ArticleButtons.Button, word: String, content: @Composable () -> Unit) {
+                                if (!ab.on(b)) return
+                                if (!words) { content(); return }
+                                androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    content()
+                                    Text(word, style = MaterialTheme.typography.labelSmall, color = LocalContentColor.current.copy(alpha = 0.8f), maxLines = 1)
+                                }
+                            }
+                            item(me.ash.reader.brief.reading.ArticleButtons.Button.Unread, if (isUnread) "Unread" else "Read") { bUnread() }
+                            item(me.ash.reader.brief.reading.ArticleButtons.Button.Star, if (isStarred) "Starred" else "Star") { bStar() }
+                            item(me.ash.reader.brief.reading.ArticleButtons.Button.Ai, "AI") { bAi() }
+                            item(me.ash.reader.brief.reading.ArticleButtons.Button.FullText, "Full text") { bFullText() }
+                            if (words) item(me.ash.reader.brief.reading.ArticleButtons.Button.Next, "Next") { bNext() }
+                            else if (ab.on(me.ash.reader.brief.reading.ArticleButtons.Button.Previous) || ab.on(me.ash.reader.brief.reading.ArticleButtons.Button.Next)) {
+                                if (wide) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) else androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+                                // ↑ ↓ joined as one pair.
+                                Row(
+                                    Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(50)),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    androidx.compose.runtime.CompositionLocalProvider(LocalRing provides false) {
+                                        if (ab.on(me.ash.reader.brief.reading.ArticleButtons.Button.Previous)) PillButton(
+                                            icon = Icons.Outlined.KeyboardArrowUp,
+                                            description = "Previous article",
+                                            enabled = isPreviousArticleAvailable,
+                                        ) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                            me.ash.reader.brief.reading.ArticleButtons.verticalChange = true
+                                            onPreviousArticle()
+                                        }
+                                        if (ab.on(me.ash.reader.brief.reading.ArticleButtons.Button.Next)) PillButton(
+                                            icon = Icons.Outlined.KeyboardArrowDown,
+                                            description = stringResource(R.string.next_article),
+                                            enabled = isNextArticleAvailable,
+                                        ) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                            me.ash.reader.brief.reading.ArticleButtons.verticalChange = true
+                                            onNextArticle()
+                                        }
+                                    }
+                                }
+                                if (wide) androidx.compose.foundation.layout.Spacer(Modifier.size(4.dp))
+                            }
+                        }
+                    } else
                     // Lede (owner, 21 Dec, board 4): drawn in the order set on Bar & buttons.
                     ab.barOrder.forEach { b ->
                         if (ab.on(b)) androidx.compose.runtime.key(b) {
@@ -267,6 +335,9 @@ fun BottomBar(
 
 /** Lede: the size of each button in the article bar (from the bar's height setting). */
 private val LocalPillSize = androidx.compose.runtime.compositionLocalOf { 48.dp }
+
+/** Lede (owner, 21 Dec): a soft circle behind each button (the Arrows and Smart RSS bars, as Smart RSS draws them). */
+private val LocalRing = androidx.compose.runtime.compositionLocalOf { false }
 
 /**
  * Lede: a button's own colour in the article bar (a darker shade on a light bar, a lighter one on a
@@ -301,8 +372,11 @@ private fun PillButton(
     /** Lede (8 Dec motion batch): bursts like DOFavoriteButton when this turns true (the star). */
     burst: Boolean? = null,
     onLongClick: (() -> Unit)? = null,
+    iconSize: androidx.compose.ui.unit.Dp = 24.dp,
     onClick: () -> Unit,
 ) {
+    val ring = LocalRing.current
+    val paperRing = me.ash.reader.brief.ui.style.BriefStyle.paper
     var label by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     androidx.compose.runtime.LaunchedEffect(label) {
         if (label != null) { kotlinx.coroutines.delay(1400); label = null }
@@ -310,7 +384,13 @@ private fun PillButton(
     Box(
         modifier =
             Modifier.size(LocalPillSize.current)
+                .then(if (ring) Modifier.padding(4.dp) else Modifier)
                 .clip(CircleShape)
+                .then(
+                    if (!ring) Modifier
+                    else if (paperRing) Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                    else Modifier.background(LocalContentColor.current.copy(alpha = 0.08f), CircleShape)
+                )
                 .combinedClickable(
                     enabled = true,
                     role = Role.Button,
@@ -326,7 +406,7 @@ private fun PillButton(
         Icon(
             icon,
             contentDescription = description,
-            modifier = Modifier.size(24.dp).then(if (working) workingMotion() else Modifier)
+            modifier = Modifier.size(iconSize).then(if (working) workingMotion() else Modifier)
                 .then(if (burst != null) Modifier.starBurst(burst, circle = burstCircle, sparks = burstSparks) else Modifier),
             tint = tint ?: if (enabled) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.38f),
         )
@@ -407,15 +487,30 @@ fun ArticleBarPreview(modifier: Modifier = Modifier) {
                     horizontalArrangement = if (classic) Arrangement.SpaceAround else Arrangement.spacedBy((me.ash.reader.brief.ui.style.BriefLook.readingBarPadding * 0.6f).dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    listOf(
-                        Icons.Outlined.ChevronLeft,
-                        Icons.Outlined.AutoAwesome,
-                        Icons.AutoMirrored.Outlined.Article,
-                        Icons.Outlined.StarOutline,
-                        Icons.Outlined.ChevronRight,
-                    ).forEach { icon ->
-                        Box(Modifier.size(LocalPillSize.current), contentAlignment = Alignment.Center) {
-                            Icon(icon, contentDescription = null, tint = content)
+                    // Lede (owner, 21 Dec): the sample follows the bar style picked below (Arrows, Smart RSS or Sideways).
+                    val style = me.ash.reader.brief.reading.ArticleButtons.barStyle
+                    val S = me.ash.reader.brief.reading.ArticleButtons.BarStyle.Sideways
+                    @Composable fun dot(icon: ImageVector, word: String? = null) {
+                        androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                Modifier.size(LocalPillSize.current).then(if (style != S) Modifier.padding(4.dp).clip(CircleShape).background(content.copy(alpha = 0.08f)) else Modifier),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(icon, contentDescription = null, tint = content) }
+                            if (word != null) Text(word, style = MaterialTheme.typography.labelSmall, color = content)
+                        }
+                    }
+                    when (style) {
+                        S -> listOf(Icons.Outlined.ChevronLeft, Icons.Outlined.AutoAwesome, Icons.AutoMirrored.Outlined.Article, Icons.Outlined.StarOutline, Icons.Outlined.ChevronRight).forEach { dot(it) }
+                        me.ash.reader.brief.reading.ArticleButtons.BarStyle.SmartRss -> {
+                            dot(Icons.Outlined.Circle, "Read"); dot(Icons.Outlined.StarOutline, "Star"); dot(Icons.Outlined.AutoAwesome, "AI")
+                            dot(Icons.AutoMirrored.Outlined.Article, "Full text"); dot(Icons.Outlined.ChevronRight, "Next")
+                        }
+                        else -> {
+                            dot(Icons.Outlined.Circle); dot(Icons.Outlined.StarOutline); dot(Icons.Outlined.AutoAwesome); dot(Icons.AutoMirrored.Outlined.Article)
+                            Row(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).border(1.dp, scheme.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(50))) {
+                                Box(Modifier.size(LocalPillSize.current), contentAlignment = Alignment.Center) { Icon(Icons.Outlined.KeyboardArrowUp, null, tint = content) }
+                                Box(Modifier.size(LocalPillSize.current), contentAlignment = Alignment.Center) { Icon(Icons.Outlined.KeyboardArrowDown, null, tint = content) }
+                            }
                         }
                     }
                 }

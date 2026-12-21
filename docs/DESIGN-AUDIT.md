@@ -283,6 +283,6 @@ structure. Item 11 (bar destinations) waits for the owner's word.
 | 5 Settings, sheets | Drop-down for short choices, sheet for long lists. Seen. |
 | 6 Wide screens | Bars per pane, tap-only story, resizable split, folder icons in the strip. Emulator; drag still to try. |
 | 7 Places bar | Owner: leave as it is. |
-| 8 Review again | Next. |
+| 8 Review again | Started 21 Dec afternoon: compared against Smart RSS and Folo; article bar (Arrows / Smart RSS / Sideways) and the up/down change built; tablet divider and sidebar checked. Written review still to do. |
 
 Details: docs/OWNER-NOTES-21DEC.md, "21 Dec daytime".

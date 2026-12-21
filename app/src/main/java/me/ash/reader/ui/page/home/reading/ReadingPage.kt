@@ -243,6 +243,20 @@ fun ReadingPage(
                                 // Brief You (Lede, owner 6 Dec): the bar's ‹ and › and the card at the end slide the
                                 // articles sideways, the way the arrow points: Next comes in from the right while the
                                 // current one leaves to the left; Previous the other way.
+                                // Lede (owner, 21 Dec, article-buttons mock-up): the ↑ ↓ buttons change the story the way they
+                                // point, quickly, as Folo does: the old story goes at once and the new one fades in, coming up
+                                // from a little below (↓) or down from a little above (↑). Motion off: an instant change.
+                                val ab = me.ash.reader.brief.reading.ArticleButtons
+                                if (!pulled && (ab.verticalChange || ab.verticalTo == targetState.articleId) && (initialState.nextArticle?.articleId == targetState.articleId || initialState.previousArticle?.articleId == targetState.articleId)) {
+                                    ab.verticalChange = false
+                                    ab.verticalTo = targetState.articleId
+                                    if (me.ash.reader.brief.ui.style.LedeMotion.factor <= 0f)
+                                        return@AnimatedContent androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                                    val up = initialState.previousArticle?.articleId == targetState.articleId
+                                    val rise = tween<IntOffset>(240, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                                    return@AnimatedContent (slideInVertically(rise) { h -> (h * 0.06f).toInt() * (if (up) -1 else 1) } +
+                                        fadeIn(tween(240, easing = LinearOutSlowInEasing))) togetherWith fadeOut(tween(60))
+                                }
                                 if (!pulled) {
                                     val back = initialState.previousArticle?.articleId == targetState.articleId // Brief You
                                     val sign = if (back) -1 else 1 // Brief You
@@ -394,6 +408,12 @@ fun ReadingPage(
                                             .then(me.ash.reader.brief.ui.glass.rememberGlassSource(reading = true)), // Brief You: what the glass bar refracts
                                         contentAlignment = Alignment.Center,
                                     ) {
+                                        // Lede (emulator, 21 Dec): the page keeps the picture of its own story; the next story's details arrive
+                                        // first and swapped it on the page leaving.
+                                        val ledeLive = readingUiState.articleWithFeed?.article?.takeIf { it.id == articleId }?.img
+                                        val ledeKept = remember(articleId) { arrayOf<String?>(null) }
+                                        if (ledeLive != null) ledeKept[0] = ledeLive
+                                        val ledeOwnPicture = ledeKept[0]
                                         Content(
                                             modifier =
                                                 Modifier.pullToLoad(
@@ -422,13 +442,13 @@ fun ReadingPage(
                                             afterArticle = { if (me.ash.reader.brief.ui.LedeGestures.showUpNext) BriefNextArticle(if (readerState.articleId == articleId) readerState.nextArticle else nextArticle, viewModel, turnOrLoad) }, // Brief You; Lede: can be hidden
                                             afterHeadline = { // Brief You
                                                 me.ash.reader.brief.ai.TranslationBanner(translate) // Brief You
-                                                me.ash.reader.brief.readlater.LinkOnlyCard(readingUiState.articleWithFeed) // Lede (21 Dec): a saved link with no text says why
+                                                me.ash.reader.brief.readlater.LinkOnlyCard(readingUiState.articleWithFeed, onFetched = { readerState.articleId?.let { viewModel.initData(it) } }) // Lede (21 Dec): a saved link with no text says why
                                                 me.ash.reader.brief.ai.ArticleSummaryBox(readerState.articleId, readerState.title, readerState.content.text, onOpenSheet = { brief.askFirst = true; brief.showSummary = true }) // Lede: the summary under the headline; "Ask about it" opens straight to the question
                                                 me.ash.reader.brief.webview.YouTubePlayerCard(link, picture = me.ash.reader.brief.reading.FeedContent.listImage(readingUiState.articleWithFeed?.article?.img, link)) // Lede: YouTube's player for YouTube feeds
                                                 me.ash.reader.brief.player.ArticleMediaCard(title.orEmpty(), feedName, me.ash.reader.brief.reading.FeedContent.listImage(readingUiState.articleWithFeed?.article?.img, link), feedIcon = readingUiState.articleWithFeed?.feed?.icon) // Brief You: its episode or video
                                             }, // Brief You
                                             // Lede (12 Dec): the list picture on top when the article has none of its own (not for episodes and videos, whose cards show it)
-                                            listPicture = if (brief.extras?.mediaUrl == null && me.ash.reader.brief.webview.LedeYouTube.videoId(link) == null) me.ash.reader.brief.reading.FeedContent.listImage(readingUiState.articleWithFeed?.article?.img, link) else null,
+                                            listPicture = if (brief.extras?.mediaUrl == null && me.ash.reader.brief.webview.LedeYouTube.videoId(link) == null) me.ash.reader.brief.reading.FeedContent.listImage(ledeOwnPicture, link) else null, // Lede (emulator, 21 Dec): only this page's own picture; the next story's details arrive first and swapped it on the page leaving
                                         )
                                         PullToLoadIndicator(
                                             modifier = Modifier.padding( // Brief You (Lede): from just under the top bar / above the article bar

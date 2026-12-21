@@ -140,6 +140,15 @@ fun ReadingImagePage(
                         ) {
                             RYSwitch(activated = behind) { me.ash.reader.brief.reading.ReaderHero.setBehindBar(context, !behind) }
                         }
+                        // Lede (owner, 21 Dec): the top picture inside the margins, rounded, instead of edge to edge.
+                        val edge = me.ash.reader.brief.reading.ReaderHero.edgeToEdge
+                        SettingItem(
+                            title = "Top picture edge to edge",
+                            desc = if (edge) "The article's top picture runs the full width of the screen" else "The article's top picture sits inside the page's margins, with rounded corners",
+                            onClick = { me.ash.reader.brief.reading.ReaderHero.setEdgeToEdge(context, !edge) },
+                        ) {
+                            RYSwitch(activated = edge) { me.ash.reader.brief.reading.ReaderHero.setEdgeToEdge(context, !edge) }
+                        }
                     }
                     } // Brief You
                 }

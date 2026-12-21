@@ -300,7 +300,8 @@ fun FlowPage(
     val latestArticleClick =
         androidx.compose.runtime.rememberUpdatedState { articleWithFeed: ArticleWithFeed, index: Int -> // Brief You
             // Lede (owner, 21 Dec, board 4 item 2): a saved link whose page couldn't be loaded opens as the page.
-            if (articleWithFeed.feed.isBrowser || me.ash.reader.brief.readlater.ReadLater.isLinkOnly(articleWithFeed.feed, articleWithFeed.article)) { // Brief You
+            // Lede (owner, 21 Dec): a link-only saved page now opens in the reader, which loads it in a hidden browser view.
+            if (articleWithFeed.feed.isBrowser) { // Brief You
                 viewModel.diffMapHolder.updateDiff(articleWithFeed, isUnread = false) // Brief You
                 // Lede (owner, 21 Dec): a saved link opens over Lede (an in-app browser tab), not in a separate browser app.
                 if (!articleWithFeed.feed.isBrowser) context.openURL(articleWithFeed.article.link, me.ash.reader.infrastructure.preference.OpenLinkPreference.CustomTabs)

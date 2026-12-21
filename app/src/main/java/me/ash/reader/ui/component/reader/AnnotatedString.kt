@@ -88,8 +88,16 @@ class AnnotatedParagraphStringBuilder {
         builder.append(char)
     }
 
+    /** Lede: whether [start] until [end] begins and ends on paragraph edges (text start or end, or a line break). */
+    private fun wholeParagraphs(text: String, start: Int, end: Int): Boolean {
+        val startsClean = start <= 0 || text.getOrNull(start - 1) == '\n'
+        val endsClean = end >= text.length || text.getOrNull(end) == '\n' || text.getOrNull(end - 1) == '\n'
+        return startsClean && endsClean
+    }
+
     @Composable
     fun toAnnotatedString(): AnnotatedString {
+        val plain = builder.toAnnotatedString().text // Lede: for wholeParagraphs
         val poppedComposableStyles = poppedComposableStyles.cleanup()
         for (composableStyle in poppedComposableStyles) {
             val style = composableStyle.style()
@@ -100,7 +108,9 @@ class AnnotatedParagraphStringBuilder {
                 start = composableStyle.start,
                 end = composableStyle.end,
             )
-            builder.addStyle(
+            // Lede (21 Dec): a paragraph style over only part of a paragraph (a bold word, a bold
+            // list item after its bullet) made Compose break the line there; whole paragraphs only.
+            if (wholeParagraphs(plain, composableStyle.start, composableStyle.end)) builder.addStyle(
                 style = paragraphStyle,
                 start = composableStyle.start,
                 end = composableStyle.end,
@@ -112,7 +122,7 @@ class AnnotatedParagraphStringBuilder {
             val spanStyle = style.toSpanStyle()
             val paragraphStyle = style.toParagraphStyle()
             builder.addStyle(style = spanStyle, start = composableStyle.start, end = builder.length)
-            builder.addStyle(
+            if (wholeParagraphs(plain, composableStyle.start, builder.length)) builder.addStyle(
                 style = paragraphStyle,
                 start = composableStyle.start,
                 end = builder.length,

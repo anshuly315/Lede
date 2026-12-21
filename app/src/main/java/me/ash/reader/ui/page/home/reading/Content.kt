@@ -78,7 +78,10 @@ fun Content(
     // list picture stays on top through both versions: a different first picture goes back into the text, and a
     // list picture the page only names (in a link or a hidden tag) without drawing it is shown on top.
     val FC = me.ash.reader.brief.reading.FeedContent
-    val ownIsStory = brief.hero != null && (listPicture.isNullOrBlank() || FC.samePicture(brief.hero, listPicture))
+    // Lede (owner, 21 Dec): a saved page's list picture is only its share picture (sometimes an advert); the story's
+    // own first picture wins there.
+    val ownIsStory = brief.hero != null && (listPicture.isNullOrBlank() || FC.samePicture(brief.hero, listPicture) ||
+        me.ash.reader.brief.readlater.ReadLater.isSavedName(feedName))
     val textBody = if (brief.hero != null && !ownIsStory) content else brief.body
     val lifted = if (!ownIsStory) androidx.compose.runtime.remember(listPicture, textBody) { FC.liftListPicture(listPicture, textBody) } else null
     val fallback = if (!ownIsStory && lifted == null) androidx.compose.runtime.remember(listPicture, textBody) {
@@ -95,7 +98,10 @@ fun Content(
         else { { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 100000f } } // Brief You
     // Lede (owner, 21 Dec, design round 3, board 7): on a phone in Classic or E-ink the picture runs edge to edge from
     // the very top of the page, under the top bar's buttons; the bar is told, so it fades instead of covering it.
+    me.ash.reader.brief.reading.ReaderHero.init(context)
+    // Lede (owner, 21 Dec): Classic's "Top picture edge to edge" off keeps it inside the margins (E-ink always bleeds).
     val bleed = hero != null && me.ash.reader.brief.reading.editionLook() && !isLoading &&
+        (me.ash.reader.brief.ui.style.BriefStyle.paper || me.ash.reader.brief.reading.ReaderHero.edgeToEdge) &&
         me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isCompact && !me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes
     // Owner, 21 Dec: in E-ink the picture starts below the top bar (edge to edge still); the bar fading over a grey
     // picture looked wrong there. Classic keeps its buttons over the picture.
@@ -116,7 +122,7 @@ fun Content(
                 DisableSelection {
                     androidx.compose.foundation.layout.Box(Modifier.stepIn(0, title)) { // Brief You (Lede): the article arrives in steps
                     Metadata(
-                        feedName = feedName,
+                        feedName = me.ash.reader.brief.readlater.ReadLater.shownSource(feedName, link), // Lede: a saved page names its site
                         title = title,
                         author = author,
                         publishedDate = publishedDate,

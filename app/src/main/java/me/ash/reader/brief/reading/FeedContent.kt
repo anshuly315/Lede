@@ -393,7 +393,11 @@ object FeedContent {
         doc.select(
             ".wp-block-jetpack-subscriptions, .jetpack-subscribe, .newsletter-signup, .newsletter-form, .subscribe-widget, " +
                 ".related-posts, .yarpp-related, .author-bio, .post-author-bio, .about-author, ins.adsbygoogle, .adsbygoogle, " +
-                "form[action*=subscribe], form[action*=list-manage], form[action*=mailchimp]"
+                "form[action*=subscribe], form[action*=list-manage], form[action*=mailchimp], " +
+                // Lede (21 Dec): blocks the publisher marks as a newsletter box, "You may like" links or the
+                // site's own buttons (Future plc: TechRadar, Tom's Guide, PC Gamer...), and Google "preferred source" links.
+                "[data-component-name^=Newsletter], [data-component-name^=Recirculation], [data-component-name^=UtilityBar], " +
+                "[data-recirculation-type], a[href*=google.com/preferences/source]"
         ).remove()
         // Links: dead ones become text; tracking tags come off.
         val tags = Regex("(?i)([?&])(utm_[a-z]+|fbclid|gclid|mc_cid|mc_eid|igshid|ref_src)=[^&#]*")

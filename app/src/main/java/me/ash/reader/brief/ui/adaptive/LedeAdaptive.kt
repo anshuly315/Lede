@@ -173,6 +173,9 @@ object LedeListAlone {
     /** Two panes, but the story widened over the list (its Hide list arrow): the list's filter bar goes with the list (owner, 13 Dec). */
     var listHidden by androidx.compose.runtime.mutableStateOf(false)
 
+    /** Lede (emulator, 21 Dec): the list pane's real width once the divider has been dragged; the list's bar follows it. */
+    var listWidth by androidx.compose.runtime.mutableStateOf<androidx.compose.ui.unit.Dp?>(null)
+
     suspend fun leave() {
         if (opening || !active) return
         opening = true

@@ -88,7 +88,7 @@ fun BriefNavigationHost(backStack: NavBackStack<NavKey>, content: @Composable ()
                 // Lede (adaptive UI): beside the rail, not over it (its fade washed out the rail's Settings).
                 modifier = (if (backStack.lastOrNull() is Route.Reading && me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes) // Lede (emulator test, 9 Dec): beside a story, under the list only, not over the story's own bar
                     Modifier.align(Alignment.BottomStart).padding(start = me.ash.reader.brief.ui.adaptive.ledeRailWidth(onStartup = false))
-                        .then(Modifier.width(if (me.ash.reader.brief.ui.adaptive.ledeDeskLayout() == me.ash.reader.brief.ui.adaptive.TabletLayout.ThreePanes) me.ash.reader.brief.ui.adaptive.LedeWidth.ListPaneNarrow else me.ash.reader.brief.ui.adaptive.listPaneWidth(me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current))) // Lede (owner, 9 Dec): Three panes' list
+                        .then(Modifier.width(me.ash.reader.brief.ui.adaptive.LedeListAlone.listWidth ?: if (me.ash.reader.brief.ui.adaptive.ledeDeskLayout() == me.ash.reader.brief.ui.adaptive.TabletLayout.ThreePanes) me.ash.reader.brief.ui.adaptive.LedeWidth.ListPaneNarrow else me.ash.reader.brief.ui.adaptive.listPaneWidth(me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current))) // Lede (owner, 9 Dec): Three panes' list
                 else Modifier.align(Alignment.BottomCenter)
                     .then(Modifier.padding(start = me.ash.reader.brief.ui.adaptive.ledeRailWidth(onStartup = backStack.lastOrNull() == Route.Startup)))),
             )

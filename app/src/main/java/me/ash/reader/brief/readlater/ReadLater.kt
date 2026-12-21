@@ -43,6 +43,7 @@ constructor(
     private val groupDao: me.ash.reader.domain.repository.GroupDao, // Lede: the "Saved" group
     private val okHttpClient: OkHttpClient,
     @param:IODispatcher private val ioDispatcher: CoroutineDispatcher,
+    @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context, // Lede: HiddenPage
 ) {
 
     /** A saved page, for the confirmation sheet. */
@@ -106,17 +107,24 @@ constructor(
                         }
                     }
                     .getOrNull()
+                    // Lede (owner, 21 Dec): a site that refuses the plain request may still show the page to a browser.
+                    ?: HiddenPage.html(context, url)
                     ?: return@withContext saveLinkOnly(url, sharedTitle, accountId, feed, star, sharedText)
             val page = Jsoup.parse(html, url)
             val title = meta(page, "og:title") ?: page.title().takeIf { it.isNotBlank() } ?: url
             val description = meta(page, "og:description") ?: meta(page, "description")
-            val image = FeedContent.listImage(meta(page, "og:image"), url)
             val content =
-                Readability.parseToElement(html, url)
-                    ?.apply { selectFirst("h1")?.takeIf { it.text() == title }?.remove() }
-                    ?.toString()
+                fuller(
+                    Readability.parseToElement(html, url)
+                        ?.apply { selectFirst("h1")?.takeIf { it.text() == title }?.remove() }
+                        ?.toString(),
+                    page,
+                )
                     ?: description?.let { "<p>${Entities.escape(it)}</p>" }
                     ?: ""
+            // Lede (owner, 21 Dec): the story's own first picture when it starts with one; a page's share picture
+            // (og:image) can be an advert (Nomadic Matt's was a screenshot of a sponsor's site).
+            val image = storyPicture(content, url) ?: FeedContent.listImage(meta(page, "og:image"), url)
             val now = Date()
             val article =
                 Article(
@@ -125,7 +133,7 @@ constructor(
                     feedId = feed.id,
                     date = now,
                     title = title,
-                    author = meta(page, "author") ?: meta(page, "article:author"),
+                    author = ReadLater.readableAuthor(meta(page, "author") ?: meta(page, "article:author")), // Lede: a name, not a profile address
                     rawDescription = content,
                     shortDescription =
                         (description ?: Readability.parseToText(content, url)).take(280),
@@ -265,6 +273,86 @@ constructor(
         return feed.copy(name = SAVED_FEED_NAME, icon = icon).also { feedDao.update(it) }
     }
 
+    /**
+     * Lede (owner, 21 Dec): a saved page that only has its link (the site refused the fetch when it was
+     * shared) is loaded again, in the hidden browser view if need be, and filled in with its story.
+     * Returns whether it now has its text.
+     */
+    suspend fun refetch(articleId: String): Boolean = withContext(ioDispatcher) {
+        val a = articleDao.queryById(articleId)?.article ?: return@withContext false
+        val url = a.link.takeIf { it.startsWith("http") } ?: return@withContext false
+        val html = runCatching {
+            okHttpClient.newCall(Request.Builder().url(url).build()).executeAsync().use {
+                if (!it.isSuccessful) throw IOException(it.message)
+                it.peekBody(MAX_PAGE_BYTES).string()
+            }
+        }.getOrNull()?.takeIf { (Jsoup.parse(it).body()?.text()?.length ?: 0) >= 600 }
+            ?: HiddenPage.html(context, url)
+            ?: return@withContext false
+        val page = Jsoup.parse(html, url)
+        val title = meta(page, "og:title") ?: page.title().takeIf { it.isNotBlank() } ?: a.title
+        val content = fuller(
+            Readability.parseToElement(html, url)
+                ?.apply { selectFirst("h1")?.takeIf { it.text() == title }?.remove() }
+                ?.toString(),
+            page,
+        )
+            ?.takeIf { Jsoup.parse(it).text().length >= 500 } // Lede: the same floor as LinkOnlyCard, so a thin page never reloads in a loop
+            ?: return@withContext false
+        val description = meta(page, "og:description") ?: meta(page, "description")
+        articleDao.update(
+            a.copy(
+                title = title,
+                rawDescription = content,
+                shortDescription = (description ?: Readability.parseToText(content, url)).take(280).takeIf { it != url } ?: title,
+                img = storyPicture(content, url) ?: FeedContent.listImage(meta(page, "og:image"), url) ?: a.img,
+                author = readableAuthor(meta(page, "author") ?: meta(page, "article:author")) ?: a.author,
+                updateAt = Date(),
+            )
+        )
+        true
+    }
+
+    /**
+     * Lede (21 Dec, The Times of India): Readability sometimes keeps the wrong block (the author's bio). News
+     * sites give search engines the whole story as "articleBody" in their NewsArticle details (JSON-LD); when
+     * that is clearly longer than what Readability found, it is used instead, one paragraph per line.
+     */
+    private fun fuller(readable: String?, page: Document): String? {
+        val found = readable?.let { Jsoup.parse(it).text().length } ?: 0
+        val body = articleBody(page) ?: return readable
+        if (body.length < 600 || body.length < found * 2) return readable
+        val lines = body.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+        val parts = if (lines.size > 1) lines else
+            // One long run of text: paragraphs of about three sentences.
+            SENTENCE_END.split(body).chunked(3).map { it.joinToString(" ") }
+        return parts.joinToString("") { "<p>${Entities.escape(it)}</p>" }
+    }
+
+    private fun articleBody(page: Document): String? {
+        var best: String? = null
+        fun look(any: Any?) {
+            when (any) {
+                is org.json.JSONObject -> {
+                    any.optString("articleBody").takeIf { it.length > (best?.length ?: 0) }?.let { best = it }
+                    any.keys().forEach { look(any.opt(it)) }
+                }
+                is org.json.JSONArray -> for (i in 0 until any.length()) look(any.opt(i))
+            }
+        }
+        for (s in page.select("script[type=application/ld+json]")) {
+            val text = s.data().trim()
+            runCatching { look(if (text.startsWith("[")) org.json.JSONArray(text) else org.json.JSONObject(text)) }
+        }
+        // The text keeps its line breaks (paragraphs); any markup in it is dropped.
+        return best?.let { b -> b.split('\n').joinToString("\n") { Jsoup.parse(it).text() } }?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
+    /** Lede: the picture the story itself starts with (before any real text), if any. */
+    private fun storyPicture(content: String, url: String): String? =
+        runCatching { FeedContent.extractHero(FeedContent.forReader(content, url)).first }.getOrNull()
+            ?.let { FeedContent.listImage(it, url) }
+
     private fun meta(page: Document, name: String): String? =
         (page.selectFirst("meta[property=\"$name\"]") ?: page.selectFirst("meta[name=\"$name\"]"))
             ?.attr("content")
@@ -279,6 +367,8 @@ constructor(
     companion object {
         private const val SAVED_FEED = "brief_you_saved_for_later"
         /** Pages are read up to this size. */
+        /** Lede: where one sentence ends and the next begins (for articleBody given as one run of text). */
+        private val SENTENCE_END = Regex("(?<=[.!?][\"'\u2019\u201D]?)\\s+(?=[A-Z\"\u201C\u2018])")
         private const val MAX_PAGE_BYTES = 5L * 1024 * 1024
         private const val SAVED_FEED_NAME = "Saved Articles"
         /** A bookmark icon, drawn by FeedIcon. */
@@ -297,6 +387,31 @@ constructor(
         const val FOR_YOU_NAME = "\u2726 Discover"
         /** Not a real address either. */
         const val FOR_YOU_URL = "briefyou://for-you"
+
+        /**
+         * Lede (21 Dec): the source named above a story's title. Saved pages all sit in the Saved
+         * (or Discover) feed, so they name their own site instead ("techradar.com", not "Saved Articles").
+         */
+        /** Lede: whether a story shown under [feedName] is a saved page (the Saved or Discover feed). */
+        fun isSavedName(feedName: String?): Boolean = feedName != null && (feedName.equals(SAVED_FEED_NAME, ignoreCase = true) || feedName == FOR_YOU_NAME)
+
+        fun shownSource(feedName: String, link: String?): String =
+            if ((feedName.equals(SAVED_FEED_NAME, ignoreCase = true) || feedName == FOR_YOU_NAME) && !link.isNullOrBlank()) linkSite(link) ?: feedName
+            else feedName
+
+        /**
+         * Lede (21 Dec): an author given as a web address (Open Graph's article:author is the
+         * author's profile page, e.g. TechRadar's) becomes a name from its last part:
+         * ".../author/demi-williams" gives "Demi Williams". Anything else is returned as it is.
+         */
+        fun readableAuthor(author: String?): String? {
+            val a = author?.trim()?.takeIf { it.isNotEmpty() } ?: return author
+            if (!a.startsWith("http://") && !a.startsWith("https://")) return a
+            val last = runCatching { java.net.URI(a).path }.getOrNull().orEmpty().trimEnd('/').substringAfterLast('/')
+            val words = last.split('-', '_', '+', '.').filter { w -> w.isNotEmpty() && w.any { it.isLetter() } }
+            if (words.isEmpty()) return null
+            return words.joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.uppercase() } }
+        }
 
         /** Whether [feed] is the saved pages' feed (or the For you one), which syncing and OPML exports skip. */
         fun isSavedFeed(feed: Feed): Boolean = feed.url == SAVED_FEED_URL || feed.url == FOR_YOU_URL

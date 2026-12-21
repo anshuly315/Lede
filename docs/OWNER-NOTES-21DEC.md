@@ -125,3 +125,46 @@ folded Colour card shows the chosen colour's own drawing with "In use · tap to 
 - Phone data reads 41.4 MB (was 2665 MB through r35); it changed before the r38 install, firstInstallTime unchanged,
   so not caused by an install.
 - Round 8 (re-run the design review on the result) is next.
+
+## 21 Dec afternoon: saved pages, Smart RSS and Folo comparisons, article bar (builds r58–r66)
+
+Seen on the phone (r61) or the tablet emulator (r62–r66, also at phone size); *(not seen)* where not.
+
+**Saved pages**
+- Lede's own reader no longer breaks a line at a bold word: TechRadar's key points showed each dot on its own line
+  (`AnnotatedString.kt`: a paragraph style only over whole paragraphs).
+- The line above the title names the site for saved pages ("NOMADICMATT.COM", not "Saved articles"). A byline given as a
+  web address becomes a name ("…/author/demi-williams" → "Demi Williams").
+- Publisher-marked clutter is removed: newsletter boxes, "You may like", "Follow us", Google "preferred source" links.
+- Hidden browser view (`brief/readlater/HiddenPage.kt`): when a free site refuses Lede's plain request (The Times of
+  India), the page is loaded once in a browser view nobody sees. Saving uses it; opening a link-only page tries it again
+  ("Loading the page…") and shows the story when it works. A page with almost no text counts as failed, so paywalls and
+  sign-ins stay links. Seen: TOI's real title, photo and author came through (r60).
+- When Readability keeps the wrong block (TOI gave the author's bio), the page's own "articleBody" is used if it is much
+  longer; saved pages with under 500 characters are quietly fetched again on opening *(r61, not seen)*.
+- A saved page's top picture is the story's own first picture, not the site's share picture (Nomadic Matt's was an
+  advert screenshot) *(not seen)*.
+
+**Pictures**: Colour & style › Reading page › Pictures & videos › "Top picture edge to edge" (Classic): off puts the top
+picture inside the margins with rounded corners *(not seen)*.
+
+**Comparisons** (phone, 21 Dec): Smart RSS shows the same TechRadar page with the clutter left in, so only its list
+rendering was worth matching. Folo's ↑ ↓ (recorded): old story cut, new one fades in over ~0.7 s. Lede's › took ~1.8 s.
+
+**Article bar** (mock-up `lede-patches/for-duet/mockups/2026-12-21/article-buttons.png`; owner: arrows in the bar, with
+Smart RSS's circles, both styles offered)
+- Bar & buttons › The article's bar: **Arrows** (default: read/unread, star, AI, full text in soft circles, ↑ ↓ joined on
+  the right), **Smart RSS** (Read, Star, AI, Full text, Next with words), **Sideways** (‹ › as before). The sample bar on
+  that page follows the choice.
+- ↑ ↓ change the story up or down: the old one goes at once, the new one fades in from a little below or above, done in
+  about half a second (recorded on the emulator). Motion off: instant. ‹ › and swipes keep the sideways slide.
+- Fixed on the way: the page leaving showed the next story's picture before its title changed.
+
+**Tablet (emulator)**
+- "+N" in the folded sidebar lists the extra folders with icons and counts (seen).
+- Dragging the divider works and the split is remembered; the list's bottom bar now follows the list's width (it kept the
+  old width, seen and fixed).
+- A tapped story opens beside the list; Settings opens; leaving articles didn't crash.
+- The emulator can't look up some picture servers (BBC), so pictures there are grey; card crops not checked.
+
+**Laptop**: ffmpeg (winget) and OpenCV for Python installed for screen-recording checks.

@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import java.util.concurrent.Executors
@@ -194,10 +195,13 @@ fun ArticleListReaderPage(
                     scope.launch { paneExpansionState.animateTo(expandedAnchor) }
                 }
             }
+            val ledeDensity = androidx.compose.ui.platform.LocalDensity.current
             AnimatedPane(
                 // Brief You: no dark flash between the list and an article (see PaneTransitions)
                 enterTransition = motionDataProvider.briefEnterTransition(paneRole, !isTwoPane),
                 exitTransition = motionDataProvider.briefExitTransition(paneRole, !isTwoPane),
+                // Lede (emulator, 21 Dec): the list's bar takes the pane's width after a drag of the divider.
+                modifier = Modifier.onSizeChanged { me.ash.reader.brief.ui.adaptive.LedeListAlone.listWidth = with(ledeDensity) { it.width.toDp() } },
             ) {
                 CompositionLocalProvider(
                     LocalBackgroundTextMeasurementExecutor provides textMeasureExecutor // Brief You: made once (above)

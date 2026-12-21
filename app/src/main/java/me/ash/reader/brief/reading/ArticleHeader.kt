@@ -221,7 +221,7 @@ fun LedeDateLine(dateString: String, readingMinutes: Int?, titleAlign: androidx.
 fun LedeSourceLine(feedName: String, author: String?, titleAlign: androidx.compose.ui.text.style.TextAlign) {
     val icon = LocalArticleFeedIcon.current
     // Lede (19 Dec): some feeds put HTML in the author (a portrait's <img>, a profile link); show only its words.
-    val by = remember(author) { author?.let { if ('<' in it) org.jsoup.Jsoup.parse(it).text() else it }?.trim() }?.takeIf { it.isNotBlank() && it != feedName }
+    val by = remember(author) { me.ash.reader.brief.readlater.ReadLater.readableAuthor(author?.let { if ('<' in it) org.jsoup.Jsoup.parse(it).text() else it }?.trim()) }?.takeIf { it.isNotBlank() && it != feedName }
     val align = when (titleAlign) {
         androidx.compose.ui.text.style.TextAlign.Center -> androidx.compose.ui.Alignment.CenterHorizontally
         androidx.compose.ui.text.style.TextAlign.End, androidx.compose.ui.text.style.TextAlign.Right -> androidx.compose.ui.Alignment.End
@@ -284,11 +284,24 @@ object ReaderHero {
      */
     var behindBar by androidx.compose.runtime.mutableStateOf(false) // Lede (owner, 21 Dec): below the top bar by default
         private set
+
+    /**
+     * Owner, 21 Dec: in Classic the top picture can sit inside the page's margins with rounded corners (as in
+     * Expressive) instead of running edge to edge. Pictures & videos > "Top picture edge to edge".
+     */
+    var edgeToEdge by androidx.compose.runtime.mutableStateOf(true)
+        private set
     private var loaded = false
     fun init(context: android.content.Context) {
         if (loaded) return
         loaded = true
-        behindBar = context.getSharedPreferences("lede_reader_hero", android.content.Context.MODE_PRIVATE).getBoolean("behindBar", false)
+        val prefs = context.getSharedPreferences("lede_reader_hero", android.content.Context.MODE_PRIVATE)
+        behindBar = prefs.getBoolean("behindBar", false)
+        edgeToEdge = prefs.getBoolean("edgeToEdge", true)
+    }
+    fun setEdgeToEdge(context: android.content.Context, on: Boolean) {
+        edgeToEdge = on
+        context.getSharedPreferences("lede_reader_hero", android.content.Context.MODE_PRIVATE).edit().putBoolean("edgeToEdge", on).apply()
     }
     fun setBehindBar(context: android.content.Context, on: Boolean) {
         behindBar = on
@@ -316,7 +329,7 @@ fun EditionRuleAndByline(feedName: String, author: String?, date: java.util.Date
     val context = androidx.compose.ui.platform.LocalContext.current
     val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
     val scheme = androidx.compose.material3.MaterialTheme.colorScheme
-    val by = remember(author) { author?.let { if ('<' in it) org.jsoup.Jsoup.parse(it).text() else it }?.trim() }?.takeIf { it.isNotBlank() && it != feedName }
+    val by = remember(author) { me.ash.reader.brief.readlater.ReadLater.readableAuthor(author?.let { if ('<' in it) org.jsoup.Jsoup.parse(it).text() else it }?.trim()) }?.takeIf { it.isNotBlank() && it != feedName }
     val day = remember(date) { android.text.format.DateFormat.getMediumDateFormat(context).format(date) + ", " + android.text.format.DateFormat.getTimeFormat(context).format(date) }
     val orange = if (paper) scheme.onSurface else me.ash.reader.brief.brand.LedeOrange
     val ink = scheme.onSurface
