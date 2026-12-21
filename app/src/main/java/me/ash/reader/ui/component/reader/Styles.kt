@@ -201,7 +201,9 @@ fun linkTextStyle(): TextStyle =
 @Composable
 @ReadOnlyComposable
 fun textLinkStyles(): TextLinkStyles {
-    val color = MaterialTheme.colorScheme.primary
+    // Lede (owner, 21 Dec): quieter links. An article that cites a source in every sentence was a page of blue; a link
+    // is now the text's own ink, underlined.
+    val color = bodyForeground()
     val baseStyle =
         LocalTextStyle.current
             .merge(

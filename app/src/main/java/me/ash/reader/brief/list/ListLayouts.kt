@@ -216,7 +216,7 @@ fun AudioRow(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             if (look.showName) {
-                Text(feedName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                me.ash.reader.brief.ui.WordCutText(feedName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) // Lede (21 Dec, note 29)
             }
             Text(title, style = MaterialTheme.typography.titleSmall.forList(look), maxLines = 2, overflow = TextOverflow.Ellipsis)
             val length = extras?.durationMs?.takeIf { it > 0 }?.let { lengthLabel(it) }
@@ -300,7 +300,7 @@ fun PictureTile(
             contentAlignment = Alignment.Center,
         ) {
             if (picture != null) {
-                RYAsyncImage(modifier = Modifier.fillMaxSize(), data = picture, contentScale = ContentScale.Crop)
+                RYAsyncImage(modifier = Modifier.fillMaxSize(), data = picture, contentScale = me.ash.reader.brief.list.GentleCrop) // Lede (owner, 21 Dec): no heavy crops
             } else {
                 Text(feedName.take(1).uppercase(), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

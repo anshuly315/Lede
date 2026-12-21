@@ -175,6 +175,27 @@ fun TextFieldDialog(
     onDismissRequest: () -> Unit = {},
     onConfirm: (String) -> Unit = {},
     imeAction: ImeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
+) = TextFieldDialogExtra(textFieldState, modifier, properties, readOnly, singleLine, title, icon, placeholder, isPassword,
+    errorText, dismissText, confirmText, onDismissRequest, onConfirm, imeAction, extra = null)
+
+@Composable
+fun TextFieldDialogExtra(
+    textFieldState: TextFieldState,
+    modifier: Modifier = Modifier,
+    properties: DialogProperties = DialogProperties(),
+    readOnly: Boolean = false,
+    singleLine: Boolean = true,
+    title: String = "",
+    icon: ImageVector? = null,
+    placeholder: String = "",
+    isPassword: Boolean = false,
+    errorText: String = "",
+    dismissText: String = stringResource(R.string.cancel),
+    confirmText: String = stringResource(R.string.confirm),
+    onDismissRequest: () -> Unit = {},
+    onConfirm: (String) -> Unit = {},
+    imeAction: ImeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
+    extra: (@Composable () -> Unit)?, // Lede (21 Dec): something under the box (Rename's shorter names)
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -185,6 +206,7 @@ fun TextFieldDialog(
         icon = { icon?.let { Icon(imageVector = icon, contentDescription = title) } },
         title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         text = {
+            androidx.compose.foundation.layout.Column {
             ClipboardTextField(
                 state = textFieldState,
                 modifier = modifier.fillMaxWidth(),
@@ -196,6 +218,8 @@ fun TextFieldDialog(
                 imeAction = imeAction,
                 onConfirm = onConfirm,
             )
+            extra?.invoke()
+            }
         },
         confirmButton = {
             TextButton(

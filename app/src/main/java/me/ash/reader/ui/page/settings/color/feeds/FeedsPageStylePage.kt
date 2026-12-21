@@ -62,7 +62,8 @@ fun FeedsPageStylePage(
                 }
 
                 // Preview
-                item {
+                // Lede (owner, 21 Dec, note 8, board 4 pick A): pinned, so it stays in view while the rows below scroll.
+                stickyHeader {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -96,11 +97,19 @@ fun FeedsPageStylePage(
                         text = stringResource(R.string.top_bar)
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    // Lede (owner, 21 Dec, note 8): the row says what it tints and when it has no effect.
+                    val amoled = MaterialTheme.colorScheme.surface == androidx.compose.ui.graphics.Color.Black
+                    val softOn = me.ash.reader.brief.ui.softBackgroundOn(me.ash.reader.brief.ui.SoftWhere.App)
                     SettingItem(
-                        title = stringResource(R.string.tonal_elevation),
-                        desc = "${topBarTonalElevation.value}dp",
+                        title = "Top bar colour tint",
+                        enabled = !amoled && !softOn,
+                        desc = when {
+                            amoled -> "No effect on AMOLED black"
+                            softOn -> "No effect while Soft background is on: the bar sits in it"
+                            else -> "${topBarTonalElevation.value} dp · A wash of your colour behind the bar at the top of Feeds"
+                        },
                         onClick = {
-                            topBarTonalElevationDialogVisible = true
+                            if (!amoled && !softOn) topBarTonalElevationDialogVisible = true
                         },
                     ) {}
                     } // Brief You
@@ -188,16 +197,24 @@ fun FeedsPageStylePage(
                 if (!me.ash.reader.brief.ui.style.BriefStyle.paper) item { // Lede (20 Dec): its one row left has no effect in E-ink
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.filter_bar),
+                        text = "Bottom bar", // Lede (note 8): named as on Bar & buttons
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
                     // Lede (owner, 20 Dec): Style and Horizontal padding were here too; they are set on Bar & buttons
                     // (for Feeds and the lists together), so only the row that page lacks stays.
+                    // Lede (owner, 21 Dec, note 8): Classic's bar keeps its own tone (BriefFilterBar), and glass draws the bar itself.
+                    val classicBar = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+                    val glassBar = me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.BriefGlass.barGlass
                     if (!me.ash.reader.brief.ui.style.BriefStyle.paper) SettingItem( // Lede (owner, 12 Dec): no effect in E-ink
-                        title = stringResource(R.string.tonal_elevation),
-                        desc = "${filterBarTonalElevation.value}dp",
+                        title = "Bottom bar colour tint",
+                        enabled = !classicBar && !glassBar,
+                        desc = when {
+                            classicBar -> "No effect in Classic: its bar keeps its own tone. Works in Expressive"
+                            glassBar -> "No effect while the bar is glass"
+                            else -> "${filterBarTonalElevation.value} dp · A wash of your colour on the bar under Feeds"
+                        },
                         onClick = {
-                            filterBarTonalElevationDialogVisible = true
+                            if (!classicBar && !glassBar) filterBarTonalElevationDialogVisible = true
                         },
                     ) {}
                     } // Brief You

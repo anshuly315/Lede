@@ -212,6 +212,7 @@ fun FeedOptionDrawer(
         onDismissRequest = {
             feedOptionViewModel.hideRenameDialog()
         },
+        suggestShorter = true,
         onConfirm = {
             feedOptionViewModel.renameFeed()
             scope.launch { drawerState.hide() }

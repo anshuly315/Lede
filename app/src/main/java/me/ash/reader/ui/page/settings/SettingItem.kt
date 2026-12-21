@@ -8,6 +8,8 @@
 
 package me.ash.reader.ui.page.settings
 
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import me.ash.reader.brief.motion.holdHint
@@ -43,6 +45,9 @@ import me.ash.reader.brief.ui.rowTitle // Brief You (Lede): design system type r
 
 val LocalInteractionSources = compositionLocalOf<MutableInteractionSource?> { null }
 
+/** Lede (round 1, 21 Dec): the name a switch reads out with a screen reader; its row's title. Was a nameless "switch". */
+val LocalSwitchLabel = compositionLocalOf<String?> { null }
+
 @Composable
 fun SettingItem(
     modifier: Modifier = Modifier,
@@ -71,6 +76,7 @@ fun SettingItem(
     me.ash.reader.brief.ui.LedeAdvanced.init(androidx.compose.ui.platform.LocalContext.current)
     // Lede (owner, 12 Dec): the Descriptions switch is gone; rows inside pages always show their line.
     val interactionSource = remember { MutableInteractionSource() }
+    val rowBounds = remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     val inGroup = me.ash.reader.brief.ui.LocalInSettingGroup.current // Brief You: in a joined card
 
     Surface(
@@ -78,7 +84,8 @@ fun SettingItem(
             .searchHighlight(title) // Brief You: the setting picked in the settings search blinks
             .then(
                 // Lede (owner, 9 Dec): the row itself never reacts to a hold; only its dotted title does (RevealTitle)
-                Modifier.clickable(enabled = enabled, interactionSource = interactionSource) { onClick() }
+                Modifier.onGloballyPositioned { rowBounds.value = it.boundsInWindow() } // Lede (21 Dec, round 5): where a short picker drops from
+                    .clickable(enabled = enabled, interactionSource = interactionSource) { me.ash.reader.brief.ui.PickAnchor.note(rowBounds.value); onClick() }
             )
             .alpha(if (enabled) 1f else 0.5f),
         color = Color.Unspecified
@@ -144,7 +151,7 @@ fun SettingItem(
                         color = tonalPalettes neutralVariant 80 onDark (tonalPalettes neutralVariant 30)
                     )
                 }
-                CompositionLocalProvider(LocalInteractionSources provides if (separatedActions) null else interactionSource) {
+                CompositionLocalProvider(LocalInteractionSources provides (if (separatedActions) null else interactionSource), LocalSwitchLabel provides title) {
                     Box(Modifier.padding(start = 16.dp)) {
                         it()
                     }

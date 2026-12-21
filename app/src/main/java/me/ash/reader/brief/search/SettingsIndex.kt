@@ -183,9 +183,9 @@ object SettingsIndex {
         Extra("Sleep timer", Route.ReadAloud, "Read aloud", "stop reading after"),
         Extra("Phone's speech settings", Route.ReadAloud, "Read aloud", "not working install voices tts"),
         // Lede (owner, 9 Dec): options held open under the row they belong to (they were folds in Advanced settings)
-        Extra("Motion level", Route.ColorAndStyle, "Color and style › Motion", "animation speed reduce motion"),
+        Extra("Speed", Route.ColorAndStyle, "Colour & style › Motion", "motion level animation speed reduce motion"),
         Extra("Opening animation", Route.ColorAndStyle, "Color and style › Motion", "splash start logo intro"),
-        Extra("Confetti when all caught up", Route.ColorAndStyle, "Color and style › Motion", "celebration zero unread"),
+        Extra("Confetti", Route.ColorAndStyle, "Colour & style › Motion", "all caught up celebration zero unread"),
         Extra("Bar motion", Route.BottomBar, "Bar & buttons › Look (hold)", "hide scroll bottom bar"),
         Extra("Glow", Route.BottomBar, "Bar & buttons › Look (hold)", "halo glow pill edge tint glass"),
         Extra("Glass looks and fine-tuning", Route.ColorAndStyle, "Color and style › Surfaces (hold)", "blur tint refraction"),

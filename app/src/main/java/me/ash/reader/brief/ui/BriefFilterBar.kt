@@ -2,6 +2,11 @@ package me.ash.reader.brief.ui
 
 import me.ash.reader.brief.ui.drawGlowRect
 import me.ash.reader.brief.motion.tabIconMotion
+import me.ash.reader.brief.motion.tabTick
+import me.ash.reader.brief.motion.tabUnderline
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import me.ash.reader.brief.ui.adaptive.ledeWideCap // Lede (adaptive UI, phase 3)
 import me.ash.reader.brief.ui.glass.tabPillDrag
 import me.ash.reader.brief.ui.glass.tabPillOrigin
@@ -116,7 +121,14 @@ fun BriefFilterBar(
     me.ash.reader.brief.ui.glass.BriefGlass.init(view.context)
     val glassBar = me.ash.reader.brief.ui.glass.BriefGlass.barGlass && me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.GlassHost.backdrop != null
     // Lede: the selected tab's pill slides (and can be dragged) between tabs, after SimpMusic's glass tab bar.
-    val sliding = me.ash.reader.brief.ui.glass.BriefGlass.slidingTabs
+    // Lede (owner, 21 Dec, classic-bar-motion mock-up): how the chosen tab shows, mixed per style (TabMarks).
+    me.ash.reader.brief.motion.TabMarks.init(LocalView.current.context)
+    val marks = me.ash.reader.brief.motion.TabMarks
+    val marksOn = !me.ash.reader.brief.ui.style.BriefLook.compactBar
+    val pillOn = !marksOn || marks.on(me.ash.reader.brief.motion.TabMarks.Mark.Pill)
+    val sliding = me.ash.reader.brief.ui.glass.BriefGlass.slidingTabs && pillOn
+    val tabCenters = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<Int, Float>() }
+    val boxLeft = androidx.compose.runtime.remember { floatArrayOf(0f) }
     val pill = me.ash.reader.brief.ui.glass.rememberTabPillState()
     me.ash.reader.brief.ui.GlassPiece.init(androidx.compose.ui.platform.LocalContext.current)
     // Lede: the pill sets off the moment a tab is touched. The real filter comes back through the
@@ -233,6 +245,15 @@ fun BriefFilterBar(
                 .then(if (edge) Modifier.ledeEdgeRules(MaterialTheme.colorScheme.outlineVariant, endRule = me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes, top = paper || me.ash.reader.brief.ui.style.BriefStyle.barRules) else Modifier) // Lede
                 .then(if (paperCompact) Modifier.border(1.5.dp, MaterialTheme.colorScheme.onSurface, compactBarShape) else Modifier) // Lede (owner, 13 Dec): the docked E-ink bar's 1.5 dp ink line, all round
                 .then(if (!edge && classic && !compactBar && (paper || me.ash.reader.brief.ui.style.BriefStyle.barRules)) Modifier.classicBarRules(paper, MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.background.luminance() < 0.5f) else Modifier) // Lede (owner, 12 Dec)
+                .then(if (marksOn && marks.on(me.ash.reader.brief.motion.TabMarks.Mark.Tick) && !edge && classic && !compactBar && (paper || me.ash.reader.brief.ui.style.BriefStyle.barRules)) {
+                    val target = (tabCenters[selectedIndex] ?: 0f) - boxLeft[0]
+                    val tickX = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(target) }
+                    androidx.compose.runtime.LaunchedEffect(target) {
+                        if (marks.still || tickX.value <= 0f) tickX.snapTo(target)
+                        else tickX.animateTo(target, androidx.compose.animation.core.tween((240 * me.ash.reader.brief.ui.style.LedeMotion.factor.coerceAtLeast(0.05f)).toInt(), easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                    }
+                    Modifier.onGloballyPositioned { boxLeft[0] = it.positionInRoot().x }.then(Modifier.tabTick({ tickX.value }, marks.accent()))
+                } else Modifier)
                 .then(if (sliding) Modifier.tabPillOrigin(pill).tabPillDrag(pill) { i ->
                 Filter.values.getOrNull(i)?.let { picked ->
                     if (me.ash.reader.brief.ui.LedeGestures.haptics) me.ash.reader.brief.ui.LedeHaptics.tick()
@@ -386,8 +407,11 @@ fun BriefFilterBar(
                     // (Bottom bar → Icon to label gap) and the pill wraps both evenly.
                     icon = {
                         val glyph: @Composable () -> Unit = {
-                            Icon(
-                                imageVector = if (lit(item) && filterBarFilled) {
+                            // Lede (owner, 21 Dec): Classic's quiet own move draws the fill in; Bold name makes the icon solid.
+                            if (marksOn && marks.look() == "classic" && marks.on(me.ash.reader.brief.motion.TabMarks.Mark.Own)) me.ash.reader.brief.motion.QuietOwnIcon(
+                                item.iconOutline, item.iconFilled, Filter.values.indexOf(item), lit(item), item.toName(),
+                            ) else Icon(
+                                imageVector = if (lit(item) && (filterBarFilled || (marksOn && marks.on(me.ash.reader.brief.motion.TabMarks.Mark.Bold)))) {
                                     item.iconFilled
                                 } else {
                                     item.iconOutline
@@ -404,7 +428,8 @@ fun BriefFilterBar(
                                 pill, Filter.values.indexOf(item),
                                 insetX = with(density) { -16.dp.toPx() },
                                 insetY = with(density) { -2.dp.toPx() },
-                            ) else Modifier).then(if (wholeTab) Modifier.tabPillNear(pill, Filter.values.indexOf(item)) else Modifier), // Lede: grows after the slot is measured (never around a measured child)
+                            ) else Modifier).then(if (wholeTab) Modifier.tabPillNear(pill, Filter.values.indexOf(item)) else Modifier) // Lede: grows after the slot is measured (never around a measured child)
+                                .onGloballyPositioned { c -> tabCenters[Filter.values.indexOf(item)] = c.boundsInRoot().center.x }, // Lede (21 Dec): for the tick
                         ) {
                         // Brief You: the bar draws its own indicator, which wiggles a little when its tab is picked.
                         // Classic: a small rounded square, Expressive: a pill. With glass on it is a translucent tint.
@@ -412,8 +437,8 @@ fun BriefFilterBar(
                             selected = filter == item,
                             pressed = pressed,
                             shape = if (classic) RoundedCornerShape(ClassicIconPillCorner) else Corner.Full,
-                            color = if (sliding || paper) Color.Transparent else if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f) else indicatorColor,
-                            outline = if (paper && !sliding) MaterialTheme.colorScheme.onSurface else null, // Lede (12 Dec): E-ink's ink outline
+                            color = if (sliding || paper || !pillOn) Color.Transparent else if (glassBar) MaterialTheme.colorScheme.primary.copy(alpha = 0.30f) else indicatorColor,
+                            outline = if (paper && !sliding && pillOn) MaterialTheme.colorScheme.onSurface else null, // Lede (12 Dec): E-ink's ink outline
                             modifier = if (wholeTab) Modifier else Modifier.tabPillSlot(pill, Filter.values.indexOf(item)),
                         ) {
                             // Lede: hold an unlabelled tab for its name (not with the sliding pill, whose hold is the slide).
@@ -430,9 +455,15 @@ fun BriefFilterBar(
                                     Text(
                                         // Lede (owner, 12 Dec): Classic prints the names in small capitals; E-ink makes the picked one bold.
                                         text = if (classic && !paper) item.toName().uppercase() else item.toName(),
-                                        style = if (classic && !paper) MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                                            else if (paper && lit(item)) MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                                            else MaterialTheme.typography.labelMedium,
+                                        // Lede (owner, 21 Dec): Bold name turns the chosen name bold (500 to 800) per style.
+                                        style = (if (classic && !paper) MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp) else MaterialTheme.typography.labelMedium)
+                                            .copy(fontWeight = androidx.compose.ui.text.font.FontWeight(run {
+                                                val boldOn = if (marksOn) marks.on(me.ash.reader.brief.motion.TabMarks.Mark.Bold) else paper
+                                                val target = if (boldOn) (if (lit(item)) (if (paper) 700 else 800) else 500) else (if (classic && !paper) 600 else 500)
+                                                val w by androidx.compose.animation.core.animateIntAsState(target, androidx.compose.animation.core.tween(if (marks.still) 0 else 240), label = "tabWeight")
+                                                w
+                                            })),
+                                        modifier = if (marksOn && marks.on(me.ash.reader.brief.motion.TabMarks.Mark.Underline)) Modifier.tabUnderline(lit(item), marks.accent()) else Modifier,
                                         color = if (lit(item)) (if (glassBar) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface) else MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,

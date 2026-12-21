@@ -96,7 +96,7 @@ fun BackupMovePage(
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let {
             context.contentResolver.openInputStream(it)?.let { input ->
-                subscribe.importFromInputStream(input)
+                subscribe.importFromInputStream(input) { me.ash.reader.brief.motion.ledeToast(context, "That file isn't a feed list (OPML). A Lede backup goes in Restore from backup.") }
                 me.ash.reader.brief.motion.ledeToast(context, "Importing feeds…")
             }
         }

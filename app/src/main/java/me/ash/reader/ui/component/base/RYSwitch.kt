@@ -8,6 +8,8 @@
 
 package me.ash.reader.ui.component.base
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,12 +42,15 @@ fun RYSwitch(
     val style = me.ash.reader.brief.ui.style.BriefStyle
     val scheme = androidx.compose.material3.MaterialTheme.colorScheme
     val paper = style.paper
+    // Lede (round 1, 21 Dec): named after its row for a screen reader.
+    val label = me.ash.reader.ui.page.settings.LocalSwitchLabel.current
+    val named = if (label.isNullOrBlank()) modifier else modifier.semantics { contentDescription = label }
     val glass = !paper && me.ash.reader.brief.ui.glass.glassActive()
     val classic = !paper && style.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
     val dark = scheme.surface.luminance() < 0.5f
     // Lede (owner, 10 Dec): E-ink draws its own square switch (Material's is always a round pill).
     if (paper) {
-        EinkSwitch(modifier = modifier, activated = activated, enable = enable, onClick = onClick)
+        EinkSwitch(modifier = named, activated = activated, enable = enable, onClick = onClick)
         return
     }
     val colors = when {
@@ -61,7 +66,7 @@ fun RYSwitch(
         else -> SwitchDefaults.colors()
     }
     Switch(
-        modifier = modifier,
+        modifier = named,
         checked = activated,
         enabled = enable,
         onCheckedChange = { onClick?.invoke() },

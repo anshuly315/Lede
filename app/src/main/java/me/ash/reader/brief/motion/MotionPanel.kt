@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -79,54 +80,56 @@ fun MotionPanel(onOpening: () -> Unit) {
     // the other rows come back with the other looks, their choices kept.
     val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
 
-    if (paper) Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        MotionTile("Triage cards", MotionExtras.deck.label, Icons.Outlined.Style, Modifier.fillMaxWidth()) { sheet = "deck" }
-    } else Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        SpeedRow()
-        Spacer(Modifier.height(12.dp))
-        val tiles = listOf(
-            Triple("Opening a story", MotionExtras.open.label, Icons.Outlined.OpenInFull) to { sheet = "open" },
-            Triple("Triage cards", MotionExtras.deck.label, Icons.Outlined.Style) to { sheet = "deck" },
-            Triple("Hold menu", MotionExtras.hold.label, Icons.Outlined.TouchApp) to { sheet = "hold" },
-            Triple("Opening animation", run {
+    // Lede (owner, 21 Dec, note 18): Triage cards is set in Startup & alerts only (Triage mode, the same setting).
+    // Lede (owner, 21 Dec, notes 1 and 13, remaining-notes board): every row is a plain setting row, so the card is
+    // even; a two-choice setting switches in place instead of opening a sheet; shorter names.
+    if (!paper) {
+        val levels = listOf(MotionLevel.Full, MotionLevel.Fast, MotionLevel.Off)
+        val level = if (LedeMotion.level == MotionLevel.System) MotionLevel.Full else LedeMotion.level
+        SettingItem(title = "Speed", icon = Icons.Outlined.Speed, onClick = { LedeMotion.set(context, levels[(levels.indexOf(level) + 1) % levels.size]) }) {
+            InlineChoice(listOf("Full", "Fast", "Off"), levels.indexOf(level)) { LedeMotion.set(context, levels[it]) }
+        }
+        SettingItem(title = "A story opens", desc = MotionExtras.open.label, icon = Icons.Outlined.OpenInFull, onClick = { MotionExtras.setOpen(context, OpenStyle.entries[(MotionExtras.open.ordinal + 1) % OpenStyle.entries.size]) }) {
+            InlineChoice(listOf("Grows", "Parts"), MotionExtras.open.ordinal) { MotionExtras.setOpen(context, OpenStyle.entries[it]) }
+        }
+        SettingItem(title = "Held menus", desc = MotionExtras.hold.label, icon = Icons.Outlined.TouchApp, onClick = { MotionExtras.setHold(context, HoldStyle.entries[(MotionExtras.hold.ordinal + 1) % HoldStyle.entries.size]) }) {
+            InlineChoice(listOf("Wobble", "Flip"), MotionExtras.hold.ordinal) { MotionExtras.setHold(context, HoldStyle.entries[it]) }
+        }
+        SettingItem(title = "Start-up animation", desc = run {
                 // Lede (20 Dec): the Icon opening is the default; the tile names what plays in this style.
                 val icon = me.ash.reader.brief.splash.OpeningPrefs.kind == me.ash.reader.brief.splash.OpeningKind.Icon
                 when (me.ash.reader.brief.looks.StartStyle.current()) { me.ash.reader.brief.looks.StartStyle.Expressive -> if (icon) "Icon" else "Expressive"; me.ash.reader.brief.looks.StartStyle.Classic -> if (icon) "Icon and Signal" else "Classic Signal"; me.ash.reader.brief.looks.StartStyle.Eink -> "Masthead" }
-            }, Icons.Outlined.Slideshow) to onOpening,
-        )
-        tiles.chunked(2).forEachIndexed { r, row ->
-            if (r > 0) Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { (t, click) -> MotionTile(t.first, t.second, t.third, Modifier.weight(1f), click) }
+            }, icon = Icons.Outlined.Slideshow, onClick = onOpening) {}
+        SettingItem(
+            title = "Tilt pictures",
+            desc = "Big pictures shift a little as you tilt the phone",
+            icon = Icons.Outlined.ScreenRotation,
+            onClick = { MotionExtras.setTilt(context, !MotionExtras.tilt) },
+        ) { RYSwitch(activated = MotionExtras.tilt) { MotionExtras.setTilt(context, !MotionExtras.tilt) } }
+        SettingItem(
+            title = "Confetti",
+            desc = "A short burst when you are all caught up",
+            icon = Icons.Outlined.AutoAwesome,
+            onClick = { MotionExtras.setConfetti(context, !MotionExtras.confetti) },
+        ) { RYSwitch(activated = MotionExtras.confetti) { MotionExtras.setConfetti(context, !MotionExtras.confetti) } }
+    }
+}
+
+/** Lede (owner, 21 Dec, note 13): a small set of choices at a row's end, in the shared selected look. */
+@Composable
+private fun InlineChoice(labels: List<String>, selected: Int, onPick: (Int) -> Unit) {
+    val shape = RoundedCornerShape(Corner.Small)
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        labels.forEachIndexed { i, label ->
+            val on = i == selected
+            Box(
+                Modifier.height(36.dp).selectedLookClip(on, shape).clickable { LedeHaptics.tap(); onPick(i) }.padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = SelectedLook.weight(on), color = SelectedLook.content(on), maxLines = 1)
             }
         }
     }
-    Spacer(Modifier.height(4.dp))
-    if (!paper) SettingItem(
-        title = "Tilt pictures with the phone",
-        desc = "Big pictures shift a little as you tilt the phone. Uses the motion sensor",
-        icon = Icons.Outlined.ScreenRotation,
-        onClick = { MotionExtras.setTilt(context, !MotionExtras.tilt) },
-    ) { RYSwitch(activated = MotionExtras.tilt) { MotionExtras.setTilt(context, !MotionExtras.tilt) } }
-    if (!paper) SettingItem(
-        title = "Confetti when all caught up",
-        desc = "A short burst in your colours when the last unread story is read",
-        icon = Icons.Outlined.AutoAwesome,
-        onClick = { MotionExtras.setConfetti(context, !MotionExtras.confetti) },
-    ) { RYSwitch(activated = MotionExtras.confetti) { MotionExtras.setConfetti(context, !MotionExtras.confetti) } }
-
-    RadioDialog(
-        visible = sheet == "open", title = "Opening a story",
-        options = OpenStyle.entries.map { RadioDialogOption(text = it.label, selected = it == MotionExtras.open) { MotionExtras.setOpen(context, it) } },
-    ) { sheet = null }
-    RadioDialog(
-        visible = sheet == "deck", title = "Triage cards",
-        options = TriageDeck.entries.map { RadioDialogOption(text = it.label, selected = it == MotionExtras.deck) { MotionExtras.setDeck(context, it) } },
-    ) { sheet = null }
-    RadioDialog(
-        visible = sheet == "hold", title = "Hold menu",
-        options = HoldStyle.entries.map { RadioDialogOption(text = it.label, selected = it == MotionExtras.hold) { MotionExtras.setHold(context, it) } },
-    ) { sheet = null }
 }
 
 /** Full / Fast / Off in the shared selected look. "System" (Android's own speed) shows as Full. */

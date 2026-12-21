@@ -56,6 +56,8 @@ constructor(
         val alreadySaved: Boolean,
         /** False when the page couldn't be loaded now and only the link was saved. */
         val fetched: Boolean = true,
+        /** Lede (21 Dec): the page's address when only the link was saved, so the sheet can open it. */
+        val link: String? = null,
     )
 
     class NotLocalAccount : Exception()
@@ -69,7 +71,7 @@ constructor(
      * page can't be loaded (offline, blocked, or not a web page, like a PDF), the link is saved
      * anyway, titled [sharedTitle] when the sharing app gave one, so nothing shared is lost.
      */
-    suspend fun save(url: String, sharedTitle: String? = null, star: Boolean = true, forYou: Boolean = false): Saved =
+    suspend fun save(url: String, sharedTitle: String? = null, star: Boolean = true, forYou: Boolean = false, sharedText: String? = null): Saved =
         withContext(ioDispatcher) {
             val account = accountService.getCurrentAccount()
             if (account.type.id != AccountType.Local.id) throw NotLocalAccount()
@@ -104,7 +106,7 @@ constructor(
                         }
                     }
                     .getOrNull()
-                    ?: return@withContext saveLinkOnly(url, sharedTitle, accountId, feed, star)
+                    ?: return@withContext saveLinkOnly(url, sharedTitle, accountId, feed, star, sharedText)
             val page = Jsoup.parse(html, url)
             val title = meta(page, "og:title") ?: page.title().takeIf { it.isNotBlank() } ?: url
             val description = meta(page, "og:description") ?: meta(page, "description")
@@ -146,9 +148,14 @@ constructor(
         }
 
     /** Saves only the link (the page couldn't be loaded): open it later to read it. */
-    private suspend fun saveLinkOnly(url: String, sharedTitle: String?, accountId: Int, feed: Feed, star: Boolean = true): Saved {
+    private suspend fun saveLinkOnly(url: String, sharedTitle: String?, accountId: Int, feed: Feed, star: Boolean = true, sharedText: String? = null): Saved {
+        // Lede (owner, 21 Dec): the words the sharing app sent with the link (often its headline and a summary) are kept:
+        // the first line can be the title, and all of it is shown above the link in the reader.
+        val words = sharedText?.replace(url, "")?.lines()?.map { it.trim() }?.filter { it.isNotEmpty() && findUrl(it) == null }.orEmpty()
         val title =
             sharedTitle?.trim()?.takeIf { it.isNotEmpty() && it != url }
+                ?: words.firstOrNull()?.takeIf { it.length in 8..200 }
+                ?: linkTitle(url)
                 ?: runCatching { java.net.URI(url).let { it.host.removePrefix("www.") + it.path.trimEnd('/') } }.getOrNull()
                 ?: url
         val now = Date()
@@ -159,7 +166,7 @@ constructor(
                 feedId = feed.id,
                 date = now,
                 title = title,
-                rawDescription = "<p><a href=\"${Entities.escape(url)}\">${Entities.escape(url)}</a></p>",
+                rawDescription = words.joinToString("") { "<p>${Entities.escape(it)}</p>" } + "<p><a href=\"${Entities.escape(url)}\">${Entities.escape(url)}</a></p>",
                 shortDescription = url,
                 link = url,
                 isUnread = true,
@@ -176,6 +183,7 @@ constructor(
             minutes = null,
             alreadySaved = false,
             fetched = false,
+            link = url,
         )
     }
 
@@ -239,6 +247,15 @@ constructor(
             runCatching {
                 val accountId = accountService.getCurrentAccountId()
                 feedDao.queryById(accountId.spacerDollar(SAVED_FEED))?.let { upToDate(it) }
+                // Lede (owner, 21 Dec): link-only pages saved before today were titled with their bare address.
+                listOf(SAVED_FEED_URL, FOR_YOU_URL).forEach { u ->
+                    feedDao.queryByLink(accountId, u).forEach { f ->
+                        articleDao.queryLinkOnly(f.id).forEach { a ->
+                            val nice = linkTitle(a.link)
+                            if (nice != null && nice != a.title && !a.title.contains(' ')) articleDao.update(a.copy(title = nice))
+                        }
+                    }
+                }
             }
         }
 
@@ -283,6 +300,30 @@ constructor(
 
         /** Whether [feed] is the saved pages' feed (or the For you one), which syncing and OPML exports skip. */
         fun isSavedFeed(feed: Feed): Boolean = feed.url == SAVED_FEED_URL || feed.url == FOR_YOU_URL
+
+        /**
+         * Lede (owner, 21 Dec, board 4 item 2): a saved page whose site refused the fetch (the New York Times, for one),
+         * so only its link was kept (see saveLinkOnly: the short text is the address itself). It opens as the page.
+         */
+        fun isLinkOnly(feed: Feed, article: me.ash.reader.domain.model.article.Article): Boolean =
+            isSavedFeed(feed) && article.link.isNotBlank() && article.shortDescription == article.link
+
+        /**
+         * Lede (owner, 21 Dec): a headline read from a link's own words when the page couldn't be loaded:
+         * ".../middleeast/eisenkot-violent-protests-netanyahu.html" gives "Eisenkot violent protests Netanyahu"-like
+         * words ("Eisenkot violent protests netanyahu"). Null when the address has no worded part.
+         */
+        fun linkTitle(url: String): String? = runCatching {
+            val slug = java.net.URI(url).path.orEmpty().trimEnd('/').split('/')
+                .map { it.substringBeforeLast('.').replace(Regex("^article\\d+$"), "") }
+                .lastOrNull { part -> part.count { it == '-' || it == '_' } >= 2 && part.any { it.isLetter() } } ?: return@runCatching null
+            val words = slug.split('-', '_').filter { it.isNotBlank() && !(it.length >= 6 && it.all { ch -> ch.isDigit() }) }
+            if (words.size < 3) return@runCatching null
+            words.joinToString(" ").replaceFirstChar { it.uppercase() }
+        }.getOrNull()
+
+        /** The site a link is on, without "www." ("nytimes.com"). */
+        fun linkSite(url: String): String? = runCatching { java.net.URI(url).host?.removePrefix("www.") }.getOrNull()
 
         /** Whether [feed] holds stories saved from For you (Starred tags them). */
         fun isForYouFeed(feed: Feed): Boolean = feed.url == FOR_YOU_URL

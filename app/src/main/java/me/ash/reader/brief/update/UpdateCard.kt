@@ -156,7 +156,7 @@ private fun noteBlocks(markdown: String): List<NoteBlock> {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun UpdateTray(version: String, onDismiss: () -> Unit) {
+internal fun UpdateTray(version: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val notes = LocalNewVersionLog.current
     val size = LocalNewVersionSize.current

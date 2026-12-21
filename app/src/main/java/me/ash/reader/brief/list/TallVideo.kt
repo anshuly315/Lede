@@ -117,7 +117,7 @@ fun TallVideoRow(
                         me.ash.reader.ui.component.FeedIcon(feedName = feedName, iconUrl = feedIconUrl, size = 16.dp)
                         Spacer(Modifier.width(6.dp))
                     }
-                    Text(feedName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    me.ash.reader.brief.ui.WordCutText(feedName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) // Lede (21 Dec, note 29)
                 }
                 Spacer(Modifier.height(6.dp))
             }

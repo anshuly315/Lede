@@ -91,11 +91,10 @@ fun InteractionPage(
                     DisplayText(text = "Gestures", desc = "") // Lede: named as in Settings
                     Spacer(modifier = Modifier.height(16.dp))
                 }
-                item { me.ash.reader.brief.ui.HapticsSettingsSection() } // Brief You (Lede): Haptics, Off / Light / Strong
                 item {
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.article_list),
+                        text = "In a list", // Lede (owner, 21 Dec, note 17): groups by where the gesture is made
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
                     SettingItem(
@@ -134,6 +133,10 @@ fun InteractionPage(
                         },
                     )
                     // Lede: the floating Mark as read button was dropped (the list's top bar has one)
+                    } // list group
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "On the Feeds page")
+                    me.ash.reader.brief.ui.SettingGroup {
                     SettingItem( // Lede: Briefing from the end of the Feeds list
                         title = "Open Front page from Feeds",
                         desc = if (me.ash.reader.brief.ui.LedeGestures.hideBriefing) "Hidden (Advanced settings)" else me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds.let { it.label + " · " + it.desc },
@@ -150,7 +153,7 @@ fun InteractionPage(
 
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
-                        text = "Article page", // Lede
+                        text = "In an article", // Lede
                     )
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
                     // Lede (owner, 12 Dec): each sideways swipe has its own action; Nothing turns it off.
@@ -211,6 +214,7 @@ fun InteractionPage(
                     // Lede: YouTube, audio and video, external links and sharing are in Hidden settings now
                     // Lede (owner, 7 Dec): Triage's settings are on the Start & Feeds page
                 }
+                item { me.ash.reader.brief.ui.HapticsSettingsSection() } // Lede (owner, 21 Dec, note 17): Haptics last, after the gestures
                 item {
                     Spacer(modifier = Modifier.height(24.dp))
                     Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))

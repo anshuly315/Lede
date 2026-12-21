@@ -72,33 +72,72 @@ fun FeedsBannerArt(pulse: Int, modifier: Modifier = Modifier) {
             loop.snapTo(0f)
         }
     }
-    Canvas(modifier.fillMaxSize().graphicsLayer { alpha = if (glass) 0.80f else 1f }) {
-        val t = loop.value
-        val wave = sin(t * 2f * PI.toFloat()) // 0 at rest and at the end of the loop
-        // Lede (owner, 15 Dec: match the approved mock-up): the mock-up draws the art in a 300 x 90 box pinned to the
-        // card's top right and scaled to cover it; [u] is one unit of that box.
-        val u = maxOf(size.width / 300f, size.height / 90f)
-        if (classic) classicArt(night, u, t, wave, accent) else expressiveArt(night, u, t, wave, waveColour)
-        if (glass) glassLight(night, t)
+    // Lede (owner, 21 Dec, note 6, board 3): with Glass on the art is no longer faded. A frosty glass look (Soft,
+    // Frosted) lays a frosted pane over it, so the art shows softly through (A); a clear one (Crystal, Liquid) keeps
+    // the art sharp and the glass shows as light on its edges (B).
+    val frosted = glass && frostedGlass(androidx.compose.ui.platform.LocalContext.current)
+    val blurPx = with(androidx.compose.ui.platform.LocalDensity.current) { 14.dp.toPx() }
+    val cornerPx = with(androidx.compose.ui.platform.LocalDensity.current) { me.ash.reader.brief.ui.Corner.Banner.toPx() }
+    Box(modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize().graphicsLayer {
+            if (frosted && android.os.Build.VERSION.SDK_INT >= 31) {
+                renderEffect = androidx.compose.ui.graphics.BlurEffect(blurPx, blurPx, androidx.compose.ui.graphics.TileMode.Clamp)
+            }
+        }) {
+            val t = loop.value
+            val wave = sin(t * 2f * PI.toFloat()) // 0 at rest and at the end of the loop
+            // Lede (owner, 15 Dec: match the approved mock-up): the mock-up draws the art in a 300 x 90 box pinned to the
+            // card's top right and scaled to cover it; [u] is one unit of that box.
+            val u = maxOf(size.width / 300f, size.height / 90f)
+            if (classic) classicArt(night, u, t, wave, accent) else expressiveArt(night, u, t, wave, waveColour)
+        }
+        if (glass) Canvas(Modifier.fillMaxSize()) { glassLight(night, loop.value, frosted, cornerPx) }
     }
 }
 
+/** Lede (owner, 21 Dec): a frosty glass look (Soft, Frosted, or a custom one with as much frost) gets the frosted pane. */
+private fun frostedGlass(context: android.content.Context): Boolean {
+    me.ash.reader.brief.ui.glass.BriefGlass.init(context)
+    return me.ash.reader.brief.ui.glass.BriefGlass.frostPct() >= 25f
+}
+
 /**
- * The glass's own light on a card: a bright line along the top edge, a soft inner shadow at the bottom, a faint grain
- * so the frost never bands, and one slow, faint sheen while [t] runs from 0 to 0.45.
+ * Lede (owner, 21 Dec, note 6, board 3): the glass's own light on the top card. [frosted]: a milky pane over the art, a
+ * soft gloss at the top left and a bright rim (A). Otherwise clear glass: a light from the top, light caught on the
+ * edges, brightest along the top, and a shade underneath (B). One clear sheen crosses while [t] runs from 0 to 0.45.
+ * No grain any more: on the phone it showed as specks.
  */
-private fun DrawScope.glassLight(night: Boolean, t: Float) {
-    drawLine(Color.White.copy(alpha = if (night) 0.28f else 0.85f), Offset(20.dp.toPx(), 0.5.dp.toPx()), Offset(size.width - 20.dp.toPx(), 0.5.dp.toPx()), 1.dp.toPx())
-    drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = if (night) 0.06f else 0.22f), 0.22f to Color.Transparent))
-    drawRect(Brush.verticalGradient(0.7f to Color.Transparent, 1f to Color.Black.copy(alpha = if (night) 0.22f else 0.10f)))
-    drawPoints(grainPoints(size), androidx.compose.ui.graphics.PointMode.Points, (if (night) Color.White else Color.Black).copy(alpha = 0.06f), strokeWidth = 1.dp.toPx())
+private fun DrawScope.glassLight(night: Boolean, t: Float, frosted: Boolean, cornerPx: Float) {
+    val corner = androidx.compose.ui.geometry.CornerRadius(cornerPx, cornerPx)
+    val w = size.width
+    val h = size.height
+    if (frosted) {
+        drawRect(Brush.linearGradient(
+            0f to Color.White.copy(alpha = if (night) 0.16f else 0.55f),
+            0.45f to Color.White.copy(alpha = if (night) 0.06f else 0.22f),
+            1f to Color.White.copy(alpha = if (night) 0.03f else 0.10f),
+            start = Offset(0f, 0f), end = Offset(w, h),
+        ))
+        val g = Offset(w * 0.2f, -h * 0.1f)
+        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = if (night) 0.12f else 0.45f), Color.Transparent), center = g, radius = w * 0.45f), radius = w * 0.45f, center = g)
+        drawRoundRect(Color.White.copy(alpha = if (night) 0.14f else 0.70f), cornerRadius = corner, style = Stroke(1.2.dp.toPx()))
+    } else {
+        drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = if (night) 0.10f else 0.35f), 0.4f to Color.Transparent))
+        drawRoundRect(
+            Brush.verticalGradient(0f to Color.White.copy(alpha = if (night) 0.35f else 1f), 1f to Color.White.copy(alpha = if (night) 0.10f else 0.45f)),
+            cornerRadius = corner, style = Stroke(2.dp.toPx()),
+        )
+    }
+    // the shade underneath, inside the bottom edge
+    drawRect(Brush.verticalGradient(0.78f to Color.Transparent, 1f to Color.Black.copy(alpha = if (night) 0.25f else 0.12f)))
+    // the bright line along the top
+    drawLine(Color.White.copy(alpha = if (night) 0.35f else 1f), Offset(cornerPx, 0.75.dp.toPx()), Offset(w - cornerPx, 0.75.dp.toPx()), 1.5.dp.toPx())
     if (t > 0f && t < 0.45f) {
-        val x = (t / 0.45f) * (size.width + 160.dp.toPx()) - 80.dp.toPx()
-        val peak = if (night) 0.07f else 0.18f
+        val x = (t / 0.45f) * (w + 160.dp.toPx()) - 80.dp.toPx()
         drawRect(
             Brush.linearGradient(
-                listOf(Color.Transparent, Color.White.copy(alpha = peak), Color.Transparent),
-                start = Offset(x - 60.dp.toPx(), 0f), end = Offset(x + 60.dp.toPx(), size.height),
+                listOf(Color.Transparent, Color.White.copy(alpha = if (night) 0.15f else 0.50f), Color.Transparent),
+                start = Offset(x - 60.dp.toPx(), 0f), end = Offset(x + 60.dp.toPx(), h),
             ),
         )
     }
@@ -120,14 +159,9 @@ fun CardGlassLight(pulse: Int, modifier: Modifier = Modifier) {
             loop.snapTo(0f)
         }
     }
-    Canvas(modifier.fillMaxSize()) { glassLight(night, loop.value) }
-}
-
-/** A fixed scatter of grain dots over [s] (the same every frame, so it never shimmers). */
-private fun grainPoints(s: Size): List<Offset> {
-    val rnd = java.util.Random(7L)
-    val n = ((s.width * s.height) / 900f).toInt().coerceIn(60, 600)
-    return List(n) { Offset(rnd.nextFloat() * s.width, rnd.nextFloat() * s.height) }
+    val frosted = frostedGlass(androidx.compose.ui.platform.LocalContext.current)
+    val cornerPx = with(androidx.compose.ui.platform.LocalDensity.current) { me.ash.reader.brief.ui.Corner.Banner.toPx() }
+    Canvas(modifier.fillMaxSize()) { glassLight(night, loop.value, frosted, cornerPx) }
 }
 
 /** A point of the mock-up's 300 x 90 box (pinned top right, unit [u]) on the card. */
@@ -173,7 +207,9 @@ private fun DrawScope.expressiveArt(night: Boolean, u: Float, t: Float, wave: Fl
     // As the mock-up: a solid wave band along the bottom (34 dp, crests 6 to 22 dp down) that flows once per tap...
     val band = 34.dp.toPx()
     val period = 340.dp.toPx()
-    val shift = -(t * 3f % 1f) * (period / 2f) * (if (t > 0f) 1f else 0f)
+    // Lede (owner, 21 Dec, note 7): one whole repeat per loop. It moved half a repeat three times and snapped back,
+    // but the wave's two halves differ, so it jumped at each snap and at the end of the loop.
+    val shift = -(t % 1f) * period * (if (t > 0f) 1f else 0f)
     val y0 = size.height - band
     val path = Path().apply {
         moveTo(0f, size.height)

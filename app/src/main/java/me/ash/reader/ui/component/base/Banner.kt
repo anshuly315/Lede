@@ -139,7 +139,7 @@ fun Banner(
                         text = extra,
                         style = MaterialTheme.typography.bodySmall,
                         color = contentColor.copy(alpha = .7f),
-                        maxLines = 1,
+                        maxLines = 4, // Lede (owner, 21 Dec): the held line in full (was cut at one line)
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

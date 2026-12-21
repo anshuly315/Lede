@@ -110,7 +110,7 @@ fun SimilarStrip(stories: List<Pair<ArticleWithFeed, Int>>, onClick: (ArticleWit
                     modifier = Modifier.width(220.dp).alpha(if (a.article.isUnread) 1f else 0.5f).clickable { onClick(a, index) },
                 ) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(a.feed.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        me.ash.reader.brief.ui.WordCutText(a.feed.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary) // Lede (21 Dec, note 29)
                         Text(a.article.title, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
                 }

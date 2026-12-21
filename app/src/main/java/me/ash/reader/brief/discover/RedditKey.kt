@@ -258,8 +258,10 @@ fun RedditKeyRow() {
  * It goes by itself once Reddit answers again or a key is added.
  */
 @Composable
-fun RedditNeedsKeyBanner() {
-    if (!RedditKey.needsKey) return
+fun RedditNeedsKeyBanner(alone: Boolean = false) {
+    // Lede (owner, 21 Dec, note 26): [alone] is the Reddit tab with nothing typed and no key: Reddit answers no app
+    // without one since Nov 2026, so the tab shows only this, not a list of subreddits that can't be followed.
+    if (!RedditKey.needsKey && !(alone && !RedditKey.configured)) return
     var open by remember { mutableStateOf(false) }
     var why by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
@@ -271,7 +273,8 @@ fun RedditNeedsKeyBanner() {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text("Reddit needs an app key now", style = MaterialTheme.typography.titleSmall, color = scheme.onTertiaryContainer)
             Text(
-                "Reddit stopped answering apps without one, so subreddits can't be searched or followed. Lemmy's communities below still work.",
+                if (alone) "Reddit stopped answering apps without one, so subreddits can't be listed, searched or followed. Type a name above to find Lemmy communities instead, or paste a subreddit link to keep it for when a key is added."
+                else "Reddit stopped answering apps without one, so subreddits can't be searched or followed. Lemmy's communities below still work.",
                 style = MaterialTheme.typography.bodySmall, color = scheme.onTertiaryContainer, modifier = Modifier.padding(top = 2.dp),
             )
             if (why) Text(

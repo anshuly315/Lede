@@ -145,6 +145,17 @@ img.brief-center {
             img.src = next;
         }
     });
+    // Lede (owner, 21 Dec): a picture that turns out to be a scrap (a counter, a promo's or author's thumbnail)
+    // takes no room; a small picture inside a line of text (an emoji, an icon) stays.
+    function ledeScrap(img) {
+        if (img.closest("table") || img.closest(".brief-box") || img.closest(".brief-yt")) return;
+        var p = img.closest("p, li, h1, h2, h3, h4");
+        if (p && p.textContent.trim().length > 0) return;
+        if (img.naturalWidth > 0 && img.naturalWidth <= 120 && img.naturalHeight <= 120) img.style.display = "none";
+    }
+    document.querySelectorAll("article img").forEach(function (img) {
+        if (img.complete) ledeScrap(img); else img.addEventListener("load", function () { ledeScrap(img); });
+    });
     document.querySelectorAll("article img").forEach(function (img) {
         if (img.closest("table") || img.closest(".brief-box") || img.closest(".brief-yt")) return;
         // The size the page gives the picture: its width and height, or a pixel size in its style.

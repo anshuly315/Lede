@@ -105,7 +105,7 @@ class ReadLaterActivity : ComponentActivity() {
             lifecycleScope.launch {
                 state =
                     try {
-                        State.Saved(readLater.save(url, intent?.getStringExtra(Intent.EXTRA_SUBJECT)))
+                        State.Saved(readLater.save(url, intent?.getStringExtra(Intent.EXTRA_SUBJECT), sharedText = intent?.getStringExtra(Intent.EXTRA_TEXT)))
                     } catch (_: ReadLater.NotLocalAccount) {
                         State.Failed(R.string.read_later_not_local)
                     } catch (e: Exception) {
@@ -127,6 +127,12 @@ class ReadLaterActivity : ComponentActivity() {
     }
 
     private fun readNow(saved: ReadLater.Saved) {
+        // Lede (owner, 21 Dec, board 4 item 2): a link-only save opens the page itself, in your browser.
+        if (!saved.fetched && saved.link != null) {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(saved.link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            finishQuietly()
+            return
+        }
         startActivity(
             Intent(this, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -261,12 +267,12 @@ class ReadLaterActivity : ComponentActivity() {
             }
             Column {
                 Text(
-                    text = stringResource(if (saved.alreadySaved) R.string.read_later_already else R.string.read_later_saved),
+                    text = if (!saved.fetched) "Saved the link" else stringResource(if (saved.alreadySaved) R.string.read_later_already else R.string.read_later_saved),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = stringResource(if (saved.fetched) R.string.read_later_where else R.string.read_later_link_only),
+                    text = if (saved.fetched) stringResource(R.string.read_later_where) else "${saved.site} didn't let Lede load the text. The link is in Starred.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -315,7 +321,7 @@ class ReadLaterActivity : ComponentActivity() {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton(onClick = onReadNow, modifier = Modifier.weight(1f).height(52.dp)) {
-                Text(stringResource(R.string.read_later_read_now))
+                Text(if (!saved.fetched) "Open the page" else stringResource(R.string.read_later_read_now))
             }
             Button(onClick = onDone, modifier = Modifier.weight(1f).height(52.dp)) {
                 Text(stringResource(R.string.read_later_done))

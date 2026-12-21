@@ -246,7 +246,7 @@ fun ReadingStylePage(
                         onClick = navigateToReadingPageImage,
                     ) {}
                     } // Brief You
-                    me.ash.reader.brief.ui.HoldOptions(readingOpen.value, "Reading extras") { me.ash.reader.brief.ui.style.ReadingHoldOptions() }
+                    me.ash.reader.brief.ui.HoldOptions(readingOpen.value, "Reading extras", grouped = false) { me.ash.reader.brief.ui.style.ReadingHoldOptions() }
                 }
 
                 item {

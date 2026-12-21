@@ -129,6 +129,18 @@ fun ReadingImagePage(
                             ReadingThemePreference.Custom.put(context, scope)
                         }
                     }
+                    // Lede (owner, 21 Dec): Classic only. Off: the article's top picture starts below the bar.
+                    if (me.ash.reader.brief.reading.editionLook() && !me.ash.reader.brief.ui.style.BriefStyle.paper) {
+                        me.ash.reader.brief.reading.ReaderHero.init(context)
+                        val behind = me.ash.reader.brief.reading.ReaderHero.behindBar
+                        SettingItem(
+                            title = "Picture behind the top bar",
+                            desc = if (behind) "The article's top picture starts at the very top, with the buttons over it" else "The article's top picture starts below the top bar",
+                            onClick = { me.ash.reader.brief.reading.ReaderHero.setBehindBar(context, !behind) },
+                        ) {
+                            RYSwitch(activated = behind) { me.ash.reader.brief.reading.ReaderHero.setBehindBar(context, !behind) }
+                        }
+                    }
                     } // Brief You
                 }
 

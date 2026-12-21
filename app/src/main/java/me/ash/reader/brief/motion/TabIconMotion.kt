@@ -45,7 +45,15 @@ fun Modifier.tabIconMotion(move: TabMove, selected: Boolean): Modifier {
         // Lede (owner, 19 Dec): each design moves its own way. Expressive keeps the three playful moves (the star
         // turns, Unread pops, All hops). Classic only presses in and settles, the same for every icon, with no
         // turn and no hop. E-ink does not move at all (nothing starts while LedeMotion.still).
+        // Lede (owner, 21 Dec): the owner's switches (TabMarks). The press can be off; Classic's own move replaces it.
         if (!bouncy) {
+            if (!TabMarks.on(TabMarks.Mark.Press) || (TabMarks.look() == "classic" && TabMarks.on(TabMarks.Mark.Own))) return@graphicsLayer
+            val s = 0.86f + 0.14f * ease((p / 0.45f).coerceAtMost(1f))
+            scaleX = s; scaleY = s
+            return@graphicsLayer
+        }
+        if (!TabMarks.on(TabMarks.Mark.Own)) {
+            if (!TabMarks.on(TabMarks.Mark.Press)) return@graphicsLayer
             val s = 0.86f + 0.14f * ease((p / 0.45f).coerceAtMost(1f))
             scaleX = s; scaleY = s
             return@graphicsLayer

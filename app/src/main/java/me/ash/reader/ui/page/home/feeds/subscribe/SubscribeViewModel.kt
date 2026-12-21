@@ -85,10 +85,20 @@ constructor(
         cancelSearch()
     }
 
-    fun importFromInputStream(inputStream: InputStream) {
+    fun importFromInputStream(inputStream: InputStream, onFailed: (() -> Unit)? = null) {
         applicationScope.launch {
-            opmlService.saveToDatabase(inputStream)
-            rssService.get().doSyncOneTime()
+            // Lede (21 Dec): a file that isn't a feed list (a Lede backup ZIP, say) crashed the app; now it is said.
+            val ok = try {
+                opmlService.saveToDatabase(inputStream)
+                true
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("Lede", "Import feeds: not a feed list", e)
+                false
+            }
+            if (ok) rssService.get().doSyncOneTime()
+            else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onFailed?.invoke() }
         }
     }
 

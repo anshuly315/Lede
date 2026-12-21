@@ -162,7 +162,12 @@ fun PictureFlightHost() {
     // Lede (adaptive UI): two panes start at 840 dp (Expanded), not 600; between them the article
     // still opens over the list, with its picture in the centred reading column.
     val window = me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current
-    if (window.isExpanded) return // two panes: the article doesn't grow from the row
+    if (window.isExpanded) { // two panes: the article doesn't grow from the row
+        // Tablet test, 21 Dec: the flight was started by the row's tap but never ran here, so the article's own picture
+        // stayed hidden (an empty space above the title). Drop the flight so the picture shows.
+        androidx.compose.runtime.SideEffect { if (PictureFlight.flight?.id == f.id) { PictureFlight.flight = null; PictureFlight.landing = null; PictureFlight.landed = true } }
+        return
+    }
     val density = LocalDensity.current
     val windowW = with(density) { window.widthDp.toPx() }
     val columnW = with(density) { minOf(window.widthDp, me.ash.reader.brief.ui.adaptive.LedeWidth.Reading).toPx() }
@@ -190,6 +195,15 @@ fun PictureFlightHost() {
             kotlinx.coroutines.withTimeoutOrNull(250) { androidx.compose.runtime.snapshotFlow { shown }.first { it } }
             shown = true
             PictureFlight.backReady(f.id)
+        }
+        // Lede (owner, 21 Dec, note 27): some pages have no picture at the top (it is inside the article). The copy used
+        // to fly to where that picture usually is and melt there. Now it waits a moment for the page's picture; with
+        // none, it fades where it is instead of flying.
+        if (!f.back && kotlinx.coroutines.withTimeoutOrNull(180) { androidx.compose.runtime.snapshotFlow { PictureFlight.landing }.first { it != null } } == null) {
+            if (PictureFlight.flight?.id == f.id) PictureFlight.landed = true
+            fade.animateTo(0f, tween(me.ash.reader.brief.ui.LedeDuration.Quick, easing = LinearEasing))
+            if (PictureFlight.flight?.id == f.id) { PictureFlight.flight = null; PictureFlight.landing = null; PictureFlight.landed = true }
+            return@LaunchedEffect
         }
         val flying = launch { progress.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Emphasized, easing = Emphasized)) }
         // Lede (12 Dec): melt only once it has landed on the article's own picture (or, for a story

@@ -36,6 +36,12 @@ fun RadioDialog(
     // Brief You: the choices as a sheet in the app's sheet design (a joined group, the chosen one
     // filled and ticked) instead of a radio list in a dialog. Every caller keeps working as before.
     if (!visible) return // Brief You
+    // Lede (owner, 21 Dec, design round 5): a short, plain list drops from the row that was tapped; the rest keep the sheet.
+    val anchor = androidx.compose.runtime.remember { me.ash.reader.brief.ui.PickAnchor.fresh() }
+    if (anchor != null && description == null && options.size <= me.ash.reader.brief.ui.PickAnchor.MaxChoices && options.none { it.desc != null || it.leading != null }) {
+        me.ash.reader.brief.ui.PickMenu(anchor, options.map { me.ash.reader.brief.ui.Choice(it.text, it.selected, it.style, it.desc, it.leading, it.onClick) }, onDismissRequest)
+        return
+    }
     me.ash.reader.brief.ui.ChoiceSheet( // Brief You
         title = title, // Brief You
         hint = description, // Brief You

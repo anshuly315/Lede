@@ -478,6 +478,18 @@ private fun TextComposer.appendTextChildren(
 
                     "a" -> {
                         val url = element.attr("abs:href") ?: ""
+                        // Lede (owner, 21 Dec): a link with no address (The Hindu's copies of other sites' pieces) is plain text.
+                        val href = element.attr("href").trim()
+                        if (href.isEmpty() || href == "#" || href.startsWith("javascript:", ignoreCase = true)) {
+                            appendTextChildren(
+                                element.childNodes(),
+                                lazyListScope = lazyListScope,
+                                imagePlaceholder = imagePlaceholder,
+                                onImageClick = onImageClick,
+                                onLinkClick = onLinkClick,
+                                baseUrl = baseUrl,
+                            )
+                        } else
                         withLink(url = url) {
                             appendTextChildren(
                                 element.childNodes(),

@@ -118,6 +118,61 @@ object FeedContent {
         return picture
     }
 
+    /** A picture address's file name, for telling whether two addresses are the same picture. */
+    private fun pictureName(url: String): String = url.substringBefore('?').substringBefore('#').trimEnd('/').substringAfterLast('/')
+
+    /** Whether [a] and [b] are the same picture (same file name), whatever size or host they come from. */
+    fun samePicture(a: String?, b: String?): Boolean {
+        if (a.isNullOrBlank() || b.isNullOrBlank()) return false
+        val x = pictureName(a); val y = pictureName(b)
+        return x.length >= 5 && x == y
+    }
+
+    /** Whether the article really draws the list [picture] (an <img> of it), not just names it in a link or a hidden tag. */
+    fun drawsPicture(picture: String?, body: String): Boolean {
+        if (picture.isNullOrBlank()) return false
+        val name = pictureName(picture)
+        if (name.length < 5 || !body.contains(name)) return false
+        return runCatching {
+            Jsoup.parseBodyFragment(body).select("img").any { e -> e.parents().none { it.tagName() == "noscript" } && listOf("src", "data-src", "srcset").any { e.attr(it).contains(name) } }
+        }.getOrDefault(true)
+    }
+
+    /** Lede (owner, 21 Dec, note 28): the list picture taken out of the article, with its caption, to show on top. */
+    data class Lifted(val hero: String, val caption: String?, val body: String)
+
+    /**
+     * The story's list picture when the article has it somewhere below its start (a captioned photo under the
+     * headline, as The Conversation does): taken out with its caption so the page shows it on top, once.
+     * Newsletters (the first picture is a masthead) and comics (the picture goes with its joke) stay as they are.
+     */
+    fun liftListPicture(picture: String?, body: String): Lifted? {
+        if (picture.isNullOrBlank() || body.isBlank() || body.startsWith(EmailContent.MARK)) return null
+        val name = picture.substringBefore('?').substringBefore('#').trimEnd('/').substringAfterLast('/')
+        if (name.length < 5 || !body.contains(name)) return null
+        return runCatching {
+                val doc = Jsoup.parseBodyFragment(body)
+                val img = doc.select("img").firstOrNull { e -> listOf("src", "data-src", "srcset").any { e.attr(it).contains(name) } }
+                    ?: return@runCatching null
+                if (img.hasClass("brief-full") || img.parents().any { it.hasClass("brief-figure") }) return@runCatching null
+                val src = img.attr("src").takeIf { it.startsWith("http") } ?: picture
+                val figure = img.parents().firstOrNull { it.tagName() == "figure" }?.takeIf { it.select("img").size == 1 }
+                val caption = figure?.selectFirst("figcaption")?.text()?.trim()?.takeIf { it.isNotEmpty() && it.length <= 400 }
+                val gone: Element = figure ?: img
+                var parent = gone.parent()
+                gone.remove()
+                while (parent != null && parent != doc.body() && parent.text().isBlank() &&
+                    parent.select("img, video, iframe").isEmpty()
+                ) {
+                    val next = parent.parent()
+                    parent.remove()
+                    parent = next
+                }
+                Lifted(src, caption, doc.body().html())
+            }
+            .getOrNull()
+    }
+
     /** The article's HTML, tidied for the reader. [link] is the article's address. */
     fun forReader(html: String, link: String?, title: String? = null): String {
         if (html.isBlank()) return html
@@ -266,11 +321,14 @@ object FeedContent {
     internal fun repairLikeFeedsweep(doc: Document, title: String?) {
         // Lazy pictures: the real address sits in a data attribute until a script moves it.
         val lazy = listOf("data-src", "data-original", "data-lazy-src", "data-orig-file", "data-large-file", "data-full-url", "data-echo")
+        val stand = Regex("(?i)(placeholder|blank\\.gif|spacer|1x1|lazy)")
+        fun standIn(src: String) = src.isBlank() || src.startsWith("data:") || stand.containsMatchIn(src.substringAfterLast('/'))
         for (img in doc.select("img")) {
             val src = img.attr("src")
-            val placeholder = src.isBlank() || src.startsWith("data:") || Regex("(?i)(placeholder|blank\\.gif|spacer|1x1|lazy)").containsMatchIn(src.substringAfterLast('/'))
+            val placeholder = standIn(src)
             if (placeholder) {
-                val real = lazy.firstNotNullOfOrNull { a -> img.attr(a).takeIf { it.isNotBlank() && !it.startsWith("data:") } }
+                // Lede (owner, 21 Dec, The Hindu): its data-original is the same blank stand-in, so that doesn't count.
+                val real = lazy.firstNotNullOfOrNull { a -> img.attr(a).takeIf { !standIn(it) } }
                 if (real != null) img.attr("src", real)
             }
             if (!img.hasAttr("srcset")) img.attr("data-srcset").takeIf { it.isNotBlank() }?.let { img.attr("srcset", it) }
@@ -279,11 +337,29 @@ object FeedContent {
         // <picture>: one picture, with an address.
         for (pic in doc.select("picture")) {
             val img = pic.selectFirst("img") ?: continue
-            if (img.attr("src").isBlank()) {
+            // Lede (owner, 21 Dec, The Hindu): the real photo is only in the <source> tags and the <img> is a 1x1 blank
+            // stand-in, which showed as a thin strip or an empty gap. A stand-in counts as no address.
+            if (standIn(img.attr("src"))) {
                 val set = pic.select("source[srcset]").firstOrNull()?.attr("srcset").orEmpty()
                 parseSrcset(set).lastOrNull()?.first?.let { img.attr("src", it) }
             }
             pic.replaceWith(img)
+            // Its caption, when the page keeps it in a "caption" paragraph beside the picture's box: joined to the
+            // picture as a figure, so it stays with the photo instead of reading as the article's first line.
+            if (img.parents().none { it.tagName() == "figure" }) {
+                val box = img.parent()?.takeIf { it != doc.body() && it.children().size == 1 && it.ownText().isBlank() } ?: img
+                // The fetched full article has lost its class names, so a line that ends in a photo credit counts too.
+                val credit = Regex("(?i)\\|\\s*photo credit|photo credit\\s*:|image credit\\s*:")
+                val cap = box.nextElementSibling()?.takeIf { it.select("img").isEmpty() && (it.className().contains("caption", ignoreCase = true) || (it.tagName() == "p" && credit.containsMatchIn(it.text()))) }
+                val words = cap?.text()?.replace(SPACES, " ")?.trim().orEmpty()
+                if (cap != null && words.isNotEmpty() && words.length <= 400) {
+                    val figure = Element("figure")
+                    box.replaceWith(figure)
+                    figure.appendChild(img)
+                    figure.appendElement("figcaption").text(words)
+                    cap.remove()
+                }
+            }
         }
         // Lazy and click-to-load videos.
         for (frame in doc.select("iframe")) {

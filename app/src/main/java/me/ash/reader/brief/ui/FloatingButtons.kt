@@ -1,5 +1,9 @@
 package me.ash.reader.brief.ui
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.outlined.Style
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.combinedClickable
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
@@ -67,7 +71,9 @@ enum class MarkReadSpot(val label: String) { TopBar("Top bar"), Left("Bottom lef
 enum class AiSpot(val label: String) { TopBar("Top bar"), Title("Beside title"), Bar("By the bar"), Left("Bottom left"), Right("Bottom right") }
 
 /** What a tap on the AI button does. */
-enum class AiTap(val label: String) { Card("Gist card"), PopOut("Pop-out: Gist + Triage") }
+// Lede (owner, 21 Dec, note 11, AI button board B and D): Split widens the title's ✦ into Gist | Triage (elsewhere it
+// opens the pop-out); Hold is a tap for the gist and a hold for Triage (the hold works on the title's ✦).
+enum class AiTap(val label: String) { Card("Gist card"), PopOut("Pop-out: Gist + Triage"), Split("Splits: Gist | Triage"), Hold("Tap: Gist, hold: Triage") }
 
 object LedeButtons {
     var markRead by mutableStateOf(MarkReadSpot.TopBar)
@@ -79,6 +85,18 @@ object LedeButtons {
     /** Two fingers pinching on an article change its text size (owner, 17 Dec). */
     var pinchText by mutableStateOf(true)
         private set
+
+    // Lede (owner, 21 Dec, note 9, board 4): each of the list's top buttons can be switched off.
+    var showSearch by mutableStateOf(true)
+        private set
+    var showMarkRead by mutableStateOf(true)
+        private set
+    var showAi by mutableStateOf(true)
+        private set
+    fun setShown(context: Context, key: String, on: Boolean) {
+        when (key) { "showSearch" -> showSearch = on; "showMarkRead" -> showMarkRead = on; "showAi" -> showAi = on; else -> return }
+        prefs(context).edit { putBoolean(key, on) }
+    }
 
     /** How many pop-outs are open on the list (one at most, two for a frame while one hands over to the other). */
     internal var popCount by mutableStateOf(0)
@@ -94,8 +112,11 @@ object LedeButtons {
         val p = prefs(context)
         markRead = runCatching { MarkReadSpot.valueOf(p.getString("markRead", null)!!) }.getOrDefault(MarkReadSpot.TopBar)
         ai = runCatching { AiSpot.valueOf(p.getString("ai", null)!!) }.getOrDefault(AiSpot.TopBar)
+        // Lede (owner, 21 Dec, note 10): "By the bar" caused trouble and is no longer offered; it becomes "Beside title".
+        if (ai == AiSpot.Bar) { ai = AiSpot.Title; p.edit { putString("ai", ai.name) } }
         aiTap = runCatching { AiTap.valueOf(p.getString("aiTap", null)!!) }.getOrDefault(AiTap.Card)
         pinchText = p.getBoolean("pinchText", true)
+        showSearch = p.getBoolean("showSearch", true); showMarkRead = p.getBoolean("showMarkRead", true); showAi = p.getBoolean("showAi", true)
     }
 
     /** Both buttons can't share a corner: picking the AI button's corner moves the AI button to the other one. */
@@ -211,7 +232,12 @@ fun PopOutMenu(
         // corners, a rounded card in Expressive, square with an ink line in E-ink. Expressive's rows rise one after another;
         // Classic's menu fades and slides up once; E-ink's just appears.
         val expressive = BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive && !paper
-        val cardShape = RoundedCornerShape(if (paper) Corner.Inner else if (expressive) Corner.Card else Corner.Small)
+        // Lede (owner, 21 Dec, note 11): the same surface as the app's other menus (BriefDropdownMenu) in each style:
+        // E-ink square with an ink line and no shadow; Classic 4 dp with a hairline and no shadow; Expressive 20 dp with a
+        // shadow; with glass a hairline too. Always solid, so it stays readable.
+        val classicLook = BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic && !paper
+        val glassLook = me.ash.reader.brief.ui.glass.glassActive()
+        val cardShape = RoundedCornerShape(if (paper) 2.dp else if (classicLook) 4.dp else 20.dp)
         val rise by animateFloatAsState(
             if (open) 1f else 0f,
             when {
@@ -233,10 +259,14 @@ fun PopOutMenu(
                     transformOrigin = TransformOrigin(if (alignEnd) 1f else 0f, 1f)
                     if (expressive) { scaleX = 0.9f + 0.1f * rise; scaleY = 0.9f + 0.1f * rise }
                 }
-                .then(if (paper) Modifier else Modifier.shadow(6.dp, cardShape))
+                .then(if (paper || classicLook) Modifier else Modifier.shadow(6.dp, cardShape))
                 .clip(cardShape)
-                .background(if (paper) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerLowest)
-                .then(if (paper) Modifier.border(1.5.dp, MaterialTheme.colorScheme.onSurface, cardShape) else Modifier),
+                .background(if (paper) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh)
+                .then(
+                    if (paper) Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, cardShape)
+                    else if (classicLook || glassLook) Modifier.border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, cardShape)
+                    else Modifier,
+                ),
         ) {
             items.forEachIndexed { i, item ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(if (paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)))
@@ -287,13 +317,13 @@ private fun PopRow(item: PopItem, alignEnd: Boolean, open: Boolean, delayMs: Int
         val mark: @Composable () -> Unit = {
             Box(
                 Modifier
-                    .size(26.dp)
+                    .height(26.dp).widthIn(min = 26.dp) // Lede (21 Dec): grows for a count of two or three figures
                     .clip(if (paper) RoundedCornerShape(Corner.Inner) else if (BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive) CircleShape else RoundedCornerShape(6.dp))
                     .background(if (paper) Color.Transparent else if (item.primary) Color.White.copy(alpha = 0.22f) else MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 if (item.icon != null) Icon(item.icon, null, Modifier.size(15.dp), tint = if (paper) ink else if (item.primary) ink else MaterialTheme.colorScheme.onSecondaryContainer)
-                else Text(item.badge.orEmpty(), style = MaterialTheme.typography.labelMedium, color = if (item.primary && !paper) ink else MaterialTheme.colorScheme.onSecondaryContainer)
+                else Text(item.badge.orEmpty(), maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.labelMedium, color = if (item.primary && !paper) ink else MaterialTheme.colorScheme.onSecondaryContainer)
             }
         }
         // The mark sits on the button's side, so the words line up away from the screen edge.
@@ -304,7 +334,8 @@ private fun PopRow(item: PopItem, alignEnd: Boolean, open: Boolean, delayMs: Int
 }
 
 @Composable
-fun TitleAiButton(open: Boolean, description: String, onClick: () -> Unit) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun TitleAiButton(open: Boolean, description: String, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     val paper = BriefStyle.paper
     val shape = if (paper) RoundedCornerShape(Corner.Inner) else CircleShape
     Box(
@@ -313,7 +344,10 @@ fun TitleAiButton(open: Boolean, description: String, onClick: () -> Unit) {
             .clip(shape)
             .background(if (paper) Color.Transparent else if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer)
             .then(if (paper) Modifier.border(1.5.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier)
-            .clickable(onClickLabel = description) {
+            .combinedClickable(
+                onClickLabel = description,
+                onLongClick = onLongClick?.let { hold -> { if (LedeGestures.haptics) LedeHaptics.hold(); hold() } },
+            ) {
                 if (LedeGestures.haptics) LedeHaptics.tap()
                 onClick()
             },
@@ -330,3 +364,37 @@ fun TitleAiButton(open: Boolean, description: String, onClick: () -> Unit) {
 
 /** Lede (19 Dec): what the list asks the bottom bar to show beside it (AI button "By the bar"). */
 data class BarAiButton(val open: Boolean, val onTap: () -> Unit)
+
+/**
+ * Lede (owner, 21 Dec, note 11, board B): the title's ✦ widened into two halves, Gist | Triage, in the title row
+ * itself: no dim, nothing over the list. The filled half is the main one. Square with an ink line in E-ink, 4 dp in
+ * Classic, a pill in Expressive.
+ */
+@Composable
+fun TitleAiSplit(onGist: () -> Unit, onTriage: () -> Unit) {
+    val paper = BriefStyle.paper
+    val scheme = MaterialTheme.colorScheme
+    val classic = BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic && !paper
+    val shape = if (paper) RoundedCornerShape(Corner.Inner) else if (classic) RoundedCornerShape(4.dp) else CircleShape
+    Row(
+        Modifier.height(34.dp).clip(shape)
+            .then(if (paper) Modifier.border(1.5.dp, scheme.onSurface, shape) else if (classic) Modifier.border(0.5.dp, scheme.outlineVariant, shape) else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        @Composable
+        fun half(label: String, icon: ImageVector, main: Boolean, onClick: () -> Unit) {
+            val fill = if (paper) (if (main) scheme.onSurface else scheme.surface) else if (main) scheme.primary else scheme.secondaryContainer
+            val ink = if (paper) (if (main) scheme.surface else scheme.onSurface) else if (main) scheme.onPrimary else scheme.onSecondaryContainer
+            Row(
+                Modifier.fillMaxHeight().background(fill).clickable { if (LedeGestures.haptics) LedeHaptics.tap(); onClick() }.padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(icon, null, Modifier.size(15.dp), tint = ink)
+                Spacer(Modifier.width(6.dp))
+                Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = ink, maxLines = 1)
+            }
+        }
+        half("Gist", Icons.Outlined.AutoAwesome, true, onGist)
+        half("Triage", Icons.Outlined.Style, false, onTriage)
+    }
+}

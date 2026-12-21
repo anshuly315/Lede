@@ -39,6 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -125,33 +127,36 @@ fun FlatSettingsHome(
         // Lede (owner, 8 Dec): the 6 Dec tile style; since 12 Dec the top step of the settings pinch.
         // Lede (owner, 12 Dec): the groups in the new order: Look & feel, Feeds, Reading & AI, Help.
         Column(modifier.padding(top = 4.dp)) {
+            // Lede (owner, 21 Dec, notes 21 and 22, settings home mock-up): Reading stats joins Reading & AI, Backup joins
+            // Feeds, Help & info is last and alone. Short entries with nothing live to show share a row; anything with a
+            // live line keeps the full width. Advanced (when unlocked) ends Look & feel.
             HomeGroup("Look & feel") {
                 HomeTile(colorStyle, HomeTileSize.Full)
-                HomeTile(feedsPage, HomeTileSize.Full) // Lede (20 Dec): joins Look & feel
-                HomeTile(barButtons, HomeTileSize.Full)
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    HomeTile(feedsPage, HomeTileSize.Half, Modifier.weight(1f))
+                    HomeTile(barButtons, HomeTileSize.Half, Modifier.weight(1f))
+                }
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                     HomeTile(gestures, HomeTileSize.Half, Modifier.weight(1f))
                     HomeTile(widgets, HomeTileSize.Half, Modifier.weight(1f)) // Lede (10 Dec)
                 }
+                if (advanced != null) HomeTile(advanced, HomeTileSize.Full)
             }
             HomeGroup("Feeds") {
                 HomeTile(feeds, HomeTileSize.Full)
                 HomeTile(start, HomeTileSize.Full)
+                HomeTile(backupMove, HomeTileSize.Full)
                 HomeTile(filters, HomeTileSize.Full)
             }
             HomeGroup("Reading & AI") {
                 HomeTile(ai, HomeTileSize.Full)
-                HomeTile(readAloud, HomeTileSize.Full)
-                HomeTile(languages, HomeTileSize.Full)
-            }
-            HomeGroup("You") { // Lede (19 Dec): Statistics joins Help
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                    HomeTile(stats, HomeTileSize.Half, Modifier.weight(1f))
-                    HomeTile(help, HomeTileSize.Half, Modifier.weight(1f))
+                    HomeTile(readAloud, HomeTileSize.Half, Modifier.weight(1f))
+                    HomeTile(languages, HomeTileSize.Half, Modifier.weight(1f))
                 }
-                HomeTile(backupMove, HomeTileSize.Full) // Lede (20 Dec): backups join You
-                if (advanced != null) HomeTile(advanced, HomeTileSize.Full)
+                HomeTile(stats, HomeTileSize.Full)
             }
+            Column(Modifier.padding(horizontal = 16.dp).padding(top = 20.dp)) { me.ash.reader.brief.ui.SettingsFooter(onTips) } // Lede (owner, 21 Dec): Lede's card ends the page
             Spacer(Modifier.height(24.dp))
         }
         return
@@ -159,8 +164,9 @@ fun FlatSettingsHome(
     if (LedeAdvanced.settingsLook == SettingsLook.Flat) {
         // Lede (owner, 12 Dec): Flat: no group headings, no cards, no chevrons; the groups' rows one after another.
         Column(modifier.padding(top = 8.dp)) {
-            listOfNotNull(colorStyle, feedsPage, barButtons, gestures, widgets, feeds, start, filters, ai, readAloud, languages, stats, backupMove, help, advanced)
+            listOfNotNull(colorStyle, feedsPage, barButtons, gestures, widgets, advanced, feeds, start, backupMove, filters, ai, readAloud, languages, stats)
                 .forEach { FlatRow(it) }
+            Column(Modifier.padding(horizontal = 16.dp).padding(top = 20.dp)) { me.ash.reader.brief.ui.SettingsFooter(onTips) } // Lede (owner, 21 Dec): Lede's card ends the page
             Spacer(Modifier.height(24.dp))
         }
         return
@@ -172,10 +178,11 @@ fun FlatSettingsHome(
         // Lede (owner, 19 Dec, settings board): Bar & buttons and Feeds page added; Statistics moves to You.
         // Lede (owner, 20 Dec, settings clean-up): how things look together (Feeds page joins them); what feeds do
         // together; backups beside your stats and help.
-        HomeSection("Look & feel", listOf(colorStyle, feedsPage, barButtons, gestures, widgets)) // Lede (10 Dec): Widgets
-        HomeSection("Feeds", listOf(feeds, start, filters))
-        HomeSection("Reading & AI", listOf(ai, readAloud, languages))
-        HomeSection("You", listOfNotNull(stats, backupMove, help, advanced))
+        // Lede (owner, 21 Dec, note 21): the same groups as the tiles; Help & info last and alone.
+        HomeSection("Look & feel", listOfNotNull(colorStyle, feedsPage, barButtons, gestures, widgets, advanced)) // Lede (10 Dec): Widgets
+        HomeSection("Feeds", listOf(feeds, start, backupMove, filters))
+        HomeSection("Reading & AI", listOf(ai, readAloud, languages, stats))
+        Column(Modifier.padding(horizontal = 16.dp).padding(top = 20.dp)) { me.ash.reader.brief.ui.SettingsFooter(onTips) } // Lede (owner, 21 Dec): Lede's card ends the page
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -189,7 +196,7 @@ private enum class HomeTileSize { Full, Half, Third }
 private fun HomeGroup(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     val style = me.ash.reader.brief.ui.style.BriefStyle
     Column(Modifier.fillMaxWidth()) {
-        Text(
+        if (title.isEmpty()) Spacer(Modifier.height(20.dp)) else Text(
             title.uppercase(),
             style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.4.sp),
             color = if (style.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
@@ -306,7 +313,7 @@ private fun HomeSection(title: String, entries: List<HomeEntry>) {
     val style = me.ash.reader.brief.ui.style.BriefStyle
     val colours = MaterialTheme.colorScheme
     val expressive = style.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive
-    Text(
+    if (title.isEmpty()) Spacer(Modifier.height(20.dp)) else Text(
         title.uppercase(),
         style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.4.sp),
         color = if (style.paper) colours.onSurface else colours.primary,
@@ -356,6 +363,18 @@ private fun HomeSection(title: String, entries: List<HomeEntry>) {
 @Composable
 private fun HomeBadge(e: HomeEntry) {
     val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    // Lede (owner, 21 Dec, note 3, option B after Smart RSS): with the Compact or Title header, a bare outlined icon in
+    // the entry's colour, no disc; the Banner header keeps the filled badges.
+    if (SettingsHeaderPrefs.style != SettingsHeaderStyle.Banner) {
+        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+            Icon(
+                outlinedOf(e.icon), null,
+                tint = if (paper) MaterialTheme.colorScheme.onSurface else readableOn(e.tint, MaterialTheme.colorScheme.surface, 3f),
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        return
+    }
     Box(
         Modifier.size(40.dp).clip(RoundedCornerShape(Corner.IconTile))
             .background(if (paper) Color.Transparent else e.tint.copy(alpha = 0.18f)),
@@ -378,7 +397,8 @@ private fun HomeRow(e: HomeEntry, badge: Boolean) {
         if (badge) {
             HomeBadge(e) // Lede (polish 5): the same badge as the tiles
         } else {
-            Icon(e.icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp).padding(1.dp))
+            // Lede (owner, 21 Dec, note 3): the List look had black filled icons; outlined, in the entry's colour.
+            Icon(outlinedOf(e.icon), null, tint = if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else readableOn(e.tint, MaterialTheme.colorScheme.surface, 3f), modifier = Modifier.size(24.dp).padding(1.dp))
         }
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
@@ -398,7 +418,8 @@ private fun FlatRow(e: HomeEntry) {
             .clickable(onClick = e.onClick).padding(horizontal = 24.dp, vertical = if (LedeAdvanced.homeDescriptions) 12.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(e.icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+        // Lede (owner, 21 Dec, note 3): the Flat look too.
+        Icon(outlinedOf(e.icon), null, tint = if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else readableOn(e.tint, MaterialTheme.colorScheme.surface, 3f), modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(24.dp))
         Column(Modifier.weight(1f)) {
             Text(e.title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -414,4 +435,24 @@ fun RoundAction(icon: ImageVector, description: String, onClick: () -> Unit) {
     androidx.compose.material3.FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
         Icon(icon, contentDescription = description)
     }
+}
+
+/** Lede (owner, 21 Dec, note 3): the outlined twin of a settings-home icon (the rounded one when there is none). */
+private fun outlinedOf(icon: ImageVector): ImageVector = when (icon.name.substringAfterLast('.')) {
+    "Palette" -> Icons.Outlined.Palette
+    "Home" -> Icons.Outlined.Home
+    "CallToAction" -> Icons.Outlined.CallToAction
+    "TouchApp" -> Icons.Outlined.TouchApp
+    "Widgets" -> Icons.Outlined.Widgets
+    "Tune" -> Icons.Outlined.Tune
+    "Sync" -> Icons.Outlined.Sync
+    "Notifications" -> Icons.Outlined.Notifications
+    "SwapVert" -> Icons.Outlined.SwapVert
+    "FilterAlt" -> Icons.Outlined.FilterAlt
+    "AutoAwesome" -> Icons.Outlined.AutoAwesome
+    "RecordVoiceOver" -> Icons.Outlined.RecordVoiceOver
+    "Language" -> Icons.Outlined.Language
+    "Insights" -> Icons.Outlined.Insights
+    "HelpOutline" -> Icons.AutoMirrored.Outlined.HelpOutline
+    else -> icon
 }

@@ -75,7 +75,8 @@ fun DeskReaderPage(
                         },
                         // List above, story below: the first story opens underneath, once per list; the cards wait for a tap.
                         ledeAutoOpenFirst = { listKey ->
-                            val go = layout == TabletLayout.ListAbove && listKey != autoOpened.value && !open &&
+                            // Lede (owner, 21 Dec): a story opens only when tapped.
+                            val go = false && layout == TabletLayout.ListAbove && listKey != autoOpened.value && !open &&
                                 !me.ash.reader.brief.app.LedeOverlay.articleFromPage
                             autoOpened.value = listKey
                             go

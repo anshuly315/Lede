@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -70,16 +71,48 @@ fun Content(
     val brief = rememberBriefArticle(content) // Brief You: picture on top, actual length
     // Lede (12 Dec): the list picture flies to the top as a story opens; when the article itself
     // doesn't start with a picture, that picture stays on top instead of vanishing.
-    val hero = brief.hero ?: androidx.compose.runtime.remember(listPicture, brief.body) { me.ash.reader.brief.reading.FeedContent.heroFallback(listPicture, brief.body) }
+    // Lede (owner, 21 Dec, note 28): when the article has the list picture further down (a captioned photo under the
+    // headline), it moves to the top with its caption and shows once.
+    // Lede (owner, 21 Dec): with the full article fetched, the page's first picture is often not the story's picture
+    // (a logo, an author's portrait, a thin banner), and the top picture went thin, cropped or missing. The story's
+    // list picture stays on top through both versions: a different first picture goes back into the text, and a
+    // list picture the page only names (in a link or a hidden tag) without drawing it is shown on top.
+    val FC = me.ash.reader.brief.reading.FeedContent
+    val ownIsStory = brief.hero != null && (listPicture.isNullOrBlank() || FC.samePicture(brief.hero, listPicture))
+    val textBody = if (brief.hero != null && !ownIsStory) content else brief.body
+    val lifted = if (!ownIsStory) androidx.compose.runtime.remember(listPicture, textBody) { FC.liftListPicture(listPicture, textBody) } else null
+    val fallback = if (!ownIsStory && lifted == null) androidx.compose.runtime.remember(listPicture, textBody) {
+        FC.heroFallback(listPicture, textBody) ?: listPicture?.takeIf { it.isNotBlank() && !FC.drawsPicture(it, textBody) }
+    } else null
+    // Nothing better: the page's own first picture, as before.
+    val keepOwn = !ownIsStory && lifted == null && fallback == null && brief.hero != null
+    val hero = if (ownIsStory || keepOwn) brief.hero else lifted?.hero ?: fallback
+    val articleBody = if (ownIsStory || keepOwn) brief.body else lifted?.body ?: textBody
 
     // Brief You (Lede, #27): how far the article has scrolled, for the picture's drift.
     val heroScroll: () -> Float =
         if (renderer == ReadingRendererPreference.WebView) { { scrollState.value.toFloat() } } // Brief You
         else { { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 100000f } } // Brief You
+    // Lede (owner, 21 Dec, design round 3, board 7): on a phone in Classic or E-ink the picture runs edge to edge from
+    // the very top of the page, under the top bar's buttons; the bar is told, so it fades instead of covering it.
+    val bleed = hero != null && me.ash.reader.brief.reading.editionLook() && !isLoading &&
+        me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isCompact && !me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes
+    // Owner, 21 Dec: in E-ink the picture starts below the top bar (edge to edge still); the bar fading over a grey
+    // picture looked wrong there. Classic keeps its buttons over the picture.
+    me.ash.reader.brief.reading.ReaderHero.init(context)
+    val under = bleed && !me.ash.reader.brief.ui.style.BriefStyle.paper && me.ash.reader.brief.reading.ReaderHero.behindBar
+    if (under) androidx.compose.runtime.DisposableEffect(Unit) {
+        me.ash.reader.brief.reading.ReaderHero.enter()
+        onDispose { me.ash.reader.brief.reading.ReaderHero.leave() }
+    }
+    val topGap = if (under) 0.dp else 64.dp
     val headline =
         @Composable {
-            Column(modifier = Modifier.then(maxWidthModifier).briefHeadlinePadding()) { // Brief You
-                hero?.let { BriefArticleHero(it, title, onImageClick, scrolled = heroScroll) } // Brief You (Lede): the picture drifts as you read
+            Column(modifier = Modifier.then(maxWidthModifier)) { // Lede: the picture sits outside the text's side padding
+            if (bleed) hero?.let { BriefArticleHero(it, title, onImageClick, scrolled = heroScroll, bleed = true) }
+            Column(modifier = Modifier.briefHeadlinePadding()) { // Brief You
+                if (!bleed) hero?.let { BriefArticleHero(it, title, onImageClick, scrolled = heroScroll) } // Brief You (Lede): the picture drifts as you read
+                // Lede (owner, 21 Dec, later): no caption under the top picture; pictures inside the article keep theirs.
                 DisableSelection {
                     androidx.compose.foundation.layout.Box(Modifier.stepIn(0, title)) { // Brief You (Lede): the article arrives in steps
                     Metadata(
@@ -93,6 +126,7 @@ fun Content(
                     } // Brief You (Lede): stepIn
                 }
             }
+            } // Lede: the outer column
         }
 
     if (isLoading) {
@@ -104,7 +138,7 @@ fun Content(
                 Column(
                     modifier =
                         modifier
-                            .padding(top = contentPadding.calculateTopPadding())
+                            .padding(top = if (under) 0.dp else contentPadding.calculateTopPadding())
                             .fillMaxSize() // Brief You: no scroll bar (progress is in the top bar)
                 ) {
                     Column(
@@ -113,14 +147,14 @@ fun Content(
                     ) {
                         Column(modifier = Modifier.then(maxWidthModifier)) {
                             // Top bar height
-                            Spacer(modifier = Modifier.height(64.dp))
+                            Spacer(modifier = Modifier.height(topGap))
                             // padding
                             headline()
                             afterHeadline?.invoke() // Brief You
 
                             RYWebView(
                                 modifier = Modifier.fillMaxSize().stepIn(1, title), // Brief You (Lede): the text steps in after the headline
-                                content = brief.body, // Brief You
+                                content = articleBody, // Brief You (Lede, 21 Dec: without the lifted picture)
                                 baseUrl = link, // Brief You
                                 refererDomain = link.extractReferer(), // Brief You: a real address (#1347)
                                 onImageClick = onImageClick,
@@ -145,9 +179,9 @@ fun Content(
                     ) {
                         item {
                             // Top bar height
-                            Spacer(modifier = Modifier.height(64.dp))
+                            Spacer(modifier = Modifier.height(topGap))
                             // padding
-                            Spacer(modifier = Modifier.height(contentPadding.calculateTopPadding()))
+                            Spacer(modifier = Modifier.height(if (under) 0.dp else contentPadding.calculateTopPadding()))
                             headline()
                             afterHeadline?.invoke() // Brief You
                         }
@@ -156,7 +190,7 @@ fun Content(
                             context = context,
                             subheadUpperCase = subheadUpperCase.value,
                             link = link ?: "",
-                            content = brief.body, // Brief You
+                            content = articleBody, // Brief You (Lede, 21 Dec: without the lifted picture)
                             onImageClick = onImageClick,
                             onLinkClick = { uriHandler.openUri(it) },
                         )

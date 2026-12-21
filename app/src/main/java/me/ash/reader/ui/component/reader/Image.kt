@@ -1,5 +1,7 @@
 package me.ash.reader.ui.component.reader
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.Image
 import me.ash.reader.brief.reading.extractReferer // Brief You
 import androidx.compose.foundation.background
@@ -32,7 +34,6 @@ import coil3.size.pxOrElse // Brief You: Coil 3
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import me.ash.reader.ui.ext.extractDomain
-import org.jsoup.helper.StringUtil
 import org.jsoup.nodes.Element
 
 @Composable
@@ -120,6 +121,10 @@ private fun ArticleImage(
                     }
                     .build()
         )
+    // Lede (owner, 21 Dec): a picture that turns out to be a scrap (a counter, a promo's or author's thumbnail of a few
+    // dozen pixels) showed as a speck in the middle of the text; it takes no room now.
+    val scrap = (painter.state.collectAsState().value as? AsyncImagePainter.State.Success)?.painter?.intrinsicSize
+        ?.let { it.width > 0f && it.height > 0f && it.width <= 120f && it.height <= 120f } == true
     Image(
         painter = painter,
         contentDescription = contentDescription,
@@ -127,6 +132,7 @@ private fun ArticleImage(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(if (scrap) Modifier.height(0.dp) else Modifier)
                 .padding(contentPadding)
                 .clip(shape)
                 .then(
@@ -215,7 +221,10 @@ internal class ImageCandidates(val baseUrl: String, val srcSet: String, val absS
                 }
                 .second
 
-        return StringUtil.resolve(baseUrl, setCandidate.takeIf { it.isNotBlank() } ?: absSrc)
+        // Lede (21 Dec): jsoup 1.24 (brought in by NewPipeExtractor) no longer has org.jsoup.helper.StringUtil,
+        // and opening an article with pictures crashed. java.net.URL resolves the address the same way.
+        val rel = setCandidate.takeIf { it.isNotBlank() } ?: absSrc
+        return runCatching { java.net.URL(java.net.URL(baseUrl), rel).toString() }.getOrDefault(rel)
     }
 }
 

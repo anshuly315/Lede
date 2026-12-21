@@ -62,7 +62,7 @@ fun rememberHoldOpen(keys: List<String>): androidx.compose.runtime.MutableState<
  * in a joined card, sliding open.
  */
 @androidx.compose.runtime.Composable
-fun HoldOptions(open: Boolean, title: String = "More options", content: @androidx.compose.runtime.Composable () -> Unit) {
+fun HoldOptions(open: Boolean, title: String = "More options", grouped: Boolean = true, content: @androidx.compose.runtime.Composable () -> Unit) {
     androidx.compose.animation.AnimatedVisibility(visible = open) {
         androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(top = 8.dp, bottom = 4.dp)) {
             androidx.compose.material3.Text(
@@ -71,7 +71,8 @@ fun HoldOptions(open: Boolean, title: String = "More options", content: @android
                 color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                 modifier = androidx.compose.ui.Modifier.padding(start = 28.dp, bottom = 6.dp),
             )
-            SettingGroup { content() }
+            // Lede (owner, 21 Dec, notes 14 and 15): content that brings its own headed groups is not wrapped in one more card.
+            if (grouped) SettingGroup { content() } else content()
         }
     }
 }

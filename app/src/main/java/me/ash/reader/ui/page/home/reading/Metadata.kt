@@ -52,7 +52,10 @@ fun Metadata(
     ) {
         // Lede (owner, 9 Dec, as in the agreed mock-up): the source (feed icon, feed name · author) above
         // the headline, then the headline, then one line with the date and time · reading time.
-        me.ash.reader.brief.reading.LedeSourceLine(feedName, author, titleAlign)
+        // Lede (owner, 21 Dec, design round 3): Classic and E-ink open with the edition header; Expressive keeps its chips.
+        val edition = me.ash.reader.brief.reading.editionLook()
+        if (edition) me.ash.reader.brief.reading.EditionKicker(feedName, readingMinutes, titleAlign)
+        else me.ash.reader.brief.reading.LedeSourceLine(feedName, author, titleAlign)
         Text(
             modifier = Modifier.fillMaxWidth(),
             text = if (titleUpperCase.value) titleUpperCaseString else title,
@@ -66,7 +69,10 @@ fun Metadata(
                     .applyTextDirection(requiresBidi = title.requiresBidi()),
             textAlign = titleAlign,
         )
-        androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
-        me.ash.reader.brief.reading.LedeDateLine(dateString, readingMinutes, titleAlign)
+        if (edition) me.ash.reader.brief.reading.EditionRuleAndByline(feedName, author, publishedDate, titleAlign)
+        else {
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
+            me.ash.reader.brief.reading.LedeDateLine(dateString, readingMinutes, titleAlign)
+        }
     }
 }

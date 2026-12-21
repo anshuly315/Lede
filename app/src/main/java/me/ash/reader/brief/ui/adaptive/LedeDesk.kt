@@ -232,6 +232,10 @@ fun LedeSidebar(folded: Boolean, actions: DeskActions, overlay: Boolean = false)
     fun isTop(f: Filter) = inList && filterState.group == null && filterState.feed == null && filterState.filter == f
     fun isGroup(group: Group) = inList && filterState.group?.id == group.id && filterState.feed == null
 
+    // Lede (owner, 21 Dec): each folder wears an icon picked for its name (see FolderAutoIcons); yours always wins.
+    androidx.compose.runtime.LaunchedEffect(folders.map { it.group.id to it.group.name }) {
+        me.ash.reader.brief.feeds.FolderAutoIcons.fill(context, folders.map { it.group.id to it.group.name })
+    }
     val line = MaterialTheme.colorScheme.outlineVariant
     val startInset = if (overlay) 0.dp else LedeRailInsets.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
     Column(
@@ -256,7 +260,14 @@ fun LedeSidebar(folded: Boolean, actions: DeskActions, overlay: Boolean = false)
             }
             if (!folded) Text("Lede", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp))
         }
-        LazyColumn(Modifier.weight(1f)) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
+        // Lede (owner, 21 Dec): folded, the folders fit the strip: rows of 40 dp, and when they still don't fit, the
+        // last place is "+N", which lists the rest with their names and counts beside the strip. The strip doesn't scroll.
+        val fixedRows = (3 + (if (saved != null) 1 else 0)) * 48 + (if (media.isNotEmpty()) 17 + media.size * 48 else 0) + 17
+        val fit = if (folded && !short) ((maxHeight.value - fixedRows) / 40f).toInt().coerceAtLeast(1) else Int.MAX_VALUE
+        val shown = if (folders.size > fit) folders.take(fit - 1) else folders
+        val rest = folders.drop(shown.size)
+        LazyColumn(Modifier.fillMaxSize()) {
             item { SideRow(folded, "Unread", Icons.Outlined.FiberManualRecord, isTop(Filter.Unread)) { pick(Filter.Unread) } }
             item { SideRow(folded, "Starred", Icons.Outlined.StarOutline, isTop(Filter.Starred)) { pick(Filter.Starred) } }
             item { SideRow(folded, "All", Icons.AutoMirrored.Outlined.Subject, isTop(Filter.All)) { pick(Filter.All) } }
@@ -270,11 +281,34 @@ fun LedeSidebar(folded: Boolean, actions: DeskActions, overlay: Boolean = false)
             }
             if (folders.isNotEmpty()) {
                 item { SideHeading(folded, "FOLDERS") }
-                items(folders, key = { "f" + it.group.id }) { f ->
-                    SideRow(folded, f.group.name, Icons.Outlined.Folder, isGroup(f.group), count(f.feeds)) { pick(group = f.group) }
+                items(shown, key = { "f" + it.group.id }) { f ->
+                    SideRow(folded, f.group.name, me.ash.reader.brief.feeds.FolderAutoIcons.iconFor(f.group.id) ?: Icons.Outlined.Folder, isGroup(f.group), count(f.feeds), compact = true) { pick(group = f.group) }
+                }
+                if (rest.isNotEmpty()) item("more") {
+                    var menu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                    Box {
+                        Box(
+                            Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(14.dp)).clickable { menu = true },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("+${rest.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                        }
+                        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, offset = androidx.compose.ui.unit.DpOffset(60.dp, (-40).dp)) {
+                            rest.forEach { f ->
+                                val n = count(f.feeds)
+                                androidx.compose.material3.DropdownMenuItem(
+                                    leadingIcon = { Icon(me.ash.reader.brief.feeds.FolderAutoIcons.iconFor(f.group.id) ?: Icons.Outlined.Folder, null, Modifier.size(20.dp)) },
+                                    text = { Text(f.group.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    trailingIcon = { if (n > 0) Text(n.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.SemiBold) },
+                                    onClick = { menu = false; pick(group = f.group) },
+                                )
+                            }
+                        }
+                    }
                 }
             }
             if (short) item { Column(Modifier.padding(top = 12.dp)) { bottomRows() } }
+        }
         }
         if (!short) bottomRows()
         Spacer(Modifier.height(8.dp))
@@ -298,14 +332,21 @@ private fun SideHeading(folded: Boolean, text: String) {
 }
 
 @Composable
-private fun SideRow(folded: Boolean, label: String, icon: ImageVector, selected: Boolean, count: Int = 0, onClick: () -> Unit) {
+private fun SideRow(folded: Boolean, label: String, icon: ImageVector, selected: Boolean, count: Int = 0, compact: Boolean = false, onClick: () -> Unit) {
     val bg = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
     val fg = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
     if (folded) {
         Box(
-            Modifier.fillMaxWidth().height(48.dp).padding(vertical = 2.dp).clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick),
+            Modifier.fillMaxWidth().height(if (compact) 40.dp else 48.dp).padding(vertical = 2.dp).clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
-        ) { Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(22.dp)) }
+        ) {
+            Icon(icon, contentDescription = if (count > 0) "$label, $count unread" else label, tint = fg, modifier = Modifier.size(22.dp))
+            // Lede (owner, 21 Dec): a dot where a folder has unread stories (the strip has no room for the number).
+            if (compact && count > 0) Box(
+                Modifier.align(Alignment.Center).padding(start = 22.dp, bottom = 18.dp).size(7.dp)
+                    .background(MaterialTheme.colorScheme.tertiary, androidx.compose.foundation.shape.CircleShape)
+            )
+        }
         return
     }
     Row(

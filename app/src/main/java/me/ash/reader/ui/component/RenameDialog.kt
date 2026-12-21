@@ -1,6 +1,7 @@
 package me.ash.reader.ui.component
 
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.runtime.Composable
@@ -17,19 +18,23 @@ fun RenameDialog(
     onValueChange: (String) -> Unit = {},
     onDismissRequest: () -> Unit = {},
     onConfirm: (String) -> Unit = {},
+    suggestShorter: Boolean = false, // Lede (owner, 21 Dec, note 29): AI suggestions for a long feed name
 ) {
     if (visible) {
         val textFieldState = rememberTextFieldState(value)
         LaunchedEffect(textFieldState) {
             snapshotFlow { textFieldState.text }.collect { onValueChange(it.toString()) }
         }
-        TextFieldDialog(
+        me.ash.reader.ui.component.base.TextFieldDialogExtra(
             textFieldState = textFieldState,
             title = stringResource(R.string.rename),
             icon = Icons.Outlined.Edit,
             placeholder = stringResource(R.string.name),
             onDismissRequest = onDismissRequest,
             onConfirm = onConfirm,
+            extra = if (suggestShorter && value.length > 22) {
+                { me.ash.reader.brief.feeds.ShorterNames(value) { textFieldState.setTextAndPlaceCursorAtEnd(it) } }
+            } else null,
         )
     }
 }

@@ -129,7 +129,14 @@ fun BriefTopBar(
         )
 
     Box(modifier = Modifier.fillMaxSize().zIndex(1f), contentAlignment = Alignment.TopCenter) {
-        Column(modifier = Modifier.drawBehind { drawRect(containerColor) }) {
+        // Lede (owner, 21 Dec, design round 3): over the article's picture the bar is a soft fade of the page colour, so
+        // the picture shows through and the buttons stay readable; once the page scrolls it is the solid bar again.
+        val overPicture = me.ash.reader.brief.reading.ReaderHero.over && !isScrolled
+        val fadeTop = MaterialTheme.colorScheme.surface.copy(alpha = 0.30f) // only enough for the clock; the buttons have their own backing
+        Column(modifier = Modifier.drawBehind {
+            if (overPicture) drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(fadeTop, fadeTop.copy(alpha = 0f))))
+            else drawRect(containerColor)
+        }) {
             Spacer(
                 modifier =
                     Modifier.fillMaxWidth()
@@ -140,6 +147,7 @@ fun BriefTopBar(
                 enter = expandVertically(expandFrom = Alignment.Bottom, animationSpec = topBarSizeSpec),
                 exit = shrinkVertically(shrinkTowards = Alignment.Bottom, animationSpec = topBarSizeSpec),
             ) {
+                androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.reading.LocalOverPicture provides overPicture) {
                 TopAppBar(
                     // Past the header: the article's title, small, with the time left under it.
                     title = {
@@ -208,10 +216,11 @@ fun BriefTopBar(
                                 }
                             }
                         )
-                        readAloud?.invoke() // Lede (owner, 6 Dec): read aloud sits left of Translate
+                        me.ash.reader.brief.reading.ArticleButtons.init(context) // Lede (owner, 21 Dec, note 9): each button can be switched off
+                        if (me.ash.reader.brief.reading.ArticleButtons.on(me.ash.reader.brief.reading.ArticleButtons.Button.ReadAloud)) readAloud?.invoke() // Lede (owner, 6 Dec): read aloud sits left of Translate
                         // Lede (owner, 6 Dec): one Translate button, only for an article in another language.
                         // A tap translates into the language set in Languages; a long press offers English or another language.
-                        if (onTranslate != null && (showTranslate || translateSelected)) Box {
+                        if (onTranslate != null && (showTranslate || translateSelected) && me.ash.reader.brief.reading.ArticleButtons.on(me.ash.reader.brief.reading.ArticleButtons.Button.Translate)) Box {
                             TonalCircleButton(
                                 icon = Icons.Outlined.Translate,
                                 description = stringResource(R.string.translate_action),
@@ -232,7 +241,7 @@ fun BriefTopBar(
                             }
                         }
                         // Lede (owner, 5 Dec): Share has its own button and menu; the rest is under the dots.
-                        if (!link.isNullOrBlank() || onShareNewspaper != null) Box {
+                        if ((!link.isNullOrBlank() || onShareNewspaper != null) && me.ash.reader.brief.reading.ArticleButtons.on(me.ash.reader.brief.reading.ArticleButtons.Button.Share)) Box {
                             TonalCircleButton(icon = Icons.Outlined.IosShare, description = "Share") { shareMenu = true }
                             me.ash.reader.brief.ui.BriefDropdownMenu(expanded = shareMenu, onDismissRequest = { shareMenu = false }) { // Lede: the jelly menu
                                 if (!link.isNullOrBlank()) DropdownMenuItem(
@@ -260,6 +269,19 @@ fun BriefTopBar(
                             TonalCircleButton(icon = Icons.Outlined.MoreVert, description = "More") { menu = true }
                             me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { // Lede: the jelly menu
                                 DayNightMenuRow() // Lede (owner, 11 Dec): Day / Night at the top of ⋮
+                                // Lede (owner, 21 Dec, note 9): with the Share button switched off, sharing lives here.
+                                if (!me.ash.reader.brief.reading.ArticleButtons.on(me.ash.reader.brief.reading.ArticleButtons.Button.Share)) {
+                                    if (!link.isNullOrBlank()) DropdownMenuItem(
+                                        text = { Text("Share link") },
+                                        leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.IosShare, null) },
+                                        onClick = { menu = false; sharedContent.share(context, title, link) },
+                                    )
+                                    if (onShareNewspaper != null) DropdownMenuItem(
+                                        text = { Text("Share as a picture") },
+                                        leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Image, null) },
+                                        onClick = { menu = false; onShareNewspaper() },
+                                    )
+                                }
                                 // Lede: open in the browser, first in ⋮.
                                 if (!link.isNullOrBlank()) DropdownMenuItem(
                                     text = { Text("Open in browser") },
@@ -283,6 +305,7 @@ fun BriefTopBar(
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 )
+                } // Lede: LocalOverPicture
             }
             // Reading progress: exact, from how far the article is scrolled.
             val started by remember { derivedStateOf { progress() > 0.01f } }

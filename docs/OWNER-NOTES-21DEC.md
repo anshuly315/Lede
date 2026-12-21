@@ -1,0 +1,127 @@
+# Owner's notes, 21 Dec 2026 (29 items; there is no item 5)
+
+Recorded as given, sorted by kind. Status is updated as each one is done. Anything that changes how a
+screen looks gets a mockup first (owner's rule); "check" items are investigated before anything is changed.
+
+## A. Bugs (fix first)
+
+| # | Note | Status |
+| --- | --- | --- |
+| 25 | Sharing some sites (from the Beaky app, via the "open in Lede" bar) crashes Lede, though the article is still saved for later | same crash as the pictures one below (log, 20 Dec 22:31 to 22:48); fixed with it |
+| 24 | Portrait videos show as landscape in the list (e.g. Rishabh Bidhuri, YouTube, 18 Dec 9:30 pm); keep each video's own shape | done (seen on the phone): Shorts from channel feeds show upright, including as the list's first (lead) story |
+| 26 | Reddit doesn't work: don't load the feed page with its entries; leave it blank or show what is needed (the app key) | done (21 Dec, seen on the phone): with no key the Reddit tab shows only the key notice, no list. Beaky News 6.6 shows Reddit posts frozen at 17 Nov with no warning, so nothing to copy |
+| 6 | Top card glass look doesn't work properly | seen on the phone (Glass on, Liquid): nothing behind the card to see through, so it reads as a paler card; the art is faded to 80%; the grain shows as specks; the tap sheen is too faint to see. Mockup to make |
+| 7 | Top card wave animation doesn't loop; it ends abruptly | fixed: one full repeat per loop. Seen on the phone (screen recording, 21 Dec): the wave ends where it started, no snap |
+| 27 | In some feeds the article's photo isn't at the top, and opening the story the list's photo expands toward the top and never arrives. Cause: the flight goes to a guessed spot and only then checks whether the page has a top picture. Fix: wait briefly for the page's picture; with none, fade in place instead of flying | done (screen recording on the phone): no flight to a top picture that isn't there |
+| - | (found 21 Dec) Importing a ZIP (a Lede backup) through Import feeds crashed instead of saying it isn't an OPML file (20 Dec, 09:57) | to fix (needs a check in the OPML import, owner's OK) |
+| - | (found 21 Dec) Opening an article with pictures crashed: jsoup 1.24 lacks `org.jsoup.helper.StringUtil` (also the Beaky share crash, 25) | fixed; seen on the phone |
+| 30 | (owner, 21 Dec) The top card's count leaves out Watch & listen; Watch & listen shows its own small count beside its name | done in code, build pending |
+| 31 | (found 21 Dec) Add feeds: the status bar's clock and icons are white on the light page | fix written, next build |
+
+## B. Settings: what is where (reorganise and rename)
+
+| # | Note |
+| --- | --- |
+| 1 | Colour & style › Design style: reorganise and rename the menu. In E-ink only "Triage cards" shows, and it is still only under Motion |
+| 18 | "Triage cards" appears both in Design style and in Startup & alerts; keep one place |
+| 2 | Soft background shows only when Glass is on, and only for the whole app in light theme. Its deeper settings only go from off to on (with a shorter description) |
+| 16 | The long-press menu in Surfaces should only be available when the glass effect is on |
+| 21 | Settings home: the last section "You" (Reading stats, Backup, Help & info). Move Reading stats under Reading & AI, Backup under Feeds, and Help & info last on its own |
+| 22 | Tiles view of Settings: revisit which settings share a row and which have a row to themselves |
+| 17 | Gestures page needs better organisation, especially Haptics; it looks bad in Expressive |
+| 19 | Backup & move: every option has icons on both sides; Classic shows boxes inside boxes; explanations are cut off in places **Status:** explanations cut off: fixed (whole text), build pending. Icons on both sides and Classic's boxes: mockup to make |
+| 20 | Help & info page needs a better look and better names (keep the GPL-3.0 credits to Read You and Brief You) |
+
+## C. Visual changes (mockup first)
+
+| # | Note |
+| --- | --- |
+| 3 | Settings rows in the compact and title looks: outlined (hollow) icons instead of filled, which look too bold (Classic and Expressive; mockup for E-ink). In compact, no sun and moon beside Settings at the top |
+| 4 | Colours card: the colour circles span the card's whole width; Custom moves from the top to the last circle; the top gets another wallpaper blend ("Blend 4") so it is even; make the card collapsible again |
+| 8 | Feeds page settings: when does Colour tint (tonal elevation) apply, in Classic, Expressive, E-ink, Glass? Rework the whole Feeds page settings: the top preview, which options are hidden and which visible, a preview for the filter bar and for the hidden settings, and say what each changes |
+| 9 | Bar & buttons: only the AI and Mark as read buttons have options; offer more, including buttons from the article page |
+| 10 | AI button placed beside the bar causes problems: remove that position; keep top left, top right and title **Status:** done in code: "By the bar" no longer offered; a saved "By the bar" becomes "Beside title" (not yet seen on the phone) |
+| 11 | The pop-ups from the Mark as read and AI buttons can look better in Classic, Expressive and Glass |
+| 13 | Expressive: holding Design style opens cards (Opening a story, Triage cards, Hold menu) with only two options each in a whole sheet; and the card background is uneven (a small bar between the top four and the last two) |
+| 14 | The same uneven card background when holding Advanced on Colour & style › Reading, in Expressive |
+| 15 | Better arrangement of the options that pop up when holding Advanced on Colour & style › Reading |
+| 23 | Check the bottom bar motions against their mockups |
+| 28 | Captioned lead photos stay below the headline (The Conversation), so there is no photo at the top. Proposal: lift the list photo to the top with its caption, shown once (mockup: _scratch/lede-mockups-2026-12-20/hero-caption-mockup.png) | done (owner's OK; seen on the phone on the tuna article, as the mockup) |
+| 29 | Long feed names don't fit at the top of a feed's list ("Health News, Wellbeing Tips, Diseases, Treatment and Nutrition \| The Hindu"). Offer AI-suggested shorter names, as an option. Renaming exists (Rename dialog); the suggestion would fill it in, nothing changes until accepted | whole-word cut done (seen on the phone: "Climate change…", "Health News, Wellbeing Tips…"). AI shorter names: mockup to make |
+| 12 | First start: hints on the home screen for what is there (long presses too), and on the first article for what each button does, including long presses |
+
+## Order of work (proposed)
+
+1. Bugs A (crash fix first, then 25, 24, 26, 6, 7), one build.
+2. Settings B, as one mockup of the new arrangement, then one build.
+3. Visual C in small groups, each with its own mockup: (3, 4), (8, 9, 10, 11), (13, 14, 15), 23, 12.
+4. Then the critical design review asked for on 21 Dec (screens scored, fixed, reviewed again).
+
+## Owner's picks, 21 Dec late (built in round 10, not yet checked on the phone)
+- Note 6, glass top card (board 3): both. Frosty looks (Soft, Frosted, frost 25 % or more) get A, a frosted pane over the art; clear looks (Crystal, Liquid) get B, sharp art with light on the edges. Grain removed. `brief/feeds/FeedsBannerArt.kt`.
+- Unread line under a list's title (board 2): B, a small grey line with the accent dot; ink, no dot, in E-ink. `brief/list/UnreadLine.kt`.
+- Note 19, Backup & move (board 1 B): the row button is now words ("Back up", "Export", "Restore"…), no second icon; Classic shows each section as one outlined card with lines between rows. `brief/ui/LedeActionCard.kt` (used only by Backup & move and Accounts).
+- Note 4, Colours card (board 1 C): Blend 4 at the top (the wallpaper's 2nd and 3rd colours mixed, kept as a picked colour, so no theme change), Custom as the last small circle, circles spread across, card folds (remembered). `brief/ui/style/ColourCard.kt`.
+- Note 29, shorter names (board 1 D): Rename on a feed with a name over 22 characters offers "Shorter names" when an AI is set up; a chip fills the box, Save keeps it. `brief/feeds/ShorterNames.kt`, `ui/component/RenameDialog.kt`, `TextFieldDialogExtra`.
+- Mockups: `_scratch/lede-mockups-2026-12-21/board1-mockup.png`, `board2-mockup.png`, `board3-glass-mockup.png`.
+- Startup spec (owner, 21 Dec): `startup-v2/BUILD_SPEC_V2.md` (14 Dec) was found only in the Recycle Bin on the laptop; read in place, not restored. Phases 2–8 are already in main. It says nothing on bar motion, so note 23 still needs the owner to name its mockup.
+- Seen on the phone, 02:30: Shorter names suggests "The Hindu Health", "Hindu Wellbeing", "Health News" for the Hindu feed (cancelled, name unchanged). Unread line B and the Colours card's fold row are in.
+- Opening animation: the owner is handing it to someone else (21 Dec, 02:3x). Don't work on it. The comparison is in `lede-patches/for-duet/startup-visuals/compare-2026-12-21/`. The owner liked the old later-start timing, curves, glow and swish.
+- Note 23: the mockups are in `lede-patches/for-duet/bottom-bar-styles/` (built 12 Dec) and `classic-bar-motion/` (four ideas, none picked; build nothing until he picks).
+- Open: the design style switched from Expressive to Classic between 02:10 and 02:15 with no known cause. The title ✦ moves with the title's width (mockup to come). The Unread list header counts Watch & listen (776 vs 229).
+
+## 21 Dec daytime: design rounds 3–6 built, phone and tablet fixes (builds r30–r57)
+
+Seen on the phone unless marked *(not seen)*.
+
+**Article page (round 3)**
+- Picture first, then the kicker (source · reading time, wraps to two lines), the larger serif title, ink rule and byline.
+  Expressive keeps its rounded picture and source chip; E-ink puts the picture below the bar, whole, grey, no fade.
+- Classic: the picture now sits **below the top bar by default** (owner's pick). Colour & style › Reading page ›
+  Pictures & videos › "Picture behind the top bar" (Classic only) brings back the picture under the status bar with
+  the buttons on small patches over it.
+- No caption under the top picture (owner); pictures inside the article keep theirs.
+- The top picture stays after "Parse full content" in all three looks (counted `ReaderHero.enter/leave`).
+- Pictures that turn out to be scraps (≤ 120 px both ways, e.g. a promo or author thumbnail) take no room, in both
+  renderers. In the web view a small picture inside a line of text (emoji, icon) stays.
+- Quieter links: the text's own ink, underlined; links with no address are plain text (both renderers).
+- The Hindu: the real photo is taken from `<picture><source>` (its `<img>` is a 1×1 blank) and its caption joins it,
+  also when the caption is only a "| Photo Credit:" line after fetching the full text.
+
+**Lists, Feeds, buttons**
+- Mark as read pop-up: the boxes show how many unread articles each choice would mark in the open list (was 7, 3, 1).
+- Saved links that couldn't be fetched (NYT): titled from the link's words ("Eisenkot violent protests netanyahu"),
+  the row says "nytimes.com · saved link, opens the page", and they open in a browser tab over Lede, not in a separate
+  browser app. The words the sharing app sends with a link are kept above it *(r57, not seen)*.
+- Folders without an icon of their own wear one picked for their name: common words by a fixed list, the rest by one
+  AI request when AI is on; your own icon always wins (`brief/feeds/FolderAutoIcons.kt`). Tablet strip *(seen on the
+  emulator)*; phone Feeds *(r57, not seen)*.
+- Card pictures are cropped by at most about a quarter; wider pictures show nearly whole (`GentleCrop`) *(r57, not seen)*.
+
+**Add feeds (round 4)**: More topics tiles are soft tints; on AMOLED black tiles with a coloured outline (seen Light, Dark, AMOLED).
+
+**Settings (round 5)**: short choices drop down from their row as a menu (≤ 5 options), long lists keep a sheet. The
+folded Colour card shows the chosen colour's own drawing with "In use · tap to change".
+
+**Tablet (round 6)** *(emulator)*
+- Classic's bar is a strip across its pane on every wide window; no empty gap above the title in two panes.
+- A story opens only when tapped (the list no longer opens with its first story).
+- The divider between list and story is a handle: stops at the list's usual width, 40, 50, 60 %, and either edge
+  (story or list full width). The split is remembered separately upright and on its side *(drag not yet tried)*.
+- Feeds keeps its full width after Back from a list.
+- Folded sidebar: folder rows 40 dp with an unread dot; when they don't fit, "+N" lists the rest with names and counts.
+- Emulator only: the article web view draws in software, to avoid the RenderThread crash on leaving an article
+  (`Build.HARDWARE` ranchu/goldfish) *(crash not re-tried)*.
+
+**Accessibility and contrast (round 1 leftovers)**
+- Switches are named after their row for screen readers (settings rows and the view menu) *(not tried with TalkBack)*.
+- Touch targets and labels scanned on 11 screens (uiautomator): every control has a name; the slim view-menu chips
+  (36–46 dp) are left as approved.
+- Contrast measured on the phone for all ten colour looks, Light and Dark (`tools/contrast_check.py`). The unread
+  pill failed in four looks (white on orange, 3.5–3.9:1); its fill is now deepened until its figures reach 4.5:1 in
+  every look. The Lede look's list date headings went from 4.39 to 4.5:1. Everything else passes.
+
+**Open**
+- Phone data reads 41.4 MB (was 2665 MB through r35); it changed before the r38 install, firstInstallTime unchanged,
+  so not caused by an install.
+- Round 8 (re-run the design review on the result) is next.

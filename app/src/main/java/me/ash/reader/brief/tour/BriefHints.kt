@@ -39,7 +39,7 @@ import kotlinx.coroutines.delay
 import me.ash.reader.R
 
 /** Where a hint sits: above what it points at, or inside it near the bottom. */
-enum class HintPlacement { Above, InsideBottom }
+enum class HintPlacement { Above, InsideBottom, Below } // Lede (21 Dec, note 12): Below, for things at the top of a page
 
 /**
  * One-time hints: a small bubble the first time you reach something whose best part is easy to
@@ -50,6 +50,19 @@ object BriefHints {
     const val TRIAGE_HOLD = "triage_hold"
     const val READING_AI = "reading_ai"
     const val UNREAD_TRIAGE = "unread_triage"
+    // Lede (owner, 21 Dec, note 12): the first-start hints, one at a time in this order; they name the long presses.
+    const val HOME_TOP = "home_top"
+    const val HOME_FOLDER = "home_folder"
+    const val HOME_SETTINGS = "home_settings"
+    const val READING_HOLDS = "reading_holds"
+    val firstStart = listOf(HOME_TOP, HOME_FOLDER, HOME_SETTINGS, READING_HOLDS)
+
+    /** "Skip all": every first-start hint counts as seen. */
+    fun skipFirstStart(context: Context) {
+        prefs(context).edit { firstStart.forEach { putBoolean(it, true) } }
+        changes++
+        showing = null
+    }
 
     /** The hint on screen now, so two never show at once. */
     internal var showing by mutableStateOf<String?>(null)
@@ -89,7 +102,7 @@ object BriefHints {
  * seen before and no other hint is showing.
  */
 @Composable
-fun BriefHint(key: String, text: AnnotatedString, enabled: Boolean = true, placement: HintPlacement = HintPlacement.Above) {
+fun BriefHint(key: String, text: AnnotatedString, enabled: Boolean = true, placement: HintPlacement = HintPlacement.Above, order: Int = 0) {
     val context = LocalContext.current
     val seen = BriefHints.seen(context, key)
     var ready by remember(key) { mutableStateOf(false) }
@@ -97,11 +110,14 @@ fun BriefHint(key: String, text: AnnotatedString, enabled: Boolean = true, place
     androidx.compose.runtime.DisposableEffect(key) {
         onDispose { if (BriefHints.showing == key) BriefHints.showing = null }
     }
-    LaunchedEffect(key, enabled, seen) {
+    // Lede (note 12): when the hint on screen is dismissed, the next one waiting on this page takes its turn ([order]).
+    val free = BriefHints.showing == null || BriefHints.showing == key
+    LaunchedEffect(key, enabled, seen, free) {
+        if (BriefHints.showing == key) return@LaunchedEffect // already up
         ready = false
         if (!enabled || seen) return@LaunchedEffect
         // After the screen has settled, and only if nothing else is pointing at something.
-        delay(900)
+        delay(900L + order * 200L)
         if (BriefHints.showing == null) {
             BriefHints.showing = key
             ready = true
@@ -127,6 +143,7 @@ fun BriefHint(key: String, text: AnnotatedString, enabled: Boolean = true, place
                         when (placement) {
                             HintPlacement.Above -> anchorBounds.top - popupContentSize.height - gap
                             HintPlacement.InsideBottom -> anchorBounds.bottom - popupContentSize.height - gap * 2
+                            HintPlacement.Below -> anchorBounds.bottom + gap
                         }.coerceAtLeast(gap)
                     return IntOffset(x, y)
                 }
@@ -150,14 +167,20 @@ fun BriefHint(key: String, text: AnnotatedString, enabled: Boolean = true, place
         ) {
             Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
                 Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 8.dp))
-                TextButton(
-                    onClick = {
-                        BriefHints.markSeen(context, key)
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.align(Alignment.End),
-                ) {
-                    Text(stringResource(R.string.hint_got_it))
+                androidx.compose.foundation.layout.Row(Modifier.align(Alignment.End)) {
+                    // Lede (note 12): the first-start hints can all be skipped at once.
+                    if (key in BriefHints.firstStart) TextButton(
+                        onClick = { BriefHints.skipFirstStart(context) },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                    ) { Text("Skip all") }
+                    TextButton(
+                        onClick = {
+                            BriefHints.markSeen(context, key)
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                    ) {
+                        Text(stringResource(R.string.hint_got_it))
+                    }
                 }
             }
         }

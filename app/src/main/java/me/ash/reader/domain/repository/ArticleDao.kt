@@ -1049,6 +1049,17 @@ interface ArticleDao {
     @Query("SELECT COUNT(*) FROM article WHERE feedId = :feedId AND isUnread = 1")
     suspend fun countUnreadInFeed(feedId: String): Int
 
+    /** Lede (owner, 21 Dec): how many unread articles "Older than N days" would mark, in a folder, a feed or everywhere. */
+    @Query(
+        """
+        SELECT COUNT(*) FROM article AS a LEFT JOIN feed AS f ON a.feedId = f.id
+        WHERE a.accountId = :accountId AND a.isUnread = 1 AND a.date < :before
+        AND (:feedId IS NULL OR a.feedId = :feedId)
+        AND (:groupId IS NULL OR f.groupId = :groupId)
+        """
+    )
+    suspend fun countUnreadOlderThan(accountId: Int, groupId: String?, feedId: String?, before: Date): Int
+
     @Query("SELECT COUNT(*) FROM article AS a LEFT JOIN feed AS f ON a.feedId = f.id WHERE f.groupId = :groupId AND a.isUnread = 1")
     suspend fun countUnreadInGroup(groupId: String): Int
 
@@ -1082,6 +1093,10 @@ interface ArticleDao {
 
     @Update
     suspend fun update(vararg article: Article)
+
+    /** Lede (owner, 21 Dec): a saved feed's link-only pages (the short text is the address itself), to tidy their titles. */
+    @Query("SELECT * FROM article WHERE feedId = :feedId AND shortDescription = link")
+    suspend fun queryLinkOnly(feedId: String): List<Article>
 
     @Transaction
     suspend fun insertListIfNotExist(articles: List<Article>, feed: Feed): List<Article> {

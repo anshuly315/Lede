@@ -85,10 +85,25 @@ object WhatsNew {
         val target: LedeTour.Target? = null,
     )
 
-    data class Release(val id: String, val date: String, val notes: List<Note>)
+    /** [name] is what the heading shows (the id only tracks what was seen); older entries show "Nightly". */
+    data class Release(val id: String, val date: String, val notes: List<Note>, val name: String = "Nightly")
 
     /** Newest first. */
     val releases: List<Release> = listOf(
+        // Lede (owner, 21 Dec): the heading said "Version 1.2-a" while the app was 1.1.0; it now shows the app's version.
+        Release("1.1.0-21dec", "21 Dec", name = "1.1.0", notes = listOf(
+            Note("Shorter feed names", "Rename a feed with a long name and AI offers shorter ones; long names end on a whole word.", Icons.Outlined.AutoAwesome, highlight = true),
+            Note("A tidier Settings", "Clearer groups, and Lede's own card at the end with What's new and Help.", Icons.Outlined.Palette, highlight = true),
+            Note("Choose how the chosen tab shows", "Bar & buttons: hold Look for a pill, a press, a tick on the top rule and more.", Icons.Outlined.TouchApp, highlight = true),
+            Note("Counts that add up", "The top card and the unread line leave out Watch & listen, which keeps its own count.", Icons.Outlined.Newspaper, highlight = true),
+            Note("Help & info, clearer", "Learn Lede, Help, Updates & storage: every row says what it does.", Icons.Outlined.Interests, highlight = true, target = LedeTour.Target.HelpAndInfo),
+            Note("The AI button stays put", "It sits at the right end of the title, also when the title folds into the bar."),
+            Note("Pictures and videos", "An article's picture opens at the top; upright videos show upright."),
+            Note("Colours", "The colours card folds, and has a fourth blend from your wallpaper."),
+            Note("Glass top card", "Frosted or clear, following your glass settings."),
+            Note("Fewer crashes", "Sharing from some apps, and importing a file that isn't a feed list, no longer close Lede."),
+            Note("Reddit without a key", "Shows what it needs instead of an empty list."),
+        )),
         Release("1.2-a", "9 Dec", listOf(
             Note("Where your feeds live, simpler", "Three cards instead of tabs. On this phone is the one to start with.", Icons.Outlined.Cloud, highlight = true, target = LedeTour.Target.AddAccount),
             Note("Made for tablets and foldables", "A rail on the left, Settings in two panes and stories in two columns on wide screens.", Icons.Outlined.TabletAndroid, highlight = true),
@@ -186,7 +201,7 @@ private fun WhatsNewPage(releases: List<WhatsNew.Release>, sinceLast: Boolean) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (releases.size > 1) "${releases.size} updates" else "Version ${releases.first().id} · ${releases.first().date}",
+                    if (releases.size > 1) "${releases.size} updates" else "Version ${releases.first().name} · ${releases.first().date}",
                     style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = { WhatsNew.dismiss() }) { Icon(Icons.Rounded.Close, contentDescription = "Close") }
@@ -216,7 +231,7 @@ private fun WhatsNewPage(releases: List<WhatsNew.Release>, sinceLast: Boolean) {
                         Column(Modifier.fillMaxWidth().clip(card).background(scheme.surfaceContainer).padding(horizontal = 18.dp, vertical = 10.dp)) {
                             rest.forEach { (r, notes) ->
                                 Text(
-                                    "Version ${r.id} · ${r.date}",
+                                    "Version ${r.name} · ${r.date}",
                                     style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = scheme.primary,
                                     modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
                                 )

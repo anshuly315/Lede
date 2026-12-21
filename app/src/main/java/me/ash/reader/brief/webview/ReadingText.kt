@@ -16,10 +16,12 @@ object ReadingText {
         append(
             """
 /* Brief You: links (see ReadingText) */
+article a:not([href]), article a[href=""], article a[href="#"] { text-decoration: none !important; pointer-events: none; }
 article a {
     font-weight: inherit !important;
+    color: inherit !important; /* Lede (owner, 21 Dec): quieter links, the text's own ink */
     text-decoration-line: underline;
-    text-decoration-thickness: 1.5px;
+    text-decoration-thickness: 1px;
     text-underline-offset: 0.22em;
     text-decoration-color: color-mix(in srgb, var(--link-text-color) 45%, transparent);
 }

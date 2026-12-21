@@ -933,7 +933,7 @@ private fun PlainTitleRow(kind: BannerKind, title: String, onBack: () -> Unit) {
             color = plainTitleColour(kind),
             modifier = Modifier.weight(1f).padding(start = 10.dp),
         )
-        PlainMark(kind, 40.dp)
+        // Lede (owner, 21 Dec, note 3): no sun or moon beside the title in the Compact row (Title keeps its own).
     }
 }
 

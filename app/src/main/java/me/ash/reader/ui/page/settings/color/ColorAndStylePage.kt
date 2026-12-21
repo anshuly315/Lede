@@ -150,12 +150,14 @@ fun ColorAndStylePage(
                 // unfolded, and it ended up half-folded over the colours you had just opened.
                 item {
                     // Lede (owner, 9 Dec): hold the design tiles for Motion (it was a fold in Advanced settings).
-                    val motionOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Motion level", "Opening animation", "Hold menu", "Opening a story", "Triage cards", "Tilt pictures with the phone", "Confetti when all caught up"))
+                    val motionOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Speed", "A story opens", "Held menus", "Start-up animation", "Tilt pictures", "Confetti", "Motion level", "Opening animation", "Hold menu", "Opening a story", "Tilt pictures with the phone", "Confetti when all caught up"))
                     Column(modifier = Modifier.fillMaxWidth()) {
                         // Lede (owner, 9 Dec): hold the words "Design style" for Motion
-                        me.ash.reader.brief.ui.RevealSubtitle("Design style", open = motionOpen.value, onToggle = { motionOpen.value = !motionOpen.value })
+                        // Lede (owner, 21 Dec, notes 1 and 18): E-ink has no motion choices left, so there the heading is plain.
+                        if (me.ash.reader.brief.ui.style.BriefStyle.paper) me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Design style")
+                        else me.ash.reader.brief.ui.RevealSubtitle("Design style", open = motionOpen.value, onToggle = { motionOpen.value = !motionOpen.value })
                         me.ash.reader.brief.ui.style.DesignPreviewPager() // Lede: the preview is the design style picker
-                        me.ash.reader.brief.ui.HoldOptions(motionOpen.value, "Motion") { me.ash.reader.brief.ui.style.MotionHoldOptions() }
+                        if (!me.ash.reader.brief.ui.style.BriefStyle.paper) me.ash.reader.brief.ui.HoldOptions(motionOpen.value, "Motion") { me.ash.reader.brief.ui.style.MotionHoldOptions() }
                         Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
@@ -180,7 +182,9 @@ fun ColorAndStylePage(
                     // Lede: glass is a layer on Classic and Expressive; E-ink (a design of its own, picked above) has none.
                     val glassOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Glass looks and fine-tuning"))
                     // Lede (owner, 9 Dec): hold the word "Surfaces" for the glass looks and fine-tuning
-                    if (style.paper) Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Surfaces")
+                    // Lede (owner, 21 Dec, note 16): the glass looks only matter with Glass on, so only then can it be held.
+                    androidx.compose.runtime.LaunchedEffect(glassOn) { if (!glassOn) glassOpen.value = false }
+                    if (style.paper || !glassOn) Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Surfaces")
                     else me.ash.reader.brief.ui.RevealSubtitle("Surfaces", open = glassOpen.value, onToggle = { glassOpen.value = !glassOpen.value })
                     me.ash.reader.brief.ui.SettingGroup {
                         if (!style.paper) SettingItem(
@@ -197,7 +201,7 @@ fun ColorAndStylePage(
                             RYSwitch(activated = glassOn && !style.paper, enable = !style.paper) { me.ash.reader.brief.ui.style.BriefStyle.setGlass(ctx, !glassOn) }
                         }
                     }
-                    if (!style.paper) me.ash.reader.brief.ui.HoldOptions(glassOpen.value, "Glass") { me.ash.reader.brief.ui.style.GlassHoldOptions() }
+                    if (!style.paper && glassOn) me.ash.reader.brief.ui.HoldOptions(glassOpen.value, "Glass") { me.ash.reader.brief.ui.style.GlassHoldOptions() }
                     // Brief You (Lede, owner, 7 Dec): with glass on, the four looks as one slider, as on the Glass page.
                     androidx.compose.animation.AnimatedVisibility(visible = glassOn && !style.paper) {
                         androidx.compose.foundation.layout.Column { Spacer(Modifier.height(8.dp)); me.ash.reader.brief.ui.style.GlassLookSlider() }

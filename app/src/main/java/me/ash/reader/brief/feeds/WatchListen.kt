@@ -123,11 +123,18 @@ private fun WatchListenHeading(total: Int) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                if (MediaFolders.folded && total > 0) "Watch & listen · $total" else "Watch & listen",
+                "Watch & listen",
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.weight(1f),
             )
+            // Lede (owner, 21 Dec): its own small count beside the name, open or folded (the top card leaves it out).
+            if (total > 0) Text(
+                "$total",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             Icon(
                 if (MediaFolders.folded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowUp,
                 contentDescription = if (MediaFolders.folded) "Show Watch & listen" else "Fold Watch & listen",

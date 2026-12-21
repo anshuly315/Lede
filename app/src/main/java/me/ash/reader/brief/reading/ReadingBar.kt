@@ -2,6 +2,7 @@
 
 package me.ash.reader.brief.reading
 
+import androidx.compose.foundation.border
 import me.ash.reader.brief.ui.adaptive.ledeEdgeRules // Lede
 
 import me.ash.reader.brief.motion.starBurst
@@ -113,12 +114,19 @@ fun BottomBar(
         // Lede: Classic Material 3 has a plain full-width bar at the bottom; Expressive keeps the pill.
         // Beside the list (two panes) every look floats its bar inside the story's pane, like the list's own bar,
         // so no full-width box with an edge on the seam (owner, phone test 9 Dec).
-        val ledeEdge = me.ash.reader.brief.ui.adaptive.ledeClassicEdgeBar() // Lede
-        val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic &&
-            !me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes || ledeEdge // Lede (owner, 10 Dec): edge to edge on a phone on its side, and in Classic beside the list too
+        val edgeBar = me.ash.reader.brief.ui.adaptive.ledeClassicEdgeBar() // Lede
+        val classicBar = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic &&
+            !me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes || edgeBar // Lede (owner, 10 Dec): edge to edge on a phone on its side, and in Classic beside the list too
+        me.ash.reader.brief.reading.ArticleButtons.init(androidx.compose.ui.platform.LocalContext.current)
+        // Lede (owner, 21 Dec, design round 3, board 7): with only one or two buttons left on, the bar is a small pair in
+        // the corner: squared with an ink line in Classic and E-ink, a round pill in Expressive.
+        val pair = me.ash.reader.brief.reading.ArticleButtons.barCount in 1..2
+        val pairSquare = pair && (classicBar || me.ash.reader.brief.ui.style.BriefStyle.paper)
+        val classic = classicBar && !pair
+        val ledeEdge = edgeBar && !pair
         AnimatedVisibility(
-            visible = isShow,
-            modifier = if (classic) Modifier else Modifier.navigationBarsPadding().padding(bottom = FloatingBarGap),
+            visible = isShow && !me.ash.reader.brief.reading.ArticleButtons.barEmpty, // Lede (note 9): no empty bar when every button is switched off
+            modifier = if (classic) Modifier else if (pair) Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = FloatingBarGap, end = 16.dp) else Modifier.navigationBarsPadding().padding(bottom = FloatingBarGap),
             enter =
                 scaleIn(
                     transformOrigin = PillOrigin,
@@ -137,36 +145,37 @@ fun BottomBar(
             val pill = (me.ash.reader.brief.ui.style.BriefLook.readingBar - 8f).coerceAtLeast(36f).dp
             CompositionLocalProvider(LocalPillSize provides pill) {
             me.ash.reader.brief.ui.glass.GlassOrSurface(
-                shape = if (classic) androidx.compose.foundation.shape.RoundedCornerShape(0.dp) else CircleShape, // Lede: glass needs a corner shape (a rectangle crashed it)
-                color = if (classic) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.primaryContainer,
-                contentColor = if (classic && !glass) MaterialTheme.colorScheme.onSurface else content, // Lede: full-strength icons
+                shape = if (classic) androidx.compose.foundation.shape.RoundedCornerShape(0.dp) else if (pairSquare) androidx.compose.foundation.shape.RoundedCornerShape(4.dp) else CircleShape, // Lede: glass needs a corner shape (a rectangle crashed it)
+                color = if (classic || pairSquare) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.primaryContainer,
+                contentColor = if ((classic || pairSquare) && !glass) MaterialTheme.colorScheme.onSurface else content, // Lede: full-strength icons
                 tonalElevation = 3.dp,
-                shadowElevation = if (classic) 0.dp else 6.dp,
+                shadowElevation = if (classic || pairSquare) 0.dp else 6.dp,
                 overText = true, // Lede: "Stay readable" over the article
             ) {
                 Row(
                     modifier = if (ledeEdge) Modifier.fillMaxWidth().ledeEdgeRules(MaterialTheme.colorScheme.outlineVariant, top = me.ash.reader.brief.ui.style.BriefStyle.paper || me.ash.reader.brief.ui.style.BriefStyle.barRules).navigationBarsPadding().height(me.ash.reader.brief.ui.adaptive.LedeEdgeBarHeight) // Lede: one height with the list's bar, the double rule on top
                     else if (classic) Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 4.dp)
-                    else Modifier.padding(horizontal = me.ash.reader.brief.ui.style.BriefLook.readingBarPadding.dp, vertical = 4.dp),
+                    else (if (pairSquare) Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) else Modifier).padding(horizontal = me.ash.reader.brief.ui.style.BriefLook.readingBarPadding.dp, vertical = 4.dp),
                     horizontalArrangement = if (ledeEdge) Arrangement.SpaceEvenly else if (classic) Arrangement.SpaceAround else Arrangement.spacedBy((me.ash.reader.brief.ui.style.BriefLook.readingBarPadding * 0.6f).dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // Lede (polish 1, 19 Dec): one icon family: Outlined when off, Filled when on.
                     // Lede (owner, 6 Dec): ‹ Previous · AI · Full article (centre) · Star · Next ›. Read aloud moved to
                     // the top bar, left of Translate.
-                    PillButton(
+                    val ab = me.ash.reader.brief.reading.ArticleButtons // Lede (owner, 21 Dec, note 9): each button can be switched off
+                    val bPrevious: @Composable () -> Unit = { PillButton(
                         icon = Icons.Outlined.ChevronLeft,
                         description = "Previous article",
                         enabled = isPreviousArticleAvailable,
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         onPreviousArticle()
-                    }
+                    } }
                     // Lede: like the star, coloured only while it is on: filled blue while this article's
                     // summary is showing.
                     val here = me.ash.reader.brief.ui.LedeGestures.currentArticle
                     val aiOn = here != null && me.ash.reader.brief.ai.SummaryBox.shownFor == here
-                    Box {
+                    val bAi: @Composable () -> Unit = { Box {
                     PillButton(
                         icon = if (aiOn) Icons.Filled.AutoAwesome else Icons.Outlined.AutoAwesome,
                         tint = if (aiOn) barAccent(0xFF1565C0, 0xFF64B5F6) else null,
@@ -189,8 +198,14 @@ fun BottomBar(
                         text = hintText(stringResource(R.string.hint_reading_ai_bold), stringResource(R.string.hint_reading_ai)),
                         enabled = rememberHasModel(),
                     )
-                    }
-                    PillButton(
+                    // Lede (owner, 21 Dec, note 12): the bar's long presses, once.
+                    BriefHint(
+                        key = BriefHints.READING_HOLDS,
+                        text = hintText("Hold a button for more.", " The star: mark read or unread. The page: open in the browser. This one: AI settings."),
+                        order = 1,
+                    )
+                    } }
+                    val bFullText: @Composable () -> Unit = { PillButton(
                         icon =
                             if (isFullContent) Icons.AutoMirrored.Filled.Article
                             else Icons.AutoMirrored.Outlined.Article,
@@ -203,8 +218,8 @@ fun BottomBar(
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         onFullContent(!isFullContent)
-                    }
-                    PillButton(
+                    } }
+                    val bStar: @Composable () -> Unit = { PillButton(
                         icon = if (isStarred) Icons.Filled.Star else Icons.Outlined.StarOutline,
                         tint = if (isStarred) StarGold else null, // Lede: a gold star
                         burst = isStarred, // Lede (8 Dec motion batch): a star burst when starred
@@ -221,14 +236,27 @@ fun BottomBar(
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         onStarred(!isStarred)
-                    }
-                    PillButton(
+                    } }
+                    val bNext: @Composable () -> Unit = { PillButton(
                         icon = Icons.Outlined.ChevronRight,
                         description = stringResource(R.string.next_article),
                         enabled = isNextArticleAvailable,
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         onNextArticle()
+                    } }
+                    // Lede (owner, 21 Dec, board 4): drawn in the order set on Bar & buttons.
+                    ab.barOrder.forEach { b ->
+                        if (ab.on(b)) androidx.compose.runtime.key(b) {
+                            when (b) {
+                                me.ash.reader.brief.reading.ArticleButtons.Button.Previous -> bPrevious()
+                                me.ash.reader.brief.reading.ArticleButtons.Button.Ai -> bAi()
+                                me.ash.reader.brief.reading.ArticleButtons.Button.FullText -> bFullText()
+                                me.ash.reader.brief.reading.ArticleButtons.Button.Star -> bStar()
+                                me.ash.reader.brief.reading.ArticleButtons.Button.Next -> bNext()
+                                else -> {}
+                            }
+                        }
                     }
                 }
             }

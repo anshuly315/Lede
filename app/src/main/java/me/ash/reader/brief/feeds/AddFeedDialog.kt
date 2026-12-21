@@ -77,7 +77,7 @@ fun AddFeedDialog(viewModel: SubscribeViewModel) {
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
             it?.let { uri ->
-                context.contentResolver.openInputStream(uri)?.let { input -> viewModel.importFromInputStream(input) }
+                context.contentResolver.openInputStream(uri)?.let { input -> viewModel.importFromInputStream(input) { me.ash.reader.brief.motion.ledeToast(context, "That file isn't a feed list (OPML). A Lede backup goes in Restore from backup.") } }
             }
         }
 

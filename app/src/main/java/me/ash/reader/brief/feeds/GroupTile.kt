@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -38,7 +39,7 @@ fun GroupIconTile(
     open: Boolean? = null,
 ) {
     val context = LocalContext.current
-    LaunchedEffect(Unit) { GroupIcons.load(context) }
+    LaunchedEffect(Unit) { GroupIcons.load(context); FolderAutoIcons.load(context) }
     val icon = GroupIcons.icons[groupId]
     // Lede (owner, 13 Dec): the folder's colour (null for Auto, and always in E-ink): the folder or symbol takes it, and
     // the tile a soft wash of it (Classic keeps its plain tile, only the icon takes the colour).
@@ -53,7 +54,8 @@ fun GroupIconTile(
                 .background(if (classic) androidx.compose.ui.graphics.Color.Transparent else if (colour != null) groupTileWash(colour) else MaterialTheme.colorScheme.secondaryContainer), // Brief You: plain in Classic
         contentAlignment = Alignment.Center,
     ) {
-        val symbol = SymbolIcons.of(icon)
+        // Lede (owner, 21 Dec): a folder with no icon of its own wears the one picked for its name (FolderAutoIcons).
+        val symbol = SymbolIcons.of(icon) ?: (if (icon == null) FolderAutoIcons.picks[groupId]?.let { SymbolIcons.of(SymbolIcons.PREFIX + it) } else null)
         if (symbol != null) {
             Icon(
                 symbol,
@@ -92,6 +94,10 @@ fun CountPill(count: Int, modifier: Modifier = Modifier) {
         fontFeatureSettings = "tnum", letterSpacing = 0.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
     )
     val pills = FeedsLayoutPrefs.countPills
+    // Lede (owner, 21 Dec, round 1): the pill's figures reach 4.5:1 on its fill in every colour look. The Lede look's
+    // orange with white figures was 3.6:1; the fill is now deepened (or lightened, for dark figures) until they pass.
+    val pillInk = if (amoledBlack()) Color.Black else MaterialTheme.colorScheme.onTertiaryContainer
+    val pillFill = readableFill(if (amoledBlack()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer, pillInk)
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val density = androidx.compose.ui.platform.LocalDensity.current
     val minWidth = remember(style, measurer, density) { with(density) { measurer.measure("888", style).size.width.toDp() } + 20.dp }
@@ -103,7 +109,7 @@ fun CountPill(count: Int, modifier: Modifier = Modifier) {
             // Lede (owner, 21 Dec): Settings > Feeds page > Count pills brings the pill back.
             .then(
                 if (pills) Modifier.clip(me.ash.reader.brief.ui.Corner.Pill)
-                    .background(if (amoledBlack()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer)
+                    .background(pillFill)
                     .padding(horizontal = 10.dp, vertical = 3.dp)
                 else Modifier.padding(start = 10.dp, end = 6.dp, top = 3.dp, bottom = 3.dp)
             ),
@@ -112,7 +118,7 @@ fun CountPill(count: Int, modifier: Modifier = Modifier) {
         me.ash.reader.brief.motion.RollingNumber(
             value = count,
             style = MaterialTheme.typography.labelMedium,
-            color = if (pills) (if (amoledBlack()) Color.Black else MaterialTheme.colorScheme.onTertiaryContainer)
+            color = if (pills) pillInk
                 else if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.tertiary,
             // Lede (12 Dec): SemiBold in every style (was only on AMOLED; Classic/E-ink/Glass got
             // Medium, which looked thin and soft in the tonal pill). RollingNumber makes the figures
@@ -120,6 +126,23 @@ fun CountPill(count: Int, modifier: Modifier = Modifier) {
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
         )
     }
+}
+
+/** Lede (round 1): [fill] moved toward black (light [ink]) or white (dark [ink]) until [ink] on it reaches [ratio]. */
+internal fun readableFill(fill: Color, ink: Color, ratio: Float = 4.5f): Color {
+    fun contrast(a: Color, b: Color): Float {
+        val la = a.luminance(); val lb = b.luminance()
+        return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
+    }
+    if (contrast(fill, ink) >= ratio) return fill
+    val toward = if (ink.luminance() > 0.5f) Color.Black else Color.White
+    var t = 0f
+    var out = fill
+    while (t < 1f && contrast(out, ink) < ratio) {
+        t += 0.02f
+        out = androidx.compose.ui.graphics.lerp(fill, toward, t)
+    }
+    return out
 }
 
 /** Lede: whether the page is AMOLED black (dark theme with "AMOLED" on). */

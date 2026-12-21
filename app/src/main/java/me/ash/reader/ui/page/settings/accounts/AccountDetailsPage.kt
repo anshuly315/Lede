@@ -223,7 +223,7 @@ fun AccountDetailsPage(
                                 title = "Add an account",
                                 desc = "Your own server (FreshRSS, Miniflux…) or a reader service",
                                 onClick = navigateToAddAccount,
-                            ) { LedeCardButton(Icons.Rounded.Add, "Add an account", navigateToAddAccount) }
+                            ) { LedeCardButton(Icons.Rounded.Add, "Add", navigateToAddAccount) }
                         }
                     }
                     Spacer(modifier = Modifier.height(24.dp))

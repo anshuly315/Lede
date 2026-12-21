@@ -994,6 +994,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
     if (kind == FeedCatalogue.Kind.Newsletter && live && query.isNotBlank()) NewsletterPlatformChips() // Lede (19 Dec, step 7)
     if (live && query.isNotBlank() && kind == FeedCatalogue.Kind.YouTube) return YouTubeLive(query, a) // Lede (19 Dec): channels, videos, playlists, live
     if (live && query.isNotBlank()) return LiveResults(kind, query, a)
+    if (kind == FeedCatalogue.Kind.Reddit && !me.ash.reader.brief.discover.RedditKey.configured) return me.ash.reader.brief.discover.RedditNeedsKeyBanner(alone = true) // Lede (owner, 21 Dec, note 26)
     if (kind == FeedCatalogue.Kind.Telegram) return TelegramPane(a) // Lede (8 Dec)
     // Lede (owner, 8 Dec): NewsBlur's catalogue, by its categories, in a drop-down (not pills).
     val nb by androidx.compose.runtime.produceState(NewsBlurCatalogue.loaded()) { value = NewsBlurCatalogue.all(context) }

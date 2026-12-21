@@ -1,6 +1,7 @@
 package me.ash.reader.ui.page.home.flow
 
 // Brief You
+import androidx.compose.foundation.layout.wrapContentWidth
 import me.ash.reader.brief.ui.barScrolled
 import me.ash.reader.brief.ui.popOutBlur
 import me.ash.reader.brief.list.startTriage
@@ -223,13 +224,15 @@ fun FlowPage(
     var aiPopOpen by remember { mutableStateOf(false) }
     LaunchedEffect(filterUiState.copy(searchContent = null)) { markReadPopOpen = false; aiPopOpen = false }
     // The AI button shows where the spark did: on Unread lists (the gist card and Triage work there), not while searching.
-    val aiShown = filterUiState.filter.isUnread() && !onSearch
+    val aiShown = filterUiState.filter.isUnread() && !onSearch && ledeButtons.showAi // Lede (21 Dec, note 9): can be switched off
     // Lede (owner, 19 Dec, choice B): in a docked strip (Classic, E-ink, edge to edge) "By the bar" puts the ✦ beside the title.
     val barDocked = me.ash.reader.brief.ui.barIsDocked()
     val aiByTitle = ledeButtons.ai == me.ash.reader.brief.ui.AiSpot.Title || (ledeButtons.ai == me.ash.reader.brief.ui.AiSpot.Bar && barDocked)
-    val aiOpen = if (ledeButtons.aiTap == me.ash.reader.brief.ui.AiTap.PopOut) aiPopOpen else brief.gistCardOpen
+    // Lede (owner, 21 Dec, note 11): Split opens in the title row when the ✦ is there, else as the pop-out; Hold taps like Card.
+    val aiPops = ledeButtons.aiTap == me.ash.reader.brief.ui.AiTap.PopOut || ledeButtons.aiTap == me.ash.reader.brief.ui.AiTap.Split
+    val aiOpen = if (aiPops) aiPopOpen else brief.gistCardOpen
     val onAiTap: () -> Unit = remember(brief, listState) { {
-        if (ledeButtons.aiTap == me.ash.reader.brief.ui.AiTap.PopOut) {
+        if (ledeButtons.aiTap == me.ash.reader.brief.ui.AiTap.PopOut || ledeButtons.aiTap == me.ash.reader.brief.ui.AiTap.Split) {
             markReadPopOpen = false
             aiPopOpen = !aiPopOpen
         } else if (brief.gistCardOpen) brief.gistCardOpen = false
@@ -296,9 +299,12 @@ fun FlowPage(
     // time the page recomposed, so every row on screen was rebuilt (behind an open article too).
     val latestArticleClick =
         androidx.compose.runtime.rememberUpdatedState { articleWithFeed: ArticleWithFeed, index: Int -> // Brief You
-            if (articleWithFeed.feed.isBrowser) { // Brief You
+            // Lede (owner, 21 Dec, board 4 item 2): a saved link whose page couldn't be loaded opens as the page.
+            if (articleWithFeed.feed.isBrowser || me.ash.reader.brief.readlater.ReadLater.isLinkOnly(articleWithFeed.feed, articleWithFeed.article)) { // Brief You
                 viewModel.diffMapHolder.updateDiff(articleWithFeed, isUnread = false) // Brief You
-                context.openURL(articleWithFeed.article.link, openLink, openLinkSpecificBrowser) // Brief You
+                // Lede (owner, 21 Dec): a saved link opens over Lede (an in-app browser tab), not in a separate browser app.
+                if (!articleWithFeed.feed.isBrowser) context.openURL(articleWithFeed.article.link, me.ash.reader.infrastructure.preference.OpenLinkPreference.CustomTabs)
+                else context.openURL(articleWithFeed.article.link, openLink, openLinkSpecificBrowser) // Brief You
             } else { // Brief You
                 me.ash.reader.brief.perf.PerfLog.note("list: article opened from row ${listState.firstVisibleItemIndex}") // Brief You: Nightly stutter log
                 me.ash.reader.brief.perf.PerfLog.action("Open an article", windowMs = 3_000) // Brief You: Nightly stutter log
@@ -450,8 +456,13 @@ fun FlowPage(
                             val color = LocalContentColor.current
                             // Lede (owner, 19 Dec): the AI button can sit right after the title (Unread, a folder or a feed).
                             val titleAi = aiShown && aiByTitle
-                            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(1f, fill = false)) {
+                            // Lede (owner, 21 Dec, AI button mock-up A): the button no longer follows the title's width. It
+                            // keeps one spot at the right end, level with the middle of the title's first line (measured
+                            // from the text itself); in the small, folded title it sits in the middle as before.
+                            val bigTitle = textStyle.fontSize.value > 18f
+                            val firstLineMid = remember { androidx.compose.runtime.mutableFloatStateOf(-1f) }
+                            androidx.compose.foundation.layout.Row(verticalAlignment = if (titleAi && bigTitle) Alignment.Top else Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f, fill = titleAi)) {
                             me.ash.reader.brief.motion.MorphingText(titleText) { titleText -> // Brief You (Lede, 9 Dec): the title melts into the next one
                             if (textStyle.fontSize.value > 18f) {
                                 // One word (like "Entertainment") never breaks in the middle: it // Brief You
@@ -459,13 +470,15 @@ fun FlowPage(
                                 // onto two lines, between words.
                                 val oneWord = !titleText.trim().contains(' ')
                                 androidx.compose.foundation.layout.Column { // Lede (owner, 14 Dec): the title, then the unread line
+                                // Lede (owner, 21 Dec, note 29): a long name is cut after a whole word, measured at the smallest size.
+                                me.ash.reader.brief.ui.WordCutBox(
+                                    titleText,
+                                    textStyle.copy(fontFamily = GoogleSansWideFontFamily, fontWeight = FontWeight.SemiBold, fontSize = if (oneWord) 20.sp else 28.sp),
+                                    if (oneWord) 1 else 2,
+                                    Modifier.padding(start = 8.dp, end = if (titleAi) 10.dp else 24.dp), // Lede: the ✦ follows the title
+                                ) { shownTitle ->
                                 BasicText(
-                                    modifier =
-                                        Modifier.padding(
-                                            start = 8.dp,
-                                            end = if (titleAi) 10.dp else 24.dp, // Lede: the ✦ follows the title
-                                        ),
-                                    text = titleText,
+                                    text = shownTitle,
                                     maxLines = if (oneWord) 1 else 2,
                                     overflow = TextOverflow.Ellipsis,
                                     // Wide expressive heading for All, Unread, Starred and for
@@ -476,29 +489,65 @@ fun FlowPage(
                                             fontWeight = FontWeight.SemiBold,
                                         ),
                                     color = { color },
+                                    onTextLayout = { l -> if (l.lineCount > 0) firstLineMid.floatValue = (l.getLineTop(0) + l.getLineBottom(0)) / 2f },
                                     autoSize =
                                         TextAutoSize.StepBased(
                                             minFontSize = if (oneWord) 20.sp else 28.sp,
                                             maxFontSize = textStyle.fontSize,
                                         ),
                                 )
+                                } // Lede: WordCutBox
                                 if (ledeShowUnread && ledeUnread != null) me.ash.reader.brief.list.UnreadLine(
                                     ledeUnread,
                                     showFeeds = filterUiState.feed == null,
-                                    modifier = Modifier.padding(start = 8.dp, end = 24.dp, top = 2.dp),
+                                    // Lede (owner, 21 Dec): keeps its full width while the ✦ is split into Gist | Triage beside the
+                                    // title (it was cut to "233 unread in 10"); it sits below the buttons, so nothing overlaps.
+                                    modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true).padding(start = 8.dp, end = 24.dp, top = 2.dp),
                                 )
                                 } // Lede: Column
                             } else {
-                                Text(
-                                    text = titleText,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                                // Lede (owner, 21 Dec): the folded bar's title is cut after a whole word too, with a little
+                                // room before the AI button.
+                                me.ash.reader.brief.ui.WordCutBox(titleText, textStyle, 1, Modifier.padding(end = if (titleAi) 8.dp else 0.dp)) { shownTitle ->
+                                    Text(
+                                        text = shownTitle,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                             } // Brief You (Lede): MorphingText
                             } // Lede: the title's Box
                             if (titleAi) {
-                                me.ash.reader.brief.ui.TitleAiButton(open = aiOpen, description = if (aiOpen) "Close the gist" else stringResource(R.string.flow_fab_gist), onClick = onAiTap)
+                                androidx.compose.foundation.layout.Column {
+                                    if (bigTitle) {
+                                        val density = androidx.compose.ui.platform.LocalDensity.current
+                                        val mid = firstLineMid.floatValue
+                                        Spacer(Modifier.height(with(density) { if (mid > 0f) (mid - 15.dp.toPx()).coerceAtLeast(0f).toDp() else 0.dp }))
+                                    }
+                                    val split = ledeButtons.aiTap == me.ash.reader.brief.ui.AiTap.Split
+                                    if (split && aiPopOpen) {
+                                        // Lede (note 11, B): the ✦ widened into Gist | Triage; Back, or five seconds, folds it again.
+                                        androidx.activity.compose.BackHandler { aiPopOpen = false }
+                                        androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(5000); aiPopOpen = false }
+                                        me.ash.reader.brief.ui.TitleAiSplit(
+                                            onGist = {
+                                                aiPopOpen = false
+                                                scope.launch {
+                                                    if (listState.firstVisibleItemIndex != 0) listState.animateScrollToItem(0)
+                                                    brief.gistCardOpen = true
+                                                }
+                                            },
+                                            onTriage = { aiPopOpen = false; brief.startTriage(briefListViewModel) },
+                                        )
+                                    } else me.ash.reader.brief.ui.TitleAiButton(
+                                        open = aiOpen && !split,
+                                        description = if (aiOpen) "Close the gist" else stringResource(R.string.flow_fab_gist),
+                                        // Lede (note 11, D): a hold starts Triage.
+                                        onLongClick = if (ledeButtons.aiTap == me.ash.reader.brief.ui.AiTap.Hold) ({ brief.startTriage(briefListViewModel) }) else null,
+                                        onClick = onAiTap,
+                                    )
+                                }
                                 Spacer(Modifier.width(16.dp))
                             }
                             } // Lede: the title's Row
@@ -519,7 +568,7 @@ fun FlowPage(
                         actions = {
                             TopBarButtonGroup( // Brief You
                                 buildList {
-                                    if (!filterUiState.filter.isStarred() && ledeButtons.markRead == me.ash.reader.brief.ui.MarkReadSpot.TopBar) { // Lede (19 Dec): unless it floats
+                                    if (ledeButtons.showMarkRead && !filterUiState.filter.isStarred() && ledeButtons.markRead == me.ash.reader.brief.ui.MarkReadSpot.TopBar) { // Lede (19 Dec): unless it floats
                                         add(
                                             TopBarAction(
                                                 icon = Icons.Outlined.DoneAll,
@@ -551,7 +600,7 @@ fun FlowPage(
                                             onClick = onAiTap,
                                         )
                                     )
-                                    add(
+                                    if (ledeButtons.showSearch || onSearch) add( // Lede (21 Dec, note 9): can be switched off
                                         TopBarAction(
                                             icon = Icons.Outlined.Search,
                                             description = stringResource(R.string.search),
@@ -940,28 +989,30 @@ fun FlowPage(
 
         // Lede (owner, 18-19 Dec, after Smart RSS): Mark as read and the AI button can float in a bottom corner, and the
         // AI button can sit by the bottom bar. A tap blurs the page and pops the choices out above the button.
-        val markReadFloats = ledeButtons.markRead != me.ash.reader.brief.ui.MarkReadSpot.TopBar && !filterUiState.filter.isStarred() && !onSearch
+        val markReadFloats = ledeButtons.showMarkRead && ledeButtons.markRead != me.ash.reader.brief.ui.MarkReadSpot.TopBar && !filterUiState.filter.isStarred() && !onSearch
         val aiFloats = aiShown && (ledeButtons.ai == me.ash.reader.brief.ui.AiSpot.Left || ledeButtons.ai == me.ash.reader.brief.ui.AiSpot.Right)
         val floatingBottom = 96.dp // above the bottom bar, as the old floating button sat
         // The same call as the top bar's strip (7 days, 3 days, 1 day, all), so its rules and Undo are unchanged.
         val markReadAll: (me.ash.reader.domain.model.general.MarkAsReadConditions) -> Unit = { condition ->
             viewModel.updateReadStatus(groupId = filterUiState.group?.id, feedId = filterUiState.feed?.id, articleId = null, conditions = condition, isUnread = false)
         }
+        val older = me.ash.reader.brief.list.rememberOlderCounts(markReadPopOpen && markReadFloats, filterUiState.group?.id, filterUiState.feed?.id)
+        fun olderBadge(c: me.ash.reader.domain.model.general.MarkAsReadConditions, days: String) = older[c]?.let { if (it > 999) "999+" else it.toString() } ?: days
         me.ash.reader.brief.ui.PopOutMenu(
             open = markReadPopOpen && markReadFloats,
             alignEnd = ledeButtons.markRead != me.ash.reader.brief.ui.MarkReadSpot.Left,
             bottom = floatingBottom + 52.dp + 12.dp,
             items = listOf(
-                me.ash.reader.brief.ui.PopItem("Older than 7 days", null, badge = "7") { markReadAll(me.ash.reader.domain.model.general.MarkAsReadConditions.SevenDays) },
-                me.ash.reader.brief.ui.PopItem("Older than 3 days", null, badge = "3") { markReadAll(me.ash.reader.domain.model.general.MarkAsReadConditions.ThreeDays) },
-                me.ash.reader.brief.ui.PopItem("Older than 1 day", null, badge = "1") { markReadAll(me.ash.reader.domain.model.general.MarkAsReadConditions.OneDay) },
+                me.ash.reader.brief.ui.PopItem("Older than 7 days", null, badge = olderBadge(me.ash.reader.domain.model.general.MarkAsReadConditions.SevenDays, "7")) { markReadAll(me.ash.reader.domain.model.general.MarkAsReadConditions.SevenDays) },
+                me.ash.reader.brief.ui.PopItem("Older than 3 days", null, badge = olderBadge(me.ash.reader.domain.model.general.MarkAsReadConditions.ThreeDays, "3")) { markReadAll(me.ash.reader.domain.model.general.MarkAsReadConditions.ThreeDays) },
+                me.ash.reader.brief.ui.PopItem("Older than 1 day", null, badge = olderBadge(me.ash.reader.domain.model.general.MarkAsReadConditions.OneDay, "1")) { markReadAll(me.ash.reader.domain.model.general.MarkAsReadConditions.OneDay) },
                 me.ash.reader.brief.ui.PopItem(stringResource(R.string.mark_all_as_read), Icons.Outlined.DoneAll, primary = true) { markReadAll(me.ash.reader.domain.model.general.MarkAsReadConditions.All) },
             ),
             onDismiss = { markReadPopOpen = false },
         )
         // The AI pop-out rises from wherever the ✦ sits: a bottom corner, by the bar, or (top bar, title) from the bottom right.
         me.ash.reader.brief.ui.PopOutMenu(
-            open = aiPopOpen && aiShown && ledeButtons.aiTap == me.ash.reader.brief.ui.AiTap.PopOut,
+            open = aiPopOpen && aiShown && (ledeButtons.aiTap == me.ash.reader.brief.ui.AiTap.PopOut || (ledeButtons.aiTap == me.ash.reader.brief.ui.AiTap.Split && !aiByTitle)),
             alignEnd = ledeButtons.ai != me.ash.reader.brief.ui.AiSpot.Left,
             bottom = if (aiFloats) floatingBottom + 52.dp + 12.dp else floatingBottom,
             items = listOf(

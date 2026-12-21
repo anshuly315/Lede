@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.adaptive
 
+import androidx.compose.foundation.layout.height
 import me.ash.reader.brief.reading.BriefReadingPage // Brief You
 import me.ash.reader.brief.reading.briefEnterTransition // Brief You
 import me.ash.reader.brief.reading.briefExitTransition // Brief You
@@ -93,11 +94,24 @@ fun ArticleListReaderPage(
             PaneExpansionAnchor.Offset.fromStart(scaffoldDirective.defaultPanePreferredWidth)
         }
 
+    // Lede (owner, 21 Dec): the divider is dragged to resize the panes: stops at the list's usual width, 40, 50 and
+    // 60 per cent, and at either edge (the story, or the list, full width). The chosen split is remembered.
+    val ledeAnchors = remember(expandedAnchor) {
+        listOf(
+            hiddenAnchor, expandedAnchor,
+            PaneExpansionAnchor.Proportion(0.4f), PaneExpansionAnchor.Proportion(0.5f), PaneExpansionAnchor.Proportion(0.6f),
+            PaneExpansionAnchor.Offset.fromEnd(0.dp),
+        )
+    }
+    val ledeCtx = androidx.compose.ui.platform.LocalContext.current
+    val ledeSplitPrefs = remember { ledeCtx.getSharedPreferences("lede_panes", android.content.Context.MODE_PRIVATE) }
+    // Lede (owner, 21 Dec): the split is remembered apart for the tablet upright and on its side.
+    val ledeSplitKey = if (androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) "split_land" else "split_port"
     val paneExpansionState =
         androidx.compose.runtime.key(scaffoldDirective.maxHorizontalPartitions) { // Lede (emulator test, 9 Dec): made afresh when the list-alone pane becomes two panes, so the list opens out instead of staying hidden
         rememberPaneExpansionState(
-            initialAnchoredIndex = 1,
-            anchors = listOf(hiddenAnchor, expandedAnchor),
+            initialAnchoredIndex = ledeSplitPrefs.getInt(ledeSplitKey, 1).coerceIn(1, 4), // Lede: the remembered split (not an edge)
+            anchors = ledeAnchors,
             anchoringAnimationSpec =
                 spring(dampingRatio = 1f, stiffness = 380f, visibilityThreshold = 1f),
         )
@@ -112,7 +126,7 @@ fun ArticleListReaderPage(
     val navigationAction =
         if (isTwoPane) {
             val currentAnchor = paneExpansionState.currentAnchor
-            if (currentAnchor == null || currentAnchor == expandedAnchor) {
+            if (currentAnchor != hiddenAnchor) { // Lede (owner, 21 Dec): any split but the story full width
                 NavigationAction.HideList
             } else {
                 NavigationAction.ExpandList
@@ -125,11 +139,12 @@ fun ArticleListReaderPage(
 
     LaunchedEffect(isTwoPane) {
         Timber.d("isTwoPane: $isTwoPane")
+        val ledeSplit = ledeAnchors[ledeSplitPrefs.getInt(ledeSplitKey, 1).coerceIn(1, 4)] // Lede (owner, 21 Dec): the remembered split
         if (!isTwoPane) {
             listAlpha = 1f
-            paneExpansionState.animateTo(expandedAnchor)
+            paneExpansionState.animateTo(ledeSplit)
         } else if (listAlpha == 1f) { // Lede (emulator test, 9 Dec): the list shown alone, then a story opens beside it: the list pane opens out
-            paneExpansionState.animateTo(expandedAnchor) // Lede
+            paneExpansionState.animateTo(ledeSplit) // Lede
         } // Lede
     }
 
@@ -141,6 +156,11 @@ fun ArticleListReaderPage(
         }
 
     val animatedContentWidth by animateDpAsState(contentWidth)
+    // Lede (owner, 21 Dec): the split you leave the divider at is kept for next time (the two edges are not).
+    LaunchedEffect(paneExpansionState.currentAnchor) {
+        val i = ledeAnchors.indexOf(paneExpansionState.currentAnchor)
+        if (i in 1..4) ledeSplitPrefs.edit().putInt(ledeSplitKey, i).apply()
+    }
     val ledeListHidden = isTwoPane && listAlpha == 0f // Lede (owner, 13 Dec): the story widened over the list
     androidx.compose.runtime.SideEffect { me.ash.reader.brief.ui.adaptive.LedeListAlone.listHidden = ledeListHidden } // Lede: its filter bar hides with it
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { me.ash.reader.brief.ui.adaptive.LedeListAlone.listHidden = false } } // Lede
@@ -151,7 +171,21 @@ fun ArticleListReaderPage(
         navigator = navigator,
         modifier = modifier,
         defaultBackBehavior = backBehavior,
-        paneExpansionDragHandle = { androidx.compose.foundation.layout.Box(Modifier.width(1.dp).fillMaxHeight().background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant)) }, // Lede (owner, 10 Dec): a visible line between the list and the story
+        // Lede (owner, 21 Dec): the hairline between the panes is a handle now: drag it to resize, to either edge for one pane full width.
+        paneExpansionDragHandle = { state ->
+            val ledeDrag = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxHeight().width(24.dp)
+                    .paneExpansionDraggable(state, androidx.compose.material3.LocalMinimumInteractiveComponentSize.current, ledeDrag),
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) {
+                androidx.compose.foundation.layout.Box(Modifier.width(1.dp).fillMaxHeight().background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
+                androidx.compose.foundation.layout.Box(
+                    Modifier.width(4.dp).height(40.dp)
+                        .background(androidx.compose.material3.MaterialTheme.colorScheme.outline, androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
+                )
+            }
+        },
         paneExpansionState = paneExpansionState,
         listPane = {
             if (navigationAction == NavigationAction.ExpandList) {
@@ -197,7 +231,8 @@ fun ArticleListReaderPage(
                                 }
                             },
                             ledeAutoOpenFirst = { listKey -> // Lede (adaptive UI): Expanded only, no story open, once per list
-                                val open = ledeExpanded && listKey != ledeAutoOpened && // Lede
+                                // Lede (owner, 21 Dec): a story opens only when tapped; the list is no longer opened with its first story.
+                                val open = false && ledeExpanded && listKey != ledeAutoOpened && // Lede
                                     navigator.currentDestination?.pane != ListDetailPaneScaffoldRole.Detail && // Lede
                                     !me.ash.reader.brief.app.LedeOverlay.articleFromPage // Lede
                                 ledeAutoOpened = listKey // Lede

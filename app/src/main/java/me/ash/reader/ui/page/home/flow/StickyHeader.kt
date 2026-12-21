@@ -41,7 +41,7 @@ fun StickyHeader(
                 .padding(start = 24.dp) // Brief You
                 .padding(top = 8.dp, bottom = 4.dp),
             text = dateString,
-            color = MaterialTheme.colorScheme.primary, // Lede (owner, 21 Dec): back to the main colour; in ink it blended in
+            color = me.ash.reader.brief.feeds.readableFill(MaterialTheme.colorScheme.primary, listColor), // Lede (owner, 21 Dec): back to the main colour; in ink it blended in. Round 1: deepened to 4.5:1 where it fell short
             style = MaterialTheme.typography.labelLarge,
         )
         if (dayCount != null && dayCount.count > 0) { // Brief You

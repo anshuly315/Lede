@@ -1,5 +1,7 @@
 package me.ash.reader.ui.component.base
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.Icons // Brief You
 import me.ash.reader.brief.ui.TonalCircleButton // Brief You
@@ -65,7 +67,12 @@ fun FeedbackIconButton(
             }
         }
     ) {
+        // Lede (owner, 21 Dec): over the article's picture (Classic) each button sits on a small squared patch of the
+        // page colour, so it reads on any photo without a fade washing over the picture.
+        val overPicture = me.ash.reader.brief.reading.LocalOverPicture.current
         IconButton(
+            modifier = if (overPicture) Modifier.padding(horizontal = 3.dp).size(40.dp)
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) else Modifier,
             enabled = enabled,
             onClick = {
                 if (isHaptic == true) me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics

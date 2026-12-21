@@ -123,6 +123,8 @@ fun BottomBarHoldOptions() {
     SettingItem(title = "Sliding tabs", desc = "The chosen tab's pill slides and stretches between tabs; drag it to switch", icon = Icons.Outlined.SwipeRight, onClick = { bg.setSlidingTabs(context, !bg.slidingTabs) }) {
         RYSwitch(activated = bg.slidingTabs) { bg.setSlidingTabs(context, !bg.slidingTabs) }
     }
+    // Lede (owner, 21 Dec, classic-bar-motion mock-up): pill, press, own move, bold, underline and tick, mixed per style.
+    if (!BriefLook.compactBar) me.ash.reader.brief.motion.TabMarkSwitches()
     // Lede (owner, 9 Dec, pill mock-up): the pill's edge, glow and tint; the AI gist box and the
     // Triage card use the same edge and glow (GlassPiece). The bar preview at the top follows along.
     val gp = me.ash.reader.brief.ui.GlassPiece.also { it.init(context) }
@@ -354,12 +356,17 @@ fun ReadingHoldOptions() {
     val expand = me.ash.reader.infrastructure.preference.LocalFeedsGroupListExpand.current
 
     @Suppress("UNUSED_VARIABLE") val unused = listOf(add, scopeX, expand, g)
-    SettingItem(title = "Reopen the last article", desc = "If you left the app while reading, open that article again on the next start", icon = Icons.Outlined.History, onClick = { g.setRestoreLast(context, !g.restoreLast) }) {
-        RYSwitch(activated = g.restoreLast) { g.setRestoreLast(context, !g.restoreLast) }
+    // Lede (owner, 21 Dec, notes 14 and 15): named groups, each one even card (they were cards inside one card).
+    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "While reading")
+    me.ash.reader.brief.ui.SettingGroup {
+        SettingItem(title = "Reopen the last article", desc = "If you left the app while reading, open that article again on the next start", icon = Icons.Outlined.History, onClick = { g.setRestoreLast(context, !g.restoreLast) }) {
+            RYSwitch(activated = g.restoreLast) { g.setRestoreLast(context, !g.restoreLast) }
+        }
+        SettingItem(title = "Up next card", desc = "The next article's card at the end of each article", icon = Icons.Outlined.SkipNext, onClick = { g.setShowUpNext(context, !g.showUpNext) }) {
+            RYSwitch(activated = g.showUpNext) { g.setShowUpNext(context, !g.showUpNext) }
+        }
     }
-    SettingItem(title = "Up next card", desc = "The next article's card at the end of each article", icon = Icons.Outlined.SkipNext, onClick = { g.setShowUpNext(context, !g.showUpNext) }) {
-        RYSwitch(activated = g.showUpNext) { g.setShowUpNext(context, !g.showUpNext) }
-    }
+    androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
     MediaAndLinksSettings()
 
 }
@@ -424,10 +431,14 @@ fun GlassHoldOptions() {
     val soft = me.ash.reader.brief.ui.SoftBackgroundPrefs
     soft.init(context)
     // Lede (owner, 10 Dec): never on E-ink, so the choice isn't offered there.
-    if (!me.ash.reader.brief.ui.style.BriefStyle.paper) SettingItem(title = "Soft background", desc = soft.mode.label + " · " + soft.mode.desc + ". Tap to switch", icon = Icons.Outlined.Gradient, onClick = {
-        val all = me.ash.reader.brief.ui.SoftBackground.entries
-        soft.set(context, all[(soft.mode.ordinal + 1) % all.size])
-    }) {}
+    // Lede (owner, 21 Dec, note 2): only while glass is on, as a plain switch (on = behind the whole app, by day).
+    if (!me.ash.reader.brief.ui.style.BriefStyle.paper && me.ash.reader.brief.ui.glass.glassActive()) {
+        val softOn = soft.mode != me.ash.reader.brief.ui.SoftBackground.Off
+        val flip = { soft.set(context, if (softOn) me.ash.reader.brief.ui.SoftBackground.Off else me.ash.reader.brief.ui.SoftBackground.WholeApp) }
+        SettingItem(title = "Soft background", desc = "A faint wash of colour behind the whole app, in light theme", icon = Icons.Outlined.Gradient, onClick = flip) {
+            RYSwitch(activated = softOn) { flip() }
+        }
+    }
 }
 
 /** Lede (owner, 8 Dec; 19 Dec moved to Advanced settings → For testing): the optional Podcast Index key. */

@@ -110,6 +110,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
@@ -313,6 +314,17 @@ fun AddFeedPage(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         inDialog.focus = LocalFocusManager.current // Lede (12 Dec): this window's own
+        // Lede (21 Dec, phone check): this window has its own status bar; its icons were white on the light page.
+        val dialogView = androidx.compose.ui.platform.LocalView.current
+        val lightPage = MaterialTheme.colorScheme.background.luminance() > 0.5f
+        androidx.compose.runtime.SideEffect {
+            (dialogView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { w ->
+                androidx.core.view.WindowCompat.getInsetsController(w, dialogView).apply {
+                    isAppearanceLightStatusBars = lightPage
+                    isAppearanceLightNavigationBars = lightPage
+                }
+            }
+        }
         inDialog.keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         // Lede (owner, 9 Dec): Back on the start page closes it, the circle following the swipe; registered first,
         // so the page's own Back steps (a sub-page, the box, a source tab) still come before it.

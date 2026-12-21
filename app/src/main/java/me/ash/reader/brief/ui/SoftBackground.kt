@@ -58,12 +58,10 @@ fun softBackgroundOn(where: SoftWhere): Boolean {
     SoftBackgroundPrefs.init(LocalContext.current)
     val scheme = MaterialTheme.colorScheme
     if (BriefStyle.paper || scheme.surface == Color.Black || scheme.surface.luminance() < 0.5f) return false
-    return when (SoftBackgroundPrefs.mode) {
-        SoftBackground.Off -> false
-        SoftBackground.GlassOnly -> where == SoftWhere.Settings && me.ash.reader.brief.ui.glass.glassActive()
-        SoftBackground.Settings -> where == SoftWhere.Settings
-        SoftBackground.WholeApp -> true
-    }
+    // Lede (owner, 21 Dec, note 2): only with glass on, and then behind the whole app (light theme only, above). The
+    // setting is a plain switch: any saved choice but Off counts as on, so older choices carry over.
+    if (!me.ash.reader.brief.ui.glass.glassActive()) return false
+    return SoftBackgroundPrefs.mode != SoftBackground.Off
 }
 
 /** The colours for [drawSoftBackground]: the top tint, and the two glows (primary, then the accent). */

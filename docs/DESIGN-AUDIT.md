@@ -271,3 +271,18 @@ Nothing existing is replaced; these sit beside the bar styles, Glass switches an
 
 Each round keeps all functionality, adds no dependencies and changes no data or navigation
 structure. Item 11 (bar destinations) waits for the owner's word.
+
+## Status (21 Dec, evening)
+
+| Round | State |
+| --- | --- |
+| 1 Tokens and accessibility floor | Done. Leftovers done 21 Dec: switch labels, target scan, contrast in all ten looks Light and Dark (unread pill and Lede date heading fixed). TalkBack by ear still to do. |
+| 2 Home feed | Done, with follow-ups. |
+| 3 Article reader | Built and seen in all three looks (picture first, kicker, Classic picture below the bar by default, no top caption). |
+| 4 Add feeds | Kept today's page; More topics tiles soft tints, AMOLED outlines. Seen. |
+| 5 Settings, sheets | Drop-down for short choices, sheet for long lists. Seen. |
+| 6 Wide screens | Bars per pane, tap-only story, resizable split, folder icons in the strip. Emulator; drag still to try. |
+| 7 Places bar | Owner: leave as it is. |
+| 8 Review again | Next. |
+
+Details: docs/OWNER-NOTES-21DEC.md, "21 Dec daytime".

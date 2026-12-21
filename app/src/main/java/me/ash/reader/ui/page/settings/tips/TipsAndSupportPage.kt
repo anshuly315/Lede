@@ -337,27 +337,37 @@ fun TipsAndSupportPage(
                 }
                 // Lede (owner, 19 Dec, Help board): the same order in every design: About as six equal tiles (Report a bug
                 // and Privacy policy join the four), then one App group (updates and storage), then the credits.
+                // Lede (owner, 21 Dec, note 20): rows with a line each, grouped by why you came (Learn Lede, Help), in
+                // each design's own group (AppGroup), then Updates & storage.
                 Column(Modifier.fillMaxWidth()) {
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "About")
-                    AboutTiles(
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Learn Lede")
+                    HelpRows(
                         variant,
                         listOf(
-                            AboutTileItem(Icons.Outlined.AutoAwesome, "What Lede can do", "Its features, one card each") { me.ash.reader.brief.tour.LedeTour.showFeatures() },
-                            AboutTileItem(Icons.Outlined.StarOutline, "What's new", "In this version") { me.ash.reader.brief.tour.LedeTour.showWhatsNew() },
-                            AboutTileItem(Icons.Outlined.Explore, "Take the tour", "Topics, a look, holds") { showTour = true },
-                            AboutTileItem(Icons.Outlined.Lightbulb, "Hints again", "Show the tips once more") {
+                            AboutTileItem(Icons.Outlined.Explore, "Quick tour", "Two minutes: topics, a look, holding things") { showTour = true },
+                            AboutTileItem(Icons.Outlined.StarOutline, "What's new", "Changes in $currentVersion") { me.ash.reader.brief.tour.LedeTour.showWhatsNew() },
+                            AboutTileItem(Icons.Outlined.AutoAwesome, "Everything Lede does", "One card per feature") { me.ash.reader.brief.tour.LedeTour.showFeatures() },
+                            AboutTileItem(Icons.Outlined.Lightbulb, "Show hints again", "The first-time tips come back once") {
                                 me.ash.reader.brief.tour.BriefHints.reset(context)
                                 context.showToast(context.getString(R.string.hint_reset_done))
                             },
-                            AboutTileItem(Icons.Outlined.BugReport, "Report a bug", "Opens GitHub's issue page; add what happened and your phone") {
-                                context.openURL(context.getString(R.string.issue_tracer_url), OpenLinkPreference.AutoPreferCustomTabs)
-                            },
-                            AboutTileItem(Icons.Outlined.Shield, "Privacy policy", "No account, no ads, no analytics; what Lede connects to and why") { navigateToPrivacy() },
                         ),
                     )
                 }
                 Column(Modifier.fillMaxWidth()) {
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "App")
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Help")
+                    HelpRows(
+                        variant,
+                        listOf(
+                            AboutTileItem(Icons.Outlined.BugReport, "Report a problem", "Opens GitHub; say what happened and your phone") {
+                                context.openURL(context.getString(R.string.issue_tracer_url), OpenLinkPreference.AutoPreferCustomTabs)
+                            },
+                            AboutTileItem(Icons.Outlined.Shield, "Privacy", "No account, ads or analytics; what Lede connects to") { navigateToPrivacy() },
+                        ),
+                    )
+                }
+                Column(Modifier.fillMaxWidth()) {
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Updates & storage")
                     val total = (cacheBytes + summaries.second).coerceAtLeast(1L)
                     AppGroup(variant) {
                         if (me.ash.reader.ui.ext.isGitHub) {
@@ -380,7 +390,7 @@ fun TipsAndSupportPage(
                             variant,
                             title = "Saved AI summaries", // Lede (20 Dec): one name, one place (it was also in Troubleshooting)
                             value = "${summaries.first} \u00b7 " + android.text.format.Formatter.formatShortFileSize(context, summaries.second),
-                            line = "AI summaries kept so they open at once",
+                            line = "Kept so they open at once",
                             share = summaries.second.toFloat() / total,
                         ) {
                             me.ash.reader.brief.ai.SummaryCache.clear(context)
@@ -511,6 +521,39 @@ private fun AboutTiles(variant: AboutVariant, items: List<AboutTileItem>) {
                             Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/** Lede (owner, 21 Dec, note 20): a group of rows, icon + title + one line, inside the design's own group. */
+@Composable
+private fun HelpRows(variant: AboutVariant, items: List<AboutTileItem>) {
+    val scheme = MaterialTheme.colorScheme
+    AppGroup(variant) {
+        items.forEachIndexed { n, item ->
+            if (n > 0) AppDivider(variant)
+            Row(
+                Modifier.fillMaxWidth().clickable { me.ash.reader.brief.ui.LedeHaptics.tap(); item.onClick() }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                when (variant) {
+                    AboutVariant.Expressive -> Box(Modifier.size(38.dp).clip(CircleShape).background(scheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                        Icon(item.icon, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
+                    }
+                    AboutVariant.Classic -> Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                        Icon(item.icon, contentDescription = null, tint = me.ash.reader.brief.brand.LedeOrange, modifier = Modifier.size(22.dp))
+                    }
+                    AboutVariant.Ink -> Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                        Icon(item.icon, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(22.dp))
+                    }
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(item.title, style = MaterialTheme.typography.titleSmall)
+                    Text(item.line, style = MaterialTheme.typography.bodySmall, color = if (variant == AboutVariant.Ink) scheme.onSurface else scheme.onSurfaceVariant)
                 }
             }
         }

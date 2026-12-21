@@ -12,6 +12,10 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import me.ash.reader.brief.feeds.BriefFeedsViewModel
 import me.ash.reader.domain.model.feed.Feed
@@ -35,7 +39,8 @@ fun rememberUnreadLine(group: Group?, feed: Feed?): Pair<Int, Int>? {
         val feeds = when {
             feed != null -> groups.asSequence().flatMap { it.feeds }.filter { it.id == feed.id }.toList()
             group != null -> groups.firstOrNull { it.group.id == group.id }?.feeds.orEmpty()
-            else -> groups.flatMap { it.feeds }
+            // Lede (owner, 21 Dec): like the Feeds page's top card, All and Unread leave out Watch & listen.
+            else -> groups.filter { me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) == null }.flatMap { it.feeds }
         }.filter { it.important > 0 }
         val unread = feeds.sumOf { it.important }
         if (unread > 0) unread to feeds.size else null
@@ -47,16 +52,21 @@ fun UnreadLine(count: Pair<Int, Int>, showFeeds: Boolean, modifier: Modifier = M
     val (unread, feeds) = count
     val scheme = MaterialTheme.colorScheme
     val number = remember(unread) { NumberFormat.getIntegerInstance().format(unread) }
-    Text(
-        buildAnnotatedString {
-            withStyle(SpanStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)) { append(number) }
-            withStyle(SpanStyle(color = scheme.onSurfaceVariant)) {
-                append("  unread")
-                if (showFeeds) append(if (feeds == 1) " in 1 feed" else " in $feeds feeds")
-            }
-        },
-        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-        maxLines = 1,
-        modifier = modifier,
-    )
+    // Lede (owner, 21 Dec, board 2 B): a small grey note with Lede's unread dot, so it no longer competes with the
+    // title (it was a 26 sp bold number). E-ink: ink, no dot.
+    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    androidx.compose.foundation.layout.Row(modifier, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        if (!paper) androidx.compose.foundation.layout.Box(
+            androidx.compose.ui.Modifier
+                .padding(end = 8.dp)
+                .size(7.dp)
+                .background(scheme.primary, androidx.compose.foundation.shape.CircleShape),
+        )
+        Text(
+            number + " unread" + if (showFeeds) (if (feeds == 1) " in 1 feed" else " in $feeds feeds") else "",
+            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+            color = if (paper) scheme.onSurface else scheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
 }

@@ -1,5 +1,7 @@
 package me.ash.reader.brief.list
 
+import androidx.compose.material.icons.outlined.Swipe
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.North
 import androidx.compose.material.icons.outlined.SouthWest
 import androidx.compose.material.icons.outlined.SouthEast
@@ -228,8 +230,8 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                 }
                 if (listKey != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     // Lede (19 Dec): the button spots are the same on every list, so Buttons shows that instead of the list chip.
-                    if (tab == 2) Text("Every list", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 8.dp))
+                    if (tab == 2) Text("For every list", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
                     else ScopeChip(onlyHere, listName) { onlyHere = it }
                 }
                 // Lede (owner, 11 Dec): "Use All lists' look" sits at the top, a small reset pill under the list chip
@@ -249,6 +251,9 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
             androidx.compose.ui.layout.Layout(
                 content = { for (t in 0..2) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (t == 0) {
+                        // Lede (owner, 9 Dec): what Text size and Line spacing do, shown on two sample stories drawn
+                        // with the list's own text styles; they change as the sliders move.
+                        ViewTextSample(fontPct, line, font, showDesc, mode)
                         // Lede (owner, 6 Dec evening): Font and Size share a row; the four margins are one small
                         // drawing of a story row with a slider, so the sheet fits without scrolling.
                         // Lede (owner, 10 Dec): the theme sits beside the font drop-down instead of at the bottom.
@@ -290,9 +295,6 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                             }
                             }
                         }
-                        // Lede (owner, 9 Dec): what Text size and Line spacing do, shown on two sample stories drawn
-                        // with the list's own text styles; they change as the sliders move.
-                        ViewTextSample(fontPct, line, font, showDesc, mode)
                         TextSlider(
                             name = "Text size", hint = "titles and previews", valueText = "${fontPct.roundToInt()}%",
                             value = fontPct, range = 80f..140f, step = 5f,
@@ -413,23 +415,22 @@ private fun setFontPct(context: android.content.Context, key: String?, value: Fl
 private fun ScopeChip(onlyHere: Boolean, listName: String, onPick: (Boolean) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
-        Surface(
-            onClick = { menu = true },
-            shape = me.ash.reader.brief.ui.Corner.Pill,
-            color = if (viewPaper) Color.Transparent else MaterialTheme.colorScheme.tertiaryContainer,
-            border = if (viewPaper) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else null,
-            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        // Lede (owner, 21 Dec, board 5 pick A): a quiet line, "For Default only ⌄", instead of the orange pill.
+        Row(
+            Modifier.clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small)).clickable { menu = true }.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (onlyHere) "$listName only" else "All lists",
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(end = 2.dp).widthIn(max = 180.dp),
-                )
-                Icon(Icons.Outlined.ExpandMore, contentDescription = null, modifier = Modifier.size(18.dp))
-            }
+            Text("For ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                if (onlyHere) "$listName only" else "all lists",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(end = 2.dp).widthIn(max = 180.dp),
+            )
+            Icon(Icons.Outlined.ExpandMore, contentDescription = "Choose which lists", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text("$listName only") }, onClick = { menu = false; onPick(true) })
@@ -473,7 +474,7 @@ private fun ValueRow(title: String, onLongClick: (() -> Unit)?, control: @Compos
 private fun SwitchRow(title: String, on: Boolean, onLongClick: (() -> Unit)?, onChange: (Boolean) -> Unit) {
     Row(Modifier.height(38.dp), verticalAlignment = Alignment.CenterVertically) { // Lede: slim rows
         Label(title, onLongClick, Modifier.weight(1f))
-        Box(Modifier.graphicsLayer { scaleX = 0.85f; scaleY = 0.85f }) { RYSwitch(activated = on) { onChange(!on) } }
+        Box(Modifier.graphicsLayer { scaleX = 0.85f; scaleY = 0.85f }) { androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.ui.page.settings.LocalSwitchLabel provides title) { RYSwitch(activated = on) { onChange(!on) } } }
     }
 }
 
@@ -528,11 +529,13 @@ private fun ThemeTile(theme: LedeTheme, selected: Boolean, modifier: Modifier, o
 
 @Composable
 private fun DropButton(text: String, onClick: () -> Unit) {
+    // Lede (21 Dec, board 5): the same corners as the tiles in E-ink and Classic.
+    val dropShape: androidx.compose.ui.graphics.Shape = if (viewPaper || me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small) else me.ash.reader.brief.ui.Corner.Pill
     Surface(
         onClick = onClick,
-        shape = me.ash.reader.brief.ui.Corner.Pill,
+        shape = dropShape,
         color = Color.Transparent,
-        modifier = Modifier.border(1.dp, if (viewPaper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline, me.ash.reader.brief.ui.Corner.Pill),
+        modifier = Modifier.border(1.dp, if (viewPaper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline, dropShape),
     ) {
         Row(Modifier.padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
@@ -613,36 +616,111 @@ internal fun ButtonSpots(showHeader: Boolean = true) {
     val b = me.ash.reader.brief.ui.LedeButtons
     b.init(context)
     if (showHeader) TilesHeader("Buttons", "every list", null)
-    // Lede (owner, 19 Dec, View menu board): a small phone showing where both buttons sit; tap a spot on it to move
-    // the AI button there. Below, equal tiles with short names, so every choice fits on one row.
-    ButtonSpotsPhone(b.markRead, b.ai) { b.setAi(context, it) }
+    // Lede (owner, 21 Dec, board 5 pick A): one card per button: its switch, where it sits and, for the AI button,
+    // what a tap does. The small phone and the arrow tiles are gone.
     val I = androidx.compose.material.icons.Icons.Outlined
-    TilesCaption("MARK AS READ")
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        me.ash.reader.brief.ui.MarkReadSpot.entries.forEach { spot ->
-            val icon = when (spot) { me.ash.reader.brief.ui.MarkReadSpot.TopBar -> I.North; me.ash.reader.brief.ui.MarkReadSpot.Left -> I.SouthWest; else -> I.SouthEast }
-            OptionTile(spot.label, icon, b.markRead == spot, Modifier.weight(1f), radio = true) { b.setMarkRead(context, spot) }
+    ButtonCard("Mark as read", I.DoneAll, b.showMarkRead, { b.setShown(context, "showMarkRead", it) }) {
+        val spots = me.ash.reader.brief.ui.MarkReadSpot.entries
+        me.ash.reader.brief.ui.JoinedChoices(count = spots.size, selected = spots.indexOf(b.markRead), onPick = { b.setMarkRead(context, spots[it]) }, modifier = Modifier.height(40.dp)) { i, on ->
+            me.ash.reader.brief.ui.JoinedLabel(spots[i].label, on, MaterialTheme.typography.labelMedium)
         }
     }
-    TilesCaption("AI BUTTON")
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        me.ash.reader.brief.ui.AiSpot.entries.forEach { spot ->
-            val (name, icon) = when (spot) {
-                me.ash.reader.brief.ui.AiSpot.TopBar -> "Top" to I.North
-                me.ash.reader.brief.ui.AiSpot.Title -> "Title" to I.Title
-                me.ash.reader.brief.ui.AiSpot.Bar -> "Bar" to I.CallToAction
-                me.ash.reader.brief.ui.AiSpot.Left -> "Left" to I.SouthWest
-                me.ash.reader.brief.ui.AiSpot.Right -> "Right" to I.SouthEast
+    ButtonCard("AI button", I.AutoAwesome, b.showAi, { b.setShown(context, "showAi", it) }) {
+        val spots = me.ash.reader.brief.ui.AiSpot.entries.filter { it != me.ash.reader.brief.ui.AiSpot.Bar } // Lede (owner, 21 Dec, note 10): not by the bar
+        val names = mapOf(me.ash.reader.brief.ui.AiSpot.TopBar to "Top bar", me.ash.reader.brief.ui.AiSpot.Title to "By title", me.ash.reader.brief.ui.AiSpot.Left to "Left", me.ash.reader.brief.ui.AiSpot.Right to "Right")
+        me.ash.reader.brief.ui.JoinedChoices(count = spots.size, selected = spots.indexOf(b.ai), onPick = { b.setAi(context, spots[it]) }, modifier = Modifier.height(40.dp)) { i, on ->
+            me.ash.reader.brief.ui.JoinedLabel(names[spots[i]] ?: spots[i].label, on, MaterialTheme.typography.labelMedium)
+        }
+        val tapNames = mapOf(
+            me.ash.reader.brief.ui.AiTap.Card to "Opens the gist card",
+            me.ash.reader.brief.ui.AiTap.PopOut to "Pop-out menu: Gist, Triage",
+            me.ash.reader.brief.ui.AiTap.Split to "Splits in two: Gist | Triage",
+            me.ash.reader.brief.ui.AiTap.Hold to "Tap for Gist, hold for Triage",
+        )
+        var menu by remember { mutableStateOf(false) }
+        Box {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small)).clickable { menu = true }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("A tap", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(tapNames[b.aiTap].orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(Icons.Outlined.ExpandMore, contentDescription = null, modifier = Modifier.padding(start = 2.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            OptionTile(name, icon, b.ai == spot, Modifier.weight(1f), radio = true) { b.setAi(context, spot) }
+            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                me.ash.reader.brief.ui.AiTap.entries.forEach { tap ->
+                    DropdownMenuItem(text = { Text(tapNames[tap].orEmpty(), fontWeight = if (tap == b.aiTap) androidx.compose.ui.text.font.FontWeight.SemiBold else null) }, onClick = { menu = false; b.setAiTap(context, tap) })
+                }
+            }
         }
     }
-    TilesCaption("AI BUTTON TAP")
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        me.ash.reader.brief.ui.AiTap.entries.forEach { tap ->
-            val (name, icon) = if (tap == me.ash.reader.brief.ui.AiTap.PopOut) "Gist + Triage" to I.Style else "Gist card" to I.AutoAwesome
-            OptionTile(name, icon, b.aiTap == tap, Modifier.weight(1f), radio = true) { b.setAiTap(context, tap) }
+    ButtonCard("Search", I.Search, b.showSearch, { b.setShown(context, "showSearch", it) }, null)
+    ListGesturesCard()
+}
+
+/**
+ * Lede (owner, 21 Dec): the list's gestures beside its buttons, the same settings as Settings → Gestures → In a list
+ * (both places change the one setting).
+ */
+@Composable
+private fun ListGesturesCard() {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val swipeStart = me.ash.reader.infrastructure.preference.LocalArticleListSwipeStartAction.current
+    val swipeEnd = me.ash.reader.infrastructure.preference.LocalArticleListSwipeEndAction.current
+    val onScroll = me.ash.reader.infrastructure.preference.LocalMarkAsReadOnScroll.current
+    val pull = me.ash.reader.infrastructure.preference.LocalSettings.current.pullToSwitchFeed
+    val shape = RoundedCornerShape(if (viewPaper) me.ash.reader.brief.ui.Corner.Small else me.ash.reader.brief.ui.Corner.Card)
+    Column(
+        Modifier.fillMaxWidth()
+            .then(if (viewPaper) Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, shape))
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+    ) {
+        Row(Modifier.height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(androidx.compose.material.icons.Icons.Outlined.Swipe, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Gestures", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 10.dp))
         }
+        @Composable
+        fun pick(name: String, value: String, options: List<Pair<String, () -> Unit>>) {
+            var menu by remember { mutableStateOf(false) }
+            Box {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small)).clickable { menu = true }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 190.dp))
+                    Icon(Icons.Outlined.ExpandMore, contentDescription = null, modifier = Modifier.padding(start = 2.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    options.forEach { (label, set) ->
+                        DropdownMenuItem(text = { Text(label, fontWeight = if (label == value) androidx.compose.ui.text.font.FontWeight.SemiBold else null) }, onClick = { menu = false; set() })
+                    }
+                }
+            }
+        }
+        pick(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.swipe_to_start), swipeStart.desc,
+            me.ash.reader.infrastructure.preference.SwipeStartActionPreference.values.map { o -> o.desc to { o.put(context, scope) } })
+        pick(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.swipe_to_end), swipeEnd.desc,
+            me.ash.reader.infrastructure.preference.SwipeEndActionPreference.values.map { o -> o.desc to { o.put(context, scope) } })
+        pick(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.pull_from_bottom), pull.description(),
+            me.ash.reader.infrastructure.preference.PullToLoadNextFeedPreference.values.map { o -> o.description() to { o.put(context, scope) } })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.mark_as_read_on_scroll), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.ui.page.settings.LocalSwitchLabel provides androidx.compose.ui.res.stringResource(me.ash.reader.R.string.mark_as_read_on_scroll)) { me.ash.reader.ui.component.base.RYSwitch(activated = onScroll.value) { onScroll.toggle(context, scope) } }
+        }
+    }
+}
+
+/** Lede (21 Dec, board 5): a button's card: its name and switch, then its choices (dimmed while it is hidden). */
+@Composable
+private fun ButtonCard(name: String, icon: androidx.compose.ui.graphics.vector.ImageVector, shown: Boolean, onShown: (Boolean) -> Unit, choices: (@Composable () -> Unit)?) {
+    val shape = RoundedCornerShape(if (viewPaper) me.ash.reader.brief.ui.Corner.Small else me.ash.reader.brief.ui.Corner.Card)
+    Column(
+        Modifier.fillMaxWidth()
+            .then(if (viewPaper) Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, shape))
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = 10.dp))
+            androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.ui.page.settings.LocalSwitchLabel provides name) { me.ash.reader.ui.component.base.RYSwitch(activated = shown) { onShown(!shown) } }
+        }
+        if (choices != null && shown) Column(Modifier.padding(top = 2.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { choices() }
     }
 }
 
@@ -676,7 +754,6 @@ private fun ButtonSpotsPhone(markRead: me.ash.reader.brief.ui.MarkReadSpot, ai: 
             }
             spot(102.dp, 6.dp, me.ash.reader.brief.ui.AiSpot.TopBar, false)
             spot(66.dp, 26.dp, me.ash.reader.brief.ui.AiSpot.Title, false)
-            spot(102.dp, 146.dp, me.ash.reader.brief.ui.AiSpot.Bar, false)
             spot(8.dp, 116.dp, me.ash.reader.brief.ui.AiSpot.Left, markRead == me.ash.reader.brief.ui.MarkReadSpot.Left && ai != me.ash.reader.brief.ui.AiSpot.Left)
             spot(102.dp, 116.dp, me.ash.reader.brief.ui.AiSpot.Right, markRead == me.ash.reader.brief.ui.MarkReadSpot.Right && ai != me.ash.reader.brief.ui.AiSpot.Right)
             if (markRead == me.ash.reader.brief.ui.MarkReadSpot.TopBar) spot(78.dp, 6.dp, null, true)

@@ -89,7 +89,7 @@ private fun FeedItemImpl(
                 )
                 } // Brief You
                 Column(Modifier.weight(1f, fill = false)) { // Lede: Roomy puts the count on its own line
-                Text( // Lede: 12 dp after the icon, as after the group's folder
+                me.ash.reader.brief.ui.WordCutText( // Lede: 12 dp after the icon, as after the group's folder (21 Dec, note 29: cut after a whole word)
                     text = feed.name,
                     style = MaterialTheme.typography.labelLarge.merge(
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, // Lede (design round 2): medium, so folder names lead

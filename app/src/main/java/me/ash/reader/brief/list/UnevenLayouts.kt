@@ -86,7 +86,7 @@ fun UnevenCardTile(
     ) {
         if (picture != null && look.showImage) {
             Box(Modifier.fillMaxWidth().aspectRatio(ratio).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
-                RYAsyncImage(modifier = Modifier.fillMaxSize(), data = picture, contentScale = ContentScale.Crop)
+                RYAsyncImage(modifier = Modifier.fillMaxSize(), data = picture, contentScale = me.ash.reader.brief.list.GentleCrop) // Lede (owner, 21 Dec): no heavy crops
                 if (isUnread) UnreadDot(Modifier.align(Alignment.TopEnd))
             }
         }

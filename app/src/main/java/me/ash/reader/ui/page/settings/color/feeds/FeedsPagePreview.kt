@@ -1,5 +1,9 @@
 package me.ash.reader.ui.page.settings.color.feeds
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -58,11 +62,18 @@ fun FeedsPagePreview(
             )
     ) {
         TopAppBar(
-            title = {},
+            // Lede (owner, 21 Dec): compact; no status-bar space inside the preview.
+            windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+            expandedHeight = 44.dp,
+            // Lede (owner, 21 Dec): the preview follows the page's own settings: the logo or the name, as chosen below.
+            title = {
+                if (me.ash.reader.brief.ui.style.BriefStyle.showLogo) me.ash.reader.brief.brand.LedeWordmark(height = 24.dp, swish = true, showTag = false)
+                else androidx.compose.material3.Text(stringResource(R.string.feeds_page).substringBefore(' '), style = MaterialTheme.typography.titleMedium)
+            },
             navigationIcon = {
-                FeedbackIconButton(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
+                FeedbackIconButton( // Lede (note 8): the Feeds page's own corner button
+                    imageVector = Icons.Outlined.Settings,
+                    contentDescription = stringResource(R.string.settings),
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             },
@@ -83,7 +94,23 @@ fun FeedsPagePreview(
                 ),
             )
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        // Lede (owner, 21 Dec, note 8): the top card's place, named with its current look.
+        if (!me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort) {
+            val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+            androidx.compose.foundation.layout.Box(
+                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(30.dp)
+                    .background(if (paper) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
+                    .then(if (paper) Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)) else Modifier),
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) {
+                androidx.compose.material3.Text(
+                    "Top card · " + me.ash.reader.brief.feeds.TopCard.look.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
         GroupWithFeedsContainer {
             GroupItem(
                 isExpanded = { groupListExpand.value },
@@ -93,7 +120,7 @@ fun FeedsPagePreview(
                 isExpanded = groupListExpand.value
             )
         }
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         BriefFilterBar( // Brief You: the preview shows Brief You's bar
             filter = filter,
             filterBarStyle = filterBarStyle,

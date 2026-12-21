@@ -1,6 +1,7 @@
 package me.ash.reader.ui.page.home.feeds
 
 // Brief You
+import me.ash.reader.brief.ui.adaptive.ledeWideCap
 import me.ash.reader.brief.ui.barScrolled
 import androidx.compose.foundation.border
 import me.ash.reader.brief.ui.selectedLookClip
@@ -230,7 +231,7 @@ fun FeedsPage(
     var ledeSideHas by remember { mutableStateOf(false) } // Lede (adaptive UI): the side column has something to show
     RYScaffold(
         softWhere = me.ash.reader.brief.ui.SoftWhere.App, // Lede (owner, 10 Dec): Whole app only
-        contentMaxWidth = if (me.ash.reader.brief.feeds.feedsSideColumn() && ledeSideHas) me.ash.reader.brief.ui.adaptive.LedeWidth.FeedsWithSide else me.ash.reader.brief.ui.adaptive.LedeWidth.List, // Lede (adaptive UI, phase 3; owner 9 Dec: the side column)
+        contentMaxWidth = if (me.ash.reader.brief.feeds.feedsSideColumn()) me.ash.reader.brief.ui.adaptive.LedeWidth.FeedsWithSide else me.ash.reader.brief.ui.adaptive.LedeWidth.List, // Lede (owner, 21 Dec, tablet): no longer waits on ledeSideHas, which stayed false after Back from a list and squeezed both columns into 640 dp // Lede (adaptive UI, phase 3; owner 9 Dec: the side column)
         topBarTonalElevation = topBarTonalElevation.value.dp,
         //        containerTonalElevation = groupListTonalElevation.value.dp,
         topBar = {
@@ -280,12 +281,16 @@ fun FeedsPage(
                 // Brief You: Material 3 Expressive tonal buttons, the actions connected into one
                 // pill, with Filters added (Lede, 9 Dec: Sort lives in the page, under "Feeds").
                 navigationIcon = {
+                    androidx.compose.foundation.layout.Box {
                     TonalCircleButton(
                         icon = Icons.Outlined.Settings,
                         description = stringResource(R.string.settings),
                         showBadge = newVersion.whetherNeedUpdate(currentVersion, skipVersion),
                     ) {
                         navigateToSettings()
+                    }
+                    // Lede (owner, 21 Dec, note 12): first-start hint 3 of 3.
+                    me.ash.reader.brief.tour.BriefHint(me.ash.reader.brief.tour.BriefHints.HOME_SETTINGS, me.ash.reader.brief.tour.hintText("Settings.", " Words with a dotted outline, like Look, unfold more options when you hold them."), placement = me.ash.reader.brief.tour.HintPlacement.Below, order = 2)
                     }
                 },
                 actions = {
@@ -361,7 +366,7 @@ fun FeedsPage(
                 val ledeSide = ledeSideItems && me.ash.reader.brief.feeds.feedsSideColumn() // Lede (adaptive UI, owner 9 Dec): Saved, Watch & listen and the recap on the right
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) { // Lede (owner, 12 Dec): holds the pinch pill
                 androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) { // Lede
-                LazyColumn(modifier = (if (ledeSide) Modifier.weight(1f).fillMaxHeight() else Modifier.fillMaxSize()).pinchToStep { d -> me.ash.reader.brief.feeds.FeedsPinch.step(context, d)?.let { me.ash.reader.brief.ui.PinchStep.show("Feeds ${it + 1} of ${me.ash.reader.brief.feeds.FeedsPinch.STEPS}") } } /* Lede (owner, 12 Dec): one ladder (six steps since 14 Dec) over layout and density, in every layout */.drawVerticalScrollIndicator(listState), state = listState) { // Brief You (Lede): the glass source is the pager around the three pages (BriefFeedsPages)
+                LazyColumn(modifier = (if (ledeSide) Modifier.weight(1f).fillMaxHeight() else if (me.ash.reader.brief.feeds.feedsSideColumn()) Modifier.fillMaxSize().ledeWideCap(me.ash.reader.brief.ui.adaptive.LedeWidth.List) else Modifier.fillMaxSize()).pinchToStep { d -> me.ash.reader.brief.feeds.FeedsPinch.step(context, d)?.let { me.ash.reader.brief.ui.PinchStep.show("Feeds ${it + 1} of ${me.ash.reader.brief.feeds.FeedsPinch.STEPS}") } } /* Lede (owner, 12 Dec): one ladder (six steps since 14 Dec) over layout and density, in every layout */.drawVerticalScrollIndicator(listState), state = listState) { // Brief You (Lede): the glass source is the pager around the three pages (BriefFeedsPages)
                     item {
                         if (me.ash.reader.brief.ui.style.BriefStyle.showLogo) {
                             // Lede: the logo lives in the top bar now (always visible); just a little air here.
@@ -414,9 +419,11 @@ fun FeedsPage(
                             )
                         } else if (me.ash.reader.brief.feeds.TopCard.look == me.ash.reader.brief.feeds.TopCardLook.Numbers) {
                             // Lede (owner, 20 Dec, docs/DESIGN-ADDITIONS.md item 1): the count and the busiest folder, no artwork.
-                            val top = groupWithFeedList.maxByOrNull { g -> g.feeds.sumOf { it.important } }
+                            // Lede (owner, 21 Dec): the folders and Saved count; Watch & listen (YouTube, Podcasts) does not.
+                            val counted = allGroupsWithFeeds.filter { me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) == null }
+                            val top = counted.maxByOrNull { g -> g.feeds.sumOf { it.important } }
                             me.ash.reader.brief.feeds.NumbersCard(
-                                count = groupWithFeedList.sumOf { g -> g.feeds.sumOf { it.important } },
+                                count = counted.sumOf { g -> g.feeds.sumOf { it.important } },
                                 what = when {
                                     filterState.filter.isStarred() -> "starred"
                                     filterState.filter == me.ash.reader.domain.model.general.Filter.Unread -> "unread"
@@ -432,14 +439,21 @@ fun FeedsPage(
                         } else
                         FeedsBanner(
                             filter = filterState.filter,
-                            desc = importantSum.ifEmpty { stringResource(R.string.loading) },
+                            // Lede (owner, 21 Dec): the folders and Saved, not Watch & listen (it has its own count by its heading).
+                            desc = if (importantSum.isEmpty()) stringResource(R.string.loading) else run {
+                                val n = allGroupsWithFeeds.filter { me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) == null }.sumOf { g -> g.feeds.sumOf { it.important } }
+                                androidx.compose.ui.res.pluralStringResource(
+                                    when { filterState.filter.isStarred() -> R.plurals.starred_desc; filterState.filter.isUnread() -> R.plurals.unread_desc; else -> R.plurals.all_desc },
+                                    n, n,
+                                )
+                            },
                             syncing = isSyncing, // Lede (owner, 19 Dec): the card animates while syncing
                             // Lede (owner, 14 Dec): hold the count for the folder with the most waiting.
                             extra = run {
                                 me.ash.reader.brief.feeds.NewSinceRefresh.init(context)
                                 val fresh = me.ash.reader.brief.feeds.NewSinceRefresh.of(feedsUiState.account?.id)?.let { n -> if (n == 0) "Nothing new since last refresh" else "$n new since last refresh" }
                                 val busiest = groupWithFeedList.maxByOrNull { g -> g.feeds.sumOf { it.important } }?.takeIf { g -> g.feeds.sumOf { it.important } > 0 }?.let { g -> "Busiest: ${g.group.name} (${g.feeds.sumOf { it.important }})" }
-                                listOfNotNull(fresh, busiest).joinToString(" · ").ifEmpty { null }
+                                listOfNotNull(fresh, busiest).joinToString("\n").ifEmpty { null } // Lede (owner, 21 Dec): each on its own line, in full
                             },
                             // Lede (owner, 14 Dec): hold the arrow for the gist and Triage. Both live in the list page, so
                             // they open the way the app shortcuts do: the Unread list of everything, then the one asked for.
@@ -458,6 +472,12 @@ fun FeedsPage(
                         ) {
                             feedsViewModel.changeFilter(filterState.copy(group = null, feed = null))
                             navigationToFlow()
+                        }
+                    }
+                    // Lede (owner, 21 Dec, note 12): first-start hint 1 of 3, under the top card.
+                    item(key = "lede-hint-top") {
+                        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
+                            me.ash.reader.brief.tour.BriefHint(me.ash.reader.brief.tour.BriefHints.HOME_TOP, me.ash.reader.brief.tour.hintText("Your unread, in one place.", " Tap the card to read everything. Hold the count for your busiest feeds; hold the arrow for the gist and Triage."), placement = me.ash.reader.brief.tour.HintPlacement.Below, order = 0)
                         }
                     }
                     item(key = "lede-safety-net") { me.ash.reader.brief.backup.SafetyNetCard(feedsUiState.account?.id, groupWithFeedList.sumOf { it.feeds.size }) } // Lede (owner, 20 Dec; design round 2: under the top card)
@@ -549,6 +569,11 @@ fun FeedsPage(
                             }
                         }
                         me.ash.reader.brief.feeds.FeedSortPanel(visible = sortOpen, groups = groupWithFeedList, onClose = { sortOpen = false })
+                        // Lede (owner, 21 Dec): folders without an icon of their own get one picked for their name.
+                        val ledeIconCtx = androidx.compose.ui.platform.LocalContext.current
+                        LaunchedEffect(groupWithFeedList.map { it.group.id to it.group.name }) {
+                            me.ash.reader.brief.feeds.FolderAutoIcons.fill(ledeIconCtx, groupWithFeedList.filter { me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) == null && !me.ash.reader.brief.feeds.isSavedGroup(it.group) }.map { it.group.id to it.group.name })
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
@@ -566,6 +591,8 @@ fun FeedsPage(
                                     feedsViewModel.warmList(filterState.copy(group = group, feed = null))
                                 }.holdCapture(groupCap) // Brief You (Lede)
                             ) {
+                            // Lede (owner, 21 Dec, note 12): first-start hint 2 of 3, on the first folder.
+                            if (index == 0) me.ash.reader.brief.tour.BriefHint(me.ash.reader.brief.tour.BriefHints.HOME_FOLDER, me.ash.reader.brief.tour.hintText("Folders and feeds.", " Tap to open. Hold one to rename it, move it or change its options."), placement = me.ash.reader.brief.tour.HintPlacement.Below, order = 1)
                             GroupItem(
                                 isExpanded = {
                                     groupsVisible.getOrPut(group.id, groupListExpand::value)

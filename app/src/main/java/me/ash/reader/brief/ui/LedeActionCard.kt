@@ -33,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -58,6 +60,7 @@ private object ActionCardLook {
     val expressive get() = BriefStyle.design == DesignStyle.Expressive
     val paper get() = BriefStyle.paper
     val glass get() = BriefStyle.glass && !BriefStyle.paper
+    val classic get() = !paper && !expressive && !glass
 }
 
 /** The heading of a group of action cards: the section's name and one short line. */
@@ -77,11 +80,50 @@ fun LedeCardSection(title: String, caption: String? = null, modifier: Modifier =
 /** Cards of one section, 16 dp from the sides and 10 dp apart. */
 @Composable
 fun LedeCardColumn(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    // Lede (owner, 21 Dec, note 19, board 1 B): in Classic the rows were boxes inside boxes; now one outlined card
+    // holds the section and thin lines part its rows.
+    if (ActionCardLook.classic) {
+        val c = MaterialTheme.colorScheme
+        val tops = remember { mutableListOf<Int>() }
+        val line = c.outlineVariant
+        Surface(
+            color = Color.Transparent,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, c.outlineVariant),
+            modifier = modifier.ledeWideCap(LedeWidth.Form).fillMaxWidth().padding(horizontal = 16.dp),
+        ) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalGroupedRow provides true) {
+                androidx.compose.ui.layout.Layout(
+                    content = content,
+                    modifier = Modifier.drawWithContent {
+                        drawContent()
+                        val inset = 76.dp.toPx() // under the words, not the icon
+                        tops.forEach { y -> drawLine(line, androidx.compose.ui.geometry.Offset(inset, y.toFloat()), androidx.compose.ui.geometry.Offset(size.width, y.toFloat()), 1.dp.toPx()) }
+                    },
+                ) { measurables, constraints ->
+                    val ps = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
+                    val h = ps.sumOf { it.height }
+                    layout(constraints.maxWidth, h) {
+                        tops.clear()
+                        var y = 0
+                        ps.forEachIndexed { i, p ->
+                            if (i > 0 && p.height > 0) tops += y
+                            p.placeRelative(0, y); y += p.height
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
     Column(
         modifier.ledeWideCap(LedeWidth.Form).fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) { content() }
 }
+
+/** True for a row inside Classic's one-card section: it draws no box of its own. */
+private val LocalGroupedRow = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /** The card's shape in the current look. */
 @Composable
@@ -106,12 +148,14 @@ fun LedeActionCard(
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.primary,
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
-    descLines: Int = 2,
+    descLines: Int = Int.MAX_VALUE, // Lede (owner, 21 Dec, note 19): explanations were cut off at two lines; now whole
     action: (@Composable () -> Unit)? = null,
 ) {
     val c = MaterialTheme.colorScheme
     val shape = cardShape()
+    val grouped = LocalGroupedRow.current
     val (fill, border) = when {
+        grouped -> Color.Transparent to null
         ActionCardLook.paper -> Color.Transparent to BorderStroke(1.dp, c.onSurface)
         ActionCardLook.glass -> lookCardFill(c.surfaceContainerHigh)
         ActionCardLook.expressive -> c.surfaceContainer to null
@@ -120,7 +164,7 @@ fun LedeActionCard(
     Surface(
         color = fill,
         contentColor = c.onSurface,
-        shape = shape,
+        shape = if (grouped) RoundedCornerShape(0.dp) else shape,
         border = border,
         modifier = modifier.fillMaxWidth().searchHighlight(title),
     ) {
@@ -180,15 +224,19 @@ private fun ActionIconTile(icon: ImageVector, tint: Color) {
 /** A card's round 48 dp tonal button (import, export, restore, connect). */
 @Composable
 fun LedeCardButton(icon: ImageVector, description: String, onClick: () -> Unit, enabled: Boolean = true) {
+    // Lede (owner, 21 Dec, note 19, board 1 B): every row had an icon on both sides; now the row's icon stays on the
+    // left and the button says what it does. [icon] is kept so callers need not change.
+    val label = description.removeSuffix(" now")
+    val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)
     if (ActionCardLook.paper) {
-        androidx.compose.material3.OutlinedIconButton(
-            onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp),
+        androidx.compose.material3.OutlinedButton(
+            onClick = onClick, enabled = enabled, contentPadding = pad,
             shape = RoundedCornerShape(2.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
-        ) { Icon(icon, contentDescription = description) }
+        ) { Text(label, maxLines = 1) }
     } else {
-        androidx.compose.material3.FilledTonalIconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
-            Icon(icon, contentDescription = description)
+        androidx.compose.material3.FilledTonalButton(onClick = onClick, enabled = enabled, contentPadding = pad, shape = ledeButtonShape()) {
+            Text(label, maxLines = 1)
         }
     }
 }

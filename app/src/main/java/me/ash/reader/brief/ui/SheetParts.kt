@@ -271,9 +271,11 @@ fun JoinedChoices(
             val inner = 10.dp
             // Lede (owner, 12 Dec): E-ink draws the row nearly square in the shared selected look (ink ring on the
             // chosen one, a hairline on the others); the other looks keep the rounded joined row.
-            val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+            // Lede (owner, 21 Dec, board 5 pick A): Classic too, so its sheets have one control shape (the tiles' own).
+            val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+            val paper = me.ash.reader.brief.ui.style.BriefStyle.paper || classic
             val shape =
-                if (paper) RoundedCornerShape(Corner.Inner)
+                if (paper) RoundedCornerShape(if (classic && !me.ash.reader.brief.ui.style.BriefStyle.paper) Corner.Small else Corner.Inner)
                 else RoundedCornerShape(
                     topStart = if (i == 0) outer else inner,
                     bottomStart = if (i == 0) outer else inner,

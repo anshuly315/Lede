@@ -138,7 +138,7 @@ internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, 
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Image(painterResource(TopicEmoji.of(c)), null, Modifier.size(26.dp), colorFilter = if (AddLook.paper) GreyPhoto else null)
-                        Text(tileName(c), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = if (topicColoured) Color.White else Color.Unspecified, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp))
+                        Text(tileName(c), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = if (topicColoured) topicInk(c) else Color.Unspecified, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp))
                     }
                 }
                 repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
@@ -184,14 +184,26 @@ internal val topicColoured get() = !AddLook.paper
 @Composable
 internal fun Modifier.topicTint(c: Category): Modifier {
     if (AddLook.paper) return addTile(AddLook.r(14))
+    // Lede (owner, 21 Dec, design round 4): soft tints. A faint wash of the topic's colour over the page colour, with
+    // the name in a readable shade of it; on AMOLED the tile stays black with a thin line in the colour.
+    val s = MaterialTheme.colorScheme.surface
+    val base = topicColour(c)
+    val shape = AddLook.r(14)
+    if (s == Color.Black) return clip(shape).border(1.dp, androidx.compose.ui.graphics.lerp(base, Color.Black, 0.45f), shape)
+    val night = s.red + s.green + s.blue < 1.5f
+    val wash = androidx.compose.ui.graphics.lerp(base, s, if (night) 0.76f else 0.82f)
+    return clip(shape).then(
+        if (AddLook.classic) Modifier.background(wash)
+        else Modifier.background(Brush.horizontalGradient(listOf(androidx.compose.ui.graphics.lerp(wash, s, 0.35f), wash)))
+    )
+}
+
+/** The name's colour on a soft-tint tile: a deep shade of the topic's colour by day, a light one at night. */
+@Composable
+internal fun topicInk(c: Category): Color {
     val s = MaterialTheme.colorScheme.surface
     val night = s.red + s.green + s.blue < 1.5f
-    val base = topicColour(c).let { if (night) Color(it.red * 0.82f, it.green * 0.82f, it.blue * 0.82f) else it }
-    val shape = AddLook.r(14)
-    return clip(shape).then(
-        if (AddLook.classic) Modifier.background(base)
-        else Modifier.background(Brush.horizontalGradient(listOf(base.copy(alpha = 0.67f), base)))
-    )
+    return if (night) androidx.compose.ui.graphics.lerp(topicColour(c), Color.White, 0.62f) else androidx.compose.ui.graphics.lerp(topicColour(c), Color.Black, 0.55f)
 }
 
 /** A photo tile of Explore topics: no icon, the name over a dark foot. */

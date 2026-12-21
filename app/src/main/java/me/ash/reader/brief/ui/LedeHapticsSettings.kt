@@ -27,7 +27,9 @@ fun HapticsSettingsSection() {
     val scope = rememberCoroutineScope()
     LedeHaptics.init(context)
     val on = LedeHaptics.strength != HapticStrength.Off
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Haptics")
+    // Lede (owner, 21 Dec, note 17): short by default (strength, Try it); what buzzes opens on a hold of the heading.
+    val whatOpen = rememberHoldOpen(listOf("Taps on buttons, tiles and chips", "Switches and sliders (ticks)", "Swipes and pulls past the line", "Holds and menus"))
+    RevealSubtitle("Haptics", open = whatOpen.value, onToggle = { whatOpen.value = !whatOpen.value })
     SettingGroup {
         Text(
             "How strongly Lede buzzes on taps, swipes and holds.",
@@ -56,6 +58,8 @@ fun HapticsSettingsSection() {
                 }
             },
         ) {}
+    }
+    HoldOptions(whatOpen.value, "What buzzes") {
         SettingItem(
             title = "Taps on buttons, tiles and chips",
             enabled = on,

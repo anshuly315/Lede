@@ -60,6 +60,7 @@ import me.ash.reader.brief.ui.holdToReveal
 import me.ash.reader.brief.motion.holdHint
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.ui.draw.clip
+import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -111,7 +112,17 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
     val chosenNamed = LedeNamedColours.firstOrNull { themeIndex == 4 && custom.equals(it.second, ignoreCase = true) }
     val ledeSelected = themeIndex == 4 && custom.isLedeColour()
     val chosenLook = if (themeIndex == 4) custom.colourLook() else null // Lede (12 Dec)
-    val customSelected = themeIndex == 4 && chosenNamed == null && !ledeSelected && chosenLook == null
+    // Lede (owner, 21 Dec, note 4, board 1 C): Blend 4, the wallpaper's second and third colours mixed (Android gives
+    // only three, so it is kept as a picked colour and needs no new theme). Without three, the first one's third tone.
+    val walls = wallpaper.take(3)
+    val blend4 = when {
+        walls.size >= 3 -> androidx.compose.ui.graphics.lerp(walls[1] primary 40, walls[2] primary 40, 0.5f)
+        walls.isNotEmpty() -> walls[0] tertiary 40
+        else -> null
+    }
+    val blend4Hex = blend4?.let { String.format("%06X", it.toArgb() and 0xFFFFFF) }
+    val blend4Selected = themeIndex == 4 && blend4Hex != null && custom.equals(blend4Hex, ignoreCase = true)
+    val customSelected = themeIndex == 4 && chosenNamed == null && !ledeSelected && chosenLook == null && !blend4Selected
     var customSheet by remember { mutableStateOf(false) }
     // Lede (owner, 9 Dec): hold the card to show the colour scheme style and contrast (they were in Advanced).
     var extrasShown by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -119,11 +130,23 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
     val contrastTitle = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.contrast_level)
     val searched = me.ash.reader.brief.search.SettingsSearch.target
     androidx.compose.runtime.LaunchedEffect(searched) { if (searched == schemeTitle || searched == contrastTitle) extrasShown = true }
-    val walls = wallpaper.take(3)
     fun pickNamed(hex: String) { CustomPrimaryColorPreference.put(context, scope, hex); ThemeIndexPreference.put(context, scope, 4) }
 
     val expressive = BriefStyle.design == DesignStyle.Expressive
     val (fill, border) = me.ash.reader.brief.ui.lookCardFill()
+    // Lede (owner, 21 Dec, note 4): the card folds again; folded it shows the colour in use. Remembered.
+    val foldPrefs = remember { context.getSharedPreferences("lede_colour_card", android.content.Context.MODE_PRIVATE) }
+    var open by remember { mutableStateOf(foldPrefs.getBoolean("open", true)) }
+    fun setOpen(v: Boolean) { open = v; foldPrefs.edit().putBoolean("open", v).apply() }
+    val inUse = when {
+        ledeSelected -> "Lede"
+        themeIndex in 5..7 -> "Blend ${themeIndex - 4}"
+        blend4Selected -> "Blend 4"
+        chosenNamed != null -> chosenNamed.first
+        chosenLook != null -> chosenLook.label
+        customSelected -> "Custom"
+        else -> "Colour"
+    }
     // Lede (owner, 9 Dec): hold the word "Colour" (a dotted pill) for the scheme style and contrast.
     me.ash.reader.brief.ui.RevealSubtitle("Colour", open = extrasShown, onToggle = { extrasShown = !extrasShown })
     Surface(
@@ -132,7 +155,45 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
         shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
-        Column(Modifier.padding(horizontal = 6.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(horizontal = 6.dp, vertical = 10.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // the fold line: the colour in use, and a chevron; tap to fold or open
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = if (open) "Fold" else "Open") { setOpen(!open) }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Owner, 21 Dec: folded, the dot was always the plain accent colour, so a blend, a day/night look or Lede's
+                // own three colours didn't read as what was picked. It is now the chosen tile's own drawing.
+                val useLook = chosenLook
+                val useThree = when {
+                    ledeSelected -> listOf(Color(0xFF0E244D), Color(0xFF2D7FF9), Color(0xFFF25200))
+                    themeIndex in 5..7 -> walls.getOrNull(themeIndex - 5)?.let { listOf(it primary 40, it secondary 70, it tertiary 60) }
+                    else -> null
+                }
+                val accent = MaterialTheme.colorScheme.primary
+                Box(
+                    Modifier.size(34.dp).selectedLook(true, CircleShape).padding(4.dp).clip(CircleShape).then(
+                        when {
+                            useThree != null -> Modifier.background(Brush.sweepGradient(0f to useThree[0], 0.33f to useThree[0], 0.33f to useThree[1], 0.66f to useThree[1], 0.66f to useThree[2], 1f to useThree[2]))
+                            useLook != null -> Modifier.drawBehind {
+                                val day = useLook.swatch; val night = useLook.twin.swatch
+                                val (a, b) = if (ColourLook.dayRow.contains(useLook)) day to night else night to day
+                                drawRect(a[0])
+                                drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }, b[0])
+                                drawCircle(a[2], radius = size.minDimension * .11f, center = androidx.compose.ui.geometry.Offset(size.width * .32f, size.height * .32f))
+                                drawCircle(b[2], radius = size.minDimension * .11f, center = androidx.compose.ui.geometry.Offset(size.width * .68f, size.height * .68f))
+                            }
+                            else -> Modifier.background(chosenNamed?.second?.let { hexColour(it) } ?: accent)
+                        }
+                    ),
+                )
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(if (open) "In use" else "In use · tap to change", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (useLook != null) "$inUse · day and night" else inUse, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1)
+                }
+                Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (open) {
             // Lede (owner, 19 Dec, colour mock-up): three short rows, nothing to open. Row one: Lede, the wallpaper blends
             // (or the first fixed colours) and Custom.
             Row {
@@ -146,12 +207,15 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
                         }
                     }
                     repeat(3 - walls.size) { Spacer(Modifier.weight(1f)) }
+                    if (blend4 != null && blend4Hex != null) {
+                        val mix4 = if (walls.size >= 3) listOf(walls[1] primary 40, blend4, walls[2] primary 40) else listOf(walls[0] tertiary 30, blend4, walls[0] tertiary 70)
+                        Swatch("Blend 4", blend4Selected, Modifier.weight(1f), mix = mix4) { pickNamed(blend4Hex) }
+                    } else Spacer(Modifier.weight(1f))
                 } else {
-                    LedeNamedColours.take(3).forEach { (name, hex) ->
+                    LedeNamedColours.take(4).forEach { (name, hex) ->
                         Swatch(name, chosenNamed?.second == hex, Modifier.weight(1f), colour = hexColour(hex)) { pickNamed(hex) }
                     }
                 }
-                Swatch("Custom", customSelected, Modifier.weight(1f), icon = Icons.Outlined.Add, colour = if (customSelected) hexColour(custom) else null) { customSheet = true }
             }
             // Row two: the five looks, one circle per day/night pair. A tap picks the pair; Theme mode decides which half
             // shows (the half matching what the app shows now is stored), so picking a look never changes Theme mode.
@@ -167,8 +231,9 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
                 }
             }
             // Row three: the fixed colours as one strip of small dots, no names; the chosen one's name at the strip's end.
-            val rest = if (walls.isNotEmpty()) LedeNamedColours else LedeNamedColours.drop(3)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Lede (owner, 21 Dec, note 4): spread across the card, with Custom as the last circle.
+            val rest = if (walls.isNotEmpty()) LedeNamedColours else LedeNamedColours.drop(4)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 rest.forEach { (name, hex) ->
                     val on = chosenNamed?.second == hex
                     Box(
@@ -179,9 +244,18 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
                             .clickable(onClickLabel = name) { pickNamed(hex) },
                     )
                 }
-                Spacer(Modifier.weight(1f))
-                val shownName = rest.firstOrNull { chosenNamed?.second == it.second }?.first
-                if (shownName != null) Text(shownName, style = MaterialTheme.typography.labelSmall, fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(true), maxLines = 1)
+                Box(
+                    Modifier.size(26.dp)
+                        .then(if (customSelected) Modifier.selectedLook(true, CircleShape).padding(3.dp) else Modifier)
+                        .clip(CircleShape)
+                        .then(
+                            if (customSelected) Modifier.background(hexColour(custom) ?: Color.Gray)
+                            else Modifier.border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                        )
+                        .clickable(onClickLabel = "Custom") { customSheet = true },
+                    contentAlignment = Alignment.Center,
+                ) { if (!customSelected) Icon(Icons.Outlined.Add, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
             }
         }
     }

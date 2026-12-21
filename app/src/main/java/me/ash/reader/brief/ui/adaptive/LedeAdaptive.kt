@@ -200,7 +200,9 @@ object LedeWideList {
 fun ledeClassicEdgeBar(): Boolean =
     me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic &&
         !me.ash.reader.brief.ui.style.BriefStyle.paper && !me.ash.reader.brief.ui.glass.glassActive() &&
-        (LocalLedeWindow.current.isShort || LedeListAlone.twoPanes)
+        // Owner, 21 Dec (tablet): with the list alone on a wide window the bar was a short box in the middle; it is a
+        // strip across its pane on every wide window now.
+        (LocalLedeWindow.current.isShort || LedeListAlone.twoPanes || !LocalLedeWindow.current.isCompact)
 
 /** The edge-to-edge bars' height (above the navigation bar), the same for both so they line up. */
 val LedeEdgeBarHeight = 64.dp

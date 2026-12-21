@@ -128,7 +128,7 @@ fun ArticleItem(
         feedIconUrl = feed.icon,
         groupId = feed.groupId, // Lede (13 Dec): for a folder's colour on its stories' line
         title = me.ash.reader.brief.ai.AiTitles.run { init(androidx.compose.ui.platform.LocalContext.current); get(article.id) } ?: article.title, // Brief You (Lede): a rewritten clickbait title
-        shortDescription = article.shortDescription,
+        shortDescription = if (me.ash.reader.brief.readlater.ReadLater.isLinkOnly(feed, article)) (me.ash.reader.brief.readlater.ReadLater.linkSite(article.link)?.let { "$it · saved link, opens the page" } ?: "Saved link · opens the page") else article.shortDescription, // Lede (21 Dec)
         timeString = article.dateString,
         imgData = FeedContent.listImage(article.img, article.link) ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(article.link), // Brief You: better pictures (Lede: YouTube thumbnails)
         videoCard = me.ash.reader.brief.webview.LedeYouTube.videoId(article.link) != null &&
@@ -140,7 +140,7 @@ fun ArticleItem(
         articleId = article.id, // Brief You (Lede): Audio / Video layouts
         rawImg = article.img, // Brief You (Lede)
         rawHtml = article.rawDescription, // Lede (9 Dec): the inline "more"
-        tallVideo = me.ash.reader.brief.webview.LedeYouTube.isShortLink(article.link), // Lede (owner, 9 Dec): Shorts get an upright frame
+        tallVideo = me.ash.reader.brief.webview.rememberIsShort(article.link), // Lede (owner, 9 Dec): Shorts get an upright frame (21 Dec: also when the feed links a Short as watch?v=)
         link = article.link, // Lede (12 Dec): videos play in the list
         onClick = { onClick(articleWithFeed) },
         onLongClick = onLongClick,
@@ -244,7 +244,7 @@ fun ArticleItem(
         else -> {}
     }
     val videoLength = if (wideVideo && !videoCard) me.ash.reader.brief.list.rememberVideoLength(articleId, rawImg) else null // Brief You (Lede)
-    if (wideVideo && imgData != null && tallVideo && !leadCard) { // Lede (owner, 9 Dec): an upright video on its own: the upright picture with the title beside it
+    if (wideVideo && imgData != null && tallVideo) { // Lede (owner, 9 Dec): an upright video on its own: the upright picture with the title beside it (21 Dec, note 24: also as the lead story, which drew a Short landscape)
         val readAlpha = when (articleListReadIndicator) { // Lede
             FlowArticleReadIndicatorPreference.None -> 1f // Lede
             FlowArticleReadIndicatorPreference.AllRead -> if (isUnread) 1f else me.ash.reader.brief.ui.LedeAlpha.Read // Lede
@@ -298,7 +298,7 @@ fun ArticleItem(
                 }
                 // Brief You: the feed name, then a watched word's chip right after it.
                 Row(modifier = Modifier.weight(1f).padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                me.ash.reader.brief.ui.WordCutText( // Lede (21 Dec, note 29): cut after a whole word
                     modifier = Modifier.weight(1f, fill = false),
                     text = if (look.showAuthor && !author.isNullOrBlank()) "$feedName · $author" else feedName, // Brief You (Lede): Show author
                     // Brief You: a muted accent taken from the feed's icon.
@@ -386,7 +386,7 @@ fun ArticleItem(
                 scale = Scale.FILL,
                 precision = Precision.INEXACT,
                 size = with(androidx.compose.ui.platform.LocalDensity.current) { coil3.size.Size(720.dp.roundToPx(), (lookImage * 2).roundToPx()) }, // Brief You: Coil 3
-                contentScale = ContentScale.Crop,
+                contentScale = me.ash.reader.brief.list.GentleCrop, // Lede (owner, 21 Dec): no heavy crops
             )
         }
 

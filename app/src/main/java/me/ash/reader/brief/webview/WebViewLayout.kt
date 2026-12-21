@@ -23,6 +23,10 @@ object WebViewLayout {
     ) =
         // The spare one made ahead of time when there is one (see WebViewPool).
         WebViewPool.take(context).apply {
+            // Lede (21 Dec): on the Android emulator a screen change that fades a page holding this view crashes the
+            // system's renderer (a null surface in its GL functor; seen on the tablet emulator, never on a phone).
+            // There only, the view draws in software.
+            if (android.os.Build.HARDWARE == "ranchu" || android.os.Build.HARDWARE == "goldfish") setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
             this.webViewClient = webViewClient
             scrollBarSize = 0
             isHorizontalScrollBarEnabled = false

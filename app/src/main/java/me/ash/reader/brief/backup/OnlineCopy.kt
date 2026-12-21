@@ -199,7 +199,6 @@ fun OnlineCopyItems(accountId: Int, viewModel: BackupViewModel = hiltViewModel()
                 else -> "No copy yet"
             },
             desc = "Android uploads it on its own, usually overnight on Wi-Fi while charging. Backup must be on in the phone's Google settings.",
-            descLines = 3,
             onClick = { if (!busy) copyNow() },
         ) { me.ash.reader.brief.ui.LedeCardButton(Icons.Outlined.Sync, "Update", { copyNow() }, enabled = !busy) }
     }

@@ -2,6 +2,7 @@
 
 package me.ash.reader.brief.ui
 
+import androidx.compose.ui.draw.drawBehind
 import me.ash.reader.brief.motion.holdHint
 import android.view.HapticFeedbackConstants
 import android.view.SoundEffectConstants
@@ -99,8 +100,16 @@ fun TonalCircleButton(
     ) {
         // Lede (polish 3, 19 Dec): a 48 dp touch area around the same 40 dp circle. A tap just outside the
         // circle counts too, and shows the same press (the interaction is shared); spacing stays as before.
+        // Lede (owner, 21 Dec): over the article's picture (Classic) the button sits on a small squared patch of the
+        // page colour, so it reads on any photo without a fade over the picture.
+        val overPicture = me.ash.reader.brief.reading.LocalOverPicture.current
+        val patch = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f)
         Box(
-            Modifier.size(TouchSize).combinedClickable(
+            Modifier.size(TouchSize).then(if (overPicture) Modifier.drawBehind {
+                val side = CircleSize.toPx(); val r = 4.dp.toPx()
+                drawRoundRect(patch, topLeft = androidx.compose.ui.geometry.Offset((size.width - side) / 2f, (size.height - side) / 2f),
+                    size = androidx.compose.ui.geometry.Size(side, side), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r))
+            } else Modifier).combinedClickable(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,

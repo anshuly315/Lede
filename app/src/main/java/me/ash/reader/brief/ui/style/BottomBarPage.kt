@@ -199,11 +199,17 @@ fun BottomBarPage(onBack: () -> Unit) {
                         )
                     }
                 }
+                // Lede (owner, 21 Dec, note 9): the article page's own buttons, each with a switch.
+                item {
+                    Spacer(Modifier.height(16.dp))
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Article page buttons")
+                    me.ash.reader.brief.reading.ArticleButtonSwitches()
+                }
                 // Lede (owner, 19 Dec, settings board): the list's Mark as read and AI buttons, the same switches as the
                 // View menu's Buttons tab, so the settings search finds them.
                 item {
                     Spacer(Modifier.height(16.dp))
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Buttons")
+                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "List buttons")
                     androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
                         me.ash.reader.brief.list.ButtonSpots(showHeader = false)
                     }
