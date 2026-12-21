@@ -560,7 +560,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
                     val S = me.ash.reader.brief.reading.ArticleButtons.BarStyle.Sideways
                     // Lede (owner, 21 Dec): the sample answers taps like the real bar: a press that springs back, and the
                     // read, star, AI and full-text buttons turning filled and back.
-                    @Composable fun dot(icon: ImageVector, word: String? = null, ring: Boolean = false, onIcon: ImageVector? = null) {
+                    @Composable fun dot(icon: ImageVector, word: String? = null, ring: Boolean = false, onIcon: ImageVector? = null, offTint: androidx.compose.ui.graphics.Color? = null, onTint: androidx.compose.ui.graphics.Color? = null) {
                         var on by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                         val press = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
                         val tapScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -579,7 +579,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
                                 contentAlignment = Alignment.Center,
                             ) {
                                 androidx.compose.animation.Crossfade(on && onIcon != null, label = "sampleIcon") { filled ->
-                                    Icon(if (filled && onIcon != null) onIcon else icon, contentDescription = null, tint = content)
+                                    Icon(if (filled && onIcon != null) onIcon else icon, contentDescription = null, tint = (if (filled) onTint else offTint) ?: content)
                                 }
                             }
                             if (word != null) Text(word, style = MaterialTheme.typography.labelSmall, color = content)
@@ -619,7 +619,11 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
                             "Ai" -> Icons.Filled.AutoAwesome
                             "FullText" -> Icons.AutoMirrored.Filled.Article
                             else -> null
-                        })
+                        },
+                            // Lede (star mock-up B3): the sample story is unread, so its star is blue; starred, gold.
+                            offTint = if (item.name == "Star") barAccent(0xFF1565C0, 0xFF64B5F6) else null,
+                            onTint = if (item.name == "Star") StarGold else null,
+                        )
                         }
                     } }
                 }

@@ -439,7 +439,8 @@ fun FlowPage(
                         ),
                 ) {
                     val ledeShowUnread = !onSearch // Lede (owner, 14 Dec): the unread line goes while searching
-                    LargeTopAppBar(
+                    LedeListTopBar( // Lede (owner, 21 Dec): the small bar in Classic and E-ink
+                        plain = me.ash.reader.brief.ui.plainTitles,
                         modifier =
                             Modifier.clickable(
                                 onClick = {
@@ -528,7 +529,7 @@ fun FlowPage(
                                 }
                                 if (plain && ledeShowUnread && ledeUnread != null) me.ash.reader.brief.list.UnreadLine(
                                     ledeUnread,
-                                    showFeeds = filterUiState.feed == null,
+                                    showFeeds = false, // Lede: "1,235 unread" fits beside the buttons
                                     modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
                                 )
                                 }
@@ -1092,4 +1093,31 @@ fun FlowPage(
         if (ledeViewOpen) me.ash.reader.brief.list.ViewSheet(listKey = ledeListKey, listName = titleText) { ledeViewOpen = false } // Brief You (Lede)
     }
     } // Brief You (Lede): ListThemed
+}
+
+/**
+ * Lede (owner, 21 Dec, title mock-ups B and D): Classic and E-ink use Material's small top bar (the title in the bar, the
+ * unread line under it); Expressive keeps the large one. A large bar given the small bar's height still opened a tall
+ * title area, so the small bar itself is used.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun LedeListTopBar(
+    plain: Boolean,
+    modifier: Modifier,
+    title: @Composable () -> Unit,
+    expandedHeight: androidx.compose.ui.unit.Dp,
+    scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior,
+    navigationIcon: @Composable () -> Unit,
+    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+    colors: androidx.compose.material3.TopAppBarColors,
+) {
+    // The small bar stays in place (with the list's scroll behaviour it slid away completely).
+    if (plain) androidx.compose.material3.TopAppBar(
+        title = title, modifier = modifier, navigationIcon = navigationIcon, actions = actions,
+        colors = colors, scrollBehavior = null,
+    ) else androidx.compose.material3.LargeTopAppBar(
+        title = title, modifier = modifier, navigationIcon = navigationIcon, actions = actions,
+        expandedHeight = expandedHeight, colors = colors, scrollBehavior = scrollBehavior,
+    )
 }

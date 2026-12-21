@@ -288,6 +288,6 @@ fun ArticleButtonSwitches() {
             RYSwitch(activated = ArticleButtons.words) { ArticleButtons.setWords(context, !ArticleButtons.words) }
         }
     }
-    Text("Its buttons · tap one to change or move it", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 2.dp))
+    Text("Its buttons · switch on or off, drag ≡ to move", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 2.dp))
     BarButtonsEditor()
 }
