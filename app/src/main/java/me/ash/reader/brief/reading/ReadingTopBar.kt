@@ -251,7 +251,7 @@ fun BriefTopBar(
                             a.translate = if (onTranslate != null && (showTranslate || translateSelected)) { { onTranslate() } } else null
                             a.readingSettings = onNavigateToStylePage
                         }
-                        if (me.ash.reader.brief.reading.ArticleButtons.on(me.ash.reader.brief.reading.ArticleButtons.Button.ReadAloud)) readAloud?.invoke() // Lede (owner, 6 Dec): read aloud sits left of Translate
+                        if (me.ash.reader.brief.reading.ArticleButtons.on(me.ash.reader.brief.reading.ArticleButtons.Button.ReadAloud) && me.ash.reader.brief.reading.ArticleButtons.Item.ReadAloud !in me.ash.reader.brief.reading.ArticleButtons.bar) readAloud?.invoke() // Lede (22 Dec): not at the top when it sits in the bar // Lede (owner, 6 Dec): read aloud sits left of Translate
                         // Lede (owner, 6 Dec): one Translate button, only for an article in another language.
                         // A tap translates into the language set in Languages; a long press offers English or another language.
                         if (onTranslate != null && (showTranslate || translateSelected) && me.ash.reader.brief.reading.ArticleButtons.on(me.ash.reader.brief.reading.ArticleButtons.Button.Translate)) Box {
@@ -316,7 +316,7 @@ fun BriefTopBar(
                                     }
                                     extra(ArticleButtons.Item.Ai, "AI summary", a.summarize)
                                     extra(ArticleButtons.Item.Star, if (a.isStarred) "Remove the star" else "Star", a.star)
-                                    extra(ArticleButtons.Item.Read, if (a.isUnread) "Mark as read" else "Mark as unread", a.unread)
+                                    // Lede (owner, 22 Dec): no Mark as unread here (hold the star) and no Open in browser (hold the full-article button).
                                     extra(ArticleButtons.Item.FullText, if (a.isFull) "Back to the feed's text" else "Full article", a.fullText)
                                 }
                                 // Lede (owner, 21 Dec, note 9): with the Share button switched off, sharing lives here.
@@ -333,11 +333,6 @@ fun BriefTopBar(
                                     )
                                 }
                                 // Lede: open in the browser, first in ⋮.
-                                if (!link.isNullOrBlank()) DropdownMenuItem(
-                                    text = { Text("Open in browser") },
-                                    leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.OpenInBrowser, null) },
-                                    onClick = { menu = false; runCatching { uriHandler.openUri(link) } },
-                                )
                                 if (onTogglePage != null) DropdownMenuItem(
                                     text = { Text(if (pageShown == true) "Show the reader" else "Show the page") },
                                     leadingIcon = { androidx.compose.material3.Icon(if (pageShown == true) androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Article else androidx.compose.material.icons.Icons.Outlined.Web, null) },

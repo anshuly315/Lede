@@ -116,7 +116,87 @@ object AiTitles {
         prefs(context).edit { remove(articleId) }
     }
 
-    fun rewrite(context: Context, scope: kotlinx.coroutines.CoroutineScope, article: ArticleWithFeed) {
+    // Lede (owner, 21 Dec, mock-up "ai-titles"): AI titles for the app, a folder, a feed or one story. Two prompts kept
+    // apart: Plain (a teasing headline says what happened) and Shorter (a long headline is cut to a word limit); a
+    // headline that needs both gets both in one request. Replaces "Plain headlines" and "Rewrite clickbait title".
+    enum class Kind { Plain, Shorter }
+    enum class Mode(val label: String, val desc: String) {
+        Off("Off", "Only when you ask (hold a story)"),
+        Needs("Only titles that need it", "Teasing ones, and ones longer than the limit"),
+        Every("Every title", "Slow on a busy list with an on-device model"),
+    }
+    const val SHORT_PROMPT =
+        "Shorten this article's headline to at most {words} words. Keep who did what and any number that matters. No teasing, no questions. Use only facts from the article. Reply with the headline only, no quotes."
+    private const val SETTINGS = "lede_ai_title_settings"
+    var mode by androidx.compose.runtime.mutableStateOf(Mode.Off); private set
+    var plainOn by androidx.compose.runtime.mutableStateOf(true); private set
+    var shortOn by androidx.compose.runtime.mutableStateOf(true); private set
+    var words by androidx.compose.runtime.mutableStateOf(14); private set
+    var plainPrompt by androidx.compose.runtime.mutableStateOf(PROMPT); private set
+    var shortPrompt by androidx.compose.runtime.mutableStateOf(SHORT_PROMPT); private set
+    /** A folder's or a feed's own choice ("group:id", "feed:id"): on or off; none means the same as the app. */
+    private val scopes = mutableStateMapOf<String, Boolean>()
+    /** Changes with every setting, so list rows look again. */
+    var stamp by androidx.compose.runtime.mutableStateOf(0); private set
+    private val tried = HashSet<String>()
+    private val queue = kotlinx.coroutines.sync.Mutex()
+
+    private fun settings(c: Context) = c.applicationContext.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE)
+    private fun changed() { tried.clear(); stamp++ }
+
+    fun loadPlain(context: Context) {
+        val p = settings(context)
+        // The old "Plain headlines" switch becomes "Only titles that need it".
+        mode = p.getString("mode", null)?.let { name -> Mode.entries.firstOrNull { it.name == name } }
+            ?: if (prefs(context).getBoolean("__plain", false)) Mode.Needs else Mode.Off
+        plainOn = p.getBoolean("plainOn", true)
+        shortOn = p.getBoolean("shortOn", true)
+        words = p.getInt("words", 14)
+        plainPrompt = p.getString("plainPrompt", null) ?: PROMPT
+        shortPrompt = p.getString("shortPrompt", null) ?: SHORT_PROMPT
+        p.all.forEach { (k, v) -> if (v is Boolean && (k.startsWith("feed:") || k.startsWith("group:"))) scopes[k] = v }
+    }
+    fun pickMode(context: Context, m: Mode) { mode = m; settings(context).edit { putString("mode", m.name) }; changed() }
+    fun pickPlainOn(context: Context, on: Boolean) { plainOn = on; settings(context).edit { putBoolean("plainOn", on) }; changed() }
+    fun pickShortOn(context: Context, on: Boolean) { shortOn = on; settings(context).edit { putBoolean("shortOn", on) }; changed() }
+    fun pickWords(context: Context, n: Int) { words = n; settings(context).edit { putInt("words", n) }; changed() }
+    /** [text] null brings Lede's wording back. */
+    fun pickPrompt(context: Context, kind: Kind, text: String?) {
+        val clean = text?.trim()?.takeIf { it.isNotEmpty() }
+        if (kind == Kind.Plain) plainPrompt = clean ?: PROMPT else shortPrompt = clean ?: SHORT_PROMPT
+        settings(context).edit { val key = if (kind == Kind.Plain) "plainPrompt" else "shortPrompt"; if (clean == null) remove(key) else putString(key, clean) }
+        changed()
+    }
+    fun scope(key: String): Boolean? = scopes[key]
+    fun pickScope(context: Context, key: String, on: Boolean?) {
+        if (on == null) { scopes.remove(key); settings(context).edit { remove(key) } } else { scopes[key] = on; settings(context).edit { putBoolean(key, on) } }
+        changed()
+    }
+
+    private val BAIT = Regex(
+        "\\?$|^(this|these|here'?s|why|how|what|you|watch|meet)\\b|you won'?t|will (shock|blow)|can'?t believe|the reason|what happened next|secret|everything you need|number \\d+|\\bthis is\\b|!{1,}$",
+        RegexOption.IGNORE_CASE,
+    )
+    fun looksLikeBait(title: String): Boolean = BAIT.containsMatchIn(title.trim()) || title.count { it.isUpperCase() } > title.length * 0.6 && title.length > 12
+    private fun wordCount(title: String): Int = title.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
+
+    private fun storyText(article: ArticleWithFeed): String = buildString {
+        append(article.article.shortDescription)
+        article.article.fullContent?.let { append("\n\n").append(it) }
+    }
+    /** Only a headline (no text to keep the new title true to): nothing is rewritten, as with summaries. */
+    private fun headlineOnly(text: String, title: String): Boolean =
+        org.jsoup.Jsoup.parse(text).text().replace(title, "").trim().length < 120
+    private fun promptFor(plain: Boolean, short: Boolean): String =
+        listOfNotNull(plainPrompt.takeIf { plain }, shortPrompt.replace("{words}", words.toString()).takeIf { short }).joinToString("\n")
+
+    private suspend fun write(summarizer: GemmaSummarizer, article: ArticleWithFeed, prompt: String, text: String): String? {
+        var latest = ""
+        runCatching { summarizer.runAction(prompt, article.article.title, text).catch { latest = "" }.collect { latest = it } }
+        return latest.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.trim('"', '\u201c', '\u201d', '*', '#', ' ')?.takeIf { it.isNotBlank() && it.length < 160 }
+    }
+
+    fun rewrite(context: Context, scope: kotlinx.coroutines.CoroutineScope, article: ArticleWithFeed, kind: Kind = Kind.Plain) {
         init(context)
         val id = article.article.id
         if (working[id] == true) return
@@ -125,19 +205,16 @@ object AiTitles {
             me.ash.reader.brief.motion.ledeToast(context, "Set up AI first (Settings → AI).")
             return
         }
+        val text = storyText(article)
+        if (headlineOnly(text, article.article.title)) {
+            me.ash.reader.brief.motion.ledeToast(context, "This story is only a headline here, so there is nothing to write a title from.")
+            return
+        }
         working[id] = true
         scope.launch {
-            var latest = ""
-            val text = buildString {
-                append(article.article.shortDescription)
-                article.article.fullContent?.let { append("\n\n").append(it) }
-            }.ifBlank { article.article.title }
-            summarizer.runAction(PROMPT, article.article.title, text)
-                .catch { latest = "" }
-                .collect { latest = it }
+            val clean = write(summarizer, article, promptFor(kind == Kind.Plain, kind == Kind.Shorter), text)
             working.remove(id)
-            val clean = latest.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.trim('"', '“', '”', '*', '#', ' ')
-            if (!clean.isNullOrBlank()) {
+            if (clean != null) {
                 titles[id] = clean
                 showingOriginal.remove(id)
                 prefs(context).edit { putString(id, clean) }
@@ -147,40 +224,28 @@ object AiTitles {
         }
     }
 
-    // Lede (owner, 8 Dec, toolbox idea after Pintxos): Plain headlines. With the switch on (Advanced →
-    // Reading and AI), titles that look like clickbait are rewritten by themselves as they show in a
-    // list, one at a time, quietly (no toasts); the "AI title" mark still shows the original on tap.
-    var plain by androidx.compose.runtime.mutableStateOf(false); private set
-    private val tried = HashSet<String>()
-    private val queue = kotlinx.coroutines.sync.Mutex()
-    fun loadPlain(context: Context) { plain = prefs(context).getBoolean("__plain", false) }
-    fun setPlain(context: Context, on: Boolean) { plain = on; prefs(context).edit { putBoolean("__plain", on) } }
-
-    private val BAIT = Regex(
-        "\\?$|^(this|these|here'?s|why|how|what|you|watch|meet)\\b|you won'?t|will (shock|blow)|can'?t believe|the reason|what happened next|secret|everything you need|number \\d+|\\bthis is\\b|!{1,}$",
-        RegexOption.IGNORE_CASE,
-    )
-    fun looksLikeBait(title: String): Boolean = BAIT.containsMatchIn(title.trim()) || title.count { it.isUpperCase() } > title.length * 0.6 && title.length > 12
-
+    /** As a story shows in a list: rewritten by itself when the app's, its folder's or its feed's choice says so. */
     fun auto(context: Context, article: ArticleWithFeed) {
-        if (!plain) return
+        val own = scopes["feed:${article.feed.id}"] ?: scopes["group:${article.feed.groupId}"]
+        if (own == false || (own == null && mode == Mode.Off)) return
         val id = article.article.id
-        if (titles.containsKey(id) || id in tried || !looksLikeBait(article.article.title)) return
+        if (titles.containsKey(id) || id in tried) return
+        val title = article.article.title
+        val bait = plainOn && looksLikeBait(title)
+        val long = shortOn && wordCount(title) > words
+        val every = mode == Mode.Every
+        if (!bait && !long && !every) return
+        val text = storyText(article)
+        if (headlineOnly(text, title)) return
         tried += id
         val summarizer = summarizerOf(context)
         if (!summarizer.canGenerate()) return
         kotlinx.coroutines.MainScope().launch {
             queue.withLock {
                 working[id] = true
-                var latest = ""
-                val text = buildString {
-                    append(article.article.shortDescription)
-                    article.article.fullContent?.let { append("\n\n").append(it) }
-                }.ifBlank { article.article.title }
-                runCatching { summarizer.runAction(PROMPT, article.article.title, text).catch { latest = "" }.collect { latest = it } }
+                val clean = write(summarizer, article, promptFor(bait || !long, long), text)
                 working.remove(id)
-                val clean = latest.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.trim('"', '“', '”', '*', '#', ' ')
-                if (!clean.isNullOrBlank() && clean.length < 160) { titles[id] = clean; prefs(context).edit { putString(id, clean) } }
+                if (clean != null) { titles[id] = clean; prefs(context).edit { putString(id, clean) } }
             }
         }
     }
@@ -273,14 +338,17 @@ fun LedeAiMenuItems(articleWithFeed: ArticleWithFeed, iconSize: DpSize, onItemCl
             onClick = { AiTitles.forget(context, id); onItemClick?.invoke() },
         )
     } else {
-        DropdownMenuItem(
-            text = { Text("Rewrite clickbait title") },
-            leadingIcon = { Icon(Icons.Outlined.AutoFixHigh, null, modifier = Modifier.size(iconSize)) },
-            onClick = {
-                AiTitles.rewrite(context, kotlinx.coroutines.MainScope(), articleWithFeed)
-                onItemClick?.invoke()
-            },
-        )
+        // Lede (owner, 21 Dec, mock-up "ai-titles"): the two kinds of rewrite.
+        AiTitles.Kind.entries.forEach { kind ->
+            DropdownMenuItem(
+                text = { Text(if (kind == AiTitles.Kind.Plain) "Rewrite title · plain" else "Rewrite title · shorter") },
+                leadingIcon = { Icon(Icons.Outlined.AutoFixHigh, null, modifier = Modifier.size(iconSize)) },
+                onClick = {
+                    AiTitles.rewrite(context, kotlinx.coroutines.MainScope(), articleWithFeed, kind)
+                    onItemClick?.invoke()
+                },
+            )
+        }
     }
     DropdownMenuItem(
         text = { Text("See fewer on this topic") },

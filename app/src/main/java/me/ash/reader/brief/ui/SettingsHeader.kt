@@ -834,7 +834,8 @@ private fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: H
         eink -> Color.Transparent
         classic -> if (light) Color.White else scheme.surfaceContainer
         look == HeaderLook.Amoled -> Color(0xFF1C1C1E)
-        else -> scheme.surfaceContainerHigh
+        // Lede (owner, 22 Dec: "match it"): by day the box takes the cards' colour, no darker than they are.
+        else -> if (light) scheme.surfaceContainer else scheme.surfaceContainerHigh
     }
     val outline = when {
         ring != null -> ring

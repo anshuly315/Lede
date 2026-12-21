@@ -315,7 +315,14 @@ fun SlidingTabPill(
                     // Lede (owner, 12 Dec): E-ink marks the picked tab with a square ink outline, no fill.
                     Modifier.border(2.dp, androidx.compose.material3.MaterialTheme.colorScheme.onSurface, shape)
                 } else {
-                    Modifier.clip(shape).background(color)
+                    // Lede (owner, 21 Dec): the plain pill's Edge setting on the sliding pill too.
+                    Modifier.clip(shape).background(color).then(
+                        when (me.ash.reader.brief.ui.GlassPiece.edgePlain) {
+                            1 -> Modifier.border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), shape)
+                            2 -> Modifier.border(1.5.dp, androidx.compose.material3.MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), shape)
+                            else -> Modifier
+                        }
+                    )
                 }
             )
             // Lede (owner, 9 Dec, pill mock-up): a soft inner highlight instead of the hard clear ring

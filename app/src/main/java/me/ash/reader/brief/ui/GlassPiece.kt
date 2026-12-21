@@ -59,15 +59,22 @@ object GlassPiece {
      */
     var tintPlain by mutableFloatStateOf(-1f)
         private set
-    var edgePlain by mutableIntStateOf(0)
-        private set
+    private var edgePlainStored by mutableIntStateOf(0)
+    private var edgePlainPicked by androidx.compose.runtime.mutableStateOf(false)
+    /**
+     * Lede (owner, 21 Dec: each look's own defaults, changeable): until an edge is picked, Classic's flat pill gets the
+     * Soft line (it has no glow or glass to set it off); Expressive's filled pill and E-ink's ink outline need none.
+     */
+    val edgePlain: Int
+        get() = if (edgePlainPicked) edgePlainStored
+            else if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic && !me.ash.reader.brief.ui.style.BriefStyle.paper) 1 else 0
     fun setTintPlain(context: Context, v: Float) { init(context); tintPlain = v; prefs(context).edit { putFloat("tint_plain", v) } }
-    fun setEdgePlain(context: Context, v: Int) { init(context); edgePlain = v.coerceIn(0, 2); prefs(context).edit { putInt("edge_plain", edgePlain) } }
+    fun setEdgePlain(context: Context, v: Int) { init(context); edgePlainStored = v.coerceIn(0, 2); edgePlainPicked = true; prefs(context).edit { putInt("edge_plain", edgePlainStored) } }
 
     /** Lede (owner, 21 Dec): back to Lede's own pill. */
     fun reset(context: Context) {
         init(context)
-        edge = 1; glow = 0f; glowSize = 14f; tint = 24f; tintPlain = -1f; edgePlain = 0
+        edge = 1; glow = 0f; glowSize = 14f; tint = 24f; tintPlain = -1f; edgePlainStored = 0; edgePlainPicked = false
         prefs(context).edit { clear() }
     }
 
@@ -81,7 +88,8 @@ object GlassPiece {
         glowSize = p.getFloat("glow_size", 14f)
         tint = p.getFloat("tint", 24f)
         tintPlain = p.getFloat("tint_plain", -1f)
-        edgePlain = p.getInt("edge_plain", 0)
+        edgePlainStored = p.getInt("edge_plain", 0)
+        edgePlainPicked = p.contains("edge_plain")
         ready = true
     }
 

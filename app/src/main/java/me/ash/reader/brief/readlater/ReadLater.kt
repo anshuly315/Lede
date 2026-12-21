@@ -95,9 +95,11 @@ constructor(
 
             // A web page, read up to a size limit (a shared link to a big file can't run the app
             // out of memory); anything else saves the link only.
+            BrowserSites.init(context)
             val html =
                 runCatching {
-                        okHttpClient.newCall(Request.Builder().url(url).build()).executeAsync().use {
+                        if (BrowserSites.needs(url)) throw IOException("this site reads in the hidden browser")
+                        okHttpClient.newCall(BrowserSites.pageRequest(url)).executeAsync().use {
                             if (!it.isSuccessful) throw IOException(it.message)
                             val type = it.body.contentType()
                             if (type != null && type.subtype != "html" && type.subtype != "xhtml+xml") {
@@ -109,9 +111,9 @@ constructor(
                     .getOrNull()
                     // Lede (owner, 21 Dec, NYT "Eisenkot"): a page with no story in it (only the site's shell) is
                     // tried in the hidden browser too; the plain one is kept if that fails.
-                    ?.let { plain -> if (storyLength(plain, url) >= 500) plain else HiddenPage.html(context, url)?.takeIf { storyLength(it, url) > storyLength(plain, url) } ?: plain }
+                    ?.let { plain -> if (storyLength(plain, url) >= 500) plain else browserPage(url)?.takeIf { storyLength(it, url) > storyLength(plain, url) }?.also { BrowserSites.remember(url) } ?: plain }
                     // Lede (owner, 21 Dec): a site that refuses the plain request may still show the page to a browser.
-                    ?: HiddenPage.html(context, url)
+                    ?: browserPage(url)?.also { if (storyLength(it, url) >= 500) BrowserSites.remember(url) }
                     ?: return@withContext saveLinkOnly(url, sharedTitle, accountId, feed, star, sharedText)
             val page = Jsoup.parse(html, url)
             val title = meta(page, "og:title") ?: page.title().takeIf { it.isNotBlank() } ?: url
@@ -281,18 +283,20 @@ constructor(
         val url = a.link.takeIf { it.startsWith("http") } ?: return@withContext false
         // Lede (owner, 21 Dec, NYT "Eisenkot"): the plain page counts only when it holds the story; a page shell
         // with menus and no story (the New York Times) goes on to the hidden browser.
+        BrowserSites.init(context)
         val html = runCatching {
-            okHttpClient.newCall(Request.Builder().url(url).build()).executeAsync().use {
+            if (BrowserSites.needs(url)) throw IOException("this site reads in the hidden browser")
+            okHttpClient.newCall(BrowserSites.pageRequest(url)).executeAsync().use {
                 if (!it.isSuccessful) throw IOException(it.message)
                 it.peekBody(MAX_PAGE_BYTES).string()
             }
         }.getOrNull()?.takeIf { storyLength(it, url) >= 500 }
-            ?: HiddenPage.html(context, url)
+            ?: browserPage(url)?.also { if (storyLength(it, url) >= 500) BrowserSites.remember(url) }
             ?: return@withContext false
         val page = Jsoup.parse(html, url)
         val title = meta(page, "og:title") ?: page.title().takeIf { it.isNotBlank() } ?: a.title
         val content = story(html, url, title, page)
-            ?.takeIf { Jsoup.parse(it).text().length >= 500 } // Lede: the same floor as LinkOnlyCard, so a thin page never reloads in a loop
+            ?.takeIf { seenLength(it) >= 500 } // Lede: the same floor as LinkOnlyCard, so a thin page never reloads in a loop
             ?: return@withContext false
         val description = meta(page, "og:description") ?: meta(page, "description")
         articleDao.update(
@@ -314,6 +318,20 @@ constructor(
      * that is clearly longer than what Readability found, it is used instead, one paragraph per line.
      */
     /** Lede: how much story text Lede would keep from [html] (what Readability or the page's articleBody gives). */
+    /** The page as the hidden browser shows it (never for Reddit, which refuses apps on purpose). */
+    private suspend fun browserPage(url: String): String? = if (BrowserSites.isReddit(url)) null else HiddenPage.html(context, url)
+
+    /**
+     * Lede (owner, 21 Dec: "i want those too"): the full article of a feed's story through the hidden browser, for the
+     * full-article button and feeds set to Full content, when the plain page had no story. Null when it has none either.
+     */
+    suspend fun browserStory(url: String, title: String): String? {
+        BrowserSites.init(context)
+        val html = browserPage(url) ?: return null
+        val page = Jsoup.parse(html, url)
+        return story(html, url, title, page)?.takeIf { seenLength(it) >= 500 }?.also { BrowserSites.remember(url) }
+    }
+
     private fun storyLength(html: String, url: String): Int = runCatching {
         story(html, url, null, Jsoup.parse(html, url))?.let { Jsoup.parse(it).text().length } ?: 0
     }.getOrDefault(0)
@@ -428,6 +446,13 @@ constructor(
         }
 
         /** Whether [feed] is the saved pages' feed (or the For you one), which syncing and OPML exports skip. */
+        /** Lede: how many characters of [html] a reader would see (hidden blocks and page-frame leftovers don't count). */
+        fun seenLength(html: String): Int = runCatching {
+            val doc = Jsoup.parse(html)
+            doc.select("script, style, noscript, template, [hidden], [aria-hidden=true], [style*=display:none], [style*=display: none], [style*=visibility:hidden]").remove()
+            doc.text().trim().length
+        }.getOrDefault(0)
+
         fun isSavedFeed(feed: Feed): Boolean = feed.url == SAVED_FEED_URL || feed.url == FOR_YOU_URL
 
         /**

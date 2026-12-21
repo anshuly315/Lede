@@ -157,10 +157,12 @@ fun FeedOptionDrawer(
                 feedOptionViewModel.inputNewUrl(lemmyUrl)
             }
             me.ash.reader.brief.list.OwnLookRow(feed?.id?.let { "feed:$it" }) // Brief You (Lede): "Own look · Reset"
+            me.ash.reader.brief.ai.AiTitlesScopeRow(feed?.id?.let { "feed:$it" }, "feed") // Lede (21 Dec): AI titles for this feed
             me.ash.reader.brief.reading.FeedOpenModeRow(feed) { feedOptionViewModel.changeOpenInBrowserPreset() } // Lede (21 Dec): Reader, the page inside Lede, or the browser
             me.ash.reader.brief.feeds.FeedOptions( // Brief You
                 fullContent = feed?.isFullContent ?: false, // Brief You
                 browser = feed?.isBrowser ?: false, // Brief You
+                showBrowser = false, // Lede (21 Dec): "Stories from this feed open as" has Browser
                 notification = feed?.isNotification ?: false, // Brief You
                 onFullContent = { feedOptionViewModel.changeParseFullContentPreset() }, // Brief You
                 onBrowser = { feedOptionViewModel.changeOpenInBrowserPreset() }, // Brief You

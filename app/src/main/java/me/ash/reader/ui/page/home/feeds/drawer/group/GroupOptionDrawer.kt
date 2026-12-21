@@ -110,6 +110,7 @@ fun GroupOptionDrawer(
             // Lede (owner, 13 Dec): the folder's look first: its colour, its icon (quick picks and More), the stories switch.
             me.ash.reader.brief.feeds.GroupColourPicker(group?.id, iconRow = { me.ash.reader.brief.feeds.GroupIconQuickRow(group?.id) { showIconDialog = true } })
             me.ash.reader.brief.list.OwnLookRow(group?.id?.let { "group:$it" }) // Brief You (Lede): "Own look · Reset"
+            me.ash.reader.brief.ai.AiTitlesScopeRow(group?.id?.let { "group:$it" }, "folder") // Lede (21 Dec): AI titles for this folder
             me.ash.reader.brief.feeds.SettingTiles( // Brief You: each asks before applying to all its feeds
                 fullContent = null, browser = null, notification = null, // Brief You
                 onFullContent = { viewModel.showAllParseFullContentDialog() }, // Brief You

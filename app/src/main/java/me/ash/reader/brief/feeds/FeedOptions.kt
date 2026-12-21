@@ -1,5 +1,7 @@
 package me.ash.reader.brief.feeds
 
+import androidx.compose.foundation.layout.padding
+import me.ash.reader.brief.ui.selectedLookClip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,9 +65,12 @@ fun FeedOptions(
     isMoveToGroup: Boolean = false,
     clear: Pair<String, () -> Unit>? = null,
     remove: Pair<String, () -> Unit>? = null,
+    /** Lede (21 Dec): a feed's own sheet has "Stories open as" instead of the In browser tile. */
+    showBrowser: Boolean = true,
 ) {
     Column {
         SettingTiles(
+            showBrowser = showBrowser,
             fullContent = fullContent,
             browser = browser,
             notification = notification,
@@ -97,10 +102,11 @@ fun SettingTiles(
     onFullContent: () -> Unit,
     onBrowser: () -> Unit,
     onNotification: () -> Unit,
+    showBrowser: Boolean = true,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         SheetTile(Icons.AutoMirrored.Outlined.Article, stringResource(R.string.sheet_full_content), fullContent, onFullContent, Modifier.weight(1f))
-        SheetTile(Icons.Outlined.OpenInBrowser, stringResource(R.string.sheet_browser), browser, onBrowser, Modifier.weight(1f))
+        if (showBrowser) SheetTile(Icons.Outlined.OpenInBrowser, stringResource(R.string.sheet_browser), browser, onBrowser, Modifier.weight(1f))
         SheetTile(Icons.Outlined.Notifications, stringResource(R.string.sheet_notify), notification, onNotification, Modifier.weight(1f))
     }
 }
@@ -117,30 +123,30 @@ fun GroupChips(
     onGroupClick: (String) -> Unit,
     onAddNewGroup: (() -> Unit)? = null,
 ) {
-    androidx.compose.foundation.layout.FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        groups.forEach {
-            RYSelectionChip(content = it.name, selected = it.id == selectedGroupId) { onGroupClick(it.id) }
-        }
-        if (onAddNewGroup != null) {
-            Box(
-                modifier =
-                    Modifier.size(36.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                        .clickable { onAddNewGroup() },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Outlined.Add,
-                    contentDescription = stringResource(R.string.create_new_group),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
+    // Lede (owner, 22 Dec, mock-up move-to-folder, pick B): the same choice boxes as the rest of the sheet, three across,
+    // so the folder picker follows Classic, Expressive and E-ink as they do (it was a row of pills).
+    val cells: List<Group?> = groups + (if (onAddNewGroup != null) listOf<Group?>(null) else emptyList())
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        cells.chunked(3).forEach { line ->
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                line.forEach { g ->
+                    val on = g != null && g.id == selectedGroupId
+                    Box(
+                        modifier = Modifier.weight(1f).height(40.dp)
+                            .selectedLookClip(on, androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small))
+                            .clickable { me.ash.reader.brief.ui.LedeHaptics.tap(); if (g != null) onGroupClick(g.id) else onAddNewGroup?.invoke() }
+                            .padding(horizontal = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        androidx.compose.material3.Text(
+                            g?.name ?: "+ New",
+                            style = MaterialTheme.typography.labelLarge, maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on), color = me.ash.reader.brief.ui.SelectedLook.content(on),
+                        )
+                    }
+                }
+                repeat(3 - line.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
             }
         }
     }

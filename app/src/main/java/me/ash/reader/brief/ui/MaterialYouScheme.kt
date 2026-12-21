@@ -232,8 +232,20 @@ private fun materialYouColorSchemeRaw(
         is ThemeColorSource.Seed -> seededScheme(source.color, isDark, isAmoled, style, contrast)
         ThemeColorSource.Lede -> ledeScheme(isDark, isAmoled, contrast)
         is ThemeColorSource.Look -> lookScheme(source.look.forDark(isDark))
-    }
+    }.let { if (!isDark && source !is ThemeColorSource.Look) it.lighterCards() else it }
 }
+
+/**
+ * Lede (owner, 22 Dec, mock-up lighter-cards, pick A): in light mode Material's card colours sat a heavy grey step below
+ * the page with every theme colour. The cards and folder headers move halfway back to the page; the page, text, and
+ * the coloured roles stay. Dark mode and the hand-made colour looks are not touched.
+ */
+private fun ColorScheme.lighterCards(): ColorScheme = copy(
+    surfaceContainerLow = androidx.compose.ui.graphics.lerp(surface, surfaceContainerLow, 0.5f),
+    surfaceContainer = androidx.compose.ui.graphics.lerp(surface, surfaceContainer, 0.5f),
+    surfaceContainerHigh = androidx.compose.ui.graphics.lerp(surface, surfaceContainerHigh, 0.5f),
+    surfaceContainerHighest = androidx.compose.ui.graphics.lerp(surface, surfaceContainerHighest, 0.6f),
+)
 
 /** Lede (12 Dec): the whole scheme of a colour look, every role set (light or dark is the look's own). */
 fun lookScheme(look: ColourLook): ColorScheme = when (look) {
@@ -631,11 +643,14 @@ fun ColorScheme.readable(): ColorScheme = separated().readableText()
  */
 private fun ColorScheme.separated(): ColorScheme {
     val page = background
-    val card = readableOn(surfaceContainer, page, 1.2f)
+    // Lede (owner, 22 Dec, mock-up lighter-cards, pick A): by day the 19 Dec steps read as heavy grey cards, so in light
+    // mode they are about a third (cards 1.07 : 1, raised boxes 1.11 / 1.15 : 1; owner: "something between a and b"). Dark and AMOLED keep the 19 Dec steps.
+    val day = page.luminance() > 0.5f
+    val card = readableOn(surfaceContainer, page, if (day) 1.07f else 1.2f)
     return copy(
         surfaceContainer = card,
-        surfaceContainerHigh = readableOn(surfaceContainerHigh, page, 1.3f),
-        surfaceContainerHighest = readableOn(surfaceContainerHighest, page, 1.4f),
+        surfaceContainerHigh = readableOn(surfaceContainerHigh, page, if (day) 1.11f else 1.3f),
+        surfaceContainerHighest = readableOn(surfaceContainerHighest, page, if (day) 1.15f else 1.4f),
         secondaryContainer = readableOn(readableOn(secondaryContainer, page, 1.5f), card, 1.5f),
         outlineVariant = readableOn(outlineVariant, card, 1.6f),
     )

@@ -48,6 +48,7 @@ object TabMarks {
         if (prefs != null) return
         val p = context.applicationContext.getSharedPreferences("lede_tab_marks", Context.MODE_PRIVATE)
         prefs = p
+        me.ash.reader.brief.ui.style.ClassicCalm.init(context)
         for (l in looks) for (m in Mark.entries) {
             val k = "$l.${m.name}"
             state[k] = if (p.contains(k)) p.getBoolean(k, false) else default(l, m)
@@ -62,10 +63,10 @@ object TabMarks {
     }
 
     private fun default(look: String, m: Mark): Boolean = when (m) {
-        Mark.Pill -> true
+        Mark.Pill -> !(look == "classic" && me.ash.reader.brief.ui.style.ClassicCalm.on) // Lede (22 Dec): calm Classic marks the tab by its bold name alone
         Mark.Press -> look != "eink"
         Mark.Own -> look == "expressive"
-        Mark.Bold -> look == "eink"
+        Mark.Bold -> look == "eink" || (look == "classic" && me.ash.reader.brief.ui.style.ClassicCalm.on)
         Mark.Underline, Mark.Tick -> false
     }
 

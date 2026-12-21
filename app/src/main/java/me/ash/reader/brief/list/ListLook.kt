@@ -304,7 +304,14 @@ object ListLook {
             showName = own.showName ?: LocalFlowArticleListFeedName.current.value,
             showTime = own.showTime ?: LocalFlowArticleListTime.current.value,
             show = show,
-            colourLine = own.colourLine ?: all.colourLine ?: true,
+            colourLine = own.colourLine ?: all.colourLine ?: colourLineByLook,
         )
     }
 }
+
+/**
+ * Lede (owner, 22 Dec: "classic was light and quiet"): until the Colour line tile is tapped (View menu), Classic's
+ * lists have no coloured line down the side; Expressive keeps it. A picked value always wins.
+ */
+val colourLineByLook: Boolean
+    get() = !(me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic && !me.ash.reader.brief.ui.style.BriefStyle.paper)

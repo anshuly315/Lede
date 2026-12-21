@@ -208,7 +208,7 @@ object SettingsIndex {
         Extra("Add feeds: order of More topics", Route.Notifications, "Startup & alerts › On start (hold)", "topics sort"),
         Extra("Where the AI summary shows", Route.AiModel, "AI › At start (hold)", "summary box placement"),
         Extra("Pocket AI look", Route.AiModel, "AI › At start (hold)", "brain star icon"),
-        Extra("Plain headlines", Route.AiModel, "AI › At start (hold)", "clickbait titles rewrite"),
+        Extra("AI titles", Route.AiModel, "AI › At start (hold)", "plain headlines clickbait long titles rewrite shorter prompt"),
         // Synonyms for older pages
         Extra("Fonts", Route.ColorAndStyle, "Color and style", "typeface typography text"),
         // Lede (9 Dec): shown by holding the Colour card; the page opens them when the search picks one.

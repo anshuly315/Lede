@@ -258,6 +258,10 @@ fun FeedsPageHoldOptions() {
         val all = me.ash.reader.brief.feeds.FeedsWideLayout.entries
         me.ash.reader.brief.feeds.FeedsLayoutPrefs.setWide(context, all[(me.ash.reader.brief.feeds.FeedsLayoutPrefs.wide.ordinal + 1) % all.size])
     }) {}
+    ClassicCalm.init(context)
+    SettingItem(title = "Calm Classic", desc = "In Classic: no rings round the fold arrows, the chosen tab in bold only", icon = Icons.Outlined.Dashboard, onClick = { ClassicCalm.set(context, !ClassicCalm.on) }) {
+        RYSwitch(activated = ClassicCalm.on) { ClassicCalm.set(context, !ClassicCalm.on) }
+    }
     SettingItem(title = stringResource(R.string.always_expand), desc = "Folders on the Feeds page open when Lede starts", icon = Icons.Outlined.UnfoldMore, onClick = { (!expand).put(context, scopeX) }) {
         RYSwitch(activated = expand.value) { (!expand).put(context, scopeX) }
     }
@@ -418,13 +422,7 @@ fun AiHoldOptions() {
             me.ash.reader.brief.ai.PocketAiIcon(size = 36.dp, progress = null, ready = true, tappable = false)
         }
     }
-    run { // Lede (owner, 8 Dec): Plain headlines
-        val at = me.ash.reader.brief.ai.AiTitles
-        at.init(context)
-        SettingItem(title = "Plain headlines", desc = "Pocket AI rewrites titles that look like clickbait as they show in a list. Tap the AI title mark for the original", icon = Icons.Outlined.AutoFixHigh, onClick = { at.setPlain(context, !at.plain) }) {
-            RYSwitch(activated = at.plain) { at.setPlain(context, !at.plain) }
-        }
-    }
+    me.ash.reader.brief.ai.AiTitlesSettings() // Lede (owner, 21 Dec, mock-up "ai-titles"); it was "Plain headlines"
     SettingItem(title = stringResource(R.string.ai_settings_instructions), desc = "How article summaries, group gists and Triage cards are written", icon = Icons.Outlined.EditNote, onClick = { go(me.ash.reader.ui.page.nav3.key.Route.BriefingPrompts) }) {}
     RadioDialog(
         visible = boxDialog,

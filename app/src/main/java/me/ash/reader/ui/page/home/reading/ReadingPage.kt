@@ -425,6 +425,7 @@ fun ReadingPage(
                                         // app's or the feed's choice, or flipped from the ⋮ menu.
                                         val ledePage = readingUiState.articleWithFeed?.takeIf { it.article.id == articleId }
                                             ?.let { me.ash.reader.brief.reading.OpenMode.pageShown(it.article.id, it.feed) && it.article.link.startsWith("http") } == true
+                                        androidx.compose.runtime.SideEffect { if (readerState.articleId == articleId) me.ash.reader.brief.reading.OpenMode.pageNow = ledePage }
                                         if (ledePage) me.ash.reader.brief.reading.SitePageView(readingUiState.articleWithFeed!!.article.link, paddings)
                                         else androidx.compose.runtime.CompositionLocalProvider(
                                             me.ash.reader.infrastructure.preference.LocalReadingRenderer provides

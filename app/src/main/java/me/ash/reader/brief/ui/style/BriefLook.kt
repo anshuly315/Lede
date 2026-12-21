@@ -37,8 +37,16 @@ object BriefLook {
     const val IMAGE_DEFAULT = 80f
     const val CORNER_DEFAULT = 16f
 
-    var mode by mutableStateOf(ListMode.Magazine)
-        private set
+    /**
+     * Lede (owner, 22 Dec: "in classic keep the default view title while in expressive the default can be list view"):
+     * each look keeps its own list layout. Until one is picked in a look, Classic starts in Titles and Expressive in
+     * Magazine. The layout picked before this (one for every look) stays as Expressive's and E-ink's.
+     */
+    private val modePicks = androidx.compose.runtime.mutableStateMapOf<String, ListMode>()
+    private fun lookKey(): String = if (BriefStyle.paper) "eink" else if (BriefStyle.design == DesignStyle.Classic) "classic" else "expressive"
+    var mode: ListMode
+        get() = modePicks[lookKey()] ?: when (lookKey()) { "classic" -> ListMode.Headlines; "eink" -> ListMode.Text; else -> ListMode.Magazine }
+        private set(value) { modePicks[lookKey()] = value }
     var density by mutableStateOf(ListDensity.Comfortable)
         private set
     /** The picture's size in dp: the side picture's width and height, or half the card picture's height. */
@@ -153,9 +161,9 @@ object BriefLook {
             ListMode.Cards -> { listFontPct = 110f + 10f * inside; imageSize = 50f + 40f * inside }
             else -> {}
         }
-        if (changeMode) { mode = newMode; modePicked = true }
+        if (changeMode) mode = newMode
         prefs(context).edit {
-            if (changeMode) putString("mode", newMode.name)
+            if (changeMode) putString("mode_" + lookKey(), newMode.name)
             putFloat("listFontPct", listFontPct); putFloat("imageSize", imageSize)
         }
         return newMode
@@ -205,8 +213,11 @@ object BriefLook {
     fun init(context: Context) {
         if (ready) return
         val prefs = prefs(context)
-        mode = ListMode.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: ListMode.Magazine
-        modePicked = prefs.contains("mode")
+        val old = ListMode.entries.firstOrNull { it.name == prefs.getString("mode", null) }
+        for (l in listOf("classic", "expressive", "eink")) {
+            val own = ListMode.entries.firstOrNull { it.name == prefs.getString("mode_$l", null) } ?: if (l == "expressive") old else null
+            if (own != null) modePicks[l] = own
+        }
         density = ListDensity.entries.firstOrNull { it.name == prefs.getString("density", null) } ?: ListDensity.Comfortable
         imageSize = prefs.getFloat("imageSize", IMAGE_DEFAULT).coerceIn(48f, 140f)
         cornerStored = prefs.getFloat("corner", CORNER_DEFAULT).coerceIn(0f, 32f)
@@ -229,16 +240,15 @@ object BriefLook {
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     /** Lede (adaptive UI, owner 9 Dec): a layout has been picked; until then a wide list starts in Cards. */
-    var modePicked by mutableStateOf(false)
-        private set
+    val modePicked: Boolean get() = lookKey() in modePicks
 
     /** The layout a list without its own uses: the pick, or Cards for a list alone on a wide screen (600 dp and up). */
     val effectiveMode: ListMode
         get() = if (!modePicked && me.ash.reader.brief.ui.adaptive.LedeWideList.alone) ListMode.Cards else mode
 
     fun setMode(context: Context, value: ListMode) {
-        init(context); mode = value; modePicked = true
-        prefs(context).edit { putString("mode", value.name) }
+        init(context); mode = value
+        prefs(context).edit { putString("mode_" + lookKey(), value.name) }
     }
 
     fun setDensity(context: Context, value: ListDensity) {

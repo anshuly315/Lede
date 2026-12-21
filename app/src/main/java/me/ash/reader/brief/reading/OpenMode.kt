@@ -52,6 +52,8 @@ object OpenMode {
     private val feeds = mutableStateMapOf<String, Mode>()
     /** Stories flipped by hand this run (⋮ › Show the page / Show the reader), by article id. */
     val showing = mutableStateMapOf<String, Boolean>()
+    /** Whether the open story is showing the site's page now (the bar greys what only the reader can do). */
+    var pageNow by mutableStateOf(false)
     private var ready = false
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

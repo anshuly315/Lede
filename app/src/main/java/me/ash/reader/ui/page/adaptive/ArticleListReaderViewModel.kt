@@ -478,7 +478,7 @@ constructor(
                     val item = rssService.get().findArticleById(id) ?: listItem
                     val read = android.os.SystemClock.uptimeMillis()
                     val content =
-                        if (item.feed.isFullContent || me.ash.reader.brief.reading.FullArticleChoice.has(id)) { // Brief You (Lede): or opened in full before
+                        if (item.feed.isFullContent || (me.ash.reader.brief.reading.FullArticleChoice.has(id) && !me.ash.reader.brief.readlater.ReadLater.isSavedFeed(item.feed))) { // Brief You (Lede): or opened in full before; not a saved page (21 Dec)
                             // Only a full text already kept; one still to fetch is fetched on opening.
                             readerCacheHelper.readFullContent(id).getOrNull()?.let {
                                 ReaderState.FullContent(FeedContent.forReaderInBackground(it, item.article.link, item.article.title))
@@ -507,7 +507,7 @@ constructor(
             viewModelScope.async {
                 val item = rssService.get().findArticleById(id) ?: throw IllegalStateException("article $id not found")
                 val content =
-                    if (item.feed.isFullContent || me.ash.reader.brief.reading.FullArticleChoice.has(item.article.id)) { // Brief You (Lede)
+                    if (item.feed.isFullContent || (me.ash.reader.brief.reading.FullArticleChoice.has(item.article.id) && !me.ash.reader.brief.readlater.ReadLater.isSavedFeed(item.feed))) { // Brief You (Lede)
                         readerCacheHelper.readOrFetchFullContent(item.article).getOrNull()?.let {
                             ReaderState.FullContent(FeedContent.forReaderInBackground(it, item.article.link, item.article.title))
                         }
@@ -583,7 +583,7 @@ constructor(
 
     suspend fun ReaderState.renderContent(articleWithFeed: ArticleWithFeed): ReaderState {
         val contentState =
-            if (articleWithFeed.feed.isFullContent || me.ash.reader.brief.reading.FullArticleChoice.has(articleWithFeed.article.id)) { // Brief You (Lede): opened in full before
+            if (articleWithFeed.feed.isFullContent || (me.ash.reader.brief.reading.FullArticleChoice.has(articleWithFeed.article.id) && !me.ash.reader.brief.readlater.ReadLater.isSavedFeed(articleWithFeed.feed))) { // Brief You (Lede): opened in full before
                 val fullContent =
                     readerCacheHelper.readFullContent(articleWithFeed.article.id).getOrNull()
                 if (fullContent != null) ReaderState.FullContent(FeedContent.forReaderInBackground(fullContent, articleWithFeed.article.link, articleWithFeed.article.title)) // Brief You: tidied, off the main thread
@@ -606,6 +606,14 @@ constructor(
     }
 
     fun renderFullContent() {
+        // Lede (owner, 21 Dec, the NYT story): a saved page's full article is the saved text itself. The old plain fetch
+        // gave an empty page for sites that only show the story to a browser, and that empty copy then opened every
+        // time. The button now loads the page again through the hidden browser (as Smart RSS's "Scrape Web" does).
+        _readingUiState.value.articleWithFeed?.takeIf { it.article.id == currentArticle?.id && me.ash.reader.brief.readlater.ReadLater.isSavedFeed(it.feed) }?.let {
+            me.ash.reader.brief.reading.FullArticleChoice.set(it.article.id, false)
+            me.ash.reader.brief.readlater.SavedReload.ask(it.article.id)
+            return
+        }
         me.ash.reader.brief.reading.FullArticleChoice.set(currentArticle?.id, true) // Brief You (Lede): opens in full next time too
         val fetchJob =
             viewModelScope.launch {

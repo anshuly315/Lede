@@ -40,8 +40,16 @@ fun LinkOnlyCard(articleWithFeed: ArticleWithFeed?, onFetched: () -> Unit = {}) 
     // Lede (21 Dec): a saved page that came back with almost no story (The Times of India gave its author's bio)
     // is quietly loaded again too; only a link-only page shows this card.
     val thin = !linkOnly && ReadLater.isSavedFeed(a.feed) &&
-        androidx.compose.runtime.remember(a.article.id, a.article.rawDescription) { org.jsoup.Jsoup.parse(a.article.rawDescription).text().length < 500 }
-    if (!linkOnly && !thin) return
+        androidx.compose.runtime.remember(a.article.id, a.article.rawDescription, a.article.fullContent) {
+            // Lede (owner, 21 Dec, the NYT story on the phone): only words a reader would see count; a page frame's
+            // hidden blocks (noscript, templates, display:none) made an empty story look long enough.
+            val seen = ReadLater.seenLength(a.article.rawDescription)
+            val full = a.article.fullContent?.let { ReadLater.seenLength(it) }
+            android.util.Log.d("LedeSaved", "saved story text: ${seen} seen, ${org.jsoup.Jsoup.parse(a.article.rawDescription).text().length} in all, full article ${full ?: "none"}")
+            seen < 500 && (full ?: 0) < 500
+        }
+    val forced = SavedReload.asked[a.article.id] ?: 0 // the full-article button asked for the page again
+    if (!linkOnly && !thin && forced == 0) return
     val context = LocalContext.current
     var trying by androidx.compose.runtime.remember(a.article.id) { androidx.compose.runtime.mutableStateOf(true) }
     // Lede (owner, 21 Dec, as Smart RSS does): the page can be opened inside Lede to pass the site's own check (or to
@@ -49,18 +57,23 @@ fun LinkOnlyCard(articleWithFeed: ArticleWithFeed?, onFetched: () -> Unit = {}) 
     var round by androidx.compose.runtime.remember(a.article.id) { androidx.compose.runtime.mutableIntStateOf(0) }
     var inside by androidx.compose.runtime.remember(a.article.id) { androidx.compose.runtime.mutableStateOf(false) }
     val fetched by androidx.compose.runtime.rememberUpdatedState(onFetched)
-    androidx.compose.runtime.LaunchedEffect(a.article.id, round) {
+    androidx.compose.runtime.LaunchedEffect(a.article.id, round, forced) {
         trying = true
-        val ok = runCatching {
-            dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext, ReadLaterEntryPoint::class.java)
-                .readLater().refetch(a.article.id)
-        }.getOrDefault(false)
+        // The retry gives up after half a minute (a site that never answers left the card waiting for ever).
+        val ok = kotlinx.coroutines.withTimeoutOrNull(30_000L) {
+            runCatching {
+                dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext, ReadLaterEntryPoint::class.java)
+                    .readLater().refetch(a.article.id)
+            }.getOrDefault(false)
+        } ?: false
+        android.util.Log.d("LedeSaved", "loaded again: $ok")
         trying = false
         if (ok) fetched()
     }
     // Lede (owner, 21 Dec, NYT "Eisenkot"): a thin page stays quiet only while it's tried again; if that fails, the
     // card offers the page itself instead of leaving the story empty.
-    if (thin && trying) return
+    // (Shown while it tries too: a hidden retry looked like an empty story.)
+    if (!linkOnly && !thin && !trying) return // a readable story loaded again by the button: nothing to say once done
     val site = runCatching { java.net.URI(a.article.link).host.removePrefix("www.") }.getOrNull() ?: "The site"
     val check = !trying && site in HiddenPage.askedForCheck
     if (inside) SitePage(a.article.link, site, onDone = { inside = false; round++ })
@@ -133,4 +146,10 @@ private fun SitePage(url: String, site: String, onDone: () -> Unit) {
             }
         }
     }
+}
+
+/** Lede (owner, 21 Dec): the full-article button on a saved page asks for the page to be loaded again; the card does it. */
+object SavedReload {
+    val asked = androidx.compose.runtime.mutableStateMapOf<String, Int>()
+    fun ask(articleId: String) { asked[articleId] = (asked[articleId] ?: 0) + 1 }
 }

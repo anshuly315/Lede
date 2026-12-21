@@ -1,5 +1,6 @@
 package me.ash.reader.brief.search
 
+import androidx.compose.ui.graphics.luminance
 import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -171,6 +172,7 @@ private fun search(all: List<Resolved>, query: String): List<Resolved> {
 /** The search bar at the top of the Settings page. */
 @Composable
 fun SettingsSearchBar(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val searchFill = MaterialTheme.colorScheme.let { if (it.background.luminance() > 0.5f) it.surfaceContainer else it.surfaceContainerHigh }
     TextField(
         value = query,
         onValueChange = onQueryChange,
@@ -189,8 +191,9 @@ fun SettingsSearchBar(query: String, onQueryChange: (String) -> Unit, modifier: 
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         colors =
             TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                // Lede (owner, 22 Dec: "match it"): by day the box takes the cards' colour, so it is no darker than they are.
+                focusedContainerColor = searchFill,
+                unfocusedContainerColor = searchFill,
                 focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
                 unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
                 disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,

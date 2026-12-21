@@ -4,6 +4,7 @@ package me.ash.reader.brief.reading
 
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.border
 import me.ash.reader.brief.ui.adaptive.ledeEdgeRules // Lede
 
@@ -189,6 +190,7 @@ fun BottomBar(
                     val aiOn = here != null && me.ash.reader.brief.ai.SummaryBox.shownFor == here
                     val bAi: @Composable () -> Unit = { Box {
                     PillButton(
+                        enabled = !me.ash.reader.brief.reading.OpenMode.pageNow, // Lede (21 Dec): the site's page has no text for the AI
                         icon = if (aiOn) Icons.Filled.AutoAwesome else Icons.Outlined.AutoAwesome,
                         tint = if (aiOn) barAccent(0xFF1565C0, 0xFF64B5F6) else null,
                         burst = aiOn, // Lede (owner, 9 Dec): a blue sparkle burst as the summary opens, like the star's
@@ -218,6 +220,7 @@ fun BottomBar(
                     )
                     } }
                     val bFullText: @Composable () -> Unit = { PillButton(
+                        enabled = !me.ash.reader.brief.reading.OpenMode.pageNow, // Lede (21 Dec): the site's page is already the whole page
                         icon =
                             if (isFullContent) Icons.AutoMirrored.Filled.Article
                             else Icons.AutoMirrored.Outlined.Article,
@@ -421,6 +424,8 @@ private fun PillButton(
     )
     val ring = LocalRing.current
     val push = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    val expressiveMotion = !me.ash.reader.brief.ui.plainTitles // Expressive; Classic and E-ink are the plain looks
+    val ringInk = LocalContentColor.current
     val pushScope = androidx.compose.runtime.rememberCoroutineScope()
     val paperRing = me.ash.reader.brief.ui.style.BriefStyle.paper
     var label by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
@@ -438,6 +443,9 @@ private fun PillButton(
                     // Lede (owner, 21 Dec): a solid ring, not a tinted disc.
                     else Modifier.border(1.5.dp, LocalContentColor.current.copy(alpha = 0.6f), CircleShape)
                 )
+                // Lede (owner, 21 Dec: "apply default animations appropriately"): in Expressive the ring also fills
+                // for a moment as the arrow is tapped; Classic only nudges, quietly; E-ink stays still.
+                .then(if (ring && nudge != null && expressiveMotion) Modifier.drawBehind { drawCircle(ringInk.copy(alpha = 0.22f * push.value.coerceIn(0f, 1f))) } else Modifier)
                 .combinedClickable(
                     enabled = true,
                     role = Role.Button,
@@ -448,9 +456,10 @@ private fun PillButton(
                     },
                     onClick = {
                         if (enabled) {
-                            if (nudge != null && !me.ash.reader.brief.motion.TabMarks.still) pushScope.launch {
+                            if (nudge != null && !me.ash.reader.brief.motion.TabMarks.still && !me.ash.reader.brief.ui.style.BriefStyle.paper) pushScope.launch {
                                 push.animateTo(1f, androidx.compose.animation.core.tween(90))
-                                push.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 600f))
+                                if (expressiveMotion) push.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 600f))
+                                else push.animateTo(0f, androidx.compose.animation.core.tween(140))
                             }
                             onClick(); if (tellOnTap?.invoke() == true) label = hint ?: description
                         }
@@ -462,7 +471,7 @@ private fun PillButton(
             icon,
             contentDescription = description,
             modifier = Modifier.size(iconSize)
-                .then(if (nudge != null) Modifier.graphicsLayer { translationX = nudge.x * push.value * 5.dp.toPx(); translationY = nudge.y * push.value * 5.dp.toPx() } else Modifier)
+                .then(if (nudge != null) Modifier.graphicsLayer { val far = (if (expressiveMotion) 5.dp else 3.dp).toPx(); translationX = nudge.x * push.value * far; translationY = nudge.y * push.value * far } else Modifier)
                 .then(if (working) workingMotion() else Modifier)
                 .then(if (burst != null) Modifier.starBurst(burst, circle = burstCircle, sparks = burstSparks) else Modifier),
             tint = tint ?: if (enabled) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.38f),

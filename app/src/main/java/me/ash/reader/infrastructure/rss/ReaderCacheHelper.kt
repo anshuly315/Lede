@@ -64,10 +64,31 @@ constructor(
         }
     }
 
-    private suspend fun fetchFullContentInternal(article: Article): Result<String> {
+    /** Lede: stories whose page the hidden browser was already tried for, this run (a thin page isn't tried over and over). */
+    private val browserTried = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    /**
+     * Lede (owner, 21 Dec: "i want those too", as Smart RSS's Scrape Web): when the plain page has no story, the page
+     * is loaded in the hidden browser and read there. Only when a story is opened ([browser]); the background fetch
+     * for Full content feeds keeps to plain requests, so a refresh never opens dozens of hidden pages.
+     */
+    private suspend fun throughBrowser(article: Article, plain: String?): String? {
+        if (!browserTried.add(article.id)) return null
+        val seen = plain?.let { me.ash.reader.brief.readlater.ReadLater.seenLength(it) } ?: 0
+        if (seen >= 500) return null
+        return runCatching {
+            dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext, me.ash.reader.brief.readlater.ReadLaterEntryPoint::class.java)
+                .readLater().browserStory(article.link, article.title)
+        }.getOrNull()?.takeIf { me.ash.reader.brief.readlater.ReadLater.seenLength(it) > seen }
+    }
+
+    private suspend fun fetchFullContentInternal(article: Article, browser: Boolean = false): Result<String> {
         return withContext(ioDispatcher) {
             runCatching {
-                val fullContent = rssHelper.parseFullContent(article.link, article.title)
+                me.ash.reader.brief.readlater.BrowserSites.init(context)
+                val plain = if (browser && me.ash.reader.brief.readlater.BrowserSites.needs(article.link)) null
+                    else runCatching { rssHelper.parseFullContent(article.link, article.title) }.getOrNull()
+                val fullContent = (if (browser) throughBrowser(article, plain) else null) ?: plain ?: throw java.io.IOException("The page couldn't be loaded")
                 if (fullContent.isNotBlank()) {
                     writeContentToCache(fullContent, article.id)
                     fullContent
@@ -81,8 +102,13 @@ constructor(
         return withContext(ioDispatcher) {
             runCatching {
                 val result = readFullContent(article.id)
-                if (result.isSuccess) return@withContext result
-                return@withContext fetchFullContentInternal(article)
+                if (result.isSuccess) {
+                    // Lede: a kept copy with no story in it (fetched the plain way) gets one try in the hidden browser.
+                    val better = throughBrowser(article, result.getOrNull())
+                    if (better != null) { writeContentToCache(better, article.id); return@withContext Result.success(better) }
+                    return@withContext result
+                }
+                return@withContext fetchFullContentInternal(article, browser = true)
             }
         }
     }

@@ -228,4 +228,99 @@ running Readability on the live page; a "human check" step the owner completes; 
 
 **Mock-up waiting**: ai-titles (AI titles for the app, a folder, a feed or one story; Plain and Shorter prompts).
 
-**Still open**: phone checks of r84 to r90; light feeds off on the phone; the plain sliding pill's edge.
+**Still open**: phone checks of r84 to r90; light feeds off on the phone. (The sliding pill's edge: done in r95.)
+
+## 21 Dec late night (builds r91 to r96; not committed yet)
+
+**AI titles** (r91, mock-up ai-titles): Settings › AI › "AI titles" opens in place: Off / Only titles that need it /
+Every title; Plain and Shorter each with a switch and an editable prompt ("Lede's wording" puts it back); a word limit
+(8 to 24, starts at 14). Feed and folder options get "AI titles: Same as the app / On / Off" (feed beats folder beats
+app). The story menu has "Rewrite title · plain" and "Rewrite title · shorter". A story with only a headline is skipped.
+
+**Saved pages** (r92, r93): the "couldn't get the whole story" card counts only text you can see, shows while it retries
+and gives up after 30 s. A saved page no longer opens an old "full article" copy (that copy was the empty NYT page behind
+the blank Eisenkot story); the full-article button on a saved page reloads it through the hidden browser instead.
+
+**As Smart RSS reads pages** (r94, owner: "i want those both", "i want those too"): `brief/readlater/BrowserSites.kt`.
+- A story's page is asked for in the phone's own browser's name (feeds are not; Reddit is left out).
+- A site that needed the hidden browser is remembered for two weeks and skips the plain try.
+- The full-article button and "Full content" feeds try the hidden browser with Readability once when the plain page has
+  no story. Only when a story is opened; the background fetch keeps to plain requests.
+
+**Small ones** (r95): AI and full article are greyed while the site's page shows; a feed's sheet no longer has the
+"In browser" tile (the four boxes have Browser; a folder's sheet keeps it); the Edge setting draws on the sliding pill too.
+
+**Each look's own defaults** (r95, r96; all changeable, a picked value always wins):
+- Already by look: fonts, tab marks, bar motion and shape, picture corners, glass values, page titles, list top bar.
+- Arrow buttons: Expressive nudges 5 dp with a spring and the ring fills for a moment; Classic nudges 3 dp and eases
+  back; E-ink stays still.
+- Plain pill edge: Classic starts on Soft; Expressive and E-ink start on Off.
+
+**Checked on the phone (r91)**: the Eisenkot story was still blank (cause above); another saved page read fine.
+**Not checked on any screen**: everything in r92 to r96; AI titles settings; open mode's flip back and feed boxes.
+**Mistake to know of**: two Back presses and the text "AI titles" went into Strata when it came to the front mid-check;
+it went from its Network page to its home screen, nothing else.
+
+## 22 Dec, after midnight (builds r97 to r99; not committed yet)
+
+**Classic list would not scroll** (r97; the fault was in r85 to r96, so also in what is on GitHub): the plain small
+title bar has no scroll behaviour, and the list still handed its scroll to the unattached one, which swallowed every
+swipe. E-ink had it too. Seen fixed on the phone.
+
+**Folders start folded** (r97): the "folders open when Lede starts" switch now starts off. Seen.
+
+**Lighter cards by day** (r98, mock-up 2026-12-22/lighter-cards, pick A): the 19 Dec "visible step" rule in
+`MaterialYouScheme.separated()` asks for half the step in light mode (cards 1.1 : 1, raised 1.14 / 1.19); dark and AMOLED
+keep 1.2 / 1.3 / 1.4. Measured on the phone, Lede colour: cards #E3E4EE to #EEEEF5, folder headers #DADCE5 to #E9EAF1.
+
+**Calm Classic** (r98, r99; `brief/ui/style/ClassicCalm.kt`; owner: "classic was light and quiet", "go with your pick").
+One switch, on to start: hold "Feeds page" in Settings, "Calm Classic". Classic only:
+- lists have no coloured side line until the Colour line tile is tapped (View menu);
+- folder and feed counts are grey; no rings round the fold arrows or the folder button;
+- Settings tiles: one-ink icons on a plain disc, grey status lines;
+- the chosen tab's defaults are the bold name alone (no pill). Marks picked by hand still win.
+On the owner's phone the saved marks were changed by hand to match: Pill off, Underline off, Bold name on.
+
+**Phone checks done (r96 to r99)**: Eisenkot story opens with text (the NYT preview; the rest is behind their paywall);
+AI titles settings and prompt editor; feed sheet has the AI titles and "open as" boxes and no In browser tile; "Show the
+page", greyed AI and full article, "Reader" back. **Not seen**: arrow animations, the sliding pill's edge, a human-check
+page, AI title rewriting and the headline-only message (no model on the phone), E-ink.
+
+## 22 Dec, 1 to 2 am (builds r100 to r102; not committed yet)
+
+**Calm Classic, trimmed** (r100, owner: "keep the settings options colored only and the count colored too"): the counts
+are orange again and the Settings icons and status lines keep their colours. Calm Classic now means: no rings round
+the fold arrows or the folder button, the chosen tab in bold only, no coloured side line in lists.
+
+**Each look keeps its own list layout** (r101, `BriefLook.mode`): saved as `mode_classic` / `mode_expressive` /
+`mode_eink`. Classic starts in Titles, Expressive in Magazine; the layout picked before stays Expressive's and E-ink's.
+
+**Article page** (r101, owner's order): the bar's start is listen, full article, next story (↓), AI, star, for the
+Arrows and Round arrows styles (applied once on update; it can be rearranged again). The top has ✕, then translate,
+share and ⋮; the headphones leave the top while Listen is in the bar. ⋮ no longer has "Mark as unread" (hold the star)
+or "Open in browser" (hold the full-article button; "Show the page" is still there).
+
+**Folder picker in the feed and folder sheets** (r102, mock-up 2026-12-22/move-to-folder, pick B): the same choice
+boxes as the rest of the sheet, three across, in place of the pills. The last box read "+ Create ne…"; it is "+ New"
+in the source, not built yet.
+
+**Seen on the phone (r102, Classic)**: all of the above. **Not done**: Magazine "without summaries, feed icon and name
+only" (the owner's ask; those are the View menu's Summary and Time tiles, shared by every look).
+
+## 22 Dec, 2 to 3 am (builds r103 to r105)
+
+**Each look's list settings** (r103, the table the owner approved; `BriefStyle.switchLists`): the summary, picture,
+feed icon, feed name, time, density and title size are kept per look, like the fonts. A look never visited starts
+from the table; leaving a look saves what it had. On the update, the look in use took its row once.
+- Expressive: Magazine, picture on the right, feed icon and name, no time, no summary, Comfortable, 100%.
+- Classic: Titles, feed icon, time, no summary, Compact, 100%.
+- E-ink: Text, feed name and time, one summary line, no picture, Comfortable, 110%.
+Seen in all three on the phone. Classic shows Magazine there: the owner's own pick, kept.
+
+**Cards by day, between A and B** (r104, owner after the expressive-b-light mock-up): the light-mode steps are now
+cards 1.07 : 1, raised 1.11 / 1.15. Measured in Expressive: cards #F1F1F9, folder headers #ECEDF4, page #F9F9FE.
+Mock-up A and the phone had matched (cards #EDEFF7 vs #EEEEF5); no setting of the owner's was darkening them.
+
+**Settings search box** (r105): by day it takes the cards' colour (it was #E7EAF2, the darkest thing on the page).
+The box on the Settings home is drawn in `SettingsHeader.kt`, not `SettingsSearch.kt` (r105 changed only the in-page
+one); r106 changes the home one too. Built and installed, not yet looked at on the phone.

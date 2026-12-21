@@ -912,7 +912,9 @@ fun FlowPage(
                                             }
                                         },
                                     )
-                                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                                    // Lede (owner, 22 Dec: "can't scroll in classic"): the plain bar has no scroll behaviour, and the
+                                    // unattached one swallowed every swipe (its limit is never set without a bar).
+                                    .then(if (me.ash.reader.brief.ui.plainTitles) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection))
                                     .fillMaxSize(), // Brief You (Lede, #34): the draggable DateScroller replaces the drawn indicator
                             state = listState,
                         ) {

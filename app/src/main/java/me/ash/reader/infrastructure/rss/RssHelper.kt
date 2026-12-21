@@ -155,7 +155,9 @@ constructor(
     @Throws(Exception::class)
     suspend fun parseFullContent(link: String, title: String): String {
         return withContext(ioDispatcher) {
-            val response = response(okHttpClient, link)
+            // Lede (owner, 21 Dec): a story's page is asked for as the phone's browser would (feeds themselves are not).
+            me.ash.reader.brief.readlater.BrowserSites.init(context)
+            val response = okHttpClient.newCall(me.ash.reader.brief.readlater.BrowserSites.pageRequest(link)).executeAsync()
             if (response.isSuccessful) { // Brief You
                 val responseBody = response.body
                 val charset = responseBody.contentType()?.charset()

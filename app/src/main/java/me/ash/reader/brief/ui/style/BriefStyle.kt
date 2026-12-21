@@ -128,6 +128,7 @@ object BriefStyle {
     /** Reads the saved choices, once. Safe to call from anywhere, any number of times. */
     fun init(context: Context) {
         if (ready) return
+        ClassicCalm.init(context)
         val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         scheme = SchemeStyle.entries.firstOrNull { it.name == prefs.getString("scheme", null) } ?: SchemeStyle.TonalSpot
         contrast = ContrastLevel.entries.firstOrNull { it.name == prefs.getString("contrast", null) } ?: ContrastLevel.Standard
@@ -146,6 +147,7 @@ object BriefStyle {
         hiddenUnlocked = prefs.getBoolean("hidden_unlocked", false)
         showLogo = prefs.getBoolean("show_logo", true)
         ready = true
+        listsOnce(context)
     }
 
     private fun prefs(context: Context) =
@@ -277,8 +279,68 @@ object BriefStyle {
         if (this.design != toDesign) setDesign(context, toDesign)
         val app = context.applicationContext
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-            fontSwitch.withLock { switchFonts(app, from, to) }
+            fontSwitch.withLock { switchFonts(app, from, to); switchLists(app, from, to) }
         }
+    }
+
+    /**
+     * Lede (owner, 22 Dec, the look table he approved): what a story list shows is kept per look, as the fonts are.
+     * [desc] is the summary (0 none, 1 short), then the picture, the feed's icon and name, the time, the density and
+     * the title size. A look never visited starts from this table; one that was gets back what it had when left.
+     */
+    private class ListSet(val desc: Int, val image: Boolean, val icon: Boolean, val name: Boolean, val time: Boolean, val density: ListDensity, val fontPct: Float)
+
+    private fun listTable(look: String) = when (look) {
+        "Eink" -> ListSet(1, false, false, true, true, ListDensity.Comfortable, 110f)
+        DesignStyle.Classic.name -> ListSet(0, true, true, false, true, ListDensity.Compact, 100f)
+        else -> ListSet(0, true, true, true, false, ListDensity.Comfortable, 100f)
+    }
+
+    private suspend fun applyLists(context: Context, set: ListSet) {
+        val store = context.dataStore
+        store.put(DataStoreKey.flowArticleListDesc, set.desc)
+        store.put(DataStoreKey.flowArticleListImage, set.image)
+        store.put(DataStoreKey.flowArticleListFeedIcon, set.icon)
+        store.put(DataStoreKey.flowArticleListFeedName, set.name)
+        store.put(DataStoreKey.flowArticleListTime, set.time)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+            BriefLook.setDensity(context, set.density)
+            BriefLook.setListFontPct(context, set.fontPct)
+        }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private suspend fun switchLists(context: Context, from: String, to: String) {
+        val now = context.dataStore.data.first()
+        fun bool(name: String, default: Boolean) = (DataStoreKey.keys[name]?.key as? Preferences.Key<Boolean>)?.let { now[it] } ?: default
+        val descNow = (DataStoreKey.keys[DataStoreKey.flowArticleListDesc]?.key as? Preferences.Key<Int>)?.let { now[it] } ?: 1
+        BriefLook.init(context)
+        prefs(context).edit {
+            putInt("list_desc_$from", descNow)
+            putBoolean("list_image_$from", bool(DataStoreKey.flowArticleListImage, true))
+            putBoolean("list_icon_$from", bool(DataStoreKey.flowArticleListFeedIcon, true))
+            putBoolean("list_name_$from", bool(DataStoreKey.flowArticleListFeedName, true))
+            putBoolean("list_time_$from", bool(DataStoreKey.flowArticleListTime, true))
+            putString("list_density_$from", BriefLook.density.name)
+            putFloat("list_font_$from", BriefLook.listFontPct)
+        }
+        val p = prefs(context)
+        val t = listTable(to)
+        applyLists(context, if (!p.contains("list_desc_$to")) t else ListSet(
+            p.getInt("list_desc_$to", t.desc), p.getBoolean("list_image_$to", t.image), p.getBoolean("list_icon_$to", t.icon),
+            p.getBoolean("list_name_$to", t.name), p.getBoolean("list_time_$to", t.time),
+            ListDensity.entries.firstOrNull { it.name == p.getString("list_density_$to", null) } ?: t.density, p.getFloat("list_font_$to", t.fontPct),
+        ))
+    }
+
+    /** Once, on the update that brought the table: the look in use takes its row of it. */
+    private fun listsOnce(context: Context) {
+        val p = prefs(context)
+        if (p.getBoolean("lists22Dec", false)) return
+        p.edit { putBoolean("lists22Dec", true) }
+        val app = context.applicationContext
+        val look = lookName(design, paper)
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { fontSwitch.withLock { applyLists(app, listTable(look)) } }
     }
 
     @Suppress("UNCHECKED_CAST")

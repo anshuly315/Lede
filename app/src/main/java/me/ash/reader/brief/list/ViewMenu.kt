@@ -175,7 +175,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
     val showIcon = own.showIcon ?: gIcon
     val showName = own.showName ?: gName
     val showTime = own.showTime ?: gTime
-    val colourLine = own.colourLine ?: all.colourLine ?: true
+    val colourLine = own.colourLine ?: all.colourLine ?: colourLineByLook
 
     fun edit(change: (ListStyle) -> ListStyle) = ListLook.update(context, key, change)
     // Lede (owner, 10 Dec): one path for each part, used by the chips and the Layout preview alike;

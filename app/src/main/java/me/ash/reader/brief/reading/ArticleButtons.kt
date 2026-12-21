@@ -95,6 +95,8 @@ object ArticleButtons {
         Button.entries.forEach { shown[it] = p.getBoolean(it.name, true) }
         words = p.getBoolean("words", false)
         barStyle = p.getString("barStyle", null)?.let { n -> BarStyle.entries.firstOrNull { it.name == n } } ?: BarStyle.Arrows
+        // Lede (owner, 22 Dec): his new order is the start for the two arrow styles once; it can be rearranged again after.
+        if (!p.getBoolean("order22Dec", false)) p.edit { remove("items_" + BarStyle.Arrows.name); remove("items_" + BarStyle.SmartRss.name); putBoolean("order22Dec", true) }
         val bar = Button.entries.filter { !it.top }
         val saved = p.getString("barOrder", null)?.split(",")?.mapNotNull { n -> bar.firstOrNull { it.name == n } }.orEmpty().distinct()
         barOrder.clear(); barOrder.addAll(saved + bar.filter { it !in saved })
@@ -158,8 +160,8 @@ object ArticleButtons {
 
     fun defaultItems(style: BarStyle): List<Item> = when (style) {
         // Lede (owner, 21 Dec, star mock-up B3): no ○; the star shows read and unread too (hold it to change).
-        BarStyle.Arrows -> listOf(Item.Star, Item.Ai, Item.FullText, Item.UpDown)
-        BarStyle.SmartRss -> listOf(Item.Star, Item.Ai, Item.FullText, Item.Up, Item.Down) // owner: mock-up C
+        // Lede (owner, 22 Dec): listen, full article, next story, AI, star, left to right; the top keeps ✕, translate, share.
+        BarStyle.Arrows, BarStyle.SmartRss -> listOf(Item.ReadAloud, Item.FullText, Item.Down, Item.Ai, Item.Star)
         BarStyle.Sideways -> listOf(Item.Back, Item.Ai, Item.FullText, Item.Star, Item.Forward)
     }
 

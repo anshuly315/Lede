@@ -28,7 +28,7 @@ sealed class FeedsGroupListExpandPreference(val value: Boolean) : Preference() {
 
     companion object {
 
-        val default = ON
+        val default = OFF // Lede (owner, 22 Dec): folders start folded; the switch still opens them all
         val values = listOf(ON, OFF)
 
         fun fromPreferences(preferences: Preferences) =

@@ -93,7 +93,7 @@ fun GroupItem(
                     .clip(me.ash.reader.brief.ui.Corner.Pill) // Lede (owner, 11 Dec): nearly square in E-ink
                     .then( // Lede (owner, 15 Dec: as the approved mock-up): Classic's button is a thin outline, not a filled disc
                         if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic && !me.ash.reader.brief.ui.style.BriefStyle.paper)
-                            Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, me.ash.reader.brief.ui.Corner.Pill)
+                            (if (me.ash.reader.brief.ui.style.ClassicCalm.active) Modifier else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, me.ash.reader.brief.ui.Corner.Pill)) // Lede (22 Dec): calm Classic, no ring
                         else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest))
                     // Lede (owner, 8 Dec): hold the arrow to arrange by dragging, on the page: this folder's feeds while it is open, the folders while it is closed.
                     .combinedClickable(onClick = { onExpanded() }, onLongClick = { arrowHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); me.ash.reader.brief.feeds.FeedArrange.target = if (isExpanded()) group.id else "" }),

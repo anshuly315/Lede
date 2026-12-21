@@ -538,6 +538,7 @@ fun FeedsPage(
                                         if (sortOpen) Modifier.then(Modifier.selectedLookClip(true, androidx.compose.foundation.shape.CircleShape))
                                         else if (me.ash.reader.brief.ui.style.BriefStyle.paper) Modifier.clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, MaterialTheme.colorScheme.onSurface, androidx.compose.foundation.shape.CircleShape)
                                         // Lede (owner, 21 Dec: "don't highlight it"): the same quiet circle as the ring by each folder, a thin outline in Classic.
+                                        else if (me.ash.reader.brief.ui.style.ClassicCalm.active) Modifier.clip(androidx.compose.foundation.shape.CircleShape) // Lede (22 Dec): calm Classic, no ring
                                         else if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) Modifier.clip(androidx.compose.foundation.shape.CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, androidx.compose.foundation.shape.CircleShape)
                                         else Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)
                                     )
