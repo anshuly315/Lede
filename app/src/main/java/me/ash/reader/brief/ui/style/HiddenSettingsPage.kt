@@ -139,6 +139,10 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                         SettingItem(title = "Play the opening", desc = "Your design's opening, as on a start", onClick = {
                             me.ash.reader.brief.splash.OpeningPrefs.replay = me.ash.reader.brief.splash.OpeningPrefs.replay + 1
                         }) {}
+                        // Lede (owner, 22 Dec): the icon-becomes-the-book opening otherwise plays only on the first start and after an update.
+                        SettingItem(title = "Play the update opening", desc = "The icon becomes the book, as on the first start and after an update", onClick = {
+                            me.ash.reader.brief.splash.OpeningPrefs.playUpdateOnce()
+                        }) {}
                     }
                     me.ash.reader.brief.perf.PerfLogButton() // moved from Help & info (Nightly only)
                 }

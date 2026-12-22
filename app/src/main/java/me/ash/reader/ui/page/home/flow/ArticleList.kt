@@ -61,10 +61,12 @@ fun LazyListScope.ArticleList(
                 }
 
                 is ArticleFlowItem.Date -> {
+                    val hid = groups?.hidden ?: emptySet()
+                    if (me.ash.reader.brief.list.dayEmpty(pagingItems, index, hid)) return@items // Lede (22 Dec): its stories are all in another day's strip
                     if (item.showSpacer) {
                         Spacer(modifier = Modifier.height(32.dp))
                     }
-                    StickyHeader(item.date, isShowFeedIcon, articleListTonalElevation, me.ash.reader.brief.list.dayCount(pagingItems, index)) // Brief You: with the day's count
+                    StickyHeader(item.date, isShowFeedIcon, articleListTonalElevation, me.ash.reader.brief.list.dayCount(pagingItems, index, hid)) // Brief You: with the day's count
                 }
 
                 else -> {}
@@ -85,12 +87,13 @@ fun LazyListScope.ArticleList(
                 }
 
                 is ArticleFlowItem.Date -> {
+                    if (groups != null && me.ash.reader.brief.list.dayEmpty(pagingItems, index, groups.hidden)) continue // Lede (22 Dec): all in another day's strip
                     if (item.showSpacer) {
                         item { Spacer(modifier = Modifier.height(32.dp)) }
                     }
                     stickyHeader(key = key(item), contentType = contentType(item)) {
                         val under = me.ash.reader.brief.list.rememberScrolledUnder(listState, key(item)) // Brief You: articles passing under it
-                        StickyHeader(item.date, isShowFeedIcon, articleListTonalElevation, me.ash.reader.brief.list.dayCount(pagingItems, index), line = under) // Brief You: with the day's count, and a line while articles pass under it
+                        StickyHeader(item.date, isShowFeedIcon, articleListTonalElevation, me.ash.reader.brief.list.dayCount(pagingItems, index, groups?.hidden ?: emptySet()), line = under) // Brief You: with the day's count, and a line while articles pass under it
                     }
                 }
 

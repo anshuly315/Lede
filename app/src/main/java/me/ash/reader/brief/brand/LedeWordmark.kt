@@ -228,6 +228,10 @@ private fun SyncingMark(ink: Color, swish: Boolean, height: Dp, ratio: Float, pu
 
 /** Lede: the parts of the mark for the opening animation: letters (in [ink]) and the swish. */
 internal fun ledeLettersVector(ink: Color): ImageVector = wordmarkVector(ink, true, setOf(Part.Letters))
+/** Lede (23 Dec): the mark without the swish, letters and waves apart, for the E-ink masthead (which prints the letters, then the curves). */
+internal fun ledeMastLetters(ink: Color): ImageVector = wordmarkVector(ink, false, setOf(Part.Letters))
+internal fun ledeMastWaves(colour: Color?): ImageVector = wordmarkVector(Color.White, false, setOf(Part.Inner, Part.Outer), waveColour = colour)
+internal const val MAST_RATIO = CROP_W / CROP_H_PLAIN
 internal fun ledeSwishVector(): ImageVector = wordmarkVector(Color.White, true, setOf(Part.Swish))
 
 /** Lede: the drawn area of the mark with the swish, in the artboard's units (for placing the waves). */

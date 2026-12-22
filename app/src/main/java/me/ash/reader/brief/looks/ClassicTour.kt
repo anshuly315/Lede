@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material3.Icon
@@ -39,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -64,37 +66,76 @@ import me.ash.reader.brief.ui.NewsreaderFontFamily
 // headline on the left. From Topics on the wordmark has glided to the top left and the pages are ruled: Topics is a
 // ruled index of square cells, Hold for more square rows. Buttons have 10 dp corners. No circle, no rounded sheet.
 
-/** The wordmark's height (dp) centred on Welcome and small at the top left from Topics on, and where its top sits. */
-private const val MARK_BIG = 64f
-private const val MARK_SMALL = 28f
-private const val MARK_Y_BIG = 78f
-private const val MARK_Y_SMALL = 18f
+// Lede (owner, 22 Dec): sizes and places are the approved mock-up's, measured below its 24 status bar: the mark 190
+// wide at 80 on Welcome and 92 wide at 6 from Topics on.
+private const val MARK_BIG = 76.7f
+private const val MARK_SMALL = 37.2f
+private const val MARK_Y_BIG = 80f
+private const val MARK_Y_SMALL = 6f
+private const val MARK_X_SMALL = 22f
+
+/** Where the mark is at tour position [p]: its left and top (px) and its scale. */
+private fun markAt(p: Float, top: Float, markW: Float, boxW: Float, d: Float): Pair<Offset, Float> {
+    val k = eIO(p.coerceIn(0f, 1f))
+    return Offset(mixf((boxW - markW) / 2f, MARK_X_SMALL * d, k), top + mixf(MARK_Y_BIG, MARK_Y_SMALL, k) * d) to mixf(1f, MARK_SMALL / MARK_BIG, k)
+}
 
 @Composable
 internal fun BoxScope.ClassicBackground(f: TourFrame) {
     val dark = LocalStylePalette.current.dark
     Canvas(Modifier.matchParentSize()) {
-        // A faint warm light from the top right, as on the owner's picture; none at night.
-        if (!dark) drawRect(Brush.radialGradient(listOf(Color(0x40FFD6B8), Color(0x00FFD6B8)), center = Offset(size.width * .72f, size.height * .2f), radius = size.width * .8f))
+        // Lede (owner, 22-23 Dec): as Expressive carries its shape and E-ink its newspaper, Classic carries the rings
+        // of the circle behind its card: five fine rings round the point the wordmark's curves start from (the
+        // second dashed, the fourth dotted). They are Welcome's, and fade as the mark goes to the top.
+        run {
+            val boxW = minOf(size.width, 480.dp.toPx())
+            val markW = MARK_BIG * (me.ash.reader.brief.brand.MARK_W / me.ash.reader.brief.brand.MARK_H) * density
+            val (o, s) = markAt(f.pos(), f.top.toPx(), markW, boxW, density)
+            val fade = 1f - eIO(f.pos().coerceIn(0f, 1f))
+            if (fade > 0f) {
+                val u = size.width / 360f
+                val c = Offset((size.width - boxW) / 2f + o.x + .8376f * markW * s, o.y + .457f * MARK_BIG * density * s)
+                val line = if (dark) Color.White else Navy
+                val radii = listOf(50f, 95f, 150f, 215f, 290f)
+                val alphas = listOf(.2f, .2f, .13f, .16f, .07f)
+                radii.forEachIndexed { i, r ->
+                    val effect = when (i) {
+                        1 -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2f * u, 7f * u))
+                        3 -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(.1f * u, 9f * u))
+                        else -> null
+                    }
+                    drawCircle(line.copy(alpha = alphas[i] * fade * (if (dark) .6f else 1f)), r * u, c, style = androidx.compose.ui.graphics.drawscope.Stroke((if (i == 3) 2.6f else 1.3f) * u, pathEffect = effect, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                }
+            }
+        }
+        if (dark) return@Canvas
+        // The mock-up's three lights: a cool blue from the top right, white in the middle, and a warm orange one
+        // that sits at the point the wordmark's curves start from and follows the mark to the top.
+        val u = size.width / 360f
+        fun light(colour: Color, a: Float, c: Offset, rx: Float, ry: Float, end: Float) = scale(1f, ry / rx, c) {
+            drawCircle(Brush.radialGradient(0f to colour.copy(alpha = a), end to colour.copy(alpha = 0f), center = c, radius = rx * u), rx * u, c)
+        }
+        light(Color(0xFF2D7FF9), .16f, Offset(size.width * 1.1f, -size.height * .1f), 500f, 420f, .6f)
+        light(Color.White, 1f, Offset(size.width * .5f, size.height * .4f), 520f, 420f, .7f)
+        val boxW = minOf(size.width, 480.dp.toPx())
+        val markW = MARK_BIG * (me.ash.reader.brief.brand.MARK_W / me.ash.reader.brief.brand.MARK_H) * density
+        val (o, s) = markAt(f.pos(), f.top.toPx(), markW, boxW, density)
+        val k = eIO(f.pos().coerceIn(0f, 1f))
+        val c = Offset((size.width - boxW) / 2f + o.x + .8376f * markW * s, o.y + .457f * MARK_BIG * density * s)
+        light(Color(0xFFFF8A2A), mixf(.22f, .2f, k), c, 380f, 380f, .6f)
     }
 }
 
 @Composable
 internal fun BoxScope.ClassicShared(f: TourFrame) {
-    GlidingWordmark(MARK_BIG.dp) { markW, boxW, d ->
-        val k = eIO(f.pos().coerceIn(0f, 1f))
-        val s = mixf(1f, MARK_SMALL / MARK_BIG, k)
-        val x = mixf((boxW - markW) / 2f, 24f * d, k)
-        val y = f.top.value * d + mixf(MARK_Y_BIG, MARK_Y_SMALL, k) * d
-        Offset(x, y) to s
-    }
-    ProgressDashes(f, Modifier.align(Alignment.TopEnd).padding(end = 24.dp, top = f.top + 30.dp))
+    GlidingWordmark(MARK_BIG.dp) { markW, boxW, d -> markAt(f.pos(), f.top.value * d, markW, boxW, d) }
+    ProgressDashes(f, Modifier.align(Alignment.TopEnd).padding(end = 22.dp, top = f.top + 16.dp), width = 16.dp)
 }
 
 /** Classic's kicker: small orange capitals. */
 @Composable
 private fun Kicker(text: String) {
-    Text(text.uppercase(), style = TextStyle(fontFamily = GoogleSansFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, letterSpacing = .14.em), color = LocalStylePalette.current.kicker)
+    Text(text.uppercase(), style = TextStyle(fontFamily = GoogleSansFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = .14.em), color = LocalStylePalette.current.kicker)
 }
 
 /** An ink rule [h] thick. */
@@ -118,38 +159,38 @@ private fun ClassicWelcome(f: TourFrame) {
     val pal = LocalStylePalette.current
     Box {
         Text(
-            stringResource(R.string.tour_skip), style = SansLabel.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = pal.muted,
-            modifier = Modifier.padding(start = 12.dp, top = f.top + 18.dp).clip(RoundedCornerShape(50)).clickable(enabled = !f.preview) { f.nav.onSkip() }.padding(horizontal = 10.dp, vertical = 6.dp),
+            stringResource(R.string.tour_skip), style = SansLabel.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = pal.muted,
+            modifier = Modifier.padding(start = 12.dp, top = f.top + 3.dp).clip(RoundedCornerShape(50)).clickable(enabled = !f.preview) { f.nav.onSkip() }.padding(horizontal = 10.dp, vertical = 6.dp),
         )
     }
-    PageColumn(f, topGap = 62.dp) {
+    PageColumn(f, topGap = 52.dp, horizontal = 22.dp) {
         // The ink double rule over the masthead.
-        Rule(2f, pal.rule); Spacer(Modifier.height(3.dp)); Rule(1f, pal.rule)
-        Spacer(Modifier.height((MARK_BIG + 18f).dp)) // the wordmark sits here (drawn once, it glides)
-        Text("NEWS, UNDERSTOOD.", style = TextStyle(fontFamily = GoogleSansFontFamily, fontWeight = FontWeight.Medium, fontSize = 13.sp, letterSpacing = .2.em), color = pal.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Rule(2f, pal.rule); Spacer(Modifier.height(4.dp)); Rule(1f, pal.rule)
+        Spacer(Modifier.height(113.dp)) // the wordmark sits here (drawn once, it glides)
+        Text("NEWS, UNDERSTOOD.", style = TextStyle(fontFamily = GoogleSansFontFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, letterSpacing = 2.sp), color = pal.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(14.dp))
         Rule(3f, pal.accent)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(27.dp))
             Kicker("Welcome to Lede")
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(12.dp))
             Text(
                 buildAnnotatedString {
                     append("Read what matters.\n")
                     withStyle(SpanStyle(color = pal.blue)) { append("Skip the rest.") }
                 },
-                style = TextStyle(fontFamily = NewsreaderFontFamily, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 42.sp, letterSpacing = (-.01).em),
+                style = TextStyle(fontFamily = NewsreaderFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 44.sp, lineHeight = 45.5.sp),
                 color = scheme.onSurface,
             )
-            Spacer(Modifier.height(14.dp))
-            Text("Your feeds, and the AI that sums them up, stay on this phone.", style = SansBody.copy(fontSize = 15.5.sp, lineHeight = 22.sp), color = pal.muted)
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
+            Text("Your feeds, and the AI that sums them up, stay on this phone.", style = SansBody.copy(fontSize = 15.sp, lineHeight = 21.75.sp), color = pal.muted)
+            Spacer(Modifier.height(22.dp))
             Rule(1f, pal.hairline)
             listOf(Icons.AutoMirrored.Rounded.Sort to "Pick what you read about", Icons.Rounded.RadioButtonChecked to "Hold things for more").forEach { (icon, text) ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(icon, null, tint = pal.accent, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(18.dp))
-                    Text(text, style = SansBody.copy(fontSize = 16.sp), color = scheme.onSurface)
+                    Spacer(Modifier.width(14.dp))
+                    Text(text, style = SansBody.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = scheme.onSurface)
                 }
                 Rule(1f, pal.hairline)
             }
@@ -159,16 +200,19 @@ private fun ClassicWelcome(f: TourFrame) {
     }
 }
 
+/** A page's kicker and 34 sp title; the ink rule under them sits 110 dp below the kicker whatever the title's length (the mock-up's 206). */
 @Composable
-private fun ClassicTitle(kicker: String, title: String, trailing: (@Composable () -> Unit)? = null) {
+private fun ClassicTitle(kicker: String, title: String, trailing: (@Composable BoxScope.() -> Unit)? = null) {
     val scheme = MaterialTheme.colorScheme
-    Kicker(kicker)
-    Spacer(Modifier.height(6.dp))
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = TextStyle(fontFamily = NewsreaderFontFamily, fontWeight = FontWeight.Bold, fontSize = 31.sp, lineHeight = 34.sp), color = scheme.onSurface, modifier = Modifier.weight(1f))
+    Box(Modifier.fillMaxWidth().heightIn(min = 110.dp)) {
+        Column(Modifier.padding(end = if (trailing != null) 76.dp else 0.dp)) {
+            Kicker(kicker)
+            Spacer(Modifier.height(8.dp))
+            Text(title, style = TextStyle(fontFamily = NewsreaderFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 34.sp, lineHeight = 36.7.sp), color = scheme.onSurface)
+            Spacer(Modifier.height(10.dp))
+        }
         if (trailing != null) trailing()
     }
-    Spacer(Modifier.height(16.dp))
     Rule(2f)
 }
 
@@ -180,14 +224,14 @@ private fun ClassicTopics(f: TourFrame) {
     val all = remember { Interests.all(context) }
     var expanded by remember { mutableStateOf(false) }
     val chosen = f.ui.chosen
-    PageColumn(f, topGap = 76.dp) {
+    PageColumn(f, topGap = 72.dp, horizontal = 22.dp) {
         ClassicTitle("Your signal", "What do you read about?")
-        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-            Text("${chosen.size} picked", style = SansLabel.copy(fontSize = 14.sp), color = scheme.onSurface, modifier = Modifier.weight(1f))
-            Text("Change this any time", style = SansBody.copy(fontSize = 13.5.sp), color = pal.muted)
+        Row(Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 11.dp)) {
+            Text("${chosen.size} picked", style = SansLabel.copy(fontSize = 12.5.sp), color = scheme.onSurface, modifier = Modifier.weight(1f))
+            Text("Change this any time", style = SansBody.copy(fontSize = 12.5.sp), color = pal.muted)
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val cellH = 40.dp
+            val cellH = 45.dp
             val rows = ((maxHeight - 36.dp) / cellH).toInt().coerceIn(1, 14)
             val ordered = (all.take(Interests.FIRST) + all.drop(Interests.FIRST).filter { it.key in chosen } + all.drop(Interests.FIRST)).distinct()
             val shown = if (expanded) all else ordered.take(rows * 2)
@@ -202,12 +246,12 @@ private fun ClassicTopics(f: TourFrame) {
                                     Modifier.weight(1f).height(cellH).border(.5.dp, pal.hairline)
                                         .background(if (on) scheme.primary else Color.Transparent)
                                         .clickable(enabled = !f.preview) { LedeHaptics.tick(); f.ui.onToggle(interest.key) }
-                                        .padding(start = 10.dp, end = 10.dp),
+                                        .padding(start = 12.dp, end = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Box(Modifier.width(4.dp).height(18.dp).background(Interests.colour(interest, all.indexOf(interest))))
                                     Spacer(Modifier.width(10.dp))
-                                    Text(topicName(interest), style = SansBody.copy(fontSize = 14.5.sp), color = if (on) scheme.onPrimary else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                    Text(topicName(interest), style = SansBody.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Medium), color = if (on) scheme.onPrimary else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                     if (on) Icon(Icons.Rounded.Check, null, tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
                                 }
                             }
@@ -230,20 +274,21 @@ private fun ClassicTopics(f: TourFrame) {
 private fun ClassicHold(f: TourFrame) {
     val scheme = MaterialTheme.colorScheme
     val pal = LocalStylePalette.current
-    PageColumn(f, topGap = 76.dp) {
+    PageColumn(f, topGap = 72.dp, horizontal = 22.dp) {
         ClassicTitle("One last thing", "Hold for more") {
-            // The tonal disc with the hand: the bridge's opening starts from it.
+            // The 64 dp tonal disc with the filled hand, at the side: the bridge's opening starts from it.
+            val tint = scheme.onPrimaryContainer
             Box(
-                Modifier.size(48.dp).onGloballyPositioned { if (!f.preview) TourHandoff.centre = it.boundsInWindow().center }
+                Modifier.align(Alignment.TopEnd).offset(x = (-6).dp, y = 16.dp).size(64.dp).onGloballyPositioned { if (!f.preview) TourHandoff.centre = it.boundsInWindow().center }
                     .clip(CircleShape).background(scheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.TouchApp, null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(24.dp))
+                Canvas(Modifier.size(34.dp)) { scale(size.width / 24f, Offset.Zero) { drawPath(HAND_PATH, tint) } }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(20.dp))
         Text("Press and hold any story, folder or setting to see what else it can do.", style = SansBody, color = pal.muted)
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(22.dp))
         Column(Modifier.weight(1f)) {
             HoldDemoRows(f)
             Spacer(Modifier.height(20.dp))

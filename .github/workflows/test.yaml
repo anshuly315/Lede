@@ -1,22 +1,13 @@
 name: "Test build"
 
-# Builds every branch except main as Lede Nightly: its own app (own app ID, name and icon),
+# Builds the branch you pick as Lede Nightly: its own app (own app ID, name and icon),
 # so it installs next to Lede. The same steps as build.yaml (reused, so they never differ),
 # with its own run numbers, so test builds don't use up build numbers. Nothing is published:
 # the APK is the run's artifact on the Actions page.
+# Lede (owner, 22 Dec): started by hand only (Actions page > Test build > Run workflow, then pick
+# the branch). It used to run on every push to a branch other than main.
 on:
-    push:
-        branches-ignore:
-            - main
-        # A commit that only changes documents, the README's pictures or the repository's GitHub
-        # pages makes no Nightly.
-        paths-ignore:
-            - "**.md"
-            - ".github/assets/**"
-            - ".github/readme/**"
-            - ".github/ISSUE_TEMPLATE/**"
-            - ".github/FUNDING.yml"
-            - "LICENSE"
+    workflow_dispatch:
 
 jobs:
     build:

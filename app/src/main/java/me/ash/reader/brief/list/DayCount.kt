@@ -11,12 +11,14 @@ import me.ash.reader.domain.model.article.ArticleFlowItem
  */
 data class DayCount(val count: Int, val more: Boolean)
 
-fun dayCount(items: LazyPagingItems<ArticleFlowItem>, index: Int): DayCount {
+fun dayCount(items: LazyPagingItems<ArticleFlowItem>, index: Int, hidden: Set<String> = emptySet()): DayCount {
     var count = 0
     var i = index + 1
     while (i < items.itemCount) {
-        if (items.peek(i) is ArticleFlowItem.Date) return DayCount(count, more = false)
-        count++
+        val it = items.peek(i)
+        if (it is ArticleFlowItem.Date) return DayCount(count, more = false)
+        // Lede (owner, 22 Dec): a story shown in another day's similar-stories strip is not counted under its own day.
+        if (!(it is ArticleFlowItem.Article && it.articleWithFeed.article.id in hidden)) count++
         i++
     }
     return DayCount(count, more = !items.loadState.append.endOfPaginationReached)
@@ -41,4 +43,21 @@ fun rememberScrolledUnder(listState: androidx.compose.foundation.lazy.LazyListSt
             }
         }
     return under
+}
+
+/**
+ * Lede (owner, 22 Dec: "why are there dates with articles written without any article here"): true when every story
+ * loaded under the day at [index] sits in another day's similar-stories strip, so the day has nothing of its own to show.
+ */
+fun dayEmpty(items: LazyPagingItems<ArticleFlowItem>, index: Int, hidden: Set<String>): Boolean {
+    if (hidden.isEmpty()) return false
+    var i = index + 1
+    var any = false
+    while (i < items.itemCount) {
+        val it = items.peek(i)
+        if (it is ArticleFlowItem.Date) break
+        if (it is ArticleFlowItem.Article) { any = true; if (it.articleWithFeed.article.id !in hidden) return false }
+        i++
+    }
+    return any && (i < items.itemCount || items.loadState.append.endOfPaginationReached)
 }

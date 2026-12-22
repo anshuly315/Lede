@@ -171,6 +171,8 @@ fun BottomBarPage(onBack: () -> Unit) {
                         ) { me.ash.reader.ui.component.base.RYSwitch(activated = showSizes) { showSizes = !showSizes } }
                         androidx.compose.animation.AnimatedVisibility(visible = showSizes) {
                             Column(Modifier.padding(horizontal = 8.dp)) {
+                                // Lede (owner, 22 Dec): Thickness, Distance from the sides and Distance from the bottom are back.
+                                BottomBarMeasures {
                                 if (!BriefLook.compactBar) LookSlider(
                                     icon = Icons.Outlined.SpaceBar,
                                     label = stringResource(R.string.horizontal_padding),
@@ -190,6 +192,7 @@ fun BottomBarPage(onBack: () -> Unit) {
                                     steps = 11,
                                     onChange = { BriefLook.setLabelGap(context, it) },
                                 )
+                                }
                             }
                         }
                     }

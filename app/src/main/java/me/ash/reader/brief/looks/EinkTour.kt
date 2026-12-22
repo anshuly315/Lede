@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -80,7 +82,14 @@ internal fun BoxScope.EinkShared(f: TourFrame) {
     // The slim header: the wordmark, the folio (or Restore on Welcome) and a double rule.
     Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = f.top + 14.dp)) {
         Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
-            LedeWordmark(26.dp, swish = true, showTag = false)
+            // Lede (owner, 23 Dec): the masthead Lede keeps its orange curves on the paper pages (navy letters by day).
+            val dark = startupDark()
+            val letters = remember(dark) { me.ash.reader.brief.brand.ledeMastLetters(if (dark) WarmWhite else Navy) }
+            val waves = remember { me.ash.reader.brief.brand.ledeMastWaves(null) }
+            Box(Modifier.height(29.dp).aspectRatio(me.ash.reader.brief.brand.MAST_RATIO)) {
+                androidx.compose.foundation.Image(letters, "Lede", Modifier.matchParentSize())
+                androidx.compose.foundation.Image(waves, null, Modifier.matchParentSize())
+            }
             Spacer(Modifier.weight(1f))
             val page = (f.pos() + .5f).toInt().coerceIn(0, TOUR_PAGES - 1)
             if (page == 0 && f.ui.restored != true) Text(
@@ -102,12 +111,16 @@ internal fun EinkDoubleRule(color: Color = MaterialTheme.colorScheme.onSurface) 
     Box(Modifier.fillMaxWidth().height(1.dp).background(color))
 }
 
+/** The one colour on the paper pages: Lede's orange, a little lighter on the dark page. */
+@Composable
+private fun einkAccent(): Color = if (startupDark()) OrangeLight else Orange
+
 @Composable
 private fun Hairline() = Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.onSurface))
 
 @Composable
-private fun EinkKicker(text: String) {
-    Text(text.uppercase(), style = sans.copy(fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = .14.em), color = MaterialTheme.colorScheme.onSurface)
+private fun EinkKicker(text: String, color: Color = MaterialTheme.colorScheme.onSurface) {
+    Text(text.uppercase(), style = sans.copy(fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = .14.em), color = color)
 }
 
 @Composable
@@ -133,12 +146,12 @@ private fun EinkWelcome(f: TourFrame) {
             }
             Hairline()
             Spacer(Modifier.height(12.dp))
-            Text("All your news on one calm front page.", style = serif.copy(fontWeight = FontWeight.SemiBold, fontSize = 31.sp, lineHeight = 34.sp), color = scheme.onSurface)
+            Text("All your news on one calm front page.", style = serif.copy(fontWeight = FontWeight.SemiBold, fontSize = 33.sp, lineHeight = 36.sp), color = scheme.onSurface)
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 Column(Modifier.weight(1.05f)) {
-                    PlateEight(Modifier.fillMaxWidth().aspectRatio(.8f))
-                    Text("Plate VIII. A new edition every morning. Nothing leaves this phone.", style = serif.copy(fontStyle = FontStyle.Italic, fontSize = 11.5.sp, lineHeight = 15.sp), color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                    PlateEight(Modifier.fillMaxWidth().aspectRatio(1f), live = !f.preview)
+                    Text("A new edition every morning. Nothing leaves this phone.", style = serif.copy(fontStyle = FontStyle.Italic, fontSize = 11.5.sp, lineHeight = 15.sp), color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Box(Modifier.width(1.dp).fillMaxHeight().background(scheme.onSurface))
@@ -152,10 +165,12 @@ private fun EinkWelcome(f: TourFrame) {
                         style = serif.copy(fontSize = 15.sp, lineHeight = 21.sp), color = scheme.onSurface,
                     )
                     Spacer(Modifier.height(10.dp))
-                    EinkKicker("Inside: 3 pages")
+                    EinkKicker("Inside: 3 pages", einkAccent()) // the mock-up's orange accents (owner, 22 Dec)
                 }
             }
             Spacer(Modifier.height(16.dp))
+            EinkDoubleRule()
+            Spacer(Modifier.height(10.dp))
             EinkKicker("In this edition")
             Spacer(Modifier.height(6.dp))
             Hairline()
@@ -163,7 +178,7 @@ private fun EinkWelcome(f: TourFrame) {
                 listOf(Triple("I", "Pick your sections", "Topics you read about"), Triple("II", "Hold for more", "Long press does more"), Triple("III", "Your feeds", "Where they live")).forEachIndexed { i, (n, t, s) ->
                     if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(scheme.onSurface))
                     Column(Modifier.weight(1f).padding(start = if (i == 0) 0.dp else 10.dp, end = 8.dp)) {
-                        Text(n, style = sans.copy(fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = .14.em), color = scheme.onSurface)
+                        Text(n, style = serif.copy(fontWeight = FontWeight.SemiBold, fontSize = 12.sp), color = einkAccent())
                         Text(t, style = serif.copy(fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp, lineHeight = 17.sp), color = scheme.onSurface, modifier = Modifier.padding(top = 4.dp))
                         Text(s, style = sans.copy(fontSize = 11.5.sp, lineHeight = 15.sp), color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 3.dp))
                     }
@@ -172,11 +187,12 @@ private fun EinkWelcome(f: TourFrame) {
             Hairline()
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Page 1 of $TOUR_PAGES", style = serif.copy(fontStyle = FontStyle.Italic, fontSize = 13.sp), color = scheme.onSurface) // the folio (the header holds Restore here)
             Spacer(Modifier.weight(1f))
             Text(
                 stringResource(R.string.tour_skip), style = sans.copy(fontWeight = FontWeight.SemiBold, fontSize = 14.sp), color = scheme.onSurface,
                 modifier = Modifier.clickable(enabled = !f.preview) { f.nav.onSkip() }.drawBehind {
-                    drawRect(scheme.onSurface, Offset(0f, size.height - 1.5.dp.toPx()), Size(size.width, 1.5.dp.toPx()))
+                    drawRect(Orange, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx()))
                 },
             )
         }
@@ -186,37 +202,95 @@ private fun EinkWelcome(f: TourFrame) {
 }
 
 /**
- * "Plate VIII": a small front page drawn in ink: a woodcut sun beside a small Lede (letters only) masthead, a double
- * rule, a hatched picture and columns of lines.
+ * Welcome's picture, as the approved mock-up: a small front page being set. A sun and Lede masthead, a double rule,
+ * then two columns of hatched pictures and solid lines that print in one after another, stay, clear and print again
+ * (every 3.4 s). [live] off (the small preview) shows the whole page, still.
  */
 @Composable
-private fun PlateEight(modifier: Modifier) {
+private fun PlateEight(modifier: Modifier, live: Boolean) {
     val ink = MaterialTheme.colorScheme.onSurface
+    val clock = remember { androidx.compose.runtime.mutableFloatStateOf(-1f) }
+    if (live) androidx.compose.runtime.LaunchedEffect(Unit) {
+        // By frames: E-ink turns the app's animations off, and this one is the page's own.
+        val t0 = androidx.compose.runtime.withFrameNanos { it }
+        while (true) clock.floatValue = (androidx.compose.runtime.withFrameNanos { it } - t0) / 1_000_000f
+    }
+    fun alphaOf(i: Int): Float {
+        val t = clock.floatValue
+        if (t < 0f) return .9f
+        val p = t % 3400f
+        return .1f + .8f * eIO(seg(p, 120f + i * 140f, 320f + i * 140f)) * (1f - eIO(seg(p, 2880f, 3280f)))
+    }
     Box(modifier.border(1.dp, ink).padding(8.dp)) {
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Canvas(Modifier.size(26.dp, 16.dp)) { drawWoodcutSun(Offset(size.width / 2f, size.height * .95f), size.height * .55f, ink, 1f.dp.toPx()) }
-                Spacer(Modifier.width(4.dp))
-                // The small masthead: Lede's letters only, in ink.
-                androidx.compose.foundation.Image(remember(ink) { me.ash.reader.brief.brand.ledeLettersVector(ink) }, "Lede", Modifier.height(18.dp).aspectRatio(me.ash.reader.brief.brand.MARK_W / me.ash.reader.brief.brand.MARK_H))
-            }
-            Spacer(Modifier.height(4.dp))
-            Box(Modifier.fillMaxWidth().height(2.dp).background(ink)); Spacer(Modifier.height(2.dp)); Box(Modifier.fillMaxWidth().height(.7.dp).background(ink))
-            Spacer(Modifier.height(6.dp))
-            Canvas(Modifier.fillMaxWidth().weight(1f)) {
-                val w = size.width; val h = size.height
-                val pic = Rect(0f, 0f, w * .58f, h * .55f)
-                drawHatch(pic, ink, 3.dp.toPx())
-                var y = 0f
-                while (y < h * .55f) { drawRect(ink.copy(alpha = .7f), Offset(w * .64f, y), Size(w * .36f, .8.dp.toPx())); y += 4.dp.toPx() }
-                y = h * .62f
-                while (y < h) {
-                    drawRect(ink.copy(alpha = .7f), Offset(0f, y), Size(w * .47f, .8.dp.toPx()))
-                    drawRect(ink.copy(alpha = .7f), Offset(w * .53f, y), Size(w * .47f, .8.dp.toPx()))
-                    y += 4.dp.toPx()
-                }
-            }
+        Canvas(Modifier.matchParentSize()) {
+            val u = size.width / 134f
+            // The masthead's sun, the double rule, then the columns.
+            drawPaperSun(Offset(18f * u, 2f * u), 40f * u, ink.copy(alpha = alphaOf(0)))
+            drawRect(ink.copy(alpha = alphaOf(1)), Offset(0f, 27f * u), Size(size.width, 2.5f * u))
+            drawRect(ink.copy(alpha = alphaOf(1)), Offset(0f, 32.5f * u), Size(size.width, 1f * u))
+            drawPlateBody(0f, 40.5f * u, size.width, size.height - 40.5f * u, u, big = false, ink = ink, first = 2, alphaOf = ::alphaOf)
         }
+        // The small masthead: Lede's letters only, in ink.
+        androidx.compose.foundation.Image(
+            remember(ink) { me.ash.reader.brief.brand.ledeMastLetters(ink) }, "Lede",
+            Modifier.fillMaxWidth().layout { m, c ->
+                val uw = c.maxWidth / 134f
+                val p = m.measure(androidx.compose.ui.unit.Constraints.fixed((52f * uw).toInt(), (52f * uw / me.ash.reader.brief.brand.MAST_RATIO).toInt()))
+                layout(c.maxWidth, (22f * uw).toInt()) { p.place((64f * uw).toInt(), (22f * uw).toInt() - p.height) }
+            }.graphicsLayer { alpha = alphaOf(0) },
+        )
+    }
+}
+
+/**
+ * The columns of the paper page the mock-up sets (small on Welcome, [big] at the end of the E-ink first start):
+ * a wide column and a narrow one behind a rule, each a hatched picture over solid lines; the big page has a second
+ * story under a hairline in each. Each piece takes its ink from [alphaOf], counted from [first], so they print one
+ * after another. Returns nothing; draws inside ([x], [y]) [w] x [h], on the mock-up's unit [u].
+ */
+internal fun DrawScope.drawPlateBody(x: Float, y: Float, w: Float, h: Float, u: Float, big: Boolean, ink: Color, first: Int, alphaOf: (Int) -> Float) {
+    val gap = (if (big) 14f else 7f) * u
+    val c1w = (w - gap) * 1.6f / 2.6f
+    val c2x = x + c1w + gap
+    val c2w = w - c1w - gap * 2f
+    val barH = (if (big) 6f else 4f) * u
+    val margin = (if (big) 8f else 5f) * u
+    var n = first
+    fun picture(px: Float, py: Float, pw: Float, ph: Float): Float {
+        val a = alphaOf(n++)
+        clipRect(px, py, px + pw, py + ph) {
+            val step = (if (big) 7f else 5f) * u
+            var d = -ph
+            while (d < pw) { drawLine(ink.copy(alpha = a), Offset(px + d, py + ph), Offset(px + d + ph, py), strokeWidth = (if (big) 2f else 1.5f) * u); d += step }
+        }
+        drawRect(ink.copy(alpha = a), Offset(px, py), Size(pw, ph), style = Stroke(1f * u))
+        return py + ph
+    }
+    fun bars(px: Float, py0: Float, pw: Float, widths: List<Float>): Float {
+        var py = py0
+        widths.forEach { pct -> py += margin; drawRect(ink.copy(alpha = alphaOf(n++)), Offset(px, py), Size(pw * pct / 100f, barH)); py += barH }
+        return py
+    }
+    fun hair(px: Float, py: Float, pw: Float): Float {
+        drawRect(ink.copy(alpha = alphaOf(n++)), Offset(px, py + 14f * u), Size(pw, 1f * u))
+        return py + 14f * u + 1f * u + 12f * u
+    }
+    // The wide column.
+    var py = picture(x, y, c1w, (if (big) 120f else 44f) * u)
+    py = bars(x, py, c1w, listOf(100f, 92f, 100f, 64f))
+    if (big) {
+        py = hair(x, py, c1w)
+        py = picture(x, py, c1w, 56f * u)
+        bars(x, py, c1w, listOf(100f, 96f, 100f, 70f))
+    }
+    // The narrow one, behind its rule.
+    drawRect(ink.copy(alpha = .9f), Offset(c2x, y), Size(1f * u, h))
+    val cx = c2x + gap
+    py = picture(cx, y, c2w, (if (big) 70f else 24f) * u)
+    py = bars(cx, py, c2w, listOf(100f, 80f, 100f, 90f, 55f))
+    if (big) {
+        py = hair(cx, py, c2w)
+        bars(cx, py - margin + 0f, c2w, listOf(100f, 85f, 100f, 92f, 100f, 60f, 100f, 78f))
     }
 }
 
@@ -230,6 +304,21 @@ internal fun DrawScope.drawHatch(r: Rect, ink: Color, step: Float) {
         }
     }
     drawRect(ink, r.topLeft, r.size, style = Stroke(1f * density))
+}
+
+/**
+ * The mock-up's sun (owner, 23 Dec: the app drew a different one): seven rays fanning from the middle of the horizon,
+ * a solid half disc over them, the horizon line and two short lines under it. Drawn [w] wide (its box is 2 : 1) with
+ * its top left at [o].
+ */
+internal fun DrawScope.drawPaperSun(o: Offset, w: Float, ink: Color) {
+    val k = w / 60f
+    fun p(x: Float, y: Float) = Offset(o.x + x * k, o.y + y * k)
+    for ((x, y) in listOf(30f to 4f, 16f to 7f, 44f to 7f, 5f to 14f, 55f to 14f, 1f to 22f, 59f to 22f)) drawLine(ink, p(30f, 24f), p(x, y), strokeWidth = 1.4f * k)
+    drawArc(ink, 180f, 180f, true, p(20f, 14f), Size(20f * k, 20f * k))
+    drawLine(ink, p(0f, 24f), p(60f, 24f), strokeWidth = 1.2f * k)
+    drawLine(ink, p(8f, 27f), p(52f, 27f), strokeWidth = .9f * k)
+    drawLine(ink, p(16f, 29.5f), p(44f, 29.5f), strokeWidth = .9f * k)
 }
 
 /** A woodcut sun on a horizon: a half disc with a ring of rays (ink only). */
@@ -249,7 +338,7 @@ internal fun DrawScope.drawWoodcutSun(c: Offset, r: Float, ink: Color, stroke: F
 private fun EinkTitle(kicker: String, title: String) {
     EinkKicker(kicker)
     Spacer(Modifier.height(6.dp))
-    Text(title, style = serif.copy(fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 33.sp), color = MaterialTheme.colorScheme.onSurface)
+    Text(title, style = serif.copy(fontWeight = FontWeight.SemiBold, fontSize = 34.sp, lineHeight = 37.sp), color = MaterialTheme.colorScheme.onSurface)
 }
 
 @Composable

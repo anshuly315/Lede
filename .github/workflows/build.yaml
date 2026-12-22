@@ -1,22 +1,12 @@
 name: "Build"
-# Builds the APK. Only main runs this workflow, so its run number (the build number and version
+# Builds the APK. Run it from main, so its run number (the build number and version
 # code) goes up by one per build. Other branches are built by test.yaml, which reuses this
 # workflow for Lede Nightly.
 # Lede (10 Dec): the repository is private and nothing is published any more. Each run's APK is
 # kept as the run's artifact (Lede-APK-<commit>), on this repository's Actions page.
+# Lede (owner, 22 Dec): started by hand only (Actions page > Build > Run workflow). A build on
+# every push to main used up the month's Actions allowance; the phone builds are made on the laptop.
 on:
-    push:
-        branches:
-            - main
-        # A commit that only changes documents (README, HANDOVER…), the README's pictures or the
-        # repository's GitHub pages makes no build.
-        paths-ignore:
-            - "**.md"
-            - ".github/assets/**"
-            - ".github/readme/**"
-            - ".github/ISSUE_TEMPLATE/**"
-            - ".github/FUNDING.yml"
-            - "LICENSE"
     workflow_dispatch:
     workflow_call:
         inputs:

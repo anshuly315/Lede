@@ -209,7 +209,10 @@ internal fun LookSystemBars(lightBackground: Boolean) {
 @Composable
 fun LookOpening(look: StartupLook, onFinished: () -> Unit, modifier: Modifier = Modifier, preview: Boolean = false) {
     val clock = remember { Animatable(0f) }
-    val total = STARTUP_HOLD + END_MS
+    // Lede (owner, 22 Dec, opening-book mock-up): the icon becomes the book before the Night edition opening.
+    // Not on paper (E-ink stays still) and not with animations off.
+    val book = remember { look == StartupLook.Night && !preview && !BriefStyle.paper && me.ash.reader.brief.ui.style.LedeMotion.factor > 0f }
+    val total = STARTUP_HOLD + END_MS + if (book) BOOK_MS else 0f
     LaunchedEffect(Unit) {
         // Let the app's first heavy frames pass before the clock starts (as the other openings do).
         withFrameNanos { }
@@ -232,6 +235,7 @@ fun LookOpening(look: StartupLook, onFinished: () -> Unit, modifier: Modifier = 
             look, { clock.value }, { 0f }, StageMode.Startup,
             if (preview) 0.dp else sys.calculateTopPadding(), if (preview) 0.dp else sys.calculateBottomPadding(),
             modifier,
+            book = book,
         )
     }
 }

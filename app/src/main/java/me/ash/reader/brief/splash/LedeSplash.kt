@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
@@ -65,13 +66,16 @@ fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
     OpeningPrefs.init(context)
     me.ash.reader.brief.ui.style.BriefStyle.init(context)
-    val updated = remember { me.ash.reader.brief.ui.style.BriefStyle.takeUpdated() }
+    val updated = remember { me.ash.reader.brief.ui.style.BriefStyle.takeUpdated() or OpeningPrefs.takePlayUpdate() } // Lede (22 Dec): or asked for in Advanced settings
     val expressiveOnly = remember { OpeningPrefs.takePlayExpressive() }
     // Lede (owner, 19 Dec): the Icon opening is the default for Expressive and Classic; "By style" (Advanced settings →
     // Motion → Opening animation) brings back each style's own. E-ink keeps its still masthead (no motion on paper).
     val icon = OpeningPrefs.kind == OpeningKind.Icon
     when {
         expressiveOnly -> if (icon) IconOpening(onFinished, modifier) else LedeOpening(onFinished, modifier)
+        // Lede (owner, 22 Dec): on paper the Night opening is all motion, so nothing showed after an update; E-ink
+        // prints its masthead then too.
+        updated && me.ash.reader.brief.ui.style.BriefStyle.paper -> me.ash.reader.brief.looks.EinkMasthead(onFinished)
         updated -> me.ash.reader.brief.looks.LookOpening(me.ash.reader.brief.looks.StartupLook.Night, onFinished, modifier)
         else -> when (me.ash.reader.brief.looks.StartStyle.current()) {
             me.ash.reader.brief.looks.StartStyle.Eink -> me.ash.reader.brief.looks.EinkMasthead(onFinished)
@@ -107,10 +111,12 @@ private fun ClassicSignal(onFinished: () -> Unit, modifier: Modifier = Modifier)
  * the fading page, then Classic Signal plays as on later starts and flies to the Feeds logo.
  */
 @Composable
-internal fun ClassicSignalBridge(ms: () -> Float, disc: Offset?, leadMs: Float) {
-    DisposableEffect(Unit) {
-        LogoAnchor.splashShowing = true
-        onDispose { LogoAnchor.splashShowing = false }
+internal fun ClassicSignalBridge(ms: () -> Float, disc: Offset?, leadMs: Float, overApp: Boolean = true) {
+    // Lede (owner, 23 Dec): only the half over Feeds hides the Feeds logo. The first half (on the Startup page) used to
+    // switch it back on as it left, so the logo was already there before the wordmark landed on it.
+    DisposableEffect(overApp) {
+        if (overApp) LogoAnchor.splashShowing = true
+        onDispose { if (overApp) LogoAnchor.splashShowing = false }
     }
     ClassicSignalFrame(ms, Modifier, disc, leadMs)
 }
@@ -210,14 +216,26 @@ private fun ClassicSignalFrame(ms: () -> Float, modifier: Modifier, disc: Offset
             }
         }
         // Lede (startup v2): the hand disc's glide into the orange point the signal starts from.
-        if (lead < 1f && disc != null) Canvas(Modifier.fillMaxSize()) {
+        // Lede (owner, 22 Dec, as the approved mock-up): the 64 dp disc glides for 0.9 s (100 to 1000 ms), its hand
+        // fades first, it shrinks to the point from 450 ms and turns orange on the way; it lands as the ripple starts.
+        val u = raw + leadMs
+        if (leadMs > 0f && disc != null && u < 1000f) Canvas(Modifier.fillMaxSize()) {
             val k = restW / MARK_W
             val o = Offset(restX + (475.57f - MARK_X) * k, restY + (130f - MARK_Y) * k)
-            val g = easeInOut(lead)
+            val g = easeInOut(seg(u, 100f, 1000f))
+            val shrink = ease(seg(u, 450f, 1000f))
             val c = Offset(disc.x + (o.x - disc.x) * g, disc.y + (o.y - disc.y) * g)
-            val r = 24.dp.toPx() + (9f * k - 24.dp.toPx()) * g
+            val r0 = 32.dp.toPx()
+            val r = r0 + (9f * k - r0) * shrink
             val tonal = if (dark) Color(0xFF1E3566) else Color(0xFFDCE7FA)
-            drawCircle(androidx.compose.ui.graphics.lerp(tonal, Color(0xFFF25200), ease(seg(lead, .25f, 1f))), r, c)
+            drawCircle(androidx.compose.ui.graphics.lerp(tonal, Color(0xFFF25200), ease(seg(u, 520f, 820f))), r, c)
+            val hand = 1f - ease(seg(u, 150f, 600f))
+            if (hand > 0f) {
+                val hk = 34.dp.toPx() / 24f * (r / r0)
+                withTransform({ translate(c.x - 12f * hk, c.y - 12f * hk); scale(hk, hk, Offset.Zero) }) {
+                    drawPath(me.ash.reader.brief.looks.HAND_PATH, if (dark) Color(0xFFE3EBFA) else Color(0xFF0E244D), alpha = hand)
+                }
+            }
         }
         // The tagline under the mark, gone before the mark flies.
         Text(

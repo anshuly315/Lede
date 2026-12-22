@@ -86,7 +86,7 @@ private val WaveBrush = Brush.linearGradient(listOf(OrangeLight, Orange), start 
 private val SwishBrush = Brush.horizontalGradient(0f to Color(0x002D7FF9), .35f to Color(0xFF2D7FF9), 1f to Color(0x330A4EC4), startX = 110f, endX = 470f)
 
 /** The night sky's stars, as in the mock-up (x, y on a 360 × 780 phone, size). */
-private val STARS = listOf(
+internal val STARS = listOf(
     Triple(46f, 120f, 1f), Triple(300f, 96f, 1.4f), Triple(270f, 560f, .8f), Triple(70f, 610f, 1.2f),
     Triple(320f, 380f, .6f), Triple(30f, 420f, .6f), Triple(310f, 140f, 1.3f), Triple(40f, 90f, 1f),
 )
@@ -158,13 +158,17 @@ internal fun LookStage(
     handover: (() -> Float)? = null,
     /** Where the art dissolves to: Pick your style's shape (centre, radius in px), read at draw time. */
     shapeTarget: (() -> Pair<Offset, Float>?)? = null,
+    /** Lede (owner, 22 Dec): the icon-becomes-the-book prologue plays first; [ms] then runs [BOOK_MS] longer. */
+    book: Boolean = false,
 ) {
     val paper = BriefStyle.paper
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.luminance() < .5f
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
-    val art = if (look == StartupLook.Night) ImageBitmap.imageResource(R.drawable.lede_hero_art) else null
+    // Lede (owner, 22 Dec): the painted open book again (the hero picture became the app icon's art on 19 Dec).
+    val art = if (look == StartupLook.Night) ImageBitmap.imageResource(R.drawable.lede_night_art) else null
+    val bookKit = if (book && look == StartupLook.Night) rememberBookKit() else null
     // The stars twinkle on their own clock; still when nothing may move.
     val twinkles = look == StartupLook.Night && !paper && LedeMotion.factor > 0f
     val twinkle: State<Float> =
@@ -208,10 +212,12 @@ internal fun LookStage(
     val d = density.density
     Canvas(
         modifier.fillMaxSize().graphicsLayer {
-            if (mode == StageMode.Startup) alpha = 1f - endOf(ms())
+            if (mode == StageMode.Startup) alpha = 1f - endOf(if (bookKit != null) ms() - BOOK_MS else ms())
         },
     ) {
-        val clock = ms()
+        val raw = ms()
+        // With the prologue the stage's own clock starts once it has played.
+        val clock = if (bookKit != null) max(0f, raw - BOOK_MS) else raw
         // Later starts: the look plays up to its full mark (holdEnd), holds it, then ends in the middle at STARTUP_HOLD.
         val t = if (mode == StageMode.Startup) min(clock, look.holdEnd) else clock
         val p = pos()
@@ -219,7 +225,11 @@ internal fun LookStage(
         val intro = mode == StageMode.Intro
         when (look) {
             StartupLook.FrontPage -> frontPage(kit, t, p, intro, grow, topPx, bottomPx, d, paper, if (paper) surface else Paper, if (paper) inkOnPaper else Ink, pages)
-            StartupLook.Night -> night(kit, t, p, intro, grow, topPx, d, paper, surface, inkOnPaper, twinkle.value, pages, handover?.invoke() ?: 0f, shapeTarget?.invoke())
+            StartupLook.Night -> {
+                night(kit, t, p, intro, grow, topPx, d, paper, surface, inkOnPaper, twinkle.value, pages, handover?.invoke() ?: 0f, shapeTarget?.invoke(), if (bookKit != null) bookArtIn(raw) else -1f)
+                // The prologue's cut pieces land on the art where it rests, so they hand over without a jump.
+                if (bookKit != null) bookPrologue(bookKit, raw, size.width / 2f, size.height * .372f, min(240f * d, size.width * .667f), d)
+            }
             StartupLook.Signal -> signal(kit, t, p, intro, grow, topPx, d, paper, dark, surface, inkOnPaper)
         }
     }
@@ -350,7 +360,7 @@ private fun DrawScope.frontPage(kit: Kit, t: Float, p: Float, intro: Boolean, gr
 
 // ---- Night edition (animB2.html, the feathered icon) ----
 
-private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: Float, top: Float, d: Float, paper: Boolean, surface: Color, inkOnPaper: Color, twinkle: Float, pages: Int, ho: Float = 0f, target: Pair<Offset, Float>? = null) {
+private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: Float, top: Float, d: Float, paper: Boolean, surface: Color, inkOnPaper: Color, twinkle: Float, pages: Int, ho: Float = 0f, target: Pair<Offset, Float>? = null, artIn: Float = -1f) {
     val w = size.width
     val h = size.height
     // Lede (startup v2): during the hand-over the sky gives way to Pick your style underneath.
@@ -369,7 +379,8 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
         }) { drawPath(kit.star, Color.White, alpha = (a * tw * sky).coerceIn(0f, 1f)) }
     }
     val dg = if (intro) eIO(seg(t, 1800f, 3100f)) else 0f
-    val fl = eOut(seg(t, 200f, 900f))
+    // After the prologue ([artIn] 0..1) the art is already in its place and only fades in under the cut pieces.
+    val fl = if (artIn >= 0f) 1f else eOut(seg(t, 200f, 900f))
     val pr = p.coerceIn(0f, 1f)
     // The icon's art feathered in a circle: solid in the middle, then a long soft (bell-shaped) falloff that is fully
     // clear at 46% of the picture's width, well inside its own edge. No clip, no disc or glow behind it: a hard clip
@@ -393,7 +404,7 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
             acy = mixf(acy, tr.first.y, hk)
         }
         val dim = if (parallax) mixf(1f, .6f, pr) * (1f - .12f * (p - 1f).coerceIn(0f, 2f)) else 1f - dg
-        val alpha = fl * mixf(1f, .24f, dg) * dim * (1f - eIO(seg(ho, .35f, 1f)))
+        val alpha = fl * (if (artIn >= 0f) artIn else 1f) * mixf(1f, .24f, dg) * dim * (1f - eIO(seg(ho, .35f, 1f)))
         if (alpha > .003f) {
             val left = acx - aw / 2f
             val topY = acy - aw / 2f
@@ -424,9 +435,9 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
     // The white wordmark rises under the art; then it glides to the top left.
     val wd = eOut(seg(t, 1000f, 1500f))
     val wg = if (intro) eIO(seg(t, 1800f, 2900f)) else 0f
-    val ww0 = min(230f * d, w * .64f)
+    val ww0 = min(NIGHT_MARK_DP * d, w * NIGHT_MARK_MAX)
     val wx0 = (w - ww0) / 2f
-    val wy0 = acy0 - aw0 / 2f + 250f * d * (aw0 / (240f * d))
+    val wy0 = acy0 - aw0 / 2f + NIGHT_MARK_TOP_DP * d * (aw0 / (240f * d))
     val ww1 = 74f * d
     val wx1 = 22f * d
     val wy1 = top + 22f * d
@@ -579,12 +590,18 @@ private fun DrawScope.signal(kit: Kit, t: Float, p: Float, intro: Boolean, grow:
 }
 
 
+// Lede (owner, 22 Dec, opening-book mock-up): the Night opening's wordmark a little larger (it was 230 dp wide,
+// 250 dp under the art's top): its width, its share of a narrow screen, and how far under the art's top it sits.
+private const val NIGHT_MARK_DP = 266f
+private const val NIGHT_MARK_MAX = .74f
+private const val NIGHT_MARK_TOP_DP = 244f
+
 /** Lede (startup v2): where the Night opening's wordmark rests (its crop box, px) in a [w] × [h] window. */
 internal fun nightMarkRect(w: Float, h: Float, d: Float): Rect {
     val aw0 = min(240f * d, w * .667f)
     val acy0 = h * .372f
-    val ww0 = min(230f * d, w * .64f)
+    val ww0 = min(NIGHT_MARK_DP * d, w * NIGHT_MARK_MAX)
     val wx0 = (w - ww0) / 2f
-    val wy0 = acy0 - aw0 / 2f + 250f * d * (aw0 / (240f * d))
+    val wy0 = acy0 - aw0 / 2f + NIGHT_MARK_TOP_DP * d * (aw0 / (240f * d))
     return Rect(wx0, wy0, wx0 + ww0, wy0 + ww0 * MARK_H / MARK_W)
 }

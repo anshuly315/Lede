@@ -1,19 +1,25 @@
 package me.ash.reader.brief.looks
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 
 // Lede (startup v2): the shapes behind the startup's pages, drawn from one radial outline so one form can turn into
@@ -82,24 +88,23 @@ internal inline fun radialPath(c: Offset, steps: Int, r: (Float) -> Float): Path
     close()
 }
 
-/** A rectangle's radius at angle [a] (half sizes [hw], [hh]): lets a page and a circle share one outline. */
-private fun rectRadius(a: Float, hw: Float, hh: Float): Float {
-    val cx = abs(cos(a)); val sy = abs(sin(a))
-    return min(if (cx < 1e-4f) Float.MAX_VALUE else hw / cx, if (sy < 1e-4f) Float.MAX_VALUE else hh / sy)
-}
-
 /**
  * Expressive's shape: the gradient outline in its form and turn, and two small shapes orbiting it. [sx] and the
  * colours can be pushed along by [extra] (0..1 adds a whole loop of forms, the ending's loop).
  */
-internal fun DrawScope.drawExpressiveShape(c: Offset, r: Float, t: Float, colours: Pair<Color, Color>? = null, alpha: Float = 1f, extra: Float = 0f, orbit: Boolean = true) {
+internal fun DrawScope.drawExpressiveShape(c: Offset, r: Float, t: Float, colours: Pair<Color, Color>? = null, alpha: Float = 1f, extra: Float = 0f, orbit: Boolean = true, shadow: Boolean = true) {
     if (alpha <= 0f || r <= 0f) return
     var (phi, sx) = formAt(t)
     phi += extra * TAU
     sx = (sx + 3f * extra) % 3f
     val (c0, c1) = colours ?: formColours(sx)
     val path = expressivePath(c, r, sx, phi)
+    // Lede (owner, 22 Dec, as the mock-up): a soft shadow under the shape and a sheen on it, so it reads soft and round.
+    if (shadow) for (i in 1..4) translate(0f, r * (.05f + .045f * i)) {
+        drawPath(path, Color(0xFF5B50C8), alpha = alpha * .055f)
+    }
     drawPath(path, Brush.linearGradient(listOf(c0, c1), start = Offset(c.x - r, c.y - r), end = Offset(c.x + r, c.y + r)), alpha = alpha)
+    drawPath(path, Brush.radialGradient(0f to Color.White.copy(alpha = .42f), .6f to Color.White.copy(alpha = 0f), center = Offset(c.x - r * .42f, c.y - r * .56f), radius = r * 2.2f), alpha = alpha)
     if (orbit) {
         val o = -t / 2600f
         val s1 = Offset(c.x + r * 1.36f * cos(o), c.y + r * 1.36f * sin(o))
@@ -109,44 +114,83 @@ internal fun DrawScope.drawExpressiveShape(c: Offset, r: Float, t: Float, colour
     }
 }
 
+/** A page with soft corners as a radius per angle (a superellipse, half sizes [hw] and [hh]). */
+private fun pageRadius(a: Float, hw: Float, hh: Float): Float {
+    val ca = abs(cos(a)) / hw; val sa = abs(sin(a)) / hh
+    return (ca.pow(8) + sa.pow(8)).pow(-1f / 8f)
+}
+
 /**
- * Pick your style's one shape behind the cards, at [which] (0 E-ink, 1 Expressive, 2 Classic, fractions between):
- * E-ink a still ruled newspaper page, Expressive the slowly turning cookie in its colours, Classic a calm pale
- * circle breathing slowly with faint thin rings. One outline, blended, so it morphs as you swipe.
+ * Pick your style's one shape behind the cards, at [which] (0 E-ink, 1 Expressive, 2 Classic, fractions between),
+ * as the approved mock-up draws it (owner, 22 Dec): E-ink a newspaper page with its rules and three columns of set
+ * lines inside an ink outline; Expressive the turning cookie in its colours with two small shapes going round it;
+ * Classic a pale disc that breathes, a dashed ring turning one way and a broken white ring the other, slow rings
+ * going out, an orange point on the dashed ring, a short orange rule over the card and a hairline under it. One
+ * outline, blended, so it morphs as you swipe. [r] is the mock-up's 150; [cardHalf] half the card's height.
  */
-internal fun DrawScope.drawPickerShape(c: Offset, r: Float, which: Float, t: Float, dark: Boolean) {
+internal fun DrawScope.drawPickerShape(c: Offset, r: Float, which: Float, t: Float, dark: Boolean, cardHalf: Float = 0f) {
     val we = (1f - abs(which - 0f)).coerceIn(0f, 1f)
     val wx = (1f - abs(which - 1f)).coerceIn(0f, 1f)
     val wc = (1f - abs(which - 2f)).coerceIn(0f, 1f)
-    val (phi, _) = formAt(t)
-    val breathe = 1f + .025f * sin(t / 4200f * TAU)
-    val hw = r * .78f; val hh = r * 1.02f
+    val u = r / 150f
+    val phi = t / 1400f
+    val breathe = 1f + .025f * sin(t / 1100f)
+    fun ease(k: Float) = k * k * (3f - 2f * k)
+    val ew0 = ease(we); val xw0 = ease(wx); val cw0 = ease(wc)
+    val sum = (ew0 + xw0 + cw0).coerceAtLeast(.001f)
+    val ew = ew0 / sum; val xw = xw0 / sum; val cw = cw0 / sum
     val path = radialPath(c, 200) { a ->
-        we * rectRadius(a, hw, hh) + wx * r * (1f + .075f * cos(9f * (a - phi))) + wc * r * breathe
+        // Lede (owner, 23 Dec): a smooth morph: the scallops turn at one steady speed (their turn used to be tied to the
+        // swipe, which spun them wildly in between) and only their depth comes and goes; the weights ease.
+        ew * pageRadius(a, 140f * u, 168f * u) + xw * 152f * u * (1f + .075f * xw * cos(9f * (a - phi))) + cw * 150f * u * mixf(1f, breathe, cw)
     }
-    val paper = if (dark) Color(0xFF1C1A17) else Color(0xFFF1EADC)
-    val (x0, x1) = FORM_COLOURS[0]
-    val pale = if (dark) Color(0xFF1A2C55) else Color(0xFFDDE6F6)
-    val top = lerp(lerp(paper, x0.copy(alpha = if (dark) .55f else .38f), wx / (we + wx).coerceAtLeast(1e-3f)), pale, wc)
-    val bottom = lerp(lerp(paper, x1.copy(alpha = if (dark) .55f else .38f), wx / (we + wx).coerceAtLeast(1e-3f)), pale, wc)
-    drawPath(path, Brush.linearGradient(listOf(top, bottom), start = Offset(c.x - r, c.y - r), end = Offset(c.x + r, c.y + r)))
-    // E-ink: the page's rules and columns.
-    if (we > .01f) clipPath(path) {
-        val ink = (if (dark) WarmWhite else Ink).copy(alpha = .22f * we)
-        val l = c.x - hw; val tp = c.y - hh
-        drawRect(ink, Offset(l + hw * .1f, tp + hh * .12f), androidx.compose.ui.geometry.Size(hw * 1.8f, 4f))
-        drawRect(ink, Offset(l + hw * .1f, tp + hh * .12f + 9f), androidx.compose.ui.geometry.Size(hw * 1.8f, 1.5f))
-        var y = tp + hh * .3f
-        while (y < c.y + hh * .9f) {
-            drawRect(ink, Offset(l + hw * .1f, y), androidx.compose.ui.geometry.Size(hw * .82f, 1.5f))
-            drawRect(ink, Offset(c.x + hw * .08f, y), androidx.compose.ui.geometry.Size(hw * .82f, 1.5f))
-            y += hh * .075f
+    val paper = if (dark) Color(0xFF1C1A17) else Color(0xFFE9E2D4)
+    val pale = if (dark) Color(0xFF1A2C55) else Color(0xFFDDE5F7)
+    val xa = if (dark) .55f else .8f
+    val x0 = Color(0xFF8FA2FF).copy(alpha = xa); val x1 = Color(0xFFFF9FC0).copy(alpha = xa)
+    fun at(e: Color, x: Color, cl: Color) = if (which <= 1f) lerp(e, x, which.coerceIn(0f, 1f)) else lerp(x, cl, (which - 1f).coerceIn(0f, 1f))
+    drawPath(path, Brush.linearGradient(listOf(at(paper, x0, pale), at(paper, x1, pale)), start = Offset(c.x - r, c.y - r), end = Offset(c.x + r, c.y + r)))
+    // (owner, 23 Dec: the two small shapes that went round the Expressive one are gone.)
+    // E-ink (owner, 23 Dec): the mock-up's page and three columns, with the first build's thin faint lines and a fine outline.
+    if (we > .01f) {
+        val ink = if (dark) WarmWhite else Ink
+        clipPath(path) {
+            fun rule(y: Float, h: Float) = drawRect(ink.copy(alpha = we), Offset(c.x - 140f * u, c.y + y * u), Size(280f * u, (h * u).coerceAtLeast(1f)))
+            rule(-154f, .8f); rule(-130f, 2f); rule(-124f, 1f)
+            for (col in 0..2) {
+                val x0c = c.x + (-140f + col * 96f) * u
+                var row = 0
+                while (row < 22) {
+                    val y = -102f + row * 12f
+                    if (y > 156f) break
+                    drawRect(ink.copy(alpha = .3f * we), Offset(x0c, c.y + (y - .75f) * u), Size((if (row % 5 == 4) 50f else 86f) * u, 1.5f * u))
+                    row++
+                }
+                if (col > 0) drawRect(ink.copy(alpha = we), Offset(x0c - 6f * u, c.y - 108f * u), Size((.8f * u).coerceAtLeast(1f), 270f * u))
+            }
         }
-        drawRect(ink, Offset(c.x - .75f, tp + hh * .3f), androidx.compose.ui.geometry.Size(1.5f, hh * 1.55f))
+        drawPath(path, ink.copy(alpha = .7f * we), style = Stroke(1.1f * u))
     }
-    // Classic: faint thin rings around the circle.
-    if (wc > .01f) for (i in 1..3) {
-        drawCircle((if (dark) Color.White else Navy).copy(alpha = .07f * wc / i), radius = r * breathe * (1f + .16f * i), center = c, style = Stroke(1.2f * density))
+    // Classic: the rings, the point and the two rules.
+    if (wc > .01f) {
+        val line = if (dark) Color.White else Navy
+        val rd = 150f * u * mixf(1f, breathe, cw)
+        rotate(t / 160f, c) {
+            drawCircle(line.copy(alpha = .35f * wc), rd + 9f * u, c, style = Stroke(1.5f * u, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f * u, 9f * u))))
+        }
+        rotate(-t / 110f, c) {
+            drawCircle(Color.White.copy(alpha = (if (dark) .22f else .8f) * wc), rd - 18f * u, c, style = Stroke(2f * u, pathEffect = PathEffect.dashPathEffect(floatArrayOf(60f * u, 34f * u))))
+        }
+        for (i in 0..2) {
+            val pp = (t / 6500f + i / 3f) % 1f
+            drawCircle(line.copy(alpha = minOf(1f, pp * 4f) * (1f - pp) * .22f * wc), rd + (4f + pp * 70f) * u, c, style = Stroke(1f * u))
+        }
+        val th = t / 4200f
+        drawCircle(Orange.copy(alpha = wc), 5f * u, Offset(c.x + (rd + 9f * u) * cos(th), c.y + (rd + 9f * u) * sin(th)))
+        if (cardHalf > 0f) {
+            drawRoundRect(Orange.copy(alpha = wc), Offset(c.x - 20f * u * wc, c.y - cardHalf - 10f * u), Size(40f * u * wc, 3f * u), CornerRadius(2f * u))
+            drawRect((if (dark) Color(0x33FFFFFF) else Color(0xFFC9D3E6)).copy(alpha = (if (dark) .2f else 1f) * wc), Offset(24f * u, c.y + cardHalf + 6f * u), Size(size.width - 48f * u, 1f * u))
+        }
     }
 }
 

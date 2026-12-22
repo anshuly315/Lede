@@ -148,6 +148,10 @@ object OpeningPrefs {
     private var playExpressive = false
     fun playExpressiveOnce() { playExpressive = true; replay++ }
     fun takePlayExpressive(): Boolean = playExpressive.also { playExpressive = false }
+    /** Lede (owner, 22 Dec): "Play the update opening" (Advanced settings, For testing): the next replay plays the opening shown after an update. */
+    private var playUpdate = false
+    fun playUpdateOnce() { playUpdate = true; replay++ }
+    fun takePlayUpdate(): Boolean = playUpdate.also { playUpdate = false }
     fun setKind(c: Context, v: OpeningKind) { init(c); kind = v; prefs(c).edit { putString("kind", v.name) } }
     fun setRing(c: Context, v: OpeningRing) { init(c); ring = v; prefs(c).edit { putString("ring", v.name) } }
     fun setReveal(c: Context, v: OpeningReveal) { init(c); reveal = v; prefs(c).edit { putString("reveal", v.name) } }

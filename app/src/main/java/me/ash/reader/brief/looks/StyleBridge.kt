@@ -12,7 +12,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -34,7 +36,12 @@ import me.ash.reader.brief.brand.LedeWordmark
 import me.ash.reader.brief.brand.LogoAnchor
 import me.ash.reader.brief.splash.OpeningApp
 import me.ash.reader.brief.ui.style.LedeMotion
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +49,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -74,18 +82,18 @@ internal object TourHandoff {
 internal fun StartStyle.bridgeSplit(): Float = when (this) {
     StartStyle.Classic -> CLASSIC_LEAD + 1950f
     StartStyle.Expressive -> 3500f // Lede (owner, 15 Dec): the approved mock-up's timing (was 2100)
-    StartStyle.Eink -> 1300f
+    StartStyle.Eink -> EINK_SPLIT
 }
 
 /** And where it ends. */
 internal fun StartStyle.bridgeEnd(): Float = when (this) {
     StartStyle.Classic -> CLASSIC_LEAD + 2950f
     StartStyle.Expressive -> 4400f // (was 3150)
-    StartStyle.Eink -> 1700f
+    StartStyle.Eink -> EINK_SPLIT + EINK_FADE
 }
 
 /** Classic: the hand disc's glide to the curves' origin before Classic Signal starts. */
-internal const val CLASSIC_LEAD = 500f
+internal const val CLASSIC_LEAD = 830f // Lede (owner, 22 Dec): the approved mock-up's (was 500): the curves start at 1050 ms
 
 /**
  * One half of the bridge: its clock runs from [from] to [until] ms, then [onDone]. [start] is where the shared piece
@@ -98,8 +106,11 @@ internal fun BridgeHalf(style: StartStyle, from: Float, until: Float, start: Off
     val still = style.still()
     LaunchedEffect(Unit) {
         withFrameNanos { }
-        if (still) {
-            // E-ink (and no animations): steps, no motion.
+        if (style == StartStyle.Eink) {
+            // Lede (owner, 23 Dec): E-ink keeps real time: its page prints, stays, and fades softly (nothing moves).
+            clock.fadeTo(until, (until - from).toInt())
+        } else if (still) {
+            // No animations: steps, no motion.
             kotlinx.coroutines.delay(((until - from) * LedeMotion.factor.coerceAtLeast(.5f)).toLong())
             clock.snapTo(until)
         } else {
@@ -110,8 +121,8 @@ internal fun BridgeHalf(style: StartStyle, from: Float, until: Float, start: Off
     when (style) {
         StartStyle.Expressive -> ExpressiveBridge({ clock.value }, start, tourClock, overApp = from > 0f)
         // Classic: Classic Signal, led in by the Hold page's hand disc gliding into the orange point.
-        StartStyle.Eink -> EinkBridge({ clock.value })
-        StartStyle.Classic -> StartupTheme(StartStyle.Classic) { me.ash.reader.brief.splash.ClassicSignalBridge({ clock.value - CLASSIC_LEAD }, start, CLASSIC_LEAD) }
+        StartStyle.Eink -> EinkBridge({ clock.value }, overApp = from > 0f)
+        StartStyle.Classic -> StartupTheme(StartStyle.Classic) { me.ash.reader.brief.splash.ClassicSignalBridge({ clock.value - CLASSIC_LEAD }, start, CLASSIC_LEAD, overApp = from > 0f) }
     }
 }
 
@@ -143,20 +154,25 @@ private fun ExpressiveBridge(ms: () -> Float, start: Offset?, tourClock: Float, 
                 // The app grows to full size under the lens.
                 if (overApp) OpeningApp.scale = mixf(.92f, 1f, lens)
                 val from = start ?: Offset(w / 2f, h * .2f)
-                val c = Offset(mixf(from.x, w / 2f, glide), mixf(from.y, h * .48f, glide))
-                val r = mixf(144f * .36f, 250f * .36f, glide) * d
-                val hole = if (lens > 0f) mixf(r * .9f, hypot(w, h), lens) else 0f
+                // Lede (owner, 22 Dec): the mock-up's placement: the shape and the wordmark share one centre (.482 of
+                // the height); in the lens the shape grows on and fades late, as it did there.
+                val c = Offset(mixf(from.x, w / 2f, glide), mixf(from.y, h * .482f, glide))
+                val r = mixf(mixf(144f * .36f, 250f * .36f, glide), 1500f * .36f, lens) * d
+                val hole = if (lens > 0f) mixf(250f * .36f * d * .9f, hypot(w, h), lens) else 0f
                 // The soft page, the lens cut out of it.
                 val holePath = Path().apply { if (hole > 0f) addOval(Rect(c, hole)) }
                 clipPath(holePath, ClipOp.Difference) {
                     drawSky(dark, alpha = if (overApp) 1f else seg(t, 0f, 300f))
                 }
                 // The shape: one loop of forms and colours, from the Hold page's pair.
-                drawExpressiveShape(c, r, tourClock + t, colours = loopColours(loop), alpha = 1f - lens, extra = loop, orbit = false)
+                drawExpressiveShape(c, r, tourClock + t, colours = loopColours(loop), alpha = 1f - seg(t, 3750f, 4300f), extra = loop, orbit = false)
             }
             // The wordmark: in the middle over the shape, then onto the Feeds logo.
             val anchor = if (overApp && !LogoAnchor.away) LogoAnchor.bounds else null
-            FlyingWordmark(ms, w, h, anchor, arrive = 250f to 1350f, fly = 3500f to 4300f, centreY = .42f, restOnDark = dark)
+            // It comes from the tour's small mark at the top left and grows to 223 dp wide, centred on the shape.
+            val topPx = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(androidx.compose.ui.platform.LocalDensity.current).toFloat()
+            val dd = androidx.compose.ui.platform.LocalDensity.current.density
+            FlyingWordmark(ms, w, h, anchor, arrive = 250f to 1350f, fly = 3500f to 4300f, centreY = .482f, restOnDark = dark, restHeight = 90.dp, arriveFrom = Offset(22f * dd, topPx + 28f * dd) to 32f * dd)
         }
     }
 }
@@ -184,7 +200,7 @@ private fun loopColours(p: Float): Pair<Color, Color> {
  * glides onto [anchor] (the Feeds logo) and takes the logo's own colour on the way; with no logo it fades.
  */
 @Composable
-internal fun FlyingWordmark(ms: () -> Float, w: Float, h: Float, anchor: Rect?, arrive: Pair<Float, Float>, fly: Pair<Float, Float>, centreY: Float, restOnDark: Boolean, restHeight: Dp = 60.dp) {
+internal fun FlyingWordmark(ms: () -> Float, w: Float, h: Float, anchor: Rect?, arrive: Pair<Float, Float>, fly: Pair<Float, Float>, centreY: Float, restOnDark: Boolean, restHeight: Dp = 60.dp, arriveFrom: Pair<Offset, Float>? = null) {
     @Composable
     fun Mark(light: Boolean) {
         val base = MaterialTheme.colorScheme
@@ -199,16 +215,21 @@ internal fun FlyingWordmark(ms: () -> Float, w: Float, h: Float, anchor: Rect?, 
                             val k = eIO(seg(t, fly.first, fly.second))
                             val restW = p.width.toFloat()
                             val restX = (w - restW) / 2f
-                            val restY = h * centreY - p.height / 2f + (1f - a) * 14.dp.toPx()
+                            val restY0 = h * centreY - p.height / 2f
+                            // [arriveFrom]: where it starts (left and top, px) and its height there; else it rises in.
+                            val s0 = arriveFrom?.let { it.second / p.height } ?: 1f
+                            val restS = mixf(s0, 1f, a)
+                            val restXa = arriveFrom?.let { mixf(it.first.x, restX, a) } ?: restX
+                            val restY = arriveFrom?.let { mixf(it.first.y, restY0, a) } ?: (restY0 + (1f - a) * 14.dp.toPx())
                             val endS = if (anchor != null) anchor.width / restW else 1.04f
-                            val endX = anchor?.left ?: (restX - restW * .02f)
+                            val endX = anchor?.left ?: (restXa - restW * .02f)
                             val endY = anchor?.top ?: restY
-                            val s = mixf(1f, endS, k)
-                            translationX = mixf(restX, endX, k); translationY = mixf(restY, endY, k)
+                            val s = mixf(restS, endS, k)
+                            translationX = mixf(restXa, endX, k); translationY = mixf(restY, endY, k)
                             scaleX = s; scaleY = s
                             transformOrigin = TransformOrigin(0f, 0f)
                             val colour = if (anchor == null) 0f else k
-                            alpha = a * (if (anchor == null) 1f - k else 1f) * (if (!restOnDark) 1f else if (light) 1f - colour else colour)
+                            alpha = (if (arriveFrom != null) 1f else a) * (if (anchor == null) 1f - k else 1f) * (if (!restOnDark) 1f else if (light) 1f - colour else colour)
                         }
                     }
                 },
@@ -223,105 +244,225 @@ internal fun FlyingWordmark(ms: () -> Float, w: Float, h: Float, anchor: Rect?, 
 
 // ---- E-ink ----
 
+// Lede (owner, 23 Dec, the "soft fade" he picked): E-ink changes pages with a calm fade through paper, no flicker and
+// no movement. The ending's paper page prints all the way, stays a moment, and only then gives way to Feeds.
+private const val EINK_FADE = 700f
+/** The ending: the page fades in to 500, prints 600-2200, stays to here, then fades out over Feeds. */
+private const val EINK_SPLIT = 4300f // Lede (owner, 23 Dec): about two seconds with the whole page there (was one)
+/** Later starts: the masthead prints to 1750 ms, stays to here, then fades. */
+private const val MAST_HOLD = 4000f // (owner, 23 Dec) a good two seconds with the whole masthead there (was one)
+
 /**
- * One big paper page: a masthead of the thin sun cutout beside Lede, a double rule with the date line, columns set
- * once. It steps (no motion), then the wordmark is at the top of Feeds.
+ * The end of the E-ink first start, as the approved mock-up (owner, 23 Dec: the plain page before was not it): a
+ * framed paper page, 316 x 500 on the mock-up's grid. Lede, in navy with its orange curves, comes from the tour's
+ * header to the page's masthead beside the sun; the page then sets itself piece by piece (the rules, the date line,
+ * the hatched pictures and every line of both columns); it stays about two seconds whole, then fades, and Lede goes
+ * to the top of Feeds.
  */
 @Composable
-private fun EinkBridge(ms: () -> Float) {
+private fun EinkBridge(ms: () -> Float, overApp: Boolean) {
+    DisposableEffect(overApp) {
+        if (overApp) LogoAnchor.splashShowing = true
+        onDispose { if (overApp) LogoAnchor.splashShowing = false }
+    }
     StartupTheme(StartStyle.Eink) {
         val scheme = MaterialTheme.colorScheme
-        // The page shows until the hand-over step, then Feeds.
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (ms() < 1600f) 1f else 0f }.background(scheme.surface)) {
-            PaperEdition(
-                top = { Text("NO. 1", style = edLabel, color = scheme.onSurface) },
-                topRight = { Text("YOUR EDITION", style = edLabel, color = scheme.onSurface) },
-                columns = true,
-            )
+        val ink = scheme.onSurface
+        val dark = startupDark()
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val top = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density).toFloat()
+        val letters = remember(dark) { me.ash.reader.brief.brand.ledeMastLetters(if (dark) WarmWhite else Navy) }
+        val waves = remember { me.ash.reader.brief.brand.ledeMastWaves(null) }
+        val anchor = if (overApp && !LogoAnchor.away) LogoAnchor.bounds else null
+        val date = remember { java.text.SimpleDateFormat("EEEE d MMMM", java.util.Locale.getDefault()).format(java.util.Date()).uppercase() }
+        // Each piece's ink: faint, then set, 50 ms after the one before (30 pieces), from 300 ms in.
+        fun pieceAlpha(i: Int): Float = .1f + .8f * eIO(seg(ms() - 300f, 200f + i * 50f, 380f + i * 50f))
+        fun page(): Float = seg(ms(), 0f, 600f) * (1f - seg(ms(), EINK_SPLIT, EINK_SPLIT + EINK_FADE))
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val w = constraints.maxWidth.toFloat()
+            val h = constraints.maxHeight.toFloat()
+            val u = minOf(w / 360f, (h - top) / 756f)
+            val px = (w - 316f * u) / 2f
+            val py = top + (h - top - 500f * u) * .45f
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = page() }.background(scheme.surface))
+            Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = page() }) {
+                drawRect(ink, Offset(px, py), Size(316f * u, 500f * u), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f * u))
+                val x = px + 16f * u
+                val iw = 284f * u
+                // The masthead's sun (Lede is the flying wordmark), the heavy double rule, the hairline under the date.
+                drawPaperSun(Offset(x + 11f * u, py + 16f * u + 8f * u), 100f * u, ink.copy(alpha = pieceAlpha(0)))
+                val ry = py + 16f * u + 66f * u + 8f * u
+                drawRect(ink.copy(alpha = pieceAlpha(1)), Offset(x, ry), Size(iw, 4f * u))
+                drawRect(ink.copy(alpha = pieceAlpha(1)), Offset(x, ry + 9f * u), Size(iw, 1.5f * u))
+                val dy = ry + 10.5f * u + 6f * u + 17f * u
+                drawRect(ink.copy(alpha = pieceAlpha(3)), Offset(x, dy), Size(iw, 1f * u))
+                val gy = dy + 13f * u
+                drawPlateBody(x, gy, iw, py + 500f * u - 18f * u - gy, u, big = true, ink = ink, first = 4, alphaOf = ::pieceAlpha)
+            }
+            // The date line.
+            Row(
+                Modifier.layout { m, c ->
+                    val p = m.measure(Constraints.fixedWidth((284f * u).toInt()))
+                    layout(c.maxWidth, c.maxHeight) { p.place((px + 16f * u).toInt(), (py + (16f + 66f + 8f + 10.5f + 6f + 2f) * u).toInt()) }
+                }.graphicsLayer { alpha = page() * pieceAlpha(2) },
+            ) {
+                val st = edLabel.copy(fontSize = 9.5.sp, letterSpacing = 1.2.sp)
+                Text("NO. 1", style = st, color = ink, maxLines = 1)
+                Spacer(Modifier.weight(1f))
+                Text(date, style = st, color = ink, maxLines = 1)
+                Spacer(Modifier.weight(1f))
+                Text("YOUR EDITION", style = st, color = ink, maxLines = 1)
+            }
+            // Lede: from the tour's header to the masthead (0-1 s), and at the end onto the Feeds logo.
+            Box(
+                Modifier.layout { m, c ->
+                    val mw = (150f * u).toInt()
+                    val p = m.measure(Constraints.fixed(mw, (mw / me.ash.reader.brief.brand.MAST_RATIO).toInt()))
+                    layout(c.maxWidth, c.maxHeight) {
+                        p.placeWithLayer(0, 0) {
+                            val t = ms()
+                            val a = eIO(seg(t, 0f, 1000f))
+                            val k = eIO(seg(t, EINK_SPLIT, EINK_SPLIT + EINK_FADE))
+                            val restX = px + (16f + 11f + 112f) * u
+                            val restY = py + 16f * u + (66f * u - p.height) / 2f
+                            val s0 = 26.dp.toPx() / p.height
+                            var x = mixf(22.dp.toPx(), restX, a)
+                            var y = mixf(top + 17.dp.toPx(), restY, a)
+                            var s = mixf(s0, 1f, a)
+                            if (anchor != null) { x = mixf(x, anchor.left, k); y = mixf(y, anchor.top, k); s = mixf(s, anchor.width / p.width, k) }
+                            transformOrigin = TransformOrigin(0f, 0f)
+                            translationX = x; translationY = y; scaleX = s; scaleY = s
+                            alpha = if (anchor != null) 1f else 1f - k
+                        }
+                    }
+                },
+            ) {
+                Image(letters, "Lede", Modifier.matchParentSize())
+                Image(waves, null, Modifier.matchParentSize())
+            }
         }
     }
 }
 
 private val edLabel = TextStyle(fontFamily = GoogleSansFontFamily, fontWeight = FontWeight.Medium, fontSize = me.ash.reader.brief.ui.LedeText.Floor, letterSpacing = .10.em)
 
-/** A paper front page: the sun and Lede masthead, a double rule with a date line, and (optionally) columns. */
+/** Whether a part of the masthead has printed by now (parts appear whole, one after another). */
+private fun Modifier.printedAt(at: () -> Float, from: Float): Modifier = graphicsLayer { alpha = if (at() >= from) 1f else 0f }
+
+/**
+ * A paper front page: the sun and Lede masthead, a double rule with a date line, and (optionally) columns, which
+ * print from the top down as [print] goes 0..1. With [vol] it is the later-start masthead, whose parts print one
+ * after another on [at] (ms): rules, Lede's letters in eight steps, its curves, the ears, the sun and date, the tagline.
+ */
 @Composable
 internal fun PaperEdition(
     top: @Composable () -> Unit,
     topRight: @Composable () -> Unit,
     columns: Boolean,
-    ears: Pair<String?, String?> = null to null,
+    ears: Pair<Triple<String, String, String>?, Triple<String, String, String>?> = null to null,
     vol: String? = null,
+    print: () -> Float = { 1f },
+    at: () -> Float = { 1e9f },
 ) {
     val scheme = MaterialTheme.colorScheme
     val ink = scheme.onSurface
-    val date = remember { java.text.SimpleDateFormat("EEEE d MMMM yyyy", java.util.Locale.getDefault()).format(java.util.Date()).uppercase() }
+    val dark = startupDark()
+    val date = remember(vol) { java.text.SimpleDateFormat(if (vol == null) "EEE d MMM" else "EEEE d MMMM yyyy", java.util.Locale.getDefault()).format(java.util.Date()).uppercase() }
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 22.dp, vertical = 24.dp).widthIn(max = 560.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (vol != null) {
-            Row(Modifier.fillMaxWidth()) {
+            Spacer(Modifier.weight(.42f)) // the masthead sits a little above the middle, as in the mock-up
+            Row(Modifier.fillMaxWidth().printedAt(at, 100f)) {
                 Text(vol, style = edLabel, color = ink)
                 Spacer(Modifier.weight(1f))
                 Text("EST. 2026", style = edLabel, color = ink)
             }
             Spacer(Modifier.height(6.dp))
-            Box(Modifier.fillMaxWidth().height(4.dp).background(ink))
-            Spacer(Modifier.height(14.dp))
+            Box(Modifier.fillMaxWidth().height(4.dp).printedAt(at, 100f).background(ink))
+            Spacer(Modifier.height(16.dp))
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Ear(ears.first, TextAlign.Start, Modifier.weight(1f))
+            Ear(ears.first, Modifier.weight(1f).printedAt(at, 1250f))
             if (vol == null) {
                 Canvas(Modifier.size(54.dp, 32.dp)) { drawWoodcutSun(Offset(size.width / 2f, size.height * .95f), size.height * .7f, ink, 1.2f.dp.toPx()) }
                 Spacer(Modifier.width(8.dp))
+                LedeWordmark(54.dp, swish = true, showTag = false)
+            } else {
+                // The chosen masthead: Lede in its own colours (navy letters, orange curves; ink-light letters at night).
+                // The letters run off the press in eight steps, then the curves come.
+                val letters = remember(dark) { me.ash.reader.brief.brand.ledeMastLetters(if (dark) WarmWhite else Navy) }
+                val waves = remember { me.ash.reader.brief.brand.ledeMastWaves(null) }
+                Box(Modifier.padding(horizontal = 8.dp).height(46.dp).aspectRatio(me.ash.reader.brief.brand.MAST_RATIO)) {
+                    Image(letters, "Lede", Modifier.matchParentSize().drawWithContent {
+                        val q = kotlin.math.floor(seg(at(), 250f, 950f) * 8f) / 8f
+                        if (q >= 1f) drawContent() else if (q > 0f) clipRect(right = size.width * .84f * q) { this@drawWithContent.drawContent() }
+                    })
+                    Image(waves, null, Modifier.matchParentSize().graphicsLayer { alpha = seg(at(), 950f, 1450f) })
+                }
             }
-            LedeWordmark(54.dp, swish = true, showTag = false)
-            Ear(ears.second, TextAlign.End, Modifier.weight(1f))
+            Ear(ears.second, Modifier.weight(1f).printedAt(at, 1250f))
         }
-        if (vol != null) Canvas(Modifier.size(64.dp, 30.dp)) { drawWoodcutSun(Offset(size.width / 2f, size.height * .95f), size.height * .8f, ink, 1.2f.dp.toPx()) }
+        if (vol != null) {
+            Spacer(Modifier.height(6.dp))
+            Canvas(Modifier.size(64.dp, 32.dp).printedAt(at, 1500f)) { drawPaperSun(Offset.Zero, size.width, ink) }
+        }
         Spacer(Modifier.height(10.dp))
-        EinkDoubleRule()
-        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Column(Modifier.printedAt(at, 100f)) { EinkDoubleRule() }
+        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).printedAt(at, 1500f)) {
             top()
-            Spacer(Modifier.weight(1f))
+            if (vol == null) Spacer(Modifier.weight(1f))
             Text(date, style = edLabel, color = ink, maxLines = 1)
             Spacer(Modifier.weight(1f))
             topRight()
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(ink))
+        Box(Modifier.fillMaxWidth().height(1.dp).printedAt(at, 100f).background(ink))
         if (columns) {
             Spacer(Modifier.height(16.dp))
             Canvas(Modifier.fillMaxWidth().weight(1f)) {
                 val w = size.width; val h = size.height
-                drawHatch(Rect(0f, 0f, w * .55f, h * .4f), ink, 5.dp.toPx())
-                var y = 0f
-                while (y < h * .4f) { drawRect(ink.copy(alpha = .7f), Offset(w * .6f, y), Size(w * .4f, 1.dp.toPx())); y += 7.dp.toPx() }
-                drawRect(ink, Offset(w / 2f - .5.dp.toPx(), h * .46f), Size(1.dp.toPx(), h * .54f))
-                y = h * .46f
-                while (y < h) {
-                    drawRect(ink.copy(alpha = .7f), Offset(0f, y), Size(w * .46f, 1.dp.toPx()))
-                    drawRect(ink.copy(alpha = .7f), Offset(w * .54f, y), Size(w * .46f, 1.dp.toPx()))
-                    y += 7.dp.toPx()
+                // Printed from the top down, a band at a time.
+                val q = kotlin.math.floor(print() * 16f) / 16f
+                if (q > 0f) clipRect(bottom = h * q) {
+                    drawHatch(Rect(0f, 0f, w * .55f, h * .4f), ink, 5.dp.toPx())
+                    var y = 0f
+                    while (y < h * .4f) { drawRect(ink.copy(alpha = .7f), Offset(w * .6f, y), Size(w * .4f, 1.dp.toPx())); y += 7.dp.toPx() }
+                    drawRect(ink, Offset(w / 2f - .5.dp.toPx(), h * .46f), Size(1.dp.toPx(), h * .54f))
+                    y = h * .46f
+                    while (y < h) {
+                        drawRect(ink.copy(alpha = .7f), Offset(0f, y), Size(w * .46f, 1.dp.toPx()))
+                        drawRect(ink.copy(alpha = .7f), Offset(w * .54f, y), Size(w * .46f, 1.dp.toPx()))
+                        y += 7.dp.toPx()
+                    }
                 }
             }
         } else {
             Spacer(Modifier.height(18.dp))
-            Text("News, understood.", style = TextStyle(fontFamily = NewsreaderFontFamily, fontStyle = FontStyle.Italic, fontSize = 18.sp), color = ink)
+            Text("News, understood.", style = TextStyle(fontFamily = NewsreaderFontFamily, fontStyle = FontStyle.Italic, fontSize = 17.sp), color = ink, modifier = Modifier.printedAt(at, 1750f))
+            Spacer(Modifier.weight(.58f))
         }
     }
 }
 
+/** An ear beside the masthead: a small ruled box with a label, a bold number and what it counts. */
 @Composable
-private fun Ear(text: String?, align: TextAlign, modifier: Modifier) {
+private fun Ear(parts: Triple<String, String, String>?, modifier: Modifier) {
+    val ink = MaterialTheme.colorScheme.onSurface
     Box(modifier) {
-        if (text != null) Text(
-            text, style = TextStyle(fontFamily = NewsreaderFontFamily, fontSize = 11.sp, lineHeight = 14.sp), color = MaterialTheme.colorScheme.onSurface, textAlign = align,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
-        )
+        if (parts != null) Column(
+            Modifier.fillMaxWidth().border(1.dp, ink).padding(horizontal = 4.dp, vertical = 5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val small = edLabel.copy(lineHeight = 13.sp)
+            Text(parts.first.uppercase(), style = small, color = ink, textAlign = TextAlign.Center)
+            Text(parts.second, style = TextStyle(fontFamily = NewsreaderFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 19.sp), color = ink)
+            Text(parts.third.uppercase(), style = small, color = ink, textAlign = TextAlign.Center)
+        }
     }
 }
 
 /**
- * Later starts in E-ink: a still masthead (Vol. I · No. N / Est. 2026, a heavy rule, Lede between its two ears, the
- * woodcut sun, the date and "Your edition", a double rule and "News, understood."). It shows as a step, then Feeds.
+ * Later starts (and the start after an update) in E-ink: the masthead prints (Vol. I · No. N / Est. 2026 and the heavy
+ * rule, Lede's letters in steps, its orange curves, the two ears, the woodcut sun and the date, "News, understood.").
+ * Lede (owner, 23 Dec): the whole masthead is there and stays about a second before it fades softly to Feeds.
  */
 @Composable
 fun EinkMasthead(onFinished: () -> Unit) {
@@ -333,21 +474,28 @@ fun EinkMasthead(onFinished: () -> Unit) {
         EinkEdition.newSinceLast = runCatching { me.ash.reader.brief.feeds.NewSinceRefresh.of(context.currentAccountId) }.getOrNull()
         0
     }
+    val clock = remember { Animatable(0f) }
+    // No tip bubble points at Feeds while the masthead is over it.
+    DisposableEffect(Unit) { EinkEdition.showing = true; onDispose { EinkEdition.showing = false } }
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(1600)
+        withFrameNanos { }
+        clock.fadeTo(MAST_HOLD + EINK_FADE, (MAST_HOLD + EINK_FADE).toInt())
         onFinished()
     }
-    StartupTheme(StartStyle.Eink) {
-        val scheme = MaterialTheme.colorScheme
-        LookSystemBars(!startupDark())
-        Box(Modifier.fillMaxSize().background(scheme.surface)) {
-            PaperEdition(
-                top = { },
-                topRight = { Text("YOUR EDITION", style = edLabel, color = scheme.onSurface) },
-                columns = false,
-                ears = EinkEdition.ears,
-                vol = "VOL. I · NO. $number",
-            )
+    StartupScale {
+        StartupTheme(StartStyle.Eink) {
+            val scheme = MaterialTheme.colorScheme
+            LookSystemBars(!startupDark())
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - seg(clock.value, MAST_HOLD, MAST_HOLD + EINK_FADE) }.background(scheme.surface)) {
+                PaperEdition(
+                    top = { },
+                    topRight = { Text("YOUR EDITION", style = edLabel, color = scheme.onSurface) },
+                    columns = false,
+                    ears = EinkEdition.ears,
+                    vol = "VOL. I · NO. $number",
+                    at = { clock.value },
+                )
+            }
         }
     }
 }
@@ -357,9 +505,11 @@ internal object EinkEdition {
     /** Set by the app when it knows them; an ear is hidden while its count is unknown. */
     @Volatile var newSinceLast: Int? = null
     @Volatile var topics: Int? = null
+    /** True while the masthead is on screen (tips wait for it). */
+    var showing by androidx.compose.runtime.mutableStateOf(false)
 
-    val ears: Pair<String?, String?>
-        get() = newSinceLast?.let { "Today, $it new since you last read" } to topics?.let { "News in $it of your topics" }
+    val ears: Pair<Triple<String, String, String>?, Triple<String, String, String>?>
+        get() = newSinceLast?.let { Triple("Today", "$it", "new since you last read") } to topics?.let { Triple("News in", "$it", "of your topics") }
 
     fun next(context: android.content.Context): Int {
         val p = context.applicationContext.getSharedPreferences("lede_opening", android.content.Context.MODE_PRIVATE)

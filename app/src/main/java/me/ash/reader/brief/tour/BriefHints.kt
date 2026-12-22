@@ -111,11 +111,11 @@ fun BriefHint(key: String, text: AnnotatedString, enabled: Boolean = true, place
         onDispose { if (BriefHints.showing == key) BriefHints.showing = null }
     }
     // Lede (note 12): when the hint on screen is dismissed, the next one waiting on this page takes its turn ([order]).
-    val free = BriefHints.showing == null || BriefHints.showing == key
+    val free = (BriefHints.showing == null || BriefHints.showing == key) && !me.ash.reader.brief.looks.EinkEdition.showing // Lede (23 Dec): not over the E-ink masthead
     LaunchedEffect(key, enabled, seen, free) {
         if (BriefHints.showing == key) return@LaunchedEffect // already up
         ready = false
-        if (!enabled || seen) return@LaunchedEffect
+        if (!enabled || seen || !free) return@LaunchedEffect
         // After the screen has settled, and only if nothing else is pointing at something.
         delay(900L + order * 200L)
         if (BriefHints.showing == null) {

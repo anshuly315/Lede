@@ -299,46 +299,56 @@ internal fun LookSlider(
 /** Brief You: the bottom bar's thickness, its distance from the sides, and its distance from the bottom. */
 @Composable
 fun BottomBarSections(extra: @Composable () -> Unit = {}) {
+    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.bottom_bar))
+    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        extra()
+        BottomBarMeasures()
+    }
+}
+
+/**
+ * Lede (owner, 22 Dec): the three sliders on their own, for the Bar & buttons page's Size and spacing
+ * fold, which lost them when the page was rebuilt on 21 Dec. [more] sits between them and Reset.
+ */
+@Composable
+fun BottomBarMeasures(more: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     BriefLook.init(context)
     val labels =
         me.ash.reader.infrastructure.preference.LocalFlowFilterBarStyle.current.value !=
             me.ash.reader.infrastructure.preference.FlowFilterBarStylePreference.Icon.value
-    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.bottom_bar))
-    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-        extra()
+    LookSlider(
+        icon = Icons.Outlined.Height,
+        label = stringResource(R.string.bottom_bar_thickness),
+        value = if (BriefLook.compactBar) me.ash.reader.brief.ui.compactBarHeight() else BriefLook.barHeightDp(labels),
+        range = if (BriefLook.compactBar) 48f..80f else (if (labels) BriefLook.MIN_LABEL_BAR else 48f)..100f,
+        steps = 25,
+        onChange = { BriefLook.setBarHeight(context, it) },
+    )
+    Spacer(Modifier.size(2.dp))
+    // Classic's bar always runs edge to edge, so it has no side distance to set.
+    // Lede: the compact bar is only as wide as its tabs, so it has no side distance either.
+    if (BriefStyle.design != DesignStyle.Classic && !BriefLook.compactBar) {
         LookSlider(
-            icon = Icons.Outlined.Height,
-            label = stringResource(R.string.bottom_bar_thickness),
-            value = if (BriefLook.compactBar) me.ash.reader.brief.ui.compactBarHeight() else BriefLook.barHeightDp(labels),
-            range = if (BriefLook.compactBar) 48f..80f else (if (labels) BriefLook.MIN_LABEL_BAR else 48f)..100f,
-            steps = 25,
-            onChange = { BriefLook.setBarHeight(context, it) },
-        )
-        Spacer(Modifier.size(2.dp))
-        // Classic's bar always runs edge to edge, so it has no side distance to set.
-        // Lede: the compact bar is only as wide as its tabs, so it has no side distance either.
-        if (BriefStyle.design != DesignStyle.Classic && !BriefLook.compactBar) {
-            LookSlider(
-                icon = Icons.Outlined.SwapHoriz,
-                label = stringResource(R.string.bottom_bar_sides),
-                value = BriefLook.barSideDp(),
-                range = 0f..32f,
-                steps = 15,
-                onChange = { BriefLook.setBarSide(context, it) },
-            )
-            Spacer(Modifier.size(2.dp))
-        }
-        LookSlider(
-            icon = Icons.Outlined.VerticalAlignBottom,
-            label = stringResource(R.string.bottom_bar_bottom),
-            value = BriefLook.barBottom,
+            icon = Icons.Outlined.SwapHoriz,
+            label = stringResource(R.string.bottom_bar_sides),
+            value = BriefLook.barSideDp(),
             range = 0f..32f,
             steps = 15,
-            onChange = { BriefLook.setBarBottom(context, it) },
+            onChange = { BriefLook.setBarSide(context, it) },
         )
-        TextButton(onClick = { BriefLook.resetBar(context) }) { Text(stringResource(R.string.list_look_reset)) }
+        Spacer(Modifier.size(2.dp))
     }
+    LookSlider(
+        icon = Icons.Outlined.VerticalAlignBottom,
+        label = stringResource(R.string.bottom_bar_bottom),
+        value = BriefLook.barBottom,
+        range = 0f..32f,
+        steps = 15,
+        onChange = { BriefLook.setBarBottom(context, it) },
+    )
+    more()
+    TextButton(onClick = { BriefLook.resetBar(context) }) { Text(stringResource(R.string.list_look_reset)) }
 }
 
 /**

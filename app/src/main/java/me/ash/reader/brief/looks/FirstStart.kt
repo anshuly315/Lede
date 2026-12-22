@@ -60,7 +60,10 @@ fun LedeFirstStart(onNavigateToFeeds: () -> Unit) {
     var skipping by rememberSaveable { mutableStateOf(false) }
     val pos = remember { Animatable(page.toFloat()) }
     val sheet = remember { Animatable(0f) }
-    val opening = remember { Animatable(if (step == Step.OPENING) 0f else NIGHT_END) }
+    // Lede (owner, 22 Dec, opening-book mock-up): the icon becomes the book first, then the Night edition opening.
+    val book = remember { !me.ash.reader.brief.ui.style.BriefStyle.paper }
+    val openingEnd = NIGHT_END + if (book) BOOK_MS else 0f
+    val opening = remember { Animatable(if (step == Step.OPENING) 0f else openingEnd) }
     // The Night opening handing over to Pick your style, and Pick your style's card growing into Welcome.
     val handover = remember { Animatable(0f) }
     val grow = remember { Animatable(if (step >= Step.TOUR) 1f else 0f) }
@@ -70,15 +73,19 @@ fun LedeFirstStart(onNavigateToFeeds: () -> Unit) {
 
     fun go(to: Int) {
         page = to
-        scope.launch { pos.animateTo(to.toFloat(), style.pageSpec()) }
+        scope.launch { pos.turnTo(style, to.toFloat()) }
     }
-    fun openSheet() { scope.launch { sheet.animateTo(1f, style.pageSpec(560)) } }
+    fun openSheet() { scope.launch { sheet.turnTo(style, 1f, 900) } }
     fun afterPlace() {
         placeChosen = true
         val to = if (skipping) 2 else 1
-        // The sheet slides down while Welcome turns into the next page.
-        scope.launch { sheet.animateTo(0f, style.pageSpec(560)) }
-        go(to)
+        // Lede (owner, 22 Dec, as the mock-up): the sheet goes down over 0.8 s with Welcome still behind it; the
+        // page starts turning 0.3 s in, so the first page is seen before the second.
+        scope.launch { sheet.turnTo(style, 0f, 800) }
+        scope.launch {
+            if (style != StartStyle.Eink && LedeMotion.factor > 0f) kotlinx.coroutines.delay((300 * LedeMotion.factor).toLong())
+            go(to)
+        }
     }
 
     val ui = me.ash.reader.brief.tour.rememberTourUi(firstRun = true, onRestored = { if (placeChosen) go(1) else openSheet() })
@@ -89,7 +96,7 @@ fun LedeFirstStart(onNavigateToFeeds: () -> Unit) {
             withFrameNanos { }
             withFrameNanos { }
             if (LedeMotion.factor > 0f) {
-                opening.animateTo(NIGHT_END, tween((NIGHT_END * LedeMotion.factor).toInt(), easing = LinearEasing))
+                opening.animateTo(openingEnd, tween((openingEnd * LedeMotion.factor).toInt(), easing = LinearEasing))
                 // The art grows, its edge becomes the cookie and it dissolves into the shape behind the cards;
                 // the white wordmark glides to the top of the picker.
                 handover.animateTo(1f, tween((1100 * LedeMotion.factor).toInt(), easing = androidx.compose.animation.core.EaseInOutCubic))
@@ -140,6 +147,7 @@ fun LedeFirstStart(onNavigateToFeeds: () -> Unit) {
                 StartupLook.Night, { opening.value }, { 0f }, StageMode.Startup, 0.dp, 0.dp,
                 handover = { handover.value },
                 shapeTarget = { places.shape?.let { (c, r) -> (c - origin) to r } },
+                book = book,
             )
             // The white wordmark glides from the opening's middle to the top of Pick your style.
             HandoverMark({ handover.value }, places, { origin })
@@ -199,9 +207,11 @@ fun LedeFirstStart(onNavigateToFeeds: () -> Unit) {
         if (step == Step.LEAVING) {
             val start = remember { TourHandoff.centre }
             val tourClock = remember { TourHandoff.clock }
-            BridgeHalf(style, 0f, style.bridgeSplit(), start?.minus(origin), tourClock) {
-                StartupBridge.start(style, start, tourClock)
-                onNavigateToFeeds()
+            StartupScale {
+                BridgeHalf(style, 0f, style.bridgeSplit(), start?.minus(origin), tourClock) {
+                    StartupBridge.start(style, start, tourClock)
+                    onNavigateToFeeds()
+                }
             }
         }
     }
@@ -213,11 +223,17 @@ private fun finishFirstStart(context: android.content.Context, style: StartStyle
     // Lede (startup v2): after setup the app wears Frosted glass and the soft background (not in E-ink, and not over a
     // restored backup's own settings). The theme keeps following the system.
     if (!restored && style != StartStyle.Eink) {
-        me.ash.reader.brief.ui.style.BriefStyle.setGlass(appContext, true)
-        me.ash.reader.brief.ui.glass.BriefGlass.apply(appContext, me.ash.reader.brief.ui.glass.BriefGlass.Look.Frosted)
+        // Lede (owner, 23 Dec): glass is off by default after the first start (it was switched on to Frosted here).
         me.ash.reader.brief.ui.SoftBackgroundPrefs.set(appContext, me.ash.reader.brief.ui.SoftBackground.WholeApp)
     }
-    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+    val io = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+    // Lede (owner, 23 Dec): Classic starts with its bar's horizontal padding at 12 (the rest of its bar defaults are
+    // the look's own: a sliding pill on the chosen tab, icons only, the line along the top, 58 thick, no edge).
+    if (!restored && style == StartStyle.Classic) {
+        me.ash.reader.infrastructure.preference.FlowFilterBarPaddingPreference.put(appContext, io, 12)
+        me.ash.reader.infrastructure.preference.FeedsFilterBarPaddingPreference.put(appContext, io, 12)
+    }
+    io.launch {
         appContext.dataStore.put(DataStoreKey.isFirstLaunch, false)
     }
 }
@@ -266,10 +282,11 @@ private fun HandoverMark(h: () -> Float, places: PickerPlaces, origin: () -> and
 private fun FeedsSheet(style: StartStyle, rise: () -> Float, onLocal: () -> Unit, onAdded: (Int) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = rise() * .5f }.background(Color.Black))
-        Box(Modifier.fillMaxSize().graphicsLayer { translationY = (1f - rise()) * size.height }) {
-            StartupTheme(style) {
+        // E-ink: the sheet fades in and out (nothing slides on paper).
+        Box(Modifier.fillMaxSize().graphicsLayer { if (style == StartStyle.Eink) alpha = rise() else translationY = (1f - rise()) * size.height }) {
+            StartupScale { StartupTheme(style) {
                 me.ash.reader.brief.accounts.AccountChooserHost(firstRun = true, onLocal = onLocal, onAdded = onAdded, banner = feedsBanner(style, startupDark()))
-            }
+            } }
         }
     }
 }
@@ -305,5 +322,5 @@ fun StartupBridgeHost() {
 /** The bridge's second half over the app, from the frame the first half stopped at. */
 @Composable
 private fun BridgeOpening(style: StartStyle, onFinished: () -> Unit) {
-    BridgeHalf(style, style.bridgeSplit(), style.bridgeEnd(), StartupBridge.from, StartupBridge.tourClock, onFinished)
+    StartupScale { BridgeHalf(style, style.bridgeSplit(), style.bridgeEnd(), StartupBridge.from, StartupBridge.tourClock, onFinished) }
 }

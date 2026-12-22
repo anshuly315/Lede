@@ -327,3 +327,24 @@ one); r106 changes the home one too. Built and installed, not yet looked at on t
 **r107**: r106 also missed: under the wavy Expressive banner the box had a fixed #E6EAF3; it now takes the cards'
 colour. Measured: search box #F1F1F9 = cards. Phone round in Expressive and E-ink: lists, folder boxes and the article
 bar match the table and the owner's order. The Settings home rows (not tiles) are its pinch step, not a build change.
+
+## 22-23 Dec: opening, first start, defaults (r108-r112, owner's direct requests; these supersede the line above about not working on the opening)
+
+- **Opening (first start and after an update):** the app icon morphs into the Night edition book (`brief/looks/BookPrologue.kt`).
+  The painted pieces are bitmap meshes bent from the icon's three sheets (thin-plate spline through each traced outline);
+  no cover, no swap. Mock-up: `lede-patches/for-duet/mockups/2026-12-22/opening-morph/`. Plays at 1.4x (`BOOK_SPEED`).
+  Seen on an emulator only as far as "starts as the icon, ends as the book, no crash"; the morph itself has not been
+  watched on a real phone yet.
+- **First start:** style picker (soft spring between shapes, no orbiters), per-style tours rebuilt to the approved
+  mock-up (`ExpressiveTour`, `ClassicTour`, `EinkTour`), feeds banner per style (`FeedsBanner`), E-ink runs on frame-driven
+  soft fades (`fadeTo`; E-ink switches animations off, so `animateTo` ends at once there), E-ink ending and later-start
+  masthead print in stages and hold. E-ink sun is the mock-up's (`drawPaperSun`). Expressive topics: "A little of
+  everything" is a wide row of its own, 12 more tiles under it.
+- **What's new page** after an update (`brief/tour/WhatsNew.kt`). Not verified: a local install never counts as an update.
+- **New defaults:** glass off at first start; Settings opens Compact; top card look Numbers (also changes installs that
+  never picked one); Classic bar: pill on the chosen tab, icons only, line along the top, 58 thick, no edge, and
+  horizontal padding 12 (padding only when Classic is picked at first start).
+- **Bar sliders** (thickness, distance from bottom, gaps) are back (r109); date headings fix (r108).
+- **GitHub workflows** run only when started by hand.
+- **Open:** phone drawing on the feeds card and the dotted-word part of the Hold demo are not built; the notification
+  prompt still appears over the opening on a fresh install; Pagemark-style feature tour is only an idea so far.

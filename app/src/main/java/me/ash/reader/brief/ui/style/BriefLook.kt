@@ -173,7 +173,7 @@ object BriefLook {
     /** Lede (owner, 12 Dec): the bottom bar is the flat, docked strip in Classic and always in E-ink. */
     private val flatBar get() = classic || BriefStyle.paper
     /** What "automatic" means for each measure, in this design style. */
-    fun autoBarHeight(labels: Boolean) = if (flatBar) 72f else if (labels) 88f else 76f
+    fun autoBarHeight(labels: Boolean) = if (classic && !BriefStyle.paper) 58f else if (flatBar) 72f else if (labels) 88f else 76f // Lede (owner, 23 Dec): Classic's bar is 58 thick
     fun autoBarSide() = if (flatBar) 0f else 20f
     fun barHeightDp(labels: Boolean): Float {
         val h = if (barHeight >= 0f) barHeight else autoBarHeight(labels)

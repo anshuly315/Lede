@@ -9,6 +9,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,6 +91,15 @@ object WhatsNew {
 
     /** Newest first. */
     val releases: List<Release> = listOf(
+        // Lede (owner, 22-23 Dec): after an update the opening ends on this page before Feeds.
+        Release("1.1.0-23dec", "23 Dec", name = "1.1.0", notes = listOf(
+            Note("A new opening", "After an update the icon opens like a book into the night edition.", Icons.Outlined.AutoAwesome, highlight = true),
+            Note("The first start, as designed", "Larger type, each style's own banner with a sun or moon, and Hold for more that shows itself.", Icons.Outlined.Palette, highlight = true),
+            Note("E-ink that fades", "Pages change with a soft fade, and the masthead prints before your feeds come.", Icons.Outlined.Newspaper, highlight = true),
+            Note("Bar sliders are back", "Bar & buttons: the bar's thickness, its distance from the bottom and the gaps.", Icons.Outlined.TouchApp, highlight = true),
+            Note("Calmer defaults", "New installs start with glass off, Settings in the compact view and the Numbers top card."),
+            Note("Date headings", "A date no longer shows above an empty stretch of the list."),
+        )),
         // Lede (owner, 21 Dec): the heading said "Version 1.2-a" while the app was 1.1.0; it now shows the app's version.
         Release("1.1.0-21dec", "21 Dec", name = "1.1.0", notes = listOf(
             Note("Shorter feed names", "Rename a feed with a long name and AI offers shorter ones; long names end on a whole word.", Icons.Outlined.AutoAwesome, highlight = true),
@@ -209,6 +219,14 @@ private fun WhatsNewPage(releases: List<WhatsNew.Release>, sinceLast: Boolean) {
             Column(
                 Modifier.weight(1f).fillMaxWidth().wrapContentWidth().widthIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             ) {
+                if (paper) {
+                    // E-ink: set as a newspaper page: a "Stop press" line between rules.
+                    Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp)) {
+                        me.ash.reader.brief.looks.EinkDoubleRule()
+                        Text("STOP PRESS", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.6.sp), color = scheme.onSurface, modifier = Modifier.padding(vertical = 6.dp))
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.onSurface))
+                    }
+                }
                 Text(
                     "What’s new",
                     style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp),
@@ -254,7 +272,7 @@ private fun WhatsNewPage(releases: List<WhatsNew.Release>, sinceLast: Boolean) {
                 shape = me.ash.reader.brief.ui.ledeButtonShape(),
                 onClick = { WhatsNew.dismiss() },
                 modifier = Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp).height(52.dp),
-            ) { Text("Done") }
+            ) { Text("Got it") }
         }
     }
 }
@@ -275,9 +293,9 @@ private fun Highlight(n: WhatsNew.Note, index: Int, shape: RoundedCornerShape) {
     }
     Row(
         Modifier.padding(bottom = 10.dp).fillMaxWidth()
-            .graphicsLayer { alpha = p.value; translationY = (1f - p.value) * 16.dp.toPx() }
+            .graphicsLayer { alpha = p.value; translationY = if (paper) 0f else (1f - p.value) * 16.dp.toPx() }
             .clip(shape).background(scheme.surfaceContainer)
-            .then(if (paper) Modifier.background(scheme.surface) else Modifier)
+            .then(if (paper) Modifier.background(scheme.surface).border(1.dp, scheme.onSurface, shape) else Modifier)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),

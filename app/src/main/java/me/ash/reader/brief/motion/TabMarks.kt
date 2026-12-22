@@ -63,10 +63,10 @@ object TabMarks {
     }
 
     private fun default(look: String, m: Mark): Boolean = when (m) {
-        Mark.Pill -> !(look == "classic" && me.ash.reader.brief.ui.style.ClassicCalm.on) // Lede (22 Dec): calm Classic marks the tab by its bold name alone
+        Mark.Pill -> true // Lede (owner, 23 Dec): Classic marks the chosen tab with a pill too (was its bold name alone)
         Mark.Press -> look != "eink"
         Mark.Own -> look == "expressive"
-        Mark.Bold -> look == "eink" || (look == "classic" && me.ash.reader.brief.ui.style.ClassicCalm.on)
+        Mark.Bold -> look == "eink"
         Mark.Underline, Mark.Tick -> false
     }
 

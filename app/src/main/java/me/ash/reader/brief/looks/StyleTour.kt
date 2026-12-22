@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
@@ -28,8 +29,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -61,6 +61,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import me.ash.reader.R
 import me.ash.reader.brief.tour.Interests
@@ -117,7 +118,10 @@ internal fun StyleTour(
     nav: TourNav,
     modifier: Modifier = Modifier,
     preview: Boolean = false,
-) {
+) = StartupScale { StyleTourPages(style, pos, ui, nav, modifier, preview) }
+
+@Composable
+private fun StyleTourPages(style: StartStyle, pos: () -> Float, ui: StartTourUi, nav: TourNav, modifier: Modifier, preview: Boolean) {
     val sys = WindowInsets.systemBars.asPaddingValues()
     val top = if (preview) 24.dp else sys.calculateTopPadding()
     val bottom = if (preview) 16.dp else sys.calculateBottomPadding()
@@ -151,7 +155,7 @@ private fun BoxScope.TourPageSlot(f: TourFrame, index: Int) {
         Modifier.fillMaxSize().graphicsLayer {
             val (a, drift) = pageShow(index, f.pos())
             alpha = a
-            translationY = drift * 14.dp.toPx()
+            translationY = if (f.style == StartStyle.Eink) 0f else drift * 14.dp.toPx() // E-ink: a soft fade, nothing moves
         },
     ) {
         TourPage(f, index)
@@ -246,13 +250,13 @@ internal fun ProgressDashes(f: TourFrame, modifier: Modifier = Modifier, width: 
 
 /** The style's button: filled (primary) or outlined. */
 @Composable
-internal fun StyleButton(text: String, style: StartStyle, modifier: Modifier = Modifier, filled: Boolean = true, onClick: () -> Unit) {
+internal fun StyleButton(text: String, style: StartStyle, modifier: Modifier = Modifier, filled: Boolean = true, height: Dp = 52.dp, pad: Dp = 0.dp, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(style.buttonRadius())
     Box(
-        modifier.height(52.dp).clip(shape)
+        modifier.height(height).clip(shape)
             .then(if (filled) Modifier.background(scheme.primary) else Modifier.border(if (style == StartStyle.Eink) 1.5.dp else 1.dp, if (style == StartStyle.Eink) scheme.onSurface else scheme.outlineVariant, shape))
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick).padding(horizontal = pad),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = SansLabel.copy(fontSize = 16.sp), color = if (filled) scheme.onPrimary else scheme.onSurface, maxLines = 1)
@@ -288,8 +292,9 @@ internal fun PageButtons(f: TourFrame, index: Int) {
             index > 0 -> "Back"
             else -> null
         }
-        if (left != null) StyleButton(left, f.style, Modifier.weight(1f), filled = false) { if (index == 0) ui.onRestore() else f.nav.onBack() }
-        StyleButton(nextLabel(f.style, index, ui), f.style, Modifier.weight(if (left != null) 2f else 1f)) { f.nav.onNext() }
+        val snug = f.style == StartStyle.Classic // the mock-up: Restore / Back as wide as its word, the main button the rest
+        if (left != null) StyleButton(left, f.style, if (snug) Modifier else Modifier.weight(1f), filled = false, pad = if (snug) 21.dp else 0.dp) { if (index == 0) ui.onRestore() else f.nav.onBack() }
+        StyleButton(nextLabel(f.style, index, ui), f.style, Modifier.weight(if (left != null && !snug) 2f else 1f)) { f.nav.onNext() }
     }
     RestoreLine(f, index)
 }
@@ -316,66 +321,118 @@ internal fun RestoreLine(f: TourFrame, index: Int) {
 internal val HOLD_STORIES = listOf("Rain returns to the north this weekend", "The quiet return of the paper map", "Five books to read this winter")
 
 /**
- * Hold for more: three sample stories. Pressing one draws a ring that grows from the finger; holding it buzzes and
- * opens a small sample menu, as a story does in the lists. A tap does nothing (holds are never taps).
+ * Hold for more: three sample stories, drawn in the style's own rows. Pressing one draws the orange ring at the
+ * finger; holding it buzzes and opens the style's own small menu beside it (owner, 22 Dec, as the approved mock-up).
+ * Once, when the page arrives, the second story shows it by itself: the ring, then the menu, then both go.
+ * A tap does nothing (holds are never taps).
  */
 @Composable
 internal fun HoldDemoRows(f: TourFrame) {
     val scheme = MaterialTheme.colorScheme
     val pal = LocalStylePalette.current
-    val radius = when (f.style) { StartStyle.Expressive -> 16.dp; else -> 0.dp }
-    Column(verticalArrangement = Arrangement.spacedBy(if (f.style == StartStyle.Expressive) 4.dp else 0.dp)) {
+    val orange = if (pal.dark) OrangeLight else Orange
+    val scope = rememberCoroutineScope()
+    val ring = remember { Animatable(0f) }
+    var ringRow by remember { mutableStateOf(-1) }
+    var ringAt by remember { mutableStateOf<Offset?>(null) }
+    var menuRow by remember { mutableStateOf(-1) }
+    var auto by remember { mutableStateOf(false) }
+    val still = f.style.still()
+    fun clear() { menuRow = -1; ringRow = -1; auto = false; scope.launch { ring.snapTo(0f) } }
+    if (!f.preview) LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { f.pos() >= 1.98f }.first { it }
+        kotlinx.coroutines.delay(400)
+        if (ringRow >= 0 || menuRow >= 0) return@LaunchedEffect
+        auto = true; ringAt = null; ringRow = 1
+        if (still) ring.snapTo(1f) else ring.animateTo(1f, tween(500))
+        if (!auto) return@LaunchedEffect
+        menuRow = 1
+        kotlinx.coroutines.delay(2400)
+        if (auto) clear()
+    }
+    val n = HOLD_STORIES.size
+    Column(verticalArrangement = Arrangement.spacedBy(when (f.style) { StartStyle.Expressive -> 3.dp; StartStyle.Classic -> 8.dp; StartStyle.Eink -> 0.dp })) {
         HOLD_STORIES.forEachIndexed { i, story ->
-            var menu by remember { mutableStateOf(false) }
-            val ring = remember { Animatable(0f) }
-            var at by remember { mutableStateOf(Offset.Zero) }
-            val scope = rememberCoroutineScope()
-            val shape = RoundedCornerShape(radius)
             Box {
                 Text(
                     story,
-                    style = if (f.style == StartStyle.Expressive) SansBody.copy(fontWeight = FontWeight.Medium) else TextStyle(fontFamily = f.style.titleFamily(), fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 21.sp),
+                    style = if (f.style == StartStyle.Eink) TextStyle(fontFamily = f.style.titleFamily(), fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 21.sp) else SansBody.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
                     color = scheme.onSurface,
                     modifier = Modifier.fillMaxWidth()
                         .then(
                             when (f.style) {
-                                StartStyle.Expressive -> Modifier.clip(shape).background(scheme.surfaceContainerHigh)
-                                StartStyle.Classic -> Modifier.border(1.dp, pal.hairline, shape)
+                                StartStyle.Expressive -> Modifier.clip(me.ash.reader.brief.ui.groupShape(i, n, 24.dp, 6.dp)).background(scheme.surfaceContainerHigh)
+                                StartStyle.Classic -> Modifier.border(1.dp, pal.hairline)
                                 StartStyle.Eink -> Modifier.drawWithContent {
                                     drawContent()
-                                    drawRect(scheme.onSurface, Offset(0f, size.height - 1.dp.toPx()), androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
+                                    drawRect(scheme.onSurface, Offset.Zero, androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
+                                    if (i == n - 1) drawRect(scheme.onSurface, Offset(0f, size.height - 1.dp.toPx()), androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
                                 }
                             }
                         )
                         .drawWithContent {
                             drawContent()
-                            val r = ring.value
-                            if (r > 0f && r < 1f) drawCircle(pal.accent.copy(alpha = (1f - r) * .9f), radius = 10.dp.toPx() + 30.dp.toPx() * r, center = at, style = Stroke(2.dp.toPx()))
+                            val p = ring.value
+                            if (ringRow == i && p > 0f) {
+                                // Lede (owner, 23 Dec): the ring was larger than the row (Classic) and cut by it (Expressive);
+                                // it is 26 dp now and sits on the row's middle line, at the finger.
+                                val r = 13.dp.toPx() * (.6f + .4f * p)
+                                val edge = r + 5.dp.toPx()
+                                val c = Offset((ringAt?.x ?: (size.width * .52f)).coerceIn(edge, (size.width - edge).coerceAtLeast(edge)), size.height / 2f)
+                                drawCircle(orange.copy(alpha = .15f * p), r + 4.dp.toPx(), c)
+                                drawCircle(orange.copy(alpha = p), r, c, style = Stroke(2.dp.toPx()))
+                            }
                         }
                         .then(if (f.preview) Modifier else Modifier.pointerInput(Unit) {
                             detectTapGestures(
                                 onPress = { o ->
-                                    at = o
-                                    val still = f.style.still()
-                                    val job = scope.launch { if (!still) { ring.snapTo(0f); ring.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Long)) } }
+                                    auto = false; menuRow = -1; ringAt = o; ringRow = i
+                                    val job = scope.launch { ring.snapTo(if (still) 1f else 0f); if (!still) ring.animateTo(1f, tween(320)) }
                                     tryAwaitRelease()
-                                    job.cancel(); ring.snapTo(0f)
+                                    if (menuRow != i) { job.cancel(); ring.snapTo(0f); ringRow = -1 }
                                 },
-                                onLongPress = { LedeHaptics.reveal(); menu = true },
+                                onLongPress = { LedeHaptics.reveal(); menuRow = i },
                             )
                         })
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                        .padding(horizontal = when (f.style) { StartStyle.Expressive -> 16.dp; StartStyle.Classic -> 14.dp; StartStyle.Eink -> 0.dp }, vertical = if (f.style == StartStyle.Classic) 12.dp else 13.5.dp),
                 )
-                if (!f.preview) DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { HoldMenuItems { menu = false } }
+                if (!f.preview && menuRow == i) {
+                    val d = androidx.compose.ui.platform.LocalDensity.current
+                    androidx.compose.ui.window.Popup(
+                        offset = with(d) { androidx.compose.ui.unit.IntOffset(120.dp.roundToPx(), 44.dp.roundToPx()) },
+                        onDismissRequest = { clear() },
+                        properties = androidx.compose.ui.window.PopupProperties(focusable = !auto),
+                    ) { HoldMenu(f.style, still) { clear() } }
+                }
             }
         }
     }
 }
 
+/** The sample menu in the style's own look: a soft white card (Expressive, Classic) or paper with an ink edge and a hard shadow (E-ink). */
 @Composable
-private fun HoldMenuItems(close: () -> Unit) {
-    listOf("Save for later", "Summarise", "Share", "Mark read").forEach { item ->
-        DropdownMenuItem(text = { Text(item) }, onClick = close)
+private fun HoldMenu(style: StartStyle, still: Boolean, close: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val pal = LocalStylePalette.current
+    val show = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { show.animateTo(1f, tween(260)) }
+    val eink = style == StartStyle.Eink
+    val shape = RoundedCornerShape(when (style) { StartStyle.Expressive -> 18.dp; StartStyle.Classic -> 14.dp; StartStyle.Eink -> 2.dp })
+    val fill = if (eink) scheme.surface else if (pal.dark) scheme.surfaceContainerHighest else Color.White
+    val line = if (eink) scheme.onSurface.copy(alpha = .2f) else pal.hairline.copy(alpha = .6f)
+    Box(Modifier.padding(start = 2.dp, top = 2.dp, end = 14.dp, bottom = 22.dp).graphicsLayer { alpha = show.value; translationY = (1f - show.value) * 10.dp.toPx(); val k = .94f + .06f * show.value; scaleX = k; scaleY = k }) {
+        if (eink) Box(Modifier.matchParentSize().offset(4.dp, 4.dp).background(scheme.onSurface, shape))
+        Column(
+            Modifier.width(176.dp)
+                .then(if (eink) Modifier else Modifier.shadow(14.dp, shape, ambientColor = Color(0x660E244D), spotColor = Color(0x660E244D)))
+                .clip(shape).background(fill)
+                .then(if (eink) Modifier.border(1.5.dp, scheme.onSurface, shape) else if (style == StartStyle.Classic) Modifier.border(1.dp, pal.hairline, shape) else Modifier),
+        ) {
+            listOf("Save for later", "Summarise", "Share", "Mark read").forEachIndexed { i, item ->
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(line))
+                Text(item, style = SansBody.copy(fontSize = 14.sp), color = scheme.onSurface, modifier = Modifier.fillMaxWidth().clickable(onClick = close).padding(horizontal = 14.dp, vertical = 10.dp))
+            }
+        }
     }
 }
 
@@ -433,7 +490,7 @@ fun TourAgain(onDone: () -> Unit) {
     val pos = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
-    fun go(to: Int) { page = to; scope.launch { pos.animateTo(to.toFloat(), style.pageSpec()) } }
+    fun go(to: Int) { page = to; scope.launch { pos.turnTo(style, to.toFloat()) } }
     androidx.activity.compose.BackHandler { if (page > 0) go(page - 1) else onDone() }
     StyleTour(
         style, { pos.value }, ui,

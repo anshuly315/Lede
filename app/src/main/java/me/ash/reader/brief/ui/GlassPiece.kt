@@ -67,7 +67,7 @@ object GlassPiece {
      */
     val edgePlain: Int
         get() = if (edgePlainPicked) edgePlainStored
-            else if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic && !me.ash.reader.brief.ui.style.BriefStyle.paper) 1 else 0
+            else 0 // Lede (owner, 23 Dec): no edge in Classic either, until one is picked (it was the Soft line)
     fun setTintPlain(context: Context, v: Float) { init(context); tintPlain = v; prefs(context).edit { putFloat("tint_plain", v) } }
     fun setEdgePlain(context: Context, v: Int) { init(context); edgePlainStored = v.coerceIn(0, 2); edgePlainPicked = true; prefs(context).edit { putInt("edge_plain", edgePlainStored) } }
 

@@ -1,6 +1,7 @@
 package me.ash.reader.brief.looks
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -8,95 +9,126 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.PathParser
 import me.ash.reader.brief.accounts.ChooserBanner
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
-// Lede (startup v2, owner 14 Dec): "Where do your feeds live?" drawn per style on the first start. The chooser and
-// its choices are today's; only its banner changes: Expressive a blue sky with clouds and a wave (a deep indigo night
-// with dim clouds, stars and a crescent moon), Classic a navy banner with rings and an orange rule (darker navy with
-// a pale haloed moon, stars and dimmer rings at night), E-ink square, ink on paper.
+// Lede (startup v2, owner 14 Dec; redrawn 23 Dec to the approved mock-up, which the owner asked to have back):
+// "Where do your feeds live?" drawn per style on the first start. The chooser and its choices are today's; only its
+// banner changes. All are drawn on the mock-up's 360 x 196 grid, stretched to the banner.
+// - Classic: navy down to a straight orange rule with a thin navy rule under it; rings round the top right corner,
+//   where an orange sun sits by day and a pale haloed moon with stars by night.
+// - Expressive: a blue sky over a wave (white band, orange line) with clouds and a faint cookie sun; at night a deep
+//   indigo sky with stars and a crescent moon.
+// - E-ink: an ink banner with a slanted edge and an orange line.
 
 internal fun feedsBanner(style: StartStyle, dark: Boolean): ChooserBanner = when (style) {
     StartStyle.Expressive -> ChooserBanner(title = Color.White) { drawExpressiveBanner(dark) }
     StartStyle.Classic -> ChooserBanner(title = Color.White) { drawClassicBanner(dark) }
-    StartStyle.Eink -> ChooserBanner(title = if (dark) WarmWhite else Ink) { drawEinkBanner(dark) }
+    StartStyle.Eink -> ChooserBanner(title = if (dark) Ink else Paper) { drawEinkBanner(dark) }
 }
 
-/** The banner's lower edge: a gentle wave from left to right ([y0] at the left, [y1] at the right). */
-private fun DrawScope.edge(y0: Float, y1: Float): Path = Path().apply {
-    val w = size.width
-    moveTo(0f, y0)
-    cubicTo(w * .30f, y0 - (y0 - y1) * .10f, w * .55f, y0 - (y0 - y1) * .75f, w, y1)
+private const val GRID_W = 360f
+private const val GRID_H = 196f
+
+/** A path given on the 360 x 196 grid, stretched to this banner. */
+private fun DrawScope.grid(d: String): Path = PathParser().parsePathString(d).toPath().apply {
+    transform(androidx.compose.ui.graphics.Matrix().apply { scale(size.width / GRID_W, size.height / GRID_H) })
 }
 
 private fun DrawScope.above(edge: Path): Path = Path().apply { addPath(edge); lineTo(size.width, 0f); lineTo(0f, 0f); close() }
 
-private fun DrawScope.stars(n: Int, alpha: Float) {
-    val w = size.width; val h = size.height
-    for (i in 0 until n) {
-        val x = ((i * 73 + 17) % 100) / 100f * w
-        val y = ((i * 41 + 9) % 60) / 100f * h
-        drawCircle(Color.White.copy(alpha = alpha * (.5f + (i % 3) * .25f)), radius = (1f + (i % 3) * .5f) * density, center = Offset(x, y))
+/** Stars at fixed places (grid x, y, radius). */
+private fun DrawScope.stars(alpha: Float) {
+    val u = size.width / GRID_W; val v = size.height / GRID_H
+    listOf(Triple(40f, 30f, 1.4f), Triple(96f, 58f, 1f), Triple(150f, 22f, 1.6f), Triple(204f, 70f, 1f), Triple(238f, 34f, 1.3f), Triple(286f, 96f, 1.1f)).forEachIndexed { i, (x, y, r) ->
+        drawCircle(Color.White.copy(alpha = alpha * (.55f + (i % 3) * .2f)), r * u, Offset(x * u, y * v))
     }
 }
 
-private fun DrawScope.cloud(c: Offset, s: Float, colour: Color) {
-    drawCircle(colour, s * .55f, Offset(c.x - s * .55f, c.y + s * .1f))
-    drawCircle(colour, s * .75f, Offset(c.x, c.y - s * .1f))
-    drawCircle(colour, s * .5f, Offset(c.x + s * .6f, c.y + s * .15f))
-    drawRect(colour, Offset(c.x - s * .55f, c.y + s * .1f), androidx.compose.ui.geometry.Size(s * 1.15f, s * .55f))
+private val CLOUD = "M10 40 a18 18 0 0 1 14-24 a24 24 0 0 1 44-6 a18 18 0 0 1 26 14 a14 14 0 0 1-4 26 H14 a12 12 0 0 1-4-10z"
+
+private fun DrawScope.cloud(x: Float, y: Float, s: Float, colour: Color) {
+    val u = size.width / GRID_W; val v = size.height / GRID_H
+    val p = PathParser().parsePathString(CLOUD).toPath()
+    withTransform({ translate(x * u, y * v); scale(s * u, s * u, Offset.Zero) }) { drawPath(p, colour) }
+}
+
+/** A soft scalloped disc (the Expressive cookie). */
+private fun DrawScope.cookie(c: Offset, r: Float, colour: Color) {
+    val p = Path()
+    for (i in 0..120) {
+        val a = i / 120f * 2f * PI.toFloat()
+        val rr = r * (1f + .07f * cos(a * 9f))
+        if (i == 0) p.moveTo(c.x + rr * cos(a), c.y + rr * sin(a)) else p.lineTo(c.x + rr * cos(a), c.y + rr * sin(a))
+    }
+    p.close()
+    drawPath(p, colour)
 }
 
 private fun DrawScope.drawExpressiveBanner(dark: Boolean) {
-    val w = size.width; val h = size.height
-    val e = edge(h * .95f, h * .78f)
-    clipPath(above(e)) {
+    val u = size.width / GRID_W; val v = size.height / GRID_H
+    val wave = grid("M0 172 C70 192,150 198,220 178 S330 140,360 150")
+    clipPath(above(wave)) {
         if (!dark) {
-            drawRect(Brush.verticalGradient(listOf(Color(0xFF4F7BF2), Color(0xFF86A8FF), Color(0xFFB9CCFF))))
-            cloud(Offset(w * .78f, h * .3f), 26.dp.toPx(), Color.White.copy(alpha = .55f))
-            cloud(Offset(w * .2f, h * .62f), 20.dp.toPx(), Color.White.copy(alpha = .4f))
-            cloud(Offset(w * .55f, h * .16f), 14.dp.toPx(), Color.White.copy(alpha = .35f))
+            drawRect(Brush.linearGradient(listOf(Color(0xFF2E46C4), Color(0xFF7D96FF)), start = Offset.Zero, end = Offset(size.width, size.height)))
+            cookie(Offset(330f * u, 20f * v), 88f * u, Color.White.copy(alpha = .12f))
+            cookie(Offset(330f * u, 20f * v), 54f * u, Color(0xFFFFE3A8).copy(alpha = .9f)) // a warm sun inside the faint one
+            cloud(-6f, 148f, .45f, Color.White.copy(alpha = .5f))
+            cloud(214f, 128f, .62f, Color.White.copy(alpha = .6f))
+            cloud(296f, 108f, .5f, Color.White.copy(alpha = .45f))
+            cloud(262f, 12f, .42f, Color.White.copy(alpha = .35f))
         } else {
-            drawRect(Brush.verticalGradient(listOf(Color(0xFF15124A), Color(0xFF231D66), Color(0xFF2E2680))))
-            stars(22, .8f)
+            drawRect(Brush.linearGradient(listOf(Color(0xFF15123A), Color(0xFF3B3A96)), start = Offset.Zero, end = Offset(size.width, size.height)))
+            stars(.85f)
             // The crescent moon.
-            val m = Offset(w * .84f, h * .26f); val r = 16.dp.toPx()
-            drawCircle(Color(0xFFF6EFD8), r, m)
-            drawCircle(Color(0xFF1B1756), r * .92f, Offset(m.x + r * .45f, m.y - r * .25f))
-            cloud(Offset(w * .25f, h * .6f), 20.dp.toPx(), Color.White.copy(alpha = .10f))
-            cloud(Offset(w * .62f, h * .5f), 15.dp.toPx(), Color.White.copy(alpha = .08f))
+            drawCircle(Color(0xFFF6EFD8), 20f * u, Offset(318f * u, 46f * v))
+            drawCircle(Color(0xFF2C2A78), 18f * u, Offset(327f * u, 46f * v - 6f * u))
+            cloud(214f, 128f, .62f, Color.White.copy(alpha = .09f))
+            cloud(-6f, 148f, .45f, Color.White.copy(alpha = .07f))
         }
     }
     // The wave: a soft white band along the edge, then the orange line.
-    drawPath(e, Color.White.copy(alpha = if (dark) .18f else .85f), style = Stroke(14.dp.toPx(), cap = StrokeCap.Round))
-    drawPath(e, if (dark) OrangeLight else Orange, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
+    drawPath(wave, Color.White.copy(alpha = if (dark) .16f else .9f), style = Stroke(12f * u, cap = StrokeCap.Round))
+    drawPath(wave, if (dark) OrangeLight else Orange, style = Stroke(4.5f * u, cap = StrokeCap.Round))
 }
 
 private fun DrawScope.drawClassicBanner(dark: Boolean) {
-    val w = size.width; val h = size.height
-    val e = edge(h * .95f, h * .76f)
-    clipPath(above(e)) {
-        drawRect(Brush.linearGradient(if (!dark) listOf(Color(0xFF0B1E44), Color(0xFF1D3A75)) else listOf(Color(0xFF050D22), Color(0xFF0D1C40)), start = Offset.Zero, end = Offset(w, h)))
-        val ring = Offset(w * 1.02f, -h * .05f)
-        for (r in listOf(.42f, .62f, .84f)) {
-            drawCircle(Color.White.copy(alpha = if (dark) .02f else .035f), radius = w * r, center = ring)
-            drawCircle(Color.White.copy(alpha = if (dark) .05f else .10f), radius = w * r, center = ring, style = Stroke(1.2.dp.toPx()))
-        }
-        if (dark) {
-            stars(18, .7f)
-            val m = Offset(w * .8f, h * .3f); val r = 14.dp.toPx()
-            drawCircle(Brush.radialGradient(listOf(Color(0x40E9EEF9), Color(0x00E9EEF9)), center = m, radius = r * 3f), r * 3f, m)
-            drawCircle(Color(0xFFE9EEF9), r, m)
+    val u = size.width / GRID_W; val v = size.height / GRID_H
+    val w = size.width
+    val rule = 168f * v
+    val corner = Offset(w, 0f)
+    clipRect(bottom = rule) {
+        drawRect(Brush.linearGradient(if (!dark) listOf(Color(0xFF0A1B40), Color(0xFF1B3E7E)) else listOf(Color(0xFF050B1C), Color(0xFF0F2247)), start = Offset.Zero, end = Offset(w, rule)))
+        // The rings round the corner, as the wordmark's curves.
+        val radii = listOf(64f, 104f, 146f, 190f, 236f)
+        val widths = listOf(10f, 9f, 8f, 7f, 6f)
+        val alphas = listOf(.16f, .12f, .09f, .07f, .05f)
+        radii.forEachIndexed { i, r -> drawCircle(Color.White.copy(alpha = alphas[i] * (if (dark) .7f else 1f)), r * u, corner, style = Stroke(widths[i] * u)) }
+        // Lede (owner, 23 Dec): the sun was very small (34); it is 52 now with a soft glow round it, and the moon likewise.
+        if (!dark) {
+            drawCircle(Brush.radialGradient(listOf(OrangeLight.copy(alpha = .45f), OrangeLight.copy(alpha = 0f)), center = corner, radius = 96f * u), 96f * u, corner)
+            drawCircle(Brush.radialGradient(listOf(OrangeLight, Orange), center = corner, radius = 52f * u), 52f * u, corner)
+        } else {
+            stars(.75f)
+            drawCircle(Brush.radialGradient(listOf(Color(0x40E9EEF8), Color(0x00E9EEF8)), center = corner, radius = 96f * u), 96f * u, corner)
+            drawCircle(Color(0xFFE9EEF8).copy(alpha = .28f), 66f * u, corner, style = Stroke(1.5f * u))
+            drawCircle(Color(0xFFE9EEF8), 52f * u, corner)
         }
     }
-    if (!dark) drawPath(e, Color.White.copy(alpha = .85f), style = Stroke(14.dp.toPx(), cap = StrokeCap.Round))
-    drawPath(e, if (dark) OrangeLight else Orange, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
+    // The straight orange rule and the thin navy one under it.
+    drawRect(if (dark) Color(0xFFC2440A) else Orange, Offset(0f, rule), Size(w, 4f * u))
+    drawRect(if (dark) Color(0xFF33456E) else Navy, Offset(0f, 176f * v), Size(w, 1.2f * u))
 }
 
 private fun DrawScope.drawEinkBanner(dark: Boolean) {
-    val ink = if (dark) WarmWhite else Ink
-    val h = size.height
-    // Square: a double rule under the title, nothing else.
-    drawRect(ink, Offset(0f, h - 9.dp.toPx()), androidx.compose.ui.geometry.Size(size.width, 3.dp.toPx()))
-    drawRect(ink, Offset(0f, h - 3.dp.toPx()), androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
+    val u = size.width / GRID_W
+    // Lede (owner, 23 Dec): a straight edge, not a curve.
+    val y = size.height * 168f / GRID_H
+    drawRect(if (dark) WarmWhite else Ink, Offset.Zero, Size(size.width, y))
+    drawRect(Orange, Offset(0f, y), Size(size.width, 3f * u))
 }

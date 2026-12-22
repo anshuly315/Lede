@@ -261,7 +261,7 @@ object LedeAdvanced {
      * 0 = Compact header, Flat rows, no descriptions; 1 = Plain title header, Flat rows with descriptions;
      * 2 = Banner, grouped List with descriptions (the default); 3 = Banner, Tiles.
      */
-    var settingsStep by androidx.compose.runtime.mutableIntStateOf(2); private set
+    var settingsStep by androidx.compose.runtime.mutableIntStateOf(0); private set
     /** The settings home's look, from [settingsStep]. */
     val settingsLook: SettingsLook get() = when (settingsStep) { 0, 1 -> SettingsLook.Flat; 3 -> SettingsLook.Tiles; else -> SettingsLook.List }
     /** Whether the settings home shows the line under each entry (pages inside always show theirs). */
@@ -279,9 +279,10 @@ object LedeAdvanced {
                 prefs.getInt("settingsLook", 0) == 1 -> 3
                 header == SettingsHeaderStyle.Compact.name -> 0
                 header == SettingsHeaderStyle.Plain.name -> 1
-                else -> 2
+                else -> 0 // Lede (owner, 23 Dec): Settings starts in the Compact view
             }
             prefs.edit().putInt("settingsStep", step).apply()
+            if (step == 0 && header == null) { SettingsHeaderPrefs.init(context); SettingsHeaderPrefs.set(context, SettingsHeaderStyle.Compact) }
             step
         }
         ready = true
