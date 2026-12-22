@@ -324,3 +324,6 @@ Mock-up A and the phone had matched (cards #EDEFF7 vs #EEEEF5); no setting of th
 **Settings search box** (r105): by day it takes the cards' colour (it was #E7EAF2, the darkest thing on the page).
 The box on the Settings home is drawn in `SettingsHeader.kt`, not `SettingsSearch.kt` (r105 changed only the in-page
 one); r106 changes the home one too. Built and installed, not yet looked at on the phone.
+**r107**: r106 also missed: under the wavy Expressive banner the box had a fixed #E6EAF3; it now takes the cards'
+colour. Measured: search box #F1F1F9 = cards. Phone round in Expressive and E-ink: lists, folder boxes and the article
+bar match the table and the owner's order. The Settings home rows (not tiles) are its pinch step, not a build change.

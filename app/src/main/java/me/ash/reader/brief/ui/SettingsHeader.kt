@@ -376,7 +376,7 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                 modifier = Modifier.padding(start = 24.dp, top = if (glass) 96.dp else 100.dp), // the font's own leading puts the letters ~12 dp lower
             )
             Box(Modifier.padding(top = if (glass) 188.dp else 254.dp)) {
-                HeaderSearch(query, onQueryChange, if (glass) HeaderLook.Glass else look, kind, fill = if (!glass && look == HeaderLook.Light && !themed) Color(0xFFE6EAF3) else null)
+                HeaderSearch(query, onQueryChange, if (glass) HeaderLook.Glass else look, kind, fill = if (!glass && look == HeaderLook.Light && !themed) MaterialTheme.colorScheme.surfaceContainer else null) // Lede (owner, 22 Dec): the cards' colour, was a fixed #E6EAF3
             }
         }
     }
