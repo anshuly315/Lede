@@ -312,11 +312,15 @@ object ForYouFetcher {
         null
     }
 
-    private val pictureCache = java.util.concurrent.ConcurrentHashMap<String, String>() // story link -> picture address ("" = none)
-
     /** Lede: a story's picture (its page's og:image), found by opening the story's real address. Null when there isn't one. */
-    suspend fun imageFor(link: String): String? {
-        pictureCache[link]?.let { return it.ifEmpty { null } }
+    suspend fun imageFor(link: String): String? = metaFor(link, "").image.ifEmpty { null }
+
+    /**
+     * Lede (owner, 23 Dec): the picture and the summary a story's page gives of itself, read in the one request
+     * the picture already took (the first 200 KB of the page). Kept by [DiscoverKept], so a story is asked once.
+     */
+    suspend fun metaFor(link: String, title: String): DiscoverKept.Meta {
+        DiscoverKept.metaOf(link)?.let { return it }
         val found = withContext(Dispatchers.IO) {
             runCatching {
                 val real = resolve(link) ?: return@runCatching null
@@ -330,15 +334,13 @@ object ForYouFetcher {
                         val buf = ByteArray(200_000)
                         var n = 0
                         while (n < buf.size) { val r = ins.read(buf, n, buf.size - n); if (r < 0) break; n += r }
-                        String(buf, 0, n, Charsets.UTF_8)
+                        DiscoverKept.decodePage(buf, n, conn.contentType)
                     }
                 } finally { conn.disconnect() }
-                val doc = org.jsoup.Jsoup.parse(html, real)
-                (doc.selectFirst("meta[property=og:image]") ?: doc.selectFirst("meta[name=twitter:image]"))
-                    ?.absUrl("content")?.takeIf { it.startsWith("http") }
+                DiscoverKept.pageMeta(html, real, title)
             }.getOrNull()
-        }
-        pictureCache[link] = found ?: ""
+        } ?: DiscoverKept.Meta()
+        DiscoverKept.putMeta(link, found)
         return found
     }
 
@@ -779,8 +781,6 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var topics by remember { mutableStateOf(ForYouStore.topics(context)) }
-    var items by remember { mutableStateOf<List<ForYouItem>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
     var reload by remember { mutableIntStateOf(0) }
     var hiddenLinks by remember { mutableStateOf(ForYouStore.hiddenLinks(context)) }
     var hiddenSources by remember { mutableStateOf(ForYouStore.hiddenSources(context)) }
@@ -791,7 +791,6 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     var opening by remember { mutableStateOf<String?>(null) }
     var picture by remember { mutableStateOf(ForYouFetcher.cachedPicture) } // Lede: ready from the warm-up
     var shownPicture by remember { mutableStateOf<ForYouFetcher.Picture?>(null) } // Lede (Batch E): the picture swiped to
-    val images = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() } // story link -> picture ("" = none)
     // Lede (owner, 6 Dec): For you / Trending (Trending moved here from Add feeds).
     val trendingMode = false // Lede (owner, 8 Dec): Trending is on the Front page now (FrontTrending)
     val followMode = false // Lede (owner, 8 Dec, later): the Follow tab was tried and taken out the same day
@@ -801,6 +800,21 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     var edition by remember { mutableStateOf(GoogleNews.edition(context)) }
     var topOrder by remember { mutableStateOf(context.getSharedPreferences("brief_foryou", Context.MODE_PRIVATE).getBoolean("top", true)) }
     var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) } // null: your topics
+    // Lede (owner, 23 Dec): the page opens with the list it showed last (DiscoverKept) and fetches behind it. A page
+    // that comes back from a story finds the very list it was showing (shownStamp is kept with the page), so the
+    // reader is where they were, with no fetching and no placeholders.
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    var shownStamp by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableLongStateOf(0L) }
+    val startKey = remember { DiscoverKept.key(section, topics, edition.name, topOrder) }
+    val startList = remember { DiscoverKept.atOnce(startKey, shownStamp) }
+    var shownKey by remember { mutableStateOf(if (startList != null) startKey else null) }
+    var items by remember { mutableStateOf(startList?.items ?: emptyList()) }
+    var loading by remember { mutableStateOf(startList == null) }
+    var reloadDone by remember { mutableIntStateOf(0) }
+    // story link -> its page's picture and summary ("" = none); what is already known is there from the first frame
+    val images = remember { androidx.compose.runtime.mutableStateMapOf<String, String>().apply { items.forEach { st -> DiscoverKept.metaOf(st.link)?.let { put(st.link, it.image) } } } }
+    val summaries = remember { androidx.compose.runtime.mutableStateMapOf<String, String>().apply { items.forEach { st -> DiscoverKept.metaOf(st.link)?.let { put(st.link, it.summary) } } } }
+    val sharedSummaries by remember { androidx.compose.runtime.derivedStateOf { DiscoverKept.shared(summaries.values) } } // a site's blurb on several stories
     // Lede (owner, 8 Dec): with no topics the page was empty; it shows Google News' Top stories until you add one.
     LaunchedEffect(topics.isEmpty()) { if (topics.isEmpty() && section == null) section = GoogleNews.Section.Top.name }
     val trends = if (trendingMode) me.ash.reader.brief.feeds.add.rememberTrending(listOf(12, 24, 24 * 7)[trendingWindow]) else null
@@ -847,9 +861,28 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
 
     LaunchedEffect(Unit) { picture = ForYouFetcher.pictureOfTheDay() }
     LaunchedEffect(topics, reload, edition, topOrder, section) {
-        loading = true
+        val key = DiscoverKept.key(section, topics, edition.name, topOrder)
+        val manual = reload != reloadDone
+        reloadDone = reload
+        fun show(kept: DiscoverKept.Kept) { items = kept.items; shownKey = key; shownStamp = kept.savedMs; DiscoverKept.setShown(key, kept) }
+        // A new list is not put under a reader who has scrolled on; it is there at the next opening.
+        fun nearTop() = listState.firstVisibleItemIndex <= 2
+        var have = shownKey == key && items.isNotEmpty()
+        val kept = DiscoverKept.read(context, key)
+        if (kept != null && (!have || (kept.savedMs != shownStamp && nearTop()))) { show(kept); have = true }
+        loading = !have
+        val now = System.currentTimeMillis()
+        if (have && !manual && kept != null && now - kept.savedMs < DiscoverKept.FRESH_MS) return@LaunchedEffect
         val sec = GoogleNews.Section.entries.firstOrNull { it.name == section }
-        items = if (sec != null) ForYouFetcher.forSection(sec, edition, topOrder) else ForYouFetcher.forYou(topics, edition, topOrder)
+        val fresh = if (sec != null) ForYouFetcher.forSection(sec, edition, topOrder) else ForYouFetcher.forYou(topics, edition, topOrder)
+        if (fresh.isNotEmpty()) {
+            val newest = DiscoverKept.write(context, key, fresh)
+            if (!have || manual || nearTop()) show(newest)
+        } else if (!have) {
+            items = emptyList(); shownKey = key
+        } else if (kept != null && (manual || now - kept.savedMs > 3_600_000L)) {
+            toast("Couldn't refresh Discover. These are the stories from " + android.text.format.DateUtils.getRelativeTimeSpanString(kept.savedMs, now, android.text.format.DateUtils.MINUTE_IN_MILLIS) + ".")
+        }
         loading = false
     }
     me.ash.reader.brief.ai.FewerTopics.init(context)
@@ -857,14 +890,26 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     // Pictures: the hero first, then the next few, a few at a time (each needs the story's page).
     val pictureCount = if (cardSize == 4) 30 else 10 // Lede: Pictures needs more of them
     LaunchedEffect(shown.take(pictureCount).map { it.link }) {
+        DiscoverKept.loadMeta(context) // Lede (23 Dec): what earlier openings found, so those stories are not asked again
         val gate = kotlinx.coroutines.sync.Semaphore(3)
-        coroutineScope {
-            shown.take(pictureCount).forEach { s ->
-                if (images[s.link] == null) launch {
-                    gate.acquire()
-                    try { images[s.link] = ForYouFetcher.imageFor(s.link).orEmpty() } finally { gate.release() }
+        var found = false
+        try {
+            coroutineScope {
+                shown.take(pictureCount).forEach { s ->
+                    val known = DiscoverKept.metaOf(s.link)
+                    if (known != null) { images[s.link] = known.image; summaries[s.link] = known.summary }
+                    else if (images[s.link] == null) launch {
+                        gate.acquire()
+                        try {
+                            val m = ForYouFetcher.metaFor(s.link, s.title) // the picture and, from the same page, the summary
+                            images[s.link] = m.image; summaries[s.link] = m.summary
+                            if (!m.empty) found = true
+                        } finally { gate.release() }
+                    }
                 }
             }
+        } finally {
+            if (found) kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { DiscoverKept.saveMeta(context) }
         }
     }
 
@@ -973,6 +1018,18 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 4.dp),
                         )
+                        // Lede (owner, 23 Dec): what the story's own page says it is about, at the sizes with room for it.
+                        val summary = summaries[item.link]?.takeIf { it.isNotEmpty() && it !in sharedSummaries && (hero || cardSize >= 2) }
+                        if (summary != null) {
+                            Text(
+                                summary,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = if (hero || large) 3 else 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                        }
                         if (opening == item.link) {
                             Text(
                                 stringResource(R.string.for_you_opening),
@@ -1017,7 +1074,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
             val pageCols = me.ash.reader.brief.ui.adaptive.ledePageColumns(maxWidth)
             val wideSide = pageCols.side // Lede (adaptive UI, phase 3): centred on wider windows, scrolls full width
             val picCols = me.ash.reader.brief.ui.adaptive.ledeColumns(minOf(maxWidth, if (pageCols.two) me.ash.reader.brief.ui.adaptive.LedeWidth.TwoColumn else me.ash.reader.brief.ui.adaptive.LedeWidth.List) - 32.dp, phone = 2, minTile = 200.dp, max = 4) // Lede (adaptive UI, phase 3): photos two to a row on a phone
-            LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = wideSide), modifier = Modifier.pointerInput(Unit) {
+            LazyColumn(state = listState, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = wideSide), modifier = Modifier.pointerInput(Unit) {
                 // Lede: two fingers pinch the stories bigger or smaller; one finger scrolls as before.
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)

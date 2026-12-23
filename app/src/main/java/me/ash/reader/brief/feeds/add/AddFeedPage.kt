@@ -1241,6 +1241,9 @@ private fun Results(query: String, onAdd: (url: String, title: String) -> Unit, 
         }
         // Lede: not in the list — try it as a website, or look for its feed on the web.
         if (detected == null && !looksLikeAddress && query.isNotBlank()) {
+            // Lede (owner, 23 Dec): the words as a subject of research: new papers about them, as a feed (ResearchFeed).
+            val research = remember(query) { me.ash.reader.brief.discover.ResearchFeed.addressOf(me.ash.reader.brief.discover.ResearchFeed.Words(listOf(query.trim()))) }
+            ResultRow(Icons.Outlined.Science, "Research papers on \"${query.trim()}\"", "New papers from Europe PMC (PubMed and preprints), as a feed", busy = research in LocalFollowing.current, onLong = { onOptions(research) }) { onAdd(research, "Research: ${query.trim()}") }
             val guess = query.trim().lowercase().filter { it.isLetterOrDigit() || it == '-' }
             if (guess.length >= 2) {
                 ResultRow(Icons.Outlined.RssFeed, "Try $guess.com", "Look for a feed on that website", busy = "$guess.com" in LocalFollowing.current, onLong = { onOptions("$guess.com") }) { onAdd("$guess.com", "$guess.com") }

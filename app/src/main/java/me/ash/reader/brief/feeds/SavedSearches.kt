@@ -115,6 +115,7 @@ object SavedSearches {
         YouTube("YouTube", Color(0xFFE62117), "▶"),
         Reddit("Reddit", Color(0xFFFF4500), "r/"),
         Telegram("Telegram", Color(0xFF229ED9), "✈"),
+        Research("Research papers", Color(0xFF1F6E8C), "Sci"), // Lede (owner, 23 Dec): new papers on a subject (ResearchFeed)
     }
 
     /** What a saved search looks for. [days] 0 = any time. [edition] only for Google News. */
@@ -126,6 +127,8 @@ object SavedSearches {
         val channels: List<String> = emptyList(),
         val edition: GoogleNews.Edition? = null,
         val where: String = "",
+        /** Research papers only: preprints (not yet peer reviewed) come along with the journals' papers. */
+        val preprints: Boolean = true,
     )
 
     private const val GN = "https://news.google.com/rss/search?"
@@ -200,6 +203,10 @@ object SavedSearches {
                 val sub = Regex("reddit\\.com/(r/[^/]+)/").find(url)?.groupValues?.get(1)
                 Spec(Kind.Reddit, any, none, where = sub ?: "All of Reddit")
             }
+            me.ash.reader.brief.discover.ResearchFeed.handles(url) -> {
+                val w = me.ash.reader.brief.discover.ResearchFeed.wordsOf(url) ?: return null
+                Spec(Kind.Research, w.any, w.none, where = researchWhere(w.preprints), preprints = w.preprints)
+            }
             TelegramFeed.handles(url) -> {
                 val after = url.substringAfter("#lede-tg=")
                 val channels = after.substringBefore('&').split('+').filter { it.isNotBlank() }
@@ -229,7 +236,10 @@ object SavedSearches {
             "$base?q=" + enc(join(s.any, s.none)) + rest
         }
         Kind.Telegram -> TelegramFeed.addressOf(s.channels, TelegramFeed.Words(s.any.map { it.lowercase() }, s.none.map { it.lowercase() }), TelegramFeed.Keep.of(old))
+        Kind.Research -> me.ash.reader.brief.discover.ResearchFeed.addressOf(me.ash.reader.brief.discover.ResearchFeed.Words(s.any, s.none, s.preprints))
     }
+
+    fun researchWhere(preprints: Boolean) = if (preprints) "Journals and preprints" else "Journals only"
 
     /** "Any of: a · b · Leave out: c · India · हिन्दी", for the sheet's card. */
     fun describe(s: Spec): String = buildList {
@@ -237,6 +247,7 @@ object SavedSearches {
         if (s.any.isNotEmpty()) add((if (s.kind == Kind.YouTube) "Words: " else "Any of: ") + s.any.joinToString(" · "))
         if (s.none.isNotEmpty()) add("Leave out: " + s.none.joinToString(" · "))
         if (s.kind == Kind.GoogleNews || s.kind == Kind.Reddit) s.where.takeIf { it.isNotBlank() }?.let { add(it) }
+        if (s.kind == Kind.Research) add(researchWhere(s.preprints))
         if (s.days > 0) add(daysLabel(s.days))
     }.joinToString("\n")
 
@@ -244,7 +255,7 @@ object SavedSearches {
 
     /** A name Lede made itself ("Google News: x") follows the new words; a name the owner or the AI gave stays. */
     fun renamed(name: String, s: Spec): String {
-        val prefix = listOf("Google News: ", "YouTube: ", "Reddit: ", "Telegram: ").firstOrNull { name.startsWith(it) } ?: return name
+        val prefix = listOf("Google News: ", "YouTube: ", "Reddit: ", "Telegram: ", "Research: ").firstOrNull { name.startsWith(it) } ?: return name
         return prefix + s.any.joinToString(" · ").ifBlank { name.removePrefix(prefix) }
     }
 
@@ -337,12 +348,14 @@ fun EditSearchDialog(feeds: List<Feed>, start: SavedSearches.Spec, topicGroup: S
     val none = remember { mutableStateListOf<String>().apply { addAll(start.none) } }
     val channels = remember { mutableStateListOf<String>().apply { addAll(start.channels) } }
     var days by remember { mutableIntStateOf(start.days) }
+    var preprints by remember { mutableStateOf(start.preprints) } // Lede (23 Dec): research papers only
     val editions = remember {
         mutableStateListOf<GoogleNews.Edition>().apply { start.edition?.let { add(it) } }
     }
     val suggestions = remember { mutableStateListOf<String>() }
     var saving by remember { mutableStateOf(false) }
-    val spec = start.copy(any = any.toList(), none = none.toList(), channels = channels.toList(), days = days, edition = editions.firstOrNull() ?: start.edition)
+    val spec = start.copy(any = any.toList(), none = none.toList(), channels = channels.toList(), days = days, edition = editions.firstOrNull() ?: start.edition,
+        preprints = preprints, where = if (kind == SavedSearches.Kind.Research) SavedSearches.researchWhere(preprints) else start.where)
     val canSave = !saving && (any.isNotEmpty() || (kind == SavedSearches.Kind.Telegram && channels.isNotEmpty())) &&
         (kind != SavedSearches.Kind.Telegram || channels.isNotEmpty())
 
@@ -363,6 +376,7 @@ fun EditSearchDialog(feeds: List<Feed>, start: SavedSearches.Spec, topicGroup: S
                     when (kind) {
                         SavedSearches.Kind.YouTube -> "WORDS"
                         SavedSearches.Kind.Telegram -> "POSTS MENTIONING ANY OF (EMPTY = ALL POSTS)"
+                        SavedSearches.Kind.Research -> "TITLE OR ABSTRACT HAS ANY OF"
                         else -> "MUST MENTION ANY OF"
                     },
                 )
@@ -419,6 +433,15 @@ fun EditSearchDialog(feeds: List<Feed>, start: SavedSearches.Spec, topicGroup: S
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         opts.forEach { d -> FilterChip(selected = days == d, onClick = { days = d }, label = { Text(SavedSearches.daysLabel(d)) }) }
                     }
+                }
+
+                if (kind == SavedSearches.Kind.Research) {
+                    Hint("All the words of one entry must be there; put an entry in \"quotes\" to look for it as a phrase.")
+                    Label("FROM")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(true, false).forEach { p -> FilterChip(selected = preprints == p, onClick = { preprints = p }, label = { Text(SavedSearches.researchWhere(p)) }) }
+                    }
+                    if (preprints) Hint("Preprints have not been peer reviewed; each is marked as one.")
                 }
 
                 if (kind == SavedSearches.Kind.GoogleNews) {
