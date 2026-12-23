@@ -212,7 +212,12 @@ fun BriefFilterBar(
     ) {
     // Lede (owner, 13 Dec): E-ink's compact bar is flat paper (the page's own colour) in an ink line, like a card.
     val paperCompact = paper && compactBar
-    val barColor = if (paperCompact) MaterialTheme.colorScheme.surface else if (classic) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceColorAtElevation(filterBarTonalElevation)
+    // Lede (owner, 24 Dec): at night the floating bar was the page's own colour with a faint tint (and plain black in
+    // AMOLED), so only its buttons showed. It now takes a lifted grey there, and a hairline (GlassOrSurface.edgeInDark).
+    val nightPage = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val barColor = if (paperCompact) MaterialTheme.colorScheme.surface else if (classic) MaterialTheme.colorScheme.surfaceContainer
+        else if (nightPage) (if (MaterialTheme.colorScheme.surface == androidx.compose.ui.graphics.Color.Black) androidx.compose.ui.graphics.Color(0xFF1C1C1E) else MaterialTheme.colorScheme.surfaceContainerHigh)
+        else MaterialTheme.colorScheme.surfaceColorAtElevation(filterBarTonalElevation)
     // Brief You: glass when the switch is on (needs a glass source on the page behind it).
     // Lede (SolCube-style): the whole bar expands a little while a finger is on it, so the pill grows
     // inside it instead of being cut off at the bar's edge.
@@ -240,6 +245,7 @@ fun BriefFilterBar(
         shadowElevation = if (paperCompact || (classic && !compactBar)) 0.dp else if (classic) ClassicCompactBarShadow else LedeElevation.Floating, // Lede (13 Dec): no shadow in E-ink
         enabled = me.ash.reader.brief.ui.glass.BriefGlass.barGlass && !paper, // Lede: Glass → Where the glass shows (never in E-ink)
         followScroll = true, // Lede (owner, 14 Dec): frosts a little more once the list is scrolled
+        edgeInDark = !classic && !paper,
     ) {
         Box(
             modifier = Modifier

@@ -163,6 +163,7 @@ fun BottomBar(
                 tonalElevation = 3.dp,
                 shadowElevation = if (classic || pairSquare) 0.dp else 6.dp,
                 overText = true, // Lede: "Stay readable" over the article
+                edgeInDark = !classic && !pairSquare, // Lede (owner, 24 Dec): the floating bar keeps an edge at night
             ) {
                 Row(
                     modifier = if (ledeEdge) Modifier.fillMaxWidth().ledeEdgeRules(MaterialTheme.colorScheme.outlineVariant, top = me.ash.reader.brief.ui.style.BriefStyle.paper || me.ash.reader.brief.ui.style.BriefStyle.barRules).navigationBarsPadding().height(me.ash.reader.brief.ui.adaptive.LedeEdgeBarHeight) // Lede: one height with the list's bar, the double rule on top
@@ -556,6 +557,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
         ) {
             val surface = if (useGlass) Modifier.glass(backdrop, shape, overText = true)
             else Modifier.clip(shape).background(if (classic) scheme.surfaceContainer else scheme.primaryContainer)
+                .then(if (!classic && scheme.surface.luminance() < 0.5f) Modifier.border(1.dp, scheme.onSurface.copy(alpha = 0.16f), shape) else Modifier) // Lede (owner, 24 Dec): as the real bar at night
             CompositionLocalProvider(LocalPillSize provides pill, LocalContentColor provides content) {
                 Row(
                     modifier = (if (classic) Modifier.fillMaxWidth() else Modifier).then(surface)

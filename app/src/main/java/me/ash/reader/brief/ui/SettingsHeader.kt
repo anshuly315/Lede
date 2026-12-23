@@ -1047,7 +1047,7 @@ private fun PlainRule(kind: BannerKind, full: Boolean) {
 
 /** The search box in the plain headers; Glass gets a frosted pill with dark text (it sits on the light soft background). */
 @Composable
-private fun PlainSearch(kind: BannerKind, query: String, onQueryChange: (String) -> Unit) {
+private fun PlainSearch(kind: BannerKind, query: String, onQueryChange: (String) -> Unit, onBar: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
     val light = scheme.surface.luminance() > 0.5f
     val look = when {
@@ -1060,6 +1060,13 @@ private fun PlainSearch(kind: BannerKind, query: String, onQueryChange: (String)
         query, onQueryChange, look, BannerKind.Expressive,
         fill = if (light) Color.White.copy(alpha = 0.55f) else scheme.surface.copy(alpha = 0.5f),
         ring = androidx.compose.foundation.BorderStroke(1.dp, if (light) Color.White.copy(alpha = 0.95f) else scheme.outlineVariant.copy(alpha = 0.5f)),
+    ) else if (onBar && kind == BannerKind.Expressive) HeaderSearch(
+        // Lede (owner, 24 Dec: "in expressive when glass is off the settings box almost disappears ... on scrolling"): the
+        // pinned bar is filled with the cards' colour, which is the box's own colour, so the box melted into it (seen
+        // on the phone). On the bar the box is white by day, as the banner's scrolled bar has it, with a hairline round it.
+        query, onQueryChange, look, kind,
+        fill = if (light) Color.White.copy(alpha = 0.94f) else null,
+        ring = androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant),
     ) else HeaderSearch(query, onQueryChange, look, kind)
 }
 
@@ -1101,7 +1108,7 @@ private fun PlainPinnedBar(listState: androidx.compose.foundation.lazy.LazyListS
                 .statusBarsPadding(),
         ) {
             PlainTitleRow(kind, stringResource(R.string.settings), onBack)
-            PlainSearch(kind, query, onQueryChange)
+            PlainSearch(kind, query, onQueryChange, onBar = true)
             when (kind) {
                 BannerKind.Classic, BannerKind.Eink -> PlainRule(kind, full = true)
                 BannerKind.Glass -> Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant.copy(alpha = me.ash.reader.brief.ui.LedeAlpha.Hairline)))

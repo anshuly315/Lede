@@ -363,6 +363,12 @@ fun GlassOrSurface(
     overText: Boolean = false,
     /** Lede (owner, 14 Dec): a bar that frosts a little more once the page in front is scrolled ([GlassScroll]). */
     followScroll: Boolean = false,
+    /**
+     * Lede (owner, 24 Dec: "in the dark mode/amoled mode the bottom bar is not visible, just the buttons"): without
+     * glass a floating bar is a plain surface, and on a dark page its shadow does not show, so nothing marked where
+     * the bar ended. A bar that floats asks for a hairline round it at night.
+     */
+    edgeInDark: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val backdrop = GlassHost.backdrop
@@ -389,7 +395,9 @@ fun GlassOrSurface(
             // Lede: E-ink bars are flat paper with a hairline edge, no shadow or tint.
             tonalElevation = if (paper) 0.dp else tonalElevation,
             shadowElevation = if (paper) 0.dp else shadowElevation,
-            border = if (paper) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)) else null,
+            border = if (paper) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
+                else if (edgeInDark && MaterialTheme.colorScheme.surface.luminance() < 0.5f) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f))
+                else null,
             content = content,
         )
     }
