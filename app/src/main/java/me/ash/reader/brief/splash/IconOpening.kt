@@ -83,6 +83,9 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
         // Let the app's first heavy frames pass before the clock starts (as Classic Signal does).
         withFrameNanos { }
         withFrameNanos { }
+        // Lede (owner, 24 Dec): started from the launch screen, the clock waits until that screen has faded away (two
+        // seconds at most, should a phone never hand it over).
+        if (fromLaunch) kotlinx.coroutines.withTimeoutOrNull(2000L) { while (!LaunchIcon.lifted) withFrameNanos { } }
         if (preview) {
             // The Opening animation page's small preview plays on a loop.
             while (true) {
@@ -256,6 +259,10 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
 object LaunchIcon {
     const val SIZE_DP = 132f
     @Volatile var onScreen = false
+        private set
+    /** The launch screen has faded away (or was taken off at once). */
+    @Volatile var lifted = false
+    fun show() { lifted = false; onScreen = true }
     fun take(): Boolean = onScreen.also { onScreen = false }
 }
 

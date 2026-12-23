@@ -76,10 +76,12 @@ object BriefActivity {
             // is faded away over the opening's first frames instead of being cut (measured on the phone: a blank page,
             // a one-frame cut, then the icon popping in). The opening draws the same icon in the same place under it.
             // On paper nothing fades.
-            me.ash.reader.brief.splash.LaunchIcon.onScreen = true
+            me.ash.reader.brief.splash.LaunchIcon.show()
             activity.splashScreen.setOnExitAnimationListener { view ->
-                if (me.ash.reader.brief.ui.style.BriefStyle.paper) view.remove()
-                else view.animate().alpha(0f).setDuration(340L).withEndAction { view.remove() }.start()
+                // The opening waits for [LaunchIcon.lifted], its icon held exactly under this one, so the two never show
+                // apart (seen on the phone: the opening had already moved its icon up when this lifted).
+                if (me.ash.reader.brief.ui.style.BriefStyle.paper) { view.remove(); me.ash.reader.brief.splash.LaunchIcon.lifted = true }
+                else view.animate().alpha(0f).setDuration(240L).withEndAction { view.remove(); me.ash.reader.brief.splash.LaunchIcon.lifted = true }.start()
             }
         }
         syncSplashNightMode(activity)
