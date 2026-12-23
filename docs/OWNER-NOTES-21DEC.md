@@ -362,3 +362,45 @@ bar match the table and the owner's order. The Settings home rows (not tiles) ar
 - Greeting top card: hold the card and its corner offers AI gist and Triage; hold again to go back (it had Triage only, and only with a large backlog).
 - Settings search: about forty settings that typing did not find are added by hand (Top card, bar tints, haptics rows, widget rows, and others).
 - Not checked on the phone yet: everything in the tips, top card and search items above (the phone was not connected).
+
+## 23 Dec, evening: list defaults, the answer engine, Front page, Discover, research feeds (r116 to r118; not committed yet)
+
+**List defaults per look** (owner: "just change the default in classic articles in phones rest expressive and eink is okay")
+
+- Classic's list on a phone is the newspaper list: a lead story in serif, hairline rules, two lines of summary (`PaperList.calm`, `BriefLook.mode` → `Text`). A stored "Headlines" for Classic is reset once (`mode23Dec` in `BriefLook.init`); picked again afterwards, it stays.
+- E-ink: the Front page and Discover are buttons on Feeds by default, not swipes (`LedeGestures`, until the owner picks). On a tablet or foldable the E-ink list runs in newspaper columns (`PaperColumns`).
+- Watch and Listen: podcast rows show the cover with the play button under it and the title in full (`AudioRow`); stories in the Podcasts folder take the audio row unless a layout was picked.
+- Seen on the phone: the Classic newspaper list. Not seen: E-ink buttons, podcast rows, any wide layout.
+
+**Ask about it: the answer engine** (`brief/ai/AskEngine.kt`, `AskTools.kt`, `AskWeb.kt`, `AskSettings.kt`)
+
+- The question is answered from the paragraphs it is about (from the whole article, not its first 10,000 characters), other outlets' reports of the same story, earlier coverage as background, and, when the reader chooses "My feeds and the web", a search outside: Google News and Bing News for more reports, Wikipedia (Wikidata as a one-line fallback) for who and what, Europe PMC for the paper behind a study. Gemini's own web search is a separate switch, off by default.
+- Code, not the AI, then looks for the answer's numbers and quotes in what was read and lists the ones that are not there.
+- Settings: AI actions → "Ask about it" (Answers read from: The article only / My feeds / My feeds and the web; one switch a source). The same three as chips above the question box.
+- A search sends the names in the article and a few headline words. The article's text and the question are not sent to the search places.
+- Seen on the phone: the settings section and its switches. **Not seen: any answer** (Lede Dev has no AI model). Gemini's own search has never been run.
+
+**Front page** (`brief/intel/`)
+
+- It read up to 1,500 whole articles to show their headlines and grouped them on the main thread. Now it reads headlines and opening lines only (`BriefArticleDao.queryRecentLight`) and groups off the main thread; the grouping compares only headlines that share a word (`StoryClusters.group`; same groups, checked by `StoryClustersTest`).
+- "Where sources differ" goes through the answer engine (`AskEngine.compare`): one report an outlet (up to five; three for a small on-device model), each read in its own words with the paragraphs that carry figures first, each outlet's version side by side with its tag, and the same check for numbers and quotes. A line under it says what was read. It was the headline and 300 characters of each.
+- The Front page's own Ask reads the three best matches in their own words where the model has the room.
+
+**Discover** (`brief/foryou/ForYou.kt`, `DiscoverKept.kt`)
+
+- The page fetched every topic again at each opening and each return from a story. It now opens with the list it showed last (kept in the cache folder), fetches behind it, and leaves a list younger than ten minutes alone. A return from a story finds the same list at the same place.
+- A new list is not put under a reader who has scrolled on; it is there at the next opening. A failed refresh keeps the old list and says so.
+- Each story's card shows two or three lines of what the story's own page says it is about (og:description), read in the request that already fetched the picture. Left out: a site's blurb repeated across stories, the headline over again, sign-in and cookie lines.
+- Pictures and summaries are kept with the list (300 stories at most), so reopening does not ask the pages again.
+
+**Research papers as a feed** (`brief/discover/ResearchFeed.kt`)
+
+- In Add feeds, typing words offers "Research papers on …": new papers whose title or abstract has the words, from Europe PMC (PubMed, PubMed Central, preprints), as an ordinary feed. No account, no key.
+- Each item: title, journal, kind of paper, publication date, the abstract (structured ones keep their headings), authors, DOI. Preprints say "Preprint, not peer reviewed". Items are dated by the day Europe PMC took them in.
+- It is a saved search: hold the feed → Edit search to change the words, leave words out, or choose "Journals only". All the words of one entry must be there; an entry in quotes is a phrase.
+- 40 papers a refresh; a very broad subject can bring more than that in a day, and the rest are then missed.
+
+**Left as they were, on purpose**
+
+- The "AI picks after each refresh" job still reads whole articles (a background job; not touched without the owner's word).
+- Discover's gist still reads titles only (AI summarisation; same reason).
