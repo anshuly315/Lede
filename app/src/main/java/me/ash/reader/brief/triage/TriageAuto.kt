@@ -72,7 +72,7 @@ internal object TriageAuto {
 
 /** The Triage section of the Usage page. */
 @Composable
-fun TriageSettings() {
+fun TriageSettings(/** Lede (24 Dec, pick 13): false on Triage's own page, whose title already says it. */ heading: Boolean = true) {
     val context = LocalContext.current
     var action by remember { mutableStateOf(TriageAuto.action(context)) }
     var seconds by remember { mutableIntStateOf(TriageAuto.seconds(context)) }
@@ -82,7 +82,7 @@ fun TriageSettings() {
     remember { TriageModes.init(context) }
     var modeDialog by remember { mutableStateOf(false) }
 
-    Subtitle(
+    if (heading) Subtitle(
         modifier = Modifier.padding(horizontal = 24.dp),
         text = stringResource(R.string.triage_settings_title),
     )

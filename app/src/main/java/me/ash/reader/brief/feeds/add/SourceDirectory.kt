@@ -21,23 +21,12 @@ import org.json.JSONObject
 object SourceDirectory {
 
     private fun get(url: String, browser: Boolean = false): String? {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 12_000; readTimeout = 15_000
-            setRequestProperty(
-                "User-Agent",
-                if (browser) "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
-                else "android:app.lede:1.0 (by Lede RSS reader)",
-            )
-            setRequestProperty("Accept-Language", "en")
-            if (browser) setRequestProperty("Cookie", "CONSENT=YES+1; SOCS=CAI")
-        }
-        return try {
-            if (conn.responseCode !in 200..299) null else conn.inputStream.bufferedReader().use { it.readText() }
-        } catch (_: Exception) {
-            null
-        } finally {
-            conn.disconnect()
-        }
+        // PAGE, not APP: Substack's search answers the long app name with an empty list (seen 24 Dec), and answers this one.
+        return me.ash.reader.brief.net.LedeHttp.text(
+            url,
+            agent = if (browser) me.ash.reader.brief.net.LedeHttp.BROWSER else me.ash.reader.brief.net.LedeHttp.PAGE,
+            headers = if (browser) mapOf("Accept-Language" to "en", "Cookie" to "CONSENT=YES+1; SOCS=CAI") else mapOf("Accept-Language" to "en"),
+        )
     }
 
     private fun q(term: String) = URLEncoder.encode(term.trim(), "UTF-8")

@@ -40,7 +40,7 @@ object ResearchFeed : VirtualFeeds.Source {
     private const val MARK = "#lede-research=epmc"
     private const val API = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
     private const val PAGE = "https://europepmc.org/search?query="
-    private const val UA = "Lede/1.0 (RSS reader; https://github.com/anshuly315/Lede)"
+    private const val UA = me.ash.reader.brief.net.LedeHttp.APP
     private const val COUNT = 40
 
     /** What a research feed looks for. */

@@ -40,7 +40,7 @@ import me.ash.reader.ui.theme.palette.onLight
  * Gestures page among the swipes and pulls. They now head the "Start & notifications" page.
  */
 @Composable
-fun StartFeedsTriageSections() {
+fun StartFeedsTriageSections(onOpenTriage: () -> Unit = {}) {
     val context = LocalContext.current
     me.ash.reader.brief.ui.LedeGestures.init(context)
     val initialPage = LocalInitialPage.current
@@ -56,17 +56,19 @@ fun StartFeedsTriageSections() {
                     // Lede (owner, 9 Dec): hold the words "On start" for the Feeds page, Front page, Discover and Add feeds options
                     me.ash.reader.brief.ui.RevealSubtitle(stringResource(R.string.on_start), open = feedsOpen.value, onToggle = { feedsOpen.value = !feedsOpen.value })
                     me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    // Lede (owner, 24 Dec, pick 12): these two were "Startup page" and "Start page", one under the other.
+                    // The first to be decided comes first: which page Lede opens on, then how Feeds itself opens.
+                    SettingItem( // Brief You (Lede): Discover or the Front page as the start page
+                        title = stringResource(R.string.open_lede_on),
+                        desc = me.ash.reader.brief.ui.LedeGestures.startPage.label,
+                        onClick = { ledeStartPageDialog = true },
+                    ) {}
                     SettingItem(
                         title = stringResource(R.string.initial_page),
                         desc = initialPage.toDesc(context),
                         onClick = {
                             initialPageDialogVisible = true
                         },
-                    ) {}
-                    SettingItem( // Brief You (Lede): Discover or the Front page as the start page
-                        title = "Start page",
-                        desc = me.ash.reader.brief.ui.LedeGestures.startPage.label,
-                        onClick = { ledeStartPageDialog = true },
                     ) {}
                     SettingItem(
                         title = stringResource(R.string.initial_filter),
@@ -83,12 +85,12 @@ fun StartFeedsTriageSections() {
                     Spacer(modifier = Modifier.height(24.dp))
 
                     // Lede (owner, 19 Dec, settings board): the Feeds page title and Hide empty folders moved to Settings → Feeds page.
-                    me.ash.reader.brief.triage.TriageSettings()
+                    me.ash.reader.brief.triage.TriageSettingsRow(onOpenTriage) // Lede (owner, 24 Dec, pick 13): its three settings have their own page
     }
 
     RadioDialog( // Brief You (Lede)
         visible = ledeStartPageDialog,
-        title = "Start page",
+        title = stringResource(R.string.open_lede_on),
         options = me.ash.reader.brief.ui.StartPage.entries.map { p ->
             RadioDialogOption(text = p.label, selected = p == me.ash.reader.brief.ui.LedeGestures.startPage) {
                 me.ash.reader.brief.ui.LedeGestures.setStartPage(context, p)

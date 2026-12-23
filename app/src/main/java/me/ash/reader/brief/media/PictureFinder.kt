@@ -61,7 +61,7 @@ object PictureFinder {
             connectTimeout = 6000
             readTimeout = 6000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Lede")
+            setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.PAGE)
             setRequestProperty("Accept", "text/html")
         }
         try {

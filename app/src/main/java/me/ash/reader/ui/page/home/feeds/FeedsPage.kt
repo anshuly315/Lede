@@ -504,9 +504,16 @@ fun FeedsPage(
                             if (me.ash.reader.brief.feeds.TopCard.look == me.ash.reader.brief.feeds.TopCardLook.Greeting) me.ash.reader.brief.tour.hintText("Hold the card", "for the gist and Triage.")
                             else me.ash.reader.brief.tour.hintText("Hold the count", "for your busiest feeds. Hold the arrow for the gist and Triage."),
                             Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                            enabled = !me.ash.reader.brief.tour.LedeTour.holdsTips, // Lede (owner, 24 Dec, pick 4): after the tour, not under it
                         )
                     }
-                    item(key = "lede-safety-net") { me.ash.reader.brief.backup.SafetyNetCard(feedsUiState.account?.id, groupWithFeedList.sumOf { it.feeds.size }) } // Lede (owner, 20 Dec; design round 2: under the top card)
+                    item(key = "lede-safety-net") {
+                        // Lede (owner, 24 Dec, pick 4): one at a time. The backup card waits for the tour, and for the tip
+                        // above it to be closed; after two days it no longer waits for a tip nobody closed.
+                        val fresh = remember { runCatching { System.currentTimeMillis() - context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime < 2 * 24 * 3600_000L }.getOrDefault(false) }
+                        val tipUp = fresh && !me.ash.reader.brief.tour.BriefHints.seen(context, me.ash.reader.brief.tour.BriefHints.HOME_TOP)
+                        me.ash.reader.brief.backup.SafetyNetCard(feedsUiState.account?.id, groupWithFeedList.sumOf { it.feeds.size }, wait = me.ash.reader.brief.tour.LedeTour.holdsTips || tipUp)
+                    } // Lede (owner, 20 Dec; design round 2: under the top card)
                     if (!ledeSide) item { me.ash.reader.brief.stats.HomeRecapTeaser() } // Brief You: last month's recap (first week)
                     me.ash.reader.brief.feeds.SavedPrefs.init(context) // Brief You (Lede): Saved's look
                     if (!ledeSide && savedFolder != null && filterState.filter.isStarred() && me.ash.reader.brief.feeds.SavedPrefs.style == me.ash.reader.brief.feeds.SavedStyle.Slim) item(key = "lede-saved-slim") { // Lede: !ledeSide // Lede (owner, 6 Dec): Starred tab only // Brief You (Lede)

@@ -211,7 +211,6 @@ fun BriefFeedsPages(
         // Lede: Briefing from the end of the list (roadmap item 6).
         me.ash.reader.brief.ui.LedeGestures.init(androidx.compose.ui.platform.LocalContext.current)
         val briefingMode by rememberUpdatedState(me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds)
-        val latestOpenBriefing by rememberUpdatedState(onOpenBriefing)
         val latestOpenForYou by rememberUpdatedState(onOpenForYou)
         var upPull by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
         // Lede: how far you have dragged left past All, so For you gets a hint like Briefing's.
@@ -337,64 +336,8 @@ fun BriefFeedsPages(
                 )
             }
         }
-        // Lede: the Briefing hint at the bottom: rises with the pull (Swipe), or a small button at
-        // the end of the list (Button).
-        val list = pager.listStates[pagerState.currentPage]
-        val atEnd by remember(list) {
-            androidx.compose.runtime.derivedStateOf { !list.canScrollForward && list.layoutInfo.totalItemsCount > 0 }
-        }
-        // Lede: read through derived states, so the screen only recomposes when the hint appears or
-        // arms, not on every pixel of the pull (that made the Briefing hint lag behind the finger).
-        val pulling by remember { androidx.compose.runtime.derivedStateOf { upPull > 0f } }
-        val upArmed by remember { androidx.compose.runtime.derivedStateOf { upPull >= upThreshold } }
-        val showHint = !me.ash.reader.brief.ui.LedeGestures.hideBriefing && when (briefingMode) {
-            me.ash.reader.brief.ui.BriefingFromFeeds.Swipe -> false // Lede: the page itself follows the finger now
-            // Lede (owner, 23 Dec): the top bar already has the Front page button in this mode, so the small one at the end
-            // of the list was a second button for the same thing; it is no longer shown. (The pill below is unused now.)
-            me.ash.reader.brief.ui.BriefingFromFeeds.Button -> false
-        }
-        androidx.compose.animation.AnimatedVisibility(
-            visible = showHint,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp),
-            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it / 2 },
-            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it / 2 },
-        ) {
-            val armed = briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Button || upArmed
-            val colours = androidx.compose.material3.MaterialTheme.colorScheme
-            androidx.compose.material3.Surface(
-                onClick = { latestOpenBriefing() },
-                enabled = briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Button,
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
-                color = if (armed) colours.primary else colours.surfaceContainerHighest,
-                contentColor = if (armed) colours.onPrimary else colours.onSurface,
-                shadowElevation = 4.dp,
-                modifier = Modifier.graphicsLayer {
-                    if (briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Swipe) {
-                        translationY = -(upPull.coerceAtMost(upThreshold * 1.4f)) * 0.4f
-                    }
-                },
-            ) {
-                androidx.compose.foundation.layout.Row(
-                    Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    androidx.compose.material3.Icon(
-                        androidx.compose.material.icons.Icons.Outlined.AutoAwesome,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
-                    androidx.compose.material3.Text(
-                        when {
-                            briefingMode == me.ash.reader.brief.ui.BriefingFromFeeds.Button -> "Open Front page"
-                            armed -> "Release for Front page"
-                            else -> "Pull up for Front page"
-                        },
-                        style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
-                    )
-                }
-            }
-        }
+        // Lede (owner, 24 Dec, pick 15): the "Front page" pill that rose here is gone; since 23 Dec nothing could show it
+        // (Swipe mode moves the page itself, Button mode has the button in the top bar).
     }
 }
 

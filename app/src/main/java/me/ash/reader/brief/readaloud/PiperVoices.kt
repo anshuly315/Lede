@@ -333,7 +333,7 @@ object PiperVoices {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000; readTimeout = 30_000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Lede/1.0 (RSS reader)")
+            setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.APP)
             setRequestProperty("Range", "bytes=$offset-${offset + length - 1}")
         }
         try {
@@ -448,7 +448,7 @@ object PiperVoices {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000; readTimeout = 30_000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Lede/1.0 (RSS reader)")
+            setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.APP)
         }
         try {
             if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode}")

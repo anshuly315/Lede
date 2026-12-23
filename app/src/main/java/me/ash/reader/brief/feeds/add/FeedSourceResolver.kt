@@ -201,10 +201,7 @@ object FeedSourceResolver {
             connection.connectTimeout = 10_000
             connection.readTimeout = 15_000
             connection.instanceFollowRedirects = true
-            connection.setRequestProperty(
-                "User-Agent",
-                "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36",
-            )
+            connection.setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.BROWSER)
             connection.setRequestProperty("Accept-Language", "en")
             if (connection.responseCode !in 200..299) throw IOException("${URL(url).host} answered ${connection.responseCode}")
             // The channel number is near the top of the page: no need to read all of it.

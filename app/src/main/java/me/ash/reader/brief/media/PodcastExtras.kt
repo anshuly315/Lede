@@ -76,7 +76,7 @@ object PodcastExtras {
     private fun fetch(url: String): String {
         val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
         c.connectTimeout = 10_000; c.readTimeout = 15_000
-        c.setRequestProperty("User-Agent", "Lede (Android RSS reader)")
+        c.setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.APP)
         return c.inputStream.bufferedReader().use { it.readText() }.also { c.disconnect() }
     }
 

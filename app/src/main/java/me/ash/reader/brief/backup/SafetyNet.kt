@@ -96,11 +96,11 @@ object SafetyNet {
 
 /** The card on the Feeds page (under the top card). */
 @Composable
-fun SafetyNetCard(accountId: Int?, feedCount: Int) {
+fun SafetyNetCard(accountId: Int?, feedCount: Int, /** Lede (24 Dec, pick 4): something else is asking for attention; the card waits its turn. */ wait: Boolean = false) {
     val context = LocalContext.current
     val v = SafetyNet.changes.intValue
     val show = remember(v, feedCount) { SafetyNet.showCard(context, feedCount) }
-    if (!show || accountId == null) return
+    if (!show || accountId == null || wait) return
     var sheet by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val corner = if (BriefStyle.paper) 2.dp else 16.dp

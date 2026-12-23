@@ -33,7 +33,7 @@ object TelegramFeed : VirtualFeeds.Source {
     override val name = "telegram"
 
     private const val MARK = "#lede-tg="
-    private const val UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36"
+    private const val UA = me.ash.reader.brief.net.LedeHttp.BROWSER
     private const val MAX_CHANNELS = 25
     private val NAME = Regex("^[A-Za-z][A-Za-z0-9_]{3,31}$")
 

@@ -114,8 +114,9 @@ fun settingsEntry(
         Route.Interaction -> entry(key) { InteractionPage(onBack = onBack) }
         Route.ReadAloud -> entry(key) { me.ash.reader.brief.readaloud.ReadAloudSettingsPage(onBack = onBack) } // Lede
         Route.Widgets -> entry(key) { me.ash.reader.ui.widget.WidgetsSettingsPage(onBack = onBack) } // Lede (10 Dec)
-        Route.Notifications -> entry(key) { me.ash.reader.brief.notifications.NotificationsPage(onBack = onBack, onOpenNotifications = { nav.add(Route.NotificationAlerts) }) } // Brief You (Lede)
+        Route.Notifications -> entry(key) { me.ash.reader.brief.notifications.NotificationsPage(onBack = onBack, onOpenNotifications = { nav.add(Route.NotificationAlerts) }, onOpenTriage = { nav.add(Route.TriageSettings) }) } // Brief You (Lede)
         Route.NotificationAlerts -> entry(key) { me.ash.reader.brief.notifications.AlertsPage(onBack = onBack) } // Lede (12 Dec)
+        Route.TriageSettings -> entry(key) { me.ash.reader.brief.triage.TriageSettingsPage(onBack = onBack) } // Lede (24 Dec, pick 13)
         Route.AiActions -> entry(key) { me.ash.reader.brief.ai.AiActionsPage(onBack = onBack) } // Lede
         Route.BriefingPrompts -> entry(key) { AiSettingsPage(onBack = onBack, only = "prompts") } // Lede
         Route.Glass -> entry(key) { me.ash.reader.brief.ui.style.GlassPage(onBack = onBack) } // Lede

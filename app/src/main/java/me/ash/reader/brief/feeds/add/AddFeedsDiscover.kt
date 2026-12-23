@@ -99,6 +99,7 @@ import kotlinx.coroutines.withContext
 import me.ash.reader.domain.model.group.Group
 import me.ash.reader.infrastructure.rss.RssHelper
 import java.util.concurrent.ConcurrentHashMap
+import me.ash.reader.brief.ui.openOrSay
 
 /*
  * Lede (Batch D, 5 Dec): the Add feeds pages, after Inoreader's Discover and NewsBlur's Add + Discover
@@ -348,7 +349,7 @@ internal fun openTrendLink(context: Context, link: String) = openLink(context, l
 
 private fun openLink(context: Context, link: String) {
     if (link.isBlank()) return
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    context.openOrSay { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 /** The twelve tiles of the start page: the ones chosen in All topics, else the first of the order. */
@@ -1087,7 +1088,14 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
         var shown = 0
         (listOf(me.ash.reader.brief.discover.Communities.REDDIT) + me.ash.reader.brief.discover.Communities.sources).forEach { name ->
             val rows = groups[name].orEmpty()
-            if (rows.isNotEmpty() && (source == null || source == name)) { shown += rows.size; ResultsTitle("From $name"); rows.forEach { SourceItem(it, a, card = false) } }
+            if (rows.isNotEmpty() && (source == null || source == name)) {
+                shown += rows.size; ResultsTitle("From $name")
+                // Seen on the phone (24 Dec): Lemmy's 25 rows pushed every other source off the page. Under All each
+                // source shows its first five; the rest are one tap away (that tap chooses the source's chip).
+                val few = if (source == null) rows.take(5) else rows
+                few.forEach { SourceItem(it, a, card = false) }
+                if (few.size < rows.size) TextButton(onClick = { source = name }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("All ${rows.size} from $name") }
+            }
         }
         if (shown == 0) Text("Nothing from ${source ?: "these places"} for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
     } else {

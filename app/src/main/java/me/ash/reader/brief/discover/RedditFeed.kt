@@ -32,7 +32,7 @@ object RedditFeed : VirtualFeeds.Source {
 
     private val RSS = Regex("^https?://(?:www\\.|old\\.|new\\.)?reddit\\.com/(.+?)/?\\.rss(?:\\?(.*))?$", RegexOption.IGNORE_CASE)
     private val SUB_FRONT = Regex("^r/[\\w+\\-]+$", RegexOption.IGNORE_CASE)
-    private const val UA = "android:app.lede:1.0 (by Lede RSS reader)"
+    private const val UA = RedditKey.UA // one place for the name Reddit's rules ask for
 
     override fun handles(url: String) = RSS.matches(url)
 

@@ -59,6 +59,7 @@ sealed interface Route : NavKey {
     @Serializable data object Widgets : Route // Lede (10 Dec): Settings → Widgets
     @Serializable data object Notifications : Route // Brief You (Lede): from Brief You's Notifications page
     @Serializable data object NotificationAlerts : Route // Lede (12 Dec): Notifications, a page of its own
+    @Serializable data object TriageSettings : Route // Lede (owner, 24 Dec, pick 13): Triage's settings, a page of their own
 
     @Serializable data object AiActions : Route // Lede
 

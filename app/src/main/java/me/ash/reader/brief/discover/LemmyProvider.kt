@@ -36,20 +36,9 @@ object LemmyProvider : DiscoveryProvider {
     @Volatile private var answered: String? = null
     private val lastGood = java.util.concurrent.ConcurrentHashMap<String, List<FeedCatalogue.Entry>>()
 
-    private fun get(url: String): String? {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 7_000; readTimeout = 9_000 // short, so the next server is tried while the person still waits
-            setRequestProperty("User-Agent", "Lede RSS reader (Android)")
-            setRequestProperty("Accept", "application/json")
-        }
-        return try {
-            if (conn.responseCode !in 200..299) null else conn.inputStream.bufferedReader().use { it.readText() }
-        } catch (_: Exception) {
-            null
-        } finally {
-            conn.disconnect()
-        }
-    }
+    // Short timeouts, so the next server is tried while the person still waits.
+    private fun get(url: String): String? =
+        me.ash.reader.brief.net.LedeHttp.text(url, connectMs = 7_000, readMs = 9_000, headers = mapOf("Accept" to "application/json"))
 
     /** The RSS feed of a community called [name] whose home is [host] (no scheme). */
     fun feedOf(host: String, name: String) = "https://$host/feeds/c/$name.xml?sort=New"

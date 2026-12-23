@@ -72,6 +72,7 @@ import me.ash.reader.infrastructure.preference.SettingsProvider
 import me.ash.reader.ui.component.base.RYAsyncImage
 import me.ash.reader.ui.page.common.ExtraName
 import me.ash.reader.ui.theme.AppTheme
+import me.ash.reader.brief.ui.openOrSay
 
 /**
  * Read later's sheet: Brief You in the Share menu as "Read later". Sharing a link saves the page
@@ -129,7 +130,7 @@ class ReadLaterActivity : ComponentActivity() {
     private fun readNow(saved: ReadLater.Saved) {
         // Lede (owner, 21 Dec, board 4 item 2): a link-only save opens the page itself, in your browser.
         if (!saved.fetched && saved.link != null) {
-            runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(saved.link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            openOrSay { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(saved.link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             finishQuietly()
             return
         }

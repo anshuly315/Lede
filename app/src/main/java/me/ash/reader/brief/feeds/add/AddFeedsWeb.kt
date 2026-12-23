@@ -71,7 +71,7 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
                 runCatching {
                     val conn = (URL(WebFeed.pageOf(address)).openConnection() as HttpURLConnection).apply {
                         connectTimeout = 12_000; readTimeout = 20_000; instanceFollowRedirects = true
-                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36")
+                        setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.BROWSER)
                     }
                     try {
                         if (conn.responseCode !in 200..299) error("The site answered ${conn.responseCode}")

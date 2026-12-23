@@ -241,7 +241,7 @@ object Places {
     suspend fun stories(url: String): List<Story> = withContext(Dispatchers.IO) {
         val con = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000; readTimeout = 20_000
-            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Lede")
+            setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.PAGE)
         }
         val body = con.inputStream.bufferedReader().use { it.readText() }
         fun clean(s: String) = s.replace("<![CDATA[", "").replace("]]>", "").replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">").trim()

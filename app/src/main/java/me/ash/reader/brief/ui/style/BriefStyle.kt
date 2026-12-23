@@ -294,7 +294,7 @@ object BriefStyle {
     private fun listTable(look: String) = when (look) {
         "Eink" -> ListSet(1, false, false, true, true, ListDensity.Comfortable, 110f)
         DesignStyle.Classic.name -> ListSet(1, false, false, true, true, ListDensity.Comfortable, 100f) // Lede (owner, 23 Dec): the newspaper list: feed and time, headline, two lines of text, no picture
-        else -> ListSet(0, true, true, true, false, ListDensity.Comfortable, 100f)
+        else -> ListSet(0, true, true, true, true, ListDensity.Comfortable, 100f) // Lede (owner, 24 Dec, pick 8): Expressive's rows carried no time at all; the time now follows the feed's name
     }
 
     private suspend fun applyLists(context: Context, set: ListSet) {

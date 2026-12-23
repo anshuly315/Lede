@@ -167,7 +167,7 @@ constructor(
     private fun get(address: String): String {
         val conn = (URL(address).openConnection() as HttpURLConnection).apply {
             connectTimeout = 6_000; readTimeout = 8_000
-            setRequestProperty("User-Agent", "Lede/1.0 (RSS reader; https://github.com/anshuly315/Lede)")
+            setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.APP)
         }
         return try { conn.inputStream.bufferedReader().readText() } finally { conn.disconnect() }
     }

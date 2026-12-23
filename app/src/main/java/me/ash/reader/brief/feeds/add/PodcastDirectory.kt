@@ -18,19 +18,7 @@ import java.util.Locale
 object PodcastDirectory {
     data class Show(val title: String, val author: String, val feedUrl: String, val artwork: String?, val genre: String, val language: String? = null)
 
-    private fun get(url: String): String? {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 12_000; readTimeout = 15_000
-            setRequestProperty("User-Agent", "Lede/1.0 (Android)")
-        }
-        return try {
-            if (conn.responseCode !in 200..299) null else conn.inputStream.bufferedReader().use { it.readText() }
-        } catch (_: Exception) {
-            null
-        } finally {
-            conn.disconnect()
-        }
-    }
+    private fun get(url: String): String? = me.ash.reader.brief.net.LedeHttp.text(url)
 
     /** Lede (owner, 19 Dec): set by Places & languages ("Podcasts in India"); null: the phone's own country. */
     @Volatile var countryOverride: String? = null
@@ -115,7 +103,7 @@ object PodcastIndex {
             val hash = java.security.MessageDigest.getInstance("SHA-1").digest((key + secret + time).toByteArray()).joinToString("") { "%02x".format(it) }
             val conn = (URL("https://api.podcastindex.org/api/1.0/search/byterm?max=25&q=" + URLEncoder.encode(term.trim(), "UTF-8")).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 12_000; readTimeout = 15_000
-                setRequestProperty("User-Agent", "Lede/1.0 (Android)")
+                setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.APP)
                 setRequestProperty("X-Auth-Key", key)
                 setRequestProperty("X-Auth-Date", time)
                 setRequestProperty("Authorization", hash)
@@ -150,7 +138,7 @@ object PodcastLanguage {
             while (true) {
                 conn = (URL(address).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 8_000; readTimeout = 8_000; instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "Lede/1.0 (Android)")
+                    setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.APP)
                 }
                 val code = conn.responseCode
                 val next = conn.getHeaderField("Location")

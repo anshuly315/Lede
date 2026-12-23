@@ -94,22 +94,8 @@ fun FeedsPagePreview(
                 ),
             )
         )
-        // Lede (owner, 21 Dec, note 8): the top card's place, named with its current look.
-        if (!me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort) {
-            val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
-            androidx.compose.foundation.layout.Box(
-                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(30.dp)
-                    .background(if (paper) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
-                    .then(if (paper) Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)) else Modifier),
-                contentAlignment = androidx.compose.ui.Alignment.Center,
-            ) {
-                androidx.compose.material3.Text(
-                    "Top card · " + me.ash.reader.brief.feeds.TopCard.look.label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-        }
+        // Lede (owner, 21 Dec, note 8; 23 Dec): the top card itself, in its chosen look (it was a pill naming the look).
+        if (!me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort) me.ash.reader.brief.feeds.TopCardPreview(filter)
         Spacer(modifier = Modifier.height(4.dp))
         GroupWithFeedsContainer {
             GroupItem(

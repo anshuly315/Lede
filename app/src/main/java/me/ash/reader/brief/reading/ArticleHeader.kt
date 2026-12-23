@@ -29,6 +29,7 @@ import me.ash.reader.infrastructure.preference.LocalReadingImageRoundedCorners
 import me.ash.reader.infrastructure.preference.LocalReadingTextHorizontalPadding
 import me.ash.reader.ui.component.base.RYAsyncImage
 import me.ash.reader.ui.component.base.SIZE_1000
+import me.ash.reader.brief.ui.openOrSay
 
 /*
  * Brief You's additions to the top of Read You's article (Content.kt): a large picture above the
@@ -145,10 +146,11 @@ fun BriefMetadataChips(
         // The article's comments, when its feed links to them: opened like other links.
         me.ash.reader.brief.player.LocalArticleExtras.current?.comments?.let { me.ash.reader.brief.media.WebUrl.of(it) }?.let { comments ->
             val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+            val context = androidx.compose.ui.platform.LocalContext.current
             HeaderChip(
                 text = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.article_comments),
                 icon = androidx.compose.material.icons.Icons.Outlined.Forum,
-                onClick = { runCatching { uriHandler.openUri(comments) } },
+                onClick = { context.openOrSay { uriHandler.openUri(comments) } },
             )
         }
     }
@@ -170,6 +172,7 @@ fun LedeDateLine(dateString: String, readingMinutes: Int?, titleAlign: androidx.
     val readingLabel = readingMinutes?.let { androidx.compose.ui.res.stringResource(me.ash.reader.R.string.reading_time_short, it) }
     val comments: String? = null // Lede: the comments link is left out of the header
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     val align = when (titleAlign) {
         androidx.compose.ui.text.style.TextAlign.Center -> androidx.compose.ui.Alignment.CenterHorizontally
         androidx.compose.ui.text.style.TextAlign.End, androidx.compose.ui.text.style.TextAlign.Right -> androidx.compose.ui.Alignment.End
@@ -185,7 +188,7 @@ fun LedeDateLine(dateString: String, readingMinutes: Int?, titleAlign: androidx.
             readingLabel?.let { HeaderChip(text = it) }
             comments?.let { c ->
                 HeaderChip(text = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.article_comments),
-                    icon = androidx.compose.material.icons.Icons.Outlined.Forum, onClick = { runCatching { uriHandler.openUri(c) } })
+                    icon = androidx.compose.material.icons.Icons.Outlined.Forum, onClick = { context.openOrSay { uriHandler.openUri(c) } })
             }
         }
     } else {
@@ -205,7 +208,7 @@ fun LedeDateLine(dateString: String, readingMinutes: Int?, titleAlign: androidx.
                     androidx.compose.ui.res.stringResource(me.ash.reader.R.string.article_comments),
                     style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
                     color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable { runCatching { uriHandler.openUri(c) } },
+                    modifier = Modifier.clickable { context.openOrSay { uriHandler.openUri(c) } },
                 )
             }
         }

@@ -38,8 +38,9 @@ object SettingsIndex {
         SettingsEntry(R.string.shared_content, null, Route.Interaction, R.string.interaction, listOf(R.string.interaction)),
         SettingsEntry(R.string.player_mark_read, null, Route.Interaction, R.string.interaction, listOf(R.string.interaction)),
         SettingsEntry(R.string.player_read_aloud_voice, R.string.player_read_aloud_voice_desc, Route.Interaction, R.string.interaction, listOf(R.string.interaction)),
-        SettingsEntry(R.string.triage_auto_action, null, Route.Notifications, R.string.start_and_feeds, listOf(R.string.start_and_feeds)),
-        SettingsEntry(R.string.triage_auto_delay_setting, null, Route.Notifications, R.string.start_and_feeds, listOf(R.string.start_and_feeds)),
+        // Lede (owner, 24 Dec, pick 13): Triage's settings have a page of their own, opened from Startup & alerts.
+        SettingsEntry(R.string.triage_auto_action, null, Route.TriageSettings, R.string.triage_settings_title, listOf(R.string.start_and_feeds, R.string.triage_settings_title)),
+        SettingsEntry(R.string.triage_auto_delay_setting, null, Route.TriageSettings, R.string.triage_settings_title, listOf(R.string.start_and_feeds, R.string.triage_settings_title)),
         SettingsEntry(R.string.dark_theme, null, Route.ColorAndStyle, R.string.color_and_style, listOf(R.string.color_and_style)),
         SettingsEntry(R.string.basic_fonts, null, Route.ColorAndStyle, R.string.color_and_style, listOf(R.string.color_and_style)),
         SettingsEntry(R.string.reading_page, null, Route.ColorAndStyle, R.string.color_and_style, listOf(R.string.color_and_style)),
@@ -227,7 +228,8 @@ object SettingsIndex {
         Extra("AI button", Route.BottomBar, "Bar & buttons › Buttons", "gist triage spark sparkle floating where"), // Lede (19 Dec)
         Extra("AI button tap", Route.BottomBar, "Bar & buttons › Buttons", "gist card pop-out triage"), // Lede (19 Dec)
         Extra("Feeds page title", Route.FeedsPageStyle, "Feeds page", "logo name wordmark header top of feeds"), // Lede (12 Dec)
-        Extra("Start page", Route.Notifications, "Startup & alerts", "open first discover front page start"),
+        Extra("Open Lede on", Route.Notifications, "Startup & alerts", "open first discover front page start page startup"), // Lede (24 Dec, pick 12): was "Start page"
+        Extra("Triage look", Route.TriageSettings, "Startup & alerts › Triage", "cards deck headlines swipe one at a time"), // Lede (24 Dec, pick 13)
         Extra("Pronunciation", Route.ReadAloud, "Read aloud", "say word name pronounce"),
         Extra("Equalizer", Route.ReadAloud, "Read aloud", "bass treble vocal warm sound"),
         Extra("Uneven layouts", Route.FlowPageStyle, "Advanced › List defaults › Article display mode (hold)", "pinboard masonry columns rhythm magazine cards text tiles"), // Lede (9 Dec)

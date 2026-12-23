@@ -51,7 +51,7 @@ object OwnServices {
     }
 
     private const val FILE = "lede_own_services"
-    private const val UA = "Mozilla/5.0 (Linux; Android 14) Lede"
+    private const val UA = me.ash.reader.brief.net.LedeHttp.PAGE
     private var app: Context? = null
     private val addresses = mutableStateMapOf<Kind, String>()
     private val worked = mutableStateMapOf<Kind, Long>()

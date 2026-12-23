@@ -23,7 +23,7 @@ import org.jsoup.parser.Parser
  */
 object WebSitemap {
     const val HINT = "@sitemap"
-    private const val AGENT = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
+    private const val AGENT = me.ash.reader.brief.net.LedeHttp.BROWSER
 
     /** One answer from a site: its code and text (text empty when it refused). */
     private fun read(url: String, limit: Int = 6_000_000): Pair<Int, String> {

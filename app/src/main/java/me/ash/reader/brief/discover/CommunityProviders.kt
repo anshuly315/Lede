@@ -1,9 +1,6 @@
 package me.ash.reader.brief.discover
 
-import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
-import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ash.reader.brief.feeds.add.FeedCatalogue
@@ -22,6 +19,7 @@ object Communities {
     const val HN = "Hacker News"
     const val MASTODON = "Mastodon"
     const val STACK = "Stack Exchange"
+    internal const val HN_ICON = "https://news.ycombinator.com/favicon.ico"
 
     /** The keyless sources, in the order their results are shown. */
     val sources = listOf(LEMMY, HN, MASTODON, STACK)
@@ -36,8 +34,8 @@ object Communities {
 
     /** What the tab shows before anything is typed: a few busy places from each source (no request is made). */
     val starters: List<FeedCatalogue.Entry> = listOf(
-        entry("Hacker News: front page", "https://news.ycombinator.com/rss", "$HN · The front page, about 30 stories a day"),
-        entry("Hacker News: best", "https://hnrss.org/best", "$HN · The highest-voted recent stories"),
+        entry("Hacker News: front page", "https://news.ycombinator.com/rss", "$HN · The front page, about 30 stories a day", HN_ICON),
+        entry("Hacker News: best", "https://hnrss.org/best", "$HN · The highest-voted recent stories", HN_ICON),
         entry("Technology", LemmyProvider.feedOf("lemmy.world", "technology"), "$LEMMY · !technology@lemmy.world"),
         entry("World News", LemmyProvider.feedOf("lemmy.world", "world"), "$LEMMY · !world@lemmy.world"),
         entry("Science", LemmyProvider.feedOf("lemmy.world", "science"), "$LEMMY · !science@lemmy.world"),
@@ -49,26 +47,8 @@ object Communities {
     internal fun q(term: String): String = URLEncoder.encode(term.trim(), "UTF-8")
 
     /** A GET that also reads gzip (Stack Exchange's API always answers compressed). Null on any failure. */
-    internal fun get(url: String): String? {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 8_000; readTimeout = 10_000
-            setRequestProperty("User-Agent", "Lede RSS reader (Android)")
-            setRequestProperty("Accept", "application/json")
-            setRequestProperty("Accept-Encoding", "gzip")
-        }
-        return try {
-            if (conn.responseCode !in 200..299) null
-            else {
-                val raw = conn.inputStream
-                val stream = if (conn.contentEncoding.orEmpty().contains("gzip", ignoreCase = true)) GZIPInputStream(raw) else raw
-                stream.bufferedReader().use { it.readText() }
-            }
-        } catch (_: Exception) {
-            null
-        } finally {
-            conn.disconnect()
-        }
-    }
+    internal fun get(url: String): String? =
+        me.ash.reader.brief.net.LedeHttp.text(url, connectMs = 8_000, readMs = 10_000, headers = mapOf("Accept" to "application/json"), gzip = true)
 }
 
 /**
@@ -86,8 +66,8 @@ object HackerNewsProvider : DiscoveryProvider {
         val term = spec.query.trim()
         if (term.isBlank() || "://" in term) return emptyList()
         return listOf(
-            Communities.entry("Hacker News: \"$term\"", "https://hnrss.org/newest?q=" + Communities.q(term), "${Communities.HN} · New stories that match these words"),
-            Communities.entry("Hacker News: \"$term\", 50 points and up", "https://hnrss.org/newest?points=50&q=" + Communities.q(term), "${Communities.HN} · Only the stories people voted up"),
+            Communities.entry("Hacker News: \"$term\"", "https://hnrss.org/newest?q=" + Communities.q(term), "${Communities.HN} · New stories that match these words", Communities.HN_ICON),
+            Communities.entry("Hacker News: \"$term\", 50 points and up", "https://hnrss.org/newest?points=50&q=" + Communities.q(term), "${Communities.HN} · Only the stories people voted up", Communities.HN_ICON),
         )
     }
 }
@@ -122,7 +102,8 @@ object StackExchangeProvider : DiscoveryProvider {
     override val capabilities = setOf(Capability.Sources)
     override val credit = "Stack Exchange: its public API and question feeds."
 
-    private class Site(val name: String, val url: String, val audience: String, val icon: String?)
+    /** [key] is the word in its address ("cooking" for Seasoned Advice), which is often what people type. */
+    private class Site(val name: String, val url: String, val audience: String, val key: String, val icon: String?)
 
     @Volatile private var sites: List<Site>? = null
 
@@ -134,7 +115,7 @@ object StackExchangeProvider : DiscoveryProvider {
             val s = items.optJSONObject(i) ?: return@mapNotNull null
             if (s.optString("site_type") != "main_site") return@mapNotNull null
             val url = s.optString("site_url").takeIf { it.startsWith("https://") } ?: return@mapNotNull null
-            Site(s.optString("name"), url.trimEnd('/'), s.optString("audience"), s.optString("icon_url").takeIf { it.startsWith("http") })
+            Site(s.optString("name"), url.trimEnd('/'), s.optString("audience"), s.optString("api_site_parameter"), s.optString("icon_url").takeIf { it.startsWith("http") })
         }
         if (list.isNotEmpty()) sites = list
         return list
@@ -151,7 +132,7 @@ object StackExchangeProvider : DiscoveryProvider {
         val term = spec.query.trim()
         if (term.isBlank() || "://" in term) return@withContext emptyList()
         val all = allSites()
-        val whole = matching(term, all.map { it.name to it.audience }).take(3).map { all[it] }.map { s ->
+        val whole = matching(term, all.map { it.name to it.audience + " " + it.key }).take(3).map { all[it] }.map { s ->
             Communities.entry(s.name, s.url + "/feeds", "${Communities.STACK} · Newest questions" + if (s.audience.isNotBlank()) " for " + s.audience else "", s.icon)
         }
         val tagWord = term.lowercase().replace(Regex("\\s+"), "-")

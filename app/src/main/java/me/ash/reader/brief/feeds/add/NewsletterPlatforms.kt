@@ -36,7 +36,7 @@ object NewsletterPlatforms {
     private fun read(url: String, limit: Int): Pair<Int, String>? = runCatching {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8_000; readTimeout = 8_000
-            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Lede/1.0")
+            setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.PAGE)
         }
         try {
             val code = conn.responseCode

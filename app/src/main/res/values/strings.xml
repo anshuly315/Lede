@@ -171,7 +171,7 @@
     <string name="rate_limit">The request rate is limited</string>
     <string name="help">Help</string>
     <string name="on_start">On start</string>
-    <string name="initial_page">Startup page</string>
+    <string name="initial_page">Open Feeds as</string> <!-- Lede (owner, 24 Dec, pick 12): was "Startup page", one row above "Start page" -->
     <string name="initial_filter">Default filter</string>
     <string name="preview_article_title">The novel "Lord of the Mysteries" has finally come to an end</string>
     <string name="preview_article_desc">The Fool is the eighth and final volume of the Lord of the Mysteries series

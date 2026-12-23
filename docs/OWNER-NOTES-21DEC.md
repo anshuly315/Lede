@@ -404,3 +404,50 @@ bar match the table and the owner's order. The Settings home rows (not tiles) ar
 
 - The "AI picks after each refresh" job still reads whole articles (a background job; not touched without the owner's word).
 - Discover's gist still reads titles only (AI summarisation; same reason).
+
+## 24 Dec: tour timing, night bars, startup hand-over, Communities (r125 to r133)
+
+**The tour** plays once, by itself, after the first-run pages (`LedeTour.planAfterFirstStart`, `playAfterFirstStart`; `BriefActivity` waits for the opening to end). The notification request comes after the tour closes.
+
+**Without glass** (`SettingsHeader.kt`, `Glass.kt`, `BriefFilterBar.kt`, `ReadingBar.kt`): Expressive's Settings search box keeps a fill and an edge on the scrolled bar; the floating bars have a fill and a hairline in Dark and AMOLED; the bar preview's star stays readable on the blue bar.
+
+**Startup** (`themes.xml`, `lede_splash_icon_*.xml`, `IconOpening.kt`, `BriefActivity.kt`, `StylePicker.kt`)
+
+- The system launch screen shows Lede's icon (it was blank), at the size the opening's icon starts at, and the opening takes over from it in place (`LaunchIcon`). Measured on the phone: the icon holds its place and size across the change, then glides up.
+- The owner's phone (vivo) paints its own dark launch page when the phone is in night mode, whatever Lede's theme says, so the page behind the icon still cuts from dark to light in one frame there. Not fixed (see the proposals).
+- "Pick your style": the heading comes in after the hand-over, not half-way through it. Not yet seen on a device.
+- Rejected by the owner and reverted: picture covers on the first-run topics ("current emoji is good").
+
+**Lemmy** (`LemmyProvider.kt`): a search that fails on lemmy.world asks three other servers; the last good list is kept.
+
+**Communities** (`discover/CommunityProviders.kt`, `feeds/add/AddFeedsCommunities.kt`; mock-up in `lede-patches/for-duet/mockups/2026-12-24/communities`)
+
+- Why: Reddit answers no app without a key and no longer gives new accounts one. The Reddit tab in Add feeds is now Communities (Fluent "people community" icon, MIT).
+- Sources without a key: Lemmy, Hacker News (front page; word feeds by hnrss.org), Mastodon hashtags (mastodon.social), Stack Exchange (sites by name, audience or address word; Stack Overflow tags through its public API, 300 requests a day from one address).
+- Nothing typed: eight places to start. Searching: a chip per source; under All each source shows five rows and "All N from …".
+- Browse Reddit opens reddit.com in a browser tab over Lede; holding it opens the Reddit key dialog. Reddit's own search and its search feed show only for someone with a key.
+- Refused by the owner: an entry for coming from Folo (OPML import already covers it).
+
+**Settings, Feeds page**: the preview draws the chosen top card itself (`brief/feeds/TopCardPreview.kt`); it was a pill that named it.
+
+**Discover**: a strip in the page's colour sits behind the status bar once the picture has scrolled away (stories ran under the clock); room under the last story for the AI Gist button.
+
+## 24 Dec, later: the owner's picks from the review ("go ahead with all your picks apart from 6 and 10")
+
+The review listed twenty proposals; the owner took all but 6 (Discover's mixed picture and text cards) and 10 (the blurred photo behind a scrolled article's title), which stay as they are.
+
+- **1, launch page** (`IconOpening.kt`, `LaunchIcon`): on vivo and iQOO phones in night mode the opening starts on the maker's dark launch page (#080C12, sampled) and fades to Lede's light page in 260 ms. Other makers untouched.
+- **2, "Where do your feeds live?"**: mock-up only so far (`lede-patches/for-duet/mockups/2026-12-24/first-run-sheet`). The sky, wave and clouds are the owner's approved banner of 23 Dec and stay; the proposal changes the fonts, the subtitle's place, the button's word ("Continue") and shows the service names in full.
+- **3, topic grid** (`ExpressiveTour.kt`): the grid keeps the rows it first showed when the summary row appears; tiles get shorter (62 dp at least) instead.
+- **4, arrival on Feeds** (`LedeTour.holdsTips`, `FeedsPage.kt`, `SafetyNet.kt`): the tip line waits for the first-run tour; the backup card waits for the tour and for the tip to be closed (for two days at most).
+- **5, AI Gist on Discover** (`ForYou.kt`): the wide button becomes a round icon once the stories scroll under it.
+- **7, "Swipe for earlier pictures"**: shown on three runs, then not again (`ForYouStore.swipeHint`).
+- **8, time in Expressive's rows** (`BriefStyle.listTable`): on for a look never visited. An install that already has Expressive keeps what it had (View menu, Time).
+- **9, headlines**: three lines at most in the ordinary list (was four without a summary). Classic's newspaper list, E-ink's columns and video cards still show them whole.
+- **11, pictures in the look pickers**: mock-up first; waits for a device to take the real screenshot it must be drawn on.
+- **12, the two start settings**: "Startup page" is "Open Feeds as"; "Start page" is "Open Lede on" and comes first.
+- **13, Triage's settings**: a page of their own (`TriageSettingsPage.kt`, `Route.TriageSettings`), opened from one row on Startup & alerts and found by the settings search.
+- **14, Add feed's box**: "Name or link".
+- **15, leftovers removed**: the card tour the nine-page tour replaced (377 lines of `LedeTour.kt`), the Front page pill in `BriefFeeds.kt` that nothing could show, `lede_splash_blank.xml`.
+- **16, one network helper** (`brief/net/LedeHttp.kt`): the plain requests of Add feeds' search, Lemmy, Communities and the podcast directory go through `LedeHttp.text`, and Lede tells sites three names instead of thirteen: `APP` for services with an API, `PAGE` for web pages, `BROWSER` for the few readers that need the page a phone's browser gets. Left alone on purpose: YouTube's search, Reddit's own form of name, the feed and sync fetching (OkHttp) and the web view. Checked from the laptop with the new names on 24 Dec: Bluesky, Apple's podcast search, top list and lookup, Lemmy, Europe PMC, Google News, Wikimedia, Stack Exchange, Mastodon and the voice downloads all answer. **Substack's search returns an empty list to the long `APP` name**, so Add feeds' search sends `PAGE`. hnrss.org is unsteady with any name (a 502, then fine).
+- **18, a tap that fails says so** (`brief/ui/LedeOpen.kt`, `Context.openOrSay`): the twelve taps that open something outside Lede (a link, the comments page, Android's voice settings, the release page, a picture's source, Reddit's app page) caught the error and did nothing. They now show "Nothing on this phone could open that." The other silent catches were read by kind: most guard parsing or a missing value where falling back is the right thing, and were left.

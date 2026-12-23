@@ -81,6 +81,7 @@ import me.ash.reader.ui.page.adaptive.ArticleListReaderViewModel
 import me.ash.reader.ui.page.adaptive.NavigationAction
 import me.ash.reader.ui.page.adaptive.ReaderState
 import me.ash.reader.ui.page.home.reading.tts.TtsButton
+import me.ash.reader.brief.ui.openOrSay
 
 private const val UPWARD = 1
 private const val DOWNWARD = -1
@@ -185,7 +186,7 @@ fun ReadingPage(
                         me.ash.reader.brief.ui.PullAction.Share -> readerState.link?.takeIf { it.isNotBlank() }?.let { url -> { ledeShared.share(context, readerState.title, url) } }
                         me.ash.reader.brief.ui.PullAction.Summary -> { { if (!me.ash.reader.brief.ai.SummaryBox.open(context, readerState.articleId)) brief.showSummary = true } } // Lede: a pull only opens it
                         me.ash.reader.brief.ui.PullAction.FullText -> { { viewModel.renderFullContent() } }
-                        me.ash.reader.brief.ui.PullAction.Browser -> readerState.link?.takeIf { it.isNotBlank() }?.let { url -> { runCatching { ledeUri.openUri(url) }; Unit } }
+                        me.ash.reader.brief.ui.PullAction.Browser -> readerState.link?.takeIf { it.isNotBlank() }?.let { url -> { context.openOrSay { ledeUri.openUri(url) }; Unit } }
                         me.ash.reader.brief.ui.PullAction.Listen -> readerState.content.text?.let { html -> {
                             // Lede: starts this article, or pauses / goes on if it is the one being read
                             when (ledeTts.stateFlow.value.takeIf { ledeTts.sourceKey == readerState.articleId }) {

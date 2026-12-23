@@ -78,6 +78,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -104,6 +106,7 @@ import java.net.URL
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Locale
+import me.ash.reader.brief.ui.openOrSay
 
 /**
  * Brief You: "For you", a Discover-like page. Google has no public Discover feed, so this is built
@@ -128,6 +131,22 @@ object ForYouStore {
     /** Lede: 0 Headlines, 1 compact, 2 standard, 3 large, 4 Pictures (the old 0–2 scale moves up one). */
     fun cardLevel(context: Context): Float = prefs(context).run { if (contains("cardLevel5")) getFloat("cardLevel5", 2f) else getFloat("cardLevel", 1f) + 1f }
     fun setCardLevel(context: Context, level: Float) = prefs(context).edit().putFloat("cardLevel5", level).apply()
+
+    /**
+     * Lede (owner, 24 Dec, pick 7): "Swipe for earlier pictures" sat in faint grey over every day's photo for good.
+     * It shows on the first three days' openings of Discover (once counted per run of the app), then no more.
+     */
+    private var swipeHintAsked = false
+    private var swipeHintShows = false
+    fun swipeHint(context: Context): Boolean {
+        if (!swipeHintAsked) {
+            swipeHintAsked = true
+            val shown = prefs(context).getInt("swipeHintShown", 0)
+            swipeHintShows = shown < 3
+            if (swipeHintShows) prefs(context).edit().putInt("swipeHintShown", shown + 1).apply()
+        }
+        return swipeHintShows
+    }
 
     /** Lede: open Discover's stories straight in the browser instead of the reader. */
     fun openInBrowser(context: Context): Boolean = prefs(context).getBoolean("openInBrowser", false)
@@ -163,7 +182,7 @@ object ForYouFetcher {
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10_000
                 readTimeout = 15_000
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Android) Lede")
+                setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.PAGE)
             }
             try {
                 conn.inputStream.use { parse(it, label) }
@@ -191,7 +210,7 @@ object ForYouFetcher {
             // 1. The article page carries a signature and timestamp for this story.
             val page = (URL("https://news.google.com/rss/articles/$id").openConnection() as HttpURLConnection).run {
                 connectTimeout = 10_000; readTimeout = 15_000
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Android) Lede")
+                setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.PAGE)
                 try { inputStream.bufferedReader().readText() } finally { disconnect() }
             }
             val sg = Regex("data-n-a-sg=\"([^\"]+)\"").find(page)?.groupValues?.get(1) ?: return@runCatching null
@@ -205,7 +224,7 @@ object ForYouFetcher {
                 doOutput = true
                 connectTimeout = 10_000; readTimeout = 15_000
                 setRequestProperty("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8")
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Android) Lede")
+                setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.PAGE)
             }
             val response = try {
                 conn.outputStream.use { it.write(body.toByteArray()) }
@@ -289,7 +308,7 @@ object ForYouFetcher {
             val found = runCatching {
                 val conn = (URL("https://en.wikipedia.org/api/rest_v1/feed/featured/$day").openConnection() as HttpURLConnection).apply {
                     connectTimeout = 10_000; readTimeout = 15_000
-                    setRequestProperty("User-Agent", "Lede/1.0 (RSS reader; https://github.com/anshuly315/Lede)")
+                    setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.APP)
                     setRequestProperty("Accept", "application/json")
                 }
                 val text = try { conn.inputStream.bufferedReader().readText() } finally { conn.disconnect() }
@@ -327,7 +346,7 @@ object ForYouFetcher {
                 val conn = (URL(real).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 8_000; readTimeout = 10_000
                     instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "Mozilla/5.0 (Android) Lede")
+                    setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.PAGE)
                 }
                 val html = try {
                     conn.inputStream.use { ins ->
@@ -552,7 +571,7 @@ private fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?,
     val credit = listOfNotNull("Picture of the day", "Wikimedia Commons", picture.artist?.let { "Photo: $it" }, picture.license).joinToString(" \u00b7 ")
     val date = remember { java.text.SimpleDateFormat("EEEE, d MMMM", java.util.Locale.getDefault()).format(java.util.Date()) }
     val openCredit = Modifier.clickable(enabled = picture.page != null) {
-        picture.page?.let { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+        picture.page?.let { context.openOrSay { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
     }
     val titleStyle = MaterialTheme.typography.displaySmall.copy(
         fontWeight = FontWeight.Bold,
@@ -619,7 +638,7 @@ private fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?,
                 contentDescription = null,
             )
         }
-        if (daysBack > 0 || previous == null) Text(
+        if (daysBack > 0 || (previous == null && ForYouStore.swipeHint(context))) Text(
             if (daysBack == 0) "Swipe for earlier pictures" else "$daysBack day${if (daysBack == 1) "" else "s"} ago",
             style = MaterialTheme.typography.labelSmall,
             color = Color.White.copy(alpha = 0.75f),
@@ -1187,16 +1206,30 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                     }
                 }
                 } // Lede: end of the story list (not on Follow)
-                item { Spacer(Modifier.height(48.dp)) }
+                item { Spacer(Modifier.height(96.dp)) } // Lede (24 Dec): was 48, less than the AI Gist button, which then hid the last story's menu
             }
-        
+
+            // Lede (24 Dec, seen on the phone): once the picture has scrolled away, the stories ran under the clock and
+            // the status icons with nothing behind them. From then on a strip in the page's colour sits behind them.
+            val pastHeader by remember { androidx.compose.runtime.derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+            val stripColour = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface
+            androidx.compose.animation.AnimatedVisibility(
+                visible = pastHeader, enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut(),
+                modifier = Modifier.align(Alignment.TopCenter),
+            ) {
+                Box(Modifier.fillMaxWidth().windowInsetsTopHeight(androidx.compose.foundation.layout.WindowInsets.statusBars).background(stripColour))
+            }
+
             // Lede: the AI on Discover's stories: their gist, and questions about them.
             var showGist by remember { mutableStateOf(false) }
             if (shown.isNotEmpty()) {
                 androidx.compose.material3.ExtendedFloatingActionButton(
                     onClick = { showGist = true },
-                    icon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) },
+                    // Lede (owner, 24 Dec, pick 5): the wide button covered story text and menus. Full at the top of the
+                    // page; once the stories are scrolling under it, a round icon (it then carries the name for TalkBack).
+                    icon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = if (pastHeader) stringResource(R.string.flow_fab_gist) else null) },
                     text = { Text(stringResource(R.string.flow_fab_gist)) },
+                    expanded = !pastHeader,
                     modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp),
                 )
             }

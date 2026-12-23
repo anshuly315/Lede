@@ -336,10 +336,19 @@ private fun ExpressiveTiles(f: TourFrame) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Lede (owner, 23 Dec): "A little of everything" was cut short in a small tile. It is a wide row of its own
         // above the grid now, its whole name showing; the other topics are smaller tiles under it, so more of them fit.
-        val tileH = 72.dp
         val wideH = 48.dp
         val gap = 8.dp
-        val rows = ((maxHeight - 36.dp - wideH) / (tileH + gap)).toInt().coerceIn(1, 6)
+        // Lede (owner, 24 Dec, pick 3): picking a topic brings the summary row under the grid, which took the height of
+        // one row of tiles, so the third row vanished as soon as something was picked. The grid keeps the most rows it
+        // has shown; when there is less room the tiles get a little shorter (62 dp at least) to keep them.
+        val fit = ((maxHeight - 36.dp - wideH) / (72.dp + gap)).toInt().coerceIn(1, 6)
+        val most = remember { intArrayOf(0) }
+        val keep = maxOf(fit, most[0])
+        val squeezed = (maxHeight - 36.dp - wideH) / keep - gap
+        val rows = if (squeezed >= 62.dp) keep else fit
+        val tileH = if (rows > fit) squeezed else 72.dp
+        val tight = tileH < 70.dp
+        most[0] = maxOf(most[0], rows)
         val shown = if (expanded) all else ordered.take(rows * 3 + 1)
         Column {
             LazyVerticalGrid(GridCells.Fixed(3), Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap), userScrollEnabled = expanded) {
@@ -372,7 +381,7 @@ private fun ExpressiveTiles(f: TourFrame) {
                             .background(if (on) scheme.primaryContainer else scheme.surfaceContainerHigh)
                             .border(if (on) 2.dp else 0.dp, if (on) scheme.primary else Color.Transparent, shape)
                             .clickable(enabled = !f.preview) { LedeHaptics.tick(); f.ui.onToggle(interest.key) }
-                            .padding(horizontal = 6.dp, vertical = 8.dp),
+                            .padding(horizontal = 6.dp, vertical = if (tight) 4.dp else 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
@@ -380,7 +389,7 @@ private fun ExpressiveTiles(f: TourFrame) {
                         Text(
                             topicName(interest), style = SansLabel.copy(fontSize = 12.5.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
                             color = if (on) scheme.onPrimaryContainer else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(top = 6.dp),
+                            modifier = Modifier.padding(top = if (tight) 3.dp else 6.dp),
                         )
                     }
                 }

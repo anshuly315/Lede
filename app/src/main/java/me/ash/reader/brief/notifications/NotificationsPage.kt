@@ -129,7 +129,7 @@ constructor(
  */
 @Suppress("DEPRECATION") // RYScaffold, like every other settings page
 @Composable
-fun NotificationsPage(onBack: () -> Unit, onOpenNotifications: () -> Unit = {}, viewModel: NotificationsViewModel = hiltViewModel()) {
+fun NotificationsPage(onBack: () -> Unit, onOpenNotifications: () -> Unit = {}, onOpenTriage: () -> Unit = {}, viewModel: NotificationsViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val rows = viewModel.rows.collectAsStateValue()
 
@@ -160,7 +160,7 @@ fun NotificationsPage(onBack: () -> Unit, onOpenNotifications: () -> Unit = {}, 
                 item {
                     DisplayText(text = stringResource(R.string.start_and_feeds), desc = "") // Lede (owner, 7 Dec): On start, Feeds page and Triage join the notification settings
                     Spacer(Modifier.height(8.dp))
-                    me.ash.reader.ui.page.settings.interaction.StartFeedsTriageSections()
+                    me.ash.reader.ui.page.settings.interaction.StartFeedsTriageSections(onOpenTriage)
                     Spacer(Modifier.height(24.dp))
                     // Lede (owner, 12 Dec): notifications have their own page now (Notifications → When, preview, feeds).
                     if (!allowed) {

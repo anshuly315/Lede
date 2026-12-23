@@ -432,7 +432,7 @@ fun ArticleItem(
                             if (me.ash.reader.brief.ui.style.BriefLook.shortenTitles) 2
                             // Lede (owner, 23 Dec): a headline in full on a video card, in Classic's newspaper list and in E-ink's columns
                             else if (wideVideo || me.ash.reader.brief.eink.PaperList.calm(lookMode) || (me.ash.reader.brief.eink.PaperList.on && !me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isCompact)) Int.MAX_VALUE
-                            else if (look.showDesc) 3 else 4, // Brief You: shorten titles (Lede, design round 2: three lines beside a description)
+                            else 3, // Brief You: shorten titles (Lede, design round 2: three lines beside a description; owner, 24 Dec, pick 9: three without one too, four made the rows uneven)
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )

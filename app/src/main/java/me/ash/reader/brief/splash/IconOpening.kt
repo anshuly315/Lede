@@ -73,6 +73,14 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
     // Lede (owner, 24 Dec): on a cold start the launch screen already shows this icon (132 dp, in the middle of the
     // window), so it does not fade or pop in: it starts there and settles to its resting place.
     val fromLaunch = remember { !preview && LaunchIcon.take() }
+    // Lede (owner, 24 Dec, pick 1): vivo and iQOO phones paint their own dark launch page while the phone is in night
+    // mode, whatever Lede's theme says (measured on the owner's phone: about #080C12). With Lede on a light theme
+    // that page then cut to light in one frame. On those phones only, the opening starts on that dark and fades to
+    // its own page. Other makers show Lede's own launch colour, where this would add a dark flash, so they are left alone.
+    val fromDarkLaunch = remember {
+        fromLaunch && LaunchIcon.makerPaintsDarkLaunch() &&
+            (android.content.res.Resources.getSystem().configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+    }
     val total = if (signal) ICON_SIGNAL_MS else ICON_MS
     val ms = remember { Animatable(0f) }
     DisposableEffect(Unit) {
@@ -165,7 +173,8 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
 
         // The background: the system splash's flat colour with a soft glow, clearing as the icon lands.
         Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = if (preview) 1f else 1f - fade }) {
-            val base = if (dark) Color(0xFF0A1A3A) else Color(0xFFF3F6FB)
+            val own = if (dark) Color(0xFF0A1A3A) else Color(0xFFF3F6FB)
+            val base = if (fromDarkLaunch && !dark) androidx.compose.ui.graphics.lerp(LaunchIcon.MAKER_DARK, own, ease(seg(t, 0f, 260f))) else own
             drawRect(base)
             val c = if (dark) Color(0xFF16316B) else Color.White
             drawRect(Brush.radialGradient(listOf(c.copy(alpha = glow), base.copy(alpha = 0f)), center = Offset(size.width / 2f, size.height * 0.4f), radius = size.maxDimension * 0.6f))
@@ -258,6 +267,11 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
  */
 object LaunchIcon {
     const val SIZE_DP = 132f
+
+    /** The dark page vivo's launcher paints behind the launch icon in night mode (sampled from a recording, 24 Dec). */
+    val MAKER_DARK = Color(0xFF080C12)
+
+    fun makerPaintsDarkLaunch(): Boolean = (android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND).lowercase().let { "vivo" in it || "iqoo" in it }
     @Volatile var onScreen = false
         private set
     /** The launch screen has faded away (or was taken off at once). */

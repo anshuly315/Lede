@@ -30,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import me.ash.reader.brief.ui.openOrSay
 
 /**
  * Lede (owner, 19 Dec: "build all four boards", reddit-key-mockup): Reddit refuses apps that read it
@@ -200,7 +201,7 @@ fun RedditKeyDialog(onDismiss: () -> Unit) {
                     modifier = Modifier.padding(top = 8.dp),
                 )
                 TextButton(onClick = {
-                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.reddit.com/prefs/apps")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    context.openOrSay { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.reddit.com/prefs/apps")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }) { Text("Open reddit.com/prefs/apps") }
                 OutlinedTextField(
                     value = id, onValueChange = { id = it; result = null },

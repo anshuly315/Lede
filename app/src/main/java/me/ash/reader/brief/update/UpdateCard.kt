@@ -58,6 +58,7 @@ import me.ash.reader.ui.component.base.RYAsyncImage
 import me.ash.reader.ui.ext.getCurrentVersion
 import me.ash.reader.ui.ext.installLatestApk
 import me.ash.reader.ui.ext.isGitHub
+import me.ash.reader.brief.ui.openOrSay
 
 /** Lede: which offered version the card was closed for (prefs `lede_update_card`). */
 private object UpdateCardPrefs {
@@ -209,7 +210,7 @@ internal fun UpdateTray(version: String, onDismiss: () -> Unit) {
                     when (state) {
                         UpdateDownload.State.Ready -> context.installLatestApk()
                         else -> if (url.isNotBlank()) UpdateDownload.start(context, url)
-                        else runCatching { uri.openUri(releasePage) }
+                        else context.openOrSay { uri.openUri(releasePage) }
                     }
                 },
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -223,7 +224,7 @@ internal fun UpdateTray(version: String, onDismiss: () -> Unit) {
                 )
             }
             TextButton(
-                onClick = { runCatching { uri.openUri(releasePage) } },
+                onClick = { context.openOrSay { uri.openUri(releasePage) } },
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             ) { Text("Open the release page") }
         }
