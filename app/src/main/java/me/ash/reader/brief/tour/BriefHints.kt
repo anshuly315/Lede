@@ -4,7 +4,18 @@ import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -88,6 +99,16 @@ object BriefHints {
         if (showing == key) showing = null
     }
 
+    /**
+     * Lede (owner, 23 Dec): a tip the first time you use something. Nothing shows on arrival; the first tap
+     * brings one short line in Lede's own message card, which goes by itself. Said once.
+     */
+    fun firstUse(context: Context, key: String, tip: String) {
+        if (prefs(context).getBoolean(key, false)) return
+        markSeen(context, key)
+        me.ash.reader.brief.motion.ledeToast(context, "Tip: $tip", long = true)
+    }
+
     /** Shows the hints again (Settings → Tips & support). */
     fun reset(context: Context) {
         prefs(context).edit { clear() }
@@ -97,91 +118,58 @@ object BriefHints {
 }
 
 /**
- * A one-time hint for whatever this is placed in (put it inside the Box of the thing it points
- * at: the bubble is placed against that). Shown a moment after [enabled] turns on, if it wasn't
- * seen before and no other hint is showing.
+ * Lede (owner, 23 Dec): a tip as one quiet line in the page, under the thing it explains. It scrolls with
+ * the page, covers nothing and blocks no taps; the small cross closes it for good. This replaces the
+ * floating bubble (which sat over the page and could follow you to another one).
  */
 @Composable
-fun BriefHint(key: String, text: AnnotatedString, enabled: Boolean = true, placement: HintPlacement = HintPlacement.Above, order: Int = 0) {
+fun HintLine(key: String, text: AnnotatedString, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val context = LocalContext.current
     val seen = BriefHints.seen(context, key)
-    var ready by remember(key) { mutableStateOf(false) }
-    // Leaving the screen before "Got it" frees the slot (and it shows again next time).
-    androidx.compose.runtime.DisposableEffect(key) {
-        onDispose { if (BriefHints.showing == key) BriefHints.showing = null }
-    }
-    // Lede (note 12): when the hint on screen is dismissed, the next one waiting on this page takes its turn ([order]).
-    val free = (BriefHints.showing == null || BriefHints.showing == key) && !me.ash.reader.brief.looks.EinkEdition.showing // Lede (23 Dec): not over the E-ink masthead
-    LaunchedEffect(key, enabled, seen, free) {
-        if (BriefHints.showing == key) return@LaunchedEffect // already up
-        ready = false
-        if (!enabled || seen || !free) return@LaunchedEffect
-        // After the screen has settled, and only if nothing else is pointing at something.
-        delay(900L + order * 200L)
-        if (BriefHints.showing == null) {
-            BriefHints.showing = key
-            ready = true
-        }
-    }
-    if (!ready || !enabled || seen) return
-    val pop = remember(key) { Animatable(0.85f) }
-    LaunchedEffect(key) { pop.animateTo(1f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.55f), stiffness = Spring.StiffnessMediumLow)) }
-    val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 10.dp.roundToPx() }
-    val provider =
-        remember(placement, gap) {
-            object : PopupPositionProvider {
-                override fun calculatePosition(
-                    anchorBounds: IntRect,
-                    windowSize: IntSize,
-                    layoutDirection: LayoutDirection,
-                    popupContentSize: IntSize,
-                ): IntOffset {
-                    val x =
-                        (anchorBounds.center.x - popupContentSize.width / 2)
-                            .coerceIn(gap, (windowSize.width - popupContentSize.width - gap).coerceAtLeast(gap))
-                    val y =
-                        when (placement) {
-                            HintPlacement.Above -> anchorBounds.top - popupContentSize.height - gap
-                            HintPlacement.InsideBottom -> anchorBounds.bottom - popupContentSize.height - gap * 2
-                            HintPlacement.Below -> anchorBounds.bottom + gap
-                        }.coerceAtLeast(gap)
-                    return IntOffset(x, y)
-                }
-            }
-        }
-    Popup(popupPositionProvider = provider, properties = PopupProperties(focusable = false)) {
-        Surface(
-            // Material's rich tooltip colours: a raised surface in the theme's own tone (dark in
-            // dark mode), not the inverse colours of a one-line tooltip.
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 3.dp,
-            shape = RoundedCornerShape(18.dp),
-            shadowElevation = 6.dp,
-            modifier =
-                Modifier.widthIn(max = 260.dp).graphicsLayer {
-                    scaleX = pop.value
-                    scaleY = pop.value
-                    alpha = ((pop.value - 0.85f) / 0.15f).coerceIn(0f, 1f)
-                },
+    val still = me.ash.reader.brief.ui.style.LedeMotion.still
+    androidx.compose.animation.AnimatedVisibility(
+        visible = enabled && !seen,
+        enter = if (still) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+        exit = if (still) androidx.compose.animation.ExitTransition.None else androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
+    ) {
+        val scheme = MaterialTheme.colorScheme
+        val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+        val shape = RoundedCornerShape(
+            if (paper) 0.dp else if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive) 14.dp else 6.dp
+        )
+        androidx.compose.foundation.layout.Row(
+            modifier
+                .fillMaxWidth()
+                .height(androidx.compose.foundation.layout.IntrinsicSize.Min)
+                .clip(shape)
+                .then(
+                    if (paper) Modifier.border(1.5.dp, scheme.onSurface, shape)
+                    else Modifier.background(scheme.surfaceContainerHigh)
+                ),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
-                Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 8.dp))
-                androidx.compose.foundation.layout.Row(Modifier.align(Alignment.End)) {
-                    // Lede (note 12): the first-start hints can all be skipped at once.
-                    if (key in BriefHints.firstStart) TextButton(
-                        onClick = { BriefHints.skipFirstStart(context) },
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-                    ) { Text("Skip all") }
-                    TextButton(
-                        onClick = {
-                            BriefHints.markSeen(context, key)
-                        },
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-                    ) {
-                        Text(stringResource(R.string.hint_got_it))
-                    }
-                }
+            androidx.compose.foundation.layout.Box(
+                Modifier.width(if (paper) 4.dp else 3.dp).fillMaxHeight().background(me.ash.reader.brief.ui.LedeBrand.Orange)
+            )
+            Text(
+                text,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = scheme.onSurface,
+                modifier = Modifier.weight(1f).padding(start = 12.dp, top = 9.dp, bottom = 9.dp),
+            )
+            androidx.compose.foundation.layout.Box(
+                Modifier
+                    .size(40.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { BriefHints.markSeen(context, key) },
+                contentAlignment = Alignment.Center,
+            ) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Rounded.Close,
+                    contentDescription = "Close this tip",
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
             }
         }
     }

@@ -290,8 +290,6 @@ fun FeedsPage(
                     ) {
                         navigateToSettings()
                     }
-                    // Lede (owner, 21 Dec, note 12): first-start hint 3 of 3.
-                    me.ash.reader.brief.tour.BriefHint(me.ash.reader.brief.tour.BriefHints.HOME_SETTINGS, me.ash.reader.brief.tour.hintText("Settings.", " Words with a dotted outline, like Look, unfold more options when you hold them."), placement = me.ash.reader.brief.tour.HintPlacement.Below, order = 2)
                     }
                 },
                 actions = {
@@ -355,7 +353,7 @@ fun FeedsPage(
                 }
                 // Brief You (Lede): the Feeds page layout chosen in Advanced settings; Standard is Read You's list below.
                 val feedsActions = me.ash.reader.brief.feeds.FeedsActions(
-                    openGroup = { group -> feedsViewModel.changeFilter(filterState.copy(group = group, feed = null)); navigationToFlow() },
+                    openGroup = { group -> me.ash.reader.brief.tour.BriefHints.firstUse(context, me.ash.reader.brief.tour.BriefHints.HOME_FOLDER, "hold a folder or feed to rename it, move it or change its options."); feedsViewModel.changeFilter(filterState.copy(group = group, feed = null)); navigationToFlow() },
                     openFeed = { feed -> feedsViewModel.changeFilter(filterState.copy(feed = feed, group = null)); navigationToFlow() },
                     groupOptions = { group -> ledeGroupOptions.fetchGroup(groupId = group.id); scope.launch { groupDrawerState.show() } },
                     feedOptions = { feed -> scope.launch { ledeFeedOptions.fetchFeed(feedId = feed.id) }; scope.launch { feedDrawerState.show() } },
@@ -407,6 +405,13 @@ fun FeedsPage(
                                 onRetry = doSync,
                                 accountSignsIn = false,
                                 onSignIn = {},
+                                onGist = {
+                                    me.ash.reader.brief.app.BriefShortcuts.gistAsCard = true
+                                    me.ash.reader.brief.app.BriefShortcuts.gistCardAskedAt = android.os.SystemClock.uptimeMillis()
+                                    me.ash.reader.brief.app.BriefShortcuts.pending = me.ash.reader.brief.app.BriefShortcuts.Action.Gist
+                                    feedsViewModel.changeFilter(filterState.copy(filter = me.ash.reader.domain.model.general.Filter.Unread, group = null, feed = null))
+                                    navigationToFlow()
+                                },
                                 onTriage = {
                                     me.ash.reader.brief.app.BriefShortcuts.pending = me.ash.reader.brief.app.BriefShortcuts.Action.Triage
                                     feedsViewModel.changeFilter(filterState.copy(filter = me.ash.reader.domain.model.general.Filter.Unread, group = null, feed = null))
@@ -433,6 +438,23 @@ fun FeedsPage(
                                 busiest = top?.group?.name,
                                 busiestCount = top?.feeds?.sumOf { it.important } ?: 0,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                // Lede (owner, 23 Dec): the same holds as the art card: the count for what is new, the arrow for the gist and Triage.
+                                extra = run {
+                                    me.ash.reader.brief.feeds.NewSinceRefresh.init(context)
+                                    me.ash.reader.brief.feeds.NewSinceRefresh.of(feedsUiState.account?.id)?.let { n -> if (n == 0) "Nothing new since last refresh" else "$n new since last refresh" }
+                                },
+                                onGist = {
+                                    me.ash.reader.brief.app.BriefShortcuts.gistAsCard = true
+                                    me.ash.reader.brief.app.BriefShortcuts.gistCardAskedAt = android.os.SystemClock.uptimeMillis()
+                                    me.ash.reader.brief.app.BriefShortcuts.pending = me.ash.reader.brief.app.BriefShortcuts.Action.Gist
+                                    feedsViewModel.changeFilter(filterState.copy(filter = me.ash.reader.domain.model.general.Filter.Unread, group = null, feed = null))
+                                    navigationToFlow()
+                                },
+                                onTriage = {
+                                    me.ash.reader.brief.app.BriefShortcuts.pending = me.ash.reader.brief.app.BriefShortcuts.Action.Triage
+                                    feedsViewModel.changeFilter(filterState.copy(filter = me.ash.reader.domain.model.general.Filter.Unread, group = null, feed = null))
+                                    navigationToFlow()
+                                },
                             ) {
                                 feedsViewModel.changeFilter(filterState.copy(group = null, feed = null))
                                 navigationToFlow()
@@ -475,11 +497,14 @@ fun FeedsPage(
                             navigationToFlow()
                         }
                     }
-                    // Lede (owner, 21 Dec, note 12): first-start hint 1 of 3, under the top card.
+                    // Lede (owner, 23 Dec): the tip as one line in the page under the top card (it was a floating bubble).
                     item(key = "lede-hint-top") {
-                        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
-                            me.ash.reader.brief.tour.BriefHint(me.ash.reader.brief.tour.BriefHints.HOME_TOP, me.ash.reader.brief.tour.hintText("Your unread, in one place.", " Tap the card to read everything. Hold the count for your busiest feeds; hold the arrow for the gist and Triage."), placement = me.ash.reader.brief.tour.HintPlacement.Below, order = 0)
-                        }
+                        me.ash.reader.brief.tour.HintLine(
+                            me.ash.reader.brief.tour.BriefHints.HOME_TOP,
+                            if (me.ash.reader.brief.feeds.TopCard.look == me.ash.reader.brief.feeds.TopCardLook.Greeting) me.ash.reader.brief.tour.hintText("Hold the card", "for the gist and Triage.")
+                            else me.ash.reader.brief.tour.hintText("Hold the count", "for your busiest feeds. Hold the arrow for the gist and Triage."),
+                            Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
                     }
                     item(key = "lede-safety-net") { me.ash.reader.brief.backup.SafetyNetCard(feedsUiState.account?.id, groupWithFeedList.sumOf { it.feeds.size }) } // Lede (owner, 20 Dec; design round 2: under the top card)
                     if (!ledeSide) item { me.ash.reader.brief.stats.HomeRecapTeaser() } // Brief You: last month's recap (first week)
@@ -595,8 +620,6 @@ fun FeedsPage(
                                     feedsViewModel.warmList(filterState.copy(group = group, feed = null))
                                 }.holdCapture(groupCap) // Brief You (Lede)
                             ) {
-                            // Lede (owner, 21 Dec, note 12): first-start hint 2 of 3, on the first folder.
-                            if (index == 0) me.ash.reader.brief.tour.BriefHint(me.ash.reader.brief.tour.BriefHints.HOME_FOLDER, me.ash.reader.brief.tour.hintText("Folders and feeds.", " Tap to open. Hold one to rename it, move it or change its options."), placement = me.ash.reader.brief.tour.HintPlacement.Below, order = 1)
                             GroupItem(
                                 isExpanded = {
                                     groupsVisible.getOrPut(group.id, groupListExpand::value)
@@ -605,6 +628,7 @@ fun FeedsPage(
                                 count = feeds.sumOf { it.important }, // Brief You
                                 feeds = feeds, // Lede (owner, 14 Dec): Roomy shows how many, and the icons step their icons
                                 onExpanded = {
+                                    me.ash.reader.brief.tour.BriefHints.firstUse(context, me.ash.reader.brief.tour.BriefHints.HOME_FOLDER, "hold a folder or feed to rename it, move it or change its options.")
                                     groupsVisible[group.id] =
                                         groupsVisible
                                             .getOrPut(group.id, groupListExpand::value)
@@ -618,6 +642,7 @@ fun FeedsPage(
                                 },
                             ) {
                                 me.ash.reader.brief.perf.PerfLog.action("Open a group's list") // Brief You: Nightly stutter log
+                                me.ash.reader.brief.tour.BriefHints.firstUse(context, me.ash.reader.brief.tour.BriefHints.HOME_FOLDER, "hold a folder or feed to rename it, move it or change its options.") // Lede (owner, 23 Dec): said on the first tap, not on arrival
                                 feedsViewModel.changeFilter(
                                     filterState.copy(group = group, feed = null)
                                 )

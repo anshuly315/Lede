@@ -348,3 +348,17 @@ bar match the table and the owner's order. The Settings home rows (not tiles) ar
 - **GitHub workflows** run only when started by hand.
 - **Open:** phone drawing on the feeds card and the dotted-word part of the Hold demo are not built; the notification
   prompt still appears over the opening on a fresh install; Pagemark-style feature tour is only an idea so far.
+
+## 23 Dec, later: first start follow-ups and tips
+
+- Notification request: no longer at launch. On a new install it comes on Feeds a few seconds after the tour; on later starts, after the opening.
+- Top card: Numbers for new installs only; existing installs keep the art card.
+- Expressive ending: the two small shapes travel to the centre with the big one. E-ink final page holds a shorter time.
+- Tips are no longer floating bubbles.
+  - A line in the page (orange edge, small cross to close): under the top card on Feeds, and at the top of Settings (dotted words).
+  - Said on first use, in Lede's own message card, once: folders (first tap), the list's AI gist / Triage button, the article bar (first tap on the AI button), Triage (after the first card, when the AI is ready).
+  - "Show hints again" in Help still brings them all back.
+- Numbers top card: hold the count for what is new; hold the arrow for the gist and Triage (it had neither).
+- Greeting top card: hold the card and its corner offers AI gist and Triage; hold again to go back (it had Triage only, and only with a large backlog).
+- Settings search: about forty settings that typing did not find are added by hand (Top card, bar tints, haptics rows, widget rows, and others).
+- Not checked on the phone yet: everything in the tips, top card and search items above (the phone was not connected).

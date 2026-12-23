@@ -32,7 +32,6 @@ import me.ash.reader.brief.tour.rememberHasModel
 import me.ash.reader.brief.tour.hintText
 import me.ash.reader.brief.tour.HintPlacement
 import me.ash.reader.brief.tour.BriefHints
-import me.ash.reader.brief.tour.BriefHint
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -862,8 +861,10 @@ private fun TriageContent(
             )
         } else null
 
+    val tipHasModel = rememberHasModel() // Lede (owner, 23 Dec): the hold tip, said after the first card instead of on arrival
     fun decide(action: TriageAction) {
         val article = current ?: return
+        if (tipHasModel) BriefHints.firstUse(context, BriefHints.TRIAGE_HOLD, "hold a card for a 3-point summary from the AI.")
         if (action != TriageAction.Skip) ReadingStats.triaged(context, 1) // Reading stats
         when (action) {
             TriageAction.Read -> onRead(article)
@@ -1680,13 +1681,6 @@ private fun TriageStack(
                             )
                         }
                     }
-                    // The first Triage with the AI ready: hold a card for its summary (once).
-                    BriefHint(
-                        key = BriefHints.TRIAGE_HOLD,
-                        text = hintText(stringResource(R.string.hint_triage_hold_bold), stringResource(R.string.hint_triage_hold)),
-                        enabled = rememberHasModel(),
-                        placement = HintPlacement.InsideBottom,
-                    )
                 }
 
                 // Lede (owner, 12 Dec): the buttons are one dock (glass when glass is on): Save, Skip,

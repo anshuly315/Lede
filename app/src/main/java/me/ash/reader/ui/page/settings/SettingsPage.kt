@@ -148,6 +148,12 @@ fun SettingsPage(
                 } else
                 // Lede: a flat settings home (see FlatSettingsHome)
                 item {
+                    // Lede (owner, 23 Dec): the Settings tip, as a line here where it applies (it was a bubble on Feeds).
+                    me.ash.reader.brief.tour.HintLine(
+                        me.ash.reader.brief.tour.BriefHints.HOME_SETTINGS,
+                        me.ash.reader.brief.tour.hintText("Hold for more.", "Words with a dotted outline, like Look, unfold more options when you hold them."),
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+                    )
                     me.ash.reader.brief.ui.FlatSettingsHome(
                         onColorAndStyle = navigateToColorAndStyle,
                         onInteraction = navigateToInteraction,

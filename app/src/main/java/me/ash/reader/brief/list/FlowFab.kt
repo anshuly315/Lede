@@ -3,7 +3,6 @@ package me.ash.reader.brief.list
 import androidx.compose.material.icons.outlined.Style
 import me.ash.reader.brief.tour.hintText
 import me.ash.reader.brief.tour.BriefHints
-import me.ash.reader.brief.tour.BriefHint
 import androidx.compose.foundation.layout.Box
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.graphics.graphicsLayer
@@ -87,16 +86,12 @@ fun FlowActionsFab(
         modifier = modifier,
     ) {
         val haptic = LocalHapticFeedback.current
+        val tipContext = androidx.compose.ui.platform.LocalContext.current
         val content = MaterialTheme.colorScheme.onPrimaryContainer
         Box(Modifier.graphicsLayer {
             // Lede (5 Dec feedback): docked, it rests just above the bar (a 4 dp gap), never over or under its icons.
             translationY = dock * (me.ash.reader.brief.ui.FloatingBarGap + 4.dp).toPx() // Lede (7 Dec): same docked spot as before; the resting spot moved up
         }) {
-        // The first Unread list: what Triage is (once).
-        BriefHint(
-            key = BriefHints.UNREAD_TRIAGE,
-            text = hintText(stringResource(R.string.triage), stringResource(R.string.hint_unread_triage)),
-        )
         // Lede: glass like the bar under it, when glass is on.
         me.ash.reader.brief.ui.glass.GlassOrSurface(
             shape = CircleShape,
@@ -113,11 +108,13 @@ fun FlowActionsFab(
                     docked = docked,
                 ) {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    BriefHints.firstUse(tipContext, BriefHints.UNREAD_TRIAGE, "Triage, beside it, swipes through these one card at a time.") // Lede (owner, 23 Dec): said on first use
                     onGist()
                 }
                 VerticalDivider(modifier = Modifier.height(if (docked) 14.dp else 24.dp), color = content.copy(alpha = 0.25f))
                 FabSegment(icon = Icons.Outlined.Style, label = stringResource(R.string.triage), docked = docked) {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    BriefHints.firstUse(tipContext, BriefHints.UNREAD_TRIAGE, "AI gist, beside it, sums up the newest.")
                     onTriage()
                 }
             }

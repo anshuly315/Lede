@@ -15,7 +15,6 @@ import androidx.compose.material.icons.outlined.StarOutline
 import me.ash.reader.brief.tour.rememberHasModel
 import me.ash.reader.brief.tour.hintText
 import me.ash.reader.brief.tour.BriefHints
-import me.ash.reader.brief.tour.BriefHint
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
@@ -188,6 +187,7 @@ fun BottomBar(
                     // summary is showing.
                     val here = me.ash.reader.brief.ui.LedeGestures.currentArticle
                     val aiOn = here != null && me.ash.reader.brief.ai.SummaryBox.shownFor == here
+                    val aiTipContext = androidx.compose.ui.platform.LocalContext.current
                     val bAi: @Composable () -> Unit = { Box {
                     PillButton(
                         enabled = !me.ash.reader.brief.reading.OpenMode.pageNow, // Lede (21 Dec): the site's page has no text for the AI
@@ -204,20 +204,9 @@ fun BottomBar(
                         },
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        BriefHints.firstUse(aiTipContext, BriefHints.READING_HOLDS, "hold a bar button for more. The star: read or unread. The page: open in the browser. This one: AI settings.") // Lede (owner, 23 Dec): said on first use
                         onSummarize()
                     }
-                    // The first article with the AI ready: what this button does (once).
-                    BriefHint(
-                        key = BriefHints.READING_AI,
-                        text = hintText(stringResource(R.string.hint_reading_ai_bold), stringResource(R.string.hint_reading_ai)),
-                        enabled = rememberHasModel(),
-                    )
-                    // Lede (owner, 21 Dec, note 12): the bar's long presses, once.
-                    BriefHint(
-                        key = BriefHints.READING_HOLDS,
-                        text = hintText("Hold a button for more.", " The star: mark read or unread. The page: open in the browser. This one: AI settings."),
-                        order = 1,
-                    )
                     } }
                     val bFullText: @Composable () -> Unit = { PillButton(
                         enabled = !me.ash.reader.brief.reading.OpenMode.pageNow, // Lede (21 Dec): the site's page is already the whole page

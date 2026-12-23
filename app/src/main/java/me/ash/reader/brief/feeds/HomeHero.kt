@@ -37,6 +37,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.DoneAll
@@ -146,6 +148,8 @@ fun HomeHero(
     oldCount: Int = 0,
     onTriage: () -> Unit = {},
     onTidyOld: () -> Unit = {},
+    /** Lede (owner, 23 Dec): with this set, a hold on the card brings the gist and Triage, as on the other top cards. */
+    onGist: (() -> Unit)? = null,
 ) {
     // Lede: Brief You read its SyncStatus (progress, failed feeds) and watched-word hits here; Lede has only "the last sync failed".
     val sync = HeroSync(if (me.ash.reader.brief.app.SyncStatus.failed) HeroProblem.Failed else HeroProblem.None)
@@ -377,6 +381,33 @@ fun HomeHero(
             confirmTidy = false
         }
     }
+    // Lede (owner, 23 Dec): hold the card and the corner offers the gist and Triage; hold again and it goes back.
+    // The card is a tap-only surface, so the hold is read from its own press: held past the long-press time,
+    // it flips, and the tap that would follow on release is left out.
+    var held by remember { mutableStateOf(false) }
+    val holdSwallow = remember { booleanArrayOf(false) }
+    val holdMs = androidx.compose.ui.platform.LocalViewConfiguration.current.longPressTimeoutMillis
+    val canHold = onGist != null && !noFeeds
+    androidx.compose.runtime.LaunchedEffect(press.interaction, canHold) {
+        if (!canHold) { held = false; return@LaunchedEffect }
+        var waiting: kotlinx.coroutines.Job? = null
+        press.interaction.interactions.collect { i ->
+            when (i) {
+                is androidx.compose.foundation.interaction.PressInteraction.Press -> {
+                    holdSwallow[0] = false
+                    waiting?.cancel()
+                    waiting = launch {
+                        kotlinx.coroutines.delay(holdMs)
+                        holdSwallow[0] = true
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        held = !held
+                    }
+                }
+                is androidx.compose.foundation.interaction.PressInteraction.Release,
+                is androidx.compose.foundation.interaction.PressInteraction.Cancel -> waiting?.cancel()
+            }
+        }
+    }
     val chip: HeroChip? =
         when {
             noFeeds || loading -> null
@@ -417,7 +448,8 @@ fun HomeHero(
         border = if (eink) androidx.compose.foundation.BorderStroke(1.5.dp, ink) else if (glass) me.ash.reader.brief.ui.lookCardFill(container).second else null,
         contentColor = ink,
         interactionSource = press.interaction,
-        onClick = {
+        onClick = click@{
+            if (holdSwallow[0]) { holdSwallow[0] = false; return@click } // Lede (23 Dec): that press was a hold
             view.playSoundEffect(SoundEffectConstants.CLICK)
             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
             glassTaps++
@@ -454,10 +486,21 @@ fun HomeHero(
                                 )
                             }
                         }
+                        // Lede (owner, 23 Dec): while the card is held, the corner holds Triage and the gist.
+                        val topChip = if (held && canHold) HeroChip("AI gist", Icons.Outlined.AutoAwesome, { held = false; onGist?.invoke() }) else chip
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (held && canHold) Row(
+                            Modifier.clip(CircleShape).background(ink.copy(alpha = 0.12f)).clickable { held = false; onTriage() }.height(28.dp).padding(start = 8.dp, end = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(Icons.Rounded.Style, contentDescription = null, tint = ink, modifier = Modifier.size(14.dp))
+                            Text(stringResource(R.string.triage), color = ink, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
+                        }
                         // The chip fades in and out, and its width follows its text.
                         val lastChip = remember { arrayOfNulls<HeroChip>(1) }
-                        if (chip != null) lastChip[0] = chip
-                        val shownChip = chip ?: lastChip[0]
+                        if (topChip != null) lastChip[0] = topChip
+                        val shownChip = topChip ?: lastChip[0]
                         // Normal and error colours fade into each other (a failed sync, then a good one).
                         val chipBg by androidx.compose.animation.animateColorAsState(
                             if (shownChip?.error == true) MaterialTheme.colorScheme.errorContainer else ink.copy(alpha = 0.12f),
@@ -470,7 +513,7 @@ fun HomeHero(
                             label = "heroChipFg",
                         )
                         androidx.compose.animation.AnimatedVisibility(
-                            visible = chip != null,
+                            visible = topChip != null,
                             enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)),
                             exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)),
                         ) {
@@ -519,6 +562,7 @@ fun HomeHero(
                                 }
                             }
                             }
+                        }
                         }
                     }
                     Row(
