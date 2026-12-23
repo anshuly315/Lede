@@ -135,6 +135,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures { buildConfig = true }
+    // Lede (owner, 24 Dec, pick 17): the screen tests draw real composables on the laptop and need the app's resources.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            // Robolectric 4.17 reaches into Java's own file handles; Java 25 (Android Studio's) refuses unless told.
+            all { it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED", "--add-opens=java.base/java.io=ALL-UNNAMED") }
+        }
+    }
     packaging {
         resources.excludes.add("/META-INF/{AL2.0,LGPL2.1}")
         resources.excludes.add("rome-utils-*.jar")
@@ -273,4 +281,9 @@ dependencies {
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.junit.jupiter)
     testImplementation(libs.mockito.kotlin)
+    // Lede (owner, 24 Dec, pick 17): screen tests that run on the laptop (Robolectric), never on a phone.
+    testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation(platform(libs.compose.bom.stable))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.junit.ext)
 }
