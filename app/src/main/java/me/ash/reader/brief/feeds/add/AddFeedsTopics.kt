@@ -226,7 +226,9 @@ private class SourceButton(val label: String, val icon: String, val colour: Colo
 private val sourceButtons = listOf(
     SourceButton("Describe", "sparkle", Color(0xFF7A4DD8)),
     SourceButton("YouTube", "brand_youtube", Color(0xFFE62117)),
-    SourceButton("Reddit", "brand_reddit", Color(0xFFFF4500)),
+    // Lede (owner, 24 Dec): the Reddit tab is Communities (Lemmy, Hacker News, Mastodon tags, Stack Exchange; Reddit
+    // itself opens in a browser tab from there). The icon is Fluent's "people community", like its neighbours.
+    SourceButton("Communities", "people_community", Color(0xFF5B6CFF)),
     SourceButton("Podcasts", "mic", Color(0xFF8E3CC8)),
     SourceButton("Letters", "news", Color(0xFFE8730C)),
     // Lede (owner, 8 Dec): Bluesky, Medium and Mastodon buttons are gone (a pasted link still works);

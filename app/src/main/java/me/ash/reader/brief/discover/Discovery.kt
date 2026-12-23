@@ -55,6 +55,10 @@ object Providers {
         ready = true
         VirtualFeeds.register(RedditFeed) // Reddit's RSS is gone (17 Nov 2026): read as JSON
         register(LemmyProvider) // beside Reddit in the Reddit tab
+        // Lede (owner, 24 Dec): the tab is Communities now; these need no key (CommunityProviders.kt).
+        register(HackerNewsProvider)
+        register(MastodonTagProvider)
+        register(StackExchangeProvider)
         VirtualFeeds.registerFallback(YouTubeSearch.ChannelFallback) // when a channel's RSS answers 404
         VirtualFeeds.register(YouTubeSearch.SavedSearch) // "Save this search as a feed"
         VirtualFeeds.register(TelegramFeed) // several public channels as one feed, with words to keep or leave out

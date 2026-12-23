@@ -974,7 +974,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
         if (live) {
             androidx.compose.material3.OutlinedTextField(
                 value = query, onValueChange = { query = it },
-                placeholder = { Text("Search ${kind.label}, or paste $hint", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                placeholder = { Text(if (kind == FeedCatalogue.Kind.Reddit) "Search communities, or paste a link" else "Search ${kind.label}, or paste $hint", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
                 trailingIcon = if (query.isNotEmpty()) ({ IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, "Clear") } }) else null,
                 singleLine = true, shape = AddLook.r(14),
@@ -994,7 +994,9 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
     if (kind == FeedCatalogue.Kind.Newsletter && live && query.isNotBlank()) NewsletterPlatformChips() // Lede (19 Dec, step 7)
     if (live && query.isNotBlank() && kind == FeedCatalogue.Kind.YouTube) return YouTubeLive(query, a) // Lede (19 Dec): channels, videos, playlists, live
     if (live && query.isNotBlank()) return LiveResults(kind, query, a)
-    if (kind == FeedCatalogue.Kind.Reddit && !me.ash.reader.brief.discover.RedditKey.configured) return me.ash.reader.brief.discover.RedditNeedsKeyBanner(alone = true) // Lede (owner, 21 Dec, note 26)
+    // Lede (owner, 24 Dec): Communities. With nothing typed: places to start and the way into Reddit; the list of
+    // subreddits follows only for someone who has a Reddit key (without one none of them can be followed: note 26).
+    if (kind == FeedCatalogue.Kind.Reddit) { CommunitiesHome(a); if (!me.ash.reader.brief.discover.RedditKey.configured) return }
     if (kind == FeedCatalogue.Kind.Telegram) return TelegramPane(a) // Lede (8 Dec)
     // Lede (owner, 8 Dec): NewsBlur's catalogue, by its categories, in a drop-down (not pills).
     val nb by androidx.compose.runtime.produceState(NewsBlurCatalogue.loaded()) { value = NewsBlurCatalogue.all(context) }
@@ -1069,20 +1071,25 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
         problem = got.problem
         results = got.list
     }
+    var source by remember(kind) { mutableStateOf<String?>(null) } // Lede (24 Dec): Communities, the source chip chosen (null: all)
     val text = query.trim()
     val looksLikeLink = FeedSourceResolver.detect(text) != null || "://" in text || (text.contains('.') && !text.contains(' '))
     if (looksLikeLink) {
         SectionTitle("Add this")
         SourceItem(FeedCatalogue.Entry(text, text, "Follow what you pasted", FeedCatalogue.Category.World, "", "", kind), a, card = false)
     }
-    if (kind == FeedCatalogue.Kind.Reddit && !looksLikeLink) me.ash.reader.brief.discover.RedditNeedsKeyBanner() // Lede (owner, 19 Dec, board 3)
+    if (kind == FeedCatalogue.Kind.Reddit && !looksLikeLink) CommunityChips(source) { source = it } // Lede (owner, 24 Dec): in place of the "needs a key" banner
     val found = results
     // Lede (owner, 19 Dec, board 4): Reddit's own results, then Lemmy's, each under its own heading.
     if (kind == FeedCatalogue.Kind.Reddit && found != null && found.isNotEmpty()) {
-        val reddit = found.filterNot { it.desc.startsWith("Lemmy ·") }
-        val lemmy = found.filter { it.desc.startsWith("Lemmy ·") }
-        if (reddit.isNotEmpty()) { ResultsTitle("From Reddit"); reddit.forEach { SourceItem(it, a, card = false) } }
-        if (lemmy.isNotEmpty()) { ResultsTitle("From Lemmy"); lemmy.forEach { SourceItem(it, a, card = false) } }
+        // Lede (owner, 24 Dec): each source under its own heading, Reddit first (it only answers with a key).
+        val groups = found.groupBy { me.ash.reader.brief.discover.Communities.sourceOf(it) }
+        var shown = 0
+        (listOf(me.ash.reader.brief.discover.Communities.REDDIT) + me.ash.reader.brief.discover.Communities.sources).forEach { name ->
+            val rows = groups[name].orEmpty()
+            if (rows.isNotEmpty() && (source == null || source == name)) { shown += rows.size; ResultsTitle("From $name"); rows.forEach { SourceItem(it, a, card = false) } }
+        }
+        if (shown == 0) Text("Nothing from ${source ?: "these places"} for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
     } else {
     val substackOff = kind == FeedCatalogue.Kind.Newsletter && !NewsletterChoice.substack
     if (!substackOff) {
@@ -1091,14 +1098,16 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
     when {
         found == null -> LoadingRows()
         found.isEmpty() && why != null && !(kind == FeedCatalogue.Kind.Reddit && me.ash.reader.brief.discover.RedditKey.needsKey) -> SourceProblem(kind.label, why) { retry++ }
-        found.isEmpty() -> Text("Nothing found on ${kind.label} for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        found.isEmpty() -> Text(if (kind == FeedCatalogue.Kind.Reddit) "No communities found for that." else "Nothing found on ${kind.label} for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         kind == FeedCatalogue.Kind.Podcast -> PodcastsInLanguage(found, a) // Lede (19 Dec, step 7)
         else -> found.forEach { SourceItem(it, a, card = false) }
     }
     }
     }
     if (kind == FeedCatalogue.Kind.Newsletter) NewsletterPlatformResults(text, looksLikeLink, a) // Lede (19 Dec, step 7)
-    if (kind == FeedCatalogue.Kind.Reddit && !looksLikeLink) SaveSearchCard(
+    if (kind == FeedCatalogue.Kind.Reddit) BrowseRedditRow()
+    // Reddit's search feed only answers with a key (24 Dec).
+    if (kind == FeedCatalogue.Kind.Reddit && !looksLikeLink && me.ash.reader.brief.discover.RedditKey.configured) SaveSearchCard(
         "Follow Reddit posts about \"$text\"",
         "A feed of new posts across Reddit that match these words, newest first. Add -word to leave words out.",
     ) { a.follow("https://www.reddit.com/search.rss?sort=new&q=" + java.net.URLEncoder.encode(text, "UTF-8"), "Reddit: $text") }
@@ -1106,7 +1115,7 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
         when (kind) {
             FeedCatalogue.Kind.Podcast -> "Search: Apple's podcast directory, as GlassCast uses it."
             FeedCatalogue.Kind.YouTube -> "Search: YouTube's channel results."
-            FeedCatalogue.Kind.Reddit -> if (me.ash.reader.brief.discover.RedditKey.configured) "Search: Reddit's community search with your app key, then Lemmy communities (lemmy.world)." else "Search: Reddit's community search, then Lemmy communities (lemmy.world). Reddit stopped its RSS in Nov 2026 and now wants an app key (Advanced settings → Keys). Lemmy feeds need none."
+            FeedCatalogue.Kind.Reddit -> "Search: Lemmy communities, Hacker News (feeds by hnrss.org), Mastodon tags (mastodon.social) and Stack Exchange." + if (me.ash.reader.brief.discover.RedditKey.configured) " Reddit with your app key." else ""
             FeedCatalogue.Kind.Newsletter -> "Search: Substack's newsletters; Buttondown and Beehiiv through your own SearXNG (they have no public search)."
             FeedCatalogue.Kind.Bluesky -> "Search: Bluesky's public directory."
             else -> ""
