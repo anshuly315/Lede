@@ -44,18 +44,33 @@ import me.ash.reader.R
 // thin-plate spline through the sheet's outline) to its place in the art. Drawn from the clock on the mock-up's
 // 360 x 780 stage, scaled and placed so the pieces land exactly on the stage's own art.
 
-/** How long the prologue runs before the Night edition opening's own clock starts. */
-/** Lede (owner, 23 Dec): the icon turns into the book faster: the same script, played at this speed. */
-private const val BOOK_SPEED = 1.4f
+// Lede (owner, 23 Dec): the opening does not play at one speed. The icon's arrival and the end are quick (the owner
+// asked for a faster opening), but the morph itself is slowed so it can be seen properly.
+private const val FAST_IN = 1.4f                     // script 0..MORPH_FROM
+private const val MORPH = .75f                       // script MORPH_FROM..MORPH_TO: the sheets unbending into the book
+private const val FAST_OUT = 1.2f                    // the rest
+private const val MORPH_FROM = 600f
+private const val MORPH_TO = 1750f
+private const val REAL_A = MORPH_FROM / FAST_IN
+private const val REAL_B = REAL_A + (MORPH_TO - MORPH_FROM) / MORPH
 /** The script's own length (its times below are written against this). */
 private const val BOOK_SCRIPT = 2000f
-internal const val BOOK_MS = BOOK_SCRIPT / BOOK_SPEED
+
+/** Real ms -> the script's ms. */
+private fun script(t: Float): Float = when {
+    t < REAL_A -> t * FAST_IN
+    t < REAL_B -> MORPH_FROM + (t - REAL_A) * MORPH
+    else -> MORPH_TO + (t - REAL_B) * FAST_OUT
+}
+
+/** How long the prologue runs before the Night edition opening's own clock starts. */
+internal const val BOOK_MS = REAL_B + (BOOK_SCRIPT - MORPH_TO) / FAST_OUT
 
 /** How long the prologue keeps drawing into the Night edition opening (its pieces fade as the art takes over). */
-internal const val BOOK_TAIL = 1000f / BOOK_SPEED
+internal const val BOOK_TAIL = 1000f / FAST_OUT
 
 /** When (prologue ms) the stage's own art fades in under the cut pieces. */
-internal fun bookArtIn(t: Float): Float = scriptArtIn(t * BOOK_SPEED)
+internal fun bookArtIn(t: Float): Float = scriptArtIn(script(t))
 private fun scriptArtIn(t: Float): Float = eIO(seg(t, 2150f, 2750f))
 
 private const val PI_F = PI.toFloat()
@@ -305,7 +320,7 @@ private fun spring(t: Float, from: Float): Float {
  */
 internal fun DrawScope.bookPrologue(kit: BookKit, t: Float, cx: Float, cy: Float, artW: Float, d: Float) {
     if (t >= BOOK_MS + BOOK_TAIL || artW <= 0f) return
-    val ts = t * BOOK_SPEED
+    val ts = script(t)
     val u = artW / ART
     val ox = cx - 180f * u
     val oy = cy - 290f * u
