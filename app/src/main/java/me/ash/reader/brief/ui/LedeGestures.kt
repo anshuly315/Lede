@@ -131,10 +131,16 @@ object LedeGestures {
         private set
     var markReadFab by mutableStateOf(MarkReadFab.Off)
         private set
-    var briefingFromFeeds by mutableStateOf(BriefingFromFeeds.Swipe)
-        private set
-    var forYouFromFeeds by mutableStateOf(ForYouFromFeeds.Swipe)
-        private set
+    // Lede (owner, 23 Dec): E-ink opens the Front page and Discover with buttons, not swipes, until a choice is made
+    // here (a swipe draws many frames, which an E-ink screen shows badly). A picked value always wins.
+    private var briefingStored by mutableStateOf(BriefingFromFeeds.Swipe)
+    private var briefingPicked by mutableStateOf(false)
+    val briefingFromFeeds: BriefingFromFeeds
+        get() = if (!briefingPicked && me.ash.reader.brief.ui.style.BriefStyle.paper) BriefingFromFeeds.Button else briefingStored
+    private var forYouStored by mutableStateOf(ForYouFromFeeds.Swipe)
+    private var forYouPicked by mutableStateOf(false)
+    val forYouFromFeeds: ForYouFromFeeds
+        get() = if (!forYouPicked && me.ash.reader.brief.ui.style.BriefStyle.paper) ForYouFromFeeds.Button else forYouStored
     /** Lede (Hidden settings): no Briefing at all from Feeds (no swipe, no pill, no top-bar icon). */
     var hideBriefing by mutableStateOf(false)
         private set
@@ -160,8 +166,9 @@ object LedeGestures {
         pullDown = runCatching { PullAction.valueOf(p.getString("pullDown", null)!!) }.getOrDefault(PullAction.Summary).let { if (it == PullAction.Article) PullAction.Off else it }
         pullUp = runCatching { PullAction.valueOf(p.getString("pullUp", null)!!) }.getOrDefault(PullAction.Back).let { if (it == PullAction.Article) PullAction.Off else it }
         markReadFab = runCatching { MarkReadFab.valueOf(p.getString("markReadFab", null)!!) }.getOrDefault(MarkReadFab.Off)
-        briefingFromFeeds = runCatching { BriefingFromFeeds.valueOf(p.getString("briefingFromFeeds", null)!!) }.getOrDefault(BriefingFromFeeds.Swipe)
-        forYouFromFeeds = runCatching { ForYouFromFeeds.valueOf(p.getString("forYouFromFeeds", null)!!) }.getOrDefault(ForYouFromFeeds.Swipe)
+        briefingPicked = p.contains("briefingFromFeeds"); forYouPicked = p.contains("forYouFromFeeds")
+        briefingStored = runCatching { BriefingFromFeeds.valueOf(p.getString("briefingFromFeeds", null)!!) }.getOrDefault(BriefingFromFeeds.Swipe)
+        forYouStored = runCatching { ForYouFromFeeds.valueOf(p.getString("forYouFromFeeds", null)!!) }.getOrDefault(ForYouFromFeeds.Swipe)
         // Lede: "Neither" used to be a Gestures choice; it is now "Hide Briefing" in Hidden settings.
         hideBriefing = p.getBoolean("hideBriefing", p.getString("briefingFromFeeds", null) == "Off")
         hideForYou = p.getBoolean("hideForYou", false)
@@ -173,8 +180,8 @@ object LedeGestures {
     fun setHaptics(context: Context, on: Boolean) { haptics = on; prefs(context).edit { putBoolean("haptics", on) } }
     fun setPullDown(context: Context, a: PullAction) { pullDown = a; prefs(context).edit { putString("pullDown", a.name) } }
     fun setPullUp(context: Context, a: PullAction) { pullUp = a; prefs(context).edit { putString("pullUp", a.name) } }
-    fun setBriefingFromFeeds(context: Context, b: BriefingFromFeeds) { briefingFromFeeds = b; prefs(context).edit { putString("briefingFromFeeds", b.name) } }
-    fun setForYouFromFeeds(context: Context, b: ForYouFromFeeds) { forYouFromFeeds = b; prefs(context).edit { putString("forYouFromFeeds", b.name) } }
+    fun setBriefingFromFeeds(context: Context, b: BriefingFromFeeds) { briefingStored = b; briefingPicked = true; prefs(context).edit { putString("briefingFromFeeds", b.name) } }
+    fun setForYouFromFeeds(context: Context, b: ForYouFromFeeds) { forYouStored = b; forYouPicked = true; prefs(context).edit { putString("forYouFromFeeds", b.name) } }
     fun setHideBriefing(context: Context, on: Boolean) { hideBriefing = on; prefs(context).edit { putBoolean("hideBriefing", on) } }
     fun setHideForYou(context: Context, on: Boolean) { hideForYou = on; prefs(context).edit { putBoolean("hideForYou", on) } }
     fun setMarkReadFab(context: Context, f: MarkReadFab) { markReadFab = f; prefs(context).edit { putString("markReadFab", f.name) } }

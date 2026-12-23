@@ -188,7 +188,10 @@ fun ArticleItem(
     val inlineMore = me.ash.reader.brief.list.InlineMore.on && articleId != null && look.showDesc
     val openedOut = inlineMore && me.ash.reader.brief.list.InlineMore.isOpen(articleId)
     val longer = if (openedOut) remember(articleId) { me.ash.reader.brief.list.InlineMore.excerpt(articleId!!, rawHtml, shortDescription) } else ""
-    val lookMode = look.mode // Brief You (Lede)
+    // Lede (owner, 23 Dec): a story from the Podcasts folder is an audio row (cover, play, length) wherever it shows,
+    // as a video is always a card, until its own list picks a layout in the View menu.
+    val lookMode = if (groupId != null && articleId != null && me.ash.reader.brief.feeds.MediaFolders.isAudioFolder(groupId) &&
+        me.ash.reader.brief.list.ListLook.modeUnpicked(me.ash.reader.brief.list.LocalListKey.current)) me.ash.reader.brief.ui.style.ListMode.Audio else look.mode // Brief You (Lede)
     val wideVideo = videoCard || (lookMode == me.ash.reader.brief.ui.style.ListMode.Video && imgData != null) // Brief You (Lede): the Video layout shows every picture wide
     val lookCards = wideVideo || leadCard || lookMode == me.ash.reader.brief.ui.style.ListMode.Cards && me.ash.reader.brief.ui.style.BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic // Brief You: no cards in Classic (Lede: videos are always cards)
     val lookMagazine = !wideVideo && !leadCard && (lookMode == me.ash.reader.brief.ui.style.ListMode.Magazine || (lookMode == me.ash.reader.brief.ui.style.ListMode.Cards && me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic)) // Brief You
@@ -426,7 +429,10 @@ fun ArticleItem(
                                 .let { s -> if (readLook) s.merge(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal) else s }
                                 .forList(look), // Brief You: list text size (Lede: size, line height and font from the View menu)
                         maxLines =
-                            if (me.ash.reader.brief.ui.style.BriefLook.shortenTitles) 2 else if (look.showDesc) 3 else 4, // Brief You: shorten titles (Lede, design round 2: three lines beside a description)
+                            if (me.ash.reader.brief.ui.style.BriefLook.shortenTitles) 2
+                            // Lede (owner, 23 Dec): a headline in full on a video card, in Classic's newspaper list and in E-ink's columns
+                            else if (wideVideo || me.ash.reader.brief.eink.PaperList.calm(lookMode) || (me.ash.reader.brief.eink.PaperList.on && !me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isCompact)) Int.MAX_VALUE
+                            else if (look.showDesc) 3 else 4, // Brief You: shorten titles (Lede, design round 2: three lines beside a description)
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )

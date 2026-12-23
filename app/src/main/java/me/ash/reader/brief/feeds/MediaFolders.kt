@@ -74,6 +74,9 @@ object MediaFolders {
     }
 
     /** The kind of folder [group] is, if it is one of the two (by its remembered id, else its name). */
+    /** Lede (23 Dec): whether [groupId] is the Podcasts folder. */
+    fun isAudioFolder(groupId: String): Boolean = ids[Kind.Audio] == groupId
+
     fun kindOf(group: Group): Kind? =
         Kind.entries.firstOrNull { ids[it] == group.id }
             ?: Kind.entries.firstOrNull { ids[it] == null && group.name.equals(it.folder, ignoreCase = true) }

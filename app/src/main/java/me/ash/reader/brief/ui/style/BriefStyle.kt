@@ -148,6 +148,7 @@ object BriefStyle {
         showLogo = prefs.getBoolean("show_logo", true)
         ready = true
         listsOnce(context)
+        listsNewsOnce(context)
     }
 
     private fun prefs(context: Context) =
@@ -292,7 +293,7 @@ object BriefStyle {
 
     private fun listTable(look: String) = when (look) {
         "Eink" -> ListSet(1, false, false, true, true, ListDensity.Comfortable, 110f)
-        DesignStyle.Classic.name -> ListSet(0, true, true, false, true, ListDensity.Compact, 100f)
+        DesignStyle.Classic.name -> ListSet(1, false, false, true, true, ListDensity.Comfortable, 100f) // Lede (owner, 23 Dec): the newspaper list: feed and time, headline, two lines of text, no picture
         else -> ListSet(0, true, true, true, false, ListDensity.Comfortable, 100f)
     }
 
@@ -331,6 +332,23 @@ object BriefStyle {
             p.getBoolean("list_name_$to", t.name), p.getBoolean("list_time_$to", t.time),
             ListDensity.entries.firstOrNull { it.name == p.getString("list_density_$to", null) } ?: t.density, p.getFloat("list_font_$to", t.fontPct),
         ))
+    }
+
+    /**
+     * Lede (owner, 23 Dec): once, on the update that made Classic's list the newspaper list: Classic takes its new
+     * row of the table, now if it is the look in use, else the next time it is switched to.
+     */
+    private fun listsNewsOnce(context: Context) {
+        val p = prefs(context)
+        if (p.getBoolean("lists23Dec", false)) return
+        val classic = DesignStyle.Classic.name
+        p.edit {
+            putBoolean("lists23Dec", true)
+            listOf("desc", "image", "icon", "name", "time", "density", "font").forEach { remove("list_${it}_$classic") }
+        }
+        if (lookName(design, paper) != classic) return
+        val app = context.applicationContext
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { fontSwitch.withLock { applyLists(app, listTable(classic)) } }
     }
 
     /** Once, on the update that brought the table: the look in use takes its row of it. */

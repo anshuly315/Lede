@@ -45,7 +45,7 @@ object BriefLook {
     private val modePicks = androidx.compose.runtime.mutableStateMapOf<String, ListMode>()
     private fun lookKey(): String = if (BriefStyle.paper) "eink" else if (BriefStyle.design == DesignStyle.Classic) "classic" else "expressive"
     var mode: ListMode
-        get() = modePicks[lookKey()] ?: when (lookKey()) { "classic" -> ListMode.Headlines; "eink" -> ListMode.Text; else -> ListMode.Magazine }
+        get() = modePicks[lookKey()] ?: when (lookKey()) { "classic" -> ListMode.Text; /* Lede (owner, 23 Dec): the newspaper list (it was Headlines) */ "eink" -> ListMode.Text; else -> ListMode.Magazine }
         private set(value) { modePicks[lookKey()] = value }
     var density by mutableStateOf(ListDensity.Comfortable)
         private set
@@ -213,6 +213,12 @@ object BriefLook {
     fun init(context: Context) {
         if (ready) return
         val prefs = prefs(context)
+        // Lede (owner, 23 Dec): Classic's list became the newspaper list. A stored "Headlines" (Classic's start until
+        // now, and what a pinch left behind) gives way to it once; picked again afterwards, it stays.
+        if (!prefs.getBoolean("mode23Dec", false)) {
+            val wasTitles = prefs.getString("mode_classic", null) == ListMode.Headlines.name
+            prefs.edit { putBoolean("mode23Dec", true); if (wasTitles) remove("mode_classic") }
+        }
         val old = ListMode.entries.firstOrNull { it.name == prefs.getString("mode", null) }
         for (l in listOf("classic", "expressive", "eink")) {
             val own = ListMode.entries.firstOrNull { it.name == prefs.getString("mode_$l", null) } ?: if (l == "expressive") old else null

@@ -246,6 +246,9 @@ object ListLook {
 
     fun setTheme(context: Context, key: String?, theme: LedeTheme) = update(context, key) { it.copy(theme = theme) }
 
+    /** Lede (23 Dec): no layout was picked for [key] itself in the View menu. */
+    fun modeUnpicked(key: String?): Boolean = style(key).mode == null
+
     /** The layout in use for [key], as pinching and the menu see it. */
     fun mode(key: String?): ListMode {
         val feedId = key?.takeIf { it.startsWith("feed:") }?.removePrefix("feed:")

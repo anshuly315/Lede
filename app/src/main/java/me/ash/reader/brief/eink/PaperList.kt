@@ -12,6 +12,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -27,22 +29,74 @@ import me.ash.reader.domain.model.article.ArticleWithFeed
  */
 object PaperList {
     val on: Boolean get() = me.ash.reader.brief.ui.style.BriefStyle.paper
+
+    /**
+     * Lede (owner, 23 Dec): Classic's Text layout is the same newspaper list, drawn calmer: a lead headline, then
+     * rows between hairlines, in Classic's own serif and tones, with no picture.
+     */
+    fun calm(mode: me.ash.reader.brief.ui.style.ListMode): Boolean =
+        !on && me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic &&
+            mode == me.ash.reader.brief.ui.style.ListMode.Text
+
+    /** The newspaper list: E-ink always, Classic in its Text layout. */
+    fun news(mode: me.ash.reader.brief.ui.style.ListMode): Boolean = on || calm(mode)
 }
 
-/** A hairline rule between rows. */
+/** A hairline rule between rows ([calm]: Classic's, in its outline tone). */
 @Composable
-fun PaperRule() {
+fun PaperRule(calm: Boolean = false) {
     HorizontalDivider(
-        thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+        thickness = if (calm) 1.dp else 0.5.dp,
+        color = if (calm) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
         modifier = Modifier.padding(horizontal = 24.dp),
     )
 }
 
+/**
+ * Lede (owner, 23 Dec, the approved mock-up): E-ink on a foldable or tablet. Under the lead story the stories go
+ * in columns like a newspaper page, read across: three on a wide list, two on a narrower one, with a rule between
+ * the columns and under each row of them.
+ */
+@Composable
+fun PaperColumns(cells: List<@Composable (Modifier) -> Unit>) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val lines = androidx.compose.runtime.remember { IntArray(64) }
+    val drawn = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.ui.layout.Layout(
+        content = { cells.forEach { cell -> androidx.compose.foundation.layout.Box { cell(Modifier.fillMaxWidth()) } } },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).drawBehind {
+            drawn.intValue // redrawn when the layout changes
+            val n = lines[0]; val rows = lines[1]; val col = size.width / n.coerceAtLeast(1)
+            val w = 1.dp.toPx()
+            for (c in 1 until n) drawLine(ink, androidx.compose.ui.geometry.Offset(col * c, 8.dp.toPx()), androidx.compose.ui.geometry.Offset(col * c, size.height - 8.dp.toPx()), w)
+            for (r in 0 until rows) { val y = lines[2 + r].toFloat(); drawLine(ink, androidx.compose.ui.geometry.Offset(12.dp.toPx(), y), androidx.compose.ui.geometry.Offset(size.width - 12.dp.toPx(), y), w) }
+        },
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val n = when { width >= 720.dp.roundToPx() -> 3; width >= 460.dp.roundToPx() -> 2; else -> 1 }
+        val colW = width / n
+        val cell = constraints.copy(minWidth = colW, maxWidth = colW, minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity)
+        val placeables = measurables.map { it.measure(cell) }
+        val rowHeights = placeables.chunked(n).map { row -> row.maxOf { it.height } }
+        var y = 0
+        lines[0] = n; lines[1] = minOf(rowHeights.size, 60)
+        rowHeights.forEachIndexed { r, h -> y += h; if (r < 60) lines[2 + r] = y }
+        drawn.intValue++
+        layout(width, y) {
+            var top = 0
+            placeables.chunked(n).forEachIndexed { r, row ->
+                row.forEachIndexed { c, pl -> pl.placeRelative(c * colW, top) }
+                top += rowHeights[r]
+            }
+        }
+    }
+}
+
 /** The hero for the first story. */
 @Composable
-fun PaperHero(item: ArticleWithFeed, onClick: () -> Unit) {
+fun PaperHero(item: ArticleWithFeed, calm: Boolean = false, picture: Boolean = true, onClick: () -> Unit) {
     val a = item.article
+    if (calm) { CalmHero(item, picture, onClick); return }
     Column(
         Modifier
             .fillMaxWidth()
@@ -87,4 +141,38 @@ fun PaperHero(item: ArticleWithFeed, onClick: () -> Unit) {
         }
     }
     HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = 24.dp))
+}
+
+/** Lede (owner, 23 Dec): the lead story of Classic's newspaper list: its serif, a step larger, shown in full; a hairline under it. */
+@Composable
+private fun CalmHero(item: ArticleWithFeed, picture: Boolean, onClick: () -> Unit) {
+    val a = item.article
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp).padding(top = 8.dp, bottom = 14.dp)) {
+        if (picture) a.img?.takeIf { it.isNotBlank() }?.let { img ->
+            me.ash.reader.ui.component.base.RYAsyncImage(
+                modifier = Modifier.padding(bottom = 12.dp).fillMaxWidth().heightIn(max = 360.dp).aspectRatio(16f / 9f)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
+                data = img,
+                contentScale = ContentScale.Crop,
+            )
+        }
+        Text(item.feed.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            a.title,
+            style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        if (a.shortDescription.isNotBlank()) {
+            Text(
+                a.shortDescription,
+                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+    }
+    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 24.dp))
 }

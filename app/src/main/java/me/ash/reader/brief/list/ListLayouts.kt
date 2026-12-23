@@ -205,49 +205,54 @@ fun AudioRow(
             .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(20.dp))) // Lede: follows Classic and E-ink
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = look.padH.dp, vertical = look.padV.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
+        // Lede (owner, 23 Dec, the approved mock-up): the play button sits under the cover, so the headline has the
+        // row's whole width and is shown in full.
         val art = extras?.image ?: picture
-        if (art != null && look.showImage) {
-            RYAsyncImage(modifier = Modifier.size(audioArt()).clip(RoundedCornerShape(me.ash.reader.brief.ui.style.BriefLook.corner.dp)), data = art, contentScale = ContentScale.Crop) // Lede (8 Dec): follows picture size and corners
-        } else {
-            FeedIcon(feedName = feedName, iconUrl = feedIconUrl, size = audioArt())
+        val e = extras
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (art != null && look.showImage) {
+                RYAsyncImage(modifier = Modifier.size(audioArt()).clip(RoundedCornerShape(me.ash.reader.brief.ui.style.BriefLook.corner.dp)), data = art, contentScale = ContentScale.Crop) // Lede (8 Dec): follows picture size and corners
+            } else {
+                FeedIcon(feedName = feedName, iconUrl = feedIconUrl, size = audioArt())
+            }
+            if (e != null && e.mediaUrl != null && (e.isAudio || e.isVideo)) {
+                FilledIconButton(
+                    onClick = {
+                        if (current) BriefPlayer.toggle(context)
+                        else BriefPlayer.play(
+                            context,
+                            BriefPlayer.Now(
+                                articleId = articleId, url = e.mediaUrl, kind = e.mediaKind ?: ArticleExtras.AUDIO,
+                                title = title, feedName = feedName, artwork = e.image ?: (picture as? String), feedIcon = feedIconUrl,
+                            ),
+                            e.durationMs,
+                        )
+                    },
+                    modifier = Modifier.padding(top = 6.dp).size(36.dp),
+                ) {
+                    Icon(
+                        if (current && player.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = if (current && player.isPlaying) "Pause" else "Play",
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             if (look.showName) {
                 me.ash.reader.brief.ui.WordCutText(feedName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) // Lede (21 Dec, note 29)
             }
-            Text(title, style = MaterialTheme.typography.titleSmall.forList(look), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val length = extras?.durationMs?.takeIf { it > 0 }?.let { lengthLabel(it) }
+            Text(title, style = MaterialTheme.typography.titleSmall.forList(look))
+            val length = e?.durationMs?.takeIf { it > 0 }?.let { lengthLabel(it) }
             val line = listOfNotNull(length, timeLabel.takeIf { look.showTime && it.isNotBlank() }?.substringAfterLast(" · ")).joinToString(" · ")
             if (line.isNotBlank()) {
                 Text(line, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
             }
         }
         if (isStarred) me.ash.reader.ui.page.home.flow.StarredIcon(Modifier.padding(horizontal = 4.dp))
-        val e = extras
-        if (e != null && e.mediaUrl != null && (e.isAudio || e.isVideo)) {
-            FilledIconButton(
-                onClick = {
-                    if (current) BriefPlayer.toggle(context)
-                    else BriefPlayer.play(
-                        context,
-                        BriefPlayer.Now(
-                            articleId = articleId, url = e.mediaUrl, kind = e.mediaKind ?: ArticleExtras.AUDIO,
-                            title = title, feedName = feedName, artwork = e.image ?: (picture as? String), feedIcon = feedIconUrl,
-                        ),
-                        e.durationMs,
-                    )
-                },
-                modifier = Modifier.padding(start = 8.dp).size(44.dp),
-            ) {
-                Icon(
-                    if (current && player.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = if (current && player.isPlaying) "Pause" else "Play",
-                )
-            }
-        }
     }
 }
 

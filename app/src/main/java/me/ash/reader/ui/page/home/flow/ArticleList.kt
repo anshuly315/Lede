@@ -162,11 +162,15 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.ArticleRow( // Lede: 
                 ) { close() }
             }
         }
-    val plan = ledeListRow(pagingItems, index, articleWithFeed, diffMap, onClick, groups?.hidden, cell, hold) // Brief You (Lede): Show filter / Pictures pairs / uneven layouts (phase 3: and two columns)
+    // Lede (owner, 23 Dec): the newspaper list (E-ink always, Classic in its Text layout): a lead story, then rules.
+    val newsMode = me.ash.reader.brief.list.ListLook.current().let { it.mode to it.showImage }
+    val news = me.ash.reader.brief.eink.PaperList.news(newsMode.first)
+    val calmNews = me.ash.reader.brief.eink.PaperList.calm(newsMode.first)
+    val plan = ledeListRow(pagingItems, index, articleWithFeed, diffMap, onClick, groups?.hidden, cell, hold, heroFirst = news) // Brief You (Lede): Show filter / Pictures pairs / uneven layouts (phase 3: and two columns)
     if (plan == ROW_DONE) return
     androidx.compose.foundation.layout.Column(ledeRowMotion(pagingItems, index).then(if (me.ash.reader.brief.ui.adaptive.LocalDeskOpenId.current == article.id) Modifier.background(androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)) else Modifier)) { // Lede (owner, 10 Dec): the story open beside the list is marked // Brief You (Lede): wave in, layout morph
-    if (me.ash.reader.brief.eink.PaperList.on && index == 1) { // Lede: E-ink hero for the first story
-        me.ash.reader.brief.eink.PaperHero(articleWithFeed) { onClick(articleWithFeed, index) }
+    if (news && index == 1) { // Lede: the hero for the first story
+        me.ash.reader.brief.eink.PaperHero(articleWithFeed, calm = calmNews, picture = !calmNews || newsMode.second) { onClick(articleWithFeed, index) }
     } else
     androidx.compose.runtime.CompositionLocalProvider(
         LocalLeadStoryCard provides (groups?.members?.containsKey(article.id) == true || plan == ROW_WIDE), // Lede: the lead of similar stories is a card (9 Dec: and the rhythm's wide story)
@@ -190,7 +194,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.ArticleRow( // Lede: 
     )
     } // Lede: lead card
     groups?.members?.get(article.id)?.let { me.ash.reader.brief.list.SimilarStrip(it, onClick) } // Brief You (Lede): the sideways strip (owner, 9 Dec: always)
-    if (me.ash.reader.brief.eink.PaperList.on && index != 1) me.ash.reader.brief.eink.PaperRule() // Lede: hairline rules
+    if (news && index != 1) me.ash.reader.brief.eink.PaperRule(calmNews) // Lede: hairline rules
     } // Lede
 }
 
@@ -327,6 +331,7 @@ private fun ledeListRow(
     hidden: Set<String>? = null, // Lede (phase 3): stories shown in a similar-stories strip
     cell: (@androidx.compose.runtime.Composable (ArticleWithFeed, Int, Modifier) -> Unit)? = null, // Lede (phase 3)
     hold: ((ArticleWithFeed, Int, me.ash.reader.brief.motion.HoldCapture) -> Unit)? = null, // Lede (round 8)
+    heroFirst: Boolean = false, // Lede (23 Dec): the list's first story is drawn as the lead, outside any group
 ): Int {
     val look = me.ash.reader.brief.list.ListLook.current()
     val listKey = me.ash.reader.brief.list.LocalListKey.current // Lede (9 Dec, 2D)
@@ -334,12 +339,15 @@ private fun ledeListRow(
     // Lede (adaptive UI, phase 3): two columns of stories in one pane on Medium windows (600–839 dp).
     // Lede (phone test, 9 Dec): also a list alone on a wide window, where one column ran 1100 dp wide.
     val columns = cell != null && (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.width == me.ash.reader.brief.ui.adaptive.WidthClass.Medium || me.ash.reader.brief.ui.adaptive.LedeWideList.alone) && // Lede
-        me.ash.reader.brief.ui.adaptive.LedeAdaptivePrefs.twoColumns && !me.ash.reader.brief.eink.PaperList.on // Lede
+        me.ash.reader.brief.ui.adaptive.LedeAdaptivePrefs.twoColumns && !me.ash.reader.brief.eink.PaperList.on || // Lede
+        // Lede (owner, 23 Dec): E-ink on anything wider than a phone: newspaper columns under the lead story.
+        cell != null && me.ash.reader.brief.eink.PaperList.on && !me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isCompact && me.ash.reader.brief.ui.adaptive.LedeAdaptivePrefs.twoColumns
     fun picture(a: me.ash.reader.domain.model.article.Article) =
         me.ash.reader.brief.reading.FeedContent.listImage(a.img, a.link) ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(a.link)
     fun ok(a: ArticleWithFeed) = look.show.passes(a.article.id, a.article.link, a.article.img, a.feed.id, picture(a.article)) &&
         !(columns && hidden != null && a.article.id in hidden) // Lede (phase 3): a story in a strip takes no column
     if (!ok(articleWithFeed)) return ROW_DONE
+    if (heroFirst && index == 1) return ROW_NORMAL // Lede (23 Dec): the lead story
     fun groupOf(a: ArticleWithFeed) = groupingOf(me.ash.reader.brief.list.ListLook.rowMode(listKey, a.feed.id))
         .let { if (columns && it == Grouping.None) Grouping.Columns else it } // Lede (phase 3)
         .let { if (deskGrid > 0) Grouping.Grid else it } // Lede (owner, 9 Dec): Sidebar + cards on tablets
@@ -352,6 +360,7 @@ private fun ledeListRow(
     var position = 0
     var i = index - 1
     while (i >= 0) {
+        if (heroFirst && i == 1) break // Lede (23 Dec): the lead story is not part of the run
         val prev = pagingItems.peek(i) as? ArticleFlowItem.Article ?: break
         if (ok(prev.articleWithFeed)) {
             if (groupOf(prev.articleWithFeed) != grouping) break
@@ -439,6 +448,10 @@ private fun ledeListRow(
             // height, so a tall video card no longer leaves the story beside it with a blank under it.
             if (position % 6 != 0) return ROW_DONE // Lede: drawn in the group of the story before it
             val group = listOf(articleWithFeed to index) + following(5) // Lede
+            if (me.ash.reader.brief.eink.PaperList.on) { // Lede (owner, 23 Dec): E-ink: newspaper columns, read across, with rules
+                me.ash.reader.brief.eink.PaperColumns(group.map { (a, at) -> @androidx.compose.runtime.Composable { m: Modifier -> cell!!(a, at, m) } })
+                return ROW_DONE
+            }
             me.ash.reader.brief.ui.adaptive.StoryColumnsFilled(group.map { (a, at) -> // Lede
                 val pic = look.showImage && picture(a.article) != null
                 val video = me.ash.reader.brief.webview.LedeYouTube.videoId(a.article.link) != null
