@@ -72,7 +72,15 @@ object BriefActivity {
         me.ash.reader.brief.ui.style.BriefStyle.init(activity)
         me.ash.reader.brief.ui.style.BriefLook.init(activity)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && playSplash) {
-            activity.splashScreen.setOnExitAnimationListener { view -> view.remove() }
+            // Lede (owner, 24 Dec: "build the startup changes"): the launch screen now shows the opening's icon, and it
+            // is faded away over the opening's first frames instead of being cut (measured on the phone: a blank page,
+            // a one-frame cut, then the icon popping in). The opening draws the same icon in the same place under it.
+            // On paper nothing fades.
+            me.ash.reader.brief.splash.LaunchIcon.onScreen = true
+            activity.splashScreen.setOnExitAnimationListener { view ->
+                if (me.ash.reader.brief.ui.style.BriefStyle.paper) view.remove()
+                else view.animate().alpha(0f).setDuration(340L).withEndAction { view.remove() }.start()
+            }
         }
         syncSplashNightMode(activity)
         // Off the main thread: publishing shortcuts asks the system and can take a while.
@@ -145,6 +153,20 @@ object BriefActivity {
                             DarkThemePreference.OFF -> UiModeManager.MODE_NIGHT_NO
                             else -> UiModeManager.MODE_NIGHT_AUTO
                         }
+                    // Lede (owner, 24 Dec): the launch screen takes Lede's own theme too. On this phone the app's night
+                    // mode alone did not reach it: Light on a dark phone started on a dark blank page and then cut to
+                    // light. The system keeps this choice for the next launches.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        runCatching {
+                            activity.splashScreen.setSplashScreenTheme(
+                                when (preference) {
+                                    DarkThemePreference.ON -> me.ash.reader.R.style.Theme_Lede_Launch_Dark
+                                    DarkThemePreference.OFF -> me.ash.reader.R.style.Theme_Lede_Launch_Light
+                                    else -> android.content.res.Resources.ID_NULL
+                                }
+                            )
+                        }
+                    }
                     // Only when it changed: setting it can restart the screen.
                     val prefs =
                         activity.getSharedPreferences("splash_night_mode", Context.MODE_PRIVATE)

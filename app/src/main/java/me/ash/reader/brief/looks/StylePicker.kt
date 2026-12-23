@@ -115,6 +115,10 @@ private fun StylePickerPage(onUse: (StartStyle) -> Unit, onSkip: () -> Unit, pla
         while (true) withFrameMillis { clock.floatValue = (it - start).toFloat() }
     }
     val chrome = { fadeInOf(intro()) }
+    // Lede (owner, 24 Dec: "build the startup changes"): the heading sits where the opening's wordmark travels through
+    // on its way to the top, and it used to fade in from the half-way point, so for a moment the two lay over each
+    // other. It now waits until the wordmark has passed (about 0.8 of the hand-over) and arrives after it.
+    val heading = { seg(intro(), .8f, 1f) }
     // The picker's own colours: light, or the Night opening's navy at night (the wordmark stays light on it).
     StartupTheme(StartStyle.Classic, dark) {
         // Lede (owner, 22 Dec, as the approved mock-up): the page, its text and the phone's frame take the colours of
@@ -133,7 +137,7 @@ private fun StylePickerPage(onUse: (StartStyle) -> Unit, onSkip: () -> Unit, pla
                 Box(Modifier.padding(top = 6.dp).onGloballyPositioned { places.mark = it.boundsInWindow() }.graphicsLayer { alpha = if (markShown) 1f else 0f }) {
                     LedeWordmark(52.dp, swish = true, showTag = false)
                 }
-                Column(Modifier.graphicsLayer { alpha = chrome(); translationY = (1f - chrome()) * 14.dp.toPx() }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.graphicsLayer { alpha = heading(); translationY = (1f - heading()) * 14.dp.toPx() }, horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Pick your style", style = selected.titleStyle(if (selected == StartStyle.Expressive) 29f else 30f).copy(fontWeight = if (selected == StartStyle.Expressive) FontWeight.Bold else FontWeight.SemiBold), color = ink, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 14.dp))
                     Text(
                         "The whole app follows it. Change it any time in Colour & style.",

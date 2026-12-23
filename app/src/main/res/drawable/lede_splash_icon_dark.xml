@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lede (owner, 24 Dec: "build the startup changes"): the launch screen's icon. It is the opening animation's icon in
+     its first state (IconOpening.drawIcon with nothing fanned or drawn yet), so the opening can start from exactly
+     what the launch screen showed. Made by hand from that code: keep the two in step. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
+    <group android:scaleX="1.8333" android:scaleY="1.8333" android:translateX="45.000" android:translateY="45.000">
+        <clip-path android:pathData="M54,18 C80,18 90,28 90,54 C90,80 80,90 54,90 C28,90 18,80 18,54 C18,28 28,18 54,18 Z" />
+        <path android:pathData="M0,0h108v108h-108z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="108" android:endY="108" android:startColor="#FF4A2A9A" android:endColor="#FF170B40" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M0,0L80,0L40,60L0,60z" android:fillColor="#FFFFFFFF" android:fillAlpha="0.06" />
+        <group android:scaleX="0.8" android:scaleY="0.8" android:pivotX="54" android:pivotY="54">
+            <group android:translateX="6" android:translateY="-1.5">
+                <group android:rotation="-7" android:pivotX="45" android:pivotY="54">
+                    <path android:pathData="M27,33 h24 a7,7 0 0 1 7,7 v38 a7,7 0 0 1 -7,7 h-24 a7,7 0 0 1 -7,-7 v-38 a7,7 0 0 1 7,-7 z" android:fillColor="#FF7A5BE0" />
+                    <path android:pathData="M29,31 h24 a7,7 0 0 1 7,7 v38 a7,7 0 0 1 -7,7 h-24 a7,7 0 0 1 -7,-7 v-38 a7,7 0 0 1 7,-7 z" android:fillColor="#FFB9A6F5" />
+                    <path android:pathData="M26.8,58 h5.4 a1.8,1.8 0 0 1 1.8,1.8 v0 a1.8,1.8 0 0 1 -1.8,1.8 h-5.4 a1.8,1.8 0 0 1 -1.8,-1.8 v-0 a1.8,1.8 0 0 1 1.8,-1.8 z" android:fillColor="#FF6E52D6" />
+                    <path android:pathData="M26.8,65 h5.4 a1.8,1.8 0 0 1 1.8,1.8 v0 a1.8,1.8 0 0 1 -1.8,1.8 h-5.4 a1.8,1.8 0 0 1 -1.8,-1.8 v-0 a1.8,1.8 0 0 1 1.8,-1.8 z" android:fillColor="#FF6E52D6" />
+                    <path android:pathData="M26.8,72 h5.4 a1.8,1.8 0 0 1 1.8,1.8 v0 a1.8,1.8 0 0 1 -1.8,1.8 h-5.4 a1.8,1.8 0 0 1 -1.8,-1.8 v-0 a1.8,1.8 0 0 1 1.8,-1.8 z" android:fillColor="#FF6E52D6" />
+                    <path android:pathData="M34.5,29.5 h24 a7,7 0 0 1 7,7 v40 a7,7 0 0 1 -7,7 h-24 a7,7 0 0 1 -7,-7 v-40 a7,7 0 0 1 7,-7 z" android:fillColor="#FF06154A" android:fillAlpha="0.3" />
+                    <path android:pathData="M33,27 h24 a7,7 0 0 1 7,7 v40 a7,7 0 0 1 -7,7 h-24 a7,7 0 0 1 -7,-7 v-40 a7,7 0 0 1 7,-7 z" android:fillColor="#FFFFF4E4" />
+                    <path android:pathData="M35.75,57 h18.5 a2.75,2.75 0 0 1 2.75,2.75 v0 a2.75,2.75 0 0 1 -2.75,2.75 h-18.5 a2.75,2.75 0 0 1 -2.75,-2.75 v-0 a2.75,2.75 0 0 1 2.75,-2.75 z" android:fillColor="#FFC9B9A0" />
+                    <path android:pathData="M35.75,66 h10.5 a2.75,2.75 0 0 1 2.75,2.75 v0 a2.75,2.75 0 0 1 -2.75,2.75 h-10.5 a2.75,2.75 0 0 1 -2.75,-2.75 v-0 a2.75,2.75 0 0 1 2.75,-2.75 z" android:fillColor="#FFC9B9A0" />
+                </group>
+            </group>
+        </group>
+    </group>
+</vector>

@@ -12,10 +12,22 @@
         <!-- Brief You: text selection handles in articles (drawn by Android) in the accent colour. -->
         <item name="android:colorAccent">@color/system_accent</item>
         <item name="android:colorControlActivated">@color/system_accent</item>
-        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">
-            @drawable/lede_splash_blank
-        </item>
+        <!-- Lede (owner, 24 Dec): the launch screen shows the opening's icon in its first state (it was blank, so the
+             wait was an empty page and the icon then popped in). -->
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/lede_splash_icon</item>
         <!-- Lede: the colour the opening animation starts on -->
         <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/lede_splash_background</item>
+    </style>
+
+    <!-- Lede (owner, 24 Dec): launch screens with fixed colours, for when Lede's own theme is set against the phone's
+         (Light on a dark phone used to start on a dark blank page). Chosen in BriefActivity.syncSplashNightMode. -->
+    <style name="Theme.Lede.Launch.Light" parent="Theme.Reader">
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">#F3F6FB</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/lede_splash_icon_light</item>
+    </style>
+
+    <style name="Theme.Lede.Launch.Dark" parent="Theme.Reader">
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">#0A1A3A</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/lede_splash_icon_dark</item>
     </style>
 </resources>

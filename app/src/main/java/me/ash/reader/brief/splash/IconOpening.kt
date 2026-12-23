@@ -70,6 +70,9 @@ private fun mix(a: Float, b: Float, k: Float): Float = a + (b - a) * k
  */
 @Composable
 fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: Boolean = false, signal: Boolean = false) {
+    // Lede (owner, 24 Dec): on a cold start the launch screen already shows this icon (132 dp, in the middle of the
+    // window), so it does not fade or pop in: it starts there and settles to its resting place.
+    val fromLaunch = remember { !preview && LaunchIcon.take() }
     val total = if (signal) ICON_SIGNAL_MS else ICON_MS
     val ms = remember { Animatable(0f) }
     DisposableEffect(Unit) {
@@ -109,7 +112,7 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
     }
 
     val settle = pop(seg(t, 0f, 550f))
-    val appear = ease(seg(t, 0f, 200f))
+    val appear = if (fromLaunch) 1f else ease(seg(t, 0f, 200f))
     val glow = ease(seg(t, 0f, 450f))
     val fan = easeOut(seg(t, 300f, 750f))
     val bar = ease(seg(t, 550f, 950f))
@@ -226,11 +229,12 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
 
         // The icon.
         Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = appear * (1f - melt) }) {
-            val s = side * (0.55f + 0.45f * settle)
+            val s = if (fromLaunch) side * mix(with(density) { LaunchIcon.SIZE_DP.dp.toPx() } / restS, 1f, settle) else side * (0.55f + 0.45f * settle)
             if (s <= 0.5f) return@Canvas
             val k = s / 72f
+            val rise = if (fromLaunch) (screenH / 2f - restC.y) * (1f - ease(seg(t, 0f, 550f))) else 0f // from the launch screen's middle
             withTransform({
-                translate(centre.x - s / 2f, centre.y - s / 2f)
+                translate(centre.x - s / 2f, centre.y + rise - s / 2f)
                 scale(k, k, Offset.Zero)
                 translate(-18f, -18f)
             }) {
@@ -242,6 +246,17 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
             }
         }
     }
+}
+
+/**
+ * Lede (owner, 24 Dec): whether the system's launch screen is showing the opening's icon (set by BriefActivity on a
+ * cold start that plays the opening; taken once by the opening that follows). Its size there is fixed by
+ * res/drawable/lede_splash_icon_*.xml: the tile is 132 of the drawable's 288 dp.
+ */
+object LaunchIcon {
+    const val SIZE_DP = 132f
+    @Volatile var onScreen = false
+    fun take(): Boolean = onScreen.also { onScreen = false }
 }
 
 /** The icon in its own 108 units: tile, the two back pages ([fan] 0..1), the front page, first line, sparkles, waves. */
