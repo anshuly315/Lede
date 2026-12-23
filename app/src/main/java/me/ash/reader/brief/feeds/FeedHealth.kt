@@ -88,7 +88,7 @@ fun BrokenFeedsNote() {
                 broken.forEach { (id, name) ->
                     androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         androidx.compose.material3.Text(name, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = scheme.onTertiaryContainer, modifier = androidx.compose.ui.Modifier.weight(1f))
-                        androidx.compose.material3.TextButton(onClick = { FeedHealth.forget(context, id) }) { androidx.compose.material3.Text("Dismiss") }
+                        androidx.compose.material3.TextButton(onClick = { FeedHealth.forget(context, id) }) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_dismiss)) }
                     }
                 }
                 // Lede (12 Dec, after Brief You): only these feeds are fetched again, not everything.
@@ -99,7 +99,7 @@ fun BrokenFeedsNote() {
                         me.ash.reader.brief.motion.ledeToast(context, if (broken.size == 1) "Trying it again" else "Trying them again")
                     },
                     modifier = androidx.compose.ui.Modifier.padding(top = 8.dp),
-                ) { androidx.compose.material3.Text("Try again") }
+                ) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_try_again)) }
                 androidx.compose.material3.Text(
                     "The site may have moved its feed or stopped. Hold the feed on the Feeds page to edit or remove it.",
                     style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = scheme.onTertiaryContainer, modifier = androidx.compose.ui.Modifier.padding(top = 6.dp),

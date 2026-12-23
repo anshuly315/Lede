@@ -268,9 +268,9 @@ fun ArticleButtonSwitches() {
             }
         }
     }
-    Text("Top of the article", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 2.dp))
+    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_top_of_the_article), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 2.dp))
     me.ash.reader.brief.ui.SettingGroup { rows(true) }
-    Text("The article's bar", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 2.dp))
+    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_the_article_s_bar), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 2.dp))
     me.ash.reader.brief.ui.SettingGroup {
         ArticleButtons.BarStyle.entries.forEach { st ->
             SettingItem(
@@ -290,6 +290,6 @@ fun ArticleButtonSwitches() {
             RYSwitch(activated = ArticleButtons.words) { ArticleButtons.setWords(context, !ArticleButtons.words) }
         }
     }
-    Text("Its buttons · switch on or off, drag ≡ to move", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 2.dp))
+    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_its_buttons_switch_on_or_off), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 2.dp))
     BarButtonsEditor()
 }

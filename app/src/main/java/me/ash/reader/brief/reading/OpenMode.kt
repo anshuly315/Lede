@@ -127,7 +127,7 @@ fun FeedOpenModeRow(feed: Feed?, onBrowser: () -> Unit) {
     val own = OpenMode.feedChoice(feed.id)
     val chosen = when { feed.isBrowser -> 3; own == OpenMode.Mode.Reader -> 1; own == OpenMode.Mode.Page -> 2; else -> 0 }
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Stories from this feed open as", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_stories_from_this_feed_open_as), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         listOf(listOf(0 to "Same as the app", 1 to "Reader"), listOf(2 to "Page inside Lede", 3 to "Browser")).forEach { line ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 line.forEach { (i, name) ->

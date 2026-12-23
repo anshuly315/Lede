@@ -89,7 +89,7 @@ fun OnlineAiCard(online: OnlineAi) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)) {
             Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Use an online provider", style = MaterialTheme.typography.titleMedium)
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_use_an_online_provider), style = MaterialTheme.typography.titleMedium)
                     Text(
                         "Off by default. Free to use here; the provider may charge you for your own key.",
                         style = MaterialTheme.typography.bodyMedium,
@@ -142,9 +142,9 @@ fun OnlineAiCard(online: OnlineAi) {
                 value = keyDraft,
                 // Saved as soon as it is pasted or typed (the save button was easy to miss).
                 onValueChange = { keyDraft = it; if (it.isNotBlank()) online.setKey(it.trim()) },
-                label = { Text("API Key") },
+                label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_api_key)) },
                 placeholder = { Text(if (config.hasKey) "Saved on this phone (paste to replace)" else "Paste your key") },
-                supportingText = { if (config.hasKey) Text("Key saved ✓") },
+                supportingText = { if (config.hasKey) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_key_saved)) },
                 singleLine = true,
                 shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
                 visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
@@ -180,7 +180,7 @@ fun OnlineAiCard(online: OnlineAi) {
                     value = baseDraft,
                     onValueChange = { baseDraft = it; online.setBaseUrl(it.trim()) },
                     label = { Text(if (needsAddress) "Base URL (needed)" else "Base URL") },
-                    placeholder = { if (needsAddress) Text("http://192.168.1.5:11434/v1") },
+                    placeholder = { if (needsAddress) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_http_192_168_1_5_11434)) },
                     supportingText = {
                         Text(
                             if (needsAddress) "The address of the service, ending before /chat/completions. For example Ollama: http://<computer>:11434/v1, LM Studio: http://<computer>:1234/v1."
@@ -231,7 +231,7 @@ fun OnlineAiCard(online: OnlineAi) {
             OutlinedTextField(
                 value = modelDraft,
                 onValueChange = { modelDraft = it; online.setModel(it.trim()) },
-                label = { Text("Model") },
+                label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_model)) },
                 supportingText = {
                     Text(
                         when {
@@ -319,7 +319,7 @@ fun OnlineAiCard(online: OnlineAi) {
         Dialog(onDismissRequest = { picking = false }) {
             Surface(shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Column(Modifier.padding(vertical = 12.dp)) {
-                    Text("AI Provider", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_ai_provider), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
                     OnlineProvider.entries.forEach { p ->
                         val selected = p == config.provider
                         Row(

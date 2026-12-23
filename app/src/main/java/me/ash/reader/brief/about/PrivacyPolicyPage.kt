@@ -174,7 +174,7 @@ fun PrivacyPolicyPage(onBack: () -> Unit) {
                             Icon(Icons.Outlined.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                             Spacer(Modifier.width(14.dp))
                             Column {
-                                Text("In short", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_in_short), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                                 Spacer(Modifier.height(4.dp))
                                 Text(PrivacyPolicy.SHORT, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }

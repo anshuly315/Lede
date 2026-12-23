@@ -349,7 +349,7 @@ fun ReadingStatsPage(onBack: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f).padding(end = 16.dp)) {
-                            Text(text = "Collect reading stats", style = MaterialTheme.typography.titleMedium)
+                            Text(text = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_collect_reading_stats), style = MaterialTheme.typography.titleMedium)
                             Text(
                                 text = "Count what you read. Off, nothing new is counted and the recap stops",
                                 style = MaterialTheme.typography.bodyMedium,

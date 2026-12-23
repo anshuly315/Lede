@@ -333,7 +333,7 @@ fun LedeAiMenuItems(articleWithFeed: ArticleWithFeed, iconSize: DpSize, onItemCl
     HorizontalDivider()
     if (AiTitles.has(id)) {
         DropdownMenuItem(
-            text = { Text("Use the original title") },
+            text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_use_the_original_title)) },
             leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Undo, null, modifier = Modifier.size(iconSize)) },
             onClick = { AiTitles.forget(context, id); onItemClick?.invoke() },
         )
@@ -351,7 +351,7 @@ fun LedeAiMenuItems(articleWithFeed: ArticleWithFeed, iconSize: DpSize, onItemCl
         }
     }
     DropdownMenuItem(
-        text = { Text("See fewer on this topic") },
+        text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_see_fewer_on_this_topic)) },
         leadingIcon = { Icon(Icons.Outlined.RemoveCircleOutline, null, modifier = Modifier.size(iconSize)) },
         onClick = {
             FewerTopics.add(context, articleWithFeed.article.title)
@@ -385,7 +385,7 @@ fun FewerTopicsCard() {
                             Text(title, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             Text(key, style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        androidx.compose.material3.TextButton(onClick = { FewerTopics.remove(context, key) }) { Text("Undo") }
+                        androidx.compose.material3.TextButton(onClick = { FewerTopics.remove(context, key) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_undo)) }
                     }
                 }
                 Text(

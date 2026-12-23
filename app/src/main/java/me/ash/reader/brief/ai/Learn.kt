@@ -457,14 +457,14 @@ fun LearnScreen(articleTitle: String?, html: String, onDismiss: () -> Unit) {
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("English under each paragraph", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_english_under_each_paragraph), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     me.ash.reader.ui.component.base.RYSwitch(activated = showEnglish, onClick = { showEnglish = !showEnglish; LearnPrefs.setShowEnglish(context, showEnglish) })
                 }
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Slower voice", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_slower_voice), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     me.ash.reader.ui.component.base.RYSwitch(activated = slow, onClick = { slow = !slow })
                 }
                 Spacer(Modifier.height(8.dp))
@@ -494,7 +494,7 @@ fun LearnScreen(articleTitle: String?, html: String, onDismiss: () -> Unit) {
                         modifier = Modifier.weight(1f),
                     )
                     if (session.status == LearnSession.Status.Failed) {
-                        TextButton(onClick = { session.start(scope, summarizer, articleTitle, html, language, level) }) { Text("Try again") }
+                        TextButton(onClick = { session.start(scope, summarizer, articleTitle, html, language, level) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_try_again)) }
                     } else if (learntCount > 0) {
                         TextButton(onClick = {
                             if (speaker.speaking) speaker.stop()
@@ -505,7 +505,7 @@ fun LearnScreen(articleTitle: String?, html: String, onDismiss: () -> Unit) {
                         }) {
                             Icon(Icons.Outlined.Headphones, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Listen")
+                            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_listen))
                         }
                     }
                 }
@@ -666,7 +666,7 @@ private fun WordSheet(
                 style = MaterialTheme.typography.bodyLarge,
             )
             Spacer(Modifier.height(16.dp))
-            Text("In the article", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_in_the_article), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(sentenceWith(sentence, word), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 IconButton(onClick = { speaker.speak(sentenceWith(sentence, word), language) }) {
@@ -692,7 +692,7 @@ fun SavedWordsList(speaker: LearnSpeaker?, modifier: Modifier = Modifier, onChan
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("All") })
+                FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_all)) })
                 langs.forEach { l ->
                     FilterChip(selected = filter == l, onClick = { filter = l }, label = { Text(LedeLanguages.englishName(l)) })
                 }

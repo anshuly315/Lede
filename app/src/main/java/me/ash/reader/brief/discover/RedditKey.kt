@@ -182,7 +182,7 @@ fun RedditKeyDialog(onDismiss: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     me.ash.reader.brief.ui.InWindowAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Reddit app key") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_reddit_app_key)) },
         text = {
             Column {
                 Text(
@@ -202,10 +202,10 @@ fun RedditKeyDialog(onDismiss: () -> Unit) {
                 )
                 TextButton(onClick = {
                     context.openOrSay { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.reddit.com/prefs/apps")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                }) { Text("Open reddit.com/prefs/apps") }
+                }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_reddit_com_prefs_apps)) }
                 OutlinedTextField(
                     value = id, onValueChange = { id = it; result = null },
-                    label = { Text("App ID") }, singleLine = true,
+                    label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_app_id)) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 result?.let { (ok, line) ->
@@ -225,9 +225,9 @@ fun RedditKeyDialog(onDismiss: () -> Unit) {
         },
         confirmButton = {
             Row {
-                if (RedditKey.configured) TextButton(onClick = { RedditKey.set(context, ""); onDismiss() }) { Text("Remove") }
-                TextButton(onClick = onDismiss) { Text("Cancel") }
-                TextButton(onClick = { RedditKey.set(context, id); onDismiss() }, enabled = id.isNotBlank()) { Text("Save") }
+                if (RedditKey.configured) TextButton(onClick = { RedditKey.set(context, ""); onDismiss() }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_remove)) }
+                TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) }
+                TextButton(onClick = { RedditKey.set(context, id); onDismiss() }, enabled = id.isNotBlank()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save)) }
             }
         },
         dismissButton = {
@@ -272,7 +272,7 @@ fun RedditNeedsKeyBanner(alone: Boolean = false) {
         modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Text("Reddit needs an app key now", style = MaterialTheme.typography.titleSmall, color = scheme.onTertiaryContainer)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_reddit_needs_an_app_key_now), style = MaterialTheme.typography.titleSmall, color = scheme.onTertiaryContainer)
             Text(
                 if (alone) "Reddit stopped answering apps without one, so subreddits can't be listed, searched or followed. Type a name above to find Lemmy communities instead, or paste a subreddit link to keep it for when a key is added."
                 else "Reddit stopped answering apps without one, so subreddits can't be searched or followed. Lemmy's communities below still work.",
@@ -286,7 +286,7 @@ fun RedditNeedsKeyBanner(alone: Boolean = false) {
                 androidx.compose.material3.Button( // Lede (owner, 19 Dec, phone check): the outlined one was faint on the note
                     onClick = { open = true }, shape = me.ash.reader.brief.ui.ledeButtonShape(),
                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = scheme.onTertiaryContainer, contentColor = scheme.tertiaryContainer),
-                ) { Text("Add a key") }
+                ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_add_a_key)) }
                 Spacer(Modifier.padding(start = 8.dp))
                 TextButton(onClick = { why = !why }, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = scheme.onTertiaryContainer)) { Text(if (why) "Less" else "What's this?") }
             }
@@ -325,7 +325,7 @@ fun RedditFeedKeyNotice(url: String?, name: String?, onUseAddress: (String) -> U
                 androidx.compose.material3.Button( // Lede (owner, 19 Dec, phone check): the outlined one was faint on the note
                     onClick = { open = true }, shape = me.ash.reader.brief.ui.ledeButtonShape(),
                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = scheme.onTertiaryContainer, contentColor = scheme.tertiaryContainer),
-                ) { Text("Add a key") }
+                ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_add_a_key)) }
                 lemmy?.let { e ->
                     Spacer(Modifier.padding(start = 8.dp))
                     androidx.compose.material3.OutlinedButton(onClick = { onUseAddress(e.url) }, shape = me.ash.reader.brief.ui.ledeButtonShape(), colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = scheme.onTertiaryContainer), border = androidx.compose.foundation.BorderStroke(1.dp, scheme.onTertiaryContainer)) {

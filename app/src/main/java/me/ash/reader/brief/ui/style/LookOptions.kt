@@ -496,7 +496,7 @@ fun DisplayModeTiles() {
                     ModeThumb(mode)
                     Spacer(Modifier.height(6.dp))
                     Text(stringResource(mode.title), style = MaterialTheme.typography.labelMedium.copy(fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(selected)), maxLines = 1)
-                    if (!enabled) Text("Expressive only", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+                    if (!enabled) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_expressive_only), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
                 }
             }
         }
@@ -635,7 +635,7 @@ fun ListSpacingAndSliders() {
         }
         LookSlider(icon = Icons.Outlined.TextFields, label = stringResource(R.string.list_look_text_size), value = BriefLook.listFontPct, range = 80f..140f, steps = 11, onChange = { BriefLook.setListFontPct(context, it) }, unit = "%")
         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            if (!usesPictures) Text("This layout has no picture settings", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp).weight(1f))
+            if (!usesPictures) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_this_layout_has_no_picture_settings), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp).weight(1f))
             else Spacer(Modifier.weight(1f))
             TextButton(onClick = {
                 BriefLook.setImageSize(context, BriefLook.IMAGE_DEFAULT)

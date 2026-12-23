@@ -148,7 +148,7 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                             value = question,
                             onValueChange = { question = it },
                             modifier = Modifier.fillMaxWidth(),
-                            placeholder = { Text("Ask AI about your articles") },
+                            placeholder = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_ask_ai_about_your_articles)) },
                             singleLine = true,
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
                             leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.AutoAwesome, contentDescription = null) },
@@ -170,7 +170,7 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                             }
                         }
                         // Lede (owner, 19 Dec: older item): on its own line, so it isn't squeezed beside the chips.
-                        Text("Answers cite their articles · hold a story to ask about it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_answers_cite_their_articles_hold_a), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 ask?.let { a ->
@@ -212,12 +212,12 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                         ),
                     ) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Worth reading", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_worth_reading), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                             val p = picks
                             when {
                                 p == null -> {
-                                    Text("The AI picks only the stories worth your time, with a reason for each.", style = MaterialTheme.typography.bodyMedium)
-                                    Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { viewModel.findWorthReading() }, enabled = stories.isNotEmpty()) { Text("Find them") }
+                                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_the_ai_picks_only_the_stories), style = MaterialTheme.typography.bodyMedium)
+                                    Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { viewModel.findWorthReading() }, enabled = stories.isNotEmpty()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_find_them)) }
                                 }
                                 p.loading -> BriefLoading()
                                 else -> {
@@ -228,7 +228,7 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                                             Text("${a.feed.name} · $why", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     }
-                                    androidx.compose.material3.FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { viewModel.findWorthReading() }) { Text("Pick again") }
+                                    androidx.compose.material3.FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { viewModel.findWorthReading() }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_pick_again)) }
                                 }
                             }
                         }
@@ -236,7 +236,7 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
                 }
                 if (loading) item { me.ash.reader.brief.motion.SkeletonRows(5) } // Lede (9 Dec, #25)
                 else if (stories.isEmpty()) item {
-                    Text("No stories in this time range yet.", Modifier.padding(24.dp), style = MaterialTheme.typography.bodyMedium)
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_stories_in_this_time_range), Modifier.padding(24.dp), style = MaterialTheme.typography.bodyMedium)
                 }
                 val shownStories = me.ash.reader.brief.ai.FewerTopics.sink(stories.filter { it.lead.article.title.isNotBlank() }.take(40)) { it.lead.article.title } // Lede: "See fewer" topics last
                 if (size == 4) { // Lede: Pictures, two to a row
@@ -343,7 +343,7 @@ private fun StoryAskSheet(
                 .verticalScroll(androidx.compose.foundation.rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("Ask about this story", style = MaterialTheme.typography.titleLarge)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_ask_about_this_story), style = MaterialTheme.typography.titleLarge)
             Text(story.lead.article.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("What happened?", "Why does it matter?", "What do the sources disagree on?", "What happens next?").forEach { s ->
@@ -355,7 +355,7 @@ private fun StoryAskSheet(
                 value = q,
                 onValueChange = { q = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Your question") },
+                placeholder = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_your_question)) },
                 singleLine = true,
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
                 trailingIcon = {
@@ -465,7 +465,7 @@ private fun StoryCard(story: Story, ai: AiText?, onOpen: (String) -> Unit, onCom
             }
             timeline.drop(hidden).forEach { a -> SourceLine(a, onOpen, story.lead.article.title) }
             if (story.articles.size > 1) {
-                AssistChip(onClick = onCompare, label = { Text("Where sources differ") })
+                AssistChip(onClick = onCompare, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_where_sources_differ)) })
             }
             ai?.let {
                 when {

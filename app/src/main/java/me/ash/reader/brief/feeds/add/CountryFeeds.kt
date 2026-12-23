@@ -97,6 +97,6 @@ fun CountriesPane(a: AddFeedsActions) {
         }
         Text("${country.feeds.size} news sources", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
         country.feeds.forEach { e -> SourceItem(e, a, card = false) }
-        Text("From the Plenary app's open list of feeds.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_from_the_plenary_app_s_open), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
     }
 }

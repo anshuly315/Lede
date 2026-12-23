@@ -112,8 +112,8 @@ private fun ColumnScope.HoldFollowItems(e: FeedCatalogue.Entry, a: AddFeedsActio
     val context = LocalContext.current
     var folders by remember { mutableStateOf(false) }
     if (!folders) {
-        if (followed) DropdownMenuItem(text = { Text("Unfollow", fontWeight = FontWeight.SemiBold) }, leadingIcon = { Icon(Icons.Outlined.Close, null) }, onClick = { close(); askUnfollow() })
-        else DropdownMenuItem(text = { Text("Follow", fontWeight = FontWeight.SemiBold) }, leadingIcon = { Icon(Icons.Outlined.Add, null) }, onClick = { close(); a.follow(e.url, e.title) })
+        if (followed) DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_unfollow), fontWeight = FontWeight.SemiBold) }, leadingIcon = { Icon(Icons.Outlined.Close, null) }, onClick = { close(); askUnfollow() })
+        else DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_follow), fontWeight = FontWeight.SemiBold) }, leadingIcon = { Icon(Icons.Outlined.Add, null) }, onClick = { close(); a.follow(e.url, e.title) })
         // Lede (19 Dec, step 7): a YouTube channel can be followed for its videos only, its Shorts only or its live streams only.
         if (!followed && me.ash.reader.brief.discover.YouTubeSearch.channelIdOfFeed(e.url) != null) {
             val channel = e.desc.takeIf { it.startsWith("By ") }?.substringAfter("By ")?.substringBefore(" · ") ?: e.title
@@ -123,9 +123,9 @@ private fun ColumnScope.HoldFollowItems(e: FeedCatalogue.Entry, a: AddFeedsActio
                 })
             }
         }
-        if (!followed && a.groups.size > 1) DropdownMenuItem(text = { Text("Follow into folder ›") }, leadingIcon = { Icon(Icons.Outlined.Folder, null) }, onClick = { folders = true })
-        DropdownMenuItem(text = { Text("Preview") }, leadingIcon = { Icon(Icons.Outlined.Visibility, null) }, onClick = { close(); a.open(AddPage.Site(e.url, e.title, e.desc)) })
-        DropdownMenuItem(text = { Text("Open website") }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) }, onClick = { close(); openLink(context, e.url) })
+        if (!followed && a.groups.size > 1) DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_follow_into_folder)) }, leadingIcon = { Icon(Icons.Outlined.Folder, null) }, onClick = { folders = true })
+        DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_preview_2)) }, leadingIcon = { Icon(Icons.Outlined.Visibility, null) }, onClick = { close(); a.open(AddPage.Site(e.url, e.title, e.desc)) })
+        DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_website)) }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) }, onClick = { close(); openLink(context, e.url) })
     } else {
         a.groups.forEach { g -> DropdownMenuItem(text = { Text(g.name) }, leadingIcon = { Icon(Icons.Outlined.Folder, null) }, onClick = { close(); a.followInto(e.url, e.title, g.id) }) }
     }
@@ -157,8 +157,8 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
         visible = confirmUnfollow,
         onDismissRequest = { confirmUnfollow = false },
         title = { Text("Unfollow ${e.title}?") },
-        text = { Text("Its articles are removed from Lede. You can follow it again any time.") },
-        confirmButton = { TextButton(onClick = { confirmUnfollow = false; unfollow(e.url) }) { Text("Unfollow") } },
+        text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_its_articles_are_removed_from_lede)) },
+        confirmButton = { TextButton(onClick = { confirmUnfollow = false; unfollow(e.url) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_unfollow)) } },
         dismissButton = { TextButton(onClick = { confirmUnfollow = false }) { Text(stringResource(android.R.string.cancel)) } },
     )
     val meta = listOf(e.desc.takeIf { it.isNotBlank() && !card }, FeedPreview.howOften(preview).ifBlank { null }, if (e.full) "Full article" else null).filterNotNull().joinToString(" · ")
@@ -291,7 +291,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
             TextButton(onClick = {
                 if (kind == FeedCatalogue.Kind.YouTube) me.ash.reader.brief.discover.YouTubeSearch.setCountry(null) else PodcastDirectory.countryOverride = null
                 setPlace = null
-            }) { Text("Use my country") }
+            }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_use_my_country)) }
         }
     }
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -333,14 +333,14 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
         Box(Modifier.padding(top = 10.dp).fillMaxWidth()) {
             Surface(shape = AddLook.r(14), color = addFill(), border = addBorder(), modifier = Modifier.fillMaxWidth().height(50.dp).clip(AddLook.r(14)).clickable { catOpen = true }) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp)) {
-                    Text("Category", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_category), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(10.dp))
                     Text(cat?.let { NewsBlurCatalogue.label(it) } ?: "All", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Icon(Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             me.ash.reader.brief.ui.BriefDropdownMenu(expanded = catOpen, onDismissRequest = { catOpen = false }) {
-                DropdownMenuItem(text = { Text("All") }, onClick = { cat = null; catOpen = false })
+                DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_all)) }, onClick = { cat = null; catOpen = false })
                 cats.forEach { c -> DropdownMenuItem(text = { Text(NewsBlurCatalogue.label(c)) }, onClick = { cat = c; catOpen = false }) }
             }
         }
@@ -359,22 +359,22 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
             SourceItem(e.copy(desc = listOf(e.desc, "$readers readers").filter { it.isNotBlank() }.joinToString(" · ")), a, card = AddFeedsPrefs.cards)
         }
         if (kind == FeedCatalogue.Kind.Podcast) PodcastResults(a, list)
-        Text("Lists from NewsBlur's open catalogue.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_lists_from_newsblur_s_open_catalogue), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
         return
     }
     val topics = remember(kind) { FeedCatalogue.ofKind(context, kind).map { it.category }.distinct() }
     Box(Modifier.padding(top = 8.dp)) {
         Surface(shape = AddLook.pill, color = addFill(), border = addBorder(), modifier = Modifier.clip(AddLook.pill).clickable { topicsOpen = true }) {
-            Text("Topic: " + (topic?.let { categoryName(it) } ?: "All") + " ▾", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_topic) + (topic?.let { categoryName(it) } ?: "All") + " ▾", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
         }
         me.ash.reader.brief.ui.BriefDropdownMenu(expanded = topicsOpen, onDismissRequest = { topicsOpen = false }) {
-            DropdownMenuItem(text = { Text("All") }, onClick = { topic = null; topicsOpen = false })
+            DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_all)) }, onClick = { topic = null; topicsOpen = false })
             topics.forEach { c -> DropdownMenuItem(text = { Text(categoryName(c)) }, onClick = { topic = c; topicsOpen = false }) }
         }
     }
     if (kind == FeedCatalogue.Kind.Podcast) return PodcastResults(a, list) // Lede (6 Dec): Lede's picks and the country's top shows
     SectionTitle("Popular on " + kind.label)
-    if (list.isEmpty()) Text("None in the list yet: add one with the box above.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (list.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_none_in_the_list_yet_add), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     list.forEach { SourceItem(it, a, card = AddFeedsPrefs.cards) }
 }
 
@@ -502,7 +502,7 @@ private fun YouTubeLive(query: String, a: AddFeedsActions) {
         var lengthOpen by remember { mutableStateOf(false) }
         Row(Modifier.padding(top = 8.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (videos) {
-            me.ash.reader.brief.ui.LedeFilterChip(selected = c.newest, onClick = { c.newest = !c.newest }, label = { Text("Newest first") })
+            me.ash.reader.brief.ui.LedeFilterChip(selected = c.newest, onClick = { c.newest = !c.newest }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_newest_first)) })
             Box {
                 me.ash.reader.brief.ui.LedeFilterChip(selected = c.within != YouTubeSearch.When.Any, onClick = { whenOpen = true }, label = { Text(c.within.label + " ▾") })
                 me.ash.reader.brief.ui.BriefDropdownMenu(expanded = whenOpen, onDismissRequest = { whenOpen = false }) {
@@ -515,13 +515,13 @@ private fun YouTubeLive(query: String, a: AddFeedsActions) {
                     YouTubeSearch.Length.entries.forEach { l -> DropdownMenuItem(text = { Text(l.label) }, onClick = { c.length = l; lengthOpen = false }) }
                 }
             }
-            if (c.type == YouTubeSearch.Type.Videos) me.ash.reader.brief.ui.LedeFilterChip(selected = c.noShorts, onClick = { c.noShorts = !c.noShorts }, label = { Text("No Shorts") }) // Lede (step 7)
+            if (c.type == YouTubeSearch.Type.Videos) me.ash.reader.brief.ui.LedeFilterChip(selected = c.noShorts, onClick = { c.noShorts = !c.noShorts }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_shorts)) }) // Lede (step 7)
             }
             // Lede (19 Dec, step 7): search as a speaker of a language (YouTube ranks it first; there is no strict filter).
             if (videos) Box {
-                me.ash.reader.brief.ui.LedeFilterChip(selected = c.language != null, onClick = { langOpen = true }, label = { Text("Language: " + (c.language?.let { Places.label(it) } ?: "phone's") + " ▾") })
+                me.ash.reader.brief.ui.LedeFilterChip(selected = c.language != null, onClick = { langOpen = true }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_language) + (c.language?.let { Places.label(it) } ?: "phone's") + " ▾") })
                 me.ash.reader.brief.ui.BriefDropdownMenu(expanded = langOpen, onDismissRequest = { langOpen = false }) {
-                    DropdownMenuItem(text = { Text("The phone's language") }, onClick = { c.language = null; langOpen = false })
+                    DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_the_phone_s_language)) }, onClick = { c.language = null; langOpen = false })
                     remember { (Places.pickedLangs(context) + Places.POPULAR).map { Places.base(it) }.distinct() }.forEach { l ->
                         DropdownMenuItem(text = { Text(Places.label(l)) }, onClick = { c.language = l; langOpen = false })
                     }
@@ -549,7 +549,7 @@ private fun YouTubeLive(query: String, a: AddFeedsActions) {
     when {
         found == null -> LoadingRows()
         timedOut -> ProblemCard("YouTube didn't answer in 25 s", "Check the connection", "Retry") { retry++ }
-        found.isEmpty() -> Text("Nothing found on YouTube for that" + (if (videos && (c.within != YouTubeSearch.When.Any || c.length != YouTubeSearch.Length.Any)) " with these filters." else "."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        found.isEmpty() -> Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_nothing_found_on_youtube_for_that) + (if (videos && (c.within != YouTubeSearch.When.Any || c.length != YouTubeSearch.Length.Any)) " with these filters." else "."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         c.type == YouTubeSearch.Type.Shorts -> ShortsTiles(found, a) // Lede (19 Dec, step 7): two tall tiles to a row
         else -> found.forEach { SourceItem(it, a, card = false) }
     }
@@ -606,11 +606,11 @@ private fun PodcastLanguageChip() {
     Box(Modifier.padding(top = 10.dp)) {
         me.ash.reader.brief.ui.LedeFilterChip(
             selected = langs.isNotEmpty(), onClick = { open = true },
-            label = { Text("Language: " + (if (langs.isEmpty()) "any" else langs.joinToString(", ") { Places.label(it) }) + " ▾") },
+            label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_language) + (if (langs.isEmpty()) "any" else langs.joinToString(", ") { Places.label(it) }) + " ▾") },
         )
         me.ash.reader.brief.ui.BriefDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("Any language") }, onClick = { PodcastLanguageChoice.chosen = emptySet(); open = false })
-            if (saved.size > 1) DropdownMenuItem(text = { Text("Your languages (" + saved.joinToString(", ") { Places.label(it) } + ")") }, onClick = { PodcastLanguageChoice.chosen = saved.toSet(); open = false })
+            DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_any_language)) }, onClick = { PodcastLanguageChoice.chosen = emptySet(); open = false })
+            if (saved.size > 1) DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_your_languages) + saved.joinToString(", ") { Places.label(it) } + ")") }, onClick = { PodcastLanguageChoice.chosen = saved.toSet(); open = false })
             remember { (saved + Places.POPULAR).map { Places.base(it) }.distinct() }.forEach { l ->
                 DropdownMenuItem(text = { Text(Places.label(l)) }, onClick = { PodcastLanguageChoice.chosen = setOf(l); open = false })
             }
@@ -640,14 +640,14 @@ internal fun PodcastsInLanguage(list: List<FeedCatalogue.Entry>, a: AddFeedsActi
     }
     val got = checked
     if (got == null) {
-        Text("Checking each show's language…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_checking_each_show_s_language), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
         LoadingRows(2)
         return
     }
     fun labelled(e: FeedCatalogue.Entry) = got[e.url]?.let { e.copy(desc = Places.label(it) + " · " + e.desc) } ?: e
     val (kept, other) = list.partition { e -> got[e.url].let { if (it == null) ScriptGuess.mayBe(e.title + " " + e.desc, langs) else it in langs } }
     var showOthers by remember(list, langs) { mutableStateOf(false) }
-    if (kept.isEmpty()) Text("None of these shows is in " + langs.joinToString(" or ") { Places.label(it) } + ".", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (kept.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_none_of_these_shows_is_in) + langs.joinToString(" or ") { Places.label(it) } + ".", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     kept.forEach { SourceItem(labelled(it), a, card = false) }
     if (other.isNotEmpty()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -669,8 +669,8 @@ internal object NewsletterChoice {
 private fun NewsletterPlatformChips() {
     val c = NewsletterChoice
     Row(Modifier.padding(top = 10.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        me.ash.reader.brief.ui.LedeFilterChip(selected = c.substack, onClick = { c.substack = !c.substack }, label = { Text("Substack") })
-        me.ash.reader.brief.ui.LedeFilterChip(selected = c.buttondown, onClick = { c.buttondown = !c.buttondown }, label = { Text("Buttondown") })
-        me.ash.reader.brief.ui.LedeFilterChip(selected = c.beehiiv, onClick = { c.beehiiv = !c.beehiiv }, label = { Text("Beehiiv") })
+        me.ash.reader.brief.ui.LedeFilterChip(selected = c.substack, onClick = { c.substack = !c.substack }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_substack)) })
+        me.ash.reader.brief.ui.LedeFilterChip(selected = c.buttondown, onClick = { c.buttondown = !c.buttondown }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_buttondown)) })
+        me.ash.reader.brief.ui.LedeFilterChip(selected = c.beehiiv, onClick = { c.beehiiv = !c.beehiiv }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_beehiiv)) })
     }
 }

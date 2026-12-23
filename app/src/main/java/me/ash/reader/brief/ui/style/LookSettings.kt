@@ -48,8 +48,8 @@ fun FeedsTitleSettings(viewModel: AccountViewModel = hiltViewModel()) {
         onClick = { BriefStyle.setShowLogo(context, !BriefStyle.showLogo) },
     ) {}
     Row(Modifier.padding(start = 24.dp, end = 16.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(selected = BriefStyle.showLogo, onClick = { BriefStyle.setShowLogo(context, true) }, label = { Text("Logo") })
-        FilterChip(selected = !BriefStyle.showLogo, onClick = { BriefStyle.setShowLogo(context, false) }, label = { Text("Name") })
+        FilterChip(selected = BriefStyle.showLogo, onClick = { BriefStyle.setShowLogo(context, true) }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_logo)) })
+        FilterChip(selected = !BriefStyle.showLogo, onClick = { BriefStyle.setShowLogo(context, false) }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_name)) })
     }
     if (!BriefStyle.showLogo) {
         SettingItem(

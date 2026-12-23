@@ -213,7 +213,7 @@ fun OnlineCopyRestoreDialog(visible: Boolean, onDone: () -> Unit, viewModel: Bac
     val made = remember(visible) { OnlineCopy.file(context).lastModified() }
     RYDialog(
         visible = visible,
-        title = { Text("Bring back your feeds?") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_bring_back_your_feeds)) },
         text = { Text("A Lede backup from ${stamp(made)} came with this phone's Google backup. Restoring adds its feeds, starred articles, filters and settings.") },
         confirmButton = {
             TextButton(onClick = {
@@ -222,9 +222,9 @@ fun OnlineCopyRestoreDialog(visible: Boolean, onDone: () -> Unit, viewModel: Bac
                     result.onSuccess { r -> context.showToastLong(restoreMessage(context, r)) }
                         .onFailure { context.showToast("The backup could not be restored") }
                 }
-            }) { Text("Restore") }
+            }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_restore)) }
         },
-        dismissButton = { TextButton(onClick = { OnlineCopy.answered(context); onDone() }) { Text("Not now") } },
+        dismissButton = { TextButton(onClick = { OnlineCopy.answered(context); onDone() }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_not_now)) } },
         onDismissRequest = onDone,
     )
 }

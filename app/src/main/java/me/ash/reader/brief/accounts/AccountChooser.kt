@@ -182,7 +182,7 @@ fun AccountChooser(
                         color = title, modifier = Modifier.padding(top = 12.dp),
                     )
                     // Lede (owner, 8 Dec 21:56): the banner is the same on all three tabs; it used to shrink on Self host and Service.
-                    Text("Lede reads your feeds wherever they are kept.", style = MaterialTheme.typography.bodyMedium, color = title.copy(alpha = 0.88f), modifier = Modifier.padding(top = 8.dp))
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_lede_reads_your_feeds_wherever_they), style = MaterialTheme.typography.bodyMedium, color = title.copy(alpha = 0.88f), modifier = Modifier.padding(top = 8.dp))
                 }
             }
             // Lede (owner, 9 Dec, option B): no tabs. Three cards: "On this phone" first and open, then "My server"
@@ -425,13 +425,13 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
                                     Text(c.name, style = MaterialTheme.typography.titleMedium, color = if (later) scheme.onSurfaceVariant else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(c.how, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
-                                if (later) Text("Later", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant,
+                                if (later) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_later), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant,
                                     modifier = Modifier.clip(RoundedCornerShape(9.dp)).border(1.dp, scheme.outlineVariant, RoundedCornerShape(9.dp)).padding(horizontal = 8.dp, vertical = 3.dp))
                                 else Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = scheme.onSurfaceVariant)
                             }
                         }
                     }
-                    Text("Lede checks your login before it starts.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_lede_checks_your_login_before_it), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
                 }
             }
         }

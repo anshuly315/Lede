@@ -141,10 +141,10 @@ fun PodcastExtrasRow(articleId: String, positionMs: Long, onSeek: (Long) -> Unit
     var open by remember(articleId) { mutableStateOf(0) } // 1 chapters, 2 transcript
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.Center) {
         if (chapters) TextButton(onClick = { open = 1 }) {
-            Icon(Icons.AutoMirrored.Outlined.FormatListBulleted, contentDescription = null, modifier = Modifier.size(18.dp)); Text("Chapters", modifier = Modifier.padding(start = 6.dp))
+            Icon(Icons.AutoMirrored.Outlined.FormatListBulleted, contentDescription = null, modifier = Modifier.size(18.dp)); Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_chapters), modifier = Modifier.padding(start = 6.dp))
         }
         if (transcript) TextButton(onClick = { open = 2 }) {
-            Icon(Icons.Outlined.Subtitles, contentDescription = null, modifier = Modifier.size(18.dp)); Text("Transcript", modifier = Modifier.padding(start = 6.dp))
+            Icon(Icons.Outlined.Subtitles, contentDescription = null, modifier = Modifier.size(18.dp)); Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_transcript), modifier = Modifier.padding(start = 6.dp))
         }
     }
     if (open == 0) return
@@ -159,7 +159,7 @@ fun PodcastExtrasRow(articleId: String, positionMs: Long, onSeek: (Long) -> Unit
             Text(if (open == 1) "Chapters" else "Transcript", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
             when {
                 list == null -> me.ash.reader.brief.motion.SkeletonLines(6) // Lede (9 Dec, #25)
-                list.isEmpty() -> Text("Couldn't load it from the podcast's site.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
+                list.isEmpty() -> Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_couldn_t_load_it_from_the), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
                 else -> {
                     val now = list.indexOfLast { (t, _) -> t != null && t <= positionMs }
                     val state = rememberLazyListState()

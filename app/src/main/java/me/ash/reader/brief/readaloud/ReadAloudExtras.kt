@@ -57,7 +57,7 @@ fun PronunciationSheet(onTry: (String) -> Unit, onDismiss: () -> Unit) {
             me.ash.reader.brief.ui.FilledTonalButton(onClick = { word = ""; sayAs = ""; adding = true }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Outlined.Add, null)
                 Spacer(Modifier.width(6.dp))
-                Text("Add a word")
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_add_a_word))
             }
             Spacer(Modifier.height(14.dp))
             if (Pronunciation.rules.isEmpty()) {
@@ -66,7 +66,7 @@ fun PronunciationSheet(onTry: (String) -> Unit, onDismiss: () -> Unit) {
                         Icon(Icons.Outlined.RecordVoiceOver, null, tint = scheme.primary)
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text("No rules yet", style = MaterialTheme.typography.titleMedium)
+                            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_rules_yet), style = MaterialTheme.typography.titleMedium)
                             Text(
                                 "Add a name a voice gets wrong and type how it should sound, like \"Nguyen\" → \"Win\".",
                                 style = MaterialTheme.typography.bodySmall,
@@ -100,15 +100,15 @@ fun PronunciationSheet(onTry: (String) -> Unit, onDismiss: () -> Unit) {
     me.ash.reader.ui.component.base.RYDialog(
         visible = adding,
         onDismissRequest = { adding = false },
-        title = { Text("Add a word") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_add_a_word)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(value = word, onValueChange = { word = it }, label = { Text("Word or name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = sayAs, onValueChange = { sayAs = it }, label = { Text("Say it as") }, placeholder = { Text("Empty: skip it") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = word, onValueChange = { word = it }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_word_or_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = sayAs, onValueChange = { sayAs = it }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_say_it_as)) }, placeholder = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_empty_skip_it)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
-            TextButton(enabled = word.isNotBlank(), onClick = { Pronunciation.add(context, word, sayAs); adding = false }) { Text("Save") }
+            TextButton(enabled = word.isNotBlank(), onClick = { Pronunciation.add(context, word, sayAs); adding = false }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save)) }
         },
         dismissButton = { TextButton(onClick = { adding = false }) { Text(androidx.compose.ui.res.stringResource(android.R.string.cancel)) } },
     )
@@ -130,7 +130,7 @@ fun VoiceEqSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
             me.ash.reader.brief.ui.SheetTitle("Equalizer", "Shapes how read aloud sounds, for every voice. Off, voices play unchanged.")
             Surface(shape = me.ash.reader.brief.ui.groupShape(0, 1), color = scheme.surfaceContainerHigh, onClick = { VoiceEq.setEnabled(context, !VoiceEq.enabled) }) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Equalizer", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_equalizer), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     me.ash.reader.ui.component.base.RYSwitch(activated = VoiceEq.enabled) { VoiceEq.setEnabled(context, !VoiceEq.enabled) }
                 }
             }
@@ -168,9 +168,9 @@ fun VoiceEqSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                 me.ash.reader.brief.ui.FilledTonalButton(onClick = onTry, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Test")
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_test))
                 }
-                androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { VoiceEq.reset(context) }, modifier = Modifier.weight(1f)) { Text("Reset") }
+                androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { VoiceEq.reset(context) }, modifier = Modifier.weight(1f)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_reset)) }
             }
         }
     }

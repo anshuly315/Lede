@@ -391,7 +391,7 @@ fun AddFeedsSearchBox(onPaste: (() -> Unit)? = null, onClick: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp, end = 6.dp)) {
             Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
-            Text("Search sites, or paste a link", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_search_sites_or_paste_a_link), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (onPaste != null) Box(
                 Modifier.size(36.dp).addTile(AddLook.r(10)).clickable(onClick = onPaste),
                 contentAlignment = Alignment.Center,
@@ -670,7 +670,7 @@ fun TrendingPage(a: AddFeedsActions) {
     var tab by remember { mutableIntStateOf(0) }
     val hours = listOf(12, 24, 24 * 7)[tab]
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Trending", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_trending), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         ViewButton()
     }
     Row(Modifier.padding(top = 4.dp)) {
@@ -685,10 +685,10 @@ fun TrendingPage(a: AddFeedsActions) {
     val list = rememberTrending(hours)
     Column(Modifier.fillMaxWidth().padding(horizontal = 0.dp).then(Modifier.pinchToResizeList())) {
         if (list == null) me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
-        else if (list.isEmpty()) Text("Nothing yet for this window.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
+        else if (list.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_nothing_yet_for_this_window), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
         else list.take(40).forEach { t -> StoryRow(t.item, t.source + if (t.sources > 1) " · ${t.sources} sites" else "") }
     }
-    Text("Trending = stories covered by the most sites in Lede's catalogue, worked out on your phone. Pinch to change the size; ⋮ changes the layout, as in your feeds.",
+    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_trending_stories_covered_by_the_most),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
 }
 

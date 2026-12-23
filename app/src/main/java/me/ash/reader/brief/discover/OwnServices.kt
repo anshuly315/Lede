@@ -188,20 +188,20 @@ fun OwnServiceDialog(k: OwnServices.Kind, onDismiss: () -> Unit) {
                 )
                 OutlinedTextField(
                     value = address, onValueChange = { address = it; result = null },
-                    label = { Text("Address") }, placeholder = { Text("https://…") }, singleLine = true,
+                    label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_address)) }, placeholder = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_https)) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                 )
                 result?.let { (ok, line) ->
                     Text((if (ok) "✓ " else "") + line, style = MaterialTheme.typography.bodySmall, color = if (ok) scheme.primary else scheme.error, modifier = Modifier.padding(top = 6.dp))
                 }
-                Text("Kept only on this phone, never in backups or exports.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_kept_only_on_this_phone_never), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
             }
         },
         confirmButton = {
             Row {
-                if (OwnServices.get(k) != null) TextButton(onClick = { OwnServices.set(context, k, null); onDismiss() }) { Text("Remove") }
-                TextButton(onClick = onDismiss) { Text("Cancel") }
-                TextButton(onClick = { OwnServices.set(context, k, address); onDismiss() }, enabled = address.isNotBlank()) { Text("Save") }
+                if (OwnServices.get(k) != null) TextButton(onClick = { OwnServices.set(context, k, null); onDismiss() }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_remove)) }
+                TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) }
+                TextButton(onClick = { OwnServices.set(context, k, address); onDismiss() }, enabled = address.isNotBlank()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save)) }
             }
         },
         dismissButton = {

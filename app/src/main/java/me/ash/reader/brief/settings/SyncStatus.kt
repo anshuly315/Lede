@@ -110,7 +110,7 @@ fun SyncStatusCard(viewModel: TroubleshootingViewModel = hiltViewModel()) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            TextButton(onClick = { viewModel.refreshNow() }, enabled = !busy) { Text("Refresh") }
+            TextButton(onClick = { viewModel.refreshNow() }, enabled = !busy) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_refresh)) }
         }
         if (logs.isNotEmpty()) {
             val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
@@ -127,7 +127,7 @@ fun SyncStatusCard(viewModel: TroubleshootingViewModel = hiltViewModel()) {
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { viewModel.clearSyncLogs(); logs.clear() }) { Text("Clear errors") }
+                TextButton(onClick = { viewModel.clearSyncLogs(); logs.clear() }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_clear_errors)) }
             }
         }
     }

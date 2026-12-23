@@ -223,14 +223,14 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             Column(Modifier.padding(horizontal = 24.dp)) {
                 Box(Modifier.fillMaxWidth()) {
-                    Text("View", style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_view), style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
                     androidx.compose.material3.IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterEnd)) {
                         androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Close, contentDescription = "Close")
                     }
                 }
                 if (listKey != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     // Lede (19 Dec): the button spots are the same on every list, so Buttons shows that instead of the list chip.
-                    if (tab == 2) Text("For every list", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    if (tab == 2) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_for_every_list), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
                     else ScopeChip(onlyHere, listName) { onlyHere = it }
                 }
@@ -334,7 +334,7 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                         // Lede (owner, 10 Dec): one sample story in this layout; tap a part to show or hide it.
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                             Label("Preview", null)
-                            Text("tap a part to show or hide it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_tap_a_part_to_show_or), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
                         }
                         LayoutPreview(mode, StoryParts(showAuthor, showDesc, showImage, showIcon, showName, showTime, colourLine, toggle))
@@ -420,7 +420,7 @@ private fun ScopeChip(onlyHere: Boolean, listName: String, onPick: (Boolean) -> 
             Modifier.clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small)).clickable { menu = true }.padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("For ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_for), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 if (onlyHere) "$listName only" else "all lists",
                 style = MaterialTheme.typography.labelLarge,
@@ -434,7 +434,7 @@ private fun ScopeChip(onlyHere: Boolean, listName: String, onPick: (Boolean) -> 
         }
         me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text("$listName only") }, onClick = { menu = false; onPick(true) })
-            DropdownMenuItem(text = { Text("All lists") }, onClick = { menu = false; onPick(false) })
+            DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_all_lists)) }, onClick = { menu = false; onPick(false) })
         }
     }
 }
@@ -640,7 +640,7 @@ internal fun ButtonSpots(showHeader: Boolean = true) {
         var menu by remember { mutableStateOf(false) }
         Box {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small)).clickable { menu = true }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("A tap", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_a_tap), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 Text(tapNames[b.aiTap].orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Icon(Icons.Outlined.ExpandMore, contentDescription = null, modifier = Modifier.padding(start = 2.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -675,7 +675,7 @@ private fun ListGesturesCard() {
     ) {
         Row(Modifier.height(40.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(androidx.compose.material.icons.Icons.Outlined.Swipe, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Gestures", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 10.dp))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_gestures), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 10.dp))
         }
         @Composable
         fun pick(name: String, value: String, options: List<Pair<String, () -> Unit>>) {

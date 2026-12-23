@@ -548,7 +548,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
                 .background(scheme.surface)
                 .padding(16.dp),
         ) {
-            androidx.compose.material3.Text("Sample article", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+            androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_sample_article), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
             androidx.compose.material3.Text(
                 if (short) "Tap the buttons below to try them." else
                 "The bar below is drawn at the height you pick. Its buttons grow and shrink with it, so you can " +
@@ -631,7 +631,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
                                 val halves = if (item.name == "SidePair") listOf(me.ash.reader.brief.reading.ArticleButtons.Item.Back, me.ash.reader.brief.reading.ArticleButtons.Item.Forward) else listOf(me.ash.reader.brief.reading.ArticleButtons.Item.Up, me.ash.reader.brief.reading.ArticleButtons.Item.Down)
                                 halves.forEach { h -> Box(Modifier.size(LocalPillSize.current * 0.8f), contentAlignment = Alignment.Center) { Icon(h.icon(), contentDescription = null, tint = content, modifier = Modifier.size(barIconSize(h.icon()))) } }
                             }
-                            if (words) Text("Prev  Next", style = MaterialTheme.typography.labelSmall, color = content)
+                            if (words) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_prev_next), style = MaterialTheme.typography.labelSmall, color = content)
                         } else dot(item.icon(), if (words) item.word else null, ring = item.nav, onIcon = when (item.name) {
                             "Read" -> Icons.Filled.Circle
                             "Star" -> Icons.Filled.Star

@@ -146,12 +146,12 @@ private fun EinkWelcome(f: TourFrame) {
             }
             Hairline()
             Spacer(Modifier.height(12.dp))
-            Text("All your news on one calm front page.", style = serif.copy(fontWeight = FontWeight.SemiBold, fontSize = 33.sp, lineHeight = 36.sp), color = scheme.onSurface)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_all_your_news_on_one_calm), style = serif.copy(fontWeight = FontWeight.SemiBold, fontSize = 33.sp, lineHeight = 36.sp), color = scheme.onSurface)
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 Column(Modifier.weight(1.05f)) {
                     PlateEight(Modifier.fillMaxWidth().aspectRatio(1f), live = !f.preview)
-                    Text("A new edition every morning. Nothing leaves this phone.", style = serif.copy(fontStyle = FontStyle.Italic, fontSize = 11.5.sp, lineHeight = 15.sp), color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_a_new_edition_every_morning_nothing), style = serif.copy(fontStyle = FontStyle.Italic, fontSize = 11.5.sp, lineHeight = 15.sp), color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Box(Modifier.width(1.dp).fillMaxHeight().background(scheme.onSurface))
@@ -395,7 +395,7 @@ private fun EinkHold(f: TourFrame) {
     PageColumn(f, topGap = 70.dp, horizontal = 22.dp) {
         EinkTitle("Last tip", "Hold for more")
         Spacer(Modifier.height(8.dp))
-        Text("Press and hold any story, folder or setting to see what else it can do.", style = serif.copy(fontSize = 15.sp, lineHeight = 21.sp), color = scheme.onSurface)
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_press_and_hold_any_story_folder), style = serif.copy(fontSize = 15.sp, lineHeight = 21.sp), color = scheme.onSurface)
         Spacer(Modifier.height(14.dp))
         Hairline()
         Column(Modifier.weight(1f)) {

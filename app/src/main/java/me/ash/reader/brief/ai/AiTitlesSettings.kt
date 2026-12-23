@@ -82,12 +82,12 @@ fun AiTitlesSettings() {
             title = { Text(if (kind == AiTitles.Kind.Plain) "Plain · the prompt" else "Shorter · the prompt") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(prompt, { prompt = it }, label = { Text("Instruction") }, minLines = 4, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), modifier = Modifier.fillMaxWidth())
-                    if (kind == AiTitles.Kind.Shorter) Text("{words} is the limit set on the slider.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedTextField(prompt, { prompt = it }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_instruction)) }, minLines = 4, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), modifier = Modifier.fillMaxWidth())
+                    if (kind == AiTitles.Kind.Shorter) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_words_is_the_limit_set_on), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            confirmButton = { TextButton(enabled = prompt.isNotBlank(), onClick = { at.pickPrompt(context, kind, prompt); editing = null }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { at.pickPrompt(context, kind, null); editing = null }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Lede's wording") } },
+            confirmButton = { TextButton(enabled = prompt.isNotBlank(), onClick = { at.pickPrompt(context, kind, prompt); editing = null }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save)) } },
+            dismissButton = { TextButton(onClick = { at.pickPrompt(context, kind, null); editing = null }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_lede_s_wording)) } },
         )
     }
 }

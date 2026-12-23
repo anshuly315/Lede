@@ -63,7 +63,7 @@ fun FrontTrending(myFeeds: Set<String>, onOpen: (Trend) -> Unit) {
             Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = if (open) "Close Trending" else "Open Trending", tint = colours.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp).size(20.dp))
         }
         if (open) {
-            if (all.isEmpty()) Text("Nothing several sites are covering in this window yet.", style = MaterialTheme.typography.bodySmall, color = colours.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            if (all.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_nothing_several_sites_are_covering_in), style = MaterialTheme.typography.bodySmall, color = colours.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
             all.take(shown).forEachIndexed { i, t ->
                 Row(Modifier.fillMaxWidth().clickable { onOpen(t) }.padding(horizontal = 20.dp, vertical = 8.dp)) {
                     Text("${i + 1}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colours.primary, modifier = Modifier.width(26.dp))

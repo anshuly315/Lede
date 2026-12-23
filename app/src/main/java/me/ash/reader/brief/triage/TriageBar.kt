@@ -538,7 +538,7 @@ internal fun TriageHeadlines(
                                 FeedIcon(feedName = a.feed.name, iconUrl = a.feed.icon, size = 14.dp)
                                 Spacer(Modifier.width(6.dp))
                                 Text(a.feed.name, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (id in opened) Text(" · opened", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+                                if (id in opened) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_opened), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
                             }
                             Text(
                                 a.article.title,

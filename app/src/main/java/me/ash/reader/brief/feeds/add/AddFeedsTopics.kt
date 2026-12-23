@@ -287,7 +287,7 @@ fun AllTopicsPage(a: AddFeedsActions) {
     val picked = choosing
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("More topics", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_more_topics), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text("${entries.size} sources", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Surface(

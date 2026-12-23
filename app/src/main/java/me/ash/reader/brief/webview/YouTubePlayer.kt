@@ -269,7 +269,7 @@ fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier, picture: Str
             TextButton(onClick = { link?.let { YouTubeCards.open(context, it) } }) {
                 Icon(Icons.Outlined.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Open in YouTube")
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_in_youtube))
             }
         }
     }

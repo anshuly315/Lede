@@ -307,11 +307,11 @@ private fun EinkBridge(ms: () -> Float, overApp: Boolean) {
                 }.graphicsLayer { alpha = page() * pieceAlpha(2) },
             ) {
                 val st = edLabel.copy(fontSize = 9.5.sp, letterSpacing = 1.2.sp)
-                Text("NO. 1", style = st, color = ink, maxLines = 1)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_1), style = st, color = ink, maxLines = 1)
                 Spacer(Modifier.weight(1f))
                 Text(date, style = st, color = ink, maxLines = 1)
                 Spacer(Modifier.weight(1f))
-                Text("YOUR EDITION", style = st, color = ink, maxLines = 1)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_your_edition), style = st, color = ink, maxLines = 1)
             }
             // Lede: from the tour's header to the masthead (0-1 s), and at the end onto the Feeds logo.
             Box(
@@ -374,7 +374,7 @@ internal fun PaperEdition(
             Row(Modifier.fillMaxWidth().printedAt(at, 100f)) {
                 Text(vol, style = edLabel, color = ink)
                 Spacer(Modifier.weight(1f))
-                Text("EST. 2026", style = edLabel, color = ink)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_est_2026), style = edLabel, color = ink)
             }
             Spacer(Modifier.height(6.dp))
             Box(Modifier.fillMaxWidth().height(4.dp).printedAt(at, 100f).background(ink))
@@ -436,7 +436,7 @@ internal fun PaperEdition(
             }
         } else {
             Spacer(Modifier.height(18.dp))
-            Text("News, understood.", style = TextStyle(fontFamily = NewsreaderFontFamily, fontStyle = FontStyle.Italic, fontSize = 17.sp), color = ink, modifier = Modifier.printedAt(at, 1750f))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_news_understood_2), style = TextStyle(fontFamily = NewsreaderFontFamily, fontStyle = FontStyle.Italic, fontSize = 17.sp), color = ink, modifier = Modifier.printedAt(at, 1750f))
             Spacer(Modifier.weight(.58f))
         }
     }
@@ -489,7 +489,7 @@ fun EinkMasthead(onFinished: () -> Unit) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - seg(clock.value, MAST_HOLD, MAST_HOLD + EINK_FADE) }.background(scheme.surface)) {
                 PaperEdition(
                     top = { },
-                    topRight = { Text("YOUR EDITION", style = edLabel, color = scheme.onSurface) },
+                    topRight = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_your_edition), style = edLabel, color = scheme.onSurface) },
                     columns = false,
                     ears = EinkEdition.ears,
                     vol = "VOL. I · NO. $number",

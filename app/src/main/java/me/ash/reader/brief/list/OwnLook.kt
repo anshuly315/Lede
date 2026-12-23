@@ -54,13 +54,13 @@ fun OwnLookRow(key: String?, onReset: () -> Unit = {}) {
     ) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
-            Text("Own look", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_own_look), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             Text(
                 if (parts.isEmpty()) "Its own text and spacing" else parts.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        TextButton(onClick = { ListLook.reset(context, key); onReset() }) { Text("Reset") }
+        TextButton(onClick = { ListLook.reset(context, key); onReset() }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_reset)) }
     }
 }

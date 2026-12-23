@@ -76,7 +76,7 @@ fun AiActionsSection() {
         FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { adding = true }) {
             Icon(Icons.Outlined.Add, null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Add")
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_add))
         }
     }
     Text(
@@ -122,11 +122,11 @@ fun AiActionsSection() {
             }
         }
         if (actions.isEmpty()) {
-            Text("No actions. Tap Add to make one.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(8.dp))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_actions_tap_add_to_make), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(8.dp))
         }
     }
     if (actions != AiActions.defaults) {
-        TextButton(onClick = { AiActions.reset(context) }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Restore the default actions") }
+        TextButton(onClick = { AiActions.reset(context) }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_restore_the_default_actions)) }
     }
     Spacer(Modifier.height(20.dp))
 
@@ -161,8 +161,8 @@ private fun ActionRow(action: AiAction, shape: androidx.compose.ui.graphics.Shap
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "More") }
                 me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { // Lede: the jelly menu
-                    DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; onEdit() })
-                    DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete() })
+                    DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_edit)) }, onClick = { menu = false; onEdit() })
+                    DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_delete)) }, onClick = { menu = false; onDelete() })
                 }
             }
         }
@@ -178,17 +178,17 @@ private fun ActionDialog(action: AiAction?, onDismiss: () -> Unit, onSave: (Stri
         title = { Text(if (action == null) "New AI action" else "Edit AI action") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_name)) }, singleLine = true, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
                     prompt, { prompt = it },
-                    label = { Text("Instruction") },
+                    label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_instruction)) },
                     supportingText = { Text("What the AI should do with the article, e.g. \"List three questions this article leaves open.\" You can write {title}, {content} and {language}; they are filled in for you.") },
                     minLines = 4, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
-        confirmButton = { TextButton(enabled = name.isNotBlank() && prompt.isNotBlank(), onClick = { onSave(name, prompt) }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(enabled = name.isNotBlank() && prompt.isNotBlank(), onClick = { onSave(name, prompt) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
     )
 }
 
@@ -256,10 +256,10 @@ private fun SummaryStylesSection() {
             onDismissRequest = { editing = null },
             title = { Text(st.label) },
             text = {
-                OutlinedTextField(prompt, { prompt = it }, label = { Text("Instruction") }, minLines = 4, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(prompt, { prompt = it }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_instruction)) }, minLines = 4, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), modifier = Modifier.fillMaxWidth())
             },
-            confirmButton = { TextButton(enabled = prompt.isNotBlank(), onClick = { SummaryStyle.setPrompt(context, st, prompt); version++; editing = null }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { SummaryStyle.setPrompt(context, st, null); version++; editing = null }) { Text("Reset") } },
+            confirmButton = { TextButton(enabled = prompt.isNotBlank(), onClick = { SummaryStyle.setPrompt(context, st, prompt); version++; editing = null }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save)) } },
+            dismissButton = { TextButton(onClick = { SummaryStyle.setPrompt(context, st, null); version++; editing = null }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_reset)) } },
         )
     }
 }

@@ -97,7 +97,7 @@ fun CloudBackupRows() {
                     )
                 }
             },
-            confirmButton = { TextButton(onClick = { details = null }) { Text("Close") } },
+            confirmButton = { TextButton(onClick = { details = null }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_close)) } },
             dismissButton = {
                 TextButton(onClick = {
                     details = null
@@ -105,7 +105,7 @@ fun CloudBackupRows() {
                         withContext(Dispatchers.IO) { runCatching { t.disconnect(context) } }
                         CloudSignIn.disconnected(context, t)
                     }
-                }) { Text("Disconnect") }
+                }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_disconnect)) }
             },
         )
     }
@@ -119,7 +119,7 @@ fun CloudBackupRows() {
         me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { if (!busy) davDialog = false },
             icon = { androidx.compose.material3.Icon(Icons.Outlined.Dns, contentDescription = null) },
-            title = { Text("Nextcloud or WebDAV") },
+            title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_nextcloud_or_webdav)) },
             text = {
                 Column {
                     Text(
@@ -128,18 +128,18 @@ fun CloudBackupRows() {
                     )
                     OutlinedTextField(
                         value = url, onValueChange = { url = it }, singleLine = true,
-                        label = { Text("Server address") }, placeholder = { Text("https://cloud.example.com") },
+                        label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_server_address)) }, placeholder = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_https_cloud_example_com)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                     )
                     OutlinedTextField(
                         value = user, onValueChange = { user = it }, singleLine = true,
-                        label = { Text("User name") },
+                        label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_user_name)) },
                         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                     )
                     OutlinedTextField(
                         value = password, onValueChange = { password = it }, singleLine = true,
-                        label = { Text("App password") },
+                        label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_app_password)) },
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -166,7 +166,7 @@ fun CloudBackupRows() {
                     },
                 ) { Text(if (busy) "Checking…" else "Connect") }
             },
-            dismissButton = { TextButton(enabled = !busy, onClick = { davDialog = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(enabled = !busy, onClick = { davDialog = false }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
         )
     }
 }

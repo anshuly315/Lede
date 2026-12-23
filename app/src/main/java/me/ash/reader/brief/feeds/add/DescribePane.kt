@@ -174,7 +174,7 @@ private fun BeehiivRow(title: String, home: String, known: Boolean?, a: AddFeeds
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (f != null) androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { openLink(context, "https://kill-the-newsletter.com/") }) { Text("By email") }
+        if (f != null) androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { openLink(context, "https://kill-the-newsletter.com/") }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_by_email)) }
     }
 }
 
@@ -191,7 +191,7 @@ internal fun PodcastResults(a: AddFeedsActions, picks: List<FeedCatalogue.Entry>
         ResultsTitle("Top podcasts " + (PodcastDirectory.countryOverride?.let { "in " + Places.name(it) } ?: "where you are"))
         PodcastsInLanguage(top, a) // Lede (19 Dec, step 7): only the chosen languages
     }
-    Text("Charts: Apple's podcast directory, as GlassCast uses it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_charts_apple_s_podcast_directory_as), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
 }
 
 /** A topic: its sub-groups (World, Languages) and each site with its newest stories in a sideways row. */
@@ -213,7 +213,7 @@ fun TopicPage(id: String, a: AddFeedsActions) {
         nbAll.orEmpty().filter { it.kind == FeedCatalogue.Kind.Site && it.category == c && FollowKey.of(it.url) !in have }.sortedByDescending { it.readers }
     }
     var moreShown by remember(id) { mutableIntStateOf(20) }
-    Text("%,d feeds".format(all.size + more.size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_d_feeds).format(all.size + more.size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (groups.size > 1) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (listOf<String?>(null) + groups).forEach { g ->
@@ -234,8 +234,8 @@ fun TopicPage(id: String, a: AddFeedsActions) {
     if (sub == null && more.isNotEmpty()) {
         SectionTitle("More in this topic")
         more.take(moreShown).forEach { e -> SourceItem(e.copy(desc = if (e.readers > 0) "%,d NewsBlur readers".format(e.readers) else e.desc), a, card = false) }
-        if (more.size > moreShown) TextButton(onClick = { moreShown += 40 }) { Text("Show more (%,d)".format(more.size - moreShown)) }
-        Text("From NewsBlur's open catalogue.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+        if (more.size > moreShown) TextButton(onClick = { moreShown += 40 }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_show_more_d).format(more.size - moreShown)) }
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_from_newsblur_s_open_catalogue), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
     }
 }
 
@@ -249,7 +249,7 @@ fun SitePage(page: AddPage.Site, a: AddFeedsActions) {
     var failed by remember(page.url) { mutableStateOf(false) }
     LaunchedEffect(page.url) { val p = FeedPreview.load(context, page.url); if (p != null) preview = p; failed = p == null && preview == null }
     Row(Modifier.fillMaxWidth()) {
-        TextButton(onClick = { a.options(entry.url) }) { Text("Options…") }
+        TextButton(onClick = { a.options(entry.url) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_options)) }
         Spacer(Modifier.weight(1f))
         ViewButton()
     }
@@ -262,12 +262,12 @@ fun SitePage(page: AddPage.Site, a: AddFeedsActions) {
             preview?.items?.firstOrNull()?.date?.takeIf { it > 0 }?.let { if (System.currentTimeMillis() - it > 7 * 86_400_000L) "Updated ${FeedPreview.ago(it)}" else "Updated ${FeedPreview.ago(it)} ago" } ?: "", // Lede (19 Dec): no "10 Dec ago"
         ).filter { it.isNotBlank() }
         if (facts.isNotEmpty()) Text(facts.joinToString("  ·  ").uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
-        TextButton(onClick = { openLink(context, entry.url) }) { Text("Website ↗") }
+        TextButton(onClick = { openLink(context, entry.url) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_website)) }
     }
     Column(Modifier.fillMaxWidth().pinchToResizeList()) {
         when {
             preview != null -> preview!!.items.forEach { StoryRow(it, entry.title) }
-            failed -> Text("Couldn't load its stories now. You can still follow it.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+            failed -> Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_couldn_t_load_its_stories_now), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
             else -> me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
         }
     }
@@ -288,8 +288,8 @@ fun SiteFollowBar(page: AddPage.Site, a: AddFeedsActions) {
         visible = confirm,
         onDismissRequest = { confirm = false },
         title = { Text("Unfollow ${entry.title}?") },
-        text = { Text("Its articles are removed from Lede. You can follow it again any time.") },
-        confirmButton = { TextButton(onClick = { confirm = false; unfollow(entry.url) }) { Text("Unfollow") } },
+        text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_its_articles_are_removed_from_lede)) },
+        confirmButton = { TextButton(onClick = { confirm = false; unfollow(entry.url) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_unfollow)) } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(android.R.string.cancel)) } },
     )
     // Lede (8 Dec motion batch): Follow shrinks into a spinner, then opens out as Following (TKSubmitTransition).
@@ -443,24 +443,24 @@ fun DescribePane(a: AddFeedsActions) {
             else "✦ The AI ticked the ${chosen.size} that fit \"$asked\" best. Untick or tick others, then Make a folder."
         }
     }
-    Text("Describe what you want to read. Lede looks in its own list first; you can then search further.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_describe_what_you_want_to_read), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
     Surface(shape = AddLook.r(16), color = addFill(), border = addBorder(), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
         Box(Modifier.padding(14.dp).heightIn(min = 56.dp)) {
             BasicTextField(state = text, textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), modifier = Modifier.fillMaxWidth())
-            if (text.text.isEmpty()) Text("e.g. child psychiatry in India, or news in Spanish", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (text.text.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_e_g_child_psychiatry_in_india), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
         Surface(shape = AddLook.pill, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clip(AddLook.pill).clickable { findInLede() }) {
             Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Search, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary); Spacer(Modifier.width(6.dp))
-                Text("Find feeds", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_find_feeds), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
             }
         }
     }
     fromLede?.let { list ->
         SectionTitle("In Lede's list")
-        if (list.isEmpty()) Text("Nothing in Lede's list for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (list.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_nothing_in_lede_s_list_for), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         list.forEach { SourceItem(it, a, card = false) }
         if (further == null) {
             // Lede (owner, 19 Dec, step 5): choose where to look; the choice is remembered.
@@ -513,8 +513,8 @@ fun DescribePane(a: AddFeedsActions) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.AutoAwesome, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text("Make one folder from these", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                    Text("The AI ticks the best from every source and names the folder; you can change both", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_one_folder_from_these), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_the_ai_ticks_the_best_from), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
                 }
             }
         }
@@ -550,12 +550,12 @@ internal fun NewsletterByEmail() {
     val context = LocalContext.current
     Surface(shape = AddLook.r(18), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
-            Text("Get any newsletter by email", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_get_any_newsletter_by_email), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
             Text(
                 "Make a private address at Kill the Newsletter, subscribe to the newsletter with it, then paste the feed link it gives you in the box above.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.padding(top = 4.dp),
             )
-            androidx.compose.material3.FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { openLink(context, "https://kill-the-newsletter.com/") }, modifier = Modifier.padding(top = 8.dp)) { Text("Make an address") }
+            androidx.compose.material3.FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { openLink(context, "https://kill-the-newsletter.com/") }, modifier = Modifier.padding(top = 8.dp)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_an_address)) }
         }
     }
 }
@@ -569,7 +569,7 @@ internal fun TelegramPane(a: AddFeedsActions) {
     Column(Modifier.padding(top = 12.dp)) {
         androidx.compose.material3.OutlinedTextField(
             value = name, onValueChange = { name = it },
-            placeholder = { Text("Channel names or t.me links") },
+            placeholder = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_channel_names_or_t_me_links)) },
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
             singleLine = true, shape = AddLook.r(14), modifier = Modifier.fillMaxWidth(),
         )
@@ -587,21 +587,21 @@ internal fun TelegramPane(a: AddFeedsActions) {
             var card by remember { mutableStateOf(false) }
             var keepFor by remember { mutableStateOf(false) }
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (channels.size == 1) androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { card = true }) { Text("See the channel") }
-                androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { keepFor = true }) { Text("Keep posts…") }
+                if (channels.size == 1) androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { card = true }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_see_the_channel)) }
+                androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { keepFor = true }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_keep_posts)) }
             }
             if (card) TelegramChannelCard(channel, a) { card = false }
             if (keepFor) KeepPostsDialog(channels, a) { keepFor = false }
             // Lede (owner, 19 Dec, step 2): the same channel through the owner's own RSSHub, when one is set.
             if (channels.size == 1) me.ash.reader.brief.discover.OwnServices.rsshubFeed("/telegram/channel/$channel")?.let { hub ->
                 androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { a.follow(hub, "@$channel") }, modifier = Modifier.padding(top = 6.dp)) {
-                    Text("Follow through your RSSHub")
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_follow_through_your_rsshub))
                 }
             }
             var words by remember { mutableStateOf("") }
             androidx.compose.material3.OutlinedTextField(
                 value = words, onValueChange = { words = it },
-                placeholder = { Text("Only posts about… (words, #hashtag, -leave out)") },
+                placeholder = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_only_posts_about_words_hashtag_leave)) },
                 singleLine = true, shape = AddLook.r(14), modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
             )
             if (words.isNotBlank()) {
@@ -641,7 +641,7 @@ private fun TelegramChannelSearch(a: AddFeedsActions) {
     val skip = setOf("joinchat", "addstickers", "addemoji", "share", "proxy", "socks", "login", "contact", "iv", "setlanguage", "addtheme", "boost")
     androidx.compose.material3.OutlinedTextField(
         value = words, onValueChange = { words = it },
-        placeholder = { Text("Find channels about… (your SearXNG)") },
+        placeholder = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_find_channels_about_your_searxng)) },
         leadingIcon = { Icon(Icons.Outlined.Search, null) },
         singleLine = true, shape = AddLook.r(14), modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
     )
@@ -664,7 +664,7 @@ private fun TelegramChannelSearch(a: AddFeedsActions) {
     when {
         list == null -> LoadingRows()
         why != null -> SourceProblem("Your SearXNG", why) { retry++ }
-        list.isEmpty() -> Text("No public channels found for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        list.isEmpty() -> Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_public_channels_found_for_that), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else -> list.take(12).forEach { if (AddSelect.on) SourceItem(it, a, card = false) else TelegramChannelRow(it, a) } // Lede (step 6): picture, size and pace; tap for the card
     }
 }
@@ -688,7 +688,7 @@ fun GoogleNewsPane(a: AddFeedsActions) {
         if (term.isNotBlank()) androidx.compose.material3.Button(shape = me.ash.reader.brief.ui.ledeButtonShape(),
             onClick = { a.follow(me.ash.reader.brief.foryou.GoogleNews.searchFeed(term.trim(), edition), "Google News: " + term.trim()) },
             modifier = Modifier.padding(top = 10.dp),
-        ) { Text("Follow this search") }
+        ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_follow_this_search)) }
         SectionTitle("Sections · " + edition.label)
         me.ash.reader.brief.foryou.GoogleNews.Section.entries.forEach { sec ->
             SourceItem(

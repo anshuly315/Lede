@@ -787,7 +787,7 @@ private fun PictureFullScreen(
             ) {
                 if (picture.title.isNotBlank()) picture.title.let { Text(it, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                 Text(credit, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("Swipe for other days", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f), modifier = Modifier.padding(top = 4.dp))
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_swipe_for_other_days), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f), modifier = Modifier.padding(top = 4.dp))
             }
         }
     }

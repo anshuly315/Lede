@@ -378,7 +378,7 @@ fun CustomColourSheet(start: Color, onDismiss: () -> Unit, onTry: (String) -> Un
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 24.dp).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Custom colour", style = MaterialTheme.typography.titleLarge)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_custom_colour), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(12.dp))
             val bmp = photo
             if (bmp != null) {
@@ -398,12 +398,12 @@ fun CustomColourSheet(start: Color, onDismiss: () -> Unit, onTry: (String) -> Un
                             }
                         },
                 )
-                TextButton(onClick = { photo = null }) { Text("Back to the colour wheel") }
+                TextButton(onClick = { photo = null }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_back_to_the_colour_wheel)) }
             } else {
                 ColourWheel(hue, sat, value, Modifier.size(200.dp)) { h, s -> hue = h; sat = s; hexText = hexOf(colour()) }
             }
             Spacer(Modifier.height(8.dp))
-            Text("Brightness", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.Start))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_brightness), style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.Start))
             me.ash.reader.brief.ui.BriefSlider(value = value, onValueChange = { value = it; hexText = hexOf(colour()) }, valueRange = 0.15f..1f, modifier = Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Box(Modifier.size(44.dp).clip(CircleShape).background(colour()))
@@ -415,7 +415,7 @@ fun CustomColourSheet(start: Color, onDismiss: () -> Unit, onTry: (String) -> Un
                     },
                     prefix = { Text("#") },
                     singleLine = true,
-                    label = { Text("Hex code") },
+                    label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_hex_code)) },
                     modifier = Modifier.weight(1f),
                 )
                 recent.forEach { hex ->
@@ -427,10 +427,10 @@ fun CustomColourSheet(start: Color, onDismiss: () -> Unit, onTry: (String) -> Un
                 TextButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
                     Icon(Icons.Outlined.Image, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Pick from a photo")
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_pick_from_a_photo))
                 }
                 Spacer(Modifier.weight(1f))
-                Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { onUse(hexOf(colour())) }) { Text("Use") }
+                Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { onUse(hexOf(colour())) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_use)) }
             }
             Spacer(Modifier.height(12.dp))
         }

@@ -134,8 +134,8 @@ private fun GistCardBody(
             }
             when (val l = line) {
                 GistLine.NeedsModel -> {
-                    Text("No AI model is set up yet, so there is no gist to write.", style = MaterialTheme.typography.bodyLarge)
-                    TextButton(onClick = onAiSettings, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("Set up AI") }
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_ai_model_is_set_up), style = MaterialTheme.typography.bodyLarge)
+                    TextButton(onClick = onAiSettings, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_set_up_ai)) }
                 }
                 is GistLine.Error -> Text(l.message, style = MaterialTheme.typography.bodyLarge, color = scheme.error)
                 is GistLine.Ready -> Text(
@@ -159,7 +159,7 @@ private fun GistCardBody(
                     // Written: open The Lede page with it (no second AI call).
                     is GistLine.Done -> if (l.count > 0) Button(onClick = onReadGist, shape = Corner.Pill) {
                         Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text("Read the gist", modifier = Modifier.padding(start = 8.dp))
+                        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_read_the_gist), modifier = Modifier.padding(start = 8.dp))
                     }
                     // Not written yet (or it failed): only this button asks the AI.
                     is GistLine.Ready, is GistLine.Error, is GistLine.Writing -> Button(

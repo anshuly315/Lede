@@ -443,14 +443,14 @@ internal fun InSettingsLine(f: TourFrame) {
     val scheme = MaterialTheme.colorScheme
     var open by remember { mutableStateOf(false) }
     Column {
-        Text("IN SETTINGS", style = TextStyle(fontFamily = GoogleSansFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = 1.4.sp), color = pal.muted)
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_in_settings), style = TextStyle(fontFamily = GoogleSansFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = 1.4.sp), color = pal.muted)
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.padding(horizontal = 8.dp)) {
                 RevealTitle("Colour", open, { if (!f.preview) open = !open }, style = SansLabel.copy(fontSize = 14.sp), color = scheme.onSurface)
             }
             Spacer(Modifier.width(12.dp))
-            Text("Hold a dotted word for its hidden options", style = SansBody.copy(fontSize = 13.sp, lineHeight = 18.sp), color = pal.muted)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_hold_a_dotted_word_for_its), style = SansBody.copy(fontSize = 13.sp, lineHeight = 18.sp), color = pal.muted)
         }
     }
 }

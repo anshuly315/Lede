@@ -315,7 +315,7 @@ fun GlassPreview(modifier: Modifier = Modifier) {
         androidx.compose.foundation.layout.Row(Modifier.matchParentSize().layerBackdrop(backdrop)) {
             colours.forEach { c ->
                 Box(Modifier.weight(1f).fillMaxHeight().background(c), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                    androidx.compose.material3.Text("Aa", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                    androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_aa), color = Color.White, style = MaterialTheme.typography.titleLarge)
                 }
             }
         }

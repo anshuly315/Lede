@@ -458,22 +458,22 @@ fun androidx.compose.foundation.layout.ColumnScope.FeedsHoldItems(
     onLook: (() -> Unit)? = null,
 ) {
     androidx.compose.material3.DropdownMenuItem(
-        text = { Text("Open") },
+        text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open)) },
         leadingIcon = { androidx.compose.material3.Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) },
         onClick = { close(); onOpen() },
     )
     androidx.compose.material3.DropdownMenuItem(
-        text = { Text("Mark all as read") },
+        text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_mark_all_as_read)) },
         leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.DoneAll, null) },
         onClick = { close(); onMarkRead() },
     )
     androidx.compose.material3.DropdownMenuItem(
-        text = { Text("Options…") },
+        text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_options)) },
         leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Tune, null) },
         onClick = { close(); onOptions() },
     )
     if (onLook != null) androidx.compose.material3.DropdownMenuItem(
-        text = { Text("Colour and icon") },
+        text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_colour_and_icon)) },
         leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Palette, null) },
         onClick = { close(); onLook() },
     )

@@ -306,7 +306,7 @@ private fun SizeCard(
                     Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(Corner.Small))
                         .background(scheme.surfaceContainerLowest).padding(horizontal = 10.dp, vertical = 8.dp)
                 ) {
-                    Text("EXAMPLE", style = MaterialTheme.typography.labelSmall, color = scheme.primary)
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_example), style = MaterialTheme.typography.labelSmall, color = scheme.primary)
                     Text(size.example, style = MaterialTheme.typography.bodySmall)
                 }
                 if (!downloadable) {
@@ -322,12 +322,12 @@ private fun SizeCard(
                         OutlinedButton(onClick = onOpenPage) {
                             Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Hugging Face")
+                            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_hugging_face))
                         }
                         OutlinedButton(onClick = onImport) {
                             Icon(Icons.Outlined.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Import file")
+                            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_import_file))
                         }
                     }
                 }
@@ -346,7 +346,7 @@ private fun CompareSizes() {
             .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
         Text(SAMPLE_TITLE, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
-        Text("Sample article · 1,100 words", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_sample_article_1_100_words), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
     }
     Spacer(Modifier.height(10.dp))
     ModelSize.entries.forEach { s ->

@@ -313,7 +313,7 @@ fun BottomBarPage(onBack: () -> Unit) {
                             BriefLook.setReadingBarPadding(context, 10f)
                         },
                         modifier = Modifier.padding(start = 12.dp, top = 8.dp),
-                    ) { androidx.compose.material3.Text("↺ Back to Lede's bar settings") }
+                    ) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_back_to_lede_s_bar_settings)) }
                     Spacer(Modifier.height(24.dp))
                     Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
                 }

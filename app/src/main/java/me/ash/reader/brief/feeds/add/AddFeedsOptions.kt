@@ -46,10 +46,10 @@ fun FollowOptionsSheet(
     me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding()) {
-            Text("Follow options", style = MaterialTheme.typography.titleLarge)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_follow_options), style = MaterialTheme.typography.titleLarge)
             Text(url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Spacer(Modifier.height(16.dp))
-            Text("Folder", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_folder), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 groups.forEach { (id, name) -> FilterChip(selected = group == id, onClick = { group = id }, label = { Text(name) }) }
             }
@@ -57,7 +57,7 @@ fun FollowOptionsSheet(
             OptionRow("Full article", "Fetch the whole article, not just the feed's summary", full) { full = it }
             OptionRow("Notify me", "A notification when this site posts", notify) { notify = it }
             Spacer(Modifier.height(16.dp))
-            Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { onFollow(group, full, notify) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Follow") }
+            Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { onFollow(group, full, notify) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_follow)) }
             Spacer(Modifier.height(16.dp))
         }
     }

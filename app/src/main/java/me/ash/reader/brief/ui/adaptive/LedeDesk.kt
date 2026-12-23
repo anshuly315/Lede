@@ -258,7 +258,7 @@ fun LedeSidebar(folded: Boolean, actions: DeskActions, overlay: Boolean = false)
             }) {
                 Icon(if (folded) Icons.Outlined.Menu else Icons.Outlined.MenuOpen, contentDescription = if (folded) "Open the sidebar" else "Fold the sidebar")
             }
-            if (!folded) Text("Lede", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp))
+            if (!folded) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_lede), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp))
         }
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
         // Lede (owner, 21 Dec): folded, the folders fit the strip: rows of 40 dp, and when they still don't fit, the

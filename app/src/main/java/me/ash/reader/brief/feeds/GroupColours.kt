@@ -236,7 +236,7 @@ fun GroupColourPicker(
     LaunchedEffect(Unit) { GroupColours.load(context) }
     Column(Modifier.fillMaxWidth().padding(bottom = if (inDialog) 12.dp else 20.dp)) {
         if (inDialog) {
-            Text("Colour", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_colour), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             androidx.compose.foundation.layout.Spacer(Modifier.size(4.dp))
         } else me.ash.reader.brief.ui.SheetSection("Colour")
         if (me.ash.reader.brief.ui.style.BriefStyle.paper) {
@@ -294,7 +294,7 @@ fun GroupColourPicker(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text("Colour its stories too", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_colour_its_stories_too), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                     Text(
                         "The feed colour line on this folder's stories uses the folder's colour",
                         style = MaterialTheme.typography.bodyMedium,

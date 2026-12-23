@@ -83,8 +83,8 @@ internal fun BrowseRedditRow() {
             Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(addIcon("brand_reddit"), null, Modifier.size(28.dp), tint = if (AddLook.paper) scheme.onSurface else Color(0xFFFF4500))
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text("Browse Reddit", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
-                    Text("Opens reddit.com inside Lede. Posts stay there.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_browse_reddit), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_opens_reddit_com_inside_lede_posts), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                 }
                 Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
             }

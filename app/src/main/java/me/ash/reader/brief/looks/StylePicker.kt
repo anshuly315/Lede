@@ -138,7 +138,7 @@ private fun StylePickerPage(onUse: (StartStyle) -> Unit, onSkip: () -> Unit, pla
                     LedeWordmark(52.dp, swish = true, showTag = false)
                 }
                 Column(Modifier.graphicsLayer { alpha = heading(); translationY = (1f - heading()) * 14.dp.toPx() }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Pick your style", style = selected.titleStyle(if (selected == StartStyle.Expressive) 29f else 30f).copy(fontWeight = if (selected == StartStyle.Expressive) FontWeight.Bold else FontWeight.SemiBold), color = ink, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 14.dp))
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_pick_your_style), style = selected.titleStyle(if (selected == StartStyle.Expressive) 29f else 30f).copy(fontWeight = if (selected == StartStyle.Expressive) FontWeight.Bold else FontWeight.SemiBold), color = ink, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 14.dp))
                     Text(
                         "The whole app follows it. Change it any time in Colour & style.",
                         style = SansBody.copy(fontSize = 13.5.sp, lineHeight = 19.sp), color = muted, textAlign = TextAlign.Center,
@@ -226,7 +226,7 @@ private fun StylePickerPage(onUse: (StartStyle) -> Unit, onSkip: () -> Unit, pla
                             Modifier.weight(1f).height(52.dp).clip(shape).border(1.5.dp, ink.copy(alpha = .8f), shape)
                                 .clickable { haptic.performHapticFeedback(HapticFeedbackType.ContextClick); onSkip() },
                             contentAlignment = Alignment.Center,
-                        ) { Text("Skip", style = SansLabel, color = ink) }
+                        ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_skip), style = SansLabel, color = ink) }
                         Box(
                             Modifier.weight(2f).height(52.dp).clip(shape).background(fill)
                                 .clickable { haptic.performHapticFeedback(HapticFeedbackType.Confirm); onUse(selected) },

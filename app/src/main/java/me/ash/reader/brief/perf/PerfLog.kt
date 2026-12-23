@@ -250,7 +250,7 @@ fun PerfLogButton() {
                 context.showToast("Stutter log copied")
             }
         ) {
-            Text("Copy stutter log")
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_copy_stutter_log))
         }
     }
 }

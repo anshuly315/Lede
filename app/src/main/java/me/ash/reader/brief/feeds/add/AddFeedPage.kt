@@ -471,7 +471,7 @@ fun AddFeedPage(
                                 startTab = 7
                             },
                             modifier = Modifier.padding(top = 8.dp),
-                        ) { Text("Make a feed from this page") }
+                        ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_a_feed_from_this_page)) }
                     }
                     // Lede (owner, 6 Dec): the platform chips that sat here are now buttons on the start page.
                     platformHint?.takeIf { query.isNotBlank() }?.let {
@@ -629,13 +629,13 @@ fun AddFeedPage(
                 var asTopic by remember { mutableStateOf(words != null) }
                 me.ash.reader.brief.ui.InWindowAlertDialog(
                     onDismissRequest = { askFolder = false },
-                    title = { Text("Make a folder") },
+                    title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_a_folder)) },
                     text = {
                         Column {
                             Text("${AddSelect.picked.size} feeds go into a new folder on the Feeds page.", style = MaterialTheme.typography.bodyMedium)
                             androidx.compose.material3.OutlinedTextField(
-                                value = folder, onValueChange = { folder = it; AddSelect.folderHintByAi = false }, label = { Text("Folder name") }, singleLine = true, modifier = Modifier.padding(top = 10.dp),
-                                supportingText = if (AddSelect.folderHintByAi) ({ Text("✦ Named by AI · type over it if you like") }) else null,
+                                value = folder, onValueChange = { folder = it; AddSelect.folderHintByAi = false }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_folder_name)) }, singleLine = true, modifier = Modifier.padding(top = 10.dp),
+                                supportingText = if (AddSelect.folderHintByAi) ({ Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_named_by_ai_type_over_it)) }) else null,
                             )
                             if (words != null) Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Also a topic folder (✦ ${words.joinToString(" · ")} on the Feeds page)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
@@ -654,9 +654,9 @@ fun AddFeedPage(
                                 }
                             } })
                             AddSelect.clear(); askFolder = false
-                        }) { Text("Make folder") }
+                        }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_folder)) }
                     },
-                    dismissButton = { androidx.compose.material3.TextButton(onClick = { askFolder = false }) { Text("Cancel") } },
+                    dismissButton = { androidx.compose.material3.TextButton(onClick = { askFolder = false }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
                 )
             }
             optionsFor?.let { url ->

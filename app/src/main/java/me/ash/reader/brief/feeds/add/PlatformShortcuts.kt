@@ -171,7 +171,7 @@ internal fun SelectBar(count: Int, onAdd: () -> Unit, onFolder: () -> Unit) {
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("$count selected", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            androidx.compose.material3.OutlinedButton(onClick = onFolder, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Make a folder") }
+            androidx.compose.material3.OutlinedButton(onClick = onFolder, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_a_folder)) }
             Spacer(Modifier.width(8.dp))
             androidx.compose.material3.Button(onClick = onAdd, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Add $count") }
         }

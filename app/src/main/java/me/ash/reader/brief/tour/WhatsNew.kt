@@ -223,7 +223,7 @@ private fun WhatsNewPage(releases: List<WhatsNew.Release>, sinceLast: Boolean) {
                     // E-ink: set as a newspaper page: a "Stop press" line between rules.
                     Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp)) {
                         me.ash.reader.brief.looks.EinkDoubleRule()
-                        Text("STOP PRESS", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.6.sp), color = scheme.onSurface, modifier = Modifier.padding(vertical = 6.dp))
+                        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_stop_press), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.6.sp), color = scheme.onSurface, modifier = Modifier.padding(vertical = 6.dp))
                         Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.onSurface))
                     }
                 }
@@ -272,7 +272,7 @@ private fun WhatsNewPage(releases: List<WhatsNew.Release>, sinceLast: Boolean) {
                 shape = me.ash.reader.brief.ui.ledeButtonShape(),
                 onClick = { WhatsNew.dismiss() },
                 modifier = Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp).height(52.dp),
-            ) { Text("Got it") }
+            ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_got_it)) }
         }
     }
 }
@@ -314,6 +314,6 @@ private fun Highlight(n: WhatsNew.Note, index: Int, shape: RoundedCornerShape) {
             shape = me.ash.reader.brief.ui.ledeButtonShape(),
             onClick = { me.ash.reader.brief.ui.LedeHaptics.tick(); WhatsNew.reopenAfterTry = !WhatsNew.sinceLast; WhatsNew.dismiss(); LedeTour.showMe = n.target },
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-        ) { Text("Try it", maxLines = 1, softWrap = false) }
+        ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_try_it), maxLines = 1, softWrap = false) }
     }
 }

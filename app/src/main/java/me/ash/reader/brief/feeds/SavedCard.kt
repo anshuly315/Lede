@@ -219,7 +219,7 @@ private fun SavedStrip(group: Group, onOpenArticle: (String) -> Unit) {
         .collectAsState(initial = emptyList())
     val scheme = MaterialTheme.colorScheme
     if (articles.isEmpty()) {
-        Text("Nothing saved yet", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 44.dp, bottom = 12.dp))
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_nothing_saved_yet), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 44.dp, bottom = 12.dp))
         return
     }
     LazyRow(

@@ -94,7 +94,7 @@ internal fun TelegramChannelRow(e: FeedCatalogue.Entry, a: AddFeedsActions) {
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-        if (failed == null) TextButton(onClick = { a.follow(TelegramFeed.addressOf(listOf(name)), info?.title ?: "@$name") }, shape = ledeButtonShape()) { Text("＋ Follow") }
+        if (failed == null) TextButton(onClick = { a.follow(TelegramFeed.addressOf(listOf(name)), info?.title ?: "@$name") }, shape = ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_follow_2)) }
     }
     if (open) TelegramChannelCard(name, a) { open = false }
 }
@@ -134,10 +134,10 @@ internal fun TelegramChannelCard(name: String, a: AddFeedsActions, onDismiss: ()
                                 style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f),
                             )
                             info.posts.firstOrNull()?.publishedDate?.let { d ->
-                                Text("last post " + android.text.format.DateUtils.getRelativeTimeSpanString(d.time).toString().lowercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_last_post) + android.text.format.DateUtils.getRelativeTimeSpanString(d.time).toString().lowercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        if (info.posts.isEmpty()) Text("No posts on its public page yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (info.posts.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_posts_on_its_public_page), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         info.posts.take(3).forEach { p ->
                             Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                                 Column(Modifier.padding(10.dp)) {
@@ -149,12 +149,12 @@ internal fun TelegramChannelCard(name: String, a: AddFeedsActions, onDismiss: ()
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onDismiss, shape = ledeButtonShape()) { Text("Close") }
+                    TextButton(onClick = onDismiss, shape = ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_close)) }
                     if (failed == null) {
                         Spacer(Modifier.width(6.dp))
-                        OutlinedButton(onClick = { keepFor = true }, shape = ledeButtonShape()) { Text("Keep posts…") }
+                        OutlinedButton(onClick = { keepFor = true }, shape = ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_keep_posts)) }
                         Spacer(Modifier.width(6.dp))
-                        Button(onClick = { a.follow(TelegramFeed.addressOf(listOf(name)), info?.title ?: "@$name"); onDismiss() }, shape = ledeButtonShape()) { Text("＋ Follow") }
+                        Button(onClick = { a.follow(TelegramFeed.addressOf(listOf(name)), info?.title ?: "@$name"); onDismiss() }, shape = ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_follow_2)) }
                     }
                 }
             }
@@ -170,7 +170,7 @@ internal fun KeepPostsDialog(channels: List<String>, a: AddFeedsActions, title: 
     var words by remember { mutableStateOf("") }
     me.ash.reader.brief.ui.InWindowAlertDialog(
         onDismissRequest = { onDone(false) },
-        title = { Text("Keep posts") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_keep_posts_2)) },
         text = {
             Column {
                 TelegramFeed.Keep.entries.forEach { k ->
@@ -181,8 +181,8 @@ internal fun KeepPostsDialog(channels: List<String>, a: AddFeedsActions, title: 
                 }
                 OutlinedTextField(
                     value = words, onValueChange = { words = it }, singleLine = true,
-                    label = { Text("And mentioning any of (optional)") },
-                    placeholder = { Text("words, #hashtag, -leave out") },
+                    label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_and_mentioning_any_of_optional)) },
+                    placeholder = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_words_hashtag_leave_out)) },
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                 )
             }
@@ -197,8 +197,8 @@ internal fun KeepPostsDialog(channels: List<String>, a: AddFeedsActions, title: 
                 ).joinToString(" · ")
                 a.follow(TelegramFeed.addressOf(channels, parsed, keep), if (suffix.isBlank()) label else "$label: $suffix")
                 onDone(true)
-            }) { Text("Follow") }
+            }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_follow)) }
         },
-        dismissButton = { TextButton(onClick = { onDone(false) }, shape = ledeButtonShape()) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = { onDone(false) }, shape = ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
     )
 }

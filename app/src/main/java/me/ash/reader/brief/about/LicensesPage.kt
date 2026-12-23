@@ -209,7 +209,7 @@ fun LicensesPage(onBack: () -> Unit) {
                                 value = query,
                                 onValueChange = { query = it },
                                 modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-                                placeholder = { Text("Search libraries") },
+                                placeholder = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_search_libraries)) },
                                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                                 trailingIcon = if (query.isNotEmpty()) ({
                                     IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.clear)) }
@@ -283,7 +283,7 @@ private fun LedeCard(version: String, onRead: () -> Unit) {
             )
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text("Lede", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_lede), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                 if (version.isNotBlank()) Text("Version $version", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     "Free software under the GNU GPL 3.0. You may use, study, share and change it under the same licence.",
@@ -291,7 +291,7 @@ private fun LedeCard(version: String, onRead: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp),
                 )
-                FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = onRead, modifier = Modifier.padding(top = 8.dp)) { Text("Read the licence") }
+                FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = onRead, modifier = Modifier.padding(top = 8.dp)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_read_the_licence)) }
             }
         }
     }
@@ -358,7 +358,7 @@ private fun LicenceSheet(o: Open, onDismiss: () -> Unit) {
                 ) {
                     Icon(Icons.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Open website")
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_website))
                 }
             }
             LazyColumn(

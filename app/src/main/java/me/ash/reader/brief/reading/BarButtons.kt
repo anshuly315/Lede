@@ -177,7 +177,7 @@ fun BarButtonsEditor() {
                     Box(Modifier.width(52.dp), contentAlignment = Alignment.CenterStart) { ItemIcons(item, ink) }
                     Column(Modifier.weight(1f)) {
                         Text(item.label, style = MaterialTheme.typography.bodyLarge, color = ink)
-                        if (!fits) Text("No room: the bar is full", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                        if (!fits) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_room_the_bar_is_full), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                     }
                     if (on) Icon(
                         Icons.Outlined.DragHandle,
@@ -202,7 +202,7 @@ fun BarButtonsEditor() {
             "‹ › slide the story sideways; ↑ ↓ move it up or down.",
             style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, start = 24.dp),
         )
-        TextButton(onClick = { ArticleButtons.reset(context, style) }, modifier = Modifier.padding(start = 12.dp)) { Text("Back to Lede's buttons") }
+        TextButton(onClick = { ArticleButtons.reset(context, style) }, modifier = Modifier.padding(start = 12.dp)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_back_to_lede_s_buttons)) }
     }
 }
 

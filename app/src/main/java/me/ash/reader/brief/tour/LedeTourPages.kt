@@ -97,7 +97,7 @@ fun LedeTourPages(onShowMe: (LedeTour.Target) -> Unit, onClose: () -> Unit) {
                     me.ash.reader.brief.brand.LedeWordmark(height = 26.dp, swish = false, showTag = false)
                     Spacer(Modifier.weight(1f))
                     if (!last) TextButton(onClick = onClose) {
-                        Text("Skip", color = ink.link, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, textDecoration = if (ink.paper) TextDecoration.Underline else null)
+                        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_skip), color = ink.link, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, textDecoration = if (ink.paper) TextDecoration.Underline else null)
                     }
                 }
                 HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth()) { i ->
@@ -128,7 +128,7 @@ fun LedeTourPages(onShowMe: (LedeTour.Target) -> Unit, onClose: () -> Unit) {
                         contentPadding = PaddingValues(horizontal = if (last) 24.dp else 0.dp),
                         modifier = Modifier.animateContentSize().height(58.dp).then(if (last) Modifier else Modifier.width(58.dp)),
                     ) {
-                        if (last) Text("Get started", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                        if (last) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_get_started), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                         else Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Next")
                     }
                 }
@@ -302,11 +302,11 @@ private fun GistDemo(ink: TourInk, on: Boolean) {
     val gist = seg(t, 0.35f, 0.48f) * (1f - seg(t, 0.90f, 0.98f))
     TourCard(ink, Modifier.offset(22.dp, 26.dp).size(280.dp, 288.dp)) {
         Column(Modifier.padding(16.dp)) {
-            Text("Rain returns to the north this weekend", style = ink.headline(17f))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_rain_returns_to_the_north_this), style = ink.headline(17f))
             TourBars(ink, listOf(96, 88, 70), Modifier.graphicsLayer { alpha = bars; scaleY = 0.2f + 0.8f * bars; transformOrigin = TransformOrigin(0f, 0f) })
         }
         Column(Modifier.offset(16.dp, 104.dp).width(248.dp).graphicsLayer { alpha = gist; translationY = (1f - gist) * 10.dp.toPx() }) {
-            Text("THE GIST", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = ink.warm, modifier = Modifier.padding(bottom = 8.dp))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_the_gist), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = ink.warm, modifier = Modifier.padding(bottom = 8.dp))
             listOf("Heavy rain from Friday night.", "Trains may run late on Saturday.", "Clear again by Monday.").forEach { TourRuleLine(ink, AnnotatedString(it), 13.5f) }
         }
     }
@@ -329,8 +329,8 @@ private fun FrontDemo(ink: TourInk, on: Boolean) {
     // Seen on the phone: at 304 dp the third line was cut off at the card's foot, so the card is taller and its gaps tighter.
     TourCard(ink, Modifier.offset(18.dp, 10.dp).size(288.dp, 322.dp)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 13.dp)) {
-            Text("DEVELOPING · 3 SOURCES", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = ink.warm)
-            Text("Rocket lands both its stages on one flight", style = ink.headline(17f), modifier = Modifier.padding(top = 5.dp))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_developing_3_sources), fontSize = 10.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = ink.warm)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_rocket_lands_both_its_stages_on), style = ink.headline(17f), modifier = Modifier.padding(top = 5.dp))
             Row(Modifier.padding(top = 9.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 listOf("Daily Post", "The Courier", "Science Wire").forEach { TourChip(ink, it, sp = 10.5f, padH = 6.dp, padV = 3.dp) }
             }
@@ -398,16 +398,16 @@ private fun TriageDemo(ink: TourInk, on: Boolean) {
         else -> fade = 0f
     }
     TourCard(ink, Modifier.offset(54.dp, 50.dp).size(216.dp, 230.dp).graphicsLayer { scaleX = 0.94f; scaleY = 0.94f; translationY = 14.dp.toPx(); alpha = 0.7f }) {
-        Column(Modifier.padding(16.dp)) { Text("Five books to read this winter", style = ink.headline(16f)); TourBars(ink, listOf(90, 60)) }
+        Column(Modifier.padding(16.dp)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_five_books_to_read_this_winter), style = ink.headline(16f)); TourBars(ink, listOf(90, 60)) }
     }
     TourCard(ink, Modifier.offset(54.dp, 50.dp).size(216.dp, 230.dp).graphicsLayer { translationX = tx.dp.toPx(); rotationZ = turn; alpha = fade; scaleX = scale; scaleY = scale }) {
-        Column(Modifier.padding(16.dp)) { Text("The quiet return of the paper map", style = ink.headline(16f)); TourBars(ink, listOf(95, 85, 90, 55)) }
+        Column(Modifier.padding(16.dp)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_the_quiet_return_of_the_paper), style = ink.headline(16f)); TourBars(ink, listOf(95, 85, 90, 55)) }
     }
     val right = 0.45f + 0.55f * seg(t, 0.18f, 0.28f) * (1f - seg(t, 0.40f, 0.50f))
     val left = 0.45f + 0.55f * seg(t, 0.68f, 0.78f) * (1f - seg(t, 0.92f, 1f))
     Box(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = 18.dp)) {
-        Text("★ STAR", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = ink.warm.copy(alpha = left), modifier = Modifier.align(Alignment.BottomStart))
-        Text("READ ✓", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = ink.rule.copy(alpha = right), modifier = Modifier.align(Alignment.BottomEnd))
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_star), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = ink.warm.copy(alpha = left), modifier = Modifier.align(Alignment.BottomStart))
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_read), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = ink.rule.copy(alpha = right), modifier = Modifier.align(Alignment.BottomEnd))
     }
 }
 
@@ -449,7 +449,7 @@ private fun ListenDemo(ink: TourInk, on: Boolean) {
     TourCard(ink, Modifier.offset(60.dp, 236.dp).size(204.dp, 54.dp)) {
         Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(Icons.Filled.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text("Reading aloud", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_reading_aloud), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
         }
     }
 }
@@ -462,7 +462,7 @@ private fun FullDemo(ink: TourInk, on: Boolean) {
     val tag = (1f - seg(t, 0.25f, 0.35f) + seg(t, 0.97f, 1f)).coerceIn(0f, 1f)
     TourCard(ink, Modifier.offset(22.dp, 24.dp).size(280.dp, 292.dp)) {
         Column(Modifier.padding(16.dp)) {
-            Text("The quiet return of the paper map", style = ink.headline(16f))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_the_quiet_return_of_the_paper), style = ink.headline(16f))
             TourBars(ink, listOf(95, 80))
             Box(Modifier.fillMaxWidth().height((190f * grow).dp).clipToBounds().graphicsLayer { alpha = grow }) {
                 Column(Modifier.wrapContentHeight(align = Alignment.Top, unbounded = true)) {
@@ -471,7 +471,7 @@ private fun FullDemo(ink: TourInk, on: Boolean) {
                 }
             }
         }
-        Text("FETCH FULL ARTICLE", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = ink.rule.copy(alpha = tag), modifier = Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 12.dp))
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_fetch_full_article), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = ink.rule.copy(alpha = tag), modifier = Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 12.dp))
     }
 }
 
@@ -488,7 +488,7 @@ private fun LooksDemo(ink: TourInk, on: Boolean) {
                 .graphicsLayer { translationY = -12.dp.toPx() * lift; val s = 1f + 0.06f * lift; scaleX = s; scaleY = s }
                 .clip(shape).background(fill).border(3.dp, frame, shape).padding(horizontal = 9.dp, vertical = 11.dp),
         ) {
-            Text("Lede", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = word, fontFamily = if (serif) FontFamily.Serif else FontFamily.Default)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_lede), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = word, fontFamily = if (serif) FontFamily.Serif else FontFamily.Default)
             lines()
         }
     }

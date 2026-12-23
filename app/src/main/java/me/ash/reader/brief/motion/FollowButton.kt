@@ -90,9 +90,9 @@ fun FollowMorphButton(
                     when (s) {
                         1 -> me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.size(22.dp), color = colours.onPrimary, strokeWidth = 2.5.dp)
                         2 -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                            Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Following")
+                            Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_following))
                         }
-                        else -> Text("Follow", fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        else -> Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_follow), fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                 }
             }

@@ -741,7 +741,7 @@ fun OpeningPage(onBack: () -> Unit) {
                 ) {
                     androidx.compose.material3.Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                     androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
-                    androidx.compose.material3.Text("Play full screen")
+                    androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_play_full_screen))
                 }
             }
         },

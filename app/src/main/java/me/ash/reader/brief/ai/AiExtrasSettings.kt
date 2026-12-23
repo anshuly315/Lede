@@ -130,7 +130,7 @@ fun AiExtrasSection() {
         Dialog(onDismissRequest = { templates = false }) {
             Surface(shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Column(Modifier.heightIn(max = 620.dp).padding(vertical = 16.dp)) {
-                    Text("Templates", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp))
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_templates), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp))
                     Text(
                         "Tap + to add one to your actions; you can edit it afterwards.",
                         style = MaterialTheme.typography.bodySmall,
@@ -163,7 +163,7 @@ fun AiExtrasSection() {
                         }
                     }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { templates = false }) { Text("Done") }
+                        TextButton(onClick = { templates = false }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_done)) }
                     }
                 }
             }

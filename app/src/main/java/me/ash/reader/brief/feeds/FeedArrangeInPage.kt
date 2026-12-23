@@ -105,7 +105,7 @@ fun FeedArrangeSection(groups: List<GroupWithFeed>, viewModel: FeedSortViewModel
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { FeedArrange.target = null }) { Text("Done") }
+            Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { FeedArrange.target = null }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_done)) }
         }
         if (!folders && groups.size > 1) {
             // Which folder's feeds.
@@ -127,16 +127,16 @@ fun FeedArrangeSection(groups: List<GroupWithFeed>, viewModel: FeedSortViewModel
             onOrder = { ids -> if (folders) viewModel.orderGroups(ids) else current?.let { viewModel.orderFeeds(it.group.id, ids) } },
             onSwipe = { row -> if (row.feed != null) askFeed = row.feed else askFolder = row.group },
         )
-        if (rows.isEmpty()) Text("Nothing here to arrange.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 26.dp, vertical = 16.dp))
+        if (rows.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_nothing_here_to_arrange), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 26.dp, vertical = 16.dp))
     }
 
     askFeed?.let { feed ->
         me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { askFeed = null },
             title = { Text("Unfollow ${feed.name}?") },
-            text = { Text("Its articles are removed from this phone.") },
-            confirmButton = { TextButton(onClick = { viewModel.unfollow(feed); askFeed = null }) { Text("Unfollow", color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { askFeed = null }) { Text("Cancel") } },
+            text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_its_articles_are_removed_from_this)) },
+            confirmButton = { TextButton(onClick = { viewModel.unfollow(feed); askFeed = null }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_unfollow), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { askFeed = null }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
         )
     }
     askFolder?.let { g ->
@@ -159,7 +159,7 @@ fun FeedArrangeSection(groups: List<GroupWithFeed>, viewModel: FeedSortViewModel
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { askFolder = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { askFolder = null }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
         )
     }
 }

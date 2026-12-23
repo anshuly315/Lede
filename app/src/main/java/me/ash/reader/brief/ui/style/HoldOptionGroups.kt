@@ -144,7 +144,7 @@ fun BottomBarHoldOptions() {
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = androidx.compose.ui.Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp),
         )
-        if (glassOn) Text("Edge", style = MaterialTheme.typography.labelLarge, modifier = androidx.compose.ui.Modifier.padding(start = 4.dp, top = 8.dp, bottom = 6.dp))
+        if (glassOn) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_edge), style = MaterialTheme.typography.labelLarge, modifier = androidx.compose.ui.Modifier.padding(start = 4.dp, top = 8.dp, bottom = 6.dp))
         if (glassOn) androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
             gp.edgeNames.forEachIndexed { i, name ->
                 val on = gp.edge == i
@@ -468,16 +468,16 @@ fun PodcastIndexKeyRow() {
             var sec by remember { mutableStateOf(pi.secret) }
             me.ash.reader.brief.ui.InWindowAlertDialog(
                 onDismissRequest = { piDialog = false },
-                title = { Text("Podcast Index key") },
+                title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_podcast_index_key)) },
                 text = {
                     androidx.compose.foundation.layout.Column {
-                        Text("Sign up free at podcastindex.org, then paste the API key and secret here.", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
-                        androidx.compose.material3.OutlinedTextField(value = k, onValueChange = { k = it }, label = { Text("API key") }, singleLine = true, modifier = Modifier.padding(top = 8.dp))
-                        androidx.compose.material3.OutlinedTextField(value = sec, onValueChange = { sec = it }, label = { Text("API secret") }, singleLine = true, modifier = Modifier.padding(top = 8.dp))
+                        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_sign_up_free_at_podcastindex_org), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+                        androidx.compose.material3.OutlinedTextField(value = k, onValueChange = { k = it }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_api_key_2)) }, singleLine = true, modifier = Modifier.padding(top = 8.dp))
+                        androidx.compose.material3.OutlinedTextField(value = sec, onValueChange = { sec = it }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_api_secret)) }, singleLine = true, modifier = Modifier.padding(top = 8.dp))
                     }
                 },
-                confirmButton = { androidx.compose.material3.TextButton(onClick = { pi.set(context, k, sec); piDialog = false }) { Text("Save") } },
-                dismissButton = { androidx.compose.material3.TextButton(onClick = { piDialog = false }) { Text("Cancel") } },
+                confirmButton = { androidx.compose.material3.TextButton(onClick = { pi.set(context, k, sec); piDialog = false }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save)) } },
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { piDialog = false }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
             )
         }
     }

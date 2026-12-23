@@ -115,7 +115,7 @@ fun SettingsFooter(onHelp: () -> Unit, modifier: Modifier = Modifier) {
             val main: () -> Unit = if (ready) ({ LedeHaptics.tap(); tray = true }) else help
             // V4: What's new as a quiet text button (V7: not while an update is waiting; its notes are in Update).
             if (!ready) TextButton(onClick = { LedeHaptics.tap(); me.ash.reader.brief.tour.WhatsNew.open() }, shape = ledeButtonShape()) {
-                Text("What's new", maxLines = 1)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_what_s_new), maxLines = 1)
             }
             when {
                 paper -> OutlinedButton(onClick = main, shape = RoundedCornerShape(2.dp), border = BorderStroke(1.5.dp, scheme.onSurface)) {

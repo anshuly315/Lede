@@ -154,7 +154,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                                 }
                                 when {
                                     on -> Icon(Icons.Outlined.Check, contentDescription = "In use", modifier = Modifier.padding(end = 12.dp))
-                                    v.engine == PiperVoices.Engine.Kitten -> if (packReady) Text("Use", style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(end = 12.dp))
+                                    v.engine == PiperVoices.Engine.Kitten -> if (packReady) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_use), style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(end = 12.dp))
                                     progress != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                                         me.ash.reader.brief.ui.BriefCircularProgress(progress = { progress }, modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
                                         IconButton(onClick = { PiperVoices.cancel(v); tick++ }) { Icon(Icons.Outlined.Close, contentDescription = "Stop download") }
@@ -188,11 +188,11 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                                 progress != null -> {
                                     me.ash.reader.brief.ui.BriefLinearProgress(progress = { progress }, modifier = Modifier.weight(1f))
                                     Text(" ${(progress * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
-                                    TextButton(onClick = { PiperVoices.cancelPack(pack.id); tick++ }) { Text("Stop") }
+                                    TextButton(onClick = { PiperVoices.cancelPack(pack.id); tick++ }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_stop)) }
                                 }
                                 ready -> {
                                     Text("Downloaded · ${pack.sizeMb} MB", style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.weight(1f))
-                                    TextButton(onClick = { PiperVoices.deletePack(context, pack.id); tick++ }) { Text("Remove") }
+                                    TextButton(onClick = { PiperVoices.deletePack(context, pack.id); tick++ }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_remove)) }
                                 }
                                 else -> {
                                     Text("About ${pack.sizeMb} MB, best on Wi-Fi", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
@@ -201,7 +201,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                                     }) {
                                         Icon(Icons.Outlined.Download, null, modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text("Download")
+                                        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_download))
                                     }
                                 }
                             }
@@ -231,18 +231,18 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                                 progress != null -> {
                                     me.ash.reader.brief.ui.BriefLinearProgress(progress = { progress }, modifier = Modifier.weight(1f))
                                     Text(" ${(progress * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
-                                    TextButton(onClick = { PiperVoices.cancelPack(pack.id); tick++ }) { Text("Stop") }
+                                    TextButton(onClick = { PiperVoices.cancelPack(pack.id); tick++ }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_stop)) }
                                 }
                                 all -> {
                                     Text("All downloaded · ${pack.sizeMb} MB", style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.weight(1f))
-                                    TextButton(onClick = { PiperVoices.deletePack(context, pack.id); tick++ }) { Text("Remove all") }
+                                    TextButton(onClick = { PiperVoices.deletePack(context, pack.id); tick++ }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_remove_all)) }
                                 }
                                 else -> {
                                     Text(
                                         if (core) "$mine downloaded" else "Tap a voice's size to get it",
                                         style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f),
                                     )
-                                    if (core) TextButton(onClick = { PiperVoices.deletePack(context, pack.id); tick++ }) { Text("Remove") }
+                                    if (core) TextButton(onClick = { PiperVoices.deletePack(context, pack.id); tick++ }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_remove)) }
                                     TextButton(onClick = {
                                         PiperVoices.downloadPack(context, pack.id) { ok -> tick++; toast(if (ok) "${pack.title} are ready" else "Couldn't download ${pack.title}") }
                                     }) { Text("Get all · ${pack.sizeMb} MB") }
@@ -290,7 +290,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                 me.ash.reader.brief.ui.FilledTonalButton(onClick = onTry, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Rounded.PlayArrow, null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Try the voice in use")
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_try_the_voice_in_use))
                 }
             }
             Spacer(Modifier.height(12.dp))

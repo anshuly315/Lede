@@ -271,14 +271,14 @@ fun InterestPills(chosen: Set<String>, onToggle: (String) -> Unit) {
     if (showAll) {
         me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
         ModalBottomSheet(onDismissRequest = { showAll = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            Text("All interests", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp))
-            Text("Tap the ones you read about.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 2.dp, bottom = 12.dp))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_all_interests), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_tap_the_ones_you_read_about), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 2.dp, bottom = 12.dp))
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     all.forEachIndexed { i, interest -> InterestPill(interest, i, interest.key in chosen) { onToggle(interest.key) } }
                 }
             }
-            Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) { TextButton(onClick = { showAll = false }) { Text("Done") } }
+            Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) { TextButton(onClick = { showAll = false }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_done)) } }
         }
     }
 }
@@ -314,17 +314,17 @@ fun InterestSummary(chosen: Set<String>, flipped: Set<String>, onFlip: (String) 
             }
             Column(Modifier.weight(1f).padding(start = 4.dp)) {
                 Text("${picked.size} ${if (picked.size == 1) "interest" else "interests"} · $count ${if (count == 1) "feed" else "feeds"}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text("Each gets its own folder", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_each_gets_its_own_folder), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
-            TextButton(onClick = { review = true }) { Text("Review") }
+            TextButton(onClick = { review = true }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_review)) }
         }
     }
     if (review) {
         me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
         ModalBottomSheet(onDismissRequest = { review = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             var open by remember { mutableStateOf(picked.firstOrNull()?.key) }
-            Text("Review your feeds", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp))
-            Text("Untick what you do not want. Reddit starts unticked.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 2.dp, bottom = 8.dp))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_review_your_feeds), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_untick_what_you_do_not_want), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 2.dp, bottom = 8.dp))
             LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding()) {
                 picked.forEach { interest ->
                     item(key = "i:" + interest.key) {
@@ -358,7 +358,7 @@ fun InterestSummary(chosen: Set<String>, flipped: Set<String>, onFlip: (String) 
                         HorizontalDivider(Modifier.padding(start = 68.dp, end = 20.dp), color = scheme.outlineVariant.copy(alpha = 0.6f))
                     }
                 }
-                item { Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) { TextButton(onClick = { review = false }) { Text("Done") } } }
+                item { Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) { TextButton(onClick = { review = false }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_done)) } } }
             }
         }
     }

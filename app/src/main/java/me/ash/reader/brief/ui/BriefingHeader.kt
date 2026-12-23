@@ -311,14 +311,14 @@ private fun NameDialog(onDone: () -> Unit) {
     var text by remember { mutableStateOf(LedeProfile.name.orEmpty()) }
     me.ash.reader.brief.ui.InWindowAlertDialog(
         onDismissRequest = onDone,
-        title = { Text("Your name") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_your_name)) },
         text = {
             Column {
-                Text("For the greeting at the top of the Front page. It stays on this phone.", style = MaterialTheme.typography.bodyMedium)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_for_the_greeting_at_the_top), style = MaterialTheme.typography.bodyMedium)
                 androidx.compose.material3.OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true, modifier = Modifier.padding(top = 12.dp))
             }
         },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { LedeProfile.setName(context, text); onDone() }) { Text("Save") } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text("Cancel") } },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { LedeProfile.setName(context, text); onDone() }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save)) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
     )
 }

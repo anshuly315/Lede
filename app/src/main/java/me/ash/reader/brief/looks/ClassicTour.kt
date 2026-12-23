@@ -167,7 +167,7 @@ private fun ClassicWelcome(f: TourFrame) {
         // The ink double rule over the masthead.
         Rule(2f, pal.rule); Spacer(Modifier.height(4.dp)); Rule(1f, pal.rule)
         Spacer(Modifier.height(113.dp)) // the wordmark sits here (drawn once, it glides)
-        Text("NEWS, UNDERSTOOD.", style = TextStyle(fontFamily = GoogleSansFontFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, letterSpacing = 2.sp), color = pal.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_news_understood), style = TextStyle(fontFamily = GoogleSansFontFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, letterSpacing = 2.sp), color = pal.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(14.dp))
         Rule(3f, pal.accent)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -183,7 +183,7 @@ private fun ClassicWelcome(f: TourFrame) {
                 color = scheme.onSurface,
             )
             Spacer(Modifier.height(16.dp))
-            Text("Your feeds, and the AI that sums them up, stay on this phone.", style = SansBody.copy(fontSize = 15.sp, lineHeight = 21.75.sp), color = pal.muted)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_your_feeds_and_the_ai_that), style = SansBody.copy(fontSize = 15.sp, lineHeight = 21.75.sp), color = pal.muted)
             Spacer(Modifier.height(22.dp))
             Rule(1f, pal.hairline)
             listOf(Icons.AutoMirrored.Rounded.Sort to "Pick what you read about", Icons.Rounded.RadioButtonChecked to "Hold things for more").forEach { (icon, text) ->
@@ -228,7 +228,7 @@ private fun ClassicTopics(f: TourFrame) {
         ClassicTitle("Your signal", "What do you read about?")
         Row(Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 11.dp)) {
             Text("${chosen.size} picked", style = SansLabel.copy(fontSize = 12.5.sp), color = scheme.onSurface, modifier = Modifier.weight(1f))
-            Text("Change this any time", style = SansBody.copy(fontSize = 12.5.sp), color = pal.muted)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_change_this_any_time), style = SansBody.copy(fontSize = 12.5.sp), color = pal.muted)
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val cellH = 45.dp
@@ -287,7 +287,7 @@ private fun ClassicHold(f: TourFrame) {
             }
         }
         Spacer(Modifier.height(20.dp))
-        Text("Press and hold any story, folder or setting to see what else it can do.", style = SansBody, color = pal.muted)
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_press_and_hold_any_story_folder), style = SansBody, color = pal.muted)
         Spacer(Modifier.height(22.dp))
         Column(Modifier.weight(1f)) {
             HoldDemoRows(f)

@@ -208,7 +208,7 @@ fun ArticleSummaryBox(
                         Row(Modifier.padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.AutoAwesome, null, tint = colours.onSecondaryContainer, modifier = Modifier.size(13.dp))
                             Spacer(Modifier.width(3.dp))
-                            Text("AI", style = MaterialTheme.typography.labelMedium, color = colours.onSecondaryContainer)
+                            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_ai), style = MaterialTheme.typography.labelMedium, color = colours.onSecondaryContainer)
                         }
                     }
                     if (SummaryBox.showPill) { // Lede: "Short · Normal ▾": length and style in one menu (Advanced settings)
@@ -228,7 +228,7 @@ fun ArticleSummaryBox(
                                 )
                             }
                             me.ash.reader.brief.ui.BriefDropdownMenu(expanded = pillMenu, onDismissRequest = { pillMenu = false }) {
-                                Text("Length", style = MaterialTheme.typography.labelSmall, color = colours.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_length), style = MaterialTheme.typography.labelSmall, color = colours.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                                 SummaryLength.entries.forEach { l ->
                                     DropdownMenuItem(
                                         text = { Text((if (l == length && boxStyle == SummaryStyle.Normal) "✓ " else "") + l.label + when (l) { SummaryLength.Short -> " · gist and 3 points"; SummaryLength.Standard -> " · 5 points"; SummaryLength.Detailed -> " · takeaways, timeline" }) },
@@ -236,7 +236,7 @@ fun ArticleSummaryBox(
                                     )
                                 }
                                 androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                                Text("Style", style = MaterialTheme.typography.labelSmall, color = colours.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_style), style = MaterialTheme.typography.labelSmall, color = colours.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                                 SummaryStyle.entries.forEach { st ->
                                     DropdownMenuItem(
                                         text = { Text((if (st == boxStyle) "✓ " else "") + st.label) },
@@ -258,8 +258,8 @@ fun ArticleSummaryBox(
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreHoriz, contentDescription = "More") }
                             me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                DropdownMenuItem(text = { Text("Ask about it") }, onClick = { menu = false; onOpenSheet() })
-                                DropdownMenuItem(text = { Text("Close") }, onClick = {
+                                DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_ask_about_it)) }, onClick = { menu = false; onOpenSheet() })
+                                DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_close)) }, onClick = {
                                     menu = false
                                     SummaryBox.openFor = if (mode == SummaryBoxMode.Auto) "closed:$articleId" else null
                                 })
@@ -279,8 +279,8 @@ fun ArticleSummaryBox(
                     if (text.isNotBlank()) {
                         if (done) {
                             Row(Modifier.padding(top = 6.dp)) {
-                                TextButton(onClick = onOpenSheet) { Text("Ask about it") }
-                                TextButton(onClick = { SummaryBox.openFor = if (mode == SummaryBoxMode.Auto) "closed:$articleId" else null }) { Text("Close") }
+                                TextButton(onClick = onOpenSheet) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_ask_about_it)) }
+                                TextButton(onClick = { SummaryBox.openFor = if (mode == SummaryBoxMode.Auto) "closed:$articleId" else null }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_close)) }
                             }
                         }
                     }

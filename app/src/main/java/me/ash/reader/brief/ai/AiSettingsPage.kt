@@ -482,7 +482,7 @@ private fun ModelHero(
                     me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { // Lede: the jelly menu
                         if (model is ModelState.Ready) { // Lede (owner, 12 Dec): pick another size
                             androidx.compose.material3.DropdownMenuItem(
-                                text = { Text("Change size…") },
+                                text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_change_size)) },
                                 leadingIcon = { Icon(Icons.Outlined.Download, contentDescription = null) },
                                 onClick = { menu = false; onChangeSize() },
                             )

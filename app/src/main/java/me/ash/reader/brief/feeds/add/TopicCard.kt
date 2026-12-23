@@ -453,9 +453,9 @@ private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onOpti
         visible = confirmUnfollow,
         onDismissRequest = { confirmUnfollow = false },
         title = { Text("Unfollow ${e.title}?") },
-        text = { Text("Its articles are removed from Lede. You can follow it again any time.") },
+        text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_its_articles_are_removed_from_lede)) },
         confirmButton = {
-            androidx.compose.material3.TextButton(onClick = { confirmUnfollow = false; unfollow(e.url) }) { Text("Unfollow") }
+            androidx.compose.material3.TextButton(onClick = { confirmUnfollow = false; unfollow(e.url) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_unfollow)) }
         },
         dismissButton = {
             androidx.compose.material3.TextButton(onClick = { confirmUnfollow = false }) { Text(stringResource(android.R.string.cancel)) }
@@ -497,7 +497,7 @@ private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onOpti
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)) {
                     Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Following", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_following), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         } else if (busy) {

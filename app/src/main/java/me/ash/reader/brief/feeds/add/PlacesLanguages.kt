@@ -319,7 +319,7 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
             )
             val other = places.flatMap { Places.editions(it) }.map { it.lang }.distinct().filter { it !in langs }
             if (other.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                other.take(3).forEach { l -> OutlinedButton(onClick = { langs.add(l); keep() }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Show " + Places.label(l)) } }
+                other.take(3).forEach { l -> OutlinedButton(onClick = { langs.add(l); keep() }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_show) + Places.label(l)) } }
             }
         } else {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -334,7 +334,7 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp).addTile(AddLook.r(12)).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(nameOf(e), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text("Google News · about 30 newest stories", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_google_news_about_30_newest_stories), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         FollowButton(isFollowed(url)) { followNow(listOf(url to nameOf(e))) }
                     }
@@ -368,7 +368,7 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
                         }
                     }
                 }
-                Text("— means Google has no such edition. ✓ means you already follow it.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_means_google_has_no_such_edition), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             }
         }
 
@@ -390,7 +390,7 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
                 }
             } else if (places.isNotEmpty()) {
                 Heading("Papers", "")
-                Text("Lede's list has no papers for " + places.joinToString(" or ") { Places.name(it) } + " yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_lede_s_list_has_no_papers) + places.joinToString(" or ") { Places.name(it) } + " yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
@@ -413,7 +413,7 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
         if (picked.isNotEmpty()) {
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { val todo = picked.toList(); picked.clear(); followNow(todo) }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Add ${picked.size} selected") }
-                OutlinedButton(onClick = { folderFor = picked.toList() to null }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Make a folder") }
+                OutlinedButton(onClick = { folderFor = picked.toList() to null }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_a_folder)) }
             }
         }
 
@@ -425,8 +425,8 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
             val p = places.first()
             Heading("Also for " + Places.name(p), "")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                me.ash.reader.brief.ui.LedeFilterChip(selected = false, onClick = { me.ash.reader.brief.discover.YouTubeSearch.setCountry(p); openTab(2) }, label = { Text("YouTube in " + Places.name(p)) })
-                me.ash.reader.brief.ui.LedeFilterChip(selected = false, onClick = { PodcastDirectory.countryOverride = p; openTab(4) }, label = { Text("Podcasts in " + Places.name(p)) })
+                me.ash.reader.brief.ui.LedeFilterChip(selected = false, onClick = { me.ash.reader.brief.discover.YouTubeSearch.setCountry(p); openTab(2) }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_youtube_in) + Places.name(p)) })
+                me.ash.reader.brief.ui.LedeFilterChip(selected = false, onClick = { PodcastDirectory.countryOverride = p; openTab(4) }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_podcasts_in) + Places.name(p)) })
             }
         }
         Text(
@@ -450,20 +450,20 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
         var name by remember(feeds) { mutableStateOf(words?.first?.joinToString(", ")?.take(40) ?: places.joinToString(" & ") { Places.name(it) } + " news") }
         me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { folderFor = null },
-            title = { Text("Make a folder") },
+            title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_a_folder)) },
             text = {
                 Column {
                     Text("${feeds.size} feed" + (if (feeds.size == 1) "" else "s") + " go into a new folder on the Feeds page.", style = MaterialTheme.typography.bodyMedium)
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Folder name") }, singleLine = true, modifier = Modifier.padding(top = 10.dp))
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_folder_name)) }, singleLine = true, modifier = Modifier.padding(top = 10.dp))
                 }
             },
             confirmButton = {
                 Button(enabled = name.isNotBlank(), onClick = {
                     val n = name.trim(); folderFor = null; picked.clear()
                     scope.launch { toast(Places.follow(context, feeds, null, newFolder = n, topic = words)) }
-                }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Make folder") }
+                }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_folder)) }
             },
-            dismissButton = { TextButton(onClick = { folderFor = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { folderFor = null }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
         )
     }
 }
@@ -493,12 +493,12 @@ private fun NewsAbout(
     Heading("News about…", if (stories != null && words.isNotEmpty()) "${stories!!.size} stories" else "")
     OutlinedTextField(
         value = text, onValueChange = { text = it },
-        placeholder = { Text("A place, topic or name, e.g. Sawai Madhopur") },
+        placeholder = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_a_place_topic_or_name_e)) },
         leadingIcon = { Icon(Icons.Outlined.Search, null) },
         trailingIcon = if (text.isNotEmpty()) ({ IconButton(onClick = { text = "" }) { Icon(Icons.Outlined.Close, "Clear") } }) else null,
         singleLine = true, shape = AddLook.r(14), modifier = Modifier.fillMaxWidth(),
     )
-    Text("Commas between words: stories with any of them.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 3.dp))
+    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_commas_between_words_stories_with_any), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 3.dp))
 
     // The local AI suggests the words in the other languages picked; they're added only when tapped.
     val others = langs.filter { it != "en" }
@@ -522,7 +522,7 @@ private fun NewsAbout(
     }
     if (suggestions.isNotEmpty()) {
         FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("✦ Also in " + suggestions.map { Places.label(it.first) }.distinct().joinToString(", ") + ":", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.CenterVertically))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_also_in) + suggestions.map { Places.label(it.first) }.distinct().joinToString(", ") + ":", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.CenterVertically))
             suggestions.toList().forEach { (l, w) ->
                 AddChip(w) { text = (words + w).joinToString(", "); suggestions.remove(l to w) }
             }
@@ -533,8 +533,8 @@ private fun NewsAbout(
         leaveOut.toList().forEach { w -> PickChip("Leave out: $w", canRemove = true) { leaveOut.remove(w) } }
         if (addingOut) {
             OutlinedTextField(
-                value = outText, onValueChange = { outText = it }, singleLine = true, placeholder = { Text("A word to leave out") },
-                trailingIcon = { TextButton(onClick = { outText.trim().takeIf { it.isNotBlank() }?.let { leaveOut.add(it) }; outText = ""; addingOut = false }) { Text("Add") } },
+                value = outText, onValueChange = { outText = it }, singleLine = true, placeholder = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_a_word_to_leave_out)) },
+                trailingIcon = { TextButton(onClick = { outText.trim().takeIf { it.isNotBlank() }?.let { leaveOut.add(it) }; outText = ""; addingOut = false }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_add)) } },
                 modifier = Modifier.fillMaxWidth(),
             )
         } else AddChip("Leave out") { addingOut = true }
@@ -563,12 +563,12 @@ private fun NewsAbout(
         }
         failed -> Row(Modifier.padding(top = 6.dp).fillMaxWidth().addTile(AddLook.r(12)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Google News didn't answer", style = MaterialTheme.typography.bodyMedium)
-                Text("Check the connection and try again", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_google_news_didn_t_answer), style = MaterialTheme.typography.bodyMedium)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_check_the_connection_and_try_again), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            OutlinedButton(onClick = { retry++ }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Retry") }
+            OutlinedButton(onClick = { retry++ }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_retry)) }
         }
-        stories.isNullOrEmpty() -> Text("No stories yet for these words. A feed still collects new ones as they come.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+        stories.isNullOrEmpty() -> Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_stories_yet_for_these_words), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
         else -> stories!!.take(6).forEach { s ->
             Column(Modifier.padding(top = 6.dp).fillMaxWidth().addTile(AddLook.r(12)).padding(horizontal = 12.dp, vertical = 9.dp)) {
                 Text(s.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -580,7 +580,7 @@ private fun NewsAbout(
     val feeds = urls.map { (e, u) -> u to (title + if (urls.size > 1) " · " + Places.name(e.place) + " · " + Places.label(e.lang) else "") }
     Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { onFollow(feeds) }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(if (feeds.size == 1) "Follow as a feed" else "Follow as ${feeds.size} feeds") }
-        OutlinedButton(onClick = { onFolder(feeds, words to leaveOut.toList()) }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Make a folder") }
+        OutlinedButton(onClick = { onFolder(feeds, words to leaveOut.toList()) }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_a_folder)) }
     }
 }
 
@@ -670,11 +670,11 @@ private fun PickSheet(
                 }
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+                TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) }
                 Button(
                     enabled = pl.isNotEmpty() && la.isNotEmpty(),
                     onClick = { onDone(pl.toList(), la.toList()) }, shape = me.ash.reader.brief.ui.ledeButtonShape(),
-                ) { Text("Done · " + if (tab == 0) "${pl.size} place" + (if (pl.size == 1) "" else "s") else "${la.size} language" + if (la.size == 1) "" else "s") }
+                ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_done_2) + if (tab == 0) "${pl.size} place" + (if (pl.size == 1) "" else "s") else "${la.size} language" + if (la.size == 1) "" else "s") }
             }
         }
     }
@@ -716,8 +716,8 @@ private fun PickRow(title: String, desc: String, followed: Boolean, on: Boolean,
 
 @Composable
 private fun FollowButton(followed: Boolean, onFollow: () -> Unit) {
-    if (followed) Text("Following", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-    else OutlinedButton(onClick = onFollow, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Add") }
+    if (followed) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_following), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    else OutlinedButton(onClick = onFollow, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_add)) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -771,7 +771,7 @@ private fun WebSitesFor(lang: String, places: List<String>, a: AddFeedsActions) 
     var retry by remember { mutableStateOf(0) }
     Heading("Web · " + Places.label(lang), "your SearXNG")
     if (!asked) {
-        OutlinedButton(onClick = { asked = true }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Search the web for " + Places.english(lang) + " news sites") }
+        OutlinedButton(onClick = { asked = true }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_search_the_web_for) + Places.english(lang) + " news sites") }
         return
     }
     LaunchedEffect(lang, retry) {
@@ -786,7 +786,7 @@ private fun WebSitesFor(lang: String, places: List<String>, a: AddFeedsActions) 
     when {
         list == null -> LoadingRows()
         why != null -> SourceProblem("Your SearXNG", why) { retry++ }
-        list.isEmpty() -> Text("No sites with feeds found.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        list.isEmpty() -> Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_sites_with_feeds_found), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else -> list.forEach { SourceItem(it, a, card = false) }
     }
 }

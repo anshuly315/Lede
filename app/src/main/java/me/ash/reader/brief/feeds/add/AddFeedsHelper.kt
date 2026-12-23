@@ -143,7 +143,7 @@ fun SearchHelper(
                         maxLines = 2, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
                     )
-                    TextButton(onClick = onPasteFollow) { Text("Paste & follow", fontWeight = FontWeight.SemiBold) }
+                    TextButton(onClick = onPasteFollow) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_paste_follow), fontWeight = FontWeight.SemiBold) }
                 }
             }
         }
@@ -151,7 +151,7 @@ fun SearchHelper(
         if (recent.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 HelperLabel("RECENT", Modifier.weight(1f))
-                TextButton(onClick = { AddFeedsRecent.clear(context) }) { Text("Clear", style = MaterialTheme.typography.labelLarge) }
+                TextButton(onClick = { AddFeedsRecent.clear(context) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_clear), style = MaterialTheme.typography.labelLarge) }
             }
             Column(verticalArrangement = Arrangement.spacedBy(Group.Gap)) {
                 recent.forEachIndexed { i, text ->

@@ -286,7 +286,7 @@ fun SavedSearchCard(feed: Feed?) {
     val paused = Paused.isPaused(feed.id)
     var editing by remember { mutableStateOf(false) }
     SearchCard("✦ SAVED SEARCH" + if (paused) " · PAUSED" else "", SavedSearches.describe(spec)) {
-        Button(onClick = { editing = true }, shape = ledeButtonShape()) { Text("Edit search") }
+        Button(onClick = { editing = true }, shape = ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_edit_search)) }
         OutlinedButton(onClick = { Paused.set(feed.id, !paused) }, shape = ledeButtonShape()) { Text(if (paused) "Resume" else "Pause") }
     }
     if (editing) EditSearchDialog(listOf(feed), spec, topicGroup = null) { editing = false }
@@ -315,7 +315,7 @@ fun TopicFolderSearchCard(groupId: String?) {
         "✦ TOPIC FOLDER" + if (paused) " · PAUSED" else "",
         SavedSearches.describe(spec) + if (feeds.size > 1) "\n${feeds.size} searches inside" else "",
     ) {
-        Button(onClick = { editing = true }, shape = ledeButtonShape()) { Text("Edit search") }
+        Button(onClick = { editing = true }, shape = ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_edit_search)) }
         OutlinedButton(onClick = { feeds.forEach { Paused.set(it.id, !paused) } }, shape = ledeButtonShape()) { Text(if (paused) "Resume" else "Pause") }
     }
     if (editing) EditSearchDialog(feeds.toList(), spec, topicGroup = groupId) { editing = false }
@@ -362,7 +362,7 @@ fun EditSearchDialog(feeds: List<Feed>, start: SavedSearches.Spec, topicGroup: S
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-                Text("Edit search", style = MaterialTheme.typography.headlineSmall)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_edit_search), style = MaterialTheme.typography.headlineSmall)
                 Text(
                     kind.label + (if (topicGroup != null) " · topic folder" else "") + if (feeds.size > 1) " · ${feeds.size} searches" else "",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -401,7 +401,7 @@ fun EditSearchDialog(feeds: List<Feed>, start: SavedSearches.Spec, topicGroup: S
                             ?.take(3)?.let { suggestions.addAll(it) }
                     }
                     if (suggestions.isNotEmpty()) FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("✦ Also:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.CenterVertically))
+                        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_also), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.CenterVertically))
                         suggestions.toList().forEach { s ->
                             FilterChip(selected = false, onClick = { any.add(s); suggestions.remove(s) }, label = { Text("＋ $s") })
                         }
@@ -454,7 +454,7 @@ fun EditSearchDialog(feeds: List<Feed>, start: SavedSearches.Spec, topicGroup: S
                         preview = runCatching { Places.stories(url) }.getOrDefault(emptyList())
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp)) {
-                        Text("PREVIEW", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_preview), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
                         Text(preview?.let { "${it.size} stories now" } ?: "Looking…", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     preview?.take(2)?.forEach { s ->
@@ -469,7 +469,7 @@ fun EditSearchDialog(feeds: List<Feed>, start: SavedSearches.Spec, topicGroup: S
 
                 Hint("Stories already in it stay, read marks too.")
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss, shape = ledeButtonShape()) { Text("Cancel") }
+                    TextButton(onClick = onDismiss, shape = ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) }
                     Spacer(Modifier.width(8.dp))
                     Button(
                         enabled = canSave,
@@ -530,7 +530,7 @@ private fun Chips(items: MutableList<String>, addLabel: String, danger: Boolean,
             placeholder = { Text(if (addLabel == "Channel") "@name or t.me link" else "Commas between several") },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { done() }),
-            trailingIcon = { TextButton(onClick = { done() }, shape = ledeButtonShape()) { Text("Add") } },
+            trailingIcon = { TextButton(onClick = { done() }, shape = ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_add)) } },
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         )
     }
@@ -553,7 +553,7 @@ fun SavedSearchesLine() {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.ManageSearch, null, tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("Saved searches", style = MaterialTheme.typography.titleSmall)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_saved_searches), style = MaterialTheme.typography.titleSmall)
                 Text("${list.size} · change their words, pause them", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -571,7 +571,7 @@ private fun SavedSearchesList(list: List<Triple<Feed, SavedSearches.Spec, String
             Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
                 Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.material3.IconButton(onClick = onDismiss) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
-                    Text("Saved searches", style = MaterialTheme.typography.headlineSmall)
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_saved_searches), style = MaterialTheme.typography.headlineSmall)
                 }
                 Text(
                     "${list.size} " + (if (list.size == 1) "search" else "searches") + " · they bring in new stories at every refresh. Tap one to edit; hold it to pause or resume.",
@@ -604,7 +604,7 @@ private fun SavedSearchesList(list: List<Triple<Feed, SavedSearches.Spec, String
                                 color = if (needsKey && !paused) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        if (paused) Text("Paused", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (paused) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_paused), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

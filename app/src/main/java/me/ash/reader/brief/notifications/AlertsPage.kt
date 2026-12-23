@@ -157,7 +157,7 @@ fun AlertsPage(onBack: () -> Unit, viewModel: NotificationsViewModel = hiltViewM
                                         LedeAlerts.setTimes(context, times)
                                     }, 12, 0, android.text.format.DateFormat.is24HourFormat(context)).show()
                                 },
-                                label = { Text("Add a time") },
+                                label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_add_a_time)) },
                                 leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp)) },
                             )
                         }
@@ -250,11 +250,11 @@ private fun PreviewCard(preview: Pair<String, List<String>>?, paper: Boolean) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Notifications, contentDescription = null, modifier = Modifier.size(14.dp), tint = if (paper) scheme.onSurface else scheme.primary)
                 Spacer(Modifier.width(6.dp))
-                Text("Lede · now", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_lede_now), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             }
             when {
-                preview == null -> Text("Working it out…", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-                preview.second.isEmpty() -> Text("Nothing would be sent now: no unread articles from feeds that notify.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                preview == null -> Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_working_it_out), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                preview.second.isEmpty() -> Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_nothing_would_be_sent_now_no), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                 else -> {
                     Text(preview.first, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     preview.second.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }

@@ -115,10 +115,10 @@ fun SafetyNetCard(accountId: Int?, feedCount: Int, /** Lede (24 Dec, pick 4): so
             Icon(Icons.Outlined.Shield, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(me.ash.reader.brief.ui.LedeIcon.Row))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Keep your feeds safe", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_keep_your_feeds_safe), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text("No backup yet · $feedCount feeds", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
-            TextButton(onClick = { sheet = true }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Turn on") }
+            TextButton(onClick = { sheet = true }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_turn_on)) }
             androidx.compose.material3.IconButton(onClick = { SafetyNet.notNow(context) }) {
                 Icon(androidx.compose.material.icons.Icons.Outlined.Close, contentDescription = "Not now", tint = scheme.onSurfaceVariant, modifier = Modifier.size(me.ash.reader.brief.ui.LedeIcon.Small))
             }
@@ -152,7 +152,7 @@ private fun SafetyNetSheet(accountId: Int, viewModel: BackupViewModel = hiltView
     me.ash.reader.brief.motion.SheetDepth.Track()
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text("Automatic backup", style = MaterialTheme.typography.titleLarge, color = scheme.onSurface)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_automatic_backup), style = MaterialTheme.typography.titleLarge, color = scheme.onSurface)
             Text(
                 "Everything in one file: feeds, folders, starred stories, settings and AI setup (not the AI model " +
                     "itself; it downloads again).",
@@ -170,7 +170,7 @@ private fun SafetyNetSheet(accountId: Int, viewModel: BackupViewModel = hiltView
                     Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(label, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
-                            Text("While the phone charges", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_while_the_phone_charges), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                         }
                         RadioButton(selected = weekly == isWeekly, onClick = { weekly = isWeekly })
                     }
@@ -183,9 +183,9 @@ private fun SafetyNetSheet(accountId: Int, viewModel: BackupViewModel = hiltView
                 modifier = Modifier.padding(top = 10.dp),
             )
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Cancel") }
+                TextButton(onClick = onDismiss, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) }
                 Spacer(Modifier.width(8.dp))
-                Button(onClick = { picker.launch(null) }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Choose folder and turn on") }
+                Button(onClick = { picker.launch(null) }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_choose_folder_and_turn_on)) }
             }
         }
     }

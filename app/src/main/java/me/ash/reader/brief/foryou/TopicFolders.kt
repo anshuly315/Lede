@@ -104,9 +104,9 @@ fun MakeFolderPrompt(topic: String, onMake: () -> Unit, onDismiss: () -> Unit) {
     me.ash.reader.brief.ui.InWindowAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Make a folder for \"$topic\"?") },
-        text = { Text("A folder on the Feeds page with only articles about it, from Google News. Pull down in the folder to get new ones.") },
-        confirmButton = { TextButton(onClick = onMake) { Text("Make folder") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Not now") } },
+        text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_a_folder_on_the_feeds_page)) },
+        confirmButton = { TextButton(onClick = onMake) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_folder)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_not_now)) } },
     )
 }
 
@@ -150,7 +150,7 @@ fun TopicFolderSheet(
     me.ash.reader.brief.motion.SheetDepth.Track()
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState())) {
-            Text("New topic folder", style = MaterialTheme.typography.titleLarge)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_new_topic_folder), style = MaterialTheme.typography.titleLarge)
             Label("From your topics")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 topics.forEach { t ->
@@ -191,13 +191,13 @@ fun TopicFolderSheet(
             Text("Google News search · $edition. Pull down in the folder to get new articles.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+                TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) }
                 Spacer(Modifier.padding(start = 8.dp))
                 androidx.compose.material3.Button(
                     onClick = { onMake(name.trim().ifBlank { TopicFolders.plainName(words) }, words, leaveOut) },
                     enabled = words.isNotEmpty() && !naming,
                     shape = me.ash.reader.brief.ui.ledeButtonShape(),
-                ) { Text("Make folder") }
+                ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_folder)) }
             }
         }
     }
@@ -216,6 +216,6 @@ private fun WordBox(hint: String, value: String, onValue: (String) -> Unit, onAd
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onAdd(value) }),
-        trailingIcon = if (value.isNotBlank()) ({ TextButton(onClick = { onAdd(value) }) { Text("Add") } }) else null,
+        trailingIcon = if (value.isNotBlank()) ({ TextButton(onClick = { onAdd(value) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_add)) } }) else null,
     )
 }

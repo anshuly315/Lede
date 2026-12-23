@@ -92,7 +92,7 @@ fun AiSortSection(groups: List<GroupWithFeed>) {
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = if (paper) scheme.onSurface else scheme.onPrimary, modifier = Modifier.size(20.dp)) }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("Sort into folders", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_sort_into_folders), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 Text(
                     when {
                         unsorted == 0 -> "Every feed is in a folder. AI can still suggest better ones; you check before anything moves."
@@ -102,15 +102,15 @@ fun AiSortSection(groups: List<GroupWithFeed>) {
                     style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp),
                 )
-                Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { open = true }, modifier = Modifier.padding(top = 10.dp)) { Text("Suggest folders") }
+                Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { open = true }, modifier = Modifier.padding(top = 10.dp)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_suggest_folders)) }
             }
         }
         if (sortedOnce) {
             HorizontalDivider(Modifier.padding(start = 48.dp, top = 12.dp, bottom = 8.dp), color = if (paper) scheme.onSurface.copy(alpha = 0.4f) else scheme.outlineVariant)
             Row(Modifier.padding(start = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("File new feeds by themselves", style = MaterialTheme.typography.bodyMedium)
-                    Text("A feed you add to the main folder goes where it fits.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_file_new_feeds_by_themselves), style = MaterialTheme.typography.bodyMedium)
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_a_feed_you_add_to_the), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                 }
                 Switch(checked = autoFile, onCheckedChange = { autoFile = it; sorter.autoFile = it })
             }
@@ -140,7 +140,7 @@ fun AiSortSection(groups: List<GroupWithFeed>) {
                     color = scheme.inverseOnSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
                 )
                 if (n > 0) TextButton(onClick = { moved = null; scope.launch { sorter.undo(m) } }) {
-                    Text("Put back", color = scheme.inversePrimary, fontWeight = FontWeight.Bold)
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_put_back), color = scheme.inversePrimary, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -197,7 +197,7 @@ private fun AiSortSheet(
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(14.dp))
-                Text("AI suggestion", style = MaterialTheme.typography.labelMedium, color = scheme.primary, modifier = Modifier.padding(start = 6.dp))
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_ai_suggestion), style = MaterialTheme.typography.labelMedium, color = scheme.primary, modifier = Modifier.padding(start = 6.dp))
             }
             Text(
                 if (loading) "Reading your feeds…" else if (placed.isEmpty()) "Nothing to move" else "Sort ${placed.size} feed${if (placed.size == 1) "" else "s"} into folders",
@@ -276,7 +276,7 @@ private fun AiSortSheet(
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { job?.cancel(); onDone(null) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Not now") }
+                OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { job?.cancel(); onDone(null) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_not_now)) }
                 Button(
                     shape = me.ash.reader.brief.ui.ledeButtonShape(),
                     onClick = {
@@ -304,18 +304,18 @@ private fun AiSortSheet(
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { chosen[p.feed.id] = name; ticked[p.feed.id] = true; changeFor = null }.padding(vertical = 12.dp, horizontal = 8.dp))
                     }
                     item {
-                        OutlinedTextField(typed, { typed = it.take(30) }, label = { Text("New folder") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                        OutlinedTextField(typed, { typed = it.take(30) }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_new_folder)) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                     }
                     item {
-                        Text("Leave where it is", style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant,
+                        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_leave_where_it_is), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant,
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { chosen[p.feed.id] = null; ticked[p.feed.id] = false; changeFor = null }.padding(vertical = 12.dp, horizontal = 8.dp))
                     }
                 }
             },
             confirmButton = {
-                TextButton(enabled = typed.isNotBlank(), onClick = { chosen[p.feed.id] = typed.trim(); ticked[p.feed.id] = true; changeFor = null }) { Text("Use new folder") }
+                TextButton(enabled = typed.isNotBlank(), onClick = { chosen[p.feed.id] = typed.trim(); ticked[p.feed.id] = true; changeFor = null }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_use_new_folder)) }
             },
-            dismissButton = { TextButton(onClick = { changeFor = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { changeFor = null }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
         )
     }
 
@@ -323,16 +323,16 @@ private fun AiSortSheet(
         var typed by remember(old) { mutableStateOf(old) }
         me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { renameFor = null },
-            title = { Text("Rename folder") },
+            title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_rename_folder)) },
             text = { OutlinedTextField(typed, { typed = it.take(30) }, singleLine = true) },
             confirmButton = {
                 TextButton(enabled = typed.isNotBlank(), onClick = {
                     // Every feed shown under this name follows the new one.
                     picks.forEach { p -> if (folderOf(p) == old) chosen[p.feed.id] = typed.trim() }
                     renameFor = null
-                }) { Text("Rename") }
+                }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_rename)) }
             },
-            dismissButton = { TextButton(onClick = { renameFor = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { renameFor = null }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
         )
     }
 }

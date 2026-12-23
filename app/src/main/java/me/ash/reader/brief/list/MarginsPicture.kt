@@ -202,8 +202,8 @@ internal fun MarginsPicture(side: Float, gap: Float, padH: Float, padV: Float, o
     val sets = listOf(onSide, onGap, onPadH, onPadV)
     Column {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-            Text("Margins", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
-            Text("tap a gap, then slide", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp, end = 8.dp))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_margins), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_tap_a_gap_then_slide), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp, end = 8.dp))
             ValuePill("${names[pick]} · ${values[pick].toInt()} dp")
         }
         androidx.compose.foundation.Canvas(
@@ -332,7 +332,7 @@ internal fun ResetLookPill(onClick: () -> Unit) {
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
         Icon(androidx.compose.material.icons.Icons.Outlined.Restore, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
-        Text("Use All lists' look", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = tint, maxLines = 1)
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_use_all_lists_look), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = tint, maxLines = 1)
     }
 }
 
@@ -362,7 +362,7 @@ internal fun ViewTextSample(fontPct: Float, linePct: Float, font: ListFont, show
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(14.dp).clip(RoundedCornerShape(4.dp)).background(scheme.tertiary))
-                Text("The Verge · 2 h", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp))
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_the_verge_2_h), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp))
             }
             Text(SAMPLE_TITLE, style = (if (headlines) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium.merge(lineHeight = 22.sp)).sized(),
                 maxLines = if (headlines) 1 else 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
@@ -404,8 +404,8 @@ internal fun LayoutPreview(mode: ListMode, p: StoryParts) {
         Brush.linearGradient(listOf(scheme.primaryContainer, scheme.tertiaryContainer))))
     @Composable fun Meta() = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.part(p.icon, "icon").size(16.dp).background(scheme.tertiary, RoundedCornerShape(4.dp)))
-        Text("The Verge", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.part(p.name, "name"))
-        Text("Jane Doe", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.part(p.author, "author"))
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_the_verge), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.part(p.name, "name"))
+        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_jane_doe), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.part(p.author, "author"))
         Spacer(Modifier.weight(1f))
         Text("2 h", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.part(p.time, "time"))
     }

@@ -128,12 +128,12 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                                         if (lede == null && have != null) PiperVoices.select(context, have.id) else if (lede == null) dialog = "lede"
                                     },
                                     shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(0, 2),
-                                ) { Text("Lede's voices", maxLines = 1) }
+                                ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_lede_s_voices), maxLines = 1) }
                                 SegmentedButton(
                                     selected = lede == null,
                                     onClick = { PiperVoices.select(context, null) },
                                     shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(1, 2),
-                                ) { Text("Phone's voices", maxLines = 1) }
+                                ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_phone_s_voices), maxLines = 1) }
                             }
                             Text(
                                 if (lede != null) "Voices that come with Lede. They work offline, sound the same on every phone and download once."
@@ -235,7 +235,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                                 me.ash.reader.brief.ui.FilledTonalButton(onClick = { tts.readPlainText(sample, title = "Read aloud test") }, modifier = Modifier.weight(1f)) {
                                     Icon(Icons.Outlined.PlayArrow, null)
                                     Spacer(Modifier.padding(3.dp))
-                                    Text("Test", maxLines = 1)
+                                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_test), maxLines = 1)
                                 }
                                 androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { dialog = "sleep" }, modifier = Modifier.weight(1f)) {
                                     Icon(Icons.Outlined.Bedtime, null)

@@ -114,7 +114,7 @@ fun UpdateCard(newVersion: Version, current: Version, skip: Version) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("Lede $name is out", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                Text("See what's new", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_see_what_s_new), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
             Box(Modifier.size(36.dp).clip(CircleShape).clickable { UpdateCardPrefs.dismiss(context, name) }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Close, contentDescription = "Not now", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
@@ -174,7 +174,7 @@ internal fun UpdateTray(version: String, onDismiss: () -> Unit) {
                 Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                if (blocks.isEmpty()) Text("No notes for this version.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (blocks.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_notes_for_this_version), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 blocks.forEach { b ->
                     when (b) {
                         is NoteBlock.Words -> Text(
@@ -226,7 +226,7 @@ internal fun UpdateTray(version: String, onDismiss: () -> Unit) {
             TextButton(
                 onClick = { context.openOrSay { uri.openUri(releasePage) } },
                 modifier = Modifier.align(Alignment.CenterHorizontally),
-            ) { Text("Open the release page") }
+            ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_the_release_page)) }
         }
     }
 }

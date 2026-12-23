@@ -65,10 +65,10 @@ fun ShorterNames(name: String, onPick: (String) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
             else Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(18.dp))
-            Text("Shorter names", Modifier.padding(start = 8.dp))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_shorter_names), Modifier.padding(start = 8.dp))
         }
     }
-    if (failed) Text("No suggestions this time.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (failed) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_suggestions_this_time), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (names.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         names.forEach { n -> SuggestionChip(onClick = { onPick(n) }, label = { Text(n, maxLines = 1) }) }
     }

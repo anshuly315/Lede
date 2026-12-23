@@ -256,7 +256,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     @Composable
     fun androidx.compose.foundation.layout.ColumnScope.storyMenu(item: ForYouItem, close: () -> Unit) {
                             DropdownMenuItem(
-                                text = { Text("Save for later") },
+                                text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save_for_later)) },
                                 onClick = {
                                     close()
                                     scope.launch { toast(viewModel.saveForLater(item)) }
@@ -459,7 +459,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                                 Icon(Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                             }
                             me.ash.reader.brief.ui.BriefDropdownMenu(expanded = sectionOpen, onDismissRequest = { sectionOpen = false }) {
-                                androidx.compose.material3.DropdownMenuItem(text = { Text("Your topics") }, onClick = { section = null; sectionOpen = false })
+                                androidx.compose.material3.DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_your_topics)) }, onClick = { section = null; sectionOpen = false })
                                 GoogleNews.Section.entries.forEach { sec -> androidx.compose.material3.DropdownMenuItem(text = { Text(nameOf(sec)) }, onClick = { section = sec.name; sectionOpen = false }) }
                             }
                         }
@@ -475,7 +475,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                         me.ash.reader.brief.motion.SkeletonRows(6) // Lede (9 Dec, #25): story-shaped placeholders that shine
                     }
                 } else if (trendingMode && listed.isEmpty()) {
-                    item { Text("Nothing trending in this window yet.", modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    item { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_nothing_trending_in_this_window_yet), modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 } else if (shown.isEmpty() && !trendingMode) {
                     item {
                         Text(
@@ -572,10 +572,10 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
         me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
         androidx.compose.material3.ModalBottomSheet(onDismissRequest = { optionsVisible = false }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
-                Text("Discover options", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_discover_options), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
                 Box {
                     Row(Modifier.fillMaxWidth().clickable { editionOpen = true }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Edition", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_edition), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                         Text(edition.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Icon(Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -584,14 +584,14 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Order", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_order), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     me.ash.reader.brief.ui.JoinedChoices(
                         count = 2, selected = if (topOrder) 0 else 1,
                         onPick = { i -> topOrder = i == 0; context.getSharedPreferences("brief_foryou", Context.MODE_PRIVATE).edit().putBoolean("top", topOrder).apply() },
                         modifier = Modifier.size(width = 150.dp, height = 40.dp),
                     ) { i, on -> me.ash.reader.brief.ui.JoinedLabel(if (i == 0) "Top" else "Newest", on) }
                 }
-                Text("Your topics", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_your_topics), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
                 FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     topics.forEach { t ->
                         InputChip(
@@ -607,15 +607,15 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                 // Lede (owner, 19 Dec, board 1): topics made into folders on the Feeds page, and the ones made so far.
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp).clickable { folderSheetFor = emptyList(); optionsVisible = false }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Make a topic folder", style = MaterialTheme.typography.bodyLarge)
-                        Text("Pick topics and words; Lede keeps a folder of only matching articles", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_a_topic_folder), style = MaterialTheme.typography.bodyLarge)
+                        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_pick_topics_and_words_lede_keeps), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Icon(Icons.Outlined.Add, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 @Suppress("UNUSED_VARIABLE") val tv = TopicFolders.version
                 val made = TopicFolders.all(context).values.toList()
                 if (made.isNotEmpty()) {
-                    Text("Topic folders", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_topic_folders), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
                     made.forEach { f ->
                         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                             Text(f.name, style = MaterialTheme.typography.bodyLarge)
@@ -634,7 +634,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                 }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(if (sec != null) "Follow ${sec.label} as a feed" else "Follow your topics as feeds", style = MaterialTheme.typography.bodyLarge)
-                        Text("Adds Google News for it to your Feeds page", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_adds_google_news_for_it_to), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Icon(Icons.Outlined.Add, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -643,7 +643,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                     Icon(Icons.Outlined.Refresh, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(Modifier.fillMaxWidth().clickable { infoVisible = true; optionsVisible = false }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("How this page is made", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_how_this_page_is_made), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -652,7 +652,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     if (infoVisible) {
         me.ash.reader.brief.ui.InWindowAlertDialog(
             onDismissRequest = { infoVisible = false },
-            title = { Text("How this page is made") },
+            title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_how_this_page_is_made)) },
             text = {
                 Column {
                     Text(stringResource(R.string.for_you_source_note) + "\n\nThe picture at the top is Wikimedia Commons' picture of the day. Not interested and Hide source are remembered on this phone only.\n\nTrending shows the stories covered by the most sites today or this week, worked out on your phone; where it looks (Lede's catalogue, your feeds or both) is in Advanced settings.")
@@ -663,14 +663,14 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                             .clickable { inBrowser = !inBrowser; ForYouStore.setOpenInBrowser(context, inBrowser) },
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("Open stories in the browser", style = MaterialTheme.typography.bodyLarge)
-                            Text("Only on this page; other articles open as usual", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_stories_in_the_browser), style = MaterialTheme.typography.bodyLarge)
+                            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_only_on_this_page_other_articles), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         me.ash.reader.ui.component.base.RYSwitch(activated = inBrowser, onClick = { inBrowser = !inBrowser; ForYouStore.setOpenInBrowser(context, inBrowser) })
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { infoVisible = false }) { Text("OK") } },
+            confirmButton = { TextButton(onClick = { infoVisible = false }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_ok)) } },
         )
     }
     if (addVisible) {

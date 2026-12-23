@@ -216,7 +216,7 @@ private fun DayNightChoices(day: Boolean, night: Boolean) {
     val dayLook = me.ash.reader.brief.list.ListLook.theme(null)
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) {
         if (day) {
-            Text("By day", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_by_day), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 me.ash.reader.brief.list.LedeTheme.entries.forEach { t ->
                     me.ash.reader.brief.ui.LedeFilterChip(
@@ -229,7 +229,7 @@ private fun DayNightChoices(day: Boolean, night: Boolean) {
             }
         }
         if (night) {
-            Text("At night", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = if (day) 8.dp else 0.dp, bottom = 2.dp))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_at_night), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = if (day) 8.dp else 0.dp, bottom = 2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Dark" to false, "AMOLED" to true).forEach { (name, black) ->
                     me.ash.reader.brief.ui.LedeFilterChip(
@@ -275,7 +275,7 @@ fun DayNightLooks() {
             onClick = { toggle() },
         ) { RYSwitch(activated = on) { toggle() } }
         if (on) Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Text("By day", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_by_day), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 me.ash.reader.brief.list.LedeTheme.entries.forEach { t ->
                     me.ash.reader.brief.ui.LedeFilterChip(
@@ -286,7 +286,7 @@ fun DayNightLooks() {
                     )
                 }
             }
-            Text("At night", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_at_night), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Dark" to false, "AMOLED" to true).forEach { (name, black) ->
                     me.ash.reader.brief.ui.LedeFilterChip(

@@ -98,10 +98,10 @@ fun LinkOnlyCard(articleWithFeed: ArticleWithFeed?, onFetched: () -> Unit = {}) 
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(12.dp))
-            if (trying) me.ash.reader.brief.ui.Button(onClick = { context.openURL(a.article.link, OpenLinkPreference.CustomTabs) }) { Text("Open the page") }
+            if (trying) me.ash.reader.brief.ui.Button(onClick = { context.openURL(a.article.link, OpenLinkPreference.CustomTabs) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_the_page)) }
             else androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                 me.ash.reader.brief.ui.Button(onClick = { inside = true }) { Text(if (check) "Do the check here" else "Load it inside Lede") }
-                androidx.compose.material3.TextButton(onClick = { context.openURL(a.article.link, OpenLinkPreference.CustomTabs) }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Open the page") }
+                androidx.compose.material3.TextButton(onClick = { context.openURL(a.article.link, OpenLinkPreference.CustomTabs) }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_the_page)) }
             }
         }
     }
@@ -126,7 +126,7 @@ private fun SitePage(url: String, site: String, onDone: () -> Unit) {
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
                     Text(site, style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.weight(1f))
-                    me.ash.reader.brief.ui.Button(onClick = onDone) { Text("Done") }
+                    me.ash.reader.brief.ui.Button(onClick = onDone) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_done)) }
                 }
                 androidx.compose.ui.viewinterop.AndroidView(
                     modifier = Modifier.fillMaxWidth().weight(1f),
