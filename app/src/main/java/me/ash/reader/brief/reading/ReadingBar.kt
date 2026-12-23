@@ -325,14 +325,18 @@ fun BottomBar(
                         androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(end = if (edgeGap) 12.dp else 0.dp)) {
                             Row(
                                 Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
-                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(50)),
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                                    .padding(horizontal = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 // Lede (owner, 21 Dec): each half narrower than a lone button, so the pair takes less of the bar.
+                                // 23 Dec ("the one with combined arrows can be a bit wider"): room at its ends and between the two
+                                // arrows, so the pair is about 12 dp wider and no taller.
                                 val half = LocalPillSize.current * 0.8f
                                 androidx.compose.runtime.CompositionLocalProvider(LocalRing provides false, LocalPillSize provides half) { go(first); go(second) }
                             }
-                            if (words) Row(horizontalArrangement = Arrangement.SpaceAround, modifier = Modifier.width(LocalPillSize.current * 1.6f)) { word("Prev"); word("Next") }
+                            if (words) Row(horizontalArrangement = Arrangement.SpaceAround, modifier = Modifier.width(LocalPillSize.current * 1.85f)) { word("Prev"); word("Next") }
                         }
                     }
                     run {
@@ -359,6 +363,9 @@ fun BottomBar(
 
 /** Lede: the size of each button in the article bar (from the bar's height setting). */
 private val LocalPillSize = androidx.compose.runtime.compositionLocalOf { 48.dp }
+
+/** Lede (owner, 23 Dec): how much of a button the ring around an arrow takes. */
+private const val RING_PART = 0.75f
 
 /** Lede (owner, 21 Dec): a soft circle behind each button (the Arrows and Smart RSS bars, as Smart RSS draws them). */
 private val LocalRing = androidx.compose.runtime.compositionLocalOf { false }
@@ -396,7 +403,8 @@ private fun PillButton(
     /** Lede (8 Dec motion batch): bursts like DOFavoriteButton when this turns true (the star). */
     burst: Boolean? = null,
     onLongClick: (() -> Unit)? = null,
-    iconSize: androidx.compose.ui.unit.Dp = 24.dp,
+    /** Lede (owner, 23 Dec): left unset, the icon is drawn so that its ink is the same size as every other button's ([barIconSize]). */
+    iconSize: androidx.compose.ui.unit.Dp = androidx.compose.ui.unit.Dp.Unspecified,
     /** Lede (round 8 review): asked on each tap; true shows [hint] after the tap too (a button with no word). */
     tellOnTap: (() -> Boolean)? = null,
     /** Lede (owner, 21 Dec): an arrow's direction (x, y in -1..1); a tap nudges the icon that way and back. */
@@ -412,11 +420,13 @@ private fun PillButton(
         label = "unreadEdge",
     )
     val ring = LocalRing.current
+    val iconBox = if (iconSize == androidx.compose.ui.unit.Dp.Unspecified) barIconSize(icon) else iconSize
     val push = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
     val expressiveMotion = !me.ash.reader.brief.ui.plainTitles // Expressive; Classic and E-ink are the plain looks
     val ringInk = LocalContentColor.current
     val pushScope = androidx.compose.runtime.rememberCoroutineScope()
     val paperRing = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val ringColor = if (paperRing) MaterialTheme.colorScheme.onSurface else ringInk.copy(alpha = 0.6f)
     var label by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     androidx.compose.runtime.LaunchedEffect(label) {
         if (label != null) { kotlinx.coroutines.delay(1400); label = null }
@@ -424,17 +434,17 @@ private fun PillButton(
     Box(
         modifier =
             Modifier.size(LocalPillSize.current)
-                .then(if (ring) Modifier.padding(4.dp) else Modifier)
                 .clip(CircleShape)
-                .then(
-                    if (!ring) Modifier
-                    else if (paperRing) Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                    // Lede (owner, 21 Dec): a solid ring, not a tinted disc.
-                    else Modifier.border(1.5.dp, LocalContentColor.current.copy(alpha = 0.6f), CircleShape)
-                )
+                // Lede (owner, 21 Dec): a solid ring, not a tinted disc. 23 Dec ("also the circle around the arrow"): the ring
+                // is three quarters of the button (36 dp in the usual bar, it was 40), so it sits nearer the size of the icons
+                // beside it; it is only drawn, so the whole button still answers a tap.
+                .then(if (ring) Modifier.drawBehind {
+                    val w = (if (paperRing) 1.dp else 1.5.dp).toPx()
+                    drawCircle(ringColor, radius = size.minDimension * RING_PART / 2f - w / 2f, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+                } else Modifier)
                 // Lede (owner, 21 Dec: "apply default animations appropriately"): in Expressive the ring also fills
                 // for a moment as the arrow is tapped; Classic only nudges, quietly; E-ink stays still.
-                .then(if (ring && nudge != null && expressiveMotion) Modifier.drawBehind { drawCircle(ringInk.copy(alpha = 0.22f * push.value.coerceIn(0f, 1f))) } else Modifier)
+                .then(if (ring && nudge != null && expressiveMotion) Modifier.drawBehind { drawCircle(ringInk.copy(alpha = 0.22f * push.value.coerceIn(0f, 1f)), radius = size.minDimension * RING_PART / 2f) } else Modifier)
                 .combinedClickable(
                     enabled = true,
                     role = Role.Button,
@@ -459,7 +469,7 @@ private fun PillButton(
         Icon(
             icon,
             contentDescription = description,
-            modifier = Modifier.size(iconSize)
+            modifier = Modifier.size(iconBox)
                 .then(if (nudge != null) Modifier.graphicsLayer { val far = (if (expressiveMotion) 5.dp else 3.dp).toPx(); translationX = nudge.x * push.value * far; translationY = nudge.y * push.value * far } else Modifier)
                 .then(if (working) workingMotion() else Modifier)
                 .then(if (burst != null) Modifier.starBurst(burst, circle = burstCircle, sparks = burstSparks) else Modifier),
@@ -469,7 +479,7 @@ private fun PillButton(
             Icons.Outlined.StarOutline,
             contentDescription = null,
             tint = unreadInk,
-            modifier = Modifier.size(iconSize).drawWithContent {
+            modifier = Modifier.size(iconBox).drawWithContent {
                 val top = size.height * (1f - edgeFill)
                 clipRect(top = top) { this@drawWithContent.drawContent() }
             },
@@ -564,7 +574,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
                         val tapScope = androidx.compose.runtime.rememberCoroutineScope()
                         androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
-                                Modifier.size(LocalPillSize.current).then(if (style != S && ring) Modifier.padding(4.dp).clip(CircleShape).border(1.5.dp, content.copy(alpha = 0.6f), CircleShape) else Modifier)
+                                Modifier.size(LocalPillSize.current).then(if (style != S && ring) Modifier.padding(LocalPillSize.current * (1f - RING_PART) / 2f).clip(CircleShape).border(1.5.dp, content.copy(alpha = 0.6f), CircleShape) else Modifier)
                                     .graphicsLayer { scaleX = press.value; scaleY = press.value }
                                     .clip(CircleShape)
                                     .clickable {
@@ -577,7 +587,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
                                 contentAlignment = Alignment.Center,
                             ) {
                                 androidx.compose.animation.Crossfade(on && onIcon != null, label = "sampleIcon") { filled ->
-                                    Icon(if (filled && onIcon != null) onIcon else icon, contentDescription = null, tint = (if (filled) onTint else offTint) ?: content)
+                                    Icon(if (filled && onIcon != null) onIcon else icon, contentDescription = null, tint = (if (filled) onTint else offTint) ?: content, modifier = Modifier.size(barIconSize(icon)))
                                 }
                             }
                             if (word != null) Text(word, style = MaterialTheme.typography.labelSmall, color = content)
@@ -607,8 +617,10 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
                                 }
                             }) {
                         if (item.pair) androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Row(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).border(1.dp, scheme.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(50)).padding(horizontal = 4.dp).height(LocalPillSize.current), verticalAlignment = Alignment.CenterVertically) {
-                                me.ash.reader.brief.reading.ItemIcons(item, content)
+                            Row(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).border(1.dp, scheme.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(50)).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                // Lede (owner, 23 Dec): the sample pair is the real one's size (it was narrower, with smaller arrows).
+                                val halves = if (item.name == "SidePair") listOf(me.ash.reader.brief.reading.ArticleButtons.Item.Back, me.ash.reader.brief.reading.ArticleButtons.Item.Forward) else listOf(me.ash.reader.brief.reading.ArticleButtons.Item.Up, me.ash.reader.brief.reading.ArticleButtons.Item.Down)
+                                halves.forEach { h -> Box(Modifier.size(LocalPillSize.current * 0.8f), contentAlignment = Alignment.Center) { Icon(h.icon(), contentDescription = null, tint = content, modifier = Modifier.size(barIconSize(h.icon()))) } }
                             }
                             if (words) Text("Prev  Next", style = MaterialTheme.typography.labelSmall, color = content)
                         } else dot(item.icon(), if (words) item.word else null, ring = item.nav, onIcon = when (item.name) {

@@ -4,7 +4,8 @@ import me.ash.reader.R
 
 /**
  * Lede (owner, 8 Dec): the cover of each Explore topics tile. They are drawn for Lede (tools/covers), not
- * photos, so nothing is owed to anyone; null: colour only.
+ * photos, so nothing is owed to anyone; null: colour only. 23 Dec (his pick A, "lit scenes"): redrawn with
+ * depth and light (tools/covers/lit, written out by tools/covers/export_lit.py).
  */
 object TopicPhotos {
     private val photos = mapOf(

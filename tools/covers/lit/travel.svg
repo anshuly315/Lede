@@ -1,0 +1,26 @@
+<svg viewBox="0 0 124 152" xmlns="http://www.w3.org/2000/svg"><!--shared--><defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141E5C"/><stop offset=".32" stop-color="#6A459E"/><stop offset=".52" stop-color="#F0845A"/><stop offset=".66" stop-color="#FFD08A"/><stop offset="1" stop-color="#FFD08A"/></linearGradient>
+  <radialGradient id="sun" cx="84" cy="70" r="44" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFF6D8"/><stop offset=".28" stop-color="#FFD98A" stop-opacity=".85"/><stop offset="1" stop-color="#FFB05A" stop-opacity="0"/></radialGradient>
+  <linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9A6FB8"/><stop offset="1" stop-color="#D98A8A"/></linearGradient>
+  <linearGradient id="m2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A3A8C"/><stop offset="1" stop-color="#7A4F96"/></linearGradient>
+  <linearGradient id="m3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E1B52"/><stop offset="1" stop-color="#12103A"/></linearGradient>
+  <linearGradient id="trail" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".9"/></linearGradient></defs>
+  <rect width="124" height="152" fill="url(#bg)"/>
+  <g fill="#fff"><circle cx="12" cy="10" r=".6" opacity=".8"/><circle cx="30" cy="22" r=".4" opacity=".6"/><circle cx="96" cy="8" r=".5" opacity=".7"/><circle cx="112" cy="24" r=".4" opacity=".6"/><circle cx="66" cy="14" r=".4" opacity=".6"/></g>
+  <rect width="124" height="152" fill="url(#sun)"/>
+  <circle cx="84" cy="70" r="12" fill="#FFF8E0"/>
+  <g fill="#FFC9B0" opacity=".7" filter="url(#b1)"><ellipse cx="26" cy="58" rx="15" ry="2.6"/><ellipse cx="38" cy="63" rx="10" ry="1.8"/><ellipse cx="106" cy="48" rx="12" ry="2"/></g>
+  <path d="M-4 96L18 70L30 80L48 58L64 78L78 68L98 88L112 76L128 92V152H-4Z" fill="url(#m1)" opacity=".85"/>
+  <path d="M-4 152V98L16 84L30 94L52 70L70 92L84 84L104 100L128 86V152Z" fill="url(#m2)"/>
+  <path d="M52 70L46.5 77.5L51 76L53.5 79.5L56 76.5L59.5 79Z" fill="#FFE9D6" opacity=".9"/>
+  <path d="M-4 152V112L14 100L34 112L58 92L80 112L96 104L128 120V152Z" fill="url(#m3)"/>
+  <path d="M58 92L52.5 98.6L57 97.4L59.6 101L62.4 97.8L66.4 100.2Z" fill="#F7D9D0" opacity=".75"/>
+  <rect y="96" width="124" height="14" fill="#FFB98A" opacity=".2" filter="url(#b3)"/>
+  <path d="M4 52L38 30" stroke="url(#trail)" stroke-width="1.6" stroke-linecap="round"/>
+  <g transform="translate(42,27.5) rotate(-33)">
+    <path d="M-9 0c0-1.4 2-2 4-2h9c3 0 6 1 6 2s-3 2-6 2h-9c-2 0-4-.6-4-2z" fill="#fff"/>
+    <path d="M-1-1.6L-5-8h2.6L4-1.6zM-1 1.6L-5 8h2.6L4 1.600000000000001zM-7.6-1.4L-9.6-5h1.8L-5-1.4z" fill="#E9EEF8"/>
+    <rect x="3.5" y="-.9" width="3" height="1.2" rx=".6" fill="#F25200"/>
+  </g>
+  <rect width="124" height="152" filter="url(#grain)" opacity=".3"/>
+</svg>

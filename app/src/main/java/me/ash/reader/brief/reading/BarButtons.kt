@@ -77,6 +77,38 @@ object ArticleActions {
     var isFull = false
 }
 
+/**
+ * Lede (owner, 23 Dec: "even out the icons ... and also other icons that can be selected there"): Material's icons
+ * fill their 24 dp box unevenly. Measured on the phone, the headphones and the page were 18 dp of ink, the sparkle
+ * 21, the star 19 and an arrow only 11, so side by side they looked like different sizes. This gives the box to
+ * draw [icon] in so that its ink comes out the same for every button: 20 dp across its longer side, and 15 dp for
+ * an arrow, which is a thin shape and would look heavy at 20. It is worked out from the icon's own outline, so any
+ * button added to the bar later is evened too.
+ */
+fun barIconSize(icon: ImageVector): androidx.compose.ui.unit.Dp {
+    val ink = barInk.getOrPut(icon.name) {
+        runCatching {
+            var l = Float.MAX_VALUE; var t = Float.MAX_VALUE; var r = -Float.MAX_VALUE; var b = -Float.MAX_VALUE
+            fun walk(group: androidx.compose.ui.graphics.vector.VectorGroup) {
+                for (node in group) when (node) {
+                    is androidx.compose.ui.graphics.vector.VectorPath -> {
+                        val box = androidx.compose.ui.graphics.vector.PathParser().addPathNodes(node.pathData).toPath().getBounds()
+                        if (!box.isEmpty) { l = minOf(l, box.left); t = minOf(t, box.top); r = maxOf(r, box.right); b = maxOf(b, box.bottom) }
+                    }
+                    is androidx.compose.ui.graphics.vector.VectorGroup -> walk(node)
+                }
+            }
+            walk(icon.root)
+            // The longer side of the ink, as a part of the icon's own box.
+            if (r > l && b > t) maxOf((r - l) / icon.viewportWidth, (b - t) / icon.viewportHeight) else 0f
+        }.getOrDefault(0f)
+    }
+    if (ink <= 0f) return 24.dp
+    val arrow = icon.name.contains("Chevron") || icon.name.contains("KeyboardArrow")
+    return ((if (arrow) 15f else 20f) / ink).coerceIn(18f, 32f).dp
+}
+private val barInk = java.util.concurrent.ConcurrentHashMap<String, Float>()
+
 /** The icon an item has in the bar (a joined pair: its first half; see [ItemIcons]). */
 fun ArticleButtons.Item.icon(): ImageVector = when (this) {
     ArticleButtons.Item.Read -> Icons.Outlined.Circle

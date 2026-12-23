@@ -1,0 +1,29 @@
+<svg viewBox="0 0 124 152" xmlns="http://www.w3.org/2000/svg"><!--shared--><defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#120326"/><stop offset=".55" stop-color="#4A0F6A"/><stop offset="1" stop-color="#B0246E"/></linearGradient>
+  <radialGradient id="vin" cx="44" cy="44" r="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2A2A3A"/><stop offset="1" stop-color="#07070C"/></radialGradient>
+  <linearGradient id="lab" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB07A"/><stop offset="1" stop-color="#F25200"/></linearGradient>
+  <linearGradient id="arm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F4F4FA"/><stop offset="1" stop-color="#A9A9C4"/></linearGradient>
+  <clipPath id="vc"><circle cx="56" cy="60" r="34"/></clipPath></defs>
+  <rect width="124" height="152" fill="url(#bg)"/>
+  <g fill="#FF8AD0"><circle cx="106" cy="98" r="14" opacity=".1"/><circle cx="14" cy="20" r="10" opacity=".1"/></g>
+  <circle cx="56" cy="60" r="40" fill="#FF4FA8" opacity=".5" filter="url(#b7)"/>
+  <ellipse cx="58" cy="98" rx="30" ry="4" fill="#0A0216" opacity=".5" filter="url(#b3)"/>
+  <circle cx="56" cy="60" r="34" fill="url(#vin)"/>
+  <g fill="none" stroke="#fff" stroke-opacity=".09" stroke-width=".6"><circle cx="56" cy="60" r="31"/><circle cx="56" cy="60" r="28"/><circle cx="56" cy="60" r="25"/><circle cx="56" cy="60" r="22"/><circle cx="56" cy="60" r="19"/><circle cx="56" cy="60" r="16"/></g>
+  <g clip-path="url(#vc)" filter="url(#b3)"><path d="M56 60L28 18L44 14Z" fill="#fff" opacity=".3"/><path d="M56 60L84 102L68 106Z" fill="#fff" opacity=".22"/><path d="M56 60L96 40L98 52Z" fill="#FF8AD0" opacity=".22"/></g>
+  <circle cx="56" cy="60" r="34" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".6"/>
+  <circle cx="56" cy="60" r="11.5" fill="url(#lab)"/><circle cx="56" cy="60" r="8" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".6"/>
+  <circle cx="56" cy="60" r="1.9" fill="#120326"/>
+  <g>
+    <path d="M104 22L84 58" stroke="#0A0216" stroke-opacity=".4" stroke-width="4" stroke-linecap="round" transform="translate(1.5,2.5)" filter="url(#b1)"/>
+    <path d="M104 22L84 58" stroke="url(#arm)" stroke-width="2.6" stroke-linecap="round"/>
+    <g transform="translate(84,58) rotate(29)"><rect x="-4" y="-2" width="8" height="12" rx="2" fill="#F4F4FA"/><rect x="-2.4" y="6" width="4.8" height="3" rx="1" fill="#F25200"/></g>
+    <circle cx="104" cy="22" r="7" fill="#2A2A3A" stroke="#D8D8E8" stroke-width="1"/><circle cx="104" cy="22" r="2.6" fill="#F4F4FA"/>
+  </g>
+  <g fill="#FFE0F2">
+    <g transform="translate(18,36)"><ellipse cx="0" cy="8" rx="3.4" ry="2.5" transform="rotate(-22 0 8)"/><path d="M3 7.4V-7c4 1 6.5 3.4 6.5 7.6" fill="none" stroke="#FFE0F2" stroke-width="1.5" stroke-linecap="round"/></g>
+    <g transform="translate(100,76) scale(.8)" opacity=".85"><ellipse cx="0" cy="8" rx="3.4" ry="2.5" transform="rotate(-22 0 8)"/><ellipse cx="11" cy="5.4" rx="3.4" ry="2.5" transform="rotate(-22 11 5.4)"/><path d="M3 7.4V-6l11-2.6V4.8M3-6l11-2.6" fill="none" stroke="#FFE0F2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </g>
+  <g fill="#fff"><path d="M30 100l.9 2.5 2.5.9-2.5.9-.9 2.5-.9-2.5-2.5-.9 2.5-.9z" opacity=".6"/><path d="M78 12l.9 2.5 2.5.9-2.5.9-.9 2.5-.9-2.5-2.5-.9 2.5-.9z" opacity=".7"/></g>
+  <rect width="124" height="152" filter="url(#grain)" opacity=".3"/>
+</svg>

@@ -1,0 +1,29 @@
+<svg viewBox="0 0 124 152" xmlns="http://www.w3.org/2000/svg"><!--shared--><defs>
+  <linearGradient id="awbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#030716"/><stop offset=".55" stop-color="#0A1B45"/><stop offset="1" stop-color="#17366F"/></linearGradient>
+  <radialGradient id="awsun" cx="100" cy="24" r="52" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFEFC2"/><stop offset=".12" stop-color="#FFC56B" stop-opacity=".95"/><stop offset=".45" stop-color="#F25200" stop-opacity=".30"/><stop offset="1" stop-color="#F25200" stop-opacity="0"/></radialGradient>
+  <radialGradient id="awsea" cx="78" cy="46" r="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#B5E8FF"/><stop offset=".3" stop-color="#439AF5"/><stop offset=".7" stop-color="#1650BE"/><stop offset="1" stop-color="#0A2466"/></radialGradient>
+  <radialGradient id="awsh" cx="84" cy="42" r="72" gradientUnits="userSpaceOnUse"><stop offset=".42" stop-color="#020617" stop-opacity="0"/><stop offset=".8" stop-color="#020617" stop-opacity=".72"/><stop offset="1" stop-color="#020617" stop-opacity=".9"/></radialGradient>
+  <linearGradient id="awland" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8EE3A1"/><stop offset="1" stop-color="#2E9C6B"/></linearGradient>
+  <clipPath id="awc"><circle cx="60" cy="66" r="38"/></clipPath></defs>
+  <rect width="124" height="152" fill="url(#awbg)"/><rect width="124" height="152" fill="url(#awsun)"/>
+  <g fill="#fff"><circle cx="10" cy="12" r=".6" opacity=".8"/><circle cx="34" cy="16" r=".5" opacity=".6"/><circle cx="50" cy="7" r=".7" opacity=".8"/><circle cx="70" cy="11" r=".4" opacity=".6"/><circle cx="114" cy="60" r=".5" opacity=".7"/><circle cx="108" cy="88" r=".6" opacity=".7"/><circle cx="12" cy="72" r=".5" opacity=".6"/><circle cx="8" cy="100" r=".6" opacity=".7"/><circle cx="18" cy="114" r=".4" opacity=".6"/><circle cx="104" cy="114" r=".5" opacity=".6"/><circle cx="8" cy="46" r=".4" opacity=".6"/><circle cx="84" cy="116" r=".4" opacity=".5"/><circle cx="42" cy="120" r=".5" opacity=".6"/></g>
+  <circle cx="100" cy="24" r="6.5" fill="#FFF6DC"/>
+  <circle cx="60" cy="66" r="42" fill="#7CC8FF" opacity=".42" filter="url(#b3)"/>
+  <circle cx="60" cy="66" r="38" fill="url(#awsea)"/>
+  <g clip-path="url(#awc)">
+    <path d="M52 38q7-5 15-3q5 2 2 5q-8 3-15 1q-4-1-2-3z" fill="url(#awland)"/>
+    <path d="M55 45q8-4 16-1q6 3 11 1q3 6-2 10q-5 4-4 10q2 9-4 16q-4 6-8 3q-3-6-2-13q-6-3-9-9q-3-9 2-17z" fill="url(#awland)"/>
+    <path d="M57 46q8-3 15 0q5 2 9 1q1 4-3 6q-7 2-14 0q-6-2-7-7z" fill="#E6CE8E" opacity=".85"/>
+    <path d="M80 38q9-3 15 4q4 6 1 11q-7 3-11-1q-6-5-5-14z" fill="url(#awland)"/>
+    <path d="M25 58q6-3 10 3q2 7-2 13q-2 7-6 9q-3-7-3-13q-2-7 1-12z" fill="url(#awland)"/>
+    <path d="M30 36q8-5 14-2q2 5-4 8q-7 3-12 1q-1-4 2-7z" fill="url(#awland)"/>
+    <g fill="none" stroke="#fff" stroke-linecap="round" opacity=".62"><path d="M30 50q10-4 20 0" stroke-width="3"/><path d="M60 82q12 5 24-2" stroke-width="3.2"/><path d="M40 93q8 3 17 0" stroke-width="2.4"/><path d="M72 56q8-3 15 1" stroke-width="2.4"/><path d="M44 66q6-2 11 1" stroke-width="2"/></g>
+    <rect x="20" y="26" width="80" height="80" fill="url(#awsh)"/>
+    <g fill="#FFD98A"><circle cx="36" cy="82" r=".7"/><circle cx="40" cy="87" r=".6"/><circle cx="33" cy="76" r=".5"/><circle cx="45" cy="92" r=".7"/><circle cx="50" cy="97" r=".5"/><circle cx="39" cy="93" r=".5"/><circle cx="30" cy="70" r=".5"/><circle cx="56" cy="99" r=".6"/></g>
+  </g>
+  <circle cx="60" cy="66" r="38" fill="none" stroke="#C9ECFF" stroke-opacity=".6" stroke-width=".8"/>
+  <path d="M83 36a38 38 0 0 1 14 22" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.3" stroke-linecap="round" filter="url(#b1)"/>
+  <g fill="none" stroke="#FFB067" stroke-linecap="round" stroke-width="1.1"><path d="M31.4 27.4A10 10 0 0 1 25.4 33.4" opacity=".95"/><path d="M36.1 29.1A15 15 0 0 1 27.1 38.1" opacity=".6"/></g>
+  <g transform="translate(22,24) rotate(-28)"><rect x="-12" y="-2.2" width="7.5" height="4.4" rx=".6" fill="#4F9DFF" stroke="#CFE6FF" stroke-width=".4"/><rect x="4.5" y="-2.2" width="7.5" height="4.4" rx=".6" fill="#4F9DFF" stroke="#CFE6FF" stroke-width=".4"/><rect x="-3.6" y="-3.2" width="7.2" height="6.4" rx="1.2" fill="#EEF2FA"/><circle cx="0" cy="0" r="1.3" fill="#F25200"/></g>
+  <rect width="124" height="152" filter="url(#grain)" opacity=".35"/>
+</svg>

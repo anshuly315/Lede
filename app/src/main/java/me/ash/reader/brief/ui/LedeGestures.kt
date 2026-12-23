@@ -44,7 +44,9 @@ enum class MarkReadFab(val label: String) { Off("Off"), Left("Left"), Right("Rig
 /** Lede: how Briefing opens from the end of the Feeds list (roadmap item 6). */
 enum class BriefingFromFeeds(val label: String, val desc: String) {
     Swipe("Swipe up", "Swipe up past the end of the Feeds list"),
-    Button("Small button", "A small Front page button at the end of the Feeds list"),
+    // Lede (owner, 23 Dec: "this open front page small button in bottom even its a button on the top"): choosing the
+    // button put one in the Feeds top bar and a second, small one at the end of the list. Only the top one is left.
+    Button("Button", "A Front page button in the Feeds top bar"),
 }
 
 /** Lede: how For you opens from Feeds. */

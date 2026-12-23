@@ -1,0 +1,31 @@
+<svg viewBox="0 0 124 152" xmlns="http://www.w3.org/2000/svg"><!--shared--><defs>
+  <linearGradient id="atbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06051A"/><stop offset=".6" stop-color="#151048"/><stop offset="1" stop-color="#2A1F7C"/></linearGradient>
+  <radialGradient id="atv" cx="62" cy="68" r="78" gradientUnits="userSpaceOnUse"><stop offset=".35" stop-color="#06051A" stop-opacity="0"/><stop offset="1" stop-color="#06051A" stop-opacity=".9"/></radialGradient>
+  <linearGradient id="atb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#40349F"/><stop offset="1" stop-color="#261F72"/></linearGradient>
+  <linearGradient id="atc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C4B5FF"/><stop offset="1" stop-color="#7A60F2"/></linearGradient>
+  <linearGradient id="atbeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#C9BBFF" stop-opacity=".55"/><stop offset="1" stop-color="#C9BBFF" stop-opacity="0"/></linearGradient></defs>
+  <rect width="124" height="152" fill="url(#atbg)"/>
+  <g transform="translate(62,74) scale(1,.58) rotate(45)" stroke="#9483FF" stroke-opacity=".2" stroke-width=".6"><path d="M-98-112V112M-84-112V112M-70-112V112M-56-112V112M-42-112V112M-28-112V112M-14-112V112M0-112V112M14-112V112M28-112V112M42-112V112M56-112V112M70-112V112M84-112V112M98-112V112M-112-98H112M-112-84H112M-112-70H112M-112-56H112M-112-42H112M-112-28H112M-112-14H112M-112 0H112M-112 14H112M-112 28H112M-112 42H112M-112 56H112M-112 70H112M-112 84H112M-112 98H112"/></g>
+  <rect width="124" height="152" fill="url(#atv)"/>
+  <ellipse cx="62" cy="86" rx="50" ry="20" fill="#6D4BFF" opacity=".5" filter="url(#b7)"/>
+  <path d="M13.9 72L62 99.9V105.9L13.9 78Z" fill="#110D38"/><path d="M62 99.9L110.1 72V78L62 105.9Z" fill="#1C1658"/>
+  <path d="M62 44.1L110.1 72L62 99.9L13.9 72Z" fill="url(#atb)" stroke="#6C5FE0" stroke-width=".7"/>
+  <g transform="translate(62,72) scale(1,.58) rotate(45)">
+    <g fill="none" stroke="#67E8FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#b1)" opacity=".8"><path d="M-17-9H-27M-17 0H-34M-17 9H-24V22H-34M17-9H24V-22H34M17 0H34M17 9H27M-9-17V-27M0-17V-34M9-17V-24H22V-34M-9 17V24H-22V34M0 17V34M9 17V27"/></g>
+    <g fill="none" stroke="#9FF3FF" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M-17-9H-27M-17 0H-34M-17 9H-24V22H-34M17-9H24V-22H34M17 0H34M17 9H27M-9-17V-27M0-17V-34M9-17V-24H22V-34M-9 17V24H-22V34M0 17V34M9 17V27"/></g>
+    <g fill="#B8F7FF"><circle cx="-27" cy="-9" r="2"/><circle cx="27" cy="9" r="2"/><circle cx="-9" cy="-27" r="2"/><circle cx="9" cy="27" r="2"/></g>
+    <g fill="#D8D0FF"><rect x="-21" y="-11" width="4" height="4"/><rect x="-21" y="-2" width="4" height="4"/><rect x="-21" y="7" width="4" height="4"/><rect x="17" y="-11" width="4" height="4"/><rect x="17" y="-2" width="4" height="4"/><rect x="17" y="7" width="4" height="4"/><rect x="-11" y="-21" width="4" height="4"/><rect x="-2" y="-21" width="4" height="4"/><rect x="7" y="-21" width="4" height="4"/><rect x="-11" y="17" width="4" height="4"/><rect x="-2" y="17" width="4" height="4"/><rect x="7" y="17" width="4" height="4"/></g>
+  </g>
+  <ellipse cx="62" cy="74" rx="24" ry="12" fill="#07051F" opacity=".55" filter="url(#b3)"/>
+  <path d="M38 61L62 74.9V84.9L38 71Z" fill="#221A6E"/><path d="M62 74.9L86 61V71L62 84.9Z" fill="#3A2CA6"/>
+  <path d="M62 47.1L86 61L62 74.9L38 61Z" fill="url(#atc)" stroke="#E4DCFF" stroke-width=".7"/>
+  <rect x="53" y="8" width="18" height="52" fill="url(#atbeam)" filter="url(#b3)"/>
+  <path d="M62 53.4L73.3 61L62 68.6L50.7 61Z" fill="#B9A6FF" filter="url(#b3)"/>
+  <path d="M62 54.6L71.6 61L62 67.4L52.4 61Z" fill="#F4F0FF"/>
+  <path d="M62 57.6L67 61L62 64.4L57 61Z" fill="#8468F5"/>
+  <circle cx="43.5" cy="61" r="1" fill="#4A3BC0"/>
+  <g fill="#C9BBFF"><path d="M44 28l4 2.3-4 2.3-4-2.3z" opacity=".7"/><path d="M82 22l3 1.7-3 1.7-3-1.7z" opacity=".55"/><path d="M73 36l2.4 1.4-2.4 1.4-2.4-1.4z" opacity=".8"/><path d="M53 16l2 1.2-2 1.2-2-1.2z" opacity=".5"/></g>
+  <g stroke="#67E8FF" stroke-width=".8" stroke-dasharray="1.5 2.5" stroke-linecap="round" opacity=".7"><path d="M24 66V38M100 66V44"/></g>
+  <g fill="#B8F7FF"><circle cx="24" cy="36" r="1.6"/><circle cx="100" cy="42" r="1.6"/></g>
+  <rect width="124" height="152" filter="url(#grain)" opacity=".3"/>
+</svg>

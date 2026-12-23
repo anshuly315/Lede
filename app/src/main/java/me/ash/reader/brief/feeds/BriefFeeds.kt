@@ -349,7 +349,9 @@ fun BriefFeedsPages(
         val upArmed by remember { androidx.compose.runtime.derivedStateOf { upPull >= upThreshold } }
         val showHint = !me.ash.reader.brief.ui.LedeGestures.hideBriefing && when (briefingMode) {
             me.ash.reader.brief.ui.BriefingFromFeeds.Swipe -> false // Lede: the page itself follows the finger now
-            me.ash.reader.brief.ui.BriefingFromFeeds.Button -> atEnd
+            // Lede (owner, 23 Dec): the top bar already has the Front page button in this mode, so the small one at the end
+            // of the list was a second button for the same thing; it is no longer shown. (The pill below is unused now.)
+            me.ash.reader.brief.ui.BriefingFromFeeds.Button -> false
         }
         androidx.compose.animation.AnimatedVisibility(
             visible = showHint,

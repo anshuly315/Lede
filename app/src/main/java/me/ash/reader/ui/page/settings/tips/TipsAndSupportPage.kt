@@ -346,7 +346,7 @@ fun TipsAndSupportPage(
                         listOf(
                             AboutTileItem(Icons.Outlined.Explore, "Quick tour", "Two minutes: topics, a look, holding things") { showTour = true },
                             AboutTileItem(Icons.Outlined.StarOutline, "What's new", "Changes in $currentVersion") { me.ash.reader.brief.tour.LedeTour.showWhatsNew() },
-                            AboutTileItem(Icons.Outlined.AutoAwesome, "Everything Lede does", "One card per feature") { me.ash.reader.brief.tour.LedeTour.showFeatures() },
+                            AboutTileItem(Icons.Outlined.AutoAwesome, "Everything Lede does", "A short tour, one page per feature") { me.ash.reader.brief.tour.LedeTour.showFeatures() },
                             AboutTileItem(Icons.Outlined.Lightbulb, "Show hints again", "The first-time tips come back once") {
                                 me.ash.reader.brief.tour.BriefHints.reset(context)
                                 context.showToast(context.getString(R.string.hint_reset_done))

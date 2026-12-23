@@ -168,7 +168,10 @@ fun LedeTourHost() {
     ) {
         val shown = remember(cards.isNotEmpty()) { cards }
         if (shown.isEmpty()) return@AnimatedVisibility
-        LedeTourCards(shown, LedeTour.heading, onShowMe = { LedeTour.showMe = it; LedeTour.dismiss() }) { LedeTour.dismiss() }
+        // Lede (owner, 23 Dec: "build the tour"): Everything Lede does is the nine-page tour now (LedeTourPages.kt).
+        // The cards below are kept as they were until he has lived with the new one.
+        if (shown === LedeTour.whatLedeCanDo) LedeTourPages(onShowMe = { LedeTour.showMe = it; LedeTour.dismiss() }) { LedeTour.dismiss() }
+        else LedeTourCards(shown, LedeTour.heading, onShowMe = { LedeTour.showMe = it; LedeTour.dismiss() }) { LedeTour.dismiss() }
     }
 }
 

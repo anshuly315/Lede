@@ -1,0 +1,29 @@
+<svg viewBox="0 0 124 152" xmlns="http://www.w3.org/2000/svg"><!--shared--><defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#02020C"/><stop offset=".6" stop-color="#0D0B33"/><stop offset="1" stop-color="#2C155E"/></linearGradient>
+  <linearGradient id="body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8C2DA"/><stop offset=".4" stop-color="#FFFFFF"/><stop offset="1" stop-color="#8E99B8"/></linearGradient>
+  <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3B8"/><stop offset=".4" stop-color="#FF9A3D"/><stop offset="1" stop-color="#FF4F6A" stop-opacity="0"/></linearGradient>
+  <radialGradient id="pl" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#FFE0A8"/><stop offset=".55" stop-color="#F08A4A"/><stop offset="1" stop-color="#8A2E3A"/></radialGradient>
+  <radialGradient id="win" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#D6F6FF"/><stop offset="1" stop-color="#2D8CE0"/></radialGradient>
+  <clipPath id="rk"><rect x="-40" y="-20" width="80" height="20"/></clipPath><clipPath id="rf"><rect x="-40" y="0" width="80" height="20"/></clipPath></defs>
+  <rect width="124" height="152" fill="url(#bg)"/>
+  <circle cx="30" cy="92" r="26" fill="#FF4FA0" opacity=".28" filter="url(#b7)"/><circle cx="102" cy="28" r="26" fill="#4F8BFF" opacity=".3" filter="url(#b7)"/>
+  <g fill="#fff"><circle cx="8" cy="10" r=".6" opacity=".9"/><circle cx="52" cy="8" r=".5" opacity=".7"/><circle cx="70" cy="18" r=".4" opacity=".6"/><circle cx="114" cy="12" r=".6" opacity=".8"/><circle cx="118" cy="62" r=".5" opacity=".7"/><circle cx="104" cy="92" r=".6" opacity=".8"/><circle cx="10" cy="54" r=".5" opacity=".7"/><circle cx="6" cy="112" r=".5" opacity=".6"/><circle cx="92" cy="110" r=".4" opacity=".6"/><circle cx="44" cy="48" r=".4" opacity=".6"/><circle cx="18" cy="74" r=".4" opacity=".5"/><circle cx="110" cy="44" r=".4" opacity=".6"/><circle cx="60" cy="112" r=".5" opacity=".6"/></g>
+  <g transform="translate(26,26) rotate(-20)"><ellipse rx="19" ry="5" fill="none" stroke="#FFD9A8" stroke-opacity=".75" stroke-width="1.6" clip-path="url(#rk)"/></g>
+  <circle cx="26" cy="26" r="11" fill="url(#pl)"/>
+  <g transform="translate(26,26) rotate(-20)"><ellipse rx="19" ry="5" fill="none" stroke="#FFE9C8" stroke-width="1.6" clip-path="url(#rf)"/></g>
+  <path d="M30 110Q44 92 54 80" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="7" stroke-linecap="round" filter="url(#b3)"/>
+  <g transform="translate(70,56) rotate(36)">
+    <ellipse cx="0" cy="26" rx="9" ry="14" fill="#FF8A3D" opacity=".7" filter="url(#b7)"/>
+    <path d="M-5.5 15Q0 46 5.5 15Z" fill="url(#flame)"/><path d="M-2.6 15Q0 31 2.6 15Z" fill="#FFFBE0"/>
+    <path d="M-8 2L-18 17L-8 13Z" fill="#E23B52"/><path d="M8 2L18 17L8 13Z" fill="#B82240"/>
+    <path d="M0-28C9-17 10-3 8 13H-8C-10-3-9-17 0-28Z" fill="url(#body)"/>
+    <path d="M0-28C4.200000000000001-23 6.6-18.5 7.9-14H-7.9C-6.6-18.5-4.2-23 0-28Z" fill="#F2495C"/>
+    <path d="M-2.8-24.5C-.8-23 .6-20.5 1.2-17" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1" stroke-linecap="round"/>
+    <circle cx="0" cy="-5" r="5.6" fill="#2A3560"/><circle cx="0" cy="-5" r="4.2" fill="url(#win)"/>
+    <path d="M-8.3 8.5H8.3" stroke="#6A7596" stroke-width=".8"/>
+    <rect x="-5.5" y="13" width="11" height="2.6" rx=".8" fill="#56607E"/>
+    <path d="M0 4L0 13" stroke="#E23B52" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+  <g fill="#fff"><path d="M98 70l1.2 3.300000000000001 3.3 1.2-3.3 1.2-1.2 3.3-1.2-3.3-3.3-1.2 3.3-1.2z" opacity=".85"/><path d="M52 24l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" opacity=".7"/></g>
+  <rect width="124" height="152" filter="url(#grain)" opacity=".3"/>
+</svg>
