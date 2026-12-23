@@ -201,6 +201,19 @@ fun BriefRoot(playSplash: Boolean, content: @Composable () -> Unit) {
         androidx.compose.runtime.LaunchedEffect(Unit) {
             if (!playSplash) me.ash.reader.brief.tour.LedeTour.checkOnLaunch(ctx)
         }
+        // Lede (owner, 24 Dec: "play it once after the first-run pages"): Everything Lede does, once, on a new install,
+        // when the first start's pages have gone and its ending has played out over Feeds (or, if the app was closed
+        // before that, after the next opening).
+        androidx.compose.runtime.LaunchedEffect(Unit) { me.ash.reader.brief.tour.LedeTour.loadPlan(ctx) }
+        val tourDue = me.ash.reader.brief.tour.LedeTour.afterFirstStart
+        val startEnding = me.ash.reader.brief.looks.StartupBridge.pending != null
+        val startPages = me.ash.reader.brief.brand.LogoAnchor.away
+        androidx.compose.runtime.LaunchedEffect(tourDue, startEnding, startPages, showSplash) {
+            if (tourDue && !startEnding && !startPages && !showSplash) {
+                kotlinx.coroutines.delay(900L) // Feeds is seen for a moment first
+                me.ash.reader.brief.tour.LedeTour.playAfterFirstStart(ctx)
+            }
+        }
         me.ash.reader.brief.tour.LedeTourHost()
         me.ash.reader.brief.tour.WhatsNewHost() // Lede (9 Dec): What's new, its own page
     }

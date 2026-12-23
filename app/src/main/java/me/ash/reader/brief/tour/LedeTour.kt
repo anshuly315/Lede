@@ -146,7 +146,43 @@ object LedeTour {
     /** After the first-run tour, and Settings → Help & info → What Lede can do. */
     fun showFeatures() { heading = "What Lede can do"; cards = whatLedeCanDo }
 
-    fun dismiss() { cards = emptyList() }
+    fun dismiss() {
+        cards = emptyList()
+        if (firstRunTour) {
+            firstRunTour = false
+            // The notification request was held back for this tour; it comes a moment after the tour has gone.
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ me.ash.reader.brief.looks.NotificationAsk.ask() }, 1500L)
+        }
+    }
+
+    /**
+     * Lede (owner, 24 Dec: "yes play it once after the first-run pages"): until now nothing opened Everything Lede
+     * does by itself, so a new install only saw it by going to Help & info. A first start that was not a restored
+     * backup now leaves a note here; once its ending has played out over Feeds the tour opens, once, with Skip on
+     * every page. The note is kept on the phone, so an app closed before the tour showed still shows it next time.
+     * Updates are not touched: they keep showing What's new.
+     */
+    var afterFirstStart by mutableStateOf(false)
+        private set
+    private var firstRunTour = false
+    private const val DUE = "tour_after_first_start"
+
+    /** The first start has just finished (FirstStart.finishFirstStart). */
+    fun planAfterFirstStart(context: Context) {
+        prefs(context).edit().putBoolean(DUE, true).apply()
+        afterFirstStart = true
+    }
+
+    /** Once per launch: a tour still owed from a first start that was cut short. */
+    fun loadPlan(context: Context) { if (prefs(context).getBoolean(DUE, false)) afterFirstStart = true }
+
+    /** Feeds is showing and the first start's ending is over: the tour, this once. */
+    fun playAfterFirstStart(context: Context) {
+        prefs(context).edit().remove(DUE).apply()
+        afterFirstStart = false
+        firstRunTour = true
+        showFeatures()
+    }
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("lede_tour", Context.MODE_PRIVATE)
 }

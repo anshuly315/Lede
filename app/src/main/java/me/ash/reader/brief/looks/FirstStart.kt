@@ -240,7 +240,11 @@ private fun finishFirstStart(context: android.content.Context, style: StartStyle
     if (!restored) me.ash.reader.brief.feeds.TopCard.set(appContext, me.ash.reader.brief.feeds.TopCardLook.Numbers)
     // Lede (owner, 23 Dec): the notification request waits until the first start and its ending have played (it used
     // to come up over the opening).
-    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ NotificationAsk.ask() }, 7000L)
+    // Lede (owner, 24 Dec: "play it once after the first-run pages"): a new install then sees Everything Lede does,
+    // once, and the notification request waits until that tour is closed (LedeTour.dismiss). Someone restoring a
+    // backup knows the app: no tour, and the request after the ending as before.
+    if (restored) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ NotificationAsk.ask() }, 7000L)
+    else me.ash.reader.brief.tour.LedeTour.planAfterFirstStart(appContext)
     val io = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
     // Lede (owner, 23 Dec): Classic starts with its bar's horizontal padding at 12 (the rest of its bar defaults are
     // the look's own: a sliding pill on the chosen tab, icons only, the line along the top, 58 thick, no edge).
