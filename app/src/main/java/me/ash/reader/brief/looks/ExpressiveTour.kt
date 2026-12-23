@@ -1,6 +1,5 @@
 package me.ash.reader.brief.looks
 
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -367,34 +366,6 @@ private fun ExpressiveTiles(f: TourFrame) {
                         }
                         return@items
                     }
-                    // Lede (owner, 24 Dec: "build the startup changes"): a topic that has one of Lede's drawn covers (the
-                    // ones Add feeds shows) wears it here too, its name in white along the foot; the rest keep their
-                    // 3-D picture tile. A picked cover gets the ring and a tick.
-                    val cover = topicCover(interest.key)
-                    if (cover != null) {
-                        Box(
-                            Modifier.height(tileH)
-                                .clip(shape)
-                                .border(if (on) 2.5.dp else 0.dp, if (on) scheme.primary else Color.Transparent, shape)
-                                .clickable(enabled = !f.preview) { LedeHaptics.tick(); f.ui.onToggle(interest.key) },
-                        ) {
-                            Image(
-                                painterResource(cover), null, Modifier.fillMaxSize(),
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = Alignment.TopCenter,
-                            )
-                            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color(0xE6060A18))))
-                            Text(
-                                topicName(interest), style = SansLabel.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
-                                color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 6.dp, vertical = 7.dp),
-                            )
-                            if (on) Box(
-                                Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp).clip(androidx.compose.foundation.shape.CircleShape).background(scheme.primary),
-                                contentAlignment = Alignment.Center,
-                            ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Check, null, Modifier.size(13.dp), tint = scheme.onPrimary) }
-                        }
-                        return@items
-                    }
                     Column(
                         Modifier.height(tileH)
                             .clip(shape)
@@ -420,25 +391,6 @@ private fun ExpressiveTiles(f: TourFrame) {
             )
         }
     }
-}
-
-/** Lede's drawn cover for a topic (tools/covers/lit, as in Add feeds), where there is one. */
-private fun topicCover(key: String): Int? = when (key) {
-    "technology" -> R.drawable.topic_tech
-    "science" -> R.drawable.topic_science
-    "psychology & mental health" -> R.drawable.topic_mind
-    "finance", "economics", "business" -> R.drawable.topic_money
-    "food & cooking" -> R.drawable.topic_food
-    "travel" -> R.drawable.topic_travel
-    "sports" -> R.drawable.topic_sport
-    "health & fitness", "wellness & self-care" -> R.drawable.topic_health
-    "news & politics" -> R.drawable.topic_world
-    "books & reading" -> R.drawable.topic_books
-    "film & television", "entertainment" -> R.drawable.topic_movies
-    "music" -> R.drawable.topic_music
-    "gaming" -> R.drawable.topic_gaming
-    "space & astronomy" -> R.drawable.topic_space
-    else -> null
 }
 
 /** The topic's 3-D picture (the Fluent emoji Add feeds uses). */
