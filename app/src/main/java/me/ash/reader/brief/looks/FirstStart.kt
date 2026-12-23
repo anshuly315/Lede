@@ -217,6 +217,16 @@ fun LedeFirstStart(onNavigateToFeeds: () -> Unit) {
     }
 }
 
+/** The notification request, held back on a first start until [finishFirstStart] (set by MainActivity). */
+object NotificationAsk {
+    var later: (() -> Unit)? = null
+
+    fun ask() {
+        later?.invoke()
+        later = null
+    }
+}
+
 /** The first start is done: noted at once (so the tour never comes back), and the style's defaults set. */
 private fun finishFirstStart(context: android.content.Context, style: StartStyle, restored: Boolean) {
     val appContext = context.applicationContext
@@ -226,6 +236,11 @@ private fun finishFirstStart(context: android.content.Context, style: StartStyle
         // Lede (owner, 23 Dec): glass is off by default after the first start (it was switched on to Frosted here).
         me.ash.reader.brief.ui.SoftBackgroundPrefs.set(appContext, me.ash.reader.brief.ui.SoftBackground.WholeApp)
     }
+    // Lede (owner, 23 Dec): a new install's top card is Numbers (existing installs keep theirs).
+    if (!restored) me.ash.reader.brief.feeds.TopCard.set(appContext, me.ash.reader.brief.feeds.TopCardLook.Numbers)
+    // Lede (owner, 23 Dec): the notification request waits until the first start and its ending have played (it used
+    // to come up over the opening).
+    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ NotificationAsk.ask() }, 7000L)
     val io = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
     // Lede (owner, 23 Dec): Classic starts with its bar's horizontal padding at 12 (the rest of its bar defaults are
     // the look's own: a sliding pill on the chosen tab, icons only, the line along the top, 58 thick, no edge).

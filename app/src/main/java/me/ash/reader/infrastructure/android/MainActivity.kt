@@ -95,12 +95,16 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-        if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                !NotificationManagerCompat.from(this).areNotificationsEnabled()
-        ) {
-            requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        // Lede (owner, 23 Dec): on a first start the request waits until the tour is over (it covered the opening).
+        val askNotifications = {
+            if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    !NotificationManagerCompat.from(this).areNotificationsEnabled()
+            ) {
+                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
         }
+        me.ash.reader.brief.looks.NotificationAsk.later = askNotifications // asked from the page below, once it knows whether this is a first start
 
         // Brief You: Android 17: reaching a server or feed on the home network needs the user's say-so.
         // Brief You: asked once, and only when an account or feed is on a local address.
@@ -138,6 +142,7 @@ class MainActivity : AppCompatActivity() {
                                     }
                                 }.getOrDefault(false)
                             }
+                            androidx.compose.runtime.LaunchedEffect(Unit) { if (!isFirstLaunch) { kotlinx.coroutines.delay(6000L); me.ash.reader.brief.looks.NotificationAsk.ask() } } // after the opening has played
                             val initialPage = remember { initialPage }
                             val launchAction = intent.getLaunchAction()
 

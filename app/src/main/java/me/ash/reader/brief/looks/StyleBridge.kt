@@ -165,7 +165,7 @@ private fun ExpressiveBridge(ms: () -> Float, start: Offset?, tourClock: Float, 
                     drawSky(dark, alpha = if (overApp) 1f else seg(t, 0f, 300f))
                 }
                 // The shape: one loop of forms and colours, from the Hold page's pair.
-                drawExpressiveShape(c, r, tourClock + t, colours = loopColours(loop), alpha = 1f - seg(t, 3750f, 4300f), extra = loop, orbit = false)
+                drawExpressiveShape(c, r, tourClock + t, colours = loopColours(loop), alpha = 1f - seg(t, 3750f, 4300f), extra = loop) // (owner, 23 Dec) the two small shapes come to the middle with it
             }
             // The wordmark: in the middle over the shape, then onto the Feeds logo.
             val anchor = if (overApp && !LogoAnchor.away) LogoAnchor.bounds else null
@@ -248,7 +248,7 @@ internal fun FlyingWordmark(ms: () -> Float, w: Float, h: Float, anchor: Rect?, 
 // no movement. The ending's paper page prints all the way, stays a moment, and only then gives way to Feeds.
 private const val EINK_FADE = 700f
 /** The ending: the page fades in to 500, prints 600-2200, stays to here, then fades out over Feeds. */
-private const val EINK_SPLIT = 4300f // Lede (owner, 23 Dec): about two seconds with the whole page there (was one)
+private const val EINK_SPLIT = 3700f // Lede (owner, 23 Dec): a good second with the whole page there (two felt long)
 /** Later starts: the masthead prints to 1750 ms, stays to here, then fades. */
 private const val MAST_HOLD = 4000f // (owner, 23 Dec) a good two seconds with the whole masthead there (was one)
 

@@ -21,14 +21,14 @@ enum class TopCardLook(val label: String, val desc: String) {
 }
 
 object TopCard {
-    var look by mutableStateOf(TopCardLook.Numbers) // Lede (owner, 23 Dec): Numbers is the default top card
+    var look by mutableStateOf(TopCardLook.Art) // Lede (owner, 23 Dec): new installs get Numbers, set at the end of first start; existing ones keep Art
         private set
     private var ready = false
 
     fun init(context: Context) {
         if (ready) return
         ready = true
-        look = runCatching { TopCardLook.valueOf(prefs(context).getString("look", null)!!) }.getOrDefault(TopCardLook.Numbers)
+        look = runCatching { TopCardLook.valueOf(prefs(context).getString("look", null)!!) }.getOrDefault(TopCardLook.Art)
     }
 
     fun set(context: Context, value: TopCardLook) {
