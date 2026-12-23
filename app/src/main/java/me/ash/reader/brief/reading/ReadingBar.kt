@@ -382,6 +382,13 @@ private fun barAccent(light: Long, dark: Long): androidx.compose.ui.graphics.Col
     return androidx.compose.ui.graphics.Color(if (darkBar) dark else light)
 }
 
+/** Lede: whether [ink] can be told from [ground] (3:1, the least for an icon). */
+private fun standsOut(ink: androidx.compose.ui.graphics.Color, ground: androidx.compose.ui.graphics.Color): Boolean {
+    val a = ink.luminance() + 0.05f
+    val b = ground.luminance() + 0.05f
+    return maxOf(a, b) / minOf(a, b) >= 3f
+}
+
 /** Lede: the colour of a starred article's star. */
 val StarGold = me.ash.reader.brief.ui.LedeBrand.StarGold
 
@@ -633,7 +640,9 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
                             else -> null
                         },
                             // Lede (star mock-up B3): the sample story is unread, so its star is blue; starred, gold.
-                            offTint = if (item.name == "Star") barAccent(0xFF1565C0, 0xFF64B5F6) else null,
+                            // Lede (owner, 24 Dec: "go ahead"): on Expressive's blue bar at night the blue star could hardly be seen;
+                            // where the blue does not stand out from the bar, the star takes the bar's own ink.
+                            offTint = if (item.name == "Star") barAccent(0xFF1565C0, 0xFF64B5F6)?.takeIf { useGlass || standsOut(it, if (classic) scheme.surfaceContainer else scheme.primaryContainer) } else null,
                             onTint = if (item.name == "Star") StarGold else null,
                         )
                         }
