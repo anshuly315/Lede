@@ -43,6 +43,15 @@ class AppService @Inject constructor(
                     return@withContext null
                 }
 
+                // Lede (owner, 23 Dec): no version has been published on the downloads page yet (GitHub answers 404).
+                // That is "nothing newer", not a failed check.
+                response.code() == 404 -> {
+                    withContext(mainDispatcher) {
+                        if (showToast) context.showToast("No newer version has been published")
+                    }
+                    return@withContext false
+                }
+
                 response.body() == null -> {
                     withContext(mainDispatcher) {
                         if (showToast) context.showToast(context.getString(R.string.check_failure))
