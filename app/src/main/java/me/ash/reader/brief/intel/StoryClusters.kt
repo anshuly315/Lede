@@ -41,7 +41,7 @@ object StoryClusters {
     }
 
     /** Lede: one shared headline word, and the opening lines share most of their key words. */
-    private fun similarByText(ta: Set<String>, tb: Set<String>, da: Set<String>, db: Set<String>): Boolean {
+    internal fun similarByText(ta: Set<String>, tb: Set<String>, da: Set<String>, db: Set<String>): Boolean {
         if (ta.intersect(tb).isEmpty() || da.size < 5 || db.size < 5) return false
         val shared = da.intersect(db).size
         return shared >= 5 && shared.toFloat() / minOf(da.size, db.size) >= 0.45f
@@ -60,8 +60,18 @@ object StoryClusters {
             while (parent[c] != r) { val n = parent[c]; parent[c] = r; c = n }
             return r
         }
-        for (i in articles.indices) for (j in i + 1 until articles.size) {
-            if (find(i) != find(j) && (similar(toks[i], toks[j]) || similarByText(toks[i], toks[j], desc[i], desc[j]))) parent[find(i)] = find(j)
+        // Lede (23 Dec): both tests need the two headlines to share a word, so each article is compared with the
+        // earlier ones that share one with it, not with every other article: the same groups, without the million
+        // comparisons a week of 1,500 articles took.
+        val byWord = HashMap<String, MutableList<Int>>()
+        val seenBy = IntArray(articles.size) { -1 }
+        for (i in articles.indices) {
+            for (w in toks[i]) for (j in byWord[w].orEmpty()) {
+                if (seenBy[j] == i) continue
+                seenBy[j] = i
+                if (find(i) != find(j) && (similar(toks[i], toks[j]) || similarByText(toks[i], toks[j], desc[i], desc[j]))) parent[find(i)] = find(j)
+            }
+            for (w in toks[i]) byWord.getOrPut(w) { ArrayList() }.add(i)
         }
         return articles.indices.groupBy { find(it) }.values
             .map { idx -> Story(idx.sorted().map { articles[it] }) }

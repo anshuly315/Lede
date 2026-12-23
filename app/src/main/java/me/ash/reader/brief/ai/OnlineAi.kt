@@ -116,8 +116,19 @@ class OnlineAi(context: Context) {
      * If the company answers with an error, or streaming gives nothing, [complete] asks once more the
      * plain way, which also explains the error and replaces a retired model.
      */
-    fun stream(system: String, user: String, video: String? = null): Flow<String> =
+    /**
+     * Lede (owner, 23 Dec): the sites Gemini's own web search read for the last answer asked with [stream]'s
+     * `search`, by name. Empty when it did not search.
+     */
+    @Volatile var lastSearched: List<String> = emptyList()
+        private set
+
+    /** Lede (23 Dec): whether the provider can look things up itself: Gemini, with its Google Search tool. */
+    fun canSearch(): Boolean = active() && _config.value.provider.format == OnlineProvider.Format.Gemini
+
+    fun stream(system: String, user: String, video: String? = null, search: Boolean = false): Flow<String> =
         flow {
+            lastSearched = emptyList()
             val c = _config.value
             val p = c.provider
             val key = key(p).orEmpty()
@@ -128,7 +139,14 @@ class OnlineAi(context: Context) {
                 return@flow
             }
             val so = StringBuilder()
-            val response = runCatching { client.newCall(buildRequest(system, user, base, model, key, p, stream = true, video = video)).execute() }.getOrNull()
+            val searching = search && p.format == OnlineProvider.Format.Gemini
+            var response = runCatching { client.newCall(buildRequest(system, user, base, model, key, p, stream = true, video = video, search = searching)).execute() }.getOrNull()
+            if (searching && (response == null || !response.isSuccessful)) {
+                // The model or the key's plan has no search: the answer is written without it, not lost.
+                response?.close()
+                response = runCatching { client.newCall(buildRequest(system, user, base, model, key, p, stream = true, video = video)).execute() }.getOrNull()
+            }
+            val sites = LinkedHashSet<String>()
             if (response == null || !response.isSuccessful) {
                 response?.close()
                 emit(complete(system, user, video = video))
@@ -141,15 +159,26 @@ class OnlineAi(context: Context) {
                     if (!line.startsWith("data:")) continue
                     val data = line.removePrefix("data:").trim()
                     if (data == "[DONE]") break
-                    val piece = runCatching { streamPiece(p.format, JSONObject(data)) }.getOrNull().orEmpty()
+                    val event = runCatching { JSONObject(data) }.getOrNull() ?: continue
+                    if (searching) runCatching { searchedSites(event, sites) }
+                    val piece = runCatching { streamPiece(p.format, event) }.getOrNull().orEmpty()
                     if (piece.isNotEmpty()) {
                         so.append(piece)
                         emit(so.toString())
                     }
                 }
             }
+            lastSearched = sites.toList()
             if (so.isEmpty()) emit(complete(system, user, video = video))
         }.flowOn(Dispatchers.IO)
+
+    /** The sites named in a streamed Gemini event's search record (groundingMetadata), added to [into]. */
+    private fun searchedSites(event: JSONObject, into: MutableSet<String>) {
+        val chunks = event.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("groundingMetadata")?.optJSONArray("groundingChunks") ?: return
+        for (i in 0 until chunks.length()) {
+            chunks.optJSONObject(i)?.optJSONObject("web")?.optString("title")?.takeIf { it.isNotBlank() }?.let { if (into.size < 8) into += it }
+        }
+    }
 
     /** The new text in one streamed event. */
     private fun streamPiece(format: OnlineProvider.Format, json: JSONObject): String =
@@ -175,6 +204,7 @@ class OnlineAi(context: Context) {
     private fun buildRequest(
         system: String, user: String, base: String, model: String, key: String, p: OnlineProvider, stream: Boolean,
         video: String? = null,
+        search: Boolean = false, // Lede (23 Dec): Gemini may search the web itself
     ): Request =
     when (p.format) {
                 OnlineProvider.Format.OpenAi -> {
@@ -210,6 +240,7 @@ class OnlineAi(context: Context) {
                         .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
                         .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
                         .apply { if (video != null) put("generationConfig", JSONObject().put("mediaResolution", "MEDIA_RESOLUTION_LOW")) }
+                        .apply { if (search) put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject()))) }
                     Request.Builder().url(if (stream) "$base/v1beta/models/$model:streamGenerateContent?alt=sse" else "$base/v1beta/models/$model:generateContent")
                         .header("x-goog-api-key", key)
                         .post(body.toString().toRequestBody(JSON))

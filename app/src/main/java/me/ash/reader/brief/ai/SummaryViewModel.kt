@@ -110,6 +110,7 @@ constructor(
     private val accountService: AccountService,
     private val rssService: RssService,
     private val articleText: ArticleText,
+    private val askEngine: AskEngine, // Lede (owner, 23 Dec)
     val textToSpeechManager: TextToSpeechManager,
 ) : ViewModel() {
 
@@ -301,13 +302,15 @@ constructor(
         askJob =
             viewModelScope.launch {
                 when (req) {
-                        is SummaryRequest.Article ->
-                            summarizer.ask(
-                                req.title,
-                                articleHtml?.takeIf { it.first == req.articleId }?.second ?: req.html,
-                                history,
-                                q,
-                            )
+                        is SummaryRequest.Article -> {
+                            // Lede (23 Dec): the whole article, also when the question comes before any summary
+                            // (it used to be what the page showed, a teaser at times).
+                            val html = articleHtml?.takeIf { it.first == req.articleId }?.second
+                                ?: articleText.best(req.articleId, req.html).also { articleHtml = req.articleId to it }
+                            // A video is asked about as before (the AI watches it, or reads its captions).
+                            if (VideoCaptions.markedId(html) != null) summarizer.ask(req.title, html, history, q)
+                            else askEngine.ask(req.articleId, req.title, html, history, q)
+                        }
                         is SummaryRequest.Gist ->
                             summarizer.askGist(
                                 req.filterState.group?.name ?: req.filterState.feed?.name,

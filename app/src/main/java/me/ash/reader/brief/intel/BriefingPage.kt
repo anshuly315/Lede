@@ -471,7 +471,9 @@ private fun StoryCard(story: Story, ai: AiText?, onOpen: (String) -> Unit, onCom
                 when {
                     it.error != null -> Text(it.error, style = MaterialTheme.typography.bodySmall)
                     it.text.isEmpty() && it.loading -> BriefLoading()
-                    else -> Text(lightMarkdown(it.text), style = MaterialTheme.typography.bodyMedium) // Lede: no raw **…**
+                    // Lede (23 Dec): laid out as the answers elsewhere are (bullets, bold, and the italic lines under
+                    // the comparison that say what was read and what could not be found in it).
+                    else -> me.ash.reader.brief.ai.AiMarkdown(it.text, streaming = it.loading)
                 }
             }
         }

@@ -124,6 +124,12 @@ constructor(
     private fun maxInputChars(): Int =
         if (!online.active() && ModelSize.smallWindow(modelFile.length())) MAX_INPUT_CHARS_SMALL else MAX_INPUT_CHARS_FULL
 
+    /**
+     * Lede (owner, 23 Dec): how many characters a question may carry in all (the article's paragraphs, other
+     * reports, earlier coverage, the conversation). An online model reads far more than the on-device ones.
+     */
+    fun askBudget(): Int = if (online.active()) MAX_ASK_CHARS_ONLINE else maxInputChars()
+
     /** Lede: the language summaries, gists, answers and AI actions are written in. "" = the article's own. */
     private val _summaryLanguage = MutableStateFlow(prefs.getString(KEY_SUMMARY_LANGUAGE, null) ?: "English")
     val summaryLanguage: StateFlow<String> = _summaryLanguage.asStateFlow()
@@ -161,6 +167,10 @@ constructor(
 
     /** One whole answer to [userText] under [systemPrompt], from whichever engine is on (the briefing and Ask AI use it). */
     fun answer(systemPrompt: String, userText: String): Flow<String> = generate(systemPrompt, userText)
+
+    /** Lede (owner, 23 Dec): as [answer], with the online provider looking things up itself where it can (Gemini). */
+    fun answerSearching(systemPrompt: String, userText: String): Flow<String> =
+        if (online.canSearch()) online.stream(systemPrompt, userText, search = true) else generate(systemPrompt, userText)
 
     fun setArticlePrompt(value: String?) {
         val v = value?.takeIf { it.isNotBlank() }
@@ -729,6 +739,8 @@ constructor(
         private const val KEY_GPU_FAILED_AT = "gpu_failed_at"
         // Roughly 2.5k tokens of input, leaving room for the instruction and the answer.
         private const val MAX_INPUT_CHARS_FULL = 10_000
+        /** Lede (23 Dec): a question to an online model: the article, other reports and earlier coverage together. */
+        private const val MAX_ASK_CHARS_ONLINE = 26_000
         /** Lede: for a small model ([ModelSize.smallWindow]): ~1.1k tokens, so its 2,048 fit the answer too. */
         private const val MAX_INPUT_CHARS_SMALL = 4_500
         private const val MAX_GIST_DESC_CHARS = 220

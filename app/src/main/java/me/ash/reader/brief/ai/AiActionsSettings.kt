@@ -211,6 +211,7 @@ fun AiActionsPage(onBack: () -> Unit) {
                 item { me.ash.reader.ui.component.base.DisplayText(text = "AI actions", desc = "") }
                 item { AiActionsSection() }
                 item { AiExtrasSection() } // Lede: templates, Auto AI action, picks after refresh
+                item { AskSourcesSection() } // Lede (owner, 23 Dec): what Ask about it reads from
                 item { SummaryStylesSection() } // Lede: the summary styles' words (from Artifact)
                 item { Spacer(Modifier.height(32.dp)) }
             }

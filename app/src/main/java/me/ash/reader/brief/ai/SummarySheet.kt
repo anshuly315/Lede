@@ -466,6 +466,8 @@ fun SummarySheet(
                     }
                     val focus = remember { FocusRequester() }
                     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+                    // Lede (owner, 23 Dec): what the answer is read from: the article, the feeds too, or the web as well.
+                    if (isArticle) AskReachChips(Modifier.padding(bottom = 6.dp))
                     OutlinedTextField(
                         value = question,
                         onValueChange = { question = it },

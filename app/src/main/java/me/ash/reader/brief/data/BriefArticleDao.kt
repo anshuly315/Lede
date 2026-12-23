@@ -17,6 +17,9 @@ import me.ash.reader.infrastructure.db.AndroidDatabase
  * one line (AndroidDatabase.briefArticleDao). Queries only: no new tables, so the database schema
  * is Read You's.
  */
+/** Lede (23 Dec): an article's headline and opening lines without its text, for finding other reports and earlier coverage. */
+data class StoryRow(val id: String, val title: String, val shortDescription: String, val date: Date, val link: String, val feedName: String)
+
 /** A feed's id and how many of its articles fall in a period. */
 data class FeedPosts(val feedId: String, val n: Int)
 
@@ -86,6 +89,18 @@ interface BriefArticleDao {
     @Query("SELECT id FROM article")
     suspend fun queryAllIds(): List<String>
 
+    /** Lede (23 Dec): headlines and opening lines between two dates, newest first (Ask about it: other reports, earlier coverage). */
+    @Query(
+        """
+        SELECT a.id AS id, a.title AS title, a.shortDescription AS shortDescription, a.date AS date, a.link AS link, f.name AS feedName
+        FROM article AS a INNER JOIN feed AS f ON a.feedId = f.id
+        WHERE a.accountId = :accountId AND a.date >= :since AND a.date <= :until
+        ORDER BY a.date DESC
+        LIMIT :limit
+        """
+    )
+    suspend fun storyRows(accountId: Int, since: Date, until: Date, limit: Int): List<StoryRow>
+
     /** Recent articles for mute filters and duplicate detection. */
     @Transaction
     @Query(
@@ -98,6 +113,23 @@ interface BriefArticleDao {
         """
     )
     suspend fun queryRecentForFilters(accountId: Int, since: Date, limit: Int): List<ArticleWithFeed>
+
+    /**
+     * Lede (23 Dec): [queryRecentForFilters] without the articles' text, for pages that group and list by headline
+     * and opening lines. The Front page read up to 1,500 whole articles to show their headlines; an article's text
+     * is read by id when it is wanted ([textOf]).
+     */
+    @Transaction
+    @Query(
+        """
+        SELECT id, date, title, author, '' AS rawDescription, shortDescription, NULL AS fullContent, img, link, feedId, accountId, isUnread, isStarred, isReadLater, updateAt FROM article
+        WHERE accountId = :accountId
+        AND date >= :since
+        ORDER BY date DESC
+        LIMIT :limit
+        """
+    )
+    suspend fun queryRecentLight(accountId: Int, since: Date, limit: Int): List<ArticleWithFeed>
 
     /** Articles for an AI gist of everything, matching the list the user is looking at. */
     @Transaction

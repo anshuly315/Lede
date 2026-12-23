@@ -47,6 +47,7 @@ constructor(
     private val accountService: AccountService,
     private val featured: FeaturedPicks, // Lede
     private val groupDao: me.ash.reader.domain.repository.GroupDao, // Lede (owner, 19 Dec): folder names for the grouped Front page
+    private val askEngine: me.ash.reader.brief.ai.AskEngine, // Lede (owner, 23 Dec): "Where sources differ" reads the reports themselves
 ) : ViewModel() {
     /** Lede (owner, 19 Dec): folder id to name, for the Front page's sections. */
     val groupNames = MutableStateFlow<Map<String, String>>(emptyMap())
@@ -69,17 +70,20 @@ constructor(
         viewModelScope.launch {
             loading.value = true
             val days = range.value.days
-            val (all, week) =
+            // Lede (23 Dec): the week's headlines and opening lines without the articles' text (it was 1,500 whole
+            // articles), and the grouping off the main thread (it ran there and held the page still).
+            val (grouped, week) =
                 withContext(Dispatchers.IO) {
                     val account = accountService.getCurrentAccountId()
                     val now = System.currentTimeMillis()
-                    val wk = dao.queryRecentForFilters(account, Date(now - 7L * 86_400_000), 1500)
+                    val wk = dao.queryRecentLight(account, Date(now - 7L * 86_400_000), 1500)
                     groupNames.value = runCatching { groupDao.queryAll(account).associate { it.id to it.name } }.getOrDefault(emptyMap())
                     val cut = now - days * 86_400_000L
-                    wk.filter { it.article.date.time >= cut } to wk
+                    val all = wk.filter { it.article.date.time >= cut }
+                    withContext(Dispatchers.Default) { StoryClusters.group(all) } to wk
                 }
             weekArticles = week
-            stories.value = StoryClusters.group(all)
+            stories.value = grouped
             loading.value = false
             // Lede: the picks made after the last refresh, if "AI picks after each refresh" is on.
             if (picks.value == null) {
@@ -100,15 +104,20 @@ constructor(
         if (compare.value[k]?.let { it.loading || it.text.isNotEmpty() } == true) return
         compare.value = compare.value + (k to AiText(loading = true))
         viewModelScope.launch {
-            val body = story.articles.take(8).joinToString("\n") {
-                "- ${it.feed.name}: ${it.article.title}. ${it.article.shortDescription.take(300)}"
+            if (!summarizer.canGenerate()) {
+                compare.value = compare.value + (k to AiText("", false, "Set up an AI model (or an online provider) in Settings first."))
+                return@launch
             }
-            run(
-                SYS_COMPARE,
-                "Reports of one story:\n$body",
-                onUpdate = { t -> compare.value = compare.value + (k to AiText(t, loading = true)) },
-                onDone = { t, e -> compare.value = compare.value + (k to AiText(t, false, e)) },
-            )
+            // Lede (owner, 23 Dec): from what each outlet wrote (it was the headline and 300 characters of each),
+            // their figures side by side, and the same check an answer gets (AskEngine.compare).
+            var latest = ""
+            var failure: String? = null
+            askEngine.compare(story.articles).catch { failure = it.message ?: "The AI could not answer." }.collect {
+                latest = it
+                compare.value = compare.value + (k to AiText(it, loading = true))
+            }
+            // A failure leaves no text, so the chip can be tapped again.
+            compare.value = compare.value + (k to AiText(if (failure != null) "" else latest, false, failure))
         }
     }
 
@@ -130,8 +139,16 @@ constructor(
                 return@launch
             }
             ask.value = AskResult(q, "", picked, true)
+            // Lede (owner, 23 Dec): where the model has the room, the three best matches are read in their own
+            // words (the paragraphs the question is about), not only their opening lines.
+            val roomy = summarizer.askBudget() >= 9_000
             val body = picked.mapIndexed { i, a ->
-                "[${i + 1}] ${a.feed.name}, ${a.article.title}. ${a.article.shortDescription.take(700)}"
+                // The list holds no text now (see load), so each of the three is read by its id.
+                val text = if (roomy && i < 3) withContext(Dispatchers.IO) {
+                    val html = a.article.rawDescription.ifBlank { runCatching { dao.textOf(a.article.id) }.getOrNull().orEmpty() }
+                    me.ash.reader.brief.ai.AskTools.pick(me.ash.reader.brief.ai.AskTools.paragraphs(html), q, room = 1_800, lead = 1).text
+                } else ""
+                "[${i + 1}] ${a.feed.name}, ${a.article.title}. ${text.takeIf { it.length > 700 } ?: a.article.shortDescription.take(700)}"
             }.joinToString("\n\n")
             run(
                 SYS_ASK,
@@ -182,11 +199,10 @@ constructor(
     }
 
     private companion object {
-        const val SYS_COMPARE =
-            "You compare news reports of one story. In at most 4 short bullet points say what the outlets agree on and " +
-                "where they differ in facts, numbers or framing. Use only the text given. If they do not differ, say so."
         const val SYS_ASK =
-            "Answer the question using only the numbered sources. After each claim put the source number in square " +
-                "brackets, like [2]. Be brief. If the sources do not answer the question, say exactly that and do not guess."
+            "Answer the question using only the numbered sources. Give the direct answer first, then the specifics " +
+                "that back it (names, numbers, dates) exactly as the sources give them. After each claim put the source " +
+                "number in square brackets, like [2]. Where the sources differ, say which says what. If the sources do " +
+                "not answer the question, say exactly that and do not guess. At most 6 sentences."
     }
 }

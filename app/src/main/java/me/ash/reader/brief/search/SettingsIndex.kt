@@ -151,6 +151,13 @@ object SettingsIndex {
         Extra("Prepare the model at start", Route.AiModel, "AI model", "load warm pocket ai"),
         Extra("Summary length and style", Route.AiModel, "AI model", "short long bullet points"),
         Extra("Star the picks", Route.AiActions, "AI actions", "ai picks featured"),
+        // Lede (owner, 23 Dec): Ask about it.
+        Extra("Answers read from", Route.AiActions, "AI actions", "ask about it article only my feeds web search outside background compare sources"),
+        Extra("Google News", Route.AiActions, "AI actions", "ask about it web search other outlets reports sources"),
+        Extra("Bing News", Route.AiActions, "AI actions", "ask about it web search other outlets reports sources"),
+        Extra("Wikipedia and Wikidata", Route.AiActions, "AI actions", "ask about it web search background history who what"),
+        Extra("Europe PMC", Route.AiActions, "AI actions", "ask about it web search study paper research pubmed science health"),
+        Extra("Gemini's own web search", Route.AiActions, "AI actions", "ask about it google search grounding online"),
         Extra("When an article opens", Route.AiActions, "AI actions", "automatic summary"),
         Extra("Send a test notification", Route.NotificationAlerts, "Startup & alerts › Notifications", "try alert"),
         Extra("Android's notification settings", Route.NotificationAlerts, "Startup & alerts › Notifications", "system permission allow"),
