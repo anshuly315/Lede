@@ -64,7 +64,8 @@ sealed interface SummaryUiState {
         val articleCount: Int? = null,
     ) : SummaryUiState
 
-    data class Error(val message: String) : SummaryUiState
+    /** [canAsk] (Lede, 23 Dec): there is no summary, but a question can still be asked (a story that is only a headline). */
+    data class Error(val message: String, val canAsk: Boolean = false) : SummaryUiState
 }
 
 /** Lede (12 Dec): the gist card's one line, at the top of the Unread list. */
@@ -381,7 +382,7 @@ constructor(
                                 }
                         // Lede (owner, 21 Dec): only a headline (or a line or two) gives a made-up summary; say so instead.
                         if (headlineOnly(html, req.title)) {
-                            _state.value = SummaryUiState.Error(HEADLINE_ONLY)
+                            _state.value = SummaryUiState.Error(HEADLINE_ONLY, canAsk = true)
                             return@launch
                         }
                         // A teaser whose full article has the story: a summary written before is still good.

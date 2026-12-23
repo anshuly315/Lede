@@ -141,6 +141,10 @@ object SettingsIndex {
         Extra("Cache", Route.TipsAndSupport, "Help", "clear storage space images"),
         Extra("Saved AI summaries", Route.TipsAndSupport, "Help", "clear storage cache"),
         Extra("Show hints again", Route.TipsAndSupport, "Help", "tips tip hints bubbles reset"),
+        // Lede (23 Dec, seen on the phone): typing "can do" or "tour" found nothing.
+        Extra("Everything Lede does", Route.TipsAndSupport, "Help", "what lede can do features tour cards guide learn"),
+        Extra("Quick tour", Route.TipsAndSupport, "Help", "tour welcome first start intro again learn"),
+        Extra("What's new", Route.TipsAndSupport, "Help", "whats new changes update release notes version"),
         Extra("See-through background", Route.Widgets, "Widgets", "transparent"),
         Extra("Serif headlines", Route.Widgets, "Widgets", "font"),
         Extra("Pictures in Headlines", Route.Widgets, "Widgets", "images thumbnails"),

@@ -393,6 +393,21 @@ fun SummarySheet(
                     // An error looks like the loading state: centred, a 56 dp mark, a line under it,
                     // then Try again.
                     is SummaryUiState.Error -> {
+                        // Lede (owner, 23 Dec, seen on the phone): a story that is only a headline can't be summed
+                        // up, but it can be asked about: the answer is read from the story's page, the other feeds
+                        // and the web. It used to show the error alone, with no box to ask in.
+                        if (state.canAsk && isArticle) {
+                            Text(
+                                "This story is only a headline here, so there is no summary. You can still ask about it: the answer is read from the story's page, your other feeds and the web, as chosen below.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 16.dp),
+                            )
+                            if (asks.isNotEmpty()) {
+                                Spacer(Modifier.height(16.dp))
+                                AskConversation(asks)
+                            }
+                        } else
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -439,7 +454,8 @@ fun SummarySheet(
             val ledeLayout = !askFirst && fullPage && !gistDetailed && request is SummaryRequest.Gist &&
                 streaming != null && parseLedeGist(streaming.text, !streaming.done) != null
             // The buttons don't drag the sheet either (only the handle and title above the divider).
-            if (streaming != null || state is SummaryUiState.Thinking) Column(
+            val askOnly = isArticle && (state as? SummaryUiState.Error)?.canAsk == true // Lede (23 Dec): no summary, the question box alone
+            if (streaming != null || state is SummaryUiState.Thinking || askOnly) Column(
                 modifier =
                     Modifier.pointerInput(Unit) {
                         detectVerticalDragGestures { change, _ -> change.consume() }
@@ -450,7 +466,7 @@ fun SummarySheet(
                 Spacer(Modifier.height(12.dp))
                 // Ask: the middle button slides the box up from behind the buttons.
                 AnimatedVisibility(
-                    visible = askOpen && done,
+                    visible = (askOpen && done) || askOnly,
                     enter =
                         expandVertically(expandFrom = Alignment.Bottom) +
                             slideInVertically(initialOffsetY = { it }) +
@@ -531,7 +547,8 @@ fun SummarySheet(
                 val interactions = remember { List(3) { MutableInteractionSource() } }
                 val pressedIndex = interactions.map { it.collectIsPressedAsState().value }.indexOf(true)
                 val spatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-                Row(
+                if (askOnly) Spacer(Modifier.height(6.dp)) // Lede (23 Dec): nothing to write again or read aloud
+                if (!askOnly) Row(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {

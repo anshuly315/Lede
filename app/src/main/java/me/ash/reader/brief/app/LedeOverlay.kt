@@ -142,6 +142,11 @@ fun LedeOverlayHost(
     }
     val page = o.page
     val shown = page != null && isFeedsOnTop
+    // Lede (owner, 23 Dec): Discover keeps what it remembers (its place in the list, the section chosen) while an
+    // article opened from it covers it. The page leaves the screen then, and without this it came back at the top.
+    // Closing the page drops what was kept, so the next opening starts at the top.
+    val keptPages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    LaunchedEffect(page) { if (page != LedeOverlay.Page.Discover) keptPages.removeState(LedeOverlay.Page.Discover.name) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
@@ -202,7 +207,7 @@ fun LedeOverlayHost(
                 }
                 Box(Modifier.fillMaxSize().then(closeDrag)) {
                     when (page) {
-                        LedeOverlay.Page.Discover -> discover(close)
+                        LedeOverlay.Page.Discover -> keptPages.SaveableStateProvider(LedeOverlay.Page.Discover.name) { discover(close) }
                         LedeOverlay.Page.Settings -> settings(close)
                         else -> front(close)
                     }

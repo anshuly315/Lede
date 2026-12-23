@@ -123,12 +123,23 @@ class OnlineAi(context: Context) {
     @Volatile var lastSearched: List<String> = emptyList()
         private set
 
+    /**
+     * Lede (23 Dec): why the last answer asked with [stream] stopped before the model had finished it: "length"
+     * (its length limit), "recitation" (Gemini stops when its wording runs too close to a published text),
+     * "safety", "connection" (the reply ended without the provider saying it was finished), or the provider's own
+     * word. "" when the model finished by itself.
+     */
+    @Volatile var lastCut: String = ""
+        private set
+
     /** Lede (23 Dec): whether the provider can look things up itself: Gemini, with its Google Search tool. */
     fun canSearch(): Boolean = active() && _config.value.provider.format == OnlineProvider.Format.Gemini
 
     fun stream(system: String, user: String, video: String? = null, search: Boolean = false): Flow<String> =
         flow {
             lastSearched = emptyList()
+            lastCut = ""
+            var finish: String? = null
             val c = _config.value
             val p = c.provider
             val key = key(p).orEmpty()
@@ -161,6 +172,7 @@ class OnlineAi(context: Context) {
                     if (data == "[DONE]") break
                     val event = runCatching { JSONObject(data) }.getOrNull() ?: continue
                     if (searching) runCatching { searchedSites(event, sites) }
+                    runCatching { finishOf(p.format, event) }.getOrNull()?.let { finish = it }
                     val piece = runCatching { streamPiece(p.format, event) }.getOrNull().orEmpty()
                     if (piece.isNotEmpty()) {
                         so.append(piece)
@@ -169,6 +181,10 @@ class OnlineAi(context: Context) {
                 }
             }
             lastSearched = sites.toList()
+            // Gemini and Anthropic always say why an answer ended; a reply that just stops was cut on the way.
+            lastCut = if (finish == null && so.isNotEmpty() && p.format != OnlineProvider.Format.OpenAi) "connection" else cutOf(finish)
+            // The reason and the length only, never the words: to tell a cut answer from a short one.
+            android.util.Log.i("LedeAi", "stream ended: finish=$finish, ${so.length} characters")
             if (so.isEmpty()) emit(complete(system, user, video = video))
         }.flowOn(Dispatchers.IO)
 
@@ -179,6 +195,25 @@ class OnlineAi(context: Context) {
             chunks.optJSONObject(i)?.optJSONObject("web")?.optString("title")?.takeIf { it.isNotBlank() }?.let { if (into.size < 8) into += it }
         }
     }
+
+    /** The reason one streamed event gives for the answer ending, or null when it gives none. */
+    private fun finishOf(format: OnlineProvider.Format, json: JSONObject): String? =
+        when (format) {
+            OnlineProvider.Format.OpenAi -> json.optJSONArray("choices")?.optJSONObject(0)?.opt("finish_reason") as? String
+            OnlineProvider.Format.Anthropic ->
+                if (json.optString("type") == "message_delta") json.optJSONObject("delta")?.opt("stop_reason") as? String else null
+            OnlineProvider.Format.Gemini -> json.optJSONArray("candidates")?.optJSONObject(0)?.opt("finishReason") as? String
+        }?.takeIf { it.isNotBlank() }
+
+    /** [lastCut] for a provider's finish word: "" for the ordinary endings. */
+    private fun cutOf(finish: String?): String =
+        when (val f = finish?.lowercase().orEmpty()) {
+            "", "stop", "end_turn", "stop_sequence", "finish_reason_unspecified", "tool_calls", "tool_use" -> ""
+            "max_tokens", "length" -> "length"
+            "recitation" -> "recitation"
+            "safety", "content_filter", "prohibited_content", "blocklist", "spii", "refusal" -> "safety"
+            else -> f
+        }
 
     /** The new text in one streamed event. */
     private fun streamPiece(format: OnlineProvider.Format, json: JSONObject): String =

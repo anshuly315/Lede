@@ -225,8 +225,22 @@ constructor(
                 append(if (searched.isNotEmpty()) "*Not in what Lede read (it may come from Gemini's search): " else "*Not found in what was read: ")
                 append(items.joinToString(", ")).append(". Check before relying on it.*\n")
             }
+            cutLine()?.let { append(it).append('\n') }
         }
         if (foot.isNotEmpty()) emit(last.trimEnd() + FOOTER + foot.trimEnd())
+    }
+
+    /** A line saying the provider stopped the answer before its end, and why; null when it finished. */
+    private fun cutLine(): String? {
+        if (!summarizer.online.active()) return null
+        return when (val cut = summarizer.online.lastCut) {
+            "" -> null
+            "length" -> "*The answer stops early: the model reached its length limit.*"
+            "recitation" -> "*The answer stops early: Gemini ends an answer whose wording comes too close to a published text.*"
+            "safety" -> "*The answer stops early: the provider's content filter ended it.*"
+            "connection" -> "*The answer stops early: the connection ended before the model had finished. Ask again for the rest.*"
+            else -> "*The answer stops early: the provider ended it ($cut).*"
+        }
     }
 
     /**
@@ -290,6 +304,7 @@ constructor(
                 val items = check.numbers + check.quotes.map { "“" + it.take(60) + (if (it.length > 60) "…" else "") + "”" }
                 append("*Not found in what was read: ").append(items.joinToString(", ")).append(". Check before relying on it.*\n")
             }
+            cutLine()?.let { append(it).append('\n') }
         }
         emit(last.trimEnd() + FOOTER + foot.trimEnd())
     }
