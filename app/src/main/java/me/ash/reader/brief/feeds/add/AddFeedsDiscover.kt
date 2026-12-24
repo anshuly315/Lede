@@ -93,7 +93,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import me.ash.reader.domain.model.group.Group
@@ -249,6 +251,7 @@ object FeedPreview {
     private val known = ConcurrentHashMap<String, Preview>() // from an earlier visit or the snapshot
     private val failed = ConcurrentHashMap<String, Boolean>()
     private val gate = Semaphore(6)
+    private val turns = ConcurrentHashMap<String, Mutex>() // Lede (24 Dec): one fetch per address; a second asker waits for the first
     private val img = Regex("""<img[^>]+src=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
     @Volatile private var started = false
     private var saveJob: Job? = null
@@ -324,12 +327,19 @@ object FeedPreview {
         start(context)
         cache[url]?.let { return it }
         if (failed[url] == true) return known[url]
+        return turns.getOrPut(url) { Mutex() }.withLock { loadOnce(context, url) }
+    }
+
+    private suspend fun loadOnce(context: Context, url: String): Preview? {
+        cache[url]?.let { return it }
+        if (failed[url] == true) return known[url]
         return gate.withPermit {
             cache[url] ?: withContext(Dispatchers.IO) {
                 runCatching {
                     val helper = EntryPointAccessors.fromApplication(context.applicationContext, FeedPreviewDependencies::class.java).rssHelper()
                     val link = FeedSourceResolver.resolve(url)
-                    val feed = helper.searchFeed(link).feed
+                    // Lede (24 Dec): the first megabyte is enough for twelve stories; see FeedHead. Anything it can't read goes the old way.
+                    val feed = FeedHead.read(context, link) ?: helper.searchFeed(link).feed
                     val items = feed.entries.take(12).map { e ->
                         val html = (e.contents.firstOrNull()?.value ?: "") + (e.description?.value ?: "")
                         // Lede (owner, 8 Dec): the feed's own picture (media:thumbnail and the like, as the article
