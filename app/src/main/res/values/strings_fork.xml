@@ -28,7 +28,6 @@
     <string name="ai_summary_regenerate">Regenerate</string>
     <string name="ai_summary_retry">Try again</string>
     <string name="ai_read_aloud">Read</string>
-    <string name="ai_stop_reading">Stop</string>
 
     <!-- Reading page (experiments) -->
     <string name="reading_time_left">%1$d min left</string>
@@ -68,7 +67,6 @@
 
     <!-- Settings → AI model -->
     <string name="ai_settings">AI model</string>
-    <string name="ai_settings_desc">Pocket AI on your phone, summaries, gist instructions</string>
     <string name="ai_model_name" translatable="false">Pocket AI</string>
     <string name="ai_model_ready">Ready on this device · %1$s</string>
     <string name="ai_model_download">Download</string>
@@ -101,7 +99,6 @@
 
     <!-- Filters -->
     <string name="filters_settings">Filters</string>
-    <string name="filters_settings_desc">Block words, hide duplicate stories</string>
     <string name="filters_intro">Filters run after every sync and mark matching unread articles from the last 3 days as read.\n\nBlocked words match whole words in the title or description.\n\nDuplicates: only the first copy of a story stays unread. A copy is a very similar title from another feed within 48 hours.\n\nUndone articles are skipped until you reset them.</string>
     <string name="filters_reset_undone">Reset undone articles</string>
     <plurals name="filters_reset_undone_desc">
@@ -137,7 +134,6 @@
     <string name="filters_kept_unread_from">Kept unread · %1$s</string>
     <string name="filters_kept_unread">Kept unread</string>
     <string name="filters_hidden_from">Hidden · %1$s</string>
-    <string name="filters_group_duplicates">Duplicate stories</string>
     <string name="filters_group_keyword">“%1$s”</string>
     <string name="filters_show_more">Show %1$d more</string>
     <string name="filters_earlier">Earlier</string>
@@ -170,9 +166,7 @@
 
     <!-- Full backup and restore -->
     <string name="backup_everything">Back up everything</string>
-    <string name="backup_everything_desc">One file with your subscriptions, starred articles, filters and settings</string>
     <string name="restore_from_backup">Restore from backup</string>
-    <string name="restore_from_backup_desc">Add the subscriptions, filters and settings from a backup file</string>
     <string name="restore_confirm_text">Subscriptions and starred articles are added, and feeds you already have are kept. Blocked words are merged with yours. Appearance, reading, sync and AI settings are replaced by the ones in the backup.</string>
     <string name="restore">Restore</string>
     <string name="restore_replace_looks">Replace my current looks</string>
@@ -249,8 +243,6 @@
 
     <!-- Sort feeds and groups -->
     <string name="sort_title">Sort feeds</string>
-    <string name="sort_groups">Groups</string>
-    <string name="sort_feeds">Feeds inside groups</string>
     <string name="sort_default">Default</string>
     <string name="sort_name_asc">A–Z</string>
     <string name="sort_name_desc">Z–A</string>
@@ -369,35 +361,12 @@
     <string name="player_speed_title">Playback speed</string>
     <string name="player_try_again">Try again</string>
     <string name="player_open_browser">Open in browser</string>
-    <string name="tour_restore_title">Coming from another phone?</string>
-    <string name="tour_restore_text">Bring back your feeds, starred articles, filters and settings from a backup. On the other phone, make one in Settings → Feeds &amp; sync → Back up. With Online copy turned on there, Lede offers the backup here by itself.</string>
     <string name="tour_restore">Restore</string>
     <string name="tour_restore_done">Backup restored</string>
     <string name="tour_restoring">Restoring…</string>
-    <string name="tour_restore_failed">That file isn\'t a Lede backup. Try another one, or tap Later.</string>
-    <string name="tour_triage_title">Your feeds, your way</string>
-    <string name="tour_triage_text">Lede keeps your feeds on this phone, or in step with your own server or a reader service if you sign in to one. Add websites, YouTube channels, subreddits, podcasts, whole topics or a country\'s papers in Add feeds, and clear a backlog card by card with Triage.</string>
-    <string name="tour_ai_title">Front page and Ask AI</string>
-    <string name="tour_ai_text">The Front page groups the same story from different outlets, shows where they differ and what is trending across your sites. Ask a question and the answer cites the articles it comes from. The AI runs on your phone (one download), or with your own Gemini, ChatGPT or Claude key if you choose.</string>
-    <string name="tour_ai_after">You\'ll get to set up the AI when you start.</string>
-    <string name="tour_calm_title">Make it yours</string>
-    <string name="tour_calm_text">Pick Expressive, Classic or E-ink, and Text, Magazine or Cards; pinch the list to resize it. Block words you\'re tired of, and get one calm digest instead of a notification per article.</string>
-    <string name="tour_hold_title">Hold for more</string>
-    <string name="tour_hold_text">Many buttons do a second thing when you hold them:</string>
-    <string name="tour_hold_sparkle">Hold ✨ in an article: AI settings</string>
-    <string name="tour_hold_star">Hold the star: mark read or unread</string>
-    <string name="tour_hold_next">Hold Next: the previous article</string>
-    <string name="tour_hold_listen">Hold read aloud: Read aloud settings</string>
-    <string name="tour_hold_triage">Hold auto-advance in Triage: its delay</string>
-    <string name="tour_agree_start">Agree and start</string>
-    <string name="tour_done">Start reading</string>
-    <string name="tour_later">Later</string>
-    <string name="tour_set_up_ai">Set up AI</string>
     <string name="tour_skip">Skip</string>
-    <string name="tour_next">Next</string>
     <string name="tour_close">Close</string>
     <string name="tour_settings">Tour</string>
-    <string name="settings_section_reading">Reading</string>
     <plurals name="day_article_count">
         <item quantity="one">%s article</item>
         <item quantity="other">%s articles</item>
@@ -409,34 +378,16 @@
     <string name="empty_unread_text">New articles arrive with the next sync.</string>
     <string name="empty_all_title">No articles yet</string>
     <string name="empty_all_text">Pull down to sync your feeds.</string>
-    <string name="settings_section_brief">Lede</string>
-    <string name="settings_section_app">Account and app</string>
     <string name="hint_show_again">Show hints again</string>
     <string name="hint_reset_done">The hints will show again</string>
-    <string name="hint_got_it">Got it</string>
-    <string name="hint_unread_triage">swipes through these one card at a time; AI gist sums up the newest.</string>
-    <string name="hint_reading_ai_bold">Tap ✨</string>
-    <string name="hint_reading_ai">for this article\'s key points. Hold it for the AI\'s settings.</string>
-    <string name="hint_triage_hold_bold">Hold a card</string>
-    <string name="hint_triage_hold">for a 3-point summary from the AI.</string>
 
     <!-- AI model download -->
     <string name="ai_download_channel">AI model download</string>
     <string name="ai_download_title">Downloading the AI model</string>
-    <string name="ai_download_title_ask">Download Pocket AI?</string>
-    <string name="ai_download_desc">%1$s from Hugging Face. It downloads in the background and carries on if you leave the app.</string>
-    <string name="ai_download_start">Download</string>
-    <string name="ai_download_page">Open the model page</string>
     <string name="ai_download_cancel">Cancel download</string>
     <string name="ai_download_starting">Starting the download…</string>
     <string name="ai_download_waiting">Waiting for a connection…</string>
     <string name="ai_download_progress">Downloading · %1$d%% of %2$s</string>
-    <string name="ai_check_memory_good">Memory: %1$d GB, a good fit</string>
-    <string name="ai_check_memory_okay">Memory: %1$d GB, should work (other apps may close while it runs)</string>
-    <string name="ai_check_memory_poor">Memory: %1$d GB, likely too little for the model</string>
-    <string name="ai_check_space_ok">Storage: %1$s free</string>
-    <string name="ai_check_space_low">Storage: free up %1$s first</string>
-    <string name="ai_check_metered">You\'re on mobile data</string>
     <string name="recap_best_month">Best month</string>
     <string name="recap_tile_best_month">best month</string>
     <string name="recap_year_row">The whole of %1$d</string>
@@ -446,8 +397,6 @@
     <!-- App shortcuts (long-press the app icon) -->
     <string name="shortcut_triage">Triage</string>
     <string name="shortcut_gist">AI gist</string>
-    <string name="shortcut_unread">Unread</string>
-    <string name="shortcut_sync">Sync now</string>
     <string name="shortcut_syncing">Syncing feeds…</string>
     <!-- Triage: All caught up -->
     <string name="triage_tile_read">read</string>
@@ -478,7 +427,6 @@
     <string name="read_later_saved">Saved for later</string>
     <string name="read_later_already">Already saved</string>
     <string name="read_later_where">In Starred · works offline</string>
-    <string name="read_later_link_only">In Starred · the page couldn\'t be loaded now, so the link was saved</string>
     <string name="read_later_read_now">Read now</string>
     <string name="read_later_done">Done</string>
     <string name="read_later_closes">Closes by itself in %1$d s</string>
@@ -597,25 +545,13 @@
     <string name="add_page_title">Add Feed</string>
     <string name="add_page_search_hint">Name or link</string> <!-- Lede (owner, 24 Dec, pick 14): "or r/sub" went; Reddit answers no app without a key -->
     <string name="add_page_paste">Paste from the clipboard</string>
-    <string name="add_page_sources_from">Sources from</string>
-    <string name="add_page_language">Language</string>
-    <string name="add_page_all_countries">All countries</string>
-    <string name="add_page_all_languages">All languages</string>
-    <string name="add_page_browse">Browse by topic</string>
-    <string name="add_page_group">Select Group</string>
-    <string name="add_page_add">Add feed</string>
     <string name="add_page_no_results">Nothing in the list for this. Paste a link to add any site.</string>
-    <string name="add_page_empty_category">No sources in this category yet. Paste a link to add one.</string>
-    <string name="add_page_back_to_categories">All categories</string>
     <string name="add_page_hint_reddit">Reddit feed</string>
     <string name="add_page_hint_youtube">YouTube channel</string>
     <string name="add_page_hint_playlist">YouTube playlist</string>
     <string name="add_page_hint_site">Add this address</string>
     <string name="list_look_image_left">Picture on the left</string>
     <string name="list_look_image_left_desc">In the Magazine view, put the picture before the title instead of after it</string>
-    <string name="show_logo">Show logo instead of title</string>
-    <string name="show_logo_desc">The small Lede logo, with its curved line, in the Feeds top bar. Tap it for accounts</string>
-    <string name="cat_all">All</string>
     <string name="cat_world">World news</string>
     <string name="cat_money">Money</string>
     <string name="cat_tech">Tech</string>
@@ -655,10 +591,8 @@
     <string name="cat_home">Home &amp; garden</string>
     <string name="add_page_sites_count">%1$d sites</string>
     <string name="add_page_follow">Follow</string>
-    <string name="add_page_independent">These are independent publishers. Lede isn\'t affiliated with them.</string>
 
     <!-- List look (Brief You) -->
-    <string name="list_look_view">Article view</string>
     <string name="list_look_density">Density</string>
     <string name="list_look_pictures">Pictures and corners</string>
     <string name="list_look_image_size">Picture size</string>
@@ -666,7 +600,6 @@
     <string name="list_look_text_size">Text size</string>
     <string name="list_look_shorten">Shorten titles</string>
     <string name="list_look_shorten_desc">Titles stop at two lines</string>
-    <string name="list_look_preview">Preview</string>
     <string name="list_look_reset">Reset to default</string>
     <string name="list_mode_headlines">Headlines</string> <!-- Lede -->
     <string name="list_mode_headlines_desc">One line per story, like a notification list</string>
@@ -699,9 +632,7 @@
     <string name="bottom_bar_thickness">Thickness</string>
     <string name="bottom_bar_sides">Distance from the sides</string>
     <string name="bottom_bar_compact">Compact bar</string>
-    <string name="bottom_bar_compact_desc">A small floating bar: icons only, with the name beside the selected one</string>
     <string name="bottom_bar_bottom">Distance from the bottom</string>
-    <string name="glass_customise">Customise the glass</string>
     <string name="glass_blur">Blur</string>
     <string name="glass_frost">Frost (white or black veil)</string>
     <string name="glass_tint">Theme colour tint</string>
@@ -709,12 +640,9 @@
     <string name="glass_refraction">Refraction</string>
     <string name="glass_refraction_desc">Bends what is behind the glass at its edges</string>
     <string name="glass_outline">Outline</string>
-    <string name="glass_outline_desc">A thin light edge around the glass</string>
     <string name="glass_reading">Glass on the article page</string>
     <string name="glass_reading_desc">Frosts the bar over the article. Off by default.</string>
     <string name="lists_page">List defaults</string>
-    <string name="lists_page_desc">Article rows, pictures, text size, sorting</string>
-    <string name="bottom_bar_page_desc">Style, compact bar, thickness and spacing</string>
     <string name="for_you">Discover</string>
     <string name="for_you_add_topic">Add topic</string>
     <string name="for_you_add">Add</string>
@@ -731,19 +659,8 @@
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_search_empty">No settings found</string>
     <!-- Lede: animation, e-ink look and bar motion (Color and style) -->
-    <string name="animation_section">Animation</string>
     <string name="opening_animation">Opening animation</string>
-    <string name="look_section">Look</string>
     <string name="hidden_settings">Advanced settings</string>
-    <string name="hidden_settings_desc">Animation, colours, lists, glass, reading and AI extras</string>
-    <string name="hidden_settings_intro">These change small things; the defaults suit most people.</string>
-    <string name="hidden_settings_taps_left">%1$d more taps for hidden settings</string>
-    <string name="hidden_settings_unlocked">Hidden settings are on. Find them at the bottom of About.</string>
-    <string name="hidden_settings_already">Hidden settings are already on</string>
-    <string name="hidden_settings_hide">Hide these settings</string>
-    <string name="hidden_settings_hide_desc">Takes them out of About again; your choices stay</string>
-    <string name="opening_animation_desc">The Lede logo draws itself when the app starts</string>
-    <string name="motion_level">App animations</string>
     <string name="motion_system">Like the system</string>
     <string name="motion_system_desc">Follows Android\'s animation speed; no motion in E-ink</string>
     <string name="motion_full">Full</string>
@@ -756,7 +673,6 @@
     <string name="opening_after_update">After an update</string>
     <string name="opening_off">Off</string>
     <string name="bar_motion">Bottom bar motion</string>
-    <string name="bar_motion_desc">How the pill slides between tabs</string>
     <string name="bar_motion_follow">Follow style</string>
     <string name="bar_motion_current">Glide</string>
     <string name="bar_motion_solcube">Spring</string>
@@ -773,8 +689,6 @@
     <string name="add_page_undo">Undo</string>
     <string name="add_page_following_one">Following %1$s, in %2$s</string>
     <string name="add_page_following_many">Following %1$d sites, in %2$s</string>
-    <string name="cat_pill_world">World</string>
-    <string name="cat_pill_medicine">Medicine</string>
     <string name="cat_pill_focus">Mind</string>
     <string name="cat_pill_arts">Arts</string>
     <string name="cat_pill_languages">Languages</string>

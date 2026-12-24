@@ -25,14 +25,11 @@
     <string name="unread">Непрачытанае</string>
     <string name="starred">Абранае</string>
     <string name="feeds">Каналы</string>
-    <string name="syncing">Сінхранізацыя…</string>
     <string name="loading">Загрузка…</string>
     <string name="expand_less">Згарнуць</string>
     <string name="expand_more">Разгарнуць</string>
     <string name="confirm">Пацвердзіць</string>
     <string name="cancel">Скасаваць</string>
-    <string name="allow">Дазволіць</string>
-    <string name="deny">Адмовіць</string>
     <string name="unknown">Невядома</string>
     <string name="empty">Пусты</string>
     <string name="go_to">Перайсці да</string>
@@ -41,5 +38,4 @@
     <string name="searching">Ідзе пошук…</string>
     <string name="subscribe">Падпісацца</string>
     <string name="clear">Ачысціць</string>
-    <string name="selected">Выбрана</string>
 </resources>

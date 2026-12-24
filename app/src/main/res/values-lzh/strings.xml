@@ -16,14 +16,11 @@
         <item quantity="other"></item>
     </plurals>
     <string name="feeds">分类</string>
-    <string name="syncing">同步中……</string>
     <string name="loading">加载中……</string>
     <string name="expand_less">收束</string>
     <string name="expand_more">展开</string>
     <string name="confirm">核实</string>
     <string name="cancel">废止</string>
-    <string name="allow">准允</string>
-    <string name="deny">驳回</string>
     <string name="defaults">遂从</string>
     <string name="unknown">不明</string>
     <string name="empty">空</string>
@@ -40,12 +37,10 @@
     <string name="feed_or_site_url">订户或站点链接</string>
     <string name="import_from_opml">录入OPML文件</string>
     <string name="preset">预置</string>
-    <string name="selected">已选取</string>
     <string name="allow_notification">告知往来</string>
     <string name="list">罗列</string>
     <string name="more">更多</string>
     <string name="add">增添</string>
-    <string name="switch_account">调换</string>
     <string name="username">名号</string>
     <string name="password">密钥</string>
     <string name="server_url">服务器定址</string>

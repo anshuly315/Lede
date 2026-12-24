@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="syncing">Synchronisante…</string>
     <string name="loading">Cargante…</string>
     <string name="cancel">Cancellar</string>
     <string name="defaults">Predeterminate</string>
@@ -13,7 +12,6 @@
     <string name="already_subscribed">Jam subscribite</string>
     <string name="clear">Rader</string>
     <string name="paste">Collar</string>
-    <string name="selected">Seligite</string>
     <string name="allow_notification">Permitter le notification</string>
     <string name="clear_articles">Rader le articulos</string>
     <string name="delete">Deler</string>
@@ -26,17 +24,14 @@
     <string name="close">Clauder</string>
     <string name="get_new_updates_desc">Le nove version %1$s es disponibile</string>
     <string name="color_and_style">Color e stylo</string>
-    <string name="help_translate">Adjuta nos in traducer</string>
     <string name="use_device_languages">Usar le lingua del apparato</string>
     <string name="welcome">Benvenite</string>
-    <string name="appearance">Apparentia</string>
     <string name="style">Stylo</string>
     <string name="on">Activate</string>
     <string name="other">Alteres</string>
     <string name="amoled_dark_theme">Tema preto escuro</string>
     <string name="update_link">https://api.github.com/repos/anshuly315/Lede-releases/releases/latest</string>
     <string name="change_log">Registro de cambiamentos</string>
-    <string name="update">Actualisation</string>
     <string name="skip_this_version">Saltar iste version</string>
     <string name="checking_updates">Verificante actualisationes…</string>
     <string name="is_latest_version">Iste es le ultime version del application</string>
@@ -58,7 +53,6 @@
     <string name="feed_or_site_url">URL de fluxo o sito</string>
     <string name="add_to_group">Adder al gruppo</string>
     <string name="change_url">Modificar le URL</string>
-    <string name="allow">Permitter</string>
     <string name="subscribe">Subscriber</string>
     <string name="import_from_opml">Importar ab OPML</string>
     <string name="rename">Renominar</string>
@@ -66,8 +60,6 @@
     <string name="rename_toast">Renominate a \"%1$s\"</string>
     <string name="create_new_group">Crear un nove gruppo</string>
     <string name="name">Nomine</string>
-    <string name="open_with">Aperir %1$s</string>
-    <string name="options">Optiones</string>
     <string name="today">Hodie</string>
     <string name="yesterday">Heri</string>
     <string name="search_for">Recerca de %1$s elementos</string>
@@ -75,13 +67,10 @@
     <string name="three_days">3d</string>
     <string name="get_new_updates">Obtener nove actualisationes</string>
     <string name="accounts">Contos</string>
-    <string name="accounts_desc">Local, FreshRSS</string>
     <string name="languages">Linguas</string>
     <string name="on_start">Al initio</string>
     <string name="touch_to_play_video">Tocca pro reproducer le video</string>
-    <string name="value">valor</string>
     <string name="feed_names">Nomines de fluxo</string>
-    <string name="tips_and_support_desc">A proposito de, licentias de codice aperte</string>
     <string name="only_android_8.1_plus">Solmente Android 8.1+</string>
     <string name="group_list">Lista de gruppos</string>
     <string name="dark_theme">Thema obscur</string>
@@ -91,7 +80,6 @@
     <string name="open_source_licenses">Licentias de codice aperte</string>
     <string name="every_30_minutes">Cata 30 minutas</string>
     <string name="for_1_month">1 mense</string>
-    <string name="basic_colors">Colores basic</string>
     <string name="primary_color_hint">Como #666666 o 666666</string>
     <string name="initial_filter">Filtro initial</string>
     <string name="icons">Icones</string>
@@ -113,12 +101,9 @@
     <string name="for_2_days">2 dies</string>
     <string name="for_3_days">3 dies</string>
     <string name="for_2_weeks">2 septimanas</string>
-    <string name="local_desc">In iste apparato</string>
-    <string name="services">Servicios</string>
     <string name="more">Plus</string>
     <string name="add_accounts">Adder contos</string>
     <string name="list">Lista</string>
-    <string name="sync_once_on_start">Synchronisar un vice al initiar</string>
     <string name="only_on_wifi">Solmente via Wi-Fi</string>
     <string name="only_when_charging">Solmente quando tu apparato es cargante</string>
     <string name="export_as_opml">Exportar como OPML</string>
@@ -130,7 +115,6 @@
     <string name="delete_account_toast">Conto delite</string>
     <string name="save">Salveguardar</string>
     <string name="image_saved">Imagine salveguardate</string>
-    <string name="use_app_theme">Usar le tema del application</string>
     <string name="advanced">Avantiate</string>
     <string name="every_15_minutes">Cata 15 minutas</string>
     <string name="every_1_hour">Cata hora</string>
@@ -141,8 +125,5 @@
     <string name="swipe_to_end">Glissa al dextra</string>
     <string name="swipe_to_start">Glissa al sinistra</string>
     <string name="export">Exportar</string>
-    <string name="export_as_json">Exportar como JSON</string>
-    <string name="export_as_protobuf_file">Exportar como file protobuf</string>
-    <string name="about">A proposito de</string>
     <string name="only_available_on_webview">Solmente disponibile sur WebView</string>
 </resources>
