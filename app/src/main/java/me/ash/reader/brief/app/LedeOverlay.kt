@@ -118,6 +118,18 @@ object LedeOverlay {
     internal fun closed() {
         if (target == 0f && !dragging) page = null
     }
+
+    /**
+     * Lede (audit, 24 Dec, LIFE-01): [p] is put back fully open, without sliding in, after Android closed the app
+     * in the background. See [LedeOverlayHost].
+     */
+    internal fun restore(p: Page) {
+        if (page != null) return
+        page = p
+        dragging = false
+        target = 1f
+        progress = 1f
+    }
 }
 
 /**
@@ -133,6 +145,14 @@ fun LedeOverlayHost(
     content: @Composable () -> Unit,
 ) {
     val o = LedeOverlay
+    // Lede (audit, 24 Dec, LIFE-01): which page is open lived only in memory. When Android closed the app in the
+    // background, a settings page came back on reopening (the history is saved) but the Settings page under it did
+    // not, so Back went straight to Feeds. The open page is saved with the screen now and put back first.
+    var savedPage by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        savedPage?.let { name -> LedeOverlay.Page.entries.firstOrNull { it.name == name }?.let { o.restore(it) } }
+        androidx.compose.runtime.snapshotFlow { if (o.target == 1f) o.page?.name else null }.collect { savedPage = it }
+    }
     val anim = remember { Animatable(0f) }
     LaunchedEffect(o.settleId) {
         if (o.settleId == 0) return@LaunchedEffect

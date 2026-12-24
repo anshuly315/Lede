@@ -283,7 +283,7 @@ Order follows the brief: security and data first.
 | 2 | SEC-01 private key with rotation | **Yes** (key handling; the owner must keep the keystore) | Waiting |
 | 3 | DATA-01 migration tests for both databases | No | Next |
 | 4 | BUG-02, BUG-01 | No | Next |
-| 5 | LIFE-01 trace and fix (confirmed twice) | No | Next |
+| 5 | LIFE-01 trace and fix (confirmed twice) | No | Done (r145) |
 | 6 | PERF-01 measure the Nightly | No (read-only) | When the real app is open |
 | 7 | SEC-03 logins under the Android Keystore | **Yes** (changes stored data) | Waiting |
 | 8 | NET-01 services check + parser tests | No | Later |
@@ -300,8 +300,9 @@ Order follows the brief: security and data first.
 |---|---|---|---|
 | r144 | SEC-02 | `lede_podcast_index.xml` added to the exclude lists in `backup_rules.xml` and `data_extraction_rules.xml` (cloud backup and phone transfer) | New `BackupRulesTest` (3 tests) fails if any of the five secrets files, or the database, is missing from a list |
 | r144 | BUG-02 | `brief/feeds/SavedSearches.kt` line 312 returns instead of forcing a not-null | Compiles; not reproduced on a device before or after |
+| r145 | LIFE-01 | `brief/app/LedeOverlay.kt`: the open overlay page (Settings, Discover, Front page) is saved with the screen state and put back, fully open, after a background kill | Phone, r145: Feeds → Settings → Gestures, Home, `am kill`, reopen: Gestures returns; Back goes to Settings, Back again to Feeds |
 
-57 unit tests pass on r144.
+57 unit tests pass on r144 and r145.
 
 ## Addendum: Android Lint
 
