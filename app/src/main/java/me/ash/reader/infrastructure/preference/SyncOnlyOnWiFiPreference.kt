@@ -23,8 +23,10 @@ sealed class SyncOnlyOnWiFiPreference(
 
     companion object {
 
-        val default = Off
-        val values = listOf(On, Off)
+        // Lede (owner, 24 Dec: "Fix it"): read when asked for, not kept in fields filled while the class loads. As
+        // fields, naming one value before this list was read left the default or an entry of the list empty.
+        val default get() = Off
+        val values by lazy { listOf(On, Off) }
     }
 }
 

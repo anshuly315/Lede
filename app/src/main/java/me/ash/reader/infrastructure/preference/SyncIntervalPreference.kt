@@ -44,17 +44,21 @@ sealed class SyncIntervalPreference(
 
     companion object {
 
-        val default = Every30Minutes
-        val values = listOf(
-            Manually,
-            Every15Minutes,
-            Every30Minutes,
-            Every1Hour,
-            Every2Hours,
-            Every3Hours,
-            Every6Hours,
-            Every12Hours,
-            Every1Day,
-        )
+        // Lede (owner, 24 Dec: "Fix it"): read when asked for, not kept in fields filled while the class loads. As
+        // fields, naming one value before this list was read left the default or an entry of the list empty.
+        val default get() = Every30Minutes
+        val values by lazy {
+            listOf(
+                Manually,
+                Every15Minutes,
+                Every30Minutes,
+                Every1Hour,
+                Every2Hours,
+                Every3Hours,
+                Every6Hours,
+                Every12Hours,
+                Every1Day,
+            )
+        }
     }
 }
