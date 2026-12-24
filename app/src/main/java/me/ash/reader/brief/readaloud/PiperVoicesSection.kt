@@ -120,7 +120,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                 JoinedLabel(tabs[i], on)
             }
             Text(
-                when (tab) { 0 -> "Most lifelike, in eight languages: download one voice or all of them"; 1 -> "Small and fast: one light pack, English"; else -> "Downloaded one voice at a time" },
+                when (tab) { 0 -> "Most lifelike, in six languages: download one voice or all of them"; 1 -> "Small and fast: one light pack, English"; else -> "Downloaded one voice at a time" },
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp, start = 4.dp),
