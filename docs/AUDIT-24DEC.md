@@ -374,4 +374,36 @@ Still waiting on a device: the article-list and article-page figures (phone), an
 
 ## Addendum: Android Lint
 
-Started and stopped after about 50 minutes without a result: the laptop had 0.9 GB of memory free with other sessions building, and lint holds the build lock. To be rerun when the laptop is free (`:app:lintGithubDebug`); its findings will be added here.
+First try: stopped after about 50 minutes without a result (0.9 GB of memory free, other sessions building).
+
+Second try, with the laptop free: finished in about five and a half minutes. **69 errors, 575 warnings, 54 hints.**
+
+| Error | Count | What was done |
+|---|---|---|
+| NewApi | 3 | **BUG-05 (High): `PackageInfo.longVersionCode` does not exist before Android 9, and Lede allows Android 8.0 and 8.1.** Two call sites (the style store and the update download) ran at start, so the app would have crashed on opening there. Now `PackageInfoCompat.getLongVersionCode`. Not tried on such a device (none here) |
+| LocalContextGetResourceValueCall | 28 | Strings read through `LocalResources`, so they follow a language or font change |
+| NonObservableLocale | 15 | New `ledeLocale()`; dates and month names follow a language change at once |
+| RememberReturnType, StateFlowValueCalledInComposition, SuspiciousIndentation, UnsafeOptInUsageError, WrongConstant, RestrictedApi, ByteOrderMark | 17 | Fixed or, where the code is right and Lint cannot see it, marked with the reason |
+| MissingQuantity | 6 | Left: plurals in translations that are not shipped |
+
+Third run, after the fixes: **7 errors** (the six plurals above and one in the new locale helper, fixed in r152), 575 warnings, 54 hints. The warnings are mostly unused resources (186), KTX suggestions (123) and plain `Log` calls (44); none was a defect on reading.
+
+## Addendum: the afternoon of 24 Dec (r150 to r152)
+
+**Measured on the phone with a release-type build** (`perf-as-dev.apk`, not debuggable, on Lede Dev's data):
+
+| Screen | Frames | Slow | p50 | p90 | p95 | p99 |
+|---|---|---|---|---|---|---|
+| Start and ten Feeds scrolls | 387 | 2.33% | 5 ms | 6 | 10 | 30 |
+| Article list, open and eleven scrolls | 977 | 0.20% | 5 | 7 | 8 | 12 |
+| Article page, open and nine scrolls | 727 | 0.96% | 5 | 7 | 8 | 19 |
+
+Memory on the article page: 389 MB in all, four web views alive (not looked into). No crash records.
+
+**Accessibility (A11Y-01).** Eleven screens read on the phone the way a screen reader sees them (uiautomator, about 170 tappable items). Without a name: 13 switches that sit beside their own text, the Add Feed search box, the Discover picture. All named in r151 and seen again on the phone. Not done: listening with TalkBack, large fonts, and a few targets a little under 48 dp (Feeds bar actions 44 dp, style chips 46 dp, "More topics" 44 dp, Discover's "More options"), which would move the layout.
+
+**Settings files (ARCH-01).** `brief/backup/SettingsFiles.kt` names all 102 settings files: 5 secret, 13 in Lede's own backup, 84 on this phone only. Lede's backup and the backup-rules test read it; `SettingsFilesTest` reads the sources and fails for a settings file the list does not name. What is backed up did not change. Open for the owner: only 13 of the 102 are in Lede's backup file, so a restore on a new phone loses looks such as the top card, feed layouts and article buttons.
+
+**Unused code (ARCH-06).** 14 inherited files removed in all (3 in r146, 11 in r151).
+
+**Scores after r152:** Security 9, Performance 8.5, Stability 8.5, UI/UX 8, Production readiness 8, Functionality 7, Code quality 7, Accessibility 7, Testing 6.5 (116 tests), Architecture 6.5.

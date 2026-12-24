@@ -494,3 +494,27 @@ The owner: "yes go ahead with your picks and the add feed fix".
 - **Library scan**: 349 shipped libraries against the OSV database; one advisory (Guava, not reachable in Lede); pinned to the fixed version.
 - **`bash tools/publish.sh`**: stops unless sources are committed, tests pass, the Nightly builds and is signed by Lede's key; leaves the APK and a rotated copy in `dist/`. It never installs or uploads. A Nightly from `a29bcc2b` is there now, not installed.
 - **Waiting on a device**: the phone went offline before the release-type measuring build (`perf-as-dev.apk` in the scratch folder, built with `-PperfAsDev=true`) could be installed on Lede Dev; an emulator could not start (1.2 GB free, another session's emulator running). Lede Dev on the phone runs r148 (r149 differs only by the dormant header fix).
+
+## 24 Dec, midday: Lint, measuring, screen-reader names, the settings list (r150, r151)
+
+The owner: "yes do the small steps and the settings list too and also phone is free and also do the accessibility improvement".
+
+- **Android Lint finally ran** (five and a half minutes with the laptop free): 69 errors. One was real: Lede would not have opened on Android 8.0 or 8.1 (a version call that only exists from Android 9). Fixed in code, not tried on such a device. 63 of the 69 fixed; the last six are plurals in translations that are not shipped.
+- **Measured with a release-type build on the phone**: Feeds 2.33% slow frames, the article list 0.20%, an article page 0.96%; the worst frame in a hundred took 30 ms. The debug build was put back afterwards.
+- **Names for a screen reader**: 13 switches, the Add Feed search box and the Discover picture had none. Seen again on the phone after the change. TalkBack itself and large fonts are still to do (emulator).
+- **One list of all 102 settings files** (`SettingsFiles.kt`) with a test that fails when a new settings file is not classified. Nothing about backups changed. Only 13 of them are in Lede's own backup file; whether to add the looks is the owner's call.
+- 11 more unused inherited files removed.
+- Two articles in Lede Dev were opened, and so marked read, while measuring and checking.
+
+## 24 Dec, noon: each look's own shapes and numbers, the masthead's right box (r152)
+
+The owner: "in filters eink the shapes are from expressive i think we missed those shapes"; then "go ahead, do classic too and check on phone and also do the celebration ticks and big numbers and also that eink masthead that appers was supposed to have that another box on the right like the image i sent".
+
+- **Badges**: E-ink gets its nearly square icon tile and Classic a circle on Filters, the filter log, Reading stats and the banners (they were Expressive's cookie). Expressive unchanged.
+- **Corners**: the counter tiles and Triage's "next" card follow the look.
+- **Celebration ticks** ("all caught up", Triage done) wear the same badge; E-ink's appears without the spin or the glow.
+- **Big numbers**: serif in E-ink, the app's own font in Classic, the wide font only in Expressive (`ledeFigureFont()`).
+- **E-ink masthead**: the right box was drawn but never given a number. It now reads "News in N of your topics": how many folders have unread news from the last 24 hours.
+- **Seen on the phone**: Filters and Reading stats in Classic and in E-ink; the masthead on a cold start with both boxes (13 and 6). **Not seen**: the two celebration ticks, the month recap, the filter log cards (nothing was filtered).
+- **Not built, waiting for the owner's yes on the storyboard**: an icon opening for E-ink. Today the launch screen (pale blue, plain icon, about two seconds) cuts hard to the paper masthead. Proposed: the page and icon lose their blue in a hard step, the icon prints in ink on paper, steps up and travels along as the print head leaving "Lede", and its waves stay as the orange curves; then boxes, sun, date and tagline as now. He called the idea good before seeing the pictures.
+- Lede Dev runs r152 and is in Classic, where the owner had put it. The real Lede still runs the 23 Dec build (re-signed only). Nothing is pushed.
