@@ -58,10 +58,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.style.TextAlign
 
 private const val ICON_MS = 2350f
-private const val ICON_SIGNAL_MS = 2900f
+private const val ICON_SIGNAL_MS = 2600f
 /** E-ink: the launch page's two hard steps to paper (only on a cold start), then the icon's own time. */
-private const val EINK_LEAD_MS = 500f
-private const val EINK_ICON_MS = 2400f
+private const val EINK_LEAD_MS = 300f
+private const val EINK_ICON_MS = 2050f
 private fun seg(t: Float, from: Float, to: Float): Float = ((t - from) / (to - from)).coerceIn(0f, 1f)
 private fun ease(t: Float): Float = t * t * (3f - 2f * t)
 private fun easeOut(t: Float): Float = 1f - (1f - t) * (1f - t) * (1f - t)
@@ -80,13 +80,14 @@ private fun mix(a: Float, b: Float, k: Float): Float = a + (b - a) * k
  * Lede (owner, 20 Dec): with [signal] (Classic's opening) the middle gains Classic Signal's moment before it flies:
  * a ripple spreads from the first line's end, the icon steps left, "Lede" is drawn out beside it, the blue swish and
  * the two orange curves follow, and "News, understood." shows for a moment. Then icon and name glide to the Feeds
- * logo together. About 2.9 s.
+ * logo together. About 2.6 s (owner, 24 Dec: "optimise the timings of icon start in all three styles"; it was 2.9 s,
+ * against Expressive's 2.35 s. Signal's moment now starts while the last wave is still going out).
  *
  * Lede (owner, 24 Dec: "in the eink icon opening only the icon would be there that goes without the masthead"): with
  * [paper] (E-ink's Icon opening) nothing glides or eases. From the launch screen the page and the icon lose their
  * blue in one hard step; then the icon stands on paper in ink (front page; back pages; the orange line; the waves,
  * a step each), steps to the Feeds bar in four jumps, and the bar's ink mark prints out of it in eight steps while
- * the paper clears softly. About 2.4 s, half a second more on a cold start. The clock runs on real time (E-ink
+ * the paper clears softly. About 2 s, 0.3 s more on a cold start (2.35 s, as Expressive; it was 2.9 s). The clock runs on real time (E-ink
  * switches the app's animations off, which would end an ordinary one at once).
  */
 @Composable
@@ -154,23 +155,23 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
     val settle = if (paper) 1f else pop(seg(t, 0f, 550f))
     val appear = if (fromLaunch || paper) 1f else ease(seg(t, 0f, 200f))
     val glow = if (paper) 0f else ease(seg(t, 0f, 450f))
-    val fan = if (paper) on(250f) else easeOut(seg(t, 300f, 750f))
-    val bar = if (paper) on(500f) else ease(seg(t, 550f, 950f))
-    val s1 = if (paper) on(500f) else pop(seg(t, 850f, 1150f))
-    val s2 = if (paper) on(500f) else pop(seg(t, 970f, 1270f))
-    val s3 = if (paper) on(500f) else pop(seg(t, 1050f, 1350f))
-    val w1 = if (paper) on(750f) else easeOut(seg(t, 1000f, 1300f))
-    val w2 = if (paper) on(750f) else easeOut(seg(t, 1120f, 1420f))
-    val fly = if (paper) jumps(seg(t, lead + 1300f, lead + 1700f), 4) else if (signal) easeInOut(seg(t, 2150f, 2750f)) else easeInOut(seg(t, 1350f, 1950f))
-    val wipe = if (paper) jumps(seg(t, lead + 1700f, lead + 2200f), 8) else if (signal) ease(seg(t, 1400f, 1850f)) else ease(seg(t, 1650f, 2100f))
-    val melt = if (paper) on(1700f) else if (signal) ease(seg(t, 2500f, 2850f)) else ease(seg(t, 1950f, 2300f))
-    val fade = if (paper) seg(t, lead + 1300f, lead + 2000f) else if (signal) ease(seg(t, 2250f, 2800f)) else ease(seg(t, 1500f, 2100f))
+    val fan = if (paper) on(200f) else easeOut(seg(t, 300f, 750f))
+    val bar = if (paper) on(400f) else ease(seg(t, 550f, 950f))
+    val s1 = if (paper) on(400f) else pop(seg(t, 850f, 1150f))
+    val s2 = if (paper) on(400f) else pop(seg(t, 970f, 1270f))
+    val s3 = if (paper) on(400f) else pop(seg(t, 1050f, 1350f))
+    val w1 = if (paper) on(600f) else easeOut(seg(t, 1000f, 1300f))
+    val w2 = if (paper) on(600f) else easeOut(seg(t, 1120f, 1420f))
+    val fly = if (paper) jumps(seg(t, lead + 1100f, lead + 1450f), 4) else if (signal) easeInOut(seg(t, 1950f, 2500f)) else easeInOut(seg(t, 1350f, 1950f))
+    val wipe = if (paper) jumps(seg(t, lead + 1450f, lead + 1900f), 8) else if (signal) ease(seg(t, 1250f, 1650f)) else ease(seg(t, 1650f, 2100f))
+    val melt = if (paper) on(1450f) else if (signal) ease(seg(t, 2250f, 2550f)) else ease(seg(t, 1950f, 2300f))
+    val fade = if (paper) seg(t, lead + 1100f, lead + 1750f) else if (signal) ease(seg(t, 2050f, 2550f)) else ease(seg(t, 1500f, 2100f))
     // Signal's moment (Classic): the ripple, the step to the left, the swish, the curves and the line of words.
-    val ripple = seg(t, 1000f, 1600f)
-    val slide = if (signal) easeInOut(seg(t, 1300f, 1750f)) else 0f
-    val swishIn = if (signal) easeOut(seg(t, 1700f, 1980f)) else 1f
-    val curves = if (signal) easeOut(seg(t, 1650f, 1980f)) else 1f
-    val words = if (signal) ease(seg(t, 1850f, 2050f)) * (1f - ease(seg(t, 2150f, 2330f))) else 0f
+    val ripple = seg(t, 1000f, 1500f)
+    val slide = if (signal) easeInOut(seg(t, 1150f, 1550f)) else 0f
+    val swishIn = if (signal) easeOut(seg(t, 1500f, 1750f)) else 1f
+    val curves = if (signal) easeOut(seg(t, 1450f, 1750f)) else 1f
+    val words = if (signal) ease(seg(t, 1650f, 1830f)) * (1f - ease(seg(t, 1950f, 2110f))) else 0f
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val density = LocalDensity.current
