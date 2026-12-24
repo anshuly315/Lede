@@ -1,17 +1,9 @@
 package me.ash.reader.brief.reading
 
 import android.content.Context
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.OpenInBrowser
@@ -24,12 +16,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import me.ash.reader.brief.ui.selectedLookClip
 import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.settings.SettingItem
@@ -40,9 +30,6 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import me.ash.reader.brief.readlater.ReadLater
-import me.ash.reader.brief.ui.Corner
-import me.ash.reader.brief.ui.LedeHaptics
-import me.ash.reader.brief.ui.SelectedLook
 import me.ash.reader.brief.ui.SettingGroup
 
 /**
@@ -85,6 +72,12 @@ object OpenMode {
 
     fun feedChoice(feedId: String): Mode? = feeds[feedId]
 
+    /** A feed's own choice as its sheet lists it: 0 same as the app, then [Mode.entries] in order (Browser is last). */
+    const val PICK_BROWSER = 3
+    fun feedPick(isBrowser: Boolean, own: Mode?): Int = when { isBrowser -> PICK_BROWSER; own == Mode.Reader -> 1; own == Mode.Page -> 2; else -> 0 }
+    /** The note Lede keeps for pick [i]: Reader or Page; none for "same as the app" and for Browser, which is the feed's own switch. */
+    fun ownFor(i: Int): Mode? = when (i) { 1 -> Mode.Reader; 2 -> Mode.Page; else -> null }
+
     fun setFeed(context: Context, feedId: String, mode: Mode?) {
         if (mode == null) { feeds.remove(feedId); prefs(context).edit().remove(feedId).apply() }
         else { feeds[feedId] = mode; prefs(context).edit().putString(feedId, mode.name).apply() }
@@ -122,47 +115,10 @@ fun OpenModeSetting() {
         }
     }
     Text(
-        "A feed can have its own choice: hold the feed, then pick under \"Stories open as\".",
+        "A feed can have its own choice: hold the feed, tap Options, then pick under \"Opens as\".",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
     )
-}
-
-/** Feed options: "Stories from this feed open as" (Same as the app, Reader, Page inside Lede, Browser). */
-@Composable
-fun FeedOpenModeRow(feed: Feed?, onBrowser: () -> Unit) {
-    feed ?: return
-    if (ReadLater.isSavedFeed(feed)) return
-    val context = LocalContext.current
-    OpenMode.init(context)
-    val own = OpenMode.feedChoice(feed.id)
-    val chosen = when { feed.isBrowser -> 3; own == OpenMode.Mode.Reader -> 1; own == OpenMode.Mode.Page -> 2; else -> 0 }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_stories_from_this_feed_open_as), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        listOf(listOf(0 to "Same as the app", 1 to "Reader"), listOf(2 to "Page inside Lede", 3 to "Browser")).forEach { line ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                line.forEach { (i, name) ->
-                    val on = chosen == i
-                    Box(
-                        Modifier.weight(1f).height(40.dp)
-                            .selectedLookClip(on, RoundedCornerShape(Corner.Small))
-                            .clickable {
-                                LedeHaptics.tap()
-                                // Browser is the feed's own "In browser" switch (kept in backups and OPML); the others are Lede's.
-                                if ((i == 3) != feed.isBrowser) onBrowser()
-                                OpenMode.setFeed(context, feed.id, when (i) { 1 -> OpenMode.Mode.Reader; 2 -> OpenMode.Mode.Page; else -> null })
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            name, style = MaterialTheme.typography.labelLarge, maxLines = 1,
-                            fontWeight = SelectedLook.weight(on), color = SelectedLook.content(on),
-                        )
-                    }
-                }
-            }
-        }
-    }
 }
 
 /**

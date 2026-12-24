@@ -18,6 +18,7 @@
     <string name="lede_t_ai">AI</string>
     <string name="lede_t_ai_provider">AI Provider</string>
     <string name="lede_t_ai_suggestion">AI suggestion</string>
+    <string name="lede_t_ai_titles">AI titles</string>
     <string name="lede_t_all">All</string>
     <string name="lede_t_all_interests">All interests</string>
     <string name="lede_t_all_lists">All lists</string>
@@ -30,6 +31,7 @@
     <string name="lede_t_api_key">API Key</string>
     <string name="lede_t_api_key_2">API key</string>
     <string name="lede_t_api_secret">API secret</string>
+    <string name="lede_t_app">App</string>
     <string name="lede_t_app_id">App ID</string>
     <string name="lede_t_app_password">App password</string>
     <string name="lede_t_ask_about_it">Ask about it</string>
@@ -170,6 +172,7 @@
     <string name="lede_t_means_google_has_no_such_edition">— means Google has no such edition. ✓ means you already follow it.</string>
     <string name="lede_t_model">Model</string>
     <string name="lede_t_more_topics">More topics</string>
+    <string name="lede_t_move_feeds">Move feeds</string>
     <string name="lede_t_name">Name</string>
     <string name="lede_t_named_by_ai_type_over_it">✦ Named by AI · type over it if you like</string>
     <string name="lede_t_new_folder">New folder</string>
@@ -203,7 +206,9 @@
     <string name="lede_t_nothing_trending_in_this_window_yet">Nothing trending in this window yet.</string>
     <string name="lede_t_nothing_would_be_sent_now_no">Nothing would be sent now: no unread articles from feeds that notify.</string>
     <string name="lede_t_nothing_yet_for_this_window">Nothing yet for this window.</string>
+    <string name="lede_t_off">Off</string>
     <string name="lede_t_ok">OK</string>
+    <string name="lede_t_on">On</string>
     <string name="lede_t_only_on_this_page_other_articles">Only on this page; other articles open as usual</string>
     <string name="lede_t_only_posts_about_words_hashtag_leave">Only posts about… (words, #hashtag, -leave out)</string>
     <string name="lede_t_open">Open</string>
@@ -224,6 +229,7 @@
     <string name="lede_t_open_the_release_page">Open the release page</string>
     <string name="lede_t_open_website">Open website</string>
     <string name="lede_t_opened">" · opened"</string>
+    <string name="lede_t_opens_as">Opens as</string>
     <string name="lede_t_opens_reddit_com_inside_lede_posts">Opens reddit.com inside Lede. Posts stay there.</string>
     <string name="lede_t_options">Options…</string>
     <string name="lede_t_order">Order</string>
@@ -231,6 +237,7 @@
     <string name="lede_t_paste_follow">Paste &amp; follow</string>
     <string name="lede_t_paused">Paused</string>
     <string name="lede_t_phone_s_voices">Phone\'s voices</string>
+    <string name="lede_t_pick_a_folder">Pick a folder</string>
     <string name="lede_t_pick_again">Pick again</string>
     <string name="lede_t_pick_from_a_photo">Pick from a photo</string>
     <string name="lede_t_pick_topics_and_words_lede_keeps">Pick topics and words; Lede keeps a folder of only matching articles</string>
@@ -265,6 +272,7 @@
     <string name="lede_t_review_your_feeds">Review your feeds</string>
     <string name="lede_t_rocket_lands_both_its_stages_on">Rocket lands both its stages on one flight</string>
     <string name="lede_t_rss_bridge_is_a_free_service">RSS-Bridge is a free service that makes feeds for sites without them. It works only for the sites it knows.</string>
+    <string name="lede_t_same_as_the_app">Same as the app</string>
     <string name="lede_t_sample_article">Sample article</string>
     <string name="lede_t_sample_article_1_100_words">Sample article · 1,100 words</string>
     <string name="lede_t_save">Save</string>
@@ -291,7 +299,6 @@
     <string name="lede_t_star">★ STAR</string>
     <string name="lede_t_stop">Stop</string>
     <string name="lede_t_stop_press">STOP PRESS</string>
-    <string name="lede_t_stories_from_this_feed_open_as">Stories from this feed open as</string>
     <string name="lede_t_style">Style</string>
     <string name="lede_t_substack">Substack</string>
     <string name="lede_t_suggest_folders">Suggest folders</string>

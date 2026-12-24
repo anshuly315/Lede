@@ -55,7 +55,8 @@ import me.ash.reader.brief.ui.SelectedLook
 /**
  * A feed's settings, in the app's sheet design: how it opens and notifies as three tiles in one
  * row (lit when on), its group as one sideways row of chips, then the two actions side by side
- * ([clear], [remove]). Used by the feed's options sheet and by Add a feed (which has no actions).
+ * ([clear], [remove]). Used by Add a feed (which has no actions). A feed's own sheet is [FeedSheetMix]
+ * since 24 Dec; a folder's "More" page uses [SettingTiles] and [GroupChips] from here.
  */
 @Composable
 fun FeedOptions(
@@ -73,12 +74,9 @@ fun FeedOptions(
     isMoveToGroup: Boolean = false,
     clear: Pair<String, () -> Unit>? = null,
     remove: Pair<String, () -> Unit>? = null,
-    /** Lede (21 Dec): a feed's own sheet has "Stories open as" instead of the In browser tile. */
-    showBrowser: Boolean = true,
 ) {
     Column {
         SettingTiles(
-            showBrowser = showBrowser,
             fullContent = fullContent,
             browser = browser,
             notification = notification,
@@ -110,11 +108,10 @@ fun SettingTiles(
     onFullContent: () -> Unit,
     onBrowser: () -> Unit,
     onNotification: () -> Unit,
-    showBrowser: Boolean = true,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         SheetTile(Icons.AutoMirrored.Outlined.Article, stringResource(R.string.sheet_full_content), fullContent, onFullContent, Modifier.weight(1f))
-        if (showBrowser) SheetTile(Icons.Outlined.OpenInBrowser, stringResource(R.string.sheet_browser), browser, onBrowser, Modifier.weight(1f))
+        SheetTile(Icons.Outlined.OpenInBrowser, stringResource(R.string.sheet_browser), browser, onBrowser, Modifier.weight(1f))
         SheetTile(Icons.Outlined.Notifications, stringResource(R.string.sheet_notify), notification, onNotification, Modifier.weight(1f))
     }
 }

@@ -301,25 +301,36 @@ fun GroupColourPicker(
             }
         }
         iconRow?.invoke()
-        // Lede (13 Dec, an extra, off by default): the folder's stories take its colour on their feed colour line.
-        if (chosen != null && !inDialog) {
-            val on = GroupColours.stories[groupId] == true
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp)
-                    .clickable(role = Role.Switch) { GroupColours.setStories(context, groupId, !on) },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_colour_its_stories_too), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                    Text(
-                        "The feed colour line on this folder's stories uses the folder's colour",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                RYSwitch(activated = on, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_colour_its_stories_too)) { GroupColours.setStories(context, groupId, !on) }
-            }
+        if (!inDialog) GroupColourStoriesRow(groupId, Modifier.padding(top = 8.dp))
+    }
+}
+
+/**
+ * Lede (13 Dec, an extra, off by default): the folder's stories take its colour on their feed colour line. Only a
+ * folder with a colour of its own has the switch. Its own piece since 24 Dec, so the folder's "More" page can keep
+ * it when it leaves the colours out (they are in the long-press box).
+ */
+@Composable
+fun GroupColourStoriesRow(groupId: String?, modifier: Modifier = Modifier) {
+    if (groupId.isNullOrEmpty() || BriefStyle.paper) return
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { GroupColours.load(context) }
+    if (GroupColours.colours[groupId] == null) return
+    val on = GroupColours.stories[groupId] == true
+    Row(
+        modifier.fillMaxWidth()
+            .clickable(role = Role.Switch) { GroupColours.setStories(context, groupId, !on) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_colour_its_stories_too), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                "The feed colour line on this folder's stories uses the folder's colour",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+        RYSwitch(activated = on, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_colour_its_stories_too)) { GroupColours.setStories(context, groupId, !on) }
     }
 }
 

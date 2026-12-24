@@ -408,7 +408,7 @@ fun FeedsPage(
                             onMarkRead = { feedsViewModel.markAllRead(group.id, null) },
                             onClear = { ledeGroupOptions.showClearDialog() },
                             onRename = { ledeGroupOptions.showRenameDialog() },
-                            onMore = { scope.launch { groupDrawerState.show() } },
+                            onMore = { me.ash.reader.brief.feeds.FolderMore.fromCard = true; scope.launch { groupDrawerState.show() } }, // Lede (24 Dec): the box has Colour and Icon
                             close = close,
                         )
                     }
@@ -417,7 +417,7 @@ fun FeedsPage(
                 val feedsActions = FeedsActions(
                     openGroup = { group -> BriefHints.firstUse(context, BriefHints.HOME_FOLDER, "hold a folder or feed to rename it, move it or change its options."); feedsViewModel.changeFilter(filterState.copy(group = group, feed = null)); navigationToFlow() },
                     openFeed = { feed -> feedsViewModel.changeFilter(filterState.copy(feed = feed, group = null)); navigationToFlow() },
-                    groupOptions = { group -> ledeGroupOptions.fetchGroup(groupId = group.id); scope.launch { groupDrawerState.show() } },
+                    groupOptions = { group -> ledeGroupOptions.fetchGroup(groupId = group.id); me.ash.reader.brief.feeds.FolderMore.fromCard = false; scope.launch { groupDrawerState.show() } },
                     feedOptions = { feed -> scope.launch { ledeFeedOptions.fetchFeed(feedId = feed.id) }; scope.launch { feedDrawerState.show() } },
                     groupHold = { gwf, cap -> ledeFolderCard(gwf.group, gwf.feeds, cap) }, // Lede (owner, 14 Dec): tiles and headings get the same card
                 )
@@ -584,7 +584,7 @@ fun FeedsPage(
                             unread = savedGroup?.feeds?.sumOf { it.important } ?: 0,
                             onOpen = { feedsViewModel.changeFilter(filterState.copy(group = savedFolder, feed = null)); navigationToFlow() },
                             onOpenArticle = { id -> feedsViewModel.changeFilter(filterState.copy(group = savedFolder, feed = null)); navigateToArticle(id) },
-                            onLongClick = { ledeGroupOptions.fetchGroup(groupId = savedFolder.id); scope.launch { groupDrawerState.show() } },
+                            onLongClick = { ledeGroupOptions.fetchGroup(groupId = savedFolder.id); me.ash.reader.brief.feeds.FolderMore.fromCard = false; scope.launch { groupDrawerState.show() } },
                             modifier = Modifier.padding(top = 12.dp),
                         )
                     }
@@ -707,7 +707,7 @@ fun FeedsPage(
                                 onLongClick = {
                                     if (HoldMenu.enabled) { // Brief You (Lede): the folder lifts; its menu grows from it
                                         ledeFolderCard(group, feeds, groupCap) // Lede (owner, 14 Dec): one card instead of the short list
-                                    } else scope.launch { groupDrawerState.show() }
+                                    } else { me.ash.reader.brief.feeds.FolderMore.fromCard = false; scope.launch { groupDrawerState.show() } }
                                 },
                             ) {
                                 PerfLog.action("Open a group's list") // Brief You: Nightly stutter log
@@ -763,7 +763,7 @@ fun FeedsPage(
                             parts = savedGroup?.feeds.orEmpty(),
                             onOpen = { feedsViewModel.changeFilter(filterState.copy(group = savedFolder, feed = null)); navigationToFlow() },
                             onOpenPart = { feed -> feedsViewModel.changeFilter(filterState.copy(feed = feed, group = null)); navigationToFlow() },
-                            onLongClick = { ledeGroupOptions.fetchGroup(groupId = savedFolder.id); scope.launch { groupDrawerState.show() } },
+                            onLongClick = { ledeGroupOptions.fetchGroup(groupId = savedFolder.id); me.ash.reader.brief.feeds.FolderMore.fromCard = false; scope.launch { groupDrawerState.show() } },
                             modifier = Modifier.padding(top = 14.dp),
                         )
                     }
@@ -788,7 +788,7 @@ fun FeedsPage(
                             parts = savedGroup?.feeds.orEmpty(),
                             onOpen = { feedsViewModel.changeFilter(filterState.copy(group = savedFolder, feed = null)); navigationToFlow() },
                             onOpenPart = { feed -> feedsViewModel.changeFilter(filterState.copy(feed = feed, group = null)); navigationToFlow() },
-                            onLongClick = { ledeGroupOptions.fetchGroup(groupId = savedFolder.id); scope.launch { groupDrawerState.show() } },
+                            onLongClick = { ledeGroupOptions.fetchGroup(groupId = savedFolder.id); me.ash.reader.brief.feeds.FolderMore.fromCard = false; scope.launch { groupDrawerState.show() } },
                             modifier = Modifier.padding(top = 14.dp),
                         ) // Lede
                     } // Lede

@@ -1,13 +1,9 @@
 package me.ash.reader.brief.ai
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,17 +20,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import me.ash.reader.brief.ui.selectedLookClip
 import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.InWindowAlertDialog
-import me.ash.reader.brief.ui.LedeHaptics
-import me.ash.reader.brief.ui.SelectedLook
 
 /**
  * Lede (owner, 21 Dec, mock-up "ai-titles"): the AI titles card in Settings › AI. One row that opens in place: which
@@ -93,37 +85,5 @@ fun AiTitlesSettings() {
             confirmButton = { TextButton(enabled = prompt.isNotBlank(), onClick = { at.pickPrompt(context, kind, prompt); editing = null }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save)) } },
             dismissButton = { TextButton(onClick = { at.pickPrompt(context, kind, null); editing = null }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_lede_s_wording)) } },
         )
-    }
-}
-
-/** A folder's or a feed's own AI titles choice ([key]: "group:id" or "feed:id"): Same as the app, On, Off. */
-@Composable
-fun AiTitlesScopeRow(key: String?, what: String) {
-    key ?: return
-    val context = LocalContext.current
-    AiTitles.init(context)
-    val own = AiTitles.scope(key)
-    val chosen = when (own) { null -> 0; true -> 1; false -> 2 }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("AI titles in this $what", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Same as the app", "On", "Off").forEachIndexed { i, name ->
-                val on = chosen == i
-                Box(
-                    Modifier.weight(if (i == 0) 1.6f else 1f).height(40.dp)
-                        .selectedLookClip(on, RoundedCornerShape(Corner.Small))
-                        .clickable {
-                            LedeHaptics.tap()
-                            AiTitles.pickScope(context, key, when (i) { 1 -> true; 2 -> false; else -> null })
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        name, style = MaterialTheme.typography.labelLarge, maxLines = 1,
-                        fontWeight = SelectedLook.weight(on), color = SelectedLook.content(on),
-                    )
-                }
-            }
-        }
     }
 }

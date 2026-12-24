@@ -1,14 +1,11 @@
 package me.ash.reader.ui.page.home.feeds.drawer.group
 
 import android.content.Context
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.Folder
@@ -29,42 +26,34 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material.ModalBottomSheetState
-import androidx.compose.material.ModalBottomSheetValue
-import androidx.compose.material.rememberModalBottomSheetState
 import kotlinx.coroutines.launch
 import me.ash.reader.R
 import me.ash.reader.domain.model.group.Group
 import me.ash.reader.ui.component.RenameDialog
-import me.ash.reader.ui.component.base.BottomDrawer
 import me.ash.reader.ui.component.base.RYSelectionChip
-import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.ext.*
 import me.ash.reader.ui.interaction.alphaIndicationClickable
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.shape.RoundedCornerShape
-import me.ash.reader.brief.ai.AiTitlesScopeRow
 import me.ash.reader.brief.feeds.FeedIconDialog
 import me.ash.reader.brief.feeds.FolderIconRequest
-import me.ash.reader.brief.feeds.GroupChips
 import me.ash.reader.brief.feeds.GroupColourPicker
 import me.ash.reader.brief.feeds.GroupIconQuickRow
 import me.ash.reader.brief.feeds.GroupIconTile
 import me.ash.reader.brief.feeds.GroupIcons
-import me.ash.reader.brief.feeds.SettingTiles
+import me.ash.reader.brief.feeds.FolderMore
+import me.ash.reader.brief.feeds.FolderSheetMix
+import me.ash.reader.brief.feeds.GroupColourStoriesRow
 import me.ash.reader.brief.feeds.TopicFolderSearchCard
 import me.ash.reader.brief.list.OwnLookRow
 import me.ash.reader.brief.ui.OptionSheet
 import me.ash.reader.brief.ui.OptionSheetDialogs
-import me.ash.reader.brief.ui.SheetActions
 import me.ash.reader.brief.ui.SheetHeader
-import me.ash.reader.brief.ui.SheetSection
 import me.ash.reader.brief.ui.SheetSwitch
 
 @Composable
@@ -128,29 +117,23 @@ fun GroupOptionDrawer(
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { // Brief You
             TopicFolderSearchCard(group?.id) // Lede (owner, 19 Dec, step 4): a topic folder's words, Edit search, Pause
             // Lede (owner, 13 Dec): the folder's look first: its colour, its icon (quick picks and More), the stories switch.
-            GroupColourPicker(group?.id, iconRow = { GroupIconQuickRow(group?.id) { showIconDialog = true } })
+            // Lede (owner, 24 Dec, "no repeats"): opened from the folder's long-press box, which has Colour and Icon, the
+            // page leaves them out and keeps only the stories switch; opened on its own it keeps them (see FolderMore).
+            if (FolderMore.fromCard) GroupColourStoriesRow(group?.id, Modifier.padding(bottom = 16.dp))
+            else GroupColourPicker(group?.id, iconRow = { GroupIconQuickRow(group?.id) { showIconDialog = true } })
             OwnLookRow(group?.id?.let { "group:$it" }) // Brief You (Lede): "Own look · Reset"
-            AiTitlesScopeRow(group?.id?.let { "group:$it" }, "folder") // Lede (21 Dec): AI titles for this folder
-            SettingTiles( // Brief You: each asks before applying to all its feeds
-                fullContent = null, browser = null, notification = null, // Brief You
-                onFullContent = { viewModel.showAllParseFullContentDialog() }, // Brief You
-                onBrowser = { viewModel.showAllOpenInBrowserDialog() }, // Brief You
-                onNotification = { viewModel.showAllAllowNotificationDialog() }, // Brief You
-            ) // Brief You
-            if (viewModel.rssService.get().moveSubscription && groupOptionUiState.groups.size != 1) { // Brief You
-                Spacer(modifier = Modifier.height(20.dp)) // Brief You
-                SheetSection(stringResource(R.string.move_to_group)) // Brief You
-                GroupChips( // Brief You: moves all its feeds there
-                    groups = groupOptionUiState.groups.filter { it.id != group?.id }, // Brief You
-                    selectedGroupId = "", // Brief You
-                    onGroupClick = { id -> groupOptionUiState.groups.firstOrNull { it.id == id }?.let { viewModel.showAllMoveToGroupDialog(it) } }, // Brief You
-                ) // Brief You
-            } // Brief You
-            Spacer(modifier = Modifier.height(20.dp)) // Brief You
-            SheetActions( // Brief You
-                stringResource(R.string.clear_articles) to { viewModel.showClearDialog() }, // Brief You
-                if (viewModel.rssService.get().deleteSubscription && group?.id != context.currentAccountId.getDefaultGroupId()) stringResource(R.string.delete_group) to { viewModel.showDeleteDialog() } else null, // Brief You
-            ) // Brief You
+            // Lede (owner, 24 Dec): the rest in the feed sheet's pieces. Each of the three asks before applying to all its
+            // feeds, and so does a move; AI titles is the folder's own choice (21 Dec).
+            FolderSheetMix(
+                groupId = group?.id,
+                onFullContent = { viewModel.showAllParseFullContentDialog() },
+                onBrowser = { viewModel.showAllOpenInBrowserDialog() },
+                onNotification = { viewModel.showAllAllowNotificationDialog() },
+                others = if (viewModel.rssService.get().moveSubscription) groupOptionUiState.groups.filter { it.id != group?.id } else emptyList(),
+                onMoveTo = { viewModel.showAllMoveToGroupDialog(it) },
+                clear = stringResource(R.string.clear_articles) to { viewModel.showClearDialog() },
+                remove = if (viewModel.rssService.get().deleteSubscription && group?.id != context.currentAccountId.getDefaultGroupId()) stringResource(R.string.delete_group) to { viewModel.showDeleteDialog() } else null,
+            )
         } // Brief You
     } // Brief You
     content() // Brief You

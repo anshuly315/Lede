@@ -183,6 +183,10 @@ object AiTitles {
         changed()
     }
     fun scope(key: String): Boolean? = scopes[key]
+    /** A folder's or a feed's own choice as its sheet lists it: 0 same as the app, 1 on, 2 off. */
+    fun scopePick(own: Boolean?): Int = when (own) { null -> 0; true -> 1; false -> 2 }
+    /** The choice kept for pick [i] of that list (none for "same as the app"). */
+    fun scopeFor(i: Int): Boolean? = when (i) { 1 -> true; 2 -> false; else -> null }
     fun pickScope(context: Context, key: String, on: Boolean?) {
         if (on == null) { scopes.remove(key); settings(context).edit { remove(key) } } else { scopes[key] = on; settings(context).edit { putBoolean(key, on) } }
         changed()

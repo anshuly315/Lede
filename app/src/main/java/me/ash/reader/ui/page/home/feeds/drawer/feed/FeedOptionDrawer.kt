@@ -63,13 +63,11 @@ import me.ash.reader.ui.page.home.feeds.FeedOptionView
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import me.ash.reader.brief.ai.AiTitlesScopeRow
 import me.ash.reader.brief.discover.RedditFeedKeyNotice
-import me.ash.reader.brief.feeds.FeedOptions
+import me.ash.reader.brief.feeds.FeedSheetMix
 import me.ash.reader.brief.feeds.FeedPictures
 import me.ash.reader.brief.feeds.SavedSearchCard
 import me.ash.reader.brief.list.OwnLookRow
-import me.ash.reader.brief.reading.FeedOpenModeRow
 import me.ash.reader.brief.ui.LedeHaptics
 import me.ash.reader.brief.ui.OptionSheet
 import me.ash.reader.brief.ui.OptionSheetDialogs
@@ -172,25 +170,20 @@ fun FeedOptionDrawer(
                 feedOptionViewModel.inputNewUrl(lemmyUrl)
             }
             OwnLookRow(feed?.id?.let { "feed:$it" }) // Brief You (Lede): "Own look · Reset"
-            AiTitlesScopeRow(feed?.id?.let { "feed:$it" }, "feed") // Lede (21 Dec): AI titles for this feed
-            FeedOpenModeRow(feed) { feedOptionViewModel.changeOpenInBrowserPreset() } // Lede (21 Dec): Reader, the page inside Lede, or the browser
-            FeedOptions( // Brief You
-                fullContent = feed?.isFullContent ?: false, // Brief You
-                browser = feed?.isBrowser ?: false, // Brief You
-                showBrowser = false, // Lede (21 Dec): "Stories from this feed open as" has Browser
-                notification = feed?.isNotification ?: false, // Brief You
-                onFullContent = { feedOptionViewModel.changeParseFullContentPreset() }, // Brief You
-                onBrowser = { feedOptionViewModel.changeOpenInBrowserPreset() }, // Brief You
-                onNotification = { feedOptionViewModel.changeAllowNotificationPreset() }, // Brief You
-                groups = feedOptionUiState.groups, // Brief You
-                selectedGroupId = feed?.groupId ?: "", // Brief You
-                onGroupClick = { feedOptionViewModel.selectedGroup(it) }, // Brief You
-                onAddNewGroup = { feedOptionViewModel.showNewGroupDialog() }, // Brief You
-                showGroup = feedOptionViewModel.rssService.get().moveSubscription, // Brief You
-                isMoveToGroup = true, // Brief You
-                clear = stringResource(R.string.clear_articles) to { feedOptionViewModel.showClearDialog() }, // Brief You
-                remove = if (feedOptionViewModel.rssService.get().deleteSubscription) stringResource(R.string.unsubscribe) to { feedOptionViewModel.showDeleteDialog() } else null, // Brief You
-            ) // Brief You
+            // Lede (owner, 24 Dec, mock-up "the mix"): Full content and Notify side by side, AI titles as three segments,
+            // and drop-downs for how its stories open and for its folder. It was three stacked parts, a page tall.
+            FeedSheetMix(
+                feed = feed,
+                onFullContent = { feedOptionViewModel.changeParseFullContentPreset() },
+                onNotification = { feedOptionViewModel.changeAllowNotificationPreset() },
+                onBrowser = { feedOptionViewModel.changeOpenInBrowserPreset() },
+                groups = feedOptionUiState.groups,
+                onGroupClick = { feedOptionViewModel.selectedGroup(it) },
+                onAddNewGroup = { feedOptionViewModel.showNewGroupDialog() },
+                showGroup = feedOptionViewModel.rssService.get().moveSubscription,
+                clear = stringResource(R.string.clear_articles) to { feedOptionViewModel.showClearDialog() },
+                remove = if (feedOptionViewModel.rssService.get().deleteSubscription) stringResource(R.string.unsubscribe) to { feedOptionViewModel.showDeleteDialog() } else null,
+            )
         } // Brief You
     } // Brief You
     content() // Brief You
