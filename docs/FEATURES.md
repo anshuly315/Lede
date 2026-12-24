@@ -340,7 +340,7 @@ The full feature list, section by section. For the short version, see the [READM
   digest notification.
 - **Reading stats**: your week, streaks, top feeds and a monthly recap.
 - **Read later**: share any link to Lede to save it with its full text, for reading offline.
-- **Backup**: your feeds, settings and more in one file. Since 24 Dec the file also carries how the app looks and moves (top card, Feeds and list layouts, buttons, colours, glass, motion, haptics, the opening); keys and passwords never go in it.
+- **Backup**: your feeds, settings and more in one file. Since 24 Dec the file also carries how the app looks and moves (top card, Feeds and list layouts, buttons, colours, glass, motion, haptics, the opening); keys and passwords never go in it. A restore adds the backup's settings to what is on the phone; with **Replace my current looks** switched on in the restore dialog, Lede's looks end up exactly as in the backup (a look changed since then goes back). Close and reopen Lede afterwards to see them.
 
 ## Setting up the AI
 - **On the phone**: *Settings → AI features* → download the Gemma model once (a large file, best on Wi-Fi), or import

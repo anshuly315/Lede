@@ -568,3 +568,32 @@ The owner: "yes build the tap targets and push, phone is free", with a request t
 - **Not verified**: the openings at night on the vivo (its own dark launch page), a backup restore on a device, tablets and landscape, Android 8, TalkBack and large fonts, first run and the tour after these changes, a real sync server, celebration ticks and the month recap in E-ink and Classic, Discover's tap targets.
 - GitHub had one commit this branch did not: the robot's weekly feed list for Add feeds (one data file). It was merged in before the push.
 - Tests 135 to 142, 0 failed. Lede Dev runs r159 and is back in Classic with the Icon opening, Sepia paper and the model prepared at start; for the checks it was in E-ink with dark paper and the masthead opening for some minutes. The real Lede is untouched (still the 23 Dec build).
+
+## 24 Dec, afternoon: the ten decisions, a restore that works, and the second full audit (r160 to r164)
+
+The owner answered ten open points, then: "phone is free, install and do the checks properly for all the things and do a full audit after everything is done".
+
+**The ten answers**: keep "Prepare the model at start" on; restore exactly, with a switch; tidy the imports only; fix the sync fault; tidy both pieces of AI code; drop the Classic bar motion idea; skip signing on GitHub; put r159 on the real Lede (done, first-install date unchanged); hide Glass in E-ink's Advanced settings; drop the E-ink banners idea.
+
+- **A fault that had been there since 22 Nov**: a backup wrote Lede's own settings into the file, and a restore never read them back (it did not know that part's name). So "the backup carries the looks" (r154) was true for saving only. Fixed in r160, with a test that reads every part a backup writes and checks a restore unpacks it.
+- **Restore dialog**: a new switch, "Replace my current looks", off by default. Off: the backup's settings are added to what is here. On: Lede's 28 look files end up exactly as in the backup. Which files count as looks is one list (`SettingsFiles.looks`); player, gestures, read aloud, translation, the digest and the like are never cleared.
+- **Seen on the emulator** (a backup made by the app, r161 to r162):
+  - On existing data, switch off: a look from the backup came back, a look set afterwards stayed. Switch on: the later look went back to Lede's own.
+  - On a brand-new install set to Classic, switch on: after a reopen the app was in the backup's look; all 12 values matched; all 16 feeds were there. Folders the backup brought show under All, and under Unread only after the first refresh.
+- **Sync choices** (inherited): Wi-Fi only, charging only and the interval no longer lose their default when a value is named first. The other 62 preference classes have the same shape and were left.
+- **E-ink Advanced settings**: no Glass group. Seen in all three looks.
+- **AI code**: deprecated calls replaced; "AI picks" reads a light row, not whole articles. Not seen with a model running.
+- **Tidying**: 182 unused resources removed (174 texts and their 2,795 translation lines, a colour, 7 pictures). 6,259 full names in the code became imports in 416 files; proved harmless by comparing what each of the 4,882 compiled classes refers to, before and after (identical). `AnimatedVisibility` stays written in full: inside a row or column the short name means something else, and the compiler caught that.
+- **The guard test told the truth for the first time**: two more screens read the database (`ForYou.kt`, `NotificationsPage.kt`); they had named the database class in full, which the guard could not see. The list is 11 now.
+- **Found by walking a first start on the emulator and reading what a screen reader is offered** (r164, nothing looks different):
+  - Pick your style: the three small previews offered their own Skip, Begin and Restore as buttons that do nothing. A screen reader now passes over them; the three tabs are read as tabs with the chosen one.
+  - Topics: a picked topic now says it is picked, in all three looks.
+  - The tour: its nine page marks have names ("Page 3 of 9").
+  - AI model page: the Pocket AI picture was a button with no name.
+  - "Where do your feeds live?": the clock and status icons were dark on the dark banner; they are white there now.
+- **Large fonts** (1.5 times, emulator): Feeds, Settings, Colour & style usable. The font size was put back to normal.
+- **Lint at r162**: 6 errors (plural forms missing in Czech and Slovak, inherited), 396 warnings (577 before), 54 hints.
+- **Found, not changed**: the notification question returns on every start until answered; a restored folder is hidden in Unread until the first refresh; topic cells (45 dp), the look tabs (38 dp) and the tour's page marks are under 48 dp on pages that were fitted by hand; widgets and Add feeds still read whole articles.
+- **Not verified**: anything on the phone's screen for r160 to r164 (the phone was locked for the whole afternoon pass); TalkBack itself; first run in E-ink and Expressive on r164; Android 8; tablets and landscape; a real sync server; the openings at night on the vivo.
+- **The emulator** was used as a test device: its Lede Dev data was copied out, cleared twice for first starts, and put back (186 unread, same folders and look). One test backup file stays in its Downloads. Opening an article there marked it read.
+- Tests 142 to 156, 0 failed. Lede Dev on the phone runs r164 (installed over its data; its look was not touched in this pass). The real Lede runs r159. A signed Nightly of r164 is built and checked (`dist/Lede-nightly-e7e16623.apk`), installed nowhere. GitHub is at r159: nothing from r160 on is pushed.

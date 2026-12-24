@@ -419,3 +419,53 @@ Memory on the article page: 389 MB in all, four web views alive (not looked into
 **After r159 (24 Dec, the review).** An adversarial pass over r153 to r155. Eight faults confirmed and fixed, each with a test where a test can reach it: two in the E-ink openings (steps skipped on a slow start; the first colour, where the first correction was itself wrong and a recording caught it), three in the settings backup (a number JSON cannot hold; one broken entry losing a whole file; a value of another kind), the missing "reopen Lede" message after a restore, a "0 of your topics" box, and a wrong count in Advanced settings. A11Y: the four controls measured under 48 dp now read 48 dp on the phone, in E-ink and Classic. 142 tests, 0 failed. Still open: restore merges instead of replacing, "Glass · 2" shown in E-ink, the inherited sync-choice fault; the unverified list is in the owner notes.
 
 **Scores after r159:** Security 9, Performance 8.5, Stability 8.5, UI/UX 8, Production readiness 8, Functionality 7.5, Code quality 7.5, Accessibility 7.5, Testing 7.5 (142 tests), Architecture 7.
+
+## Addendum: the second full pass (r160 to r164, 24 Dec afternoon)
+
+The owner: "install and do the checks properly for all the things and do a full audit after everything is done". This pass was run on r162 to r164. Where it says "seen", it was seen on the emulator (Android API 37, Lede Dev with real feeds); the phone was locked for the whole pass, so nothing here was seen on the phone's screen.
+
+**What changed since r159**
+
+| Build | Change | How it was checked |
+|---|---|---|
+| r160 | **Restore reads Lede's own settings back.** Backups have carried them since 22 Nov, and a restore never read that part: `readZip` did not know its name. | `BackupPartsTest` reads every part a backup writes and checks a restore unpacks it; it failed against the old code. Seen: a real backup restored on existing data and on a brand-new install. |
+| r160 | **"Replace my current looks"** in the restore dialog. Off (as before): the backup's settings are added. On: the 28 look files end up exactly as in the backup. | 5 tests. Seen on a new install set to Classic: after the restore and a reopen it was in the backup's look; all 12 values in the backup matched the device and no look file held a key the backup did not have. |
+| r160 | Three sync choices lost their default if one of their values was named before the list was read (inherited). | `SyncChoicesTest`, which failed against the old code. |
+| r160 | E-ink's Advanced settings no longer lists a Glass group that leads to nothing. | Seen in all three looks: E-ink "Start-up 1" and no Glass; Classic and Expressive keep Motion and Glass. |
+| r160 | AI code: deprecated calls replaced; "AI picks" reads a light row instead of whole articles. | `RecentLightTest`; build. Not seen working with a model (none on the emulator). |
+| r161 | 182 unused resources removed: 174 texts with their 2,795 translation lines, one colour, 7 pictures. | Build, tests; Lint's unused-resource count went from 186 to 6. |
+| r162 | 6,259 full names in the code became imports, in 416 files. | Every one of the 4,882 compiled classes was rebuilt and the set of classes, methods, fields and texts it refers to compared with the set recorded before: identical for all. |
+| r162 | The Pocket AI picture was offered to a screen reader as a button with no name. | Seen: the AI model page went from one unnamed item to none. |
+| r164 | First run for a screen reader: the look previews offered 12 dead buttons; a picked topic did not say it was picked; the tour's nine page marks had no names. | `FirstRunAccessTest`. Seen: Pick your style offers 4 named items (was 16); a picked topic reports checked; the marks read "Page 3 of 9". |
+| r164 | "Where do your feeds live?": the clock and status icons were dark on the dark banner. | Seen in Classic on a first start: white over the banner, dark again on the next page. |
+
+**The phases again, with this pass's evidence**
+
+- **Security.** No key file or secret-looking text in the tracked sources (the only tracked keystore is Read You's public one, handled by SEC-01). 11 exported parts: the main and share activities, the player service, the media-button receiver and 7 widget receivers. Android's own backup leaves out the database, the AI model and the five secret settings files. Plain http stays allowed on purpose (home servers). The in-app web views expose four small calls to pages (picture tapped, page ready, video playing, a timing note in Nightly); file access is on only when the reader uses a font file of their own. Lint's security kinds: one exported service (the player, as intended) and the plain-http allowance. Nothing new.
+- **Stability.** No crash record across two first starts, three restores, three look changes and a font-size change. The restore fault above was a silent one: no crash, the settings simply did not come back.
+- **Functionality.** A whole first start was walked in Classic: opening, Pick your style, Welcome, feeds, topics (two followed, 24 feeds added), Hold for more, the nine tour pages, Feeds. The notification question came only after the tour. A backup made by the app was restored three times (see the table).
+- **Accessibility.** Read the way a screen reader sees them: Feeds, article list, article, Settings, Backup, AI model, Add feeds, Reading stats, every first-run page and every tour page. After r164 nothing tappable on them lacks a name. At 1.5 times font size Feeds, Settings and Colour & style stay usable and nothing drops under 48 dp. Still under 48 dp on the first-run pages, left because those pages were fitted by hand: topic cells in Classic (45 dp), the three look tabs (38 dp), the tour's page marks (13 by 32 dp; swiping and the Next button do the same).
+- **Performance.** Not measured again in this pass (it needs the phone). The r152 and r155 figures stand.
+- **Code.** 767 Kotlin files, about 153,000 lines. 555 compiler warnings, 292 of them one inherited deprecation in the preference files. Lint at r162: 6 errors, 396 warnings (was 577), 54 hints. The 6 errors are plural forms missing in the Czech and Slovak translations; they need someone who writes those languages.
+- **Architecture.** The guard had been blind to two files: `ForYou.kt` and `NotificationsPage.kt` draw a screen and read the database, but named the database class by its full name, which the guard's pattern could not see. With imports it can; the list is now 11, and it is the honest number. `ArticleItem.kt` is over 1,000 lines through import lines alone.
+- **Tests.** 156, 0 failed (142 at r159). New: backup parts, exact restore, sync choices, the light query, first-run accessibility.
+- **Build and release.** The publish script ran on the last app commit (`e7e16623`, r164): 156 tests, 0 failed; a signed Nightly was built (`dist/Lede-nightly-e7e16623.apk`, 42.1 MB, sha256 `51a75755...0e27`) with its key-rotation copy, and the script checked that both are signed by Lede's own key. Neither is installed anywhere. The debug build is 87 MB. GitHub still builds only when started by hand.
+
+**Found, not changed**
+
+1. Lede asks for the notification permission on every start until it is answered; closing the question is not an answer. Android itself stops showing it after two refusals, so this mostly shows on a first day.
+2. After a restore on a new phone the folders it brought have no articles until the first refresh, so the Unread view does not show them (All does). Starting a refresh after a restore would fix it; that touches syncing, so it waits for a yes.
+3. The 62 other inherited preference classes share the sync choices' pattern. Nothing in the app trips it.
+4. Widgets and Add feeds still read whole articles where a light row would do.
+5. A screen reader reads each tour page as one item (the page's backdrop swallows taps and so groups everything on it).
+6. On "Where do your feeds live?", scrolled to the end, the heading slides under the clock.
+7. Two more unused texts (`wiki_link`, `telegram_link`) and the four kept for commented-out code.
+
+**Not verified**
+
+- Anything on the phone's screen for r160 to r164 (it was locked; r164 is installed on Lede Dev and starts are still to be seen there).
+- TalkBack itself (not installed on the emulator); this pass read the accessibility tree instead.
+- The first run in E-ink and Expressive on r164 (only Pick your style was seen there); the status icons with the banner scrolled away; the feeds page opened from Refresh & accounts.
+- Android 8, tablets and landscape, a real sync server, the openings at night on the vivo, AI summaries after the AI tidy.
+
+**Scores after r164:** Security 9, Performance 8.5 (not remeasured), Stability 8.5, UI/UX 8, Production readiness 8, Functionality 8 (was 7.5: a restore now brings Lede's settings back, seen end to end), Code quality 8 (was 7.5: imports, unused resources, Lint warnings down by a third), Accessibility 8 (was 7.5: first run and tour; TalkBack itself still not run), Testing 8 (was 7.5: 156 tests), Architecture 7.
