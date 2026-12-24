@@ -46,6 +46,10 @@ interface AccountDao {
     @Update
     suspend fun update(vararg account: Account)
 
+    /** Lede (audit, 24 Dec, SEC-03): swaps one account's stored login for its re-sealed form, only if it is still [old]. */
+    @Query("UPDATE account SET securityKey = :sealed WHERE id = :id AND securityKey = :old")
+    suspend fun resealLogin(id: Int, old: String, sealed: String): Int
+
     @Delete
     suspend fun delete(vararg account: Account)
 }

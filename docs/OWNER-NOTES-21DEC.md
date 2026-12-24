@@ -473,3 +473,14 @@ The review listed twenty proposals; the owner took all but 6 (Discover's mixed p
 - **Measured on the real app** (release build, start-up and ten scrolls of Feeds, no taps): median frame 7 ms, 90th percentile 24 ms, 99th 44 ms, 308 MB.
 - **Cleanup**: three side-copy folders, 181 build logs, 153 scratch APKs, and this thread's 31 files on the phone.
 - **Still owed**: Android Lint; first-run checks on an emulator (picks 3, 4, 7, the sheet's "Continue"); the dark launch fade after 22:00; the unverified half of the feature matrix; SEC-03 (logins under a fixed cipher key) needs the owner's yes.
+
+## 24 Dec, later: more tests and the remaining small fixes (r147)
+
+The owner: "improve the score with needed test", "do the fixes and tell me what will change if anything after that".
+
+- **Tests, 63 to 96**: the mark-as-read and "older than" queries on a real in-memory database, saved searches (address written and read back), JSON feeds, link helpers, a setting's round trip, the login vault, the http warning. `bash tools/check.sh` runs them and stops on a failure (`--nightly` builds the Nightly after them).
+- **A bug the tests found**: a JSON Feed whose items have no "date_modified" did not load at all. Fixed (`brief/feeds/JsonFeed.kt`).
+- **Server logins** (FreshRSS, Fever, Google Reader accounts) are sealed with the phone's Keystore instead of Read You's published cipher key. Old values are still read and are re-sealed at the next start; the Local account is untouched. Not run against a real server. A build older than r147 cannot read a re-sealed login.
+- **A warning under the server address** in the add-account forms when it starts with `http://` (red for the internet, quiet for the home network). Seen on the phone. Built without a mockup on the owner's "do the fixes"; show him the screenshot.
+- **Typed text** on four Add feed panes and the Briefing question is saved, but after Android closes the app the Add feed page itself does not come back, so this does not help there yet (seen on the phone).
+- Lede Dev runs r147. The real Lede still runs the 23 Dec build (re-signed); nothing since then is on it and nothing is pushed.

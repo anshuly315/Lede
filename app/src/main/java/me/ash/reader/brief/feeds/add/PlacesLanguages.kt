@@ -478,7 +478,7 @@ private fun NewsAbout(
     onFolder: (List<Pair<String, String>>, Pair<List<String>, List<String>>) -> Unit,
 ) {
     val context = LocalContext.current
-    var text by remember { mutableStateOf("") }
+    var text by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") } // Lede (audit, 24 Dec, LIFE-02): kept when Android closes the app in the background
     val leaveOut = remember { mutableStateListOf<String>() }
     var outText by remember { mutableStateOf("") }
     var addingOut by remember { mutableStateOf(false) }

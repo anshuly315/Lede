@@ -44,12 +44,12 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
     var html by remember { mutableStateOf<String?>(null) } // Lede (12 Dec): the page as last read, for the AI
     var asking by remember { mutableStateOf(false) }
     val aiReady = remember { WebFeedAi.ready(context) }
-    var which by remember { mutableStateOf("") }
+    var which by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") } // Lede (audit, 24 Dec, LIFE-02): kept when Android closes the app in the background
     var working by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<Pair<String, List<Pair<String, String>>>?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     // Lede (19 Dec, step 8): leave-out words, the site's sitemap, and picking the list by hand.
-    var leave by remember { mutableStateOf("") }
+    var leave by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") } // Lede (audit, 24 Dec, LIFE-02): kept when Android closes the app in the background
     var leftOut by remember { mutableStateOf(0) }
     var sitemap by remember { mutableStateOf<WebSitemap.Result?>(null) }
     var lookingForSitemap by remember { mutableStateOf(false) }

@@ -64,7 +64,7 @@ fun BriefingPage(onBack: () -> Unit, onOpenArticle: (String) -> Unit, viewModel:
     val compare by viewModel.compare.collectAsState()
     val ask by viewModel.ask.collectAsState()
     val picks by viewModel.picks.collectAsState()
-    var question by remember { mutableStateOf("") }
+    var question by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") } // Lede (audit, 24 Dec, LIFE-02): kept when Android closes the app in the background
     var scope by remember { mutableStateOf(AskScope.All) }
     // Lede: "Ask about this" opens a sheet for that story. It used to only switch the scope of the
     // question box at the top of the page, which was scrolled out of sight, so nothing seemed to happen.

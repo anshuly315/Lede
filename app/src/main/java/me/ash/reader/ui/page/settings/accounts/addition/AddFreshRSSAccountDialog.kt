@@ -115,6 +115,7 @@ fun AddFreshRSSAccountDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 )
                 if (me.ash.reader.brief.accounts.AccountPreset.hint.isNotBlank()) Text(me.ash.reader.brief.accounts.AccountPreset.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                me.ash.reader.brief.accounts.HttpLoginWarning(freshRSSServerUrl) // Lede (audit, 24 Dec, SEC-04)
                 Spacer(modifier = Modifier.height(10.dp))
                 RYOutlineTextField(
                     modifier = Modifier.fillMaxWidth(),

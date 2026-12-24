@@ -80,6 +80,8 @@ class AndroidApp : Application(), Configuration.Provider {
 
     @Inject @ApplicationScope lateinit var applicationScope: CoroutineScope
 
+    @Inject lateinit var accountDao: me.ash.reader.domain.repository.AccountDao // Lede (audit, 24 Dec, SEC-03)
+
     @Inject @IODispatcher lateinit var ioDispatcher: CoroutineDispatcher
 
     @Inject lateinit var okHttpClient: OkHttpClient
@@ -119,6 +121,8 @@ class AndroidApp : Application(), Configuration.Provider {
             workerInit()
             checkUpdate()
         }
+        // Lede (audit, 24 Dec, SEC-03): server logins saved under the old fixed cipher key are re-sealed once.
+        applicationScope.launch(ioDispatcher) { me.ash.reader.brief.accounts.LoginVault.migrate(accountDao) }
         // Brief You: AI summaries are no longer saved; remove any an older version saved.
         applicationScope.launch(ioDispatcher) {
             runCatching { java.io.File(filesDir, "ai_cache").deleteRecursively() }

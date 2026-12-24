@@ -38,8 +38,10 @@ object JsonFeed {
                     title = it.optString("title").ifBlank { it.optString("summary").ifBlank { it.optString("content_text") }.take(120).ifBlank { "(no title)" } }
                     link = url
                     uri = it.optString("id").ifBlank { url }
-                    publishedDate = date(it.optString("date_published"))
-                    updatedDate = date(it.optString("date_modified"))
+                    // Lede (audit, 24 Dec; found by JsonFeedTest): an item without "date_modified" (most of them) used
+                    // to stop the whole feed from loading, because the library refuses a missing date here.
+                    date(it.optString("date_published"))?.let { d -> publishedDate = d }
+                    date(it.optString("date_modified"))?.let { d -> updatedDate = d }
                     author = (it.optJSONArray("authors")?.optJSONObject(0) ?: it.optJSONObject("author") ?: o.optJSONArray("authors")?.optJSONObject(0) ?: o.optJSONObject("author"))?.optString("name").orEmpty()
                     description = SyndContentImpl().apply {
                         type = "text/html"

@@ -563,7 +563,7 @@ internal fun NewsletterByEmail() {
 /** Lede (owner, 8 Dec): public Telegram channels, read from their public page (t.me/s/name); no login. */
 @Composable
 internal fun TelegramPane(a: AddFeedsActions) {
-    var name by remember { mutableStateOf("") }
+    var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") } // Lede (audit, 24 Dec, LIFE-02): kept when Android closes the app in the background
     // Lede (19 Dec, Telegram batch 1): several channels (commas or spaces between them) make one feed.
     val channels = remember(name) { me.ash.reader.brief.discover.TelegramFeed.channelsOf(name) }
     Column(Modifier.padding(top = 12.dp)) {
@@ -676,7 +676,7 @@ private fun TelegramChannelSearch(a: AddFeedsActions) {
 @Composable
 fun GoogleNewsPane(a: AddFeedsActions) {
     val context = LocalContext.current
-    var term by remember { mutableStateOf("") }
+    var term by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") } // Lede (audit, 24 Dec, LIFE-02): kept when Android closes the app in the background
     val edition = me.ash.reader.brief.foryou.GoogleNews.edition(context)
     Column(Modifier.padding(top = 12.dp)) {
         androidx.compose.material3.OutlinedTextField(

@@ -318,9 +318,22 @@ and KSP about 2.4 min, Gradle's own setup about 1 min.
 **Version names:** Read You's version + build number: `0.16.2.9` = Read You 0.16.2, build 9.
 Each build installs as an update (Obtainium works with the releases).
 
-**Signing:** repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`. Without them
-builds are signed with Read You's public key (a warning in the build). **Never lose the keystore**
-— without it, future releases can't update installed copies.
+**Signing (changed 24 Dec 2026):** Lede has its own private key. It lives outside every repository, in
+`C:\Users\Ansh\lede-signing\` on the owner's laptop (key, password file, rotation record, README).
+**Never lose it, never print its password, never copy it into a repository**: without it no update
+installs over the owner's apps.
+- `signature/keystore_release.properties` (ignored by git) points a checkout's builds at the key. A
+  checkout without it signs debug builds with Read You's public key, and such a build is **refused**
+  by the phone (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). Do not uninstall to get round that: ask the
+  owner to copy the properties file into that checkout's `signature` folder.
+- A release or nightly build without the file stops with an error (`app/build.gradle.kts`).
+- `tools/sign_rotated.py <in.apk> <out.apk>` signs with both keys plus the rotation record. A phone or
+  emulator whose Lede is still on the old key needs one such build; after that plain builds install.
+- GitHub builds read the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`
+  (`lede`). Whether the owner has put the new key there is his decision; ask before relying on it.
+
+**Before a build goes to the owner's phone or to a release:** `bash tools/check.sh` (Lede's unit
+tests; stops on a failure), or `bash tools/check.sh --nightly` to build the Nightly after them.
 
 **Reading build results from the command line** (what the assistant did):
 
@@ -610,7 +623,7 @@ owner, the release polish pass). The older `claude/lede-roadmap.md` keeps the hi
 
 - **Certificates are checked.** `cachingHttpClient` used to trust every certificate by default (Read You's behaviour); it now checks them normally. A self-hosted sync server with a self-signed certificate needs an option added before it can work again.
 - **Scripts inside articles are blocked.** The reading web view's page (`brief/webview/BriefWebViewHtml.kt`) carries a content policy (`script-src 'nonce-…'`) with a new one-time key on each load; only the app's own `<script>` has it. Scripts the app runs from outside (`evaluateJavascript`: picture taps, Translate swaps) are not affected. Inline `onerror` handlers are blocked too, so a picture's fallback address is a `data-fallback` attribute that `ImagePlaceholders.SCRIPT` reads. Anything new that needs a script inside the page must go in that script or in `evaluateJavascript`.
-- **Builds never use Read You's public signing key.** `build.yaml` stops when the `KEYSTORE_BASE64` secret is missing.
+- **Builds never use Read You's public signing key.** `build.yaml` stops when the `KEYSTORE_BASE64` secret is missing, and since 24 Dec 2026 a local release or nightly build stops without Lede's private key (see "Signing" in section 5). The owner's two installed apps were moved to the private key that day with a signed rotation; the full audit is `docs/AUDIT-24DEC.md`.
 - **Cloud backup leaves out the database, the AI model and the offline copies** (`res/xml/backup_rules.xml`, `data_extraction_rules.xml`).
 - **The AI model download is fixed to one commit and one SHA-256** (`ModelDownload`: `COMMIT`, `SHA256`); the file is checked before it is installed. To use a newer model, change both together.
 

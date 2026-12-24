@@ -41,7 +41,7 @@ The second weakness is testing: 54 unit tests for 150,000 lines, no automatic te
 
 The rest is technical debt of a known shape: one very large module, settings spread over 67 singletons and two storage systems, some screens that mix drawing with network calls, and heavy dependence on unofficial web endpoints that can change without notice.
 
-Counts as first written: 0 critical, 1 high, 5 medium, 12 low, 6 informational (24 in all). After the same day's follow-up reading, PERF-03 moved from low to informational.
+Counts as first written: 0 critical, 1 high, 5 medium, 12 low, 6 informational (24 in all); BUG-03 was added later the same day by a new test (25). After the same day's follow-up reading, PERF-03 moved from low to informational.
 
 ## 2. Architecture assessment
 
@@ -129,6 +129,8 @@ Each issue: severity, status, where, what, why, fix, size, depends on.
 - What: account logins for sync servers are encrypted with single DES and a constant written in the source (public in Read You). It hides them from a casual look; it does not protect them.
 - Mitigation already present: the database is excluded from Android backups and device transfer (`app/src/main/res/xml/backup_rules.xml`, `data_extraction_rules.xml`), and Lede's own backup file leaves logins out.
 - Fix: encrypt with a key from the Android Keystore, as `brief/ai/OnlineAi.kt` lines 501 to 524 already does for the AI key, with a one-time migration of existing rows. Touches the database contents, so it needs approval and a migration test.
+- **Done in r147** (`brief/accounts/LoginVault.kt`, `domain/model/account/security/SecurityKey.kt`, one query in `AccountDao`, one line in `AndroidApp`). New logins are sealed with AES-GCM under a Keystore key; a login in the old form is still read; rows in the old form are re-sealed at the next start, each only if it still holds what was read; a phone without a usable Keystore keeps the old form; the built-in Local account is never touched; a sealed login whose key is gone reads as empty instead of crashing. `LoginVaultTest` (8 tests) covers each of those, with a plain key standing in for the Keystore.
+- Not verified: against a real sync server (the phone's Lede Dev has only the Local account, read from a copy of its database; the real app's database could not be read). One consequence to know: after the re-seal, a build older than r147 can no longer read a server login (the Local account is unaffected).
 - Size: medium.
 
 **TEST-01. Almost no automated safety net.** Medium. Confirmed.
@@ -163,6 +165,7 @@ Each issue: severity, status, where, what, why, fix, size, depends on.
 **SEC-04. Cleartext HTTP is allowed for every address.** Low. Confirmed, deliberate.
 - Where: `app/src/main/res/xml/network_security_config.xml`. Reason given there: many feeds are still http.
 - Risk: a sync server reached over http receives the login unencrypted. Fix: keep feeds as they are, but warn in the account form when a server address starts with `http://`. Size: small.
+- **Done in r147** (`brief/accounts/HttpLoginWarning.kt`, one line in each of the three add-account forms). One line under the address: red for an address on the internet, quiet for one on the home network, nothing for https. Lede still connects either way. Seen on the phone in the FreshRSS form (all three cases; the form was cancelled, no account added). Not added to the page that edits an existing account's address.
 
 **UPD-01. The updater checks only the package name and version.** Low on its own; depends on SEC-01.
 - Where: `brief/update/UpdateDownload.kt` lines 79 to 91. It leaves the signature check to Android, which is correct once the key is private. No change needed after SEC-01.
@@ -180,6 +183,7 @@ Each issue: severity, status, where, what, why, fix, size, depends on.
 
 **LIFE-02. Most screen state is not saved across a kill.** Low. Potential.
 - 398 `remember { mutableStateOf }` against 96 `rememberSaveable` in `brief/`; no view model uses `SavedStateHandle`. Navigation is restored (LIFE-01), so the page comes back, but typed text, open sheets and expanded sections on it do not. Acceptable for most pages; worth fixing for forms (add feed, account, filters).
+- r147: six typed-text fields on pages (Web page, Telegram, Google News and "News about" in Add feed; the question on the Briefing page) are saved now. **Checked on the phone and it does not yet help after a kill**: the Add feed page is opened from a view model flag that is not saved, so the app comes back on Feeds and the text has nowhere to return to. The change still keeps the text when the activity is rebuilt in place (the switch to dark mode, a font-size or language change); that was not tested. Bringing the Add feed page itself back needs the subscribe view model to save its state, which is more than a small fix. The account forms already saved their fields.
 
 **PERF-02. 47 network replies are read whole into memory with no size limit.** Low. Potential.
 - Examples: `brief/foryou/ForYou.kt`, `brief/feeds/add/AddFeedsDiscover.kt`, `brief/backup/OnlineCopy.kt`. A very large or hostile reply could exhaust memory.
@@ -195,6 +199,10 @@ Each issue: severity, status, where, what, why, fix, size, depends on.
 
 **BUG-02. A saved-search folder assumes its first feed parses.** Low. Potential.
 - Where: `brief/feeds/SavedSearches.kt` line 312: `SavedSearches.parse(feeds.first().url)!!`. A feed moved into that folder by hand would crash the folder header. Fix: return when it is null. Size: trivial.
+
+**BUG-03. A JSON Feed without "date_modified" did not load.** Medium for anyone following such a feed. Confirmed by a test, fixed in r147.
+- Where: `brief/feeds/JsonFeed.kt` line 42. The feed library throws on a missing "updated" date, so one item without `date_modified` (most JSON feeds have none) failed the whole feed.
+- Found by the new `JsonFeedTest`, not by reading. Fix: set the dates only when the feed gives them. Not tried with a live feed on the phone.
 
 **A11Y-01. Tappable areas rarely say what they are.** Low. Confirmed by count, not by TalkBack.
 - 401 `clickable` uses, 36 with a role or click label. Icons are mostly labelled (505 with a description, 248 decorative; no icon-only button without a label was found). 264 text sizes are fixed in `sp`, which is fine, but nothing was checked at large font scale.
@@ -269,16 +277,16 @@ Each score reflects only what was checked; where little was checked the score sa
 
 | Area | Score | Reason |
 |---|---|---|
-| Functionality | 7 | No placeholders or fake data; about a third of the features were seen working in the last two days; half were not re-run; one is broken for outside reasons. |
+| Functionality | 7 | No placeholders or fake data; about a third of the features were seen working in the last two days; half were not re-run; one is broken for outside reasons. JSON feeds without a "date modified" field did not load at all until r147 (BUG-03). |
 | Architecture | 6 | Sensible layers for the size; let down by 67 settings singletons, two settings stores and UI files that fetch. |
 | Code quality | 6.5 | Few forced not-nulls that matter, no global scopes, comments explain intent; 48 long files and about 700 lines of likely dead code. |
 | Stability | 7.5 | No crash records and no error lines from the app on the phone; process-death restore works, with one confirmed back-history fault (LIFE-01). |
-| Security | 7.5 | Was 5 while every build was signed with a public key; the private key is now on both installed apps. Left: logins under a fixed cipher key (SEC-03), cleartext to sync servers (SEC-04), no dependency scan. |
+| Security | 8.5 | Was 5 while every build was signed with a public key. The private key is on both installed apps, server logins are sealed with the phone's Keystore (SEC-03) and the account form warns about an unencrypted server address (SEC-04). Left: no dependency vulnerability scan; the login change has not been run against a real sync server. |
 | Performance | 7 | Sound structure; the release build on the phone shows a 7 ms median frame and a 44 ms 99th percentile on start-up and Feeds scrolling; lists and article pages not measured yet. (Was 6 before the release build was measured.) |
 | UI/UX | 8 | Three audits and constant device checking; consistent identity. |
 | Accessibility | 6 | Icons labelled; roles sparse; never run with TalkBack or large fonts. |
-| Testing | 4 | Was 3 (54 tests, no migration tests). Now 63 tests including migrations for both databases; still no gate and no DAO, worker or whole-page tests. |
-| Production readiness | 6 | Was 5. The signing key and the release-build measurements are done; a test gate, a publish script and a Lint run are still missing. |
+| Testing | 5.5 | Was 3 (54 tests). Now 96: migrations for both databases, the mark-as-read and older-than queries, saved searches, JSON feeds, link helpers, a setting's round trip, the login vault, backup rules; `tools/check.sh` is the gate and stops on a failure. The new tests found one real bug (BUG-03). Still none for workers, the sync services or whole pages, and the gate is run by hand. |
+| Production readiness | 6.5 | Was 5. The signing key, the release-build measurements and a test gate (`tools/check.sh`) are done; a clean Lint run and a single publish script are still missing. |
 
 ## 11. Repair plan
 
@@ -292,10 +300,10 @@ Order follows the brief: security and data first.
 | 4 | BUG-02, BUG-01 | No | Done (r144, r146) |
 | 5 | LIFE-01 trace and fix (confirmed twice) | No | Done (r145) |
 | 6 | PERF-01 measure the Nightly | No (read-only) | Done for start-up and Feeds; lists and articles still to measure |
-| 7 | SEC-03 logins under the Android Keystore | **Yes** (changes stored data) | Waiting |
-| 8 | NET-01 services check + parser tests | No | Later |
+| 7 | SEC-03 logins under the Android Keystore | **Yes** (given 24 Dec: "do the fixes") | Done (r147), built so that no stored login can be lost; unit-tested, not run against a real server |
+| 8 | NET-01 services check + parser tests | No | Parser tests for JSON feeds and saved searches done (r147); the services check and the other sources later |
 | 9 | PERF-02 size cap in `LedeHttp` | No | Done for the shared helper (r146); 47 own-read sites left |
-| 10 | SEC-04 http warning in the account form | Yes (visible change: mockup first) | Later |
+| 10 | SEC-04 http warning in the account form | Yes (given 24 Dec) | Done (r147), seen on the phone |
 | 11 | ARCH-05, ARCH-06 remove duplicates and dead files | No | Three of Lede's unused files removed (r146); the rest later |
 | 12 | A11Y-01 TalkBack pass | No | Later |
 | 13 | PERF-03 list keys | No | Read: not needed (short fixed lists) |
@@ -307,9 +315,9 @@ Ordered by how much each step moves the number. "Now" is the score after today's
 
 | Area | Now | What raises it | To |
 |---|---|---|---|
-| Security | 7.5 | 1. (Done 24 Dec) the private key on the real Lede. 2. Move server logins to a key in the Android Keystore (SEC-03). 3. Warn when a server address is `http://` (SEC-04). 4. Run a dependency vulnerability scan with each release. | 9 |
-| Testing | 4 | 1. Run the unit tests before every publish (one script). 2. DAO tests for the list queries. 3. Round-trip tests for the settings objects. 4. Parser tests with saved replies for each outside source. 5. One emulator smoke test of first run. | 7 |
-| Production readiness | 6 | 1. (Done 24 Dec) the signature on the real app. 2. A publish script that builds, tests, signs with the rotation record and refuses to continue on a failure. 3. A clean Android Lint run. 4. The key in GitHub's secrets if GitHub builds are to be used again. | 8 |
+| Security | 8.5 | 1. (Done) the private key on the real Lede. 2. (Done, r147) server logins sealed with the Android Keystore. 3. (Done, r147) a warning for `http://` server addresses. 4. Run a dependency vulnerability scan with each release. 5. Try the login change against a real FreshRSS or Fever server. | 9 |
+| Testing | 5.5 | 1. (Done) `tools/check.sh` before every build that leaves the laptop. 2. (Done) tests for the list queries. 3. (Started: one setting) round-trip tests for the settings objects. 4. (Started: JSON feeds, saved searches) parser tests with saved replies for each outside source. 5. One emulator smoke test of first run. 6. Tests for the refresh worker and the sync services. | 7 |
+| Production readiness | 6.5 | 1. (Done) the signature on the real app. 2. (Half done: `tools/check.sh --nightly` tests then builds) one publish script that also signs with the rotation record and uploads. 3. A clean Android Lint run. 4. The key in GitHub's secrets if GitHub builds are to be used again. | 8 |
 | Accessibility | 6 | 1. A TalkBack pass over Feeds, the list, an article, Add feed and Settings. 2. Roles and click labels where it reads badly (401 tappable areas, 36 labelled). 3. A check at 130% and 200% font size. | 8 |
 | Architecture | 6 | 1. One registry of settings files (name, "holds a secret") that backup rules and backup code read. 2. Split the nine files that both draw and fetch. 3. Fold the inherited web view package into Lede's. | 7.5 |
 | Code quality | 6.5 | 1. Break up `FlowPage.kt`'s 960-line function. 2. Remove the remaining unused files (three removed today). 3. Fix what Lint reports. | 7.5 |
@@ -332,6 +340,17 @@ Ordered by how much each step moves the number. "Now" is the score after today's
 | r146 | ARCH-06 | Removed three unused files of Lede's own: `brief/reading/ArticleLanguage.kt`, `brief/motion/RubberDots.kt`, `brief/ui/style/GlassLookPager.kt` (212 lines) | The build passes without them |
 
 63 unit tests pass on r146 (57 on r144 and r145). On the phone r146 opens with its data (865 unread), Settings and the Backup page open, no crash record and no error lines from the app itself.
+
+| Build | Issue | Change | Check |
+|---|---|---|---|
+| r147 | SEC-03 | Server logins sealed with the Android Keystore; old form still read; one-time re-seal | `LoginVaultTest` 8/8; Lede Dev opens with its data and nothing changed in its database (Local account only); not run against a real server |
+| r147 | SEC-04 | A warning line for `http://` server addresses in the three add-account forms | `HttpLoginRiskTest` 3/3; seen on the phone for internet, home and https addresses |
+| r147 | BUG-03 | JSON feeds without `date_modified` load | `JsonFeedTest` 4/4 (two of them failed before the fix) |
+| r147 | LIFE-02 | Six typed-text fields saved | Does not help after a kill on Add feed (seen on the phone); see LIFE-02 |
+| r147 | TEST-01 | `ArticleDaoTest` (6), `SavedSearchesTest` (6), `JsonFeedTest` (4), `LinkHelpersTest` (3), `TopCardSettingTest` (3), `tools/check.sh` | The gate was run twice and stopped both times as it should (a compile error, then the two JSON feed failures) |
+| r147 | SEC-01 | The build guard, tested with the key file moved aside for a moment | A nightly build stops with the error; a debug build still configures |
+
+96 unit tests pass on r147. On the phone r147 opens with its data (865 unread), no crash record and no error lines from the app itself.
 
 ## Addendum: Android Lint
 
