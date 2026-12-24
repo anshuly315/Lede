@@ -70,33 +70,33 @@ Status words: **Verified** (exercised on a device and seen working, with the bui
 | Feeds page, folders, counts, top card (4 looks) | Verified | Phone, r143, today |
 | Design styles Classic / Expressive / E-ink | Verified | Phone, r143, today (switched and switched back) |
 | Settings pages, settings search, previews | Verified | Phone, r138 to r143 |
-| Return to the same screen after Android kills the app | Partial | Phone, r143, twice: same page and scroll restored; Back then skips the main Settings page (LIFE-01) |
+| Return to the same screen after Android kills the app | Verified | Phone, r170 and r171, evening: a story and Discover both come back. Found and fixed at r171: Back from the restored story led to all feeds, not the folder it was opened from (seen fixed: Technology) |
 | Add Feed: search by name or link, Letters (Substack) | Verified | Phone, r138 |
-| Communities: Lemmy, Mastodon, Stack Exchange | Partial | Screen test + services answered from the laptop; not subscribed end to end today |
-| Communities: Hacker News (hnrss) | Partial | Service answered 502 / timed out in today's check |
+| Communities: Lemmy, Mastodon, Stack Exchange | Verified (Lemmy, Mastodon) | Phone, r172: a Lemmy community and a Mastodon tag followed, 20 stories each, list opened, both removed again. Stack Exchange not followed |
+| Communities: Hacker News | Verified | Phone, r172: "Hacker News: front page" followed, 30 stories, removed again. That entry reads Hacker News's own feed; "best" (hnrss) was not followed |
 | Reddit | Broken (external) | Reddit closed the feed and key routes; Lede cannot fix this |
 | Discover page, AI Gist button | Verified | Phone, r138 |
 | Article list rows, three-line titles | Verified | Phone, r138 |
 | Article reading page (native and web renderer) | Verified earlier | Phone, 23 Dec rounds; not re-run today |
 | Online AI summaries (Gemini key) | Verified earlier | Phone, 23 Dec; not re-run today |
-| On-device AI model answers | Unverified | Model is downloaded on Lede Dev; answers not checked |
-| Ask about it, web background search | Partial | Built r116 to r118; "Gemini's own web search" never checked |
+| On-device AI model answers | Verified | Phone, r170, online AI switched off for one summary and put back byte for byte: "Generated on this device with Pocket AI", a gist and three points within 20 s |
+| Ask about it, web background search | Verified | Phone, r170, reach "Web": the answer listed what was read (six web reports, one feed article, Wikipedia). The separate source "Gemini's own web search" is off in the owner's settings and was not exercised |
 | Opening animation, later starts | Verified earlier | Phone recordings, 23 Dec |
-| Dark launch page fade on vivo (pick 1) | Unverified | Needs night mode (after 22:00) |
-| First run: style picker, topics, tour, "Where do your feeds live?" | Partial | Sheet seen from Settings; first-run path not seen since r136 |
-| Triage | Partial | Settings page seen; card flow not re-run |
-| Read later (share into Lede) | Unverified | Not exercised today |
-| Read aloud (system voices, Piper, Kokoro) | Unverified | Not exercised today |
-| Podcast and video player | Unverified | Not exercised today |
-| Seven home-screen widgets | Unverified | Not exercised today |
-| Notifications and digest | Unverified | Not exercised today |
-| Offline copies | Unverified | Not exercised today |
+| Dark launch page fade on vivo (pick 1) | Unverified | Needs the vivo phone in its night mode (after 22:00); an emulator cannot show it |
+| First run: style picker, topics, tour, "Where do your feeds live?" | Verified | Emulator, r172, data cleared and put back after: Expressive and E-ink, every page through to the Feeds page; the notification question comes once, at the end. Classic not re-run |
+| Triage | Verified | Phone, r171: Skip, Read, Undo by button and by swipe, the counter follows, closing leaves the unread count as it was |
+| Read later (share into Lede) | Verified | Emulator, r172: a shared link gave "Saved for later", the page is under Starred › Saved Articles. Not on the phone: one saved page cannot be removed again (see findings) |
+| Read aloud (system voices, Piper, Kokoro) | Partial | Phone, r171: the voice in use played (6.6 s in, then paused). Piper and Kokoro were not switched to |
+| Podcast and video player | Verified after a fix | A BBC episode failed on the phone at r171 ("Couldn't play this episode"); fixed at r172 and seen playing on the emulator and the phone. Video: the YouTube player on the emulator at r170 |
+| Seven home-screen widgets | Partial | Emulator, r172: Reading week and Listen added from the Widgets page and drawn with real data. The other five not added |
+| Notifications and digest | Partial | Phone, r172: the test notification was posted on the new-articles channel. "Digest at set times" and "Only watched words" were not switched to; no feed of the owner's notifies |
+| Offline copies | Partial | Emulator, r172, airplane mode: the saved page opens with title, picture and reading time, and 116,677 characters of it are stored. Its text could not be seen there: an emulator-only line draws long web pages blank (`WebViewLayout`). Not tried with the phone's network off |
 | Backup and restore | Unverified on device | Code read; one unit test (`StarredExportTest`) |
-| Automatic backup to a folder | Unverified on device | Code read (pruning deletes only its own files) |
+| Automatic backup to a folder | Verified | Emulator, r172: folder chosen in the system picker, a backup file written at once (10 parts: feeds, filters, starred, account, extras, stats, icons, preferences, Lede settings, manifest), the reminder card left the Feeds page. The weekly run itself was not waited for |
 | In-app update | Unverified end to end | `Lede-releases` has no release to offer |
 | Sync with a server account | Unverified | No test accounts |
-| Filters, duplicates, saved searches | Unverified | Not exercised today |
-| Reading stats, month recap | Unverified | Not exercised today |
+| Filters, duplicates, saved searches | Verified (duplicates by test) | Blocked words: emulator, r169 (hidden, logged, Undo). Watched words: phone, r171 (21 found, cleared again). Saved search: phone, r171, made, listed, edited, removed. Duplicates: `StoryCopiesTest`, 10 tests; not switched on in the owner's app, where it would mark his stories read |
+| Reading stats, month recap | Partial | Phone, r171: the page shows the week, the feeds read most and the month. The recap card shows only in a month's first week, so it was not seen |
 | Tablet and foldable layouts | Verified earlier | Emulators, earlier rounds; not re-run |
 | "Nothing on this phone could open that." | Verified by test | `OpenOrSayTest`, today |
 
@@ -487,4 +487,52 @@ This takes "anything on the phone's screen for r160 to r164" and "AI summaries a
 ### r166 and two crash records (24 Dec, about 4:30 pm)
 
 - r166 (commit `43815a93`, on Lede Dev only): the full-article fetch shows it is working (button and page), the bar's icons are evened against Smart RSS, three list options are searchable. 165 tests. Seen on the phone in Classic and on the emulator in all three looks; see the owner notes of 4:30 pm.
-- **New findings, not yet looked into (STAB):** the phone's crash log holds two crashes of Lede Dev r165 from today. An out-of-memory stop at 3:22 pm at the 256 MB limit while the app was in use, and a layout fault at 3:54 pm one second after the app came to the front (`IllegalStateException: layout state is not idle before measure starts`, inside the Material adaptive library's `ThreePaneScaffold`, with no frame of Lede's own). Earlier checks today found 0 crash records, so both are new since about 2:55 pm. They count against Stability until explained.
+- **New findings, not yet looked into (STAB):** the phone's crash log holds two crashes of Lede Dev r165 from today. An out-of-memory stop at 3:22 pm at the 256 MB limit while the app was in use, and a layout fault at 3:54 pm (corrected in the evening: the app had been in front for 59 seconds, since 3:53:30, not one second) (`IllegalStateException: layout state is not idle before measure starts`, inside the Material adaptive library's `ThreePaneScaffold`, with no frame of Lede's own). Earlier checks today found 0 crash records, so both are new since about 2:55 pm. They count against Stability until explained.
+
+## Addendum: the evening of 24 Dec (r170 to r173): both crashes fixed, the rest of the feature table
+
+Ten commits on the laptop, none pushed: `2f8fc92e`, `3ce98295`, `8c353117`, `f4401d4b`, `5ab5630a`, `dba619e1`, `19ad16a5`, `a12e3155`, `282b8cf4`, `31c87c3d`, and the bar heights after them. 214 unit tests, 0 failed (was 165). r172 is on Lede Dev on the phone and on the emulator; the real Lede is untouched (first-install time unchanged).
+
+### The two crashes
+
+**Out of memory (3:22 pm, r165): cause found and fixed (`2f8fc92e`, `8c353117`).** Add Feed's previews downloaded and parsed whole feeds, six at a time; a podcast feed can be 26 MB and needs 128 to 176 MB while it is read. A preview now reads the first megabyte and cuts it after the last whole story; long feeds are parsed two at a time.
+
+- Emulator (192 MB limit), Add Feed › Podcasts in card view, same steps. r169: memory pinned at 190 to 192 MB, four `OutOfMemoryError` in 16 seconds. r170: none, highest 146 MB.
+- Phone (256 MB limit), same page. r170: highest 145 MB, none thrown. r171 (two at a time): highest 128 MB, none thrown.
+- Four real feeds of 5 to 28 MB give the same first twelve stories from their first megabyte as from the whole feed (`FeedHeadTest`, 12 tests).
+- **Not changed, needs the owner's yes:** following a feed and the refresh still read whole feeds (sixteen at once in the refresh). That is feed reading and the background job.
+
+**Layout fault (3:54 pm, r165): its precondition removed (`3ce98295`); the fault itself was never reproduced.** The stored report shows a YouTube web view holding the focus while Compose removed it from a list; the focus search that follows re-measures the list in the middle of its own update. A web view inside a list can no longer take the focus from a touch (`noTouchFocus()`, and a guard test names the three places). Seen on the emulator: before, a tap inside the player focused the web view; after, it does not, and the player's own controls still answer. Six attempts to reproduce the crash on r169 failed, so "fixed" here means the state in the report can no longer arise by touch. A keyboard can still focus these web views.
+
+### Faults the feature checks found, all fixed
+
+| Fault | Where seen | Fix | Seen fixed |
+|---|---|---|---|
+| A podcast episode would not play: "Couldn't play this episode" (`Response code: 302`). The player refused a redirect that changes between http and https | Phone, r171, BBC Global News Podcast | `a12e3155` | Emulator and phone, r172: the same episode plays |
+| Back from a story restored after Android closed the app led to all feeds, not its folder | Phone, r170 | `5ab5630a` | Phone, r171: Technology |
+| The notification question came on every start until answered | Emulator, r169 | `5ab5630a` | Emulator, r172: once, then not on two more starts; once at the end of each first run |
+| Podcast chapter and transcript notes were written under throwaway ids at every refresh and the whole file was emptied at 1,500 notes | Read in the code | `f4401d4b` | `PodcastExtrasTest`, 5 tests. Not seen on a device |
+| Episode tiles under Watch & listen were plain though the mini player had the cover | Phone, r171 | `282b8cf4` | Emulator and phone, r172 |
+| A summary ended in the words "&nbsp;" | Phone, r171, Triage, a Mint story | `31c87c3d` | Phone, r172: a Mint card ends cleanly (whether that card held the code was not checked); `SummaryTextTest` |
+| "duplicates" broke as "duplicate / s"; "Add a blocked word" was cut | Emulator, 360 dp, r169 | `dba619e1` | Emulator, r172 |
+| "Hide duplicate stories" had no test | | `19ad16a5` | `StoryCopiesTest`, 10 tests |
+
+### Found, not changed (for the owner)
+
+- One saved article cannot be removed again; only a whole feed can be cleared.
+- The big title of a list breaks a long single word in the middle ("Lemmy.Worl / d - science").
+- After "Save this search as a feed" the card looks the same; only the Undo bar says it worked.
+- On the Filters page the "21 found" mark stays after the watched word is removed.
+- At 360 dp the hint "Add a word or phrase" wraps to two lines in its field.
+- A long page in the web renderer is blank on an emulator (`WebViewLayout` asks for a software layer on emulator hardware; "too large to fit into a software layer" in the log). Phones are not affected; it limits what an emulator can prove.
+- A restore does not start a refresh, so restored folders look empty in the Unread view until the next one.
+
+### What the checks did on the owner's phone (Lede Dev only)
+
+Marked read by opening: four stories (two from The Register, one from Android Authority, one from Mint). Added and removed again: one saved YouTube search, three community feeds, one watched word and its list. Online AI was switched off for one summary and the file put back byte for byte. Read aloud spoke for about ten seconds and a podcast for about two, at the phone's volume 4 (the phone refused a volume change over adb). One test notification was left in the shade and one paused episode in the mini player. One tap may have landed in the owner's own app when it came to the front; that screenshot was deleted. No look file changed.
+
+### Still not verified
+
+The dark launch fade on vivo (needs night mode after 22:00), the in-app update (needs a release in `Lede-releases`), a sync server, Classic's first run, five of the seven widgets, the digest at set times, Piper and Kokoro voices, the month recap card, the phone with its network off, TalkBack, Android 8, tablets and foldables in this pass.
+
+**Scores after r173:** Stability 9 (was 8.5: both crash records explained, one reproduced and measured fixed), Functionality 8.5 (was 8: the feature table is run, and the one broken feature it found plays), Testing 8.5 (was 8: 214 tests, filters and feed reading covered), Performance 8.5, Security 9, UI/UX 8, Production readiness 8, Code quality 8, Accessibility 8, Architecture 7.

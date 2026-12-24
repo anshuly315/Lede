@@ -752,3 +752,35 @@ Looked into: every Expressive recording, before and after, has one gap of 0.07 t
 **Still waiting on the owner**: Classic's first start with the picker's circle (picture shown earlier); the ring centred round the name in Expressive was shown and not picked.
 
 **On the way**: the owner's two settings files in Lede Dev (Expressive, By style) were saved before and put back byte for byte after. The app was left closed, on the home screen. The real Lede was not touched. Lede Dev on the phone has r169 (5:25 pm); scratchpad copy `r169dev.apk`.
+
+## 24 Dec, 8:20 pm: crashes fixed, the feature table run, thinner bars, a smaller ring (r170 to r173, on the laptop, not pushed)
+
+The owner's words: "yes go ahead with crashes first then the emulator pass", "after this do the resst of feature matrix audit and correction that is left", "emulator runsslowly check the things on mobile if needed", then "make the default size of the bottom bar bit thinner in feeds and article view in all the views since they look big with empty space in them" and "that circle around the arrow can be smaller matching the nearby icons ... in the article bottom bar".
+
+**Crashes and the feature table (r170 to r172).** Everything is in `docs/AUDIT-24DEC.md`, addendum "the evening of 24 Dec": both crash records explained and fixed (Add Feed's previews read whole feeds; a web view in a list took the focus), eight faults the checks found and fixed (a podcast that would not play through a redirect, the folder lost after Android closes the app, the notification question on every start, podcast notes wiped by refreshes, plain episode tiles, "&nbsp;" in a summary, two labels at 360 dp, tests for duplicates), and the table's rows with where each was seen. 214 unit tests.
+
+**Thinner bars and the ring (r173).** Only what the app uses when nothing is set moved; a thickness set on the Bar & buttons page is kept.
+
+| | Was | Now |
+|---|---|---|
+| Feeds bar, Expressive (floating) | 76 dp (88 with names) | 64 (78) |
+| Feeds bar, Classic strip | 58 (the owner's on 23 Dec) | 52 |
+| Feeds bar, E-ink strip | 72 | 62 |
+| Compact bar option | 56 | 52 |
+| Edge-to-edge strip (sideways, beside a story) | 64 | 58 |
+| Article bar, all looks | 56 round 48 dp buttons | 50 round the same 48 dp buttons |
+| Ring round the arrow | 32 dp, arrow 15 dp | 24 dp, arrow 12 dp |
+
+- `BriefLook.autoBarHeight`, `READING_BAR_DEFAULT`, `READING_BAR_EDGE`, `COMPACT_BAR_DEFAULT`; `LedeEdgeBarHeight`; `RING_PART`, `RING_ARROW` in `ReadingBar.kt`. The article bar's slider moves in 2 dp steps now so the default sits on one.
+- A stored article-bar thickness keeps its thickness; its buttons come out 6 dp larger than before, since the bar is now 2 dp thicker than its buttons, not 8.
+- **Seen** on the emulator (360 dp wide), before and after, Feeds, a list and a story in each of the three looks, the compact bar, and Classic's strip with the screen sideways. **Not seen**: on the phone (the owner was using it), a tablet, dark theme, the Bar & buttons previews.
+
+**Mockups shown, nothing built** (drawn on emulator pictures, scratchpad `em/mock-feed-sheet.png`, `em/mock-folder-sheet.png`, `em/mock-mini.png`, script `sheetmock.py`):
+- The feed's sheet (long press, Options): today 685 dp tall at 360 dp wide. A: one joined list with drop-downs (AI titles, Opens as, Full content, Notify, Folder), 500 dp. B: one tap each (two toggles, segments, a folder drop-down), 450 dp. My pick: A.
+- The folder: its long-press panel stays; its "More" page repeats Colour and Icon and scrolls. Proposed: AI titles, the three "set for every feed" boxes, "Move its feeds to", Clear and Delete, 421 dp.
+- Classic's mini player: a square play button in a round bar. A: the bar takes Classic's corners. B: the bar stays round and the button is round. My pick: A.
+- Seen in passing at 360 dp: the chosen box "Same as the app" is cut to "Same as the" in both sheets; a list's title is cut to "A little..." in Classic and "A..." in E-ink beside the bar's buttons.
+
+**A slip on the phone, told to the owner at once.** At 7:48 pm I tapped where the Feeds page had been six minutes earlier without looking first. The owner had picked the phone up and had Android Authority's option sheet open; the tap landed on "Business" under Move to group and moved that feed from Technology to Business (seen in a copy of the app's database, which I then deleted: Technology 244 to 138 unread, Business 233 to 339). One tap on Technology in that sheet puts it back; I did not tap again because he was using the phone. Rule for next time: after any pause, take a picture before the first tap.
+
+**Where things are**: Lede Dev on the phone has r172 (7:25 pm); the real Lede is untouched; the emulator has r173 and was left running. Nothing after r164 is pushed.
