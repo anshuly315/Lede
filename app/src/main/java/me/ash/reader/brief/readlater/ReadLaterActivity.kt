@@ -278,7 +278,7 @@ class ReadLaterActivity : ComponentActivity() {
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = if (saved.fetched) stringResource(R.string.read_later_where) else "${saved.site} didn't let Lede load the text. The link is in Starred.",
+                    text = if (saved.fetched) stringResource(R.string.read_later_where) else if (saved.offline) stringResource(R.string.lede_t_saved_link_no_internet) else "${saved.site} didn't let Lede load the text. The link is in Starred.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

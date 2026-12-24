@@ -120,7 +120,9 @@ fun SyncStatusCard(viewModel: TroubleshootingViewModel = hiltViewModel()) {
                 Text(
                     listOfNotNull(
                         next?.let { "Next refresh about ${time.format(Date(it))}" } ?: "Refreshes only when you ask",
-                        if (failed) "${logs.size} error${if (logs.size == 1) "" else "s"} below" else "no errors",
+                        if (failed) "${logs.size} error${if (logs.size == 1) "" else "s"} below"
+                        else if (me.ash.reader.brief.app.SyncStatus.failed) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_last_try_failed) // Lede (audit, 25 Dec)
+                        else "no errors",
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -37,6 +37,10 @@ import me.ash.reader.domain.model.article.ArticleWithFeed
  */
 object FeedContent {
 
+    /** Lede (audit, 25 Dec): whether [html] has anything to show (words or a picture), so it can stand in for a full article that would not load. */
+    fun hasSomething(html: String): Boolean =
+        html.isNotBlank() && Jsoup.parse(html).body().let { it.hasText() || it.selectFirst("img, video, iframe") != null }
+
     /**
      * The last few articles prepared for the reading page (lead picture split off, reading time),
      * so the page finds them ready instead of reading the whole article again as it opens.

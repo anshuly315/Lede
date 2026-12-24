@@ -59,6 +59,9 @@ import me.ash.reader.brief.motion.LedeToast
 import me.ash.reader.brief.perf.PerfLog
 import me.ash.reader.brief.reading.EmailContent
 import me.ash.reader.brief.reading.FullArticleChoice
+import me.ash.reader.R
+import me.ash.reader.brief.app.hasInternet
+import me.ash.reader.brief.motion.ledeToast
 import me.ash.reader.brief.readlater.ReadLater
 import me.ash.reader.brief.readlater.SavedReload
 import me.ash.reader.domain.service.GoogleReaderRssService
@@ -82,6 +85,7 @@ constructor(
     private val imageDownloader: AndroidImageDownloader,
     private val articleListUseCase: ArticlePagingListUseCase,
     workManager: WorkManager,
+    @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context, // Lede: words for a failed load
 ) : ViewModel() {
 
     // Brief You: the list made for the filter shown now, never the one before it. The list for a
@@ -287,6 +291,7 @@ constructor(
     }
 
     fun sync() {
+        me.ash.reader.brief.app.SyncStatus.ask() // Lede (audit, 25 Dec): says so when it fails
         diffMapHolder.commitDiffsToDb()
         viewModelScope.launch {
             _isSyncingFlow.value = true
@@ -625,20 +630,33 @@ constructor(
             SavedReload.ask(it.article.id)
             return
         }
-        FullArticleChoice.set(currentArticle?.id, true) // Brief You (Lede): opens in full next time too
+        // Lede (audit, 25 Dec): the story asked about, kept: an answer that comes after another story was opened no longer
+        // lands on that one.
+        val article = currentArticle ?: return
+        val inFullBefore = FullArticleChoice.has(article.id)
+        FullArticleChoice.set(article.id, true) // Brief You (Lede): opens in full next time too
         val fetchJob =
             viewModelScope.launch {
                 readerCacheHelper
-                    .readOrFetchFullContent(currentArticle!!)
+                    .readOrFetchFullContent(article)
                     .onSuccess { content ->
-                        _readerState.update {
-                            it.copy(content = ReaderState.FullContent(content = FeedContent.forReaderInBackground(content, currentArticle?.link, currentArticle?.title))) // Brief You: off the main thread
-                        }
+                        val tidied = FeedContent.forReaderInBackground(content, article.link, article.title) // Brief You: off the main thread
+                        _readerState.update { if (it.articleId == article.id) it.copy(content = ReaderState.FullContent(content = tidied)) else it }
                     }
-                    .onFailure { th ->
-                        _readerState.update {
-                            it.copy(content = ReaderState.Error(th.message.toString()))
+                    .onFailure {
+                        // Lede (audit, 25 Dec, the phone with its network off): the feed's own text stays on the page and a
+                        // short line says what happened; the page used to become one line of error text.
+                        if (!inFullBefore) FullArticleChoice.set(article.id, false)
+                        val online = context.hasInternet()
+                        val kept = article.rawDescription.takeIf { raw -> FeedContent.hasSomething(raw) }
+                            ?.let { raw -> FeedContent.forReaderInBackground(raw, article.link, article.title) }
+                        var here = false
+                        _readerState.update { now ->
+                            here = now.articleId == article.id
+                            if (!here) now else now.copy(content = kept?.let { ReaderState.Description(it) }
+                                ?: ReaderState.Error(context.getString(if (online) R.string.lede_t_couldn_t_load_full_article_empty else R.string.lede_t_no_internet_full_article_empty)))
                         }
+                        if (here && kept != null) ledeToast(context, if (online) R.string.lede_t_couldn_t_load_full_article else R.string.lede_t_no_internet_saved_text, long = true)
                     }
             }
         viewModelScope.launch {

@@ -70,6 +70,7 @@ object FeedHealth {
     fun retry(context: Context) {
         val ids = failing(context)
         if (ids.isEmpty()) return
+        me.ash.reader.brief.app.SyncStatus.ask() // Lede (audit, 25 Dec): says so when it fails
         runCatching {
             EntryPointAccessors
                 .fromApplication(context.applicationContext, BriefPlayer.Deps::class.java)

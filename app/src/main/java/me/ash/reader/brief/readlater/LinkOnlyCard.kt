@@ -40,6 +40,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import java.net.URI
+import me.ash.reader.R
+import me.ash.reader.brief.app.hasInternet
+import me.ash.reader.brief.motion.ledeToast
 import me.ash.reader.brief.ui.Button
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.style.BriefStyle
@@ -83,7 +86,15 @@ fun LinkOnlyCard(articleWithFeed: ArticleWithFeed?, onFetched: () -> Unit = {}) 
     var round by androidx.compose.runtime.remember(a.article.id) { androidx.compose.runtime.mutableIntStateOf(0) }
     var inside by androidx.compose.runtime.remember(a.article.id) { androidx.compose.runtime.mutableStateOf(false) }
     val fetched by androidx.compose.runtime.rememberUpdatedState(onFetched)
+    // Lede (audit, 25 Dec, the phone with its network off): with no internet nothing is tried and the site isn't blamed.
+    var offline by androidx.compose.runtime.remember(a.article.id) { androidx.compose.runtime.mutableStateOf(!context.hasInternet()) }
     LaunchedEffect(a.article.id, round, forced) {
+        offline = !context.hasInternet()
+        if (offline) {
+            trying = false
+            if (forced > 0 && !linkOnly && !thin) ledeToast(context, R.string.lede_t_no_internet_saved_copy, long = true)
+            return@LaunchedEffect
+        }
         trying = true
         // Lede (owner, 24 Dec, loading marks A): the bar's page button writes its lines while the page it asked for loads.
         if (forced > 0) SavedReload.busy[a.article.id] = true
@@ -105,7 +116,7 @@ fun LinkOnlyCard(articleWithFeed: ArticleWithFeed?, onFetched: () -> Unit = {}) 
     // (Shown while it tries too: a hidden retry looked like an empty story.)
     if (!linkOnly && !thin && !trying) return // a readable story loaded again by the button: nothing to say once done
     val site = runCatching { URI(a.article.link).host.removePrefix("www.") }.getOrNull() ?: "The site"
-    val check = !trying && site in HiddenPage.askedForCheck
+    val check = !trying && !offline && site in HiddenPage.askedForCheck
     if (inside) SitePage(a.article.link, site, onDone = { inside = false; round++ })
     val paper = BriefStyle.paper
     val shape = RoundedCornerShape(Corner.Card)
@@ -116,11 +127,12 @@ fun LinkOnlyCard(articleWithFeed: ArticleWithFeed?, onFetched: () -> Unit = {}) 
         border = if (paper) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else null,
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text(if (trying) "Loading the page…" else if (check) "$site wants to check you're a person" else if (thin) "Lede couldn't get the whole story" else "Lede couldn't load this page", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(if (offline) androidx.compose.ui.res.stringResource(R.string.lede_t_no_internet_connection) else if (trying) "Loading the page…" else if (check) "$site wants to check you're a person" else if (thin) "Lede couldn't get the whole story" else "Lede couldn't load this page", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(4.dp))
-            if (trying) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 6.dp))
+            if (trying && !offline) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 6.dp))
             Text(
-                if (trying) "$site didn't let Lede fetch the text when it was saved; trying again the way a browser opens it."
+                if (offline) androidx.compose.ui.res.stringResource(R.string.lede_t_link_saved_connect_and_try)
+                else if (trying) androidx.compose.ui.res.stringResource(R.string.lede_t_loading_the_story_from, site)
                 else if (check) "The page asked for a human check, so Lede couldn't read the story. Do the check here, then tap Done and Lede loads the story."
                 else if (thin) "$site didn't let Lede fetch the story's text. It opens here over Lede, as the site shows it; your own sign-in to the site works there."
                 else "$site didn't let Lede fetch the text, so only the link was saved. It opens here over Lede, as the site shows it; your own sign-in to the site works there.",
@@ -128,7 +140,8 @@ fun LinkOnlyCard(articleWithFeed: ArticleWithFeed?, onFetched: () -> Unit = {}) 
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(12.dp))
-            if (trying) Button(onClick = { context.openURL(a.article.link, OpenLinkPreference.CustomTabs) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_the_page)) }
+            if (offline) Button(onClick = { round++ }) { Text(androidx.compose.ui.res.stringResource(R.string.lede_t_try_again)) }
+            else if (trying) Button(onClick = { context.openURL(a.article.link, OpenLinkPreference.CustomTabs) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_the_page)) }
             else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { inside = true }) { Text(if (check) "Do the check here" else "Load it inside Lede") }
                 TextButton(onClick = { context.openURL(a.article.link, OpenLinkPreference.CustomTabs) }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_the_page)) }

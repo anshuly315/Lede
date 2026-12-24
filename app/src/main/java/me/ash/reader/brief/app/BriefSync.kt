@@ -10,18 +10,20 @@ import me.ash.reader.brief.notifications.NotificationHelper
 import me.ash.reader.domain.model.article.Article
 import android.annotation.SuppressLint
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import androidx.work.ListenableWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import me.ash.reader.R
 import me.ash.reader.brief.data.BriefArticleDao
 import me.ash.reader.brief.feeds.MediaFolders
 import me.ash.reader.brief.feeds.NewSinceRefresh
 import me.ash.reader.brief.intel.FeaturedPicks
 import me.ash.reader.brief.media.ArticleMedia
 import me.ash.reader.brief.media.PictureFinder
+import me.ash.reader.brief.motion.ledeToast
 import me.ash.reader.brief.player.BriefPlayer
 import me.ash.reader.domain.service.RssService
 
@@ -49,7 +51,12 @@ constructor(
         // Lede (owner, 14 Dec): how many articles there are before the refresh (see countNew).
         heldBefore = if (accountId != -1) runCatching { articleDao.countAll(accountId) }.getOrNull() else null
         // Lede: the pull-to-sync signal greys out when a sync fails (offline, or the sync gave up).
-        SyncStatus.failed = !online()
+        val online = context.hasInternet()
+        SyncStatus.failed = !online
+        // Lede (audit, 25 Dec): a refresh the reader asked for says in words that it did not work (it only turned grey).
+        // Offline it says so at once, not after every feed has been tried.
+        val asked = SyncStatus.takeAsked()
+        if (!online) say(refreshWords(asked, online, failed = true))
         try {
             return block().also { r ->
                 @SuppressLint("RestrictedApi") // the class is public; only its constructor is meant for the library
@@ -60,8 +67,15 @@ constructor(
             throw e
         } finally {
             // Also when the sync was cancelled: otherwise the digest would wait for it forever.
-            kotlinx.coroutines.withContext(NonCancellable) { notificationHelper.syncFinished() }
+            withContext(NonCancellable) {
+                notificationHelper.syncFinished()
+                if (online) say(refreshWords(asked, online, SyncStatus.failed))
+            }
         }
+    }
+
+    private suspend fun say(words: Int?) {
+        if (words != null) withContext(Dispatchers.Main) { ledeToast(context, words, long = true) }
     }
 
     private var heldBefore: Int? = null
@@ -78,12 +92,6 @@ constructor(
             NewSinceRefresh.set(context, accountId, n)
         }
     }
-
-    private fun online(): Boolean = runCatching {
-        val cm = context.getSystemService(ConnectivityManager::class.java)
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
-        caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-    }.getOrDefault(true)
 
     /**
      * After a sync and Read You's clean-up of old articles ([removed]): the filters forget those,
@@ -113,4 +121,19 @@ constructor(
 /** Lede: whether the last sync failed; the pull-to-sync signal reads it to show grey. */
 object SyncStatus {
     var failed by androidx.compose.runtime.mutableStateOf(false)
+
+    /** Lede (audit, 25 Dec): the next refresh was asked for by hand (a pull, the shortcut, Refresh now), not by the clock. */
+    @Volatile private var asked = false
+
+    fun ask() { asked = true }
+
+    /** Whether the refresh now starting was asked for; answered once, so the automatic ones after it stay silent. */
+    fun takeAsked(): Boolean = asked.also { asked = false }
+}
+
+/** Lede (audit, 25 Dec): what a refresh says when it ends; null = nothing (it worked, or nobody asked for it). */
+internal fun refreshWords(asked: Boolean, online: Boolean, failed: Boolean): Int? = when {
+    !asked || !failed -> null
+    !online -> R.string.lede_t_no_internet_showing_stories
+    else -> R.string.lede_t_couldn_t_refresh
 }

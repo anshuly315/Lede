@@ -114,6 +114,7 @@ object BriefShortcuts {
                 if (backStack.any { it == Route.Startup }) return
                 when (action) {
                     Action.Sync -> {
+                        SyncStatus.ask() // Lede (audit, 25 Dec): says so when it fails
                         deps.rssService().get().doSyncOneTime()
                         me.ash.reader.brief.motion.ledeToast(context, R.string.shortcut_syncing)
                     }

@@ -76,7 +76,7 @@ constructor(
     fun clearSyncLogs() = viewModelScope.launch { syncLogger.clear() }
 
     /** Lede: the Refresh button on Feeds & sync's status card. */
-    fun refreshNow() = applicationScope.launch(ioDispatcher) { rssService.get().doSyncOneTime() }
+    fun refreshNow() = applicationScope.launch(ioDispatcher) { me.ash.reader.brief.app.SyncStatus.ask(); rssService.get().doSyncOneTime() }
 
     /** Lede: when the feeds were last refreshed (the account's update time). */
     fun lastRefresh(): Date? = runCatching { accountService.getCurrentAccount().updateAt }.getOrNull()

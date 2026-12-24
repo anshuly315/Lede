@@ -25,6 +25,7 @@ import me.ash.reader.infrastructure.di.DefaultDispatcher
 import me.ash.reader.infrastructure.di.IODispatcher
 import me.ash.reader.infrastructure.rss.RssHelper
 import timber.log.Timber
+import me.ash.reader.brief.feeds.FeedHealth
 import me.ash.reader.brief.feeds.Paused
 import me.ash.reader.brief.media.ArchivedLinks
 import me.ash.reader.brief.readlater.ReadLater
@@ -125,7 +126,10 @@ constructor(
                 .awaitAll()
 
             Timber.tag("RlOG").i("onCompletion: ${System.currentTimeMillis() - preTime}")
-            if (touchAccount) accountService.update(currentAccount.copy(updateAt = Date()))
+            // Lede (audit, 25 Dec): "Last refresh worked" moved on when every feed had failed (no internet).
+            val failing = FeedHealth.failing(context)
+            val answered = feedsToSync.isEmpty() || feedsToSync.any { it.id !in failing }
+            if (touchAccount && answered) accountService.update(currentAccount.copy(updateAt = Date()))
             ListenableWorker.Result.success()
         }
             .onFailure { syncLogger.log(it) }

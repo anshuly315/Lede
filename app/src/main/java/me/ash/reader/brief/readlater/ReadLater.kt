@@ -1,5 +1,6 @@
 package me.ash.reader.brief.readlater
 
+import me.ash.reader.brief.app.hasInternet
 import java.io.IOException
 import java.util.Date
 import java.util.UUID
@@ -67,6 +68,8 @@ constructor(
         val fetched: Boolean = true,
         /** Lede (21 Dec): the page's address when only the link was saved, so the sheet can open it. */
         val link: String? = null,
+        /** Lede (audit, 25 Dec): only the link was saved because the phone had no internet, not because the site refused. */
+        val offline: Boolean = false,
     )
 
     class NotLocalAccount : Exception()
@@ -211,6 +214,7 @@ constructor(
             alreadySaved = false,
             fetched = false,
             link = url,
+            offline = !context.hasInternet(),
         )
     }
 
@@ -346,7 +350,7 @@ constructor(
      */
     /** Lede: how much story text Lede would keep from [html] (what Readability or the page's articleBody gives). */
     /** The page as the hidden browser shows it (never for Reddit, which refuses apps on purpose). */
-    private suspend fun browserPage(url: String): String? = if (BrowserSites.isReddit(url)) null else HiddenPage.html(context, url)
+    private suspend fun browserPage(url: String): String? = if (BrowserSites.isReddit(url) || !context.hasInternet()) null else HiddenPage.html(context, url)
 
     /**
      * Lede (owner, 21 Dec: "i want those too"): the full article of a feed's story through the hidden browser, for the

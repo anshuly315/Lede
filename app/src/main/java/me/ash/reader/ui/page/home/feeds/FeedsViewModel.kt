@@ -73,6 +73,7 @@ class FeedsViewModel @Inject constructor(
     var currentJob: Job? = null
 
     fun sync() {
+        me.ash.reader.brief.app.SyncStatus.ask() // Lede (audit, 25 Dec): says so when it fails
         applicationScope.launch(ioDispatcher) {
             rssService.get().doSyncOneTime()
         }

@@ -71,6 +71,9 @@
     <string name="lede_t_copy_stutter_log">Copy stutter log</string>
     <string name="lede_t_couldn_t_load_it_from_the">Couldn\'t load it from the podcast\'s site.</string>
     <string name="lede_t_couldn_t_load_its_stories_now">Couldn\'t load its stories now. You can still follow it.</string>
+    <string name="lede_t_couldn_t_load_full_article">Couldn\'t load the full article. Showing the text already here.</string>
+    <string name="lede_t_couldn_t_load_full_article_empty">Couldn\'t load the full article. Try again, or open its website.</string>
+    <string name="lede_t_couldn_t_refresh">Couldn\'t refresh. Showing the stories you already have.</string>
     <string name="lede_t_custom_colour">Custom colour</string>
     <string name="lede_t_d_feeds" formatted="false">%,d feeds</string>
     <string name="lede_t_delete">Delete</string>
@@ -126,6 +129,8 @@
     <string name="lede_t_got_it">Got it</string>
     <string name="lede_t_hex_code">Hex code</string>
     <string name="lede_t_hold_a_dotted_word_for_its">Hold a dotted word for its hidden options</string>
+    <string name="lede_t_home_network_blocked">Android is keeping Lede off your home network. Allow Nearby devices in Android\'s settings, under Lede\'s permissions, then try again.</string>
+    <string name="lede_t_home_network_test">Tap Test first: Android asks before Lede may reach your home network.</string>
     <string name="lede_t_how_this_page_is_made">How this page is made</string>
     <string name="lede_t_http_192_168_1_5_11434">http://192.168.1.5:11434/v1</string>
     <string name="lede_t_https">https://…</string>
@@ -147,6 +152,7 @@
     <string name="lede_t_key_saved">Key saved ✓</string>
     <string name="lede_t_language">"Language: "</string>
     <string name="lede_t_last_post">"last post "</string>
+    <string name="lede_t_last_try_failed">the last try didn\'t get through</string>
     <string name="lede_t_later">Later</string>
     <string name="lede_t_learn_a_language">Learn a language</string>
     <string name="lede_t_leave_out_stories_with_words_comma">Leave out stories with… (words, comma between)</string>
@@ -158,8 +164,10 @@
     <string name="lede_t_lede_s_voices">Lede\'s voices</string>
     <string name="lede_t_lede_s_wording">Lede\'s wording</string>
     <string name="lede_t_length">Length</string>
+    <string name="lede_t_link_saved_connect_and_try">Only the link is saved so far. Connect to the internet, then try again and Lede loads the story.</string>
     <string name="lede_t_listen">Listen</string>
     <string name="lede_t_lists_from_newsblur_s_open_catalogue">Lists from NewsBlur\'s open catalogue.</string>
+    <string name="lede_t_loading_the_story_from">Only the link was saved. Loading the story from %1$s now.</string>
     <string name="lede_t_logo">Logo</string>
     <string name="lede_t_looking_for_the_site_s_sitemap">Looking for the site\'s sitemap…</string>
     <string name="lede_t_make_a_feed_from_this_page">Make a feed from this page</string>
@@ -186,6 +194,11 @@
     <string name="lede_t_no_actions_tap_add_to_make">No actions. Tap Add to make one.</string>
     <string name="lede_t_no_ai_model_is_set_up">No AI model is set up yet, so there is no gist to write.</string>
     <string name="lede_t_no_groups_of_similar_links_on">No groups of similar links on this page.</string>
+    <string name="lede_t_no_internet_connection">No internet connection</string>
+    <string name="lede_t_no_internet_full_article_empty">No internet connection, and this feed sends only the headline. Connect, then tap the page button again.</string>
+    <string name="lede_t_no_internet_saved_copy">No internet. This is the copy saved earlier.</string>
+    <string name="lede_t_no_internet_saved_text">No internet. Showing the text already here.</string>
+    <string name="lede_t_no_internet_showing_stories">No internet. Showing the stories you already have.</string>
     <string name="lede_t_no_notes_for_this_version">No notes for this version.</string>
     <string name="lede_t_no_posts_on_its_public_page">No posts on its public page yet.</string>
     <string name="lede_t_no_public_channels_found_for_that">No public channels found for that.</string>
@@ -278,6 +291,7 @@
     <string name="lede_t_sample_article_1_100_words">Sample article · 1,100 words</string>
     <string name="lede_t_save">Save</string>
     <string name="lede_t_save_for_later">Save for later</string>
+    <string name="lede_t_saved_link_no_internet">No internet just now, so only the link was saved. It\'s in Starred.</string>
     <string name="lede_t_saved_page_deleted">Saved page deleted</string>
     <string name="lede_t_saved_searches">Saved searches</string>
     <string name="lede_t_say_it_as">Say it as</string>
@@ -294,6 +308,11 @@
     <string name="lede_t_shorter_names">Shorter names</string>
     <string name="lede_t_show">"Show "</string>
     <string name="lede_t_show_more_d" formatted="false">Show more (%,d)</string>
+    <string name="lede_t_sign_in_certificate">The server\'s security certificate isn\'t trusted, so Lede didn\'t sign in. Check the address.</string>
+    <string name="lede_t_sign_in_not_a_server">Something else answered at that address. Check that it ends the way your server needs.</string>
+    <string name="lede_t_sign_in_refused">The server refused the sign-in. Check the address, user name and password.</string>
+    <string name="lede_t_sign_in_slow">The server didn\'t answer in time. Check its address, or try again.</string>
+    <string name="lede_t_sign_in_unreachable">Couldn\'t reach the server. Check its address and your connection.</string>
     <string name="lede_t_sign_up_free_at_podcastindex_org">Sign up free at podcastindex.org, then paste the API key and secret here.</string>
     <string name="lede_t_skip">Skip</string>
     <string name="lede_t_slower_voice">Slower voice</string>
@@ -358,6 +377,7 @@
     <string name="lede_t_words_is_the_limit_set_on">{words} is the limit set on the slider.</string>
     <string name="lede_t_working_it_out">Working it out…</string>
     <string name="lede_t_worth_reading">Worth reading</string>
+    <string name="lede_t_written_on_the_phone">No internet: written by the AI on your phone</string>
     <string name="lede_t_wrong_stories_add_words_that_their">Wrong stories? Add words that their links share (like news/2026) above and find again</string>
     <string name="lede_t_your_edition">YOUR EDITION</string>
     <string name="lede_t_your_feeds_and_the_ai_that">Your feeds, and the AI that sums them up, stay on this phone.</string>
