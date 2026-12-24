@@ -268,7 +268,7 @@ constructor(
      * are kept as they are), muted keywords are merged, and settings are replaced by the backup's.
      * Each part is restored on its own, so one bad part doesn't stop the others.
      */
-    suspend fun restore(bytes: ByteArray): RestoreResult =
+    suspend fun restore(bytes: ByteArray, replaceLooks: Boolean = false): RestoreResult =
         withContext(ioDispatcher) {
             val entries = readZip(bytes)
             val manifest =
@@ -342,7 +342,7 @@ constructor(
                                 // Reading stats (added later; older backups don't have them).
                                 entries[STATS]?.let { ReadingStats.restore(context, String(it)) }
                                 // Lede's own settings (looks, glass, gestures, AI actions); the app picks them up on its next start.
-                                entries[LedeSettingsBackup.ENTRY]?.let { LedeSettingsBackup.restore(context, String(it)) }
+                                entries[LedeSettingsBackup.ENTRY]?.let { LedeSettingsBackup.restore(context, String(it), replaceLooks) }
                             }
                         }
                     }
@@ -482,36 +482,42 @@ constructor(
         closeEntry()
     }
 
-    /** Reads the few files we know about into memory; anything else in the ZIP is ignored. */
-    private fun readZip(bytes: ByteArray): Map<String, ByteArray> {
-        val known =
-            setOf(MANIFEST, SUBSCRIPTIONS, FILTERS, PREFERENCES, ORDER, STARRED, ACCOUNT, EXTRAS, STATS, GROUP_ICONS, GROUP_COLOURS)
-        val result = mutableMapOf<String, ByteArray>()
-        var total = 0L
-        ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                if (entry.name !in known) continue
-                val buffer = ByteArrayOutputStream()
-                val chunk = ByteArray(8192)
-                while (true) {
-                    val n = zip.read(chunk)
-                    if (n <= 0) break
-                    buffer.write(chunk, 0, n)
-                    total += n
-                    // Guards against a tiny file that expands into gigabytes.
-                    if (buffer.size() > MAX_ENTRY_BYTES || total > MAX_TOTAL_BYTES) {
-                        error("The backup file is too large")
-                    }
-                }
-                result[entry.name] = buffer.toByteArray()
-            }
-        }
-        if (result.isEmpty()) error("This is not a Lede backup file")
-        return result
-    }
+    /** Whether this backup file can replace the looks (see [LedeSettingsBackup.canReplaceLooks]). Never throws. */
+    fun canReplaceLooks(bytes: ByteArray): Boolean =
+        runCatching { readZip(bytes)[LedeSettingsBackup.ENTRY]?.let { LedeSettingsBackup.canReplaceLooks(String(it)) } ?: false }.getOrDefault(false)
 
     companion object {
+        /** Reads the few files we know about into memory; anything else in the ZIP is ignored. */
+        internal fun readZip(bytes: ByteArray): Map<String, ByteArray> {
+            // Lede (review, 24 Dec): Lede's own settings were written into every backup since 22 Nov and never read
+            // back, because their part was not named here; the restore found nothing and said nothing.
+            val known =
+                setOf(MANIFEST, SUBSCRIPTIONS, FILTERS, PREFERENCES, ORDER, STARRED, ACCOUNT, EXTRAS, STATS, GROUP_ICONS, GROUP_COLOURS, LedeSettingsBackup.ENTRY)
+            val result = mutableMapOf<String, ByteArray>()
+            var total = 0L
+            ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    if (entry.name !in known) continue
+                    val buffer = ByteArrayOutputStream()
+                    val chunk = ByteArray(8192)
+                    while (true) {
+                        val n = zip.read(chunk)
+                        if (n <= 0) break
+                        buffer.write(chunk, 0, n)
+                        total += n
+                        // Guards against a tiny file that expands into gigabytes.
+                        if (buffer.size() > MAX_ENTRY_BYTES || total > MAX_TOTAL_BYTES) {
+                            error("The backup file is too large")
+                        }
+                    }
+                    result[entry.name] = buffer.toByteArray()
+                }
+            }
+            if (result.isEmpty()) error("This is not a Lede backup file")
+            return result
+        }
+
         const val FORMAT = 1
         const val MANIFEST = "manifest.json"
         const val SUBSCRIPTIONS = "subscriptions.opml"

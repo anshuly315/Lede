@@ -11,6 +11,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.brief.ui.TextButton // Brief You
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -103,11 +117,19 @@ constructor(
     }
 
     /** Restores a backup file; [callback] gets the result, or the error message, on the main thread. */
-    fun restoreBackup(bytes: ByteArray, callback: (Result<BackupService.RestoreResult>) -> Unit) {
+    fun restoreBackup(bytes: ByteArray, replaceLooks: Boolean = false, callback: (Result<BackupService.RestoreResult>) -> Unit) {
         // Not tied to the screen, so leaving the page can't stop a restore half way.
         applicationScope.launch(ioDispatcher) {
-            val result = runCatching { backupService.restore(bytes) }
+            val result = runCatching { backupService.restore(bytes, replaceLooks) }
             withContext(mainDispatcher) { callback(result) }
+        }
+    }
+
+    /** Lede (owner, 24 Dec: "Exact, with a switch"): whether this file can replace the looks; read off the main thread. */
+    fun canReplaceLooks(bytes: ByteArray, callback: (Boolean) -> Unit) {
+        viewModelScope.launch(ioDispatcher) {
+            val can = backupService.canReplaceLooks(bytes)
+            withContext(mainDispatcher) { callback(can) }
         }
     }
 }
@@ -122,6 +144,15 @@ fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewMode
     val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val scope = rememberCoroutineScope()
     var pendingRestore by remember { mutableStateOf<ByteArray?>(null) }
+    // Lede (owner, 24 Dec: "Exact, with a switch"): off each time the dialog opens, and offered only for a backup
+    // that says which settings it covers (made since then); an older one can only be added to what is here.
+    var replaceLooks by remember { mutableStateOf(false) }
+    var canReplace by remember { mutableStateOf(false) }
+    LaunchedEffect(pendingRestore) {
+        replaceLooks = false
+        canReplace = false
+        pendingRestore?.let { bytes -> viewModel.canReplaceLooks(bytes) { canReplace = it } }
+    }
 
     val backupLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeType.ANY)) {
@@ -188,14 +219,37 @@ fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewMode
         visible = pendingRestore != null,
         // The standard dialog title, like every other dialog.
         title = { Text(text = stringResource(R.string.restore_from_backup)) },
-        text = { Text(text = stringResource(R.string.restore_confirm_text)) },
+        text = {
+            Column {
+                Text(text = stringResource(R.string.restore_confirm_text))
+                if (canReplace) {
+                    Row(
+                        modifier = Modifier
+                            .padding(top = 12.dp)
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(value = replaceLooks, role = Role.Switch, onValueChange = { replaceLooks = it }),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(text = stringResource(R.string.restore_replace_looks), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                            Text(text = stringResource(R.string.restore_replace_looks_desc), style = MaterialTheme.typography.bodySmall)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        // The row is the switch for a screen reader; this one is its picture.
+                        RYSwitch(modifier = Modifier.clearAndSetSemantics {}, activated = replaceLooks) { replaceLooks = !replaceLooks }
+                    }
+                }
+            }
+        },
         confirmButton = {
             TextButton(
                 onClick = {
                     val bytes = pendingRestore
+                    val exact = replaceLooks && canReplace
                     pendingRestore = null
                     if (bytes != null) {
-                        viewModel.restoreBackup(bytes) { result ->
+                        viewModel.restoreBackup(bytes, exact) { result ->
                             result
                                 .onSuccess { r -> context.showToastLong(restoreMessage(context, r)) }
                                 .onFailure {

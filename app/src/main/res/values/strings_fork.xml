@@ -175,6 +175,8 @@
     <string name="restore_from_backup_desc">Add the subscriptions, filters and settings from a backup file</string>
     <string name="restore_confirm_text">Subscriptions and starred articles are added, and feeds you already have are kept. Blocked words are merged with yours. Appearance, reading, sync and AI settings are replaced by the ones in the backup.</string>
     <string name="restore">Restore</string>
+    <string name="restore_replace_looks">Replace my current looks</string>
+    <string name="restore_replace_looks_desc">Off: the backup\'s settings are added to what is here. On: Lede\'s looks end up exactly as in the backup; a look changed here since then goes back.</string>
     <string name="backup_saved">Backup saved</string>
     <string name="backup_failed">Could not create the backup</string>
     <string name="backup_part_subscriptions">subscriptions</string>

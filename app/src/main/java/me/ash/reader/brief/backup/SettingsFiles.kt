@@ -59,6 +59,19 @@ object SettingsFiles {
         "splash_night_mode", "triage", "update_check",
     )
 
+    /**
+     * Lede (owner, 24 Dec: "Exact, with a switch"): the files of [inBackup] that are not about how Lede looks and
+     * moves: AI actions, gestures, read aloud, translation, the digest, pronunciations, the player, and the two
+     * switches for reading stats and the AI model. "Replace my current looks" never clears these.
+     */
+    private val notLooks = setOf(
+        "brief_player", "lede_ai_actions", "lede_gestures", "read_aloud", "translate", "notification_digest",
+        "lede_learn", "lede_pronunciation", "lede_voice_eq", "lede_switches",
+    )
+
+    /** How Lede looks and moves: what a restore with "Replace my current looks" sets back before it writes. */
+    val looks: List<String> get() = inBackup.filter { it !in notLooks }
+
     val all: List<String> get() = secret + inBackup + thisPhoneOnly
 }
 

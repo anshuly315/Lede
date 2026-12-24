@@ -120,4 +120,65 @@ class LedeSettingsBackupTest {
         assertFalse(root.getJSONObject("lede_opening").has("eink_topics"))
         assertFalse(root.has("new_since_refresh"))
     }
+
+    // Lede (owner, 24 Dec: "Exact, with a switch"): "Replace my current looks" in the restore dialog.
+
+    @Test fun replaceLooks_putsBackALookChangedHere_thatTheBackupLeftAtItsDefault() {
+        listOf("lede_top_card", "lede_feeds_layout").forEach { prefs(it).edit().clear().commit() }
+        prefs("lede_top_card").edit().putString("look", "Numbers").commit()
+        val file = LedeSettingsBackup.export(context) // the feeds layout: nothing changed, so nothing written
+        prefs("lede_feeds_layout").edit().putString("layout", "Grid").commit() // changed here after the backup
+        prefs("lede_top_card").edit().putString("look", "Greeting").putBoolean("extra", true).commit()
+
+        LedeSettingsBackup.restore(context, file) // the switch off: added to what is here, as before
+        assertEquals("Grid", prefs("lede_feeds_layout").getString("layout", null))
+        assertTrue(prefs("lede_top_card").contains("extra"))
+        assertEquals("Numbers", prefs("lede_top_card").getString("look", null))
+
+        LedeSettingsBackup.restore(context, file, replaceLooks = true)
+        assertFalse(prefs("lede_feeds_layout").contains("layout"))
+        assertFalse(prefs("lede_top_card").contains("extra"))
+        assertEquals("Numbers", prefs("lede_top_card").getString("look", null))
+    }
+
+    @Test fun replaceLooks_leavesWhatIsNotALook_andThisPhonesOwnCounters() {
+        listOf("lede_ai_actions", "lede_switches", "lede_opening").forEach { prefs(it).edit().clear().commit() }
+        val file = LedeSettingsBackup.export(context)
+        prefs("lede_ai_actions").edit().putString("custom", "made after the backup").commit()
+        prefs("lede_switches").edit().putBoolean("prepare_ai", false).commit()
+        prefs("lede_opening").edit().putInt("eink_edition", 17).putString("kind", "Style").commit()
+        LedeSettingsBackup.restore(context, file, replaceLooks = true)
+        assertEquals("made after the backup", prefs("lede_ai_actions").getString("custom", null))
+        assertFalse(prefs("lede_switches").getBoolean("prepare_ai", true))
+        assertEquals(17, prefs("lede_opening").getInt("eink_edition", 0)) // this phone's own counter
+        assertFalse(prefs("lede_opening").contains("kind"))               // a look: back at Lede's own
+    }
+
+    @Test fun aBackupThatDoesNotSayWhatItCovers_isOnlyEverAddedToWhatIsHere() {
+        prefs("lede_feeds_layout").edit().clear().putString("layout", "Grid").commit()
+        val older = JSONObject().put("lede_top_card", JSONObject().put("look", JSONObject().put("t", "s").put("v", "Numbers")))
+        assertFalse(LedeSettingsBackup.canReplaceLooks(older.toString()))
+        assertFalse(LedeSettingsBackup.canReplaceLooks("not a backup"))
+        assertTrue(LedeSettingsBackup.canReplaceLooks(LedeSettingsBackup.export(context)))
+        LedeSettingsBackup.restore(context, older.toString(), replaceLooks = true)
+        assertEquals("Grid", prefs("lede_feeds_layout").getString("layout", null))
+        assertEquals("Numbers", prefs("lede_top_card").getString("look", null))
+    }
+
+    @Test fun replaceLooks_keepsAValueWhoseEntryInTheBackupCannotBeTrusted() {
+        prefs("lede_feed_density").edit().clear().putInt("level", 3).commit()
+        prefs("lede_top_card").edit().clear().putString("look", "Numbers").commit()
+        val file = JSONObject(LedeSettingsBackup.export(context))
+        file.put("lede_feed_density", JSONObject().put("level", JSONObject().put("t", "s").put("v", "three"))) // text where a number is kept
+        file.put("lede_top_card", "not a set of values")
+        LedeSettingsBackup.restore(context, file.toString(), replaceLooks = true)
+        assertEquals(3, prefs("lede_feed_density").getInt("level", 0))
+        assertEquals("Numbers", prefs("lede_top_card").getString("look", null))
+    }
+
+    @Test fun theBackupSaysWhatItCovers_underANameNoSettingsFileHas() {
+        val covers = JSONObject(LedeSettingsBackup.export(context)).getJSONArray("_covers")
+        assertEquals(SettingsFiles.inBackup.toSet(), (0 until covers.length()).map { covers.getString(it) }.toSet())
+        assertFalse("_covers" in SettingsFiles.all) // so a Lede from before this reads past it
+    }
 }

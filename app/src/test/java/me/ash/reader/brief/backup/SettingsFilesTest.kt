@@ -60,4 +60,13 @@ class SettingsFilesTest {
         assertTrue(SettingsFiles.secret.none { it in SettingsFiles.inBackup })
         assertEquals(5, SettingsFiles.secret.size)
     }
+
+    @Test fun theLooks_areBackedUpFiles_withoutWhatIsNotALook() {
+        org.junit.Assert.assertTrue(SettingsFiles.inBackup.containsAll(SettingsFiles.looks))
+        org.junit.Assert.assertEquals(28, SettingsFiles.looks.size)
+        listOf("brief_player", "lede_ai_actions", "lede_gestures", "read_aloud", "translate", "lede_pronunciation", "lede_switches")
+            .forEach { org.junit.Assert.assertFalse(it, it in SettingsFiles.looks) }
+        listOf("brief_style", "brief_look", "brief_glass", "lede_top_card", "lede_opening", "lede_article_buttons")
+            .forEach { org.junit.Assert.assertTrue(it, it in SettingsFiles.looks) }
+    }
 }
