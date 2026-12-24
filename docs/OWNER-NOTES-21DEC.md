@@ -680,3 +680,32 @@ Commit `43815a93`. 165 tests pass (9 new, `FetchMarksTest`).
 - **Pictures in the story list** (owner: Classic's picture "can be placed back but on the left with corners as per classic style", and bigger in both looks). Found: the app's starting size is already 80 dp, but the phone stores 56 dp, because pinching from the text list into Magazine starts the picture at the band's smallest size. Real emulator screens shown: Classic today (newspaper list), Classic with the picture on the left at 80 and at 92 dp with its 8 dp corners, Expressive at 56 and 80 dp. My pick: 80 dp in both; Classic's starting layout becomes Magazine with the picture on the left (the switch still flips it); a pinch never takes the picture below 72 dp; stored sizes under 72 dp are raised once.
 - **Classic's opening "By style"** (owner: can the circle from Pick your style be behind it, "or something similar"). Mock-ups on real frames of the opening: A the picker's circle as it is there (pale disc, dashed ring, broken white ring, slow rings going out, the orange point); B fine rings only; C a still circle with Classic's orange rule and a hairline. My pick: A.
 - Waiting for the owner's word on both.
+
+## 24 Dec, 5:20 pm: the "By style" openings stay on; fine rings in Classic; Expressive without choices (r167, on Lede Dev, not pushed)
+
+Owner, in order: "the fine rings only in the opening by style animation"; "i feel that by style opening staying on long like in eink is better, icon style would be shorter and by style can be longer"; "for the expressive it can orange final ring reveal in the form of shapes and no background"; "now you have to think of a way how the classic and expressive make equivalent to eink thing and if something can be added there", "to make the expressive and classic more infomrative", "like how eink is showing some details".
+
+**Built**
+- **Classic, By style**: behind the name, Pick your style's dashed ring is drawn round once with its orange point leading, between two hairline rings; the point then travels slowly on. The whole picture (name, curves, tagline, rings) stays two seconds, then the rings let go as the name flies to the Feeds logo. 4.55 s in all (was 2.95 s). The times are in `brief/splash/SignalClock.kt` (`SIGNAL_LATER`); the first start's hand-over shares the drawing and keeps the times approved on 22 Dec (`SIGNAL_FIRST`), without rings.
+- **Expressive, By style**: one opening without choices: the orange final ring, the shapes reveal, no background. Its timeline is unchanged (3.6 s) but stands still 1.6 s while the whole picture is there, so the name and tagline stay two seconds as in Classic; the ring's wobble settles and it keeps turning slowly meanwhile. 5.2 s in all (`LedeOpeningClock.kt`).
+- **The Opening page**: the three rows Final ring, Reveal and Background are gone; Icon / By style stays. Values saved for the three earlier stay in the settings file, unread.
+- **Removed with the choices**: the blue ring, the lens, the headline ticker, the old-newspaper collage, their four fonts (`res/font/opening_*`, 106 KB) and the three licence texts and names on the Licences page that belonged to those fonts only.
+- **E-ink**: not touched (the owner prefers its long stay).
+- Icon openings: not touched (they are the short ones).
+
+**Measured on the phone** (Lede Dev, cold starts from the home screen, "By style", the part that moves): Classic 1.85 s before, 3.2 s after (two runs each); Expressive 2.93 s before, 4.4 s after (one clean run after); E-ink 5.5 s before and after. From tap to Feeds: Classic 4.8 to 6.1 s, Expressive 6.1 to 7.2 s, E-ink 8.7 s. About 3 s of each is the debug build's still launch icon.
+
+**Seen in the recordings**: Classic's ring drawn round, whole as the tagline lands, the point moving on for two seconds, the rings fading as the name leaves; Expressive's orange ring growing from the waves' point, standing and gently turning, then fading as the shapes open onto Feeds; E-ink as before. 175 tests pass (10 new: `SignalClockTest`, `LedeOpeningClockTest`).
+
+**Not seen**: dark theme; a tablet; motion switched off; the Opening page and the Licences page after the change; the first start (its code path is shared with Classic's opening; the test holds its times).
+
+**For the owner to decide (pictures shown, nothing built)**
+- Details in Classic's and Expressive's openings, as E-ink's masthead has (the date, "N new since you last read", "news in N of your topics"; the app already keeps all three). Classic: A one quiet line under the rings, B the date between rules and two numerals (my pick). Expressive: A three stickers in the reveal's shapes that pop in and open first (my pick), B a row of chips under the ring. A part with no number yet would be left out, as in E-ink.
+- Classic's first start with the picker's circle growing from the hand disc behind the name, as Expressive's shape does.
+- In Expressive's stay the orange ring crosses the L and the word "NEWS," (it is centred on the waves' point, as before; it only passed there quickly until now). Offered: centre it round the name.
+
+**On the way**
+- The owner had Lede Dev open on the Opening page (Expressive, By style, Orange, Shapes, None) when I installed; his two settings files were saved first and put back byte for byte. The app was left closed, on the home screen.
+- The phone's 10-minute screen timeout fell inside one recording: its lock screen showed, and my helper's Home key woke the phone, which opened without asking for the fingerprint. Nothing was entered. The helper now sends no key when the screen is asleep or locked.
+- The emulator was switched off during the work (not by me); its test app may be left on a trial look. It is not needed for now.
+- Lede Dev on the phone has the first r167 build (4:54 pm). The last rebuild only tidied the Licences page (the three removed fonts' names and texts); it was not installed because the owner was using the phone by then. Scratchpad copy of the final build: `r167dev-final.apk`.
