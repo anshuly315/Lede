@@ -165,8 +165,8 @@ class OnlineAi(context: Context) {
                 return@flow
             }
             response.use { r ->
-                val source = r.body?.source()
-                while (source != null && !source.exhausted()) {
+                val source = r.body.source()
+                while (!source.exhausted()) {
                     val line = source.readUtf8Line() ?: break
                     if (!line.startsWith("data:")) continue
                     val data = line.removePrefix("data:").trim()
@@ -295,7 +295,7 @@ class OnlineAi(context: Context) {
             require(model.isNotEmpty()) { "Type a model name for ${p.label}." }
             val request = buildRequest(system, user, base, model, key, p, stream = false, video = if (p.format == OnlineProvider.Format.Gemini) video else null)
             client.newCall(request).execute().use { response ->
-                val text = response.body?.string().orEmpty()
+                val text = response.body.string()
                 if (!response.isSuccessful) {
                     // A model name that no longer exists (companies retire them): pick a current one
                     // from the company's own list, keep it, and ask again once.
@@ -374,7 +374,7 @@ class OnlineAi(context: Context) {
                         Request.Builder().url("$base/v1beta/models?pageSize=200").header("x-goog-api-key", key)
                 }.get().build()
             client.newCall(request).execute().use { response ->
-                val text = response.body?.string().orEmpty()
+                val text = response.body.string()
                 if (!response.isSuccessful) throw IllegalStateException(errorMessage(response.code, text, p))
                 val json = JSONObject(text)
                 when (p.format) {

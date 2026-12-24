@@ -38,7 +38,9 @@ constructor(
             // At most once an hour, so several refreshes in a row don't keep the AI busy.
             if (System.currentTimeMillis() - prefs.getLong("time", 0) < 60 * 60_000L) return
             val day = Date(System.currentTimeMillis() - 86_400_000L)
-            val pool = StoryClusters.group(briefDao.queryRecentForFilters(accountId, day, 600)).map { it.lead }.take(40)
+            // Lede (owner, 24 Dec: "Tidy both"): headlines and opening lines only. It read up to 600 whole articles
+            // from the database after every refresh, and used their feed, headline and first 220 letters.
+            val pool = StoryClusters.group(briefDao.queryRecentLight(accountId, day, 600)).map { it.lead }.take(40)
             if (pool.size < 3) return
             val list = pool.mapIndexed { i, a -> "#${i + 1} [${a.feed.name}] ${a.article.title}. ${a.article.shortDescription.take(220)}" }.joinToString("\n")
             var text = ""

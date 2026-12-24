@@ -181,6 +181,9 @@ object AiTitles {
     fun looksLikeBait(title: String): Boolean = BAIT.containsMatchIn(title.trim()) || title.count { it.isUpperCase() } > title.length * 0.6 && title.length > 12
     private fun wordCount(title: String): Int = title.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
 
+    // The old full-text column: nothing writes it any more, but an article kept from an older version can still
+    // have it, and then the new title is checked against that text too.
+    @Suppress("DEPRECATION")
     private fun storyText(article: ArticleWithFeed): String = buildString {
         append(article.article.shortDescription)
         article.article.fullContent?.let { append("\n\n").append(it) }

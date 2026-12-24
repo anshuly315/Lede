@@ -98,7 +98,7 @@ object VideoCaptions {
                 .post(body.toString().toRequestBody(JSON))
                 .build()
             val answer = runCatching {
-                client.newCall(request).execute().use { r -> if (r.isSuccessful) r.body?.string() else null }
+                client.newCall(request).execute().use { r -> if (r.isSuccessful) r.body.string() else null }
             }.getOrNull()
             val tracks = answer?.let { runCatching { captionTracks(JSONObject(it)) }.getOrNull() }
             if (tracks != null) return tracks
@@ -140,7 +140,7 @@ object VideoCaptions {
                 .header("User-Agent", me.ash.reader.brief.net.LedeHttp.BROWSER)
                 .apply { if (cookie != null) header("Cookie", cookie) }
                 .build()
-            client.newCall(request).execute().use { r -> if (r.isSuccessful) r.body?.string() else null }
+            client.newCall(request).execute().use { r -> if (r.isSuccessful) r.body.string() else null }
         }.getOrNull()
 
     /** Less than this is not worth summarising instead of the description. */
