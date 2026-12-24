@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.home.flow
 
+import me.ash.reader.brief.reading.shownSummary
 import androidx.compose.foundation.background // Lede
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Spacer
@@ -427,7 +428,7 @@ private fun ledeListRow(
 
     @Composable
     fun card(a: ArticleWithFeed, at: Int, m: Modifier, ratio: Float) = UnevenCardTile(
-        look = look, title = a.article.title, feedName = a.feed.name, feedIconUrl = a.feed.icon, desc = a.article.shortDescription,
+        look = look, title = a.article.title, feedName = a.feed.name, feedIconUrl = a.feed.icon, desc = a.article.shortDescription.shownSummary(),
         picture = picture(a.article), isUnread = unread(a), ratio = ratio, onClick = { onClick(a, at) }, onLongClick = null, modifier = m,
     )
 
@@ -471,7 +472,7 @@ private fun ledeListRow(
                         @Composable { m: Modifier ->
                             UnevenTextTile(
                                 look = look, title = a.article.title, feedName = a.feed.name, feedIconUrl = a.feed.icon,
-                                desc = a.article.shortDescription, isUnread = unread(a), onClick = { onClick(a, at) }, onLongClick = null, modifier = m,
+                                desc = a.article.shortDescription.shownSummary(), isUnread = unread(a), onClick = { onClick(a, at) }, onLongClick = null, modifier = m,
                             )
                         }
                 })

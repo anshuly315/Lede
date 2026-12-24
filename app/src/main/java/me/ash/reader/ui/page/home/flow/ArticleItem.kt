@@ -1,6 +1,7 @@
 package me.ash.reader.ui.page.home.flow
 
 // Brief You
+import me.ash.reader.brief.reading.shownSummary
 import me.ash.reader.brief.list.feedLineAtStart
 import me.ash.reader.brief.list.feedLineInGutter
 import me.ash.reader.brief.motion.pictureSource // Brief You (Lede)
@@ -181,7 +182,7 @@ fun ArticleItem(
         feedIconUrl = feed.icon,
         groupId = feed.groupId, // Lede (13 Dec): for a folder's colour on its stories' line
         title = AiTitles.run { init(LocalContext.current); get(article.id) } ?: article.title, // Brief You (Lede): a rewritten clickbait title
-        shortDescription = if (ReadLater.isLinkOnly(feed, article)) (ReadLater.linkSite(article.link)?.let { "$it · saved link, opens the page" } ?: "Saved link · opens the page") else article.shortDescription, // Lede (21 Dec)
+        shortDescription = if (ReadLater.isLinkOnly(feed, article)) (ReadLater.linkSite(article.link)?.let { "$it · saved link, opens the page" } ?: "Saved link · opens the page") else article.shortDescription.shownSummary(), // Lede (21 Dec)
         timeString = article.dateString,
         imgData = FeedContent.listImage(article.img, article.link) ?: LedeYouTube.thumbnail(article.link), // Brief You: better pictures (Lede: YouTube thumbnails)
         videoCard = LedeYouTube.videoId(article.link) != null &&

@@ -5,6 +5,7 @@
 
 package me.ash.reader.brief.triage
 
+import me.ash.reader.brief.reading.shownSummary
 import androidx.compose.material.icons.automirrored.outlined.ViewList // Lede (12 Dec)
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Style
@@ -383,7 +384,7 @@ internal fun TriageCard(
                         CardSummaryContent(shown, onOpenAiSettings)
                     } else if (item.shortDescription.isNotBlank()) {
                         Text(
-                            text = item.shortDescription,
+                            text = item.shortDescription.shownSummary(),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 8,

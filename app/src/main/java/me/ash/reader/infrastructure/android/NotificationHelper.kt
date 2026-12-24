@@ -1,5 +1,6 @@
 package me.ash.reader.infrastructure.android
 
+import me.ash.reader.brief.reading.shownSummary
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -84,7 +85,7 @@ constructor(
                         .setSubText(feed.name)
                         .setAutoCancel(true)
                         .setContentTitle(article.title)
-                        .setContentText(article.shortDescription)
+                        .setContentText(article.shortDescription.shownSummary())
                         .setLargeIcon(favIcon)
                         .setContentIntent(
                             PendingIntent.getActivity(

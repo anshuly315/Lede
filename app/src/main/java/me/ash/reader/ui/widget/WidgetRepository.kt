@@ -1,5 +1,6 @@
 package me.ash.reader.ui.widget
 
+import me.ash.reader.brief.reading.shownSummary
 import me.ash.reader.brief.reading.FeedContent // Brief You
 import android.content.Context
 import android.graphics.Bitmap
@@ -130,7 +131,7 @@ constructor(
                     id = article.id,
                     date = article.date.time, // Lede (round 7)
                     feedIcon = feed.icon,
-                    desc = article.shortDescription, // Lede (10 Dec): the card's line under the title
+                    desc = article.shortDescription.shownSummary(), // Lede (10 Dec): the card's line under the title
                 )
             }
         }

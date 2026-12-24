@@ -5,6 +5,7 @@
 
 package me.ash.reader.brief.triage
 
+import me.ash.reader.brief.reading.shownSummary
 import androidx.compose.material.icons.automirrored.outlined.ViewList // Lede (12 Dec)
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Style
@@ -427,7 +428,7 @@ internal fun SharePicture(article: ArticleWithFeed, summary: CardSummary?, modif
                 } else if (item.shortDescription.isNotBlank()) {
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        text = item.shortDescription,
+                        text = item.shortDescription.shownSummary(),
                         style = MaterialTheme.typography.bodyLarge,
                         color = scheme.onSurfaceVariant,
                         maxLines = 6,

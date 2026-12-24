@@ -1,5 +1,6 @@
 package me.ash.reader.brief.eink
 
+import me.ash.reader.brief.reading.shownSummary
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -142,7 +143,7 @@ fun PaperHero(item: ArticleWithFeed, calm: Boolean = false, picture: Boolean = t
         )
         if (a.shortDescription.isNotBlank()) {
             Text(
-                a.shortDescription,
+                a.shortDescription.shownSummary(),
                 style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Serif),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 3,
@@ -176,7 +177,7 @@ private fun CalmHero(item: ArticleWithFeed, picture: Boolean, onClick: () -> Uni
         )
         if (a.shortDescription.isNotBlank()) {
             Text(
-                a.shortDescription,
+                a.shortDescription.shownSummary(),
                 style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 3,
