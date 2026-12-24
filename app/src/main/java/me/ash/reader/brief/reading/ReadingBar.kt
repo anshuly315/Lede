@@ -185,7 +185,7 @@ fun BottomBar(
             val content = me.ash.reader.brief.ui.glass.barContentColor()
             // Lede: the bar's height (Bottom bar settings → Article page bar); the buttons grow with it.
             BriefLook.init(LocalContext.current)
-            val pill = (BriefLook.readingBar - 8f).coerceAtLeast(36f).dp
+            val pill = (BriefLook.readingBar - BriefLook.READING_BAR_EDGE).coerceAtLeast(36f).dp
             CompositionLocalProvider(LocalPillSize provides pill) {
             GlassOrSurface(
                 shape = if (classic) RoundedCornerShape(0.dp) else if (pairSquare) RoundedCornerShape(4.dp) else CircleShape, // Lede: glass needs a corner shape (a rectangle crashed it)
@@ -198,8 +198,8 @@ fun BottomBar(
             ) {
                 Row(
                     modifier = if (ledeEdge) Modifier.fillMaxWidth().ledeEdgeRules(MaterialTheme.colorScheme.outlineVariant, top = BriefStyle.paper || BriefStyle.barRules).navigationBarsPadding().height(LedeEdgeBarHeight) // Lede: one height with the list's bar, the double rule on top
-                    else if (classic) Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 4.dp)
-                    else (if (pairSquare) Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(4.dp)) else Modifier).padding(horizontal = BriefLook.readingBarPadding.dp, vertical = 4.dp),
+                    else if (classic) Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = (BriefLook.READING_BAR_EDGE / 2f).dp)
+                    else (if (pairSquare) Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(4.dp)) else Modifier).padding(horizontal = BriefLook.readingBarPadding.dp, vertical = (BriefLook.READING_BAR_EDGE / 2f).dp),
                     horizontalArrangement = if (ledeEdge) Arrangement.SpaceEvenly else if (classic) Arrangement.SpaceAround else Arrangement.spacedBy((BriefLook.readingBarPadding * 0.6f).dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -397,8 +397,14 @@ fun BottomBar(
 /** Lede: the size of each button in the article bar (from the bar's height setting). */
 private val LocalPillSize = androidx.compose.runtime.compositionLocalOf { 48.dp }
 
-/** Lede (owner, 23 Dec): how much of a button the ring around an arrow takes. */
-private const val RING_PART = 32f / 48f
+/**
+ * Lede (owner, 23 Dec): how much of a button the ring around an arrow takes. 24 Dec ("that circle around the arrow can
+ * be smaller matching the nearby icons"): 24 dp in the usual bar, the size of the icons beside it (it was 32).
+ */
+private const val RING_PART = 24f / 48f
+
+/** The arrow inside that ring: 12 dp of ink where a bare arrow has 15, so it keeps clear of the ring's line. */
+private const val RING_ARROW = 12f / 15f
 
 /** Lede (owner, 21 Dec): a soft circle behind each button (the Arrows and Smart RSS bars, as Smart RSS draws them). */
 private val LocalRing = androidx.compose.runtime.compositionLocalOf { false }
@@ -461,7 +467,7 @@ private fun PillButton(
         label = "unreadEdge",
     )
     val ring = LocalRing.current
-    val iconBox = if (iconSize == Dp.Unspecified) barIconSize(icon) else iconSize
+    val iconBox = (if (iconSize == Dp.Unspecified) barIconSize(icon) else iconSize).let { if (ring) it * RING_ARROW else it }
     val push = androidx.compose.runtime.remember { Animatable(0f) }
     val expressiveMotion = !me.ash.reader.brief.ui.plainTitles // Expressive; Classic and E-ink are the plain looks
     val ringInk = LocalContentColor.current
@@ -570,7 +576,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
     BriefGlass.init(LocalContext.current)
     val classic = BriefStyle.design == DesignStyle.Classic
     val useGlass = me.ash.reader.brief.ui.glass.glassActive() && BriefGlass.readingGlass
-    val pill = (BriefLook.readingBar - 8f).coerceAtLeast(36f).dp
+    val pill = (BriefLook.readingBar - BriefLook.READING_BAR_EDGE).coerceAtLeast(36f).dp
     val backdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
     val scheme = MaterialTheme.colorScheme
     val shape = if (classic) RoundedCornerShape(0.dp) else CircleShape
@@ -606,7 +612,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
             CompositionLocalProvider(LocalPillSize provides pill, LocalContentColor provides content) {
                 Row(
                     modifier = (if (classic) Modifier.fillMaxWidth() else Modifier).then(surface)
-                        .padding(horizontal = if (classic) 0.dp else BriefLook.readingBarPadding.dp, vertical = 4.dp),
+                        .padding(horizontal = if (classic) 0.dp else BriefLook.readingBarPadding.dp, vertical = (BriefLook.READING_BAR_EDGE / 2f).dp),
                     horizontalArrangement = if (classic) Arrangement.SpaceAround else Arrangement.spacedBy((BriefLook.readingBarPadding * 0.6f).dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -634,7 +640,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Crossfade(on && onIcon != null, label = "sampleIcon") { filled ->
-                                    Icon(if (filled && onIcon != null) onIcon else icon, contentDescription = null, tint = (if (filled) onTint else offTint) ?: barInk(content), modifier = Modifier.size(barIconSize(icon)))
+                                    Icon(if (filled && onIcon != null) onIcon else icon, contentDescription = null, tint = (if (filled) onTint else offTint) ?: barInk(content), modifier = Modifier.size(barIconSize(icon) * (if (style != S && ring) RING_ARROW else 1f)))
                                 }
                             }
                             if (word != null) Text(word, style = MaterialTheme.typography.labelSmall, color = content)

@@ -85,7 +85,7 @@ fun StylePreview(modifier: Modifier = Modifier, design: DesignStyle = BriefStyle
     val dark = c.surface.luminance() < 0.5f
     val classic = design == DesignStyle.Classic
     val compact = BriefLook.compactBar
-    val barHeight = ((if (compact) 56f else BriefLook.barHeightDp(true)) * 0.4f).dp
+    val barHeight = ((if (compact) me.ash.reader.brief.ui.compactBarHeight() else BriefLook.barHeightDp(true)) * 0.4f).dp
     val side = (BriefLook.barSideDp() * 0.4f).dp
     val bottom = (BriefLook.barBottom * 0.4f).dp
     val classicFlat = classic && !compact // Lede: Classic's bar is a plain full-width bar
@@ -584,7 +584,7 @@ fun DesignSlimStrip(modifier: Modifier = Modifier) {
     val classic = BriefStyle.paper || BriefStyle.design == DesignStyle.Classic
     val compact = BriefLook.compactBar
     val scale = 0.62f
-    val barHeight = ((if (compact) 56f else BriefLook.barHeightDp(true)) * scale).coerceIn(30f, 46f).dp
+    val barHeight = ((if (compact) me.ash.reader.brief.ui.compactBarHeight() else BriefLook.barHeightDp(true)) * scale).coerceIn(30f, 46f).dp
     val classicFlat = classic && !compact
     // Lede (owner, 13 Dec): E-ink's compact bar as the real one draws it: flat paper in a 1.5 dp ink line, 4 dp corners.
     val paperCompact = BriefStyle.paper && compact

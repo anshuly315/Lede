@@ -295,7 +295,7 @@ fun BottomBarPage(onBack: () -> Unit) {
                             label = if (BriefStyle.design == DesignStyle.Classic) "Bar height" else "Pill thickness",
                             value = BriefLook.readingBar,
                             range = 44f..72f,
-                            steps = 6,
+                            steps = 13, // Lede (24 Dec): every 2 dp, so the default (50) sits on a step; it was every 4
                             onChange = { BriefLook.setReadingBar(context, it) },
                         )
                         if (BriefStyle.design != DesignStyle.Classic) LookSlider( // Lede: roadmap item 5
@@ -328,7 +328,7 @@ fun BottomBarPage(onBack: () -> Unit) {
                             BriefStyle.setBarMotion(context, BarMotion.Follow)
                             TabMarks.reset(context)
                             GlassPiece.reset(context)
-                            BriefLook.setReadingBar(context, 56f)
+                            BriefLook.setReadingBar(context, BriefLook.READING_BAR_DEFAULT)
                             BriefLook.setReadingBarPadding(context, 10f)
                         },
                         modifier = Modifier.padding(start = 12.dp, top = 8.dp),

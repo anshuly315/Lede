@@ -113,9 +113,9 @@ import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
 import me.ash.reader.brief.ui.style.LedeMotion
 
-/** Lede: the compact bar's height: 56 dp, or the Thickness set on the Bottom bar page. */
+/** Lede: the compact bar's height: 52 dp (56 until 24 Dec), or the Thickness set on the Bottom bar page. */
 fun compactBarHeight(): Float =
-    BriefLook.barHeight.let { if (it >= 0f) it.coerceIn(48f, 80f) else 56f }
+    BriefLook.barHeight.let { if (it >= 0f) it.coerceIn(48f, 80f) else BriefLook.COMPACT_BAR_DEFAULT }
 
 /** A tall bar, like a music player's. Taller than the stock navigation bar. */
 fun filterBarContainerHeight(filterBarStyle: Int): Dp =
@@ -332,7 +332,7 @@ fun BriefFilterBar(
                 .then(if (insideInsets) Modifier.windowInsetsPadding(NavigationBarDefaults.windowInsets) else Modifier)
                 .then(if (compact) Modifier.padding(horizontal = 6.dp) else Modifier.fillMaxWidth())
                 .then(if (aiInside) Modifier.padding(end = 52.dp) else Modifier) // Lede (19 Dec): room for the AI spot
-                .then(if (edge) Modifier.height(LedeEdgeBarHeight) else Modifier.defaultMinSize(minHeight = if (compact) 56.dp else containerHeight)) // Lede: one height with the story's bar
+                .then(if (edge) Modifier.height(LedeEdgeBarHeight) else Modifier.defaultMinSize(minHeight = if (compact) compactBarHeight().dp else containerHeight)) // Lede: one height with the story's bar
                 .selectableGroup(),
             horizontalArrangement = if (edge) Arrangement.SpaceEvenly else Arrangement.spacedBy(if (compact) 4.dp else 8.dp, Alignment.CenterHorizontally), // Lede: spread edge to edge
             verticalAlignment = Alignment.CenterVertically,

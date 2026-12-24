@@ -84,7 +84,7 @@ object BriefLook {
         private set
 
     /** Lede: the article page's bar height in dp (Classic's bar; the thickness of Expressive's pill). */
-    var readingBar by mutableStateOf(56f)
+    var readingBar by mutableStateOf(READING_BAR_DEFAULT)
         private set
 
     fun setReadingBar(context: Context, value: Float) {
@@ -175,7 +175,9 @@ object BriefLook {
     /** Lede (owner, 12 Dec): the bottom bar is the flat, docked strip in Classic and always in E-ink. */
     private val flatBar get() = classic || BriefStyle.paper
     /** What "automatic" means for each measure, in this design style. */
-    fun autoBarHeight(labels: Boolean) = if (classic && !BriefStyle.paper) 58f else if (flatBar) 72f else if (labels) 88f else 76f // Lede (owner, 23 Dec): Classic's bar is 58 thick
+    // Lede (owner, 24 Dec: "bit thinner ... in all the views since they look big with empty space in them"): Classic's
+    // strip 58 to 52 (58 was the owner's on 23 Dec), E-ink's 72 to 62, the floating bar 76 to 64 (88 to 78 with names).
+    fun autoBarHeight(labels: Boolean) = if (classic && !BriefStyle.paper) 52f else if (flatBar) 62f else if (labels) 78f else 64f
     fun autoBarSide() = if (flatBar) 0f else 20f
     fun barHeightDp(labels: Boolean): Float {
         val h = if (barHeight >= 0f) barHeight else autoBarHeight(labels)
@@ -183,6 +185,12 @@ object BriefLook {
         return if (labels) h.coerceAtLeast(MIN_LABEL_BAR) else h
     }
     const val MIN_LABEL_BAR = 68f
+    /** Lede (owner, 24 Dec): the article page's bar was 56 thick round 48 dp buttons; now 50, with the same buttons. */
+    const val READING_BAR_DEFAULT = 50f
+    /** How much thicker the article page's bar is than its buttons (1 dp above and below; it was 4 and 4). */
+    const val READING_BAR_EDGE = 2f
+    /** Lede (owner, 24 Dec): the compact bar, 56 before. */
+    const val COMPACT_BAR_DEFAULT = 52f
     fun barSideDp() = if (flatBar) 0f else if (barSide >= 0f) barSide else autoBarSide()
     /** Classic bar corners: square at the screen edge, rounding off as the bar moves in from the sides (a pill from 20 dp). */
     fun classicBarCorner(): Float = (barSideDp() * 1.6f).coerceIn(0f, 32f)
@@ -234,7 +242,7 @@ object BriefLook {
         barSide = prefs.getFloat("barSide", -1f)
         barBottom = prefs.getFloat("barBottom", 0f)
         compactBar = prefs.getBoolean("compactBar", false)
-        readingBar = prefs.getFloat("readingBar", 56f)
+        readingBar = prefs.getFloat("readingBar", READING_BAR_DEFAULT)
         readingBarPadding = prefs.getFloat("readingBarPadding", 10f)
         labelGap = prefs.getFloat("labelGap", 4f).coerceIn(0f, 12f)
         listFontPct = prefs.getFloat("listFontPct", 100f).coerceIn(80f, 140f)

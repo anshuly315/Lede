@@ -213,7 +213,7 @@ fun ledeClassicEdgeBar(): Boolean =
         (LocalLedeWindow.current.isShort || LedeListAlone.twoPanes || !LocalLedeWindow.current.isCompact)
 
 /** The edge-to-edge bars' height (above the navigation bar), the same for both so they line up. */
-val LedeEdgeBarHeight = 64.dp
+val LedeEdgeBarHeight = 58.dp // Lede (owner, 24 Dec): 64 before; "bit thinner"
 
 /** The edge-to-edge bar's double rule along its top, and an upright rule at its end (the list's bar beside a story). */
 fun Modifier.ledeEdgeRules(color: Color, endRule: Boolean = false, top: Boolean = true): Modifier = drawWithContent {
