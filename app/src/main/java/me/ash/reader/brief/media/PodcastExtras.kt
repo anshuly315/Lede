@@ -35,7 +35,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rometools.rome.feed.synd.SyndEntry
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.ash.reader.brief.ui.BriefLoading
 import org.json.JSONObject
@@ -59,7 +64,15 @@ object PodcastExtras {
     private const val FILE = "lede_podcast_extras"
     private fun prefs(context: Context) = context.applicationContext.ledePrefs(FILE)
 
-    /** Called for every entry as its feed is read. */
+    /**
+     * Called for every entry as its feed is read. The note waits in memory until the entry is known to have become
+     * an article, as ArticleMedia does.
+     *
+     * Lede (24 Dec): feed reading gives every entry a new id on every refresh, and only a new story's id is ever
+     * stored. Notes used to be written at once under all of those ids, so every refresh of a podcast added one
+     * useless note per episode; at 1,500 notes the file was emptied, and the chapters and transcripts of episodes
+     * already on the phone were gone for good (their notes are only written in the refresh that brings them in).
+     */
     fun found(context: Context, articleId: String, entry: SyndEntry) {
         runCatching {
             val tags = entry.foreignMarkup.orEmpty().filter { it.namespacePrefix == "podcast" }
@@ -69,11 +82,56 @@ object PodcastExtras {
             val transcript = tags.filter { it.name == "transcript" && !it.getAttributeValue("url").isNullOrBlank() }
                 .minByOrNull { t -> rank.indexOfFirst { it in t.getAttributeValue("type").orEmpty().lowercase() }.let { if (it < 0) 99 else it } }
             if (chapters.isBlank() && transcript == null) return
-            val p = prefs(context)
-            if (p.all.size > 1500) p.edit().clear().apply() // old episodes' notes; they are noted again at the next refresh
-            p.edit().putString(articleId, listOf(chapters, transcript?.getAttributeValue("url").orEmpty(), transcript?.getAttributeValue("type").orEmpty()).joinToString("\n")).apply()
+            val note = listOf(chapters, transcript?.getAttributeValue("url").orEmpty(), transcript?.getAttributeValue("type").orEmpty()).joinToString("\n")
+            synchronized(pending) { pending[articleId] = note to 0 }
+            flushLater(context.applicationContext)
         }
     }
+
+    private val pending = LinkedHashMap<String, Pair<String, Int>>() // article id -> its note and how often it was tried
+    private var flushJob: Job? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Which of these ids are articles now; null when that can't be told yet. Tests put their own answer here. */
+    internal var existing: suspend (List<String>) -> Set<String>? = { ids ->
+        ArticleMedia.articles?.let { dao -> runCatching { ids.chunked(500).flatMap { dao.existingIds(it) }.toSet() }.getOrNull() }
+    }
+
+    private fun flushLater(context: Context) {
+        synchronized(pending) {
+            flushJob?.cancel()
+            flushJob = scope.launch { delay(FLUSH_DELAY_MS); flush(context) }
+        }
+    }
+
+    /** Writes the notes of entries that became articles; the others are tried twice more, then dropped. */
+    internal suspend fun flush(context: Context) {
+        val batch = synchronized(pending) { pending.toMap() }
+        if (batch.isEmpty()) return
+        val kept = existing(batch.keys.toList()) ?: return
+        val ready = batch.filterKeys { it in kept }
+        if (ready.isNotEmpty()) {
+            val p = prefs(context)
+            val edit = p.edit()
+            ready.forEach { (id, note) -> edit.putString(id, note.first) }
+            // Too many: the notes of articles that are gone make room (and the useless ones older builds wrote); the rest stay.
+            val all = p.all.keys + ready.keys
+            if (all.size > MAX_NOTES) existing(all.toList())?.let { alive -> all.filterNot { it in alive }.forEach { edit.remove(it) } }
+            edit.apply()
+        }
+        val again = synchronized(pending) {
+            batch.forEach { (id, tried) ->
+                if (pending[id] !== tried) return@forEach // noted again meanwhile: left for its own round
+                if (id in kept || tried.second + 1 >= FLUSH_TRIES) pending.remove(id) else pending[id] = tried.first to tried.second + 1
+            }
+            pending.isNotEmpty()
+        }
+        if (again) flushLater(context)
+    }
+
+    private const val FLUSH_DELAY_MS = 5_000L
+    private const val FLUSH_TRIES = 3
+    internal const val MAX_NOTES = 1500
 
     private fun note(context: Context, articleId: String): List<String> = prefs(context).getString(articleId, null)?.split('\n').orEmpty()
     fun hasChapters(context: Context, articleId: String) = note(context, articleId).getOrNull(0).orEmpty().isNotBlank()
