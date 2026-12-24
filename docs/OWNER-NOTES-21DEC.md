@@ -784,3 +784,15 @@ The owner's words: "yes go ahead with crashes first then the emulator pass", "af
 **A slip on the phone, told to the owner at once.** At 7:48 pm I tapped where the Feeds page had been six minutes earlier without looking first. The owner had picked the phone up and had Android Authority's option sheet open; the tap landed on "Business" under Move to group and moved that feed from Technology to Business (seen in a copy of the app's database, which I then deleted: Technology 244 to 138 unread, Business 233 to 339). One tap on Technology in that sheet puts it back; I did not tap again because he was using the phone. Rule for next time: after any pause, take a picture before the first tap.
 
 **Where things are**: Lede Dev on the phone has r172 (7:25 pm); the real Lede is untouched; the emulator has r173 and was left running. Nothing after r164 is pushed.
+
+## 24 Dec, 8:35 pm: Classic's mini player takes Classic's corners (r174, on the laptop, not pushed); picks and new mockups
+
+The owner's words after the pictures: "classic mini player a ,feed options comination of one tap and drop downs and folder long press is good as today just some reorganisation on that box that opens up", then "also the expressive style miniplayer should be gave different styles of buttons as per it".
+
+- **Built (r174, `50d6274a`)**: in Classic the mini player and the red strip behind it are a 12 dp rounded rectangle (`pillShape` in `NowPlayingPill.kt`), so its rounded-square play button no longer sits in a pill's round end. Expressive and E-ink did not change. Seen on the emulator in Classic, paused and playing. 214 unit tests.
+- **Shown, waiting for his word, nothing built**:
+  - The feed's sheet as a mix (`em/mock-feed-mix.png`): two toggles on one line (Full content, Notify), AI titles as three one-tap segments (App, On, Off), "Opens as" and "Folder" as drop-downs, then Clear articles and Unsubscribe. 432 dp against 685 today at 360 dp wide.
+  - The folder's long-press box reorganised (`em/mock-folder-box.png`): 1, Colour, then "Show colour as", then Icon (today Icon sits between the two colour parts); 2, the same without the third heading.
+  - Expressive's mini player, play-button shapes (`em/mock-mini-exp.png`, script `minimock.py`): cookie, clover, burst, soft square that stretches while it plays. Seen while making it: in Expressive no button shape is visible while an episode plays, only the pause mark on the blue bar.
+- The folder's "More" page was not picked ("folder long press is good as today"); it still repeats Colour and Icon.
+- Lede Dev on the phone still has r172. The emulator has r174 and was shut down after the pictures.
