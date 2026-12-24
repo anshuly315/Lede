@@ -335,8 +335,11 @@ fun NowPlayingPill(modifier: Modifier = Modifier) {
             },
     ) {
     val toRight = dragX.value > 0f
+    // Lede (owner, 24 Dec, mock-up pick A): Classic's play button is a rounded square, which sat badly in a pill's round
+    // end. In Classic the bar takes Classic's corners; Expressive and E-ink are as they were.
+    val pillShape: Shape = if (BriefStyle.design == DesignStyle.Classic && !BriefStyle.paper) RoundedCornerShape(Corner.Banner) else CircleShape
     Row(
-        modifier = Modifier.matchParentSize().clip(CircleShape)
+        modifier = Modifier.matchParentSize().clip(pillShape)
             .background(scheme.errorContainer.copy(alpha = if (dragX.value == 0f) 0f else 1f))
             .padding(horizontal = 22.dp),
         horizontalArrangement = if (toRight) Arrangement.Start else Arrangement.End,
@@ -356,7 +359,7 @@ fun NowPlayingPill(modifier: Modifier = Modifier) {
     Surface(
         onClick = { if (c.episode && live != null) sheet = true },
         modifier = Modifier.fillMaxWidth().offset { IntOffset(dragX.value.toInt(), 0) },
-        shape = CircleShape,
+        shape = pillShape,
         color = container,
         contentColor = onContainer,
         shadowElevation = 6.dp,
