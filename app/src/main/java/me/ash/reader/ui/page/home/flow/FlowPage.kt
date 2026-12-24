@@ -175,6 +175,7 @@ import me.ash.reader.brief.ui.SoftWhere
 import me.ash.reader.brief.ui.TitleAiButton
 import me.ash.reader.brief.ui.TitleAiSplit
 import me.ash.reader.brief.ui.WordCutBox
+import me.ash.reader.brief.ui.WordCutTitleBox
 import me.ash.reader.brief.ui.adaptive.LedeAdaptivePrefs
 import me.ash.reader.brief.ui.adaptive.LedeWideList
 import me.ash.reader.brief.ui.adaptive.LedeWidth
@@ -523,12 +524,17 @@ fun FlowPage(
                                 val oneWord = !titleText.trim().contains(' ')
                                 Column { // Lede (owner, 14 Dec): the title, then the unread line
                                 // Lede (owner, 21 Dec, note 29): a long name is cut after a whole word, measured at the smallest size.
-                                WordCutBox(
+                                // Lede (owner, 24 Dec): and no word of it breaks in the middle: the size is held to what its
+                                // longest word needs ("Entertainmen / t Weekly" counted as fitting, so it never shrank).
+                                val titleFloor = if (oneWord) 20.sp else 28.sp
+                                WordCutTitleBox(
                                     titleText,
-                                    textStyle.copy(fontFamily = GoogleSansWideFontFamily, fontWeight = FontWeight.SemiBold, fontSize = if (oneWord) 20.sp else 28.sp),
+                                    textStyle.copy(fontFamily = GoogleSansWideFontFamily, fontWeight = FontWeight.SemiBold, fontSize = titleFloor),
                                     if (oneWord) 1 else 2,
-                                    Modifier.padding(start = 8.dp, end = if (titleAi) 10.dp else 24.dp), // Lede: the ✦ follows the title
-                                ) { shownTitle ->
+                                    max = textStyle.fontSize,
+                                    floor = 20.sp,
+                                    modifier = Modifier.padding(start = 8.dp, end = if (titleAi) 10.dp else 24.dp), // Lede: the ✦ follows the title
+                                ) { shownTitle, mostSize ->
                                 BasicText(
                                     text = shownTitle,
                                     maxLines = if (oneWord) 1 else 2,
@@ -544,11 +550,11 @@ fun FlowPage(
                                     onTextLayout = { l -> if (l.lineCount > 0) firstLineMid.floatValue = (l.getLineTop(0) + l.getLineBottom(0)) / 2f },
                                     autoSize =
                                         TextAutoSize.StepBased(
-                                            minFontSize = if (oneWord) 20.sp else 28.sp,
-                                            maxFontSize = textStyle.fontSize,
+                                            minFontSize = if (mostSize.value < titleFloor.value) mostSize else titleFloor,
+                                            maxFontSize = mostSize,
                                         ),
                                 )
-                                } // Lede: WordCutBox
+                                } // Lede: WordCutTitleBox
                                 if (ledeShowUnread && ledeUnread != null) UnreadLine(
                                     ledeUnread,
                                     showFeeds = filterUiState.feed == null,

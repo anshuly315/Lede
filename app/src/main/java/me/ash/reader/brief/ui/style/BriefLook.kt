@@ -37,6 +37,11 @@ object BriefLook {
     private var ready = false
 
     const val IMAGE_DEFAULT = 80f
+    /** Lede (owner, 24 Dec, "80 and 92"): Classic's picture sits on the left and starts bigger. */
+    const val IMAGE_DEFAULT_CLASSIC = 92f
+    /** The side picture's size at the two ends of a pinch. The Picture size slider still goes from 48 to 140. */
+    const val IMAGE_PINCH_MIN = 72f
+    const val IMAGE_PINCH_MAX = 110f
     const val CORNER_DEFAULT = 16f
 
     /**
@@ -46,14 +51,31 @@ object BriefLook {
      */
     private val modePicks = androidx.compose.runtime.mutableStateMapOf<String, ListMode>()
     private fun lookKey(): String = if (BriefStyle.paper) "eink" else if (BriefStyle.design == DesignStyle.Classic) "classic" else "expressive"
+
+    /**
+     * Lede (owner, 24 Dec, picture "Pictures in the story list"): what a look starts with until the reader picks.
+     * Classic: Magazine with the picture on the left, 92 dp, in Classic's 8 dp corners (it was the newspaper list,
+     * which stays one tap away as "Text only"). Expressive: Magazine, 80 dp on the right. E-ink: the newspaper list.
+     */
+    fun defaultMode(look: String): ListMode = if (look == "eink") ListMode.Text else ListMode.Magazine
+    fun defaultImage(look: String): Float = if (look == "classic") IMAGE_DEFAULT_CLASSIC else IMAGE_DEFAULT
+    fun defaultImageLeft(look: String): Boolean = look == "classic"
+    /** The side picture's size [inside] a pinch's Magazine step (0 to 1). It went down to 56 dp, too small to make out. */
+    fun pinchImage(inside: Float): Float = IMAGE_PINCH_MIN + (IMAGE_PINCH_MAX - IMAGE_PINCH_MIN) * inside.coerceIn(0f, 1f)
+    /**
+     * A stored size that was never a choice: under the pinch's new floor (a pinch left it there), or exactly the old
+     * start (every pinch wrote the size back, moved or not). The 24 Dec clean-up forgets these once.
+     */
+    fun staleImage(stored: Float): Boolean = stored < IMAGE_PINCH_MIN || stored == IMAGE_DEFAULT
     var mode: ListMode
-        get() = modePicks[lookKey()] ?: when (lookKey()) { "classic" -> ListMode.Text; /* Lede (owner, 23 Dec): the newspaper list (it was Headlines) */ "eink" -> ListMode.Text; else -> ListMode.Magazine }
+        get() = modePicks[lookKey()] ?: defaultMode(lookKey()) // Lede (owner, 24 Dec): Classic starts in Magazine (it was the newspaper list since 23 Dec)
         private set(value) { modePicks[lookKey()] = value }
     var density by mutableStateOf(ListDensity.Comfortable)
         private set
     /** The picture's size in dp: the side picture's width and height, or half the card picture's height. */
-    var imageSize by mutableFloatStateOf(IMAGE_DEFAULT)
-        private set
+    val imageSize: Float get() = if (imagePicked) imageStored else defaultImage(lookKey())
+    private var imageStored by mutableFloatStateOf(IMAGE_DEFAULT)
+    private var imagePicked by mutableStateOf(false)
     /** Corner radius in dp of the list pictures and the cards. */
     private var cornerStored by mutableFloatStateOf(CORNER_DEFAULT)
     private var cornerPicked by mutableStateOf(false)
@@ -77,8 +99,9 @@ object BriefLook {
     var shortenTitles by mutableStateOf(false)
         private set
     /** Lede: in the Magazine view the picture sits on the left of the title instead of the right. */
-    var imageLeft by mutableStateOf(false)
-        private set
+    val imageLeft: Boolean get() = if (imageLeftPicked) imageLeftStored else defaultImageLeft(lookKey())
+    private var imageLeftStored by mutableStateOf(false)
+    private var imageLeftPicked by mutableStateOf(false)
     /** The small Capy-style bar: icons only, and the name beside the one that is selected. */
     var compactBar by mutableStateOf(false)
         private set
@@ -141,7 +164,7 @@ object BriefLook {
         val i = steps.indexOf(m).let { if (it < 0) steps.indexOf(ListMode.Magazine) else it }
         val inside = when (m) {
             ListMode.Text -> ((listFontPct - 80f) / 20f).coerceIn(0f, 1f)
-            ListMode.Magazine -> ((imageSize - 56f) / 54f).coerceIn(0f, 1f)
+            ListMode.Magazine -> ((imageSize - IMAGE_PINCH_MIN) / (IMAGE_PINCH_MAX - IMAGE_PINCH_MIN)).coerceIn(0f, 1f)
             ListMode.Cards -> ((imageSize - 50f) / 40f).coerceIn(0f, 1f)
             else -> 0.5f
         }
@@ -159,14 +182,14 @@ object BriefLook {
         val inside = l - l.toInt()
         when (newMode) {
             ListMode.Text -> listFontPct = 80f + 20f * inside
-            ListMode.Magazine -> { listFontPct = 100f + 10f * inside; imageSize = 56f + 54f * inside }
-            ListMode.Cards -> { listFontPct = 110f + 10f * inside; imageSize = 50f + 40f * inside }
+            ListMode.Magazine -> { listFontPct = 100f + 10f * inside; imageStored = pinchImage(inside); imagePicked = true }
+            ListMode.Cards -> { listFontPct = 110f + 10f * inside; imageStored = 50f + 40f * inside; imagePicked = true }
             else -> {}
         }
         if (changeMode) mode = newMode
         prefs(context).edit {
             if (changeMode) putString("mode_" + lookKey(), newMode.name)
-            putFloat("listFontPct", listFontPct); putFloat("imageSize", imageSize)
+            putFloat("listFontPct", listFontPct); if (imagePicked) putFloat("imageSize", imageStored) // only a size that was picked: a pinch in Text must not fix the look's own start
         }
         return newMode
     }
@@ -229,13 +252,19 @@ object BriefLook {
             val wasTitles = prefs.getString("mode_classic", null) == ListMode.Headlines.name
             prefs.edit { putBoolean("mode23Dec", true); if (wasTitles) remove("mode_classic") }
         }
+        // Lede (owner, 24 Dec): the picture's size starts per look. A stored size that was never a choice is forgotten once.
+        if (!prefs.getBoolean("image24Dec", false)) {
+            val stale = prefs.contains("imageSize") && staleImage(prefs.getFloat("imageSize", IMAGE_DEFAULT))
+            prefs.edit { putBoolean("image24Dec", true); if (stale) remove("imageSize") }
+        }
         val old = ListMode.entries.firstOrNull { it.name == prefs.getString("mode", null) }
         for (l in listOf("classic", "expressive", "eink")) {
             val own = ListMode.entries.firstOrNull { it.name == prefs.getString("mode_$l", null) } ?: if (l == "expressive") old else null
             if (own != null) modePicks[l] = own
         }
         density = ListDensity.entries.firstOrNull { it.name == prefs.getString("density", null) } ?: ListDensity.Comfortable
-        imageSize = prefs.getFloat("imageSize", IMAGE_DEFAULT).coerceIn(48f, 140f)
+        imagePicked = prefs.contains("imageSize")
+        imageStored = prefs.getFloat("imageSize", IMAGE_DEFAULT).coerceIn(48f, 140f)
         cornerStored = prefs.getFloat("corner", CORNER_DEFAULT).coerceIn(0f, 32f)
         cornerPicked = prefs.contains("corner")
         barHeight = prefs.getFloat("barHeight", -1f)
@@ -247,13 +276,17 @@ object BriefLook {
         labelGap = prefs.getFloat("labelGap", 4f).coerceIn(0f, 12f)
         listFontPct = prefs.getFloat("listFontPct", 100f).coerceIn(80f, 140f)
         shortenTitles = prefs.getBoolean("shortenTitles", false)
-        imageLeft = prefs.getBoolean("imageLeft", false)
+        imageLeftPicked = prefs.contains("imageLeft")
+        imageLeftStored = prefs.getBoolean("imageLeft", false)
         pinchResize = prefs.getBoolean("pinchResize", true)
         groupSimilar = prefs.getBoolean("groupSimilar", true)
         ready = true
     }
 
     private fun prefs(context: Context) = context.applicationContext.ledePrefs(FILE)
+
+    /** For tests: reads the settings file again. */
+    internal fun reload(context: Context) { ready = false; modePicks.clear(); init(context) }
 
     /** Lede (adaptive UI, owner 9 Dec): a layout has been picked; until then a wide list starts in Cards. */
     val modePicked: Boolean get() = lookKey() in modePicks
@@ -273,8 +306,8 @@ object BriefLook {
     }
 
     fun setImageSize(context: Context, value: Float) {
-        init(context); imageSize = value.coerceIn(48f, 140f)
-        prefs(context).edit { putFloat("imageSize", imageSize) }
+        init(context); imageStored = value.coerceIn(48f, 140f); imagePicked = true
+        prefs(context).edit { putFloat("imageSize", imageStored) }
     }
 
     fun setListFontPct(context: Context, value: Float) {
@@ -283,7 +316,7 @@ object BriefLook {
     }
 
     fun setImageLeft(context: Context, value: Boolean) {
-        init(context); imageLeft = value
+        init(context); imageLeftStored = value; imageLeftPicked = true
         prefs(context).edit { putBoolean("imageLeft", value) }
     }
 
