@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -50,12 +51,14 @@ import me.ash.reader.brief.looks.LookOpening
 import me.ash.reader.brief.looks.StartStyle
 import me.ash.reader.brief.looks.StartupLook
 import me.ash.reader.brief.ui.style.BriefStyle
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 private fun seg(t: Float, from: Float, to: Float): Float = ((t - from) / (to - from)).coerceIn(0f, 1f)
 private fun ease(t: Float): Float = t * t * (3f - 2f * t)
 /** Ease out with a little overshoot, for the pop. */
 private fun easeInOut(t: Float): Float = if (t < 0.5f) 4f * t * t * t else 1f - (-2f * t + 2f).let { it * it * it } / 2f
-private const val TOTAL_MS = 2950f
 private fun pop(t: Float): Float { val c = 1.7f; val x = t - 1f; return 1f + (c + 1f) * x * x * x + c * x * x }
 
 /**
@@ -106,11 +109,12 @@ private fun ClassicSignal(onFinished: () -> Unit, modifier: Modifier = Modifier)
         // the opening ripple and curves were spent on dropped frames and the start looked laggy.
         withFrameNanos { }
         withFrameNanos { }
-        ms.animateTo(TOTAL_MS, tween(durationMillis = TOTAL_MS.toInt(), easing = LinearEasing))
+        // Lede (owner, 24 Dec): opening "By style" stays on (two seconds with the whole picture) and has the fine rings.
+        ms.animateTo(SIGNAL_LATER.total, tween(durationMillis = SIGNAL_LATER.total.toInt(), easing = LinearEasing))
         LogoAnchor.splashShowing = false
         onFinished()
     }
-    ClassicSignalFrame({ ms.value }, modifier)
+    ClassicSignalFrame({ ms.value }, modifier, clock = SIGNAL_LATER, rings = true)
 }
 
 /**
@@ -129,9 +133,19 @@ internal fun ClassicSignalBridge(ms: () -> Float, disc: Offset?, leadMs: Float, 
     ClassicSignalFrame(ms, Modifier, disc, leadMs)
 }
 
-/** One frame of Classic Signal at [ms]; before 0, the lead-in from [disc]. */
+/**
+ * One frame of Classic Signal at [ms]; before 0, the lead-in from [disc]. [clock] says when it leaves (the first
+ * start keeps its approved times); [rings] draws the fine rings behind the name (later starts).
+ */
 @Composable
-private fun ClassicSignalFrame(ms: () -> Float, modifier: Modifier, disc: Offset? = null, leadMs: Float = 0f) {
+private fun ClassicSignalFrame(
+    ms: () -> Float,
+    modifier: Modifier,
+    disc: Offset? = null,
+    leadMs: Float = 0f,
+    clock: SignalClock = SIGNAL_FIRST,
+    rings: Boolean = false,
+) {
     val raw = ms()
     val t = raw.coerceAtLeast(0f)
     val lead = if (leadMs > 0f) ((raw + leadMs) / leadMs).coerceIn(0f, 1f) else 1f
@@ -148,8 +162,8 @@ private fun ClassicSignalFrame(ms: () -> Float, modifier: Modifier, disc: Offset
     val word = seg(t, 620f, 1120f)
     val sweep = ease(seg(t, 900f, 1400f))
     val tag = ease(seg(t, 1150f, 1550f))
-    val fly = easeInOut(seg(t, 2050f, TOTAL_MS))
-    val fade = ease(seg(t, 2150f, 2750f))
+    val fly = easeInOut(seg(t, clock.flyFrom, clock.total))
+    val fade = ease(seg(t, clock.fadeFrom, clock.fadeTo))
     val anchor = if (LogoAnchor.away) null else LogoAnchor.bounds
 
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -179,6 +193,27 @@ private fun ClassicSignalFrame(ms: () -> Float, modifier: Modifier, disc: Offset
             drawRect(base)
             val centre = if (dark) Color(0xFF16316B) else Color.White
             drawRect(Brush.radialGradient(listOf(centre.copy(alpha = glow), base.copy(alpha = 0f)), center = Offset(size.width / 2f, size.height * 0.4f), radius = size.maxDimension * 0.6f))
+        }
+
+        // Lede (owner, 24 Dec: "the fine rings only in the opening by style animation"): behind the name, Pick your
+        // style's dashed ring is drawn round once with its orange point leading, between two hairline rings. The
+        // point then travels slowly on while the picture stands; the rings let go as the name leaves for Feeds.
+        if (rings) {
+            val ringInk = signalRingInk(t, clock)
+            val drawn = signalRingDrawn(t)
+            if (ringInk > 0f && drawn > 0f) Canvas(Modifier.fillMaxSize()) {
+                val r = restW * RING_PART
+                val u = r / 150f
+                val c = Offset(screenW / 2f, screenH / 2f + restH * 0.06f) // the middle of the name and its tagline
+                val line = if (dark) Color.White else Color(0xFF0E244D)
+                drawCircle(line.copy(alpha = 0.14f * ringInk * (drawn * 1.4f).coerceAtMost(1f)), r - 18f * u, c, style = Stroke(0.7f * u))
+                drawCircle(line.copy(alpha = 0.10f * ringInk * (drawn * 1.6f - 0.6f).coerceAtLeast(0f)), r + 34f * u, c, style = Stroke(0.7f * u))
+                val rd = r + 9f * u
+                val dash = PathEffect.dashPathEffect(floatArrayOf(3f * u, wholeDashGap(2f * PI.toFloat() * rd, 3f * u, 9f * u)))
+                drawArc(line.copy(alpha = 0.42f * ringInk), -90f, 360f * drawn, false, topLeft = c - Offset(rd, rd), size = Size(rd * 2f, rd * 2f), style = Stroke(1.5f * u, pathEffect = dash))
+                val th = Math.toRadians((-90f + 360f * drawn + signalRingDrift(t)).toDouble())
+                drawCircle(Color(0xFFF25200).copy(alpha = ringInk), 5f * u, Offset(c.x + rd * cos(th).toFloat(), c.y + rd * sin(th).toFloat()))
+            }
         }
 
         val wDp = with(density) { w.toDp() }
@@ -253,7 +288,7 @@ private fun ClassicSignalFrame(ms: () -> Float, modifier: Modifier, disc: Offset
             modifier = Modifier
                 .align(Alignment.Center)
                 .offset(y = with(density) { (restH * 0.75f).toDp() })
-                .graphicsLayer { alpha = tag * (1f - ease(seg(t, 1900f, 2150f))) },
+                .graphicsLayer { alpha = tag * (1f - ease(seg(t, clock.tagOut, clock.tagOut + 250f))) },
         )
     }
 }
