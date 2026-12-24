@@ -51,6 +51,7 @@ import me.ash.reader.brief.looks.EinkMasthead
 import me.ash.reader.brief.looks.HAND_PATH
 import me.ash.reader.brief.looks.LookOpening
 import me.ash.reader.brief.looks.StartStyle
+import me.ash.reader.brief.looks.drawPickerShape
 import me.ash.reader.brief.looks.StartupLook
 import me.ash.reader.brief.ui.style.BriefStyle
 import androidx.compose.foundation.background
@@ -237,6 +238,24 @@ private fun ClassicSignalFrame(
             val centre = if (dark) Color(0xFF16316B) else Color.White
             drawRect(Brush.radialGradient(listOf(centre.copy(alpha = glow), base.copy(alpha = 0f)), center = Offset(size.width / 2f, size.height * 0.4f), radius = size.maxDimension * 0.6f))
             if (lit) softLight(Color(0xFFFF8A2A), 0.22f * glow, Offset(restX + 0.8376f * restW, restY + 0.457f * restH), 380f * unit, 380f * unit, 0.6f)
+        }
+
+        // Lede (owner, 24 Dec: "that pickers circle is good maybe that can be used in first startup itself like how in
+        // expressive that shape moves behind the word lede"): on the first start the Hold page's hand disc grows into
+        // Pick your style's circle (the same drawing: the pale disc, its two turning rings, the slow rings going out,
+        // the orange point) as it glides to the name's middle. It stands behind the name and lets go as the name
+        // leaves for Feeds. Later starts have the fine rings instead.
+        if (leadMs > 0f && !rings) {
+            val since = raw + leadMs
+            val circleInk = firstCircleInk(since, leadMs, clock)
+            if (circleInk > 0f) Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = circleInk }) {
+                val grown = firstCircleGrown(since)
+                val glide = firstCircleGlide(since)
+                val to = Offset(screenW / 2f, ringMid0)
+                val from = disc ?: to
+                val r0 = 32.dp.toPx() // the hand disc's own size
+                drawPickerShape(Offset(from.x + (to.x - from.x) * glide, from.y + (to.y - from.y) * glide), r0 + (restW * RING_PART - r0) * grown, 2f, since, dark)
+            }
         }
 
         // Lede (owner, 24 Dec: "the fine rings only in the opening by style animation"): behind the name, Pick your

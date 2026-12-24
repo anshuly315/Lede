@@ -56,6 +56,28 @@ internal fun signalRingInk(ms: Float, clock: SignalClock): Float {
     return 1f - x * x * (3f - 2f * x)
 }
 
+// ---- The first start's circle (owner, 24 Dec: "that pickers circle is good maybe that can be used in first startup itself") ----
+// As Expressive's shape glides behind the name, Classic's hand disc grows into the circle of Pick your style. Times
+// are in ms from the start of the hand-over (the lead-in included), so its two halves draw one and the same circle.
+
+/** The circle leaves the hand disc here and is whole behind the name here, as the letters settle. */
+internal const val CIRCLE_FROM = 150f
+internal const val CIRCLE_WHOLE = 1700f
+
+private fun smooth(x: Float): Float = x.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+
+/** How far the circle has grown at [u] (0 the hand disc's size, 1 whole). */
+internal fun firstCircleGrown(u: Float): Float = smooth((u - CIRCLE_FROM) / (CIRCLE_WHOLE - CIRCLE_FROM))
+
+/** How far it has come from the hand disc to the name's middle: it is there a little before it is whole. */
+internal fun firstCircleGlide(u: Float): Float = (firstCircleGrown(u) * 1.1f).coerceAtMost(1f)
+
+/** Its ink: in as the disc sets off, whole while the picture stands, gone a little before the name lands on Feeds. */
+internal fun firstCircleInk(u: Float, lead: Float, clock: SignalClock): Float {
+    val t = u - lead
+    return smooth((u - 100f) / 350f) * (1f - smooth((t - clock.flyFrom) / (clock.total - 100f - clock.flyFrom)))
+}
+
 /** The gap that lets dashes [on] long go round a ring of [circumference] a whole number of times: no odd dash where it closes. */
 internal fun wholeDashGap(circumference: Float, on: Float, gap: Float): Float {
     val n = (circumference / (on + gap)).roundToInt().coerceAtLeast(1)

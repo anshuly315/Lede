@@ -119,4 +119,39 @@ class SignalClockTest {
         // A ring too small for even one dash and gap still gets one.
         assertTrue(wholeDashGap(5f, 3f, 9f) > 0f)
     }
+
+    // ---- The first start's circle (owner, 24 Dec) ----
+
+    @Test fun theFirstStartsCircle_growsOutOfTheHandDisc_andIsWholeBeforeThePictureIs() {
+        assertEquals(0f, firstCircleGrown(0f), 0f)
+        assertEquals(0f, firstCircleGrown(CIRCLE_FROM), 0f)
+        assertEquals(1f, firstCircleGrown(CIRCLE_WHOLE), 0f)
+        var last = 0f
+        var u = 0f
+        while (u <= 4000f) { val g = firstCircleGrown(u); assertTrue("never shrinks at $u", g >= last); last = g; u += 25f }
+        assertTrue("whole before the name, curves and tagline are", CIRCLE_WHOLE < CLASSIC_LEAD + SIGNAL_WHOLE)
+        // it reaches the name's middle a little before it is whole, and never overshoots
+        assertEquals(1f, firstCircleGlide(CIRCLE_WHOLE), 0f)
+        assertTrue(firstCircleGlide(1300f) > firstCircleGrown(1300f))
+        assertTrue(firstCircleGlide(4000f) <= 1f)
+    }
+
+    @Test fun theCircle_standsWhileThePictureStands_andIsGoneBeforeTheNameLands() {
+        val c = SIGNAL_FIRST
+        assertEquals(0f, firstCircleInk(0f, CLASSIC_LEAD, c), 0f)
+        assertEquals(1f, firstCircleInk(CLASSIC_LEAD + SIGNAL_WHOLE, CLASSIC_LEAD, c), 0f)
+        assertEquals("still whole when the name sets off", 1f, firstCircleInk(CLASSIC_LEAD + c.flyFrom, CLASSIC_LEAD, c), 0f)
+        assertTrue(firstCircleInk(CLASSIC_LEAD + (c.flyFrom + c.total) / 2f, CLASSIC_LEAD, c) in 0.2f..0.8f)
+        assertEquals(0f, firstCircleInk(CLASSIC_LEAD + c.total - 100f, CLASSIC_LEAD, c), 0f)
+        assertEquals(0f, firstCircleInk(CLASSIC_LEAD + c.total, CLASSIC_LEAD, c), 0f)
+    }
+
+    @Test fun theHandOversTwoHalves_drawTheSameCircleWhereTheyMeet() {
+        // The first half plays over the Startup page and the second over Feeds; each has its own clock, so the circle
+        // depends on the time alone. At the cut it is whole, in place and at full ink: nothing can jump.
+        val cut = StartStyle.Classic.bridgeSplit()
+        assertEquals(1f, firstCircleGrown(cut), 0f)
+        assertEquals(1f, firstCircleGlide(cut), 0f)
+        assertEquals(1f, firstCircleInk(cut, CLASSIC_LEAD, SIGNAL_FIRST), 0f)
+    }
 }
