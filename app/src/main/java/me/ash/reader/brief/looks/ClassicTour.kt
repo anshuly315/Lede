@@ -65,6 +65,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import me.ash.reader.brief.brand.MARK_H
 import me.ash.reader.brief.brand.MARK_W
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 
 // Lede (startup v2, owner 14 Dec): the Classic tour ("B + C"). A flat page: Skip top left and three dashes top right,
 // an ink double rule, the big centred wordmark, NEWS, UNDERSTOOD., a full-width orange rule, then a large serif
@@ -250,7 +252,8 @@ private fun ClassicTopics(f: TourFrame) {
                                 Row(
                                     Modifier.weight(1f).height(cellH).border(.5.dp, pal.hairline)
                                         .background(if (on) scheme.primary else Color.Transparent)
-                                        .clickable(enabled = !f.preview) { LedeHaptics.tick(); f.ui.onToggle(interest.key) }
+                                        // Lede (audit, 24 Dec, accessibility): a picked topic is read out as picked (it only looked picked).
+                                        .toggleable(value = on, enabled = !f.preview, role = Role.Checkbox) { LedeHaptics.tick(); f.ui.onToggle(interest.key) }
                                         .padding(start = 12.dp, end = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {

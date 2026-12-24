@@ -65,6 +65,9 @@ import me.ash.reader.brief.brand.LedeWordmark
 import kotlin.math.abs
 import androidx.compose.animation.core.Animatable
 import me.ash.reader.brief.ui.style.LedeMotion
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 
 /** The styles in the order Pick your style shows them. */
 internal val PICK_ORDER = listOf(StartStyle.Eink, StartStyle.Expressive, StartStyle.Classic)
@@ -189,6 +192,10 @@ private fun StylePickerPage(onUse: (StartStyle) -> Unit, onSkip: () -> Unit, pla
                                     val r = (cardCorner(which()).dp.toPx() - wpx / 2f).coerceAtLeast(0f)
                                     drawRoundRect(buttonFill(which(), dark), Offset(wpx / 2f, wpx / 2f), Size(size.width - wpx, size.height - wpx), CornerRadius(r), style = Stroke(wpx))
                                 }
+                                // Lede (audit, 24 Dec, accessibility): the preview is a picture of a page. A screen reader was offered
+                                // its small Skip, Begin and Restore as buttons that do nothing; it now passes over the previews and
+                                // chooses with the three tabs below, which do the same as a tap here.
+                                .clearAndSetSemantics { }
                                 .clickable { scope.launch { pager.animateScrollToPage(i, animationSpec = tween(800, easing = EaseInOutCubic)) } },
                         ) {
                             StylePreview(s, cardW)
@@ -209,7 +216,8 @@ private fun StylePickerPage(onUse: (StartStyle) -> Unit, onSkip: () -> Unit, pla
                                 Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape((radius - 3.dp).coerceAtLeast(2.dp)))
                                     // Lede (owner, 23 Dec): Expressive's chosen tab wears its blue, as its button does.
                                     .background(if (!on) Color.Transparent else if (s == StartStyle.Expressive) buttonFill(1f, dark) else if (dark) Color(0x33FFFFFF) else Color.White)
-                                    .clickable { scope.launch { pager.animateScrollToPage(i, animationSpec = tween(800, easing = EaseInOutCubic)) } },
+                                    // Lede (audit, 24 Dec, accessibility): read out as a tab, with which one is chosen.
+                                    .selectable(selected = on, role = Role.Tab) { scope.launch { pager.animateScrollToPage(i, animationSpec = tween(800, easing = EaseInOutCubic)) } },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(s.label, style = SansLabel.copy(fontSize = 13.5.sp), color = if (on && s == StartStyle.Expressive) (if (dark) Navy else Color.White) else if (on) ink else muted, maxLines = 1)

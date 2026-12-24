@@ -76,6 +76,8 @@ import java.util.Date
 import java.util.Locale
 import me.ash.reader.brief.brand.MAST_RATIO
 import me.ash.reader.brief.ui.LedeText
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 
 // Lede (startup v2, owner 14 Dec): the E-ink tour, a newspaper. Paper and ink only, square corners, no motion: pages
 // step. Welcome is a front page whose picture is "Plate VIII", a small front page with a woodcut sun and a small
@@ -373,7 +375,8 @@ private fun EinkTopics(f: TourFrame) {
                             val on = interest.key in chosen
                             Row(
                                 Modifier.weight(1f).height(rowH).drawBehind { drawRect(scheme.onSurface.copy(alpha = .35f), Offset(0f, size.height - 1f), Size(size.width, 1f)) }
-                                    .clickable(enabled = !f.preview) { LedeHaptics.tick(); f.ui.onToggle(interest.key) },
+                                    // Lede (audit, 24 Dec, accessibility): a picked topic is read out as picked (it only looked picked).
+                                    .toggleable(value = on, enabled = !f.preview, role = Role.Checkbox) { LedeHaptics.tick(); f.ui.onToggle(interest.key) },
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(topicName(interest), style = serif.copy(fontSize = 15.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal), color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

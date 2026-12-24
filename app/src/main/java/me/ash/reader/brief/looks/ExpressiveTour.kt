@@ -72,6 +72,8 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 
 // Lede (startup v2, owner 14 Dec): the Expressive tour. A soft lilac and peach page (deep violet at night), the small
 // wordmark top left, Skip top right, three progress bars, and one coloured shape in the middle that turns and changes
@@ -363,7 +365,8 @@ private fun ExpressiveTiles(f: TourFrame) {
                                 .clip(shape)
                                 .background(if (on) scheme.primaryContainer else scheme.surfaceContainerHigh)
                                 .border(if (on) 2.dp else 0.dp, if (on) scheme.primary else Color.Transparent, shape)
-                                .clickable(enabled = !f.preview) { LedeHaptics.tick(); f.ui.onToggle(interest.key) }
+                                // Lede (audit, 24 Dec, accessibility): a picked topic is read out as picked (it only looked picked).
+                                .toggleable(value = on, enabled = !f.preview, role = Role.Checkbox) { LedeHaptics.tick(); f.ui.onToggle(interest.key) }
                                 .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center,
@@ -381,7 +384,7 @@ private fun ExpressiveTiles(f: TourFrame) {
                             .clip(shape)
                             .background(if (on) scheme.primaryContainer else scheme.surfaceContainerHigh)
                             .border(if (on) 2.dp else 0.dp, if (on) scheme.primary else Color.Transparent, shape)
-                            .clickable(enabled = !f.preview) { LedeHaptics.tick(); f.ui.onToggle(interest.key) }
+                            .toggleable(value = on, enabled = !f.preview, role = Role.Checkbox) { LedeHaptics.tick(); f.ui.onToggle(interest.key) }
                             .padding(horizontal = 6.dp, vertical = if (tight) 4.dp else 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,

@@ -68,6 +68,11 @@ import me.ash.reader.brief.ui.LedeHaptics
 import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.LedeMotion
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 
 /**
  * Lede (owner, 23 Dec: "build the tour", after the feature-tour mock-up he compared with the old cards): Everything
@@ -117,6 +122,9 @@ fun LedeTourPages(onShowMe: (LedeTour.Target) -> Unit, onClose: () -> Unit) {
                             val w by animateDpAsState(if (here) 28.dp else 13.dp, label = "tourMark")
                             Box(
                                 Modifier
+                                    // Lede (audit, 24 Dec, accessibility): each mark says which page it opens and whether it is the
+                                    // one shown; a screen reader was offered nine buttons with no name.
+                                    .semantics { contentDescription = "Page ${i + 1} of ${tourPages.size}"; selected = here; role = Role.Tab }
                                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { scope.launch { pager.animateScrollToPage(i) } }
                                     .padding(vertical = 14.dp).width(w).height(4.dp)
                                     .clip(RoundedCornerShape(if (ink.paper) 0.dp else 2.dp))
