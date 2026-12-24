@@ -28,6 +28,12 @@ object LocalNetwork {
     fun isGranted(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, PERMISSION) == PackageManager.PERMISSION_GRANTED
 
+    /**
+     * Lede (audit, 25 Dec): whether Android has to be asked before [url] can be reached at all. Without the answer
+     * the connection just hangs until it times out, so a server at home could not be added (see HomeNetwork).
+     */
+    fun mustAsk(context: Context, url: String?): Boolean = isAsked && isLocalAddress(url) && !isGranted(context)
+
     /** The address of an account's server (null for the local account). */
     fun serverUrl(account: Account): String? =
         runCatching {
@@ -40,17 +46,22 @@ object LocalNetwork {
             }
             .getOrNull()
 
-    /** True for an address on the home network: private IPv4/IPv6 ranges and local names. */
+    /** True for an address on the home network: private IPv4/IPv6 ranges and local names ("freshrss.lan", or just "nas"). */
     fun isLocalAddress(url: String?): Boolean {
-        val host = url?.let { runCatching { Uri.parse(it).host }.getOrNull() }?.lowercase() ?: return false
+        val address = url?.let { runCatching { Uri.parse(it.trim()) }.getOrNull() } ?: return false
+        // Lede's own feeds have inside addresses ("briefyou://saved-for-later"); only a web address leads to a machine.
+        if (address.scheme?.lowercase() !in setOf("http", "https")) return false
+        val host = address.host?.lowercase()?.removeSurrounding("[", "]") ?: return false
         if (host == "localhost" || host.endsWith(".local") || host.endsWith(".lan") || host.endsWith(".home.arpa")) {
             return true
         }
+        if ('.' !in host && ':' !in host) return host.isNotEmpty() // Lede (25 Dec): a bare name is a machine at home
         val v4 = host.split('.').mapNotNull { it.toIntOrNull() }
         if (v4.size == 4 && host.all { it.isDigit() || it == '.' }) {
             return v4[0] == 10 ||
                 (v4[0] == 192 && v4[1] == 168) ||
                 (v4[0] == 172 && v4[1] in 16..31) ||
+                (v4[0] == 100 && v4[1] in 64..127) || // Lede (25 Dec): the shared range a home VPN such as Tailscale uses
                 (v4[0] == 169 && v4[1] == 254)
         }
         return host.contains(':') && (host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80:"))

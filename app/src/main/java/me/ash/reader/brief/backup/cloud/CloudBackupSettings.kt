@@ -120,6 +120,7 @@ fun CloudBackupRows() {
         var password by remember { mutableStateOf("") }
         var busy by remember { mutableStateOf(false) }
         var error by remember { mutableStateOf<String?>(null) }
+        val home = me.ash.reader.brief.accounts.rememberHomeNetwork() // Lede (audit, 25 Dec): a server at home needs Android's yes first
         InWindowAlertDialog(
             onDismissRequest = { if (!busy) davDialog = false },
             icon = { Icon(Icons.Outlined.Dns, contentDescription = null) },
@@ -155,16 +156,18 @@ fun CloudBackupRows() {
                 TextButton(
                     enabled = !busy && url.isNotBlank() && user.isNotBlank() && password.isNotBlank(),
                     onClick = {
-                        busy = true
                         error = null
-                        scope.launch {
-                            val result = withContext(Dispatchers.IO) { runCatching { WebDavTarget.connect(context, url, user, password) } }
-                            busy = false
-                            if (result.isSuccess) {
-                                davDialog = false
-                                CloudSignIn.connected(context, WebDavTarget)
-                            } else {
-                                error = "Couldn't connect: " + (result.exceptionOrNull()?.message ?: "unknown error")
+                        home.before(url, refused = { error = context.getString(me.ash.reader.R.string.lede_t_home_network_blocked) }) {
+                            busy = true
+                            scope.launch {
+                                val result = withContext(Dispatchers.IO) { runCatching { WebDavTarget.connect(context, url, user, password) } }
+                                busy = false
+                                if (result.isSuccess) {
+                                    davDialog = false
+                                    CloudSignIn.connected(context, WebDavTarget)
+                                } else {
+                                    error = "Couldn't connect: " + (result.exceptionOrNull()?.message ?: "unknown error")
+                                }
                             }
                         }
                     },

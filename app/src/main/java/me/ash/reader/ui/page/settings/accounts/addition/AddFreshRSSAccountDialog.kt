@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LoadingIndicator // Brief You
@@ -27,7 +26,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -45,8 +43,6 @@ import me.ash.reader.domain.model.account.security.FreshRSSSecurityKey
 import me.ash.reader.ui.component.base.RYDialog
 import me.ash.reader.ui.component.base.RYOutlineTextField
 import me.ash.reader.ui.ext.collectAsStateValue
-import me.ash.reader.ui.ext.showToast
-import me.ash.reader.ui.ext.showToastSuspend
 import me.ash.reader.ui.page.common.RouteName
 import me.ash.reader.ui.page.settings.accounts.AccountViewModel
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -54,6 +50,8 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.LocalResources
 import me.ash.reader.brief.accounts.AccountPreset
 import me.ash.reader.brief.accounts.HttpLoginWarning
+import me.ash.reader.brief.accounts.SignInProblem
+import me.ash.reader.brief.accounts.rememberSignIn
 import me.ash.reader.brief.ui.BriefLoading
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -64,11 +62,11 @@ fun AddFreshRSSAccountDialog(
     viewModel: AdditionViewModel = hiltViewModel(),
     accountViewModel: AccountViewModel = hiltViewModel(),
 ) {
-    val context = LocalContext.current
     val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val focusManager = LocalFocusManager.current
     val uiState = viewModel.additionUiState.collectAsStateValue()
     val accountUiState = accountViewModel.accountUiState.collectAsStateValue()
+    val signIn = rememberSignIn(uiState.addFreshRSSAccountDialogVisible) // Lede (audit, 25 Dec): asks for the home network, says what went wrong
     val scope = rememberCoroutineScope()
 
     var freshRSSServerUrl by rememberSaveable { mutableStateOf("") }
@@ -109,8 +107,9 @@ fun AddFreshRSSAccountDialog(
         },
         text = {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState())
+                modifier = Modifier.verticalScroll(signIn.scroll)
             ) {
+                SignInProblem(signIn)
                 Spacer(modifier = Modifier.height(10.dp))
                 RYOutlineTextField(
                     modifier = Modifier.fillMaxWidth(),
@@ -167,24 +166,26 @@ fun AddFreshRSSAccountDialog(
                     if (!freshRSSServerUrl.endsWith("/")) {
                         freshRSSServerUrl += "/"
                     }
-                    accountViewModel.addAccount(
-                        Account(
-                            type = AccountType.FreshRSS,
-                            name = localResources.getString(R.string.fresh_rss),
-                            securityKey = FreshRSSSecurityKey(
-                                serverUrl = freshRSSServerUrl,
-                                username = freshRSSUsername,
-                                password = freshRSSPassword,
-                                clientCertificateAlias = freshRSSClientCertificateAlias,
-                            ).toString(),
-                        )
-                    ) { account, exception ->
-                        if (account == null) {
-                            context.showToast(exception?.message ?: "Not valid credentials")
-                        } else {
-                            viewModel.hideAddFreshRSSAccountDialog()
-                            onBack()
-                            onNavigateToAccountDetails(account.id!!)
+                    signIn.start(freshRSSServerUrl) {
+                        accountViewModel.addAccount(
+                            Account(
+                                type = AccountType.FreshRSS,
+                                name = localResources.getString(R.string.fresh_rss),
+                                securityKey = FreshRSSSecurityKey(
+                                    serverUrl = freshRSSServerUrl,
+                                    username = freshRSSUsername,
+                                    password = freshRSSPassword,
+                                    clientCertificateAlias = freshRSSClientCertificateAlias,
+                                ).toString(),
+                            )
+                        ) { account, exception ->
+                            if (account == null) {
+                                signIn.failed(exception)
+                            } else {
+                                viewModel.hideAddFreshRSSAccountDialog()
+                                onBack()
+                                onNavigateToAccountDetails(account.id!!)
+                            }
                         }
                     }
                 }

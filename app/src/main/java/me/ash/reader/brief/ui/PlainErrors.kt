@@ -25,7 +25,7 @@ fun Throwable.isNoConnection(): Boolean = chain().any { e ->
         }
 }
 
-private fun Throwable.isTimeout(): Boolean = chain().any { it is java.net.SocketTimeoutException }
+internal fun Throwable.isTimeout(): Boolean = chain().any { it is java.net.SocketTimeoutException }
 
 /** This failure and what caused it, a few steps down (a cause can point back at itself). */
 private fun Throwable.chain(): Sequence<Throwable> = generateSequence(this) { it.cause }.take(8)

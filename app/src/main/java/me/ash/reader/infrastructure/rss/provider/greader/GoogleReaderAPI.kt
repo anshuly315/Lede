@@ -71,6 +71,7 @@ private constructor(
 
     suspend fun validCredentials(): Boolean {
         val result = reAuthenticate().onSuccess { authData = it }
+        if (result is ApiResult.NetworkError) throw result.exception // Lede (audit, 25 Dec): not reached is not refused
         return result.isSuccess
     }
 

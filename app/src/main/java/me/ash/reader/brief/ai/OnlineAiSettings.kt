@@ -80,6 +80,10 @@ fun OnlineAiCard(online: OnlineAi) {
     var modelDraft by remember(config.provider, config.model) { mutableStateOf(config.model) }
     val label = config.provider.label
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // Lede (audit, 25 Dec): an AI server at home (Ollama) hung until it timed out, as Android 17 had not been asked.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val home = me.ash.reader.brief.accounts.rememberHomeNetwork()
+    var allowed by remember { mutableStateOf(0) }
     var testing by remember { mutableStateOf(false) }
     var testResult by remember(config.provider) { mutableStateOf<String?>(null) }
     var testOk by remember { mutableStateOf(false) }
@@ -218,11 +222,15 @@ fun OnlineAiCard(online: OnlineAi) {
 
             // Lede: like Feeder and Smart RSS, the models are found by themselves a moment after the
             // key or address changes, and a model the company no longer lists is replaced.
-            LaunchedEffect(config.provider, config.hasKey, config.baseUrl, keyDraft) {
+            LaunchedEffect(config.provider, config.hasKey, config.baseUrl, keyDraft, allowed) {
                 models = null
                 modelsError = null
                 if (!config.hasKey && config.provider != OnlineProvider.Compatible) return@LaunchedEffect
                 if (config.provider == OnlineProvider.Compatible && !config.baseUrl.startsWith("http")) return@LaunchedEffect
+                if (me.ash.reader.brief.app.LocalNetwork.mustAsk(context, config.baseUrl)) {
+                    modelsError = context.getString(me.ash.reader.R.string.lede_t_home_network_test)
+                    return@LaunchedEffect
+                }
                 kotlinx.coroutines.delay(750)
                 loadingModels = true
                 runCatching { online.listModels() }
@@ -282,13 +290,16 @@ fun OnlineAiCard(online: OnlineAi) {
             Button(
                 shape = me.ash.reader.brief.ui.ledeButtonShape(),
                 onClick = {
-                    testing = true
                     testResult = null
-                    scope.launch {
-                        val problem = online.test()
-                        testing = false
-                        testResult = problem ?: "Works. ${config.provider.label} answered with ${online.config.value.model}."
-                        testOk = problem == null
+                    home.before(config.baseUrl, refused = { testOk = false; testResult = context.getString(me.ash.reader.R.string.lede_t_home_network_blocked) }) {
+                        allowed++
+                        testing = true
+                        scope.launch {
+                            val problem = online.test()
+                            testing = false
+                            testResult = problem ?: "Works. ${config.provider.label} answered with ${online.config.value.model}."
+                            testOk = problem == null
+                        }
                     }
                 },
                 enabled = !testing && (config.hasKey || config.provider == OnlineProvider.Compatible),

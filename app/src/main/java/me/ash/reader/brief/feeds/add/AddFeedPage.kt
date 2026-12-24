@@ -1,5 +1,7 @@
 package me.ash.reader.brief.feeds.add
 
+import me.ash.reader.brief.accounts.HomeNetwork
+import me.ash.reader.brief.accounts.rememberHomeNetwork
 import me.ash.reader.brief.ui.plainMessage
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -174,6 +176,7 @@ fun AddFeedPage(
     // that matter are that window's, so they are picked up inside the Dialog below (the ones here are the app's).
     val inDialog = remember { DialogInput() }
     val scope = rememberCoroutineScope()
+    val home = rememberHomeNetwork() // Lede (audit, 25 Dec): a feed on a machine at home needs Android's yes first
     val uiState = viewModel.subscribeUiState.collectAsStateValue()
     val groups by viewModel.groupsFlow.collectAsState()
     val linkState = state.linkState
@@ -294,12 +297,14 @@ fun AddFeedPage(
         // Lede (12 Dec, phone check): the keyboard stayed up over the result ("No feed found"); hide it and let go of the box.
         inDialog.letGo()
         noFeedFor = null
-        follow(text, text, onProblem = { problem ->
-            inDialog.letGo()
-            error = problem
-            // Lede (owner, 12 Dec): a site with no feed at all can still be followed as a web page.
-            if (problem == RssHelper.NO_FEED) noFeedFor = text
-        })
+        home.before(HomeNetwork.typed(text), refused = { error = context.getString(R.string.lede_t_home_network_blocked) }) {
+            follow(text, text, onProblem = { problem ->
+                inDialog.letGo()
+                error = problem
+                // Lede (owner, 12 Dec): a site with no feed at all can still be followed as a web page.
+                if (problem == RssHelper.NO_FEED) noFeedFor = text
+            })
+        }
     }
 
     val followedRaw by viewModel.followedKeys.collectAsState()
@@ -703,6 +708,7 @@ fun AddFeedPage(
                     onFollow = { g, full, notify -> optionsFor = null; follow(url, (page as? AddPage.Site)?.title ?: url, g, full, notify) },
                 )
             }
+            me.ash.reader.brief.motion.LedeToastCard() // Lede (audit, 25 Dec): messages in this window too
             } // Lede: HoldMenuHost
         }
     }

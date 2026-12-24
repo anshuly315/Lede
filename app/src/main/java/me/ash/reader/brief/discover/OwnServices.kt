@@ -180,6 +180,7 @@ fun OwnServiceDialog(k: OwnServices.Kind, onDismiss: () -> Unit) {
     var result by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     var testing by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
+    val home = me.ash.reader.brief.accounts.rememberHomeNetwork() // Lede (audit, 25 Dec): a service at home needs Android's yes first
     InWindowAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(k.label) },
@@ -208,11 +209,16 @@ fun OwnServiceDialog(k: OwnServices.Kind, onDismiss: () -> Unit) {
             Row {
                 if (OwnServices.get(k) != null) TextButton(onClick = { OwnServices.set(context, k, null); onDismiss() }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_remove)) }
                 TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) }
-                TextButton(onClick = { OwnServices.set(context, k, address); onDismiss() }, enabled = address.isNotBlank()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save)) }
+                TextButton(onClick = { val save = { OwnServices.set(context, k, address); onDismiss() }; home.before(address, refused = save, go = save) }, enabled = address.isNotBlank()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save)) }
             }
         },
         dismissButton = {
-            TextButton(enabled = address.isNotBlank() && !testing, onClick = { testing = true; scope.launch { result = OwnServices.test(k, address); testing = false } }) {
+            TextButton(enabled = address.isNotBlank() && !testing, onClick = {
+                home.before(address, refused = { result = false to context.getString(me.ash.reader.R.string.lede_t_home_network_blocked) }) {
+                    testing = true
+                    scope.launch { result = OwnServices.test(k, address); testing = false }
+                }
+            }) {
                 Text(if (testing) "Testing…" else "Test")
             }
         },

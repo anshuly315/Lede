@@ -87,6 +87,15 @@ fun LedeToastHost() {
         if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) LedeToast.setActive(true)
         onDispose { owner.lifecycle.removeObserver(obs); LedeToast.setActive(false) }
     }
+    LedeToastCard()
+}
+
+/**
+ * The message itself. Lede (audit, 25 Dec): Add feeds draws it as well: that page is a window of its own over the app,
+ * so "Couldn't follow this" dropped in behind it and a follow that failed seemed to do nothing.
+ */
+@Composable
+fun LedeToastCard() {
     val m = LedeToast.current ?: return
     val drop = remember(m.id) { Animatable(0f) }
     var leaving by remember(m.id) { mutableStateOf(false) }

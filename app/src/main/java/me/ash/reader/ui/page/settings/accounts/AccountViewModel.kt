@@ -6,11 +6,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -101,8 +103,11 @@ class AccountViewModel @Inject constructor(
     fun addAccount(account: Account, callback: (account: Account?, exception: Exception?) -> Unit) {
         setLoading(true)
         addAccountJob = applicationScope.launch(ioDispatcher) {
+            val before = accountService.currentAccountIdFlow.value // Lede (audit, 25 Dec): where to go back to
             val addAccount = accountService.addAccount(account)
             try {
+                // Lede (audit, 25 Dec): the login is read from the current account, which follows a moment later.
+                accountService.currentAccountFlow.first { it?.id == addAccount.id }
                 val rssService = rssService.get(addAccount.type.id)
                 if (rssService.validCredentials(account)) {
                     rssService.doSyncOneTime()
@@ -113,7 +118,12 @@ class AccountViewModel @Inject constructor(
                     throw Exception("Unauthorized")
                 }
             } catch (e: Exception) {
-                accountService.delete(addAccount.id!!)
+                // Lede (audit, 25 Dec): also when it was cancelled (the unfinished account stayed, and was the one
+                // in use), and back to the account the reader was in, not the first one.
+                withContext(NonCancellable) {
+                    accountService.delete(addAccount.id!!)
+                    before?.let { accountService.getAccountById(it) }?.let { accountService.switch(it) }
+                }
                 withContext(mainDispatcher) {
                     callback(null, e)
                 }
