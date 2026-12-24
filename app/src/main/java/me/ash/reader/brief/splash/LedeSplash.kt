@@ -27,7 +27,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
@@ -135,7 +137,7 @@ private fun ClassicSignal(onFinished: () -> Unit, modifier: Modifier = Modifier)
         LogoAnchor.splashShowing = false
         onFinished()
     }
-    ClassicSignalFrame({ ms.value }, modifier, clock = SIGNAL_LATER, rings = true, details = rememberOpeningDetails())
+    ClassicSignalFrame({ ms.value }, modifier, clock = SIGNAL_LATER, rings = true, details = rememberOpeningDetails(), lights = true)
 }
 
 /**
@@ -168,6 +170,8 @@ private fun ClassicSignalFrame(
     rings: Boolean = false,
     /** Lede (owner, 24 Dec): the date and the two counts set under the rings (later starts); null draws none. */
     details: OpeningDetails? = null,
+    /** Lede (owner, 24 Dec): the Welcome page's two coloured lights on the light page (later starts). */
+    lights: Boolean = false,
 ) {
     val raw = ms()
     val t = raw.coerceAtLeast(0f)
@@ -223,8 +227,16 @@ private fun ClassicSignalFrame(
         Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - fade) * ease(seg(lead, 0f, .7f)) }) {
             val base = if (dark) Color(0xFF0A1A3A) else Color(0xFFF3F6FB)
             drawRect(base)
+            // Lede (owner, 24 Dec: "classic own lights in classic"): the opening "By style" has the two coloured
+            // lights of Classic's Welcome page (ClassicBackground in ClassicTour.kt, the same colours and sizes): a
+            // cool blue one from the top right under the white glow, a warm orange one over it at the point the
+            // wordmark's curves start from. Light page only, as there. They rise in with the glow and stand still.
+            val lit = lights && !dark && glow > 0f
+            val unit = size.width / 360f
+            if (lit) softLight(Color(0xFF2D7FF9), 0.16f * glow, Offset(size.width * 1.1f, -size.height * 0.1f), 500f * unit, 420f * unit, 0.6f)
             val centre = if (dark) Color(0xFF16316B) else Color.White
             drawRect(Brush.radialGradient(listOf(centre.copy(alpha = glow), base.copy(alpha = 0f)), center = Offset(size.width / 2f, size.height * 0.4f), radius = size.maxDimension * 0.6f))
+            if (lit) softLight(Color(0xFFFF8A2A), 0.22f * glow, Offset(restX + 0.8376f * restW, restY + 0.457f * restH), 380f * unit, 380f * unit, 0.6f)
         }
 
         // Lede (owner, 24 Dec: "the fine rings only in the opening by style animation"): behind the name, Pick your
@@ -336,6 +348,11 @@ private fun ClassicSignalFrame(
             )
         }
     }
+}
+
+/** One soft light on the page: [colour] at strength [a] in its middle [c], gone at [end] of its reach ([rx] by [ry] px). */
+private fun DrawScope.softLight(colour: Color, a: Float, c: Offset, rx: Float, ry: Float, end: Float) = scale(1f, ry / rx, c) {
+    drawCircle(Brush.radialGradient(0f to colour.copy(alpha = a), end to colour.copy(alpha = 0f), center = c, radius = rx), rx, c)
 }
 
 /** Room the figures need under the rings: the gap, the date, the numerals, two lines of words, the orange rule. */

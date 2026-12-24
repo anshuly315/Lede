@@ -92,6 +92,9 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import me.ash.reader.brief.looks.StartStyle
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import me.ash.reader.brief.looks.drawExpressiveSky
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextLayoutResult
@@ -249,12 +252,12 @@ fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
     val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
     val ink = if (dark) Color.White else Color(0xFF0E244D)
     val base = if (dark) Color(0xFF0A1A3A) else Color(0xFFF3F6FB)
-    val glowCentre = if (dark) Color(0xFF16316B) else Color.White
     val letters = remember { PathParser().parsePathString(LEDE_LETTERS_PATH).toPath() }
     val swish = remember { PathParser().parsePathString(LEDE_SWISH_PATH).toPath() }
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val details = rememberOpeningDetails()
+    val skyPaint = remember { Paint() }
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val w = with(density) { maxWidth.toPx() }
@@ -314,9 +317,19 @@ fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
 
             fun ringBrush(cx: Float, cy: Float, r: Float): Brush = Brush.linearGradient(listOf(Orange1, Orange2), Offset(cx, cy - r), Offset(cx + r, cy))
 
-            // ---- Background: the plain page and its glow ----
-            drawRect(base)
-            drawRect(Brush.radialGradient(listOf(glowCentre.copy(alpha = glow), base.copy(alpha = 0f)), center = Offset(w / 2f, h * .4f), radius = max(w, h) * .6f))
+            // ---- Background: Expressive's own page ----
+            // Lede (owner, 24 Dec, his pick from the pictures): the soft sky of Expressive's first-start pages (lilac
+            // with its patches of colour by day, deep violet at night). It begins as the system splash's flat colour
+            // and the sky rises in over that, so the hand-over from Android's own splash has no step.
+            if (glow >= 1f) drawExpressiveSky(dark)
+            else {
+                drawRect(base)
+                if (glow > 0f) drawIntoCanvas { canvas ->
+                    canvas.saveLayer(Rect(Offset.Zero, size), skyPaint.apply { alpha = glow })
+                    drawExpressiveSky(dark)
+                    canvas.restore()
+                }
+            }
 
             // ---- The reveal: holes cleared through everything drawn so far ----
             // Lede (owner, 24 Dec: "orange final ring reveal in the form of shapes and no background"): the one opening
