@@ -172,17 +172,20 @@ fun AccountChooser(
                     if (!paper && !dark) drawPath(edge, Color.White.copy(alpha = 0.85f), style = Stroke(14.dp.toPx(), cap = StrokeCap.Round))
                     drawPath(edge, line, style = Stroke((if (paper) 3 else 5).dp.toPx(), cap = StrokeCap.Round))
                 }
-                Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 46.dp)) {
+                // Lede (owner, 24 Dec, pick 2): outside E-ink the heading is in Lede's own font and on one line, set a line
+                // lower so it sits under the sun, with the subtitle close below it and clear of the clouds. The banner
+                // keeps its height (40 + 32 + 4 + 54 is the old 12 + 64 + 8 + 46), so the approved sky and wave do not move.
+                Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = if (paper) 46.dp else 54.dp)) {
                     if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.padding(top = 4.dp).size(44.dp)) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = title)
                     } else Spacer(Modifier.height(12.dp))
                     Text(
                         "Where do your feeds live?",
-                        style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 32.sp), // one line on most phones, so the lists below need little or no scrolling
-                        color = title, modifier = Modifier.padding(top = 12.dp),
+                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 32.sp).let { if (paper) it.copy(fontFamily = FontFamily.Serif) else it }, // one line on most phones, so the lists below need little or no scrolling
+                        color = title, modifier = Modifier.padding(top = if (paper) 12.dp else 40.dp),
                     )
                     // Lede (owner, 8 Dec 21:56): the banner is the same on all three tabs; it used to shrink on Self host and Service.
-                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_lede_reads_your_feeds_wherever_they), style = MaterialTheme.typography.bodyMedium, color = title.copy(alpha = 0.88f), modifier = Modifier.padding(top = 8.dp))
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.feeds_live_subtitle), style = MaterialTheme.typography.bodyMedium, color = title.copy(alpha = 0.88f), modifier = Modifier.padding(top = if (paper) 8.dp else 4.dp))
                 }
             }
             // Lede (owner, 9 Dec, option B): no tabs. Three cards: "On this phone" first and open, then "My server"
@@ -350,7 +353,7 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
                     )
                     Text(
                         "On this phone",
-                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = if (phoneOpen) 24.sp else 20.sp),
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, fontSize = if (phoneOpen) 24.sp else 20.sp).let { if (paper) it.copy(fontFamily = FontFamily.Serif) else it }, // pick 2: Lede's own font outside E-ink
                         color = if (paper) scheme.onSurface else scheme.onSecondaryContainer,
                         modifier = Modifier.padding(top = 10.dp),
                     )
@@ -367,7 +370,7 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
                 Tick("No sign-in, nothing leaves your phone")
                 Tick("Discover, Saved, Add feeds and AI all work")
                 Tick("A backup file moves it to a new phone")
-                Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = onLocal, modifier = Modifier.padding(top = 12.dp).fillMaxWidth().height(52.dp)) { Text(if (firstRun) "Start reading" else "Add a local account") }
+                Button(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = onLocal, modifier = Modifier.padding(top = 12.dp).fillMaxWidth().height(52.dp)) { Text(if (firstRun) "Continue" else "Add a local account") } // pick 2: reading starts two pages later, so "Continue"
             }
         }
 
@@ -380,7 +383,7 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
         )
         }
         val readers = listOf(
-            Triple(1, "My server", "FreshRSS, Miniflux, Tiny Tiny RSS…"),
+            Triple(1, "My server", "FreshRSS, Miniflux, Tiny Tiny RSS, CommaFeed, FeedFerret, Fusion"), // pick 2: every name, on two lines
             Triple(2, "A service", "BazQux, The Old Reader, CommaFeed"),
         )
         val reader: @Composable (Triple<Int, String, String>, Modifier) -> Unit = { (i, title, line), outer ->
@@ -400,7 +403,7 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on), color = me.ash.reader.brief.ui.SelectedLook.content(on))
-                        Text(line, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(line, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     val turn by androidx.compose.animation.core.animateFloatAsState(if (on) 90f else 0f, chooserSpec(), label = "chevron")
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.graphicsLayer { rotationZ = turn })

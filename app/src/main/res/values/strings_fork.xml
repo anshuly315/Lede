@@ -846,6 +846,7 @@
     <string name="lede_bar_and_buttons">Bar &amp; buttons</string>
     <string name="lede_refresh_and_accounts">Refresh &amp; accounts</string>
     <string name="lede_nothing_opens_that">Nothing on this phone could open that.</string> <!-- Lede (owner, 24 Dec, pick 18) -->
+    <string name="feeds_live_subtitle">Lede reads them wherever they are kept.</string> <!-- Lede (owner, 24 Dec, pick 2): under "Where do your feeds live?" -->
     <string name="open_lede_on">Open Lede on</string> <!-- Lede (owner, 24 Dec, pick 12): was "Start page" -->
     <string name="widget_card_desc">One story with its picture</string> <!-- Lede (20 Dec): its own line in the widget list -->
 </resources>
