@@ -93,6 +93,16 @@ import me.ash.reader.ui.page.settings.accounts.addition.AddFeverAccountDialog
 import me.ash.reader.ui.page.settings.accounts.addition.AddFreshRSSAccountDialog
 import me.ash.reader.ui.page.settings.accounts.addition.AddGoogleReaderAccountDialog
 import me.ash.reader.ui.page.settings.accounts.addition.AdditionViewModel
+import android.app.Activity
+import android.content.ContextWrapper
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import me.ash.reader.brief.ui.LocalSettingsSelected
 
 /**
  * Lede (owner, 8 Dec): where the feeds are kept, as three tabs: Local (on this phone), Self host (your
@@ -166,15 +176,21 @@ fun AccountChooser(
     val paper = BriefStyle.paper
     val classic = !paper && BriefStyle.design == DesignStyle.Classic
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val scroll = rememberScrollState()
+    var bannerPx by remember { mutableIntStateOf(0) }
     Surface(color = scheme.surface, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).navigationBarsPadding()) {
             // The banner: the app's colour running into a brighter corner, with the accent line along its lower edge.
-            Box(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().onSizeChanged { bannerPx = it.height }) {
                 val dark = scheme.surface.luminance() < 0.5f
                 val from = if (paper) (if (dark) Color(0xFF2B2B2B) else scheme.onSurface) else androidx.compose.ui.graphics.lerp(scheme.primary, Color.Black, if (dark) 0.72f else 0.62f)
                 val to = if (paper) from else androidx.compose.ui.graphics.lerp(scheme.primary, Color.Black, if (dark) 0.35f else 0.08f)
                 val line = if (paper) Color(0xFFF25200) else scheme.tertiary
                 val title = banner?.title ?: if (paper && !dark) scheme.surface else Color.White
+                // Lede (audit, 24 Dec): the clock and icons at the top stayed dark on the dark banner (seen on a first start in
+                // Classic). While the banner is under them they take the heading's lightness; with the banner scrolled away,
+                // and on leaving the page, the app's own setting is back. Not beside a settings list (two panes).
+                if (LocalSettingsSelected.current == null) BannerStatusIcons(lightIcons = title.luminance() > 0.5f) { bannerPx == 0 || scroll.value < bannerPx / 2 }
                 if (banner != null) Canvas(Modifier.matchParentSize()) { banner.draw(this) }
                 else Canvas(Modifier.matchParentSize()) {
                     val w = size.width; val h = size.height
@@ -219,6 +235,21 @@ fun AccountChooser(
  * its drawing. Null everywhere else, so Settings → Accounts keeps today's banner.
  */
 class ChooserBanner(val title: Color, val draw: DrawScope.() -> Unit)
+
+@Composable
+private fun BannerStatusIcons(lightIcons: Boolean, overBanner: () -> Boolean) {
+    val view = LocalView.current
+    val context = LocalContext.current
+    val over by remember { derivedStateOf(overBanner) }
+    DisposableEffect(lightIcons, over) {
+        var c = context
+        while (c is ContextWrapper && c !is Activity) c = c.baseContext
+        val controller = (c as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
+        val before = controller?.isAppearanceLightStatusBars
+        if (over) controller?.isAppearanceLightStatusBars = !lightIcons
+        onDispose { if (before != null) controller.isAppearanceLightStatusBars = before }
+    }
+}
 
 @Composable
 private fun Tile(icon: ImageVector, bg: Color, fg: Color) {
