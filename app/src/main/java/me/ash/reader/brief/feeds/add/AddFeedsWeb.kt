@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds.add
 
+import me.ash.reader.brief.ui.plainMessage
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -98,7 +99,7 @@ fun WebFeedPane(a: AddFeedsActions, seed: String? = null) { // Lede (12 Dec): [s
             }
             working = false
             result.onSuccess { if (it.second.isEmpty()) note = "No list of stories found there. Try the page that lists them (News, Blog), or say which stories below." else found = it }
-            result.onFailure { note = it.message ?: "Couldn't read that page" }
+            result.onFailure { note = it.plainMessage("Couldn't read that page") }
         }
     }
 

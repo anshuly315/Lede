@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ai
 
+import me.ash.reader.brief.ui.plainMessage
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -210,7 +211,7 @@ constructor(
                 ?: articleText.best(req.articleId, req.html).also { articleHtml = req.articleId to it }
             var latest = ""
             summarizer.runAction(a.prompt, req.title, html)
-                .catch { _action.value = Triple(a.name, it.message ?: "The AI could not answer.", true) ; latest = "" }
+                .catch { _action.value = Triple(a.name, it.plainMessage("The AI could not answer."), true) ; latest = "" }
                 .collect { latest = it; _action.value = Triple(a.name, it, false) }
             if (latest.isNotEmpty()) _action.value = Triple(a.name, latest, true)
         }
@@ -258,7 +259,7 @@ constructor(
             if (headlineOnly(html, req.title)) { _action.value = Triple(style.label, HEADLINE_ONLY, true); return@launch }
             var latest = ""
             summarizer.runAction(prompt, req.title, html)
-                .catch { _action.value = Triple(style.label, it.message ?: "The AI could not answer.", true); latest = "" }
+                .catch { _action.value = Triple(style.label, it.plainMessage("The AI could not answer."), true); latest = "" }
                 .collect { latest = it; _action.value = Triple(style.label, it, false) }
             if (latest.isNotEmpty()) { _action.value = Triple(style.label, latest, true); boxTexts[key] = latest }
         }
@@ -322,7 +323,7 @@ constructor(
                             )
                         is SummaryRequest.Stories -> summarizer.askGist(req.name, req.items, history, q)
                     }
-                    .catch { e -> updateLast { it.copy(done = true, error = e.message ?: "Error") } }
+                    .catch { e -> updateLast { it.copy(done = true, error = e.plainMessage("Error")) } }
                     .collect { text -> updateLast { it.copy(answer = text) } }
                 updateLast { it.copy(done = true) }
             }
@@ -433,7 +434,7 @@ constructor(
         flow
             .catch { e ->
                 failed = true
-                _state.value = SummaryUiState.Error(e.message ?: e.javaClass.simpleName)
+                _state.value = SummaryUiState.Error(e.plainMessage(e.javaClass.simpleName))
             }
             .collect {
                 latest = it
@@ -509,7 +510,7 @@ constructor(
             var latest = ""
             var failed = false
             summarizer.gist(filter.group?.name ?: filter.feed?.name, items, false)
-                .catch { e -> failed = true; _line.value = GistLine.Error(e.message ?: "The AI could not answer.") }
+                .catch { e -> failed = true; _line.value = GistLine.Error(e.plainMessage("The AI could not answer.")) }
                 .collect { latest = it; _line.value = GistLine.Writing(items.size, GistMemory.firstLine(it, true)) }
             if (!failed && latest.isNotBlank()) {
                 GistMemory.put(key, latest)

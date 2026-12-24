@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds.add
 
+import me.ash.reader.brief.ui.plainMessage
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import me.ash.reader.brief.motion.bubbleReveal
@@ -230,7 +231,7 @@ fun AddFeedPage(
         scope.launch {
             val link = runCatching { FeedSourceResolver.resolve(text) }.getOrElse {
                 followingNow = followingNow - text
-                if (onResult != null) onResult(null) else toast(it.message ?: "Couldn't find a feed there")
+                if (onResult != null) onResult(null) else toast(it.plainMessage("Couldn't find a feed there"))
                 return@launch
             }
             // Lede (19 Dec, step 3): [folderName] follows into that folder, made once when the first feed goes there.

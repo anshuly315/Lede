@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds.add
 
+import me.ash.reader.brief.ui.plainMessage
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -238,7 +239,7 @@ object Places {
                         isBrowser = false,
                     )
                     done++
-                }.onFailure { problem = it.message }
+                }.onFailure { problem = it.plainMessage("No answer") }
             }
             when {
                 done == 0 && problem != null -> "Couldn't follow: $problem"
@@ -792,7 +793,7 @@ private fun WebSitesFor(lang: String, places: List<String>, a: AddFeedsActions) 
         runCatching {
             val q = Places.english(lang) + " news " + places.joinToString(" ") { Places.name(it) }
             feedsOnSites(context, OwnServices.search(q, language = lang))
-        }.onSuccess { found = it }.onFailure { problem = it.message ?: "No answer"; found = emptyList() }
+        }.onSuccess { found = it }.onFailure { problem = it.plainMessage("No answer"); found = emptyList() }
     }
     val list = found
     val why = problem

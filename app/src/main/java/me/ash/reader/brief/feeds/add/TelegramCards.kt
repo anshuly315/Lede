@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds.add
 
+import me.ash.reader.brief.ui.plainMessage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +70,7 @@ private fun rememberChannelInfo(name: String): Pair<TelegramFeed.ChannelInfo?, S
         if (info != null || failed != null) return@LaunchedEffect
         runCatching { TelegramFeed.channelInfo(name) }
             .onSuccess { TelegramInfoCache.infos[name.lowercase()] = it }
-            .onFailure { TelegramInfoCache.failed[name.lowercase()] = it.message ?: "Couldn't read the channel" }
+            .onFailure { TelegramInfoCache.failed[name.lowercase()] = it.plainMessage("Couldn't read the channel") }
     }
     return info to failed
 }

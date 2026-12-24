@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.home.feeds.subscribe
 
+import me.ash.reader.brief.ui.plainMessage
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -203,7 +204,7 @@ constructor(
                                 )
                         }
                         .onFailure {
-                            _subscribeState.value = currentState.copy(errorMessage = it.message)
+                            _subscribeState.value = currentState.copy(errorMessage = it.plainMessage())
                         }
                 }
 
@@ -240,7 +241,7 @@ constructor(
                 found.feedLink
             }
             kotlinx.coroutines.withContext(Dispatchers.Main) {
-                onDone(result.exceptionOrNull()?.let { it.message ?: "Couldn't follow this" }, result.getOrNull())
+                onDone(result.exceptionOrNull()?.let { it.plainMessage("Couldn't follow this") }, result.getOrNull())
             }
         }
     }

@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ai
 
+import me.ash.reader.brief.ui.plainMessage
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -314,7 +315,7 @@ class TranslationState {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    error = e.message ?: e.javaClass.simpleName
+                    error = e.plainMessage(e.javaClass.simpleName)
                     status = Status.Failed
                 } finally {
                     // Stopped or finished: nothing stays dimmed.

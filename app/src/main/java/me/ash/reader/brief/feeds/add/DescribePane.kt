@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds.add
 
+import me.ash.reader.brief.ui.plainMessage
 import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.outlined.ExpandMore
 import android.content.Context
@@ -156,7 +157,7 @@ private fun PlatformSection(name: String, term: String, a: AddFeedsActions, sear
     LaunchedEffect(term, retry) {
         found = null; problem = null
         kotlinx.coroutines.delay(450)
-        found = kotlinx.coroutines.withTimeoutOrNull(25_000) { runCatching { search(term) }.getOrElse { problem = it.message; emptyList() } } ?: run { problem = "No answer in 25 s"; emptyList() }
+        found = kotlinx.coroutines.withTimeoutOrNull(25_000) { runCatching { search(term) }.getOrElse { problem = it.plainMessage("No answer"); emptyList() } } ?: run { problem = "No answer in 25 s"; emptyList() }
     }
     ResultsTitle(name)
     val list = found
@@ -355,7 +356,7 @@ fun DescribePane(a: AddFeedsActions) {
             val got = kotlinx.coroutines.withTimeoutOrNull(part.limit) { runCatching { part.load() } }
             when {
                 got == null -> { part.problem = "No answer in ${part.limit / 1000} s"; part.list = emptyList() }
-                got.isFailure -> { part.problem = got.exceptionOrNull()?.message ?: "No answer"; part.list = emptyList() }
+                got.isFailure -> { part.problem = got.exceptionOrNull()?.plainMessage("No answer") ?: "No answer"; part.list = emptyList() }
                 else -> { val (list, why) = got.getOrThrow(); part.problem = why ?: if (list.isEmpty()) "Nothing found for \"$asked\"" else null; part.list = list }
             }
             if (parts.all { it.list != null }) {
@@ -674,7 +675,7 @@ private fun TelegramChannelSearch(a: AddFeedsActions) {
                     FeedCatalogue.Entry("@$name", WebFeed.addressOf("https://t.me/s/$name"), r.title.removeSuffix(" – Telegram").removeSuffix(" - Telegram").take(90), FeedCatalogue.Category.World, "", "", FeedCatalogue.Kind.Telegram)
                 }.distinctBy { it.title.lowercase() }
             }
-            .onFailure { problem = it.message ?: "No answer"; found = emptyList() }
+            .onFailure { problem = it.plainMessage("No answer"); found = emptyList() }
     }
     ResultsTitle("Channels")
     val list = found

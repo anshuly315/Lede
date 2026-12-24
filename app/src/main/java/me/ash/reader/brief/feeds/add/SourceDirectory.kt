@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds.add
 
+import me.ash.reader.brief.ui.plainMessage
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -66,7 +67,7 @@ object SourceDirectory {
                 FeedCatalogue.Kind.YouTube -> youtube(term)
                 else -> emptyList()
             }
-        }.getOrElse { problem = it.message ?: "No answer"; emptyList() } } ?: run { problem = "No answer in 20 s"; emptyList() })
+        }.getOrElse { problem = it.plainMessage("No answer"); emptyList() } } ?: run { problem = "No answer in 20 s"; emptyList() })
         // Lede (19 Dec, discovery step 1): providers added for this tab (Lemmy beside Reddit…), after its own results.
         val more = kotlinx.coroutines.coroutineScope {
             Providers.forKind(kind).map { p ->

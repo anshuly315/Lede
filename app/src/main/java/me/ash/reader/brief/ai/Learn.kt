@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ai
 
+import me.ash.reader.brief.ui.plainMessage
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Headphones
@@ -286,7 +287,7 @@ class LearnSession {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    error = e.message ?: e.javaClass.simpleName
+                    error = e.plainMessage(e.javaClass.simpleName)
                     status = Status.Failed
                 }
             }
@@ -650,7 +651,7 @@ private fun WordSheet(
                 LearnSession.wordPrompt(LedeLanguages.englishName(language)),
                 "Word: $word\nSentence: ${sentenceWith(sentence, word)}",
             ).collect { meaning = it }
-        }.onFailure { if (it is CancellationException) throw it; meaning = "Couldn't get the meaning: ${it.message}" }
+        }.onFailure { if (it is CancellationException) throw it; meaning = "Couldn't get the meaning: ${it.plainMessage()}" }
     }
     SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss) {
