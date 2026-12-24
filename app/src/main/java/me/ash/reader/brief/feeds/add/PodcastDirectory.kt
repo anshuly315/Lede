@@ -9,6 +9,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 6 Dec): finds podcasts the way GlassCast does (GlassCast for Android, PodcastSearch.kt,
@@ -86,12 +87,12 @@ object PodcastIndex {
     private var ready = false
     fun init(context: android.content.Context) {
         if (ready) return
-        val p = context.applicationContext.getSharedPreferences("lede_podcast_index", android.content.Context.MODE_PRIVATE)
+        val p = context.applicationContext.ledePrefs("lede_podcast_index")
         key = p.getString("key", "").orEmpty(); secret = p.getString("secret", "").orEmpty(); ready = true
     }
     fun set(context: android.content.Context, newKey: String, newSecret: String) {
         key = newKey.trim(); secret = newSecret.trim(); ready = true
-        context.applicationContext.getSharedPreferences("lede_podcast_index", android.content.Context.MODE_PRIVATE).edit()
+        context.applicationContext.ledePrefs("lede_podcast_index").edit()
             .putString("key", key).putString("secret", secret).apply()
     }
     val configured get() = key.isNotBlank() && secret.isNotBlank()

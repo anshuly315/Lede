@@ -23,6 +23,7 @@ import timber.log.Timber
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Read aloud.
@@ -83,7 +84,7 @@ class TextToSpeechManager @Inject constructor(
      */
     @Volatile var color: Int? = null
 
-    private val prefs = context.getSharedPreferences("read_aloud", Context.MODE_PRIVATE)
+    private val prefs = context.ledePrefs("read_aloud")
 
     /** Reading speed, 0.8× to 2× in steps of 0.2; the last one used is kept. */
     private val _speed = MutableStateFlow(snap(prefs.getFloat(KEY_SPEED, 1f)))

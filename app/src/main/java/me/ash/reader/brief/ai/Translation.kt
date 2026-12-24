@@ -63,6 +63,7 @@ import me.ash.reader.R
 import me.ash.reader.ui.ext.showToast
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
+import me.ash.reader.brief.backup.ledePrefs
 
 /** The language articles are translated to: the phone's language until another is chosen. */
 object TranslationPrefs {
@@ -75,10 +76,10 @@ object TranslationPrefs {
     fun phoneLanguage(): String = Locale.getDefault().language.ifBlank { "en" }
 
     fun language(context: Context): String =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: phoneLanguage()
+        context.ledePrefs(PREFS).getString(KEY, null) ?: phoneLanguage()
 
     fun setLanguage(context: Context, tag: String) =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(KEY, tag) }
+        context.ledePrefs(PREFS).edit { putString(KEY, tag) }
 
     /** The name shown to the reader, in the reader's language. */
     fun displayName(tag: String): String =

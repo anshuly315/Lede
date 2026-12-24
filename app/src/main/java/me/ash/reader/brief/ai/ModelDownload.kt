@@ -31,6 +31,7 @@ import me.ash.reader.R
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import timber.log.Timber
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 12 Dec): the on-device model comes in three sizes, picked on the size sheet before
@@ -178,7 +179,7 @@ object ModelDownload {
 
     /** Lede: the size being downloaded (or last downloaded): what the part file belongs to. */
     fun size(context: Context): ModelSize =
-        ModelSize.byId(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_SIZE, null)) ?: ModelSize.Standard
+        ModelSize.byId(context.ledePrefs(PREFS).getString(KEY_SIZE, null)) ?: ModelSize.Standard
 
     /** The file's SHA-256 as lowercase hex, read in pieces (the file is gigabytes). */
     fun sha256Of(file: File): String {
@@ -204,7 +205,7 @@ object ModelDownload {
     fun start(context: Context, size: ModelSize = ModelSize.Standard) {
         require(size.url != null) { "${size.modelName} can't be downloaded in the app" }
         // A part file from another size is no use for this one.
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val prefs = context.ledePrefs(PREFS)
         if (prefs.getString(KEY_SIZE, null) != size.id) partialFile(context).delete()
         prefs.edit().putString(KEY_SIZE, size.id).apply()
         val request =

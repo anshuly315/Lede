@@ -154,10 +154,10 @@ fun ColorAndStylePage(
                     Column(modifier = Modifier.fillMaxWidth()) {
                         // Lede (owner, 9 Dec): hold the words "Design style" for Motion
                         // Lede (owner, 21 Dec, notes 1 and 18): E-ink has no motion choices left, so there the heading is plain.
-                        if (me.ash.reader.brief.ui.style.BriefStyle.paper) me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Design style")
-                        else me.ash.reader.brief.ui.RevealSubtitle("Design style", open = motionOpen.value, onToggle = { motionOpen.value = !motionOpen.value })
+                        // Lede (owner, 24 Dec): E-ink has a choice of opening now, so the heading can be held there too (one row).
+                        me.ash.reader.brief.ui.RevealSubtitle("Design style", open = motionOpen.value, onToggle = { motionOpen.value = !motionOpen.value })
                         me.ash.reader.brief.ui.style.DesignPreviewPager() // Lede: the preview is the design style picker
-                        if (!me.ash.reader.brief.ui.style.BriefStyle.paper) me.ash.reader.brief.ui.HoldOptions(motionOpen.value, "Motion") { me.ash.reader.brief.ui.style.MotionHoldOptions() }
+                        me.ash.reader.brief.ui.HoldOptions(motionOpen.value, if (me.ash.reader.brief.ui.style.BriefStyle.paper) "Start-up" else "Motion") { me.ash.reader.brief.ui.style.MotionHoldOptions() }
                         Spacer(modifier = Modifier.height(8.dp))
                     }
                 }

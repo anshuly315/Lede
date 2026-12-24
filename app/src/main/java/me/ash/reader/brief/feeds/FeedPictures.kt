@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import com.rometools.modules.itunes.FeedInformation
 import com.rometools.modules.itunes.ITunes
 import com.rometools.rome.feed.synd.SyndFeed
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * A feed's own picture (a podcast's cover, the feed's logo), kept by feed address, so the feed
@@ -28,7 +29,7 @@ object FeedPictures {
     /** Notes the picture of the feed at [feedUrl] (or forgets it when it has none). */
     fun found(context: Context, feedUrl: String, feed: SyndFeed) {
         val picture = runCatching { of(feed) }.getOrNull()
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val prefs = context.ledePrefs(PREFS)
         if (prefs.getString(feedUrl, null) == picture) return
         prefs.edit { if (picture == null) remove(feedUrl) else putString(feedUrl, picture) }
     }
@@ -37,7 +38,7 @@ object FeedPictures {
     private const val CHOSEN = "brief_feed_pictures_chosen"
     private const val KEEP_CHOSEN_MS = 7 * 24 * 60 * 60 * 1000L
 
-    private fun chosenPrefs(context: Context) = context.getSharedPreferences(CHOSEN, Context.MODE_PRIVATE)
+    private fun chosenPrefs(context: Context) = context.ledePrefs(CHOSEN)
 
     /** Add a feed chose the feed's picture: kept as its icon once the feed is there (see FeedIconOverrides.reapply). */
     fun choose(context: Context, feedUrl: String) = chosenPrefs(context).edit { putLong(feedUrl, System.currentTimeMillis()) }
@@ -75,23 +76,23 @@ object FeedPictures {
     /** Subscribed: the picture found for it is kept. */
     fun keep(context: Context, feedUrl: String) {
         val picture = found.remove(feedUrl) ?: return
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(feedUrl, picture) }
+        context.ledePrefs(PREFS).edit { putString(feedUrl, picture) }
     }
 
     /** The feed was deleted: its picture is forgotten. */
     fun forget(context: Context, feedUrl: String?) {
         feedUrl ?: return
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { remove(feedUrl) }
+        context.ledePrefs(PREFS).edit { remove(feedUrl) }
     }
 
     /** Forgets the pictures of feeds that no longer exist ([feedUrls]: every feed's address). */
     fun sweep(context: Context, feedUrls: Collection<String>) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val prefs = context.ledePrefs(PREFS)
         val known = feedUrls.toHashSet()
         val gone = prefs.all.keys.filterNot { it in known }
         if (gone.isNotEmpty()) prefs.edit { gone.forEach { remove(it) } }
     }
 
     fun get(context: Context, feedUrl: String?): String? =
-        feedUrl?.let { found[it] ?: context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(it, null) }
+        feedUrl?.let { found[it] ?: context.ledePrefs(PREFS).getString(it, null) }
 }

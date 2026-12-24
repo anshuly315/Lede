@@ -42,6 +42,7 @@ import kotlinx.coroutines.withContext
 import me.ash.reader.infrastructure.di.ApplicationScope
 import org.jsoup.Jsoup
 import timber.log.Timber
+import me.ash.reader.brief.backup.ledePrefs
 
 /** What the app knows about the on-device model file. */
 sealed interface ModelState {
@@ -87,7 +88,7 @@ constructor(
     @param:ApplicationScope private val appScope: CoroutineScope,
 ) {
     private val modelFile = File(context.filesDir, "models/summary-model.litertlm")
-    private val prefs = context.getSharedPreferences("ai_settings", Context.MODE_PRIVATE)
+    private val prefs = context.ledePrefs("ai_settings")
     private val engineLock = Mutex()
     private val generationLock = Mutex()
     @Volatile private var engine: Engine? = null

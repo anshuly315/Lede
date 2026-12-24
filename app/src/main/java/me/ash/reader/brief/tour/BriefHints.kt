@@ -48,6 +48,7 @@ import androidx.compose.ui.window.PopupProperties
 import androidx.core.content.edit
 import kotlinx.coroutines.delay
 import me.ash.reader.R
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Where a hint sits: above what it points at, or inside it near the bottom. */
 enum class HintPlacement { Above, InsideBottom, Below } // Lede (21 Dec, note 12): Below, for things at the top of a page
@@ -79,7 +80,7 @@ object BriefHints {
     internal var showing by mutableStateOf<String?>(null)
 
     private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences("brief_hints", Context.MODE_PRIVATE)
+        context.applicationContext.ledePrefs("brief_hints")
 
     /**
      * Bumped whenever a hint is seen or the hints are reset. Every bubble reads it, so one made

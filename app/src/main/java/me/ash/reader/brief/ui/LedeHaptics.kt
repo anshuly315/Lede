@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.core.content.edit
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Lede: how strongly Lede buzzes (Gestures → Haptics). */
 enum class HapticStrength(val label: String) { Off("Off"), Light("Light"), Strong("Strong") }
@@ -53,7 +54,7 @@ object LedeHaptics {
             else @Suppress("DEPRECATION") (c.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)
         val p = prefs(c)
         // The old on/off switch (Gestures → Haptic feedback): off becomes Off.
-        val old = c.getSharedPreferences("lede_gestures", Context.MODE_PRIVATE).getBoolean("haptics", true)
+        val old = c.ledePrefs("lede_gestures").getBoolean("haptics", true)
         strength = HapticStrength.entries.firstOrNull { it.name == p.getString("strength", null) }
             ?: if (old) HapticStrength.Strong else HapticStrength.Off
         taps = p.getBoolean("taps", true)
@@ -63,7 +64,7 @@ object LedeHaptics {
         ready = true
     }
 
-    private fun prefs(c: Context) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = c.ledePrefs(FILE)
 
     fun setStrength(context: Context, value: HapticStrength) {
         init(context); strength = value; prefs(context).edit { putString("strength", value.name) }

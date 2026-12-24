@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.core.content.edit
 import org.jsoup.Jsoup
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (9 Dec, the owner's idea after Google Discover): a story's own text in the list ends with a
@@ -41,14 +42,14 @@ object InlineMore {
 
     fun init(context: Context) {
         if (ready) return
-        on = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean("on", false)
+        on = context.applicationContext.ledePrefs(FILE).getBoolean("on", false)
         ready = true
     }
 
     fun set(context: Context, value: Boolean) {
         init(context)
         on = value
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("on", value) }
+        context.applicationContext.ledePrefs(FILE).edit { putBoolean("on", value) }
     }
 
     fun isOpen(id: String?) = id != null && opened[id] == true

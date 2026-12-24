@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import me.ash.reader.brief.ui.GoogleSansFontFamily
 import me.ash.reader.brief.ui.NewsreaderFontFamily
 import kotlin.math.hypot
+import me.ash.reader.brief.backup.ledePrefs
 
 // Lede (startup v2, owner 14 Dec): each style's opening as the bridge from the first start into Feeds. It is one
 // timeline in two halves: the first plays on the Startup page over the last tour page; at the split the app moves
@@ -553,7 +554,7 @@ internal object EinkEdition {
     /** The count from the last start, so the ear has a number at once. */
     fun recallTopics(context: android.content.Context) {
         if (topics != null) return
-        topics = runCatching { context.applicationContext.getSharedPreferences("lede_opening", android.content.Context.MODE_PRIVATE).getInt("eink_topics", -1) }.getOrNull()?.takeIf { it >= 0 }
+        topics = runCatching { context.applicationContext.ledePrefs("lede_opening").getInt("eink_topics", -1) }.getOrNull()?.takeIf { it >= 0 }
     }
 
     /** Counts it again from the articles (read only) and keeps it for the next start. */
@@ -563,14 +564,14 @@ internal object EinkEdition {
             runCatching {
                 val dao = dagger.hilt.android.EntryPointAccessors.fromApplication(app, me.ash.reader.brief.list.OlderCountDependencies::class.java).articleDao()
                 dao.countGroupsWithNews(app.currentAccountId, java.util.Date(System.currentTimeMillis() - 24 * 60 * 60 * 1000L))
-                    .also { app.getSharedPreferences("lede_opening", android.content.Context.MODE_PRIVATE).edit().putInt("eink_topics", it).apply() }
+                    .also { app.ledePrefs("lede_opening").edit().putInt("eink_topics", it).apply() }
             }.getOrNull()
         } ?: return
         topics = n
     }
 
     fun next(context: android.content.Context): Int {
-        val p = context.applicationContext.getSharedPreferences("lede_opening", android.content.Context.MODE_PRIVATE)
+        val p = context.applicationContext.ledePrefs("lede_opening")
         val n = p.getInt("eink_edition", 0) + 1
         p.edit().putInt("eink_edition", n).apply()
         return n

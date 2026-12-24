@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.core.content.edit
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Feeds whose website icon couldn't be found are looked up again only once a week, instead of on
@@ -52,5 +53,5 @@ object IconLookups {
             .getOrDefault(false)
 
     private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        context.applicationContext.ledePrefs(PREFS)
 }

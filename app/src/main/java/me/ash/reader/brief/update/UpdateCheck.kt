@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.ash.reader.R
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Whether the app looks for a new version when it starts (on by default). Tapping the version in
@@ -31,10 +32,10 @@ object UpdateCheck {
     private const val KEY = "on_start"
 
     fun onStart(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, true)
+        context.ledePrefs(PREFS).getBoolean(KEY, true)
 
     fun setOnStart(context: Context, value: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY, value).apply()
+        context.ledePrefs(PREFS).edit().putBoolean(KEY, value).apply()
     }
 }
 

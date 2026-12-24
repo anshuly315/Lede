@@ -197,6 +197,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import me.ash.reader.brief.ui.FilledTonalButton // Brief You
 import me.ash.reader.brief.ui.rowTitle
+import me.ash.reader.brief.backup.ledePrefs
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from TriageScreen.kt, which had grown to 3387 lines.
 
@@ -227,7 +228,7 @@ internal fun TriageContent(
     // Auto-advance: the delay is remembered between sessions; changing it is a long-press on the
     // play button.
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("triage", android.content.Context.MODE_PRIVATE) }
+    val prefs = remember { context.ledePrefs("triage") }
     var autoSeconds by remember { mutableIntStateOf(prefs.getInt("auto_seconds", 5)) }
     // What auto-advance does when the time is up (Usage settings): skip, mark as read or save.
     val autoAction = remember { TriageAuto.action(context) }

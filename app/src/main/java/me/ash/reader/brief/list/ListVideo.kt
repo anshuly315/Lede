@@ -47,6 +47,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import me.ash.reader.brief.webview.LedeYouTube
 import me.ash.reader.brief.webview.YouTubeCards
+import me.ash.reader.brief.backup.ledePrefs
 
 /*
  * Lede (owner, 12 Dec, option B): YouTube videos play right in the article list, without opening
@@ -113,7 +114,7 @@ object ListVideo {
         !cm.isActiveNetworkMetered && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
     }.getOrDefault(false)
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs(PREFS)
 }
 
 /**

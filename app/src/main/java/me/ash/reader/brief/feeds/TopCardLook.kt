@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 17-19 Dec): the Feeds page's top card has three looks to pick from. [Art] is the
@@ -36,5 +37,5 @@ object TopCard {
         prefs(context).edit { putString("look", value.name) }
     }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("lede_top_card", Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs("lede_top_card")
 }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import me.ash.reader.R
+import me.ash.reader.brief.backup.ledePrefs
 
 /** How an article looks in the list: text only, a small picture beside the text (Read You's), or a card. */
 enum class ListMode(val title: Int, val desc: Int) {
@@ -243,7 +244,7 @@ object BriefLook {
         ready = true
     }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs(FILE)
 
     /** Lede (adaptive UI, owner 9 Dec): a layout has been picked; until then a wide list starts in Cards. */
     val modePicked: Boolean get() = lookKey() in modePicks

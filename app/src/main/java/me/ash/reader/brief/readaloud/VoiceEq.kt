@@ -11,6 +11,7 @@ import androidx.core.content.edit
 import timber.log.Timber
 import kotlin.math.abs
 import kotlin.math.ln
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede: an equalizer for read aloud (like AstraRead's): presets (Normal, Bass boost, Treble boost,
@@ -146,5 +147,5 @@ object VoiceEq {
     /** Whether any band is moved (for the switch's line). */
     fun isFlat(): Boolean = gains().all { abs(it) < 0.01f }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("lede_voice_eq", Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs("lede_voice_eq")
 }

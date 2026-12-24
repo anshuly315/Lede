@@ -24,6 +24,7 @@ import me.ash.reader.infrastructure.preference.LocalFlowArticleListFeedName
 import me.ash.reader.infrastructure.preference.LocalFlowArticleListImage
 import me.ash.reader.infrastructure.preference.LocalFlowArticleListTime
 import org.json.JSONObject
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Lede: the day look. Warm and Gray tint the backgrounds and text in light mode; the chosen colour keeps the buttons. */
 enum class LedeTheme(val label: String) { Normal("Normal"), Warm("Warm"), Gray("Gray") }
@@ -187,7 +188,7 @@ object ListLook {
     fun keyOf(feedId: String?, groupId: String?): String? =
         feedId?.let { "feed:$it" } ?: groupId?.let { "group:$it" }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs(FILE)
 
     fun init(context: Context) {
         if (ready) return

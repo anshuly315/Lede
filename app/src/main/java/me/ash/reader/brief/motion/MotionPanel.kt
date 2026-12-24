@@ -83,6 +83,8 @@ fun MotionPanel(onOpening: () -> Unit) {
     // Lede (owner, 21 Dec, note 18): Triage cards is set in Startup & alerts only (Triage mode, the same setting).
     // Lede (owner, 21 Dec, notes 1 and 13, remaining-notes board): every row is a plain setting row, so the card is
     // even; a two-choice setting switches in place instead of opening a sheet; shorter names.
+    // Lede (owner, 24 Dec): E-ink has two openings now (the icon in ink, or the masthead), so this one row shows there.
+    if (paper) StartUpRow(onOpening)
     if (!paper) {
         val levels = listOf(MotionLevel.Full, MotionLevel.Fast, MotionLevel.Off)
         val level = if (LedeMotion.level == MotionLevel.System) MotionLevel.Full else LedeMotion.level
@@ -95,11 +97,7 @@ fun MotionPanel(onOpening: () -> Unit) {
         SettingItem(title = "Held menus", desc = MotionExtras.hold.label, icon = Icons.Outlined.TouchApp, onClick = { MotionExtras.setHold(context, HoldStyle.entries[(MotionExtras.hold.ordinal + 1) % HoldStyle.entries.size]) }) {
             InlineChoice(listOf("Wobble", "Flip"), MotionExtras.hold.ordinal) { MotionExtras.setHold(context, HoldStyle.entries[it]) }
         }
-        SettingItem(title = "Start-up animation", desc = run {
-                // Lede (20 Dec): the Icon opening is the default; the tile names what plays in this style.
-                val icon = me.ash.reader.brief.splash.OpeningPrefs.kind == me.ash.reader.brief.splash.OpeningKind.Icon
-                when (me.ash.reader.brief.looks.StartStyle.current()) { me.ash.reader.brief.looks.StartStyle.Expressive -> if (icon) "Icon" else "Expressive"; me.ash.reader.brief.looks.StartStyle.Classic -> if (icon) "Icon and Signal" else "Classic Signal"; me.ash.reader.brief.looks.StartStyle.Eink -> "Masthead" }
-            }, icon = Icons.Outlined.Slideshow, onClick = onOpening) {}
+        StartUpRow(onOpening)
         SettingItem(
             title = "Tilt pictures",
             desc = "Big pictures shift a little as you tilt the phone",
@@ -339,4 +337,14 @@ private fun PreviewRow(y: Dp, w: Dp, h: Dp, alpha: Float, color: androidx.compos
         Modifier.offset(x = 14.dp, y = y).width(w - 28.dp).height(h)
             .clip(RoundedCornerShape(6.dp)).background(color.copy(alpha = color.alpha * alpha)),
     )
+}
+
+/** The row that leads to the Opening page; it names what plays in this look. */
+@Composable
+private fun StartUpRow(onOpening: () -> Unit) {
+    SettingItem(title = "Start-up animation", desc = run {
+            // Lede (20 Dec): the Icon opening is the default; the tile names what plays in this style.
+            val icon = me.ash.reader.brief.splash.OpeningPrefs.kind == me.ash.reader.brief.splash.OpeningKind.Icon
+            when (me.ash.reader.brief.looks.StartStyle.current()) { me.ash.reader.brief.looks.StartStyle.Expressive -> if (icon) "Icon" else "Expressive"; me.ash.reader.brief.looks.StartStyle.Classic -> if (icon) "Icon and Signal" else "Classic Signal"; me.ash.reader.brief.looks.StartStyle.Eink -> if (icon) "Icon, printed in ink" else "Masthead" }
+        }, icon = Icons.Outlined.Slideshow, onClick = onOpening) {}
 }

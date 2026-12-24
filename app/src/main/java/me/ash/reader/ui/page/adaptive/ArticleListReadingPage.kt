@@ -51,6 +51,7 @@ import me.ash.reader.ui.component.reader.MediumContentWidth
 import me.ash.reader.ui.page.home.flow.FlowPage
 import me.ash.reader.ui.page.home.reading.ReadingPage
 import timber.log.Timber
+import me.ash.reader.brief.backup.ledePrefs
 
 @Parcelize data class ArticleData(val articleId: String, val listIndex: Int? = null) : Parcelable
 
@@ -105,7 +106,7 @@ fun ArticleListReaderPage(
         )
     }
     val ledeCtx = androidx.compose.ui.platform.LocalContext.current
-    val ledeSplitPrefs = remember { ledeCtx.getSharedPreferences("lede_panes", android.content.Context.MODE_PRIVATE) }
+    val ledeSplitPrefs = remember { ledeCtx.ledePrefs("lede_panes") }
     // Lede (owner, 21 Dec): the split is remembered apart for the tablet upright and on its side.
     val ledeSplitKey = if (androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) "split_land" else "split_port"
     val paneExpansionState =

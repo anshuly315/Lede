@@ -83,6 +83,7 @@ import me.ash.reader.domain.model.group.Group
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.page.home.feeds.FeedsViewModel
 import kotlin.math.roundToInt
+import me.ash.reader.brief.backup.ledePrefs
 
 /*
  * Lede (adaptive UI, owner 9 Dec): desktop-style layouts on tablets and open foldables (840 dp and up),
@@ -139,7 +140,7 @@ object LedeDeskPrefs {
         init(context); split = value.coerceIn(0.2f, 0.75f); prefs(context).edit { putFloat("split", split) }
     }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs(FILE)
 }
 
 object LedeDesk {

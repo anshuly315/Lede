@@ -2,6 +2,7 @@ package me.ash.reader.brief.feeds
 
 import android.content.Context
 import androidx.compose.runtime.mutableStateMapOf
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 14 Dec): how many articles the last refresh brought, per account, for the second line of the
@@ -17,7 +18,7 @@ object NewSinceRefresh {
         if (loaded) return
         loaded = true
         runCatching {
-            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all.forEach { (k, v) ->
+            context.applicationContext.ledePrefs(PREFS).all.forEach { (k, v) ->
                 val id = k.toIntOrNull()
                 if (id != null && v is Int) counts[id] = v
             }
@@ -31,7 +32,7 @@ object NewSinceRefresh {
         init(context)
         counts[accountId] = n
         runCatching {
-            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(accountId.toString(), n).apply()
+            context.applicationContext.ledePrefs(PREFS).edit().putInt(accountId.toString(), n).apply()
         }
     }
 }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Lede: one of your own AI actions: a name and the instruction the AI follows on the article. */
 data class AiAction(val id: String, val name: String, val prompt: String, val builtIn: Boolean = false)
@@ -70,7 +71,7 @@ object AiActions {
         }
     }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs(PREFS)
 
     // Lede: Auto AI action, run when an article opens: "" = off, "summary" = the summary only,
     // or an action's id (the summary opens with that action run under it).

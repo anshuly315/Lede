@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.page.settings.SettingItem
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 21 Dec, note 9): which buttons the article page shows. Every button can be taken away, mainly the ones
@@ -56,7 +57,7 @@ object ArticleButtons {
         private set
     fun setBarStyle(context: Context, style: BarStyle) {
         barStyle = style
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("barStyle", style.name) }
+        context.applicationContext.ledePrefs(FILE).edit { putString("barStyle", style.name) }
     }
 
     /** Lede (owner, 21 Dec): a word under each button; off by default, for any style. */
@@ -64,7 +65,7 @@ object ArticleButtons {
         private set
     fun setWords(context: Context, on: Boolean) {
         words = on
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("words", on) }
+        context.applicationContext.ledePrefs(FILE).edit { putBoolean("words", on) }
     }
 
     /**
@@ -72,7 +73,7 @@ object ArticleButtons {
      * they did ("Marked as read"). True while that is still to happen; counts the tap.
      */
     fun tellUnread(context: Context): Boolean {
-        val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        val prefs = context.applicationContext.ledePrefs(FILE)
         val n = prefs.getInt("unreadTold", 0)
         if (n >= 3) return false
         prefs.edit { putInt("unreadTold", n + 1) }
@@ -91,7 +92,7 @@ object ArticleButtons {
 
     fun init(context: Context) {
         if (ready) return
-        val p = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        val p = context.applicationContext.ledePrefs(FILE)
         Button.entries.forEach { shown[it] = p.getBoolean(it.name, true) }
         words = p.getBoolean("words", false)
         barStyle = p.getString("barStyle", null)?.let { n -> BarStyle.entries.firstOrNull { it.name == n } } ?: BarStyle.Arrows
@@ -175,7 +176,7 @@ object ArticleButtons {
 
     private fun save(context: Context, style: BarStyle, list: List<Item>) {
         items[style] = list
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("items_" + style.name, list.joinToString(",") { it.name }) }
+        context.applicationContext.ledePrefs(FILE).edit { putString("items_" + style.name, list.joinToString(",") { it.name }) }
     }
 
     /** Puts [item] at [index] (an item already elsewhere in the bar swaps places with the one there); null removes. */
@@ -208,7 +209,7 @@ object ArticleButtons {
 
     fun reset(context: Context, style: BarStyle) {
         items.remove(style)
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { remove("items_" + style.name) }
+        context.applicationContext.ledePrefs(FILE).edit { remove("items_" + style.name) }
     }
 
     /** Lede (owner, 21 Dec, board 4): the bar's buttons in the order you set (drag the handles on Bar & buttons). */
@@ -218,13 +219,13 @@ object ArticleButtons {
         val i = barOrder.indexOf(b); val j = i + by
         if (i < 0 || j !in barOrder.indices) return
         barOrder.removeAt(i); barOrder.add(j, b)
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("barOrder", barOrder.joinToString(",") { it.name }) }
+        context.applicationContext.ledePrefs(FILE).edit { putString("barOrder", barOrder.joinToString(",") { it.name }) }
     }
 
     fun set(context: Context, b: Button, value: Boolean) {
         init(context)
         shown[b] = value
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean(b.name, value) }
+        context.applicationContext.ledePrefs(FILE).edit { putBoolean(b.name, value) }
     }
 
     /** How many buttons the bar shows (a joined pair counts as two). */

@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.core.content.edit
 import kotlinx.coroutines.launch
 import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 9 Dec, pinch mock-up): how roomy the Feeds tree is. Pinch the Feeds page to step
@@ -49,14 +50,14 @@ object FeedDensity {
 
     fun init(context: Context) {
         if (ready) return
-        level = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getInt("level", 1).coerceIn(0, 2)
+        level = context.applicationContext.ledePrefs(FILE).getInt("level", 1).coerceIn(0, 2)
         ready = true
     }
 
     fun set(context: Context, value: Int) {
         init(context)
         level = value.coerceIn(0, 2)
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putInt("level", level) }
+        context.applicationContext.ledePrefs(FILE).edit { putInt("level", level) }
     }
 
     val compact get() = level == 0

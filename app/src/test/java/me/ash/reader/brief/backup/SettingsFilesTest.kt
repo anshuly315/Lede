@@ -14,7 +14,7 @@ class SettingsFilesTest {
     private val sources: List<File> =
         listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }.walkTopDown().filter { it.extension == "kt" }.toList()
 
-    /** Every name given to getSharedPreferences: written out, or a constant of the same file, or `Owner.CONSTANT`. */
+    /** Every name given to ledePrefs (or, in two old places, getSharedPreferences): written out, or a constant of the same file, or `Owner.CONSTANT`. */
     private fun namesInSources(): Map<String, String> {
         val texts = sources.associateWith { it.readText() }
         val constant = Regex("""const val (\w+)\s*=\s*"([^"]+)"""")
@@ -28,10 +28,10 @@ class SettingsFilesTest {
         val unknown = ArrayList<String>()
         texts.forEach { (file, text) ->
             val here = constant.findAll(text).associate { it.groupValues[1] to it.groupValues[2] }
-            Regex("""getSharedPreferences\(\s*(?:"([^"]+)"|([\w.]+))""").findAll(text).forEach { m ->
+            Regex("""(?:getSharedPreferences|\.ledePrefs)\(\s*(?:"([^"]+)"|([\w.]+))""").findAll(text).forEach { m ->
                 val name = m.groupValues[1].ifEmpty { here[m.groupValues[2]] ?: everywhere[m.groupValues[2]] ?: "" }
                 if (name.isNotEmpty()) found[name] = file.name
-                else if (file.name != "LedeSettingsBackup.kt") unknown += file.name + ": " + m.groupValues[2] // that file loops over the list itself
+                else if (file.name != "LedeSettingsBackup.kt" && file.name != "SettingsFiles.kt") unknown += file.name + ": " + m.groupValues[2] // that file loops over the list itself
             }
         }
         assertEquals("settings files whose name this test could not work out", emptyList<String>(), unknown)
@@ -47,6 +47,13 @@ class SettingsFilesTest {
         val used = namesInSources().keys
         assertEquals("in SettingsFiles but opened nowhere", emptyList<String>(), SettingsFiles.all.filter { it !in used })
         assertEquals(SettingsFiles.all.size, SettingsFiles.all.toSet().size)
+    }
+
+    @Test fun settingsFilesAreOpenedOneWay() {
+        // The backup loops over the list itself; the player service and the first activity are inherited code.
+        val allowed = setOf("SettingsFiles.kt", "LedeSettingsBackup.kt", "PlayerService.kt", "MainActivity.kt")
+        val direct = sources.filter { "getSharedPreferences(" in it.readText() }.map { it.name }.filter { it !in allowed }
+        assertEquals("open settings files with context.ledePrefs(name)", emptyList<String>(), direct)
     }
 
     @Test fun aSecretsFile_isNeverInLedesOwnBackup() {

@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede: the glass look's settings, one place for what three apps do well:
@@ -71,7 +72,7 @@ object BriefGlass {
         ready = true
     }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs(FILE)
 
     fun setBlur(c: Context, v: Float) { init(c); blur = v; prefs(c).edit { putFloat("blur", v) } }
     fun setFrost(c: Context, v: Float) { init(c); frost = v; prefs(c).edit { putFloat("frost", v) } }

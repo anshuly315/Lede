@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (from Brief You a0248da): two switches. Collect reading stats (off: nothing new is counted and the
@@ -27,7 +28,7 @@ object LedeSwitches {
         ready = true
     }
 
-    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = c.applicationContext.ledePrefs(FILE)
 
     fun setCollectStats(context: Context, on: Boolean) { init(context); collectStats = on; prefs(context).edit { putBoolean("collect_stats", on) } }
     fun setPrepareAi(context: Context, on: Boolean) { init(context); prepareAi = on; prefs(context).edit { putBoolean("prepare_ai", on) } }

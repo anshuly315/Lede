@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede: pronunciation rules for read aloud (like AstraRead's): tell every voice how to say a name or a
@@ -69,5 +70,5 @@ object Pronunciation {
         prefs(context).edit { putString("rules", a.toString()) }
     }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("lede_pronunciation", Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs("lede_pronunciation")
 }

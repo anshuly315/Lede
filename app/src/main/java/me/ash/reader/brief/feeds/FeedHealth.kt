@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 8 Dec, after Feed Canary in the RSS toolbox): remembers when a feed first failed to
@@ -19,7 +20,7 @@ object FeedHealth {
     /** Bumped on each change, so the Feeds page redraws. */
     var version by mutableIntStateOf(0); private set
 
-    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = c.applicationContext.ledePrefs(FILE)
 
     fun failed(context: Context, feedId: String, name: String) {
         val p = prefs(context)

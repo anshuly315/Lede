@@ -23,6 +23,7 @@ import java.util.Date
 import java.util.Locale
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede: the header of Briefing, and of For you when it has no picture of the day.
@@ -95,7 +96,7 @@ object LedeProfile {
         prefs(context).edit().putString("name", name).apply()
     }
     private fun prefs(context: android.content.Context) =
-        context.applicationContext.getSharedPreferences("lede_profile", android.content.Context.MODE_PRIVATE)
+        context.applicationContext.ledePrefs("lede_profile")
 }
 
 @Composable

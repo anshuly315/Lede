@@ -13,6 +13,7 @@ import kotlinx.coroutines.sync.withLock
 import me.ash.reader.brief.feeds.add.FeedCatalogue.Category
 import me.ash.reader.brief.foryou.ForYouFetcher
 import me.ash.reader.brief.foryou.GoogleNews
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 8 Dec 23:34): Explore topics shows ten cards, and they are the topics most in the
@@ -76,7 +77,7 @@ object ExploreTrending {
     /** The ten cards to show, the busiest topic first. */
     fun order(context: Context): List<Category> {
         if (!ready) {
-            val p = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            val p = context.applicationContext.ledePrefs(FILE)
             val kept = p.getString("explore_order", null)?.split(',')?.mapNotNull { id -> topics.firstOrNull { it.id == id } }.orEmpty()
             all = (kept + topics).distinct() // a topic added since the last look-up joins at the end
             checkedAt = p.getLong("explore_at", 0L)
@@ -102,7 +103,7 @@ object ExploreTrending {
         if (top.size < 10) return@withLock // no connection, or Google answered with nothing: keep what we had
         all = rank(top, bySection)
         checkedAt = now
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit {
+        context.applicationContext.ledePrefs(FILE).edit {
             putString("explore_order", all.joinToString(",") { it.id })
             putLong("explore_at", now)
         }

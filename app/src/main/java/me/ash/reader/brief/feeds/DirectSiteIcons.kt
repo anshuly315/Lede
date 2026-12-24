@@ -11,6 +11,7 @@ import kotlinx.coroutines.sync.withLock
 import me.ash.reader.infrastructure.di.UserAgentInterceptor
 import me.ash.reader.infrastructure.di.cachingHttpClient
 import okhttp3.OkHttpClient
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 9 Dec): a site's icon taken from the site itself (its home-screen icon, web app icon or
@@ -52,7 +53,7 @@ object DirectSiteIcons {
         memory[host]?.let { return it.takeUnless { v -> v.startsWith(NONE_PREFIX) } }
         return locks.getOrPut(host) { Mutex() }.withLock {
             memory[host]?.let { return@withLock it.takeUnless { v -> v.startsWith(NONE_PREFIX) } }
-            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val prefs = context.ledePrefs(PREFS)
             val kept = prefs.getString(host, null)
             if (kept != null) {
                 val failedAt = kept.removePrefix(NONE_PREFIX).toLongOrNull()

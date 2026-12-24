@@ -10,6 +10,7 @@ import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ash.reader.brief.data.BriefArticleDao
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede: pictures for articles whose feed sends none, after Feeder's "Enhance thumbnails from article
@@ -25,9 +26,9 @@ object PictureFinder {
     private const val MAX_PER_REFRESH = 30
     private const val READ_BYTES = 96 * 1024
 
-    fun enabled(c: Context): Boolean = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ON, true)
+    fun enabled(c: Context): Boolean = c.ledePrefs(PREFS).getBoolean(KEY_ON, true)
 
-    fun setEnabled(c: Context, on: Boolean) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(KEY_ON, on) }
+    fun setEnabled(c: Context, on: Boolean) = c.ledePrefs(PREFS).edit { putBoolean(KEY_ON, on) }
 
     private val META = Regex(
         """<meta\s+[^>]*?(?:property|name)\s*=\s*["'](?:og:image(?::secure_url|:url)?|twitter:image(?::src)?)["'][^>]*?>""",
@@ -39,7 +40,7 @@ object PictureFinder {
     suspend fun afterRefresh(context: Context, dao: BriefArticleDao, accountId: Int) {
         runCatching {
             if (!enabled(context) || !unmetered(context)) return
-            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val prefs = context.ledePrefs(PREFS)
             val tried = prefs.getStringSet(KEY_TRIED, emptySet()).orEmpty().toMutableSet()
             val since = Date(System.currentTimeMillis() - 2 * 86_400_000L)
             val todo = dao.queryWithoutPicture(accountId, since, MAX_PER_REFRESH * 2).filter { it.id !in tried }.take(MAX_PER_REFRESH)

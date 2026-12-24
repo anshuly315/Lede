@@ -100,6 +100,7 @@ import me.ash.reader.domain.model.group.Group
 import me.ash.reader.infrastructure.rss.RssHelper
 import java.util.concurrent.ConcurrentHashMap
 import me.ash.reader.brief.ui.openOrSay
+import me.ash.reader.brief.backup.ledePrefs
 
 /*
  * Lede (Batch D, 5 Dec): the Add feeds pages, after Inoreader's Discover and NewsBlur's Add + Discover
@@ -158,7 +159,7 @@ object AddFeedsPrefs {
 
     fun init(context: Context) {
         if (ready) return
-        val p = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        val p = context.applicationContext.ledePrefs(FILE)
         order = TopicOrder.entries.firstOrNull { it.name == p.getString("order", null) } ?: TopicOrder.Popular
         cards = p.getBoolean("cards", true)
         suggested = p.getBoolean("suggested", false)
@@ -170,32 +171,32 @@ object AddFeedsPrefs {
 
     fun setOrder(context: Context, value: TopicOrder) {
         order = value
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("order", value.name) }
+        context.applicationContext.ledePrefs(FILE).edit { putString("order", value.name) }
     }
 
     fun setFrontTrending(context: Context, on: Boolean) {
         frontTrending = on
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("front_trending", on) }
+        context.applicationContext.ledePrefs(FILE).edit { putBoolean("front_trending", on) }
     }
 
     fun setTrending(context: Context, value: TrendingSource) {
         trending = value
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("trending", value.name) }
+        context.applicationContext.ledePrefs(FILE).edit { putString("trending", value.name) }
     }
 
     fun setTiles(context: Context, value: List<FeedCatalogue.Category>?) {
         tiles = value
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { if (value == null) remove("tiles") else putString("tiles", value.joinToString(",") { it.id }) }
+        context.applicationContext.ledePrefs(FILE).edit { if (value == null) remove("tiles") else putString("tiles", value.joinToString(",") { it.id }) }
     }
 
     fun setSuggested(context: Context, value: Boolean) {
         suggested = value
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("suggested", value) }
+        context.applicationContext.ledePrefs(FILE).edit { putBoolean("suggested", value) }
     }
 
     fun setCards(context: Context, value: Boolean) {
         cards = value
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("cards", value) }
+        context.applicationContext.ledePrefs(FILE).edit { putBoolean("cards", value) }
     }
 }
 
@@ -430,7 +431,7 @@ internal enum class DescribeSource(val key: String, val label: String) {
     Newsletters("news", "Newsletters"), Bluesky("bsky", "Bluesky"), Podcasts("pod", "Podcasts"), Telegram("tg", "Telegram"), Web("web", "The web");
     companion object {
         private val DEFAULT = setOf("ai", "gnews", "yt", "reddit", "news", "pod", "tg", "web")
-        private fun prefs(c: Context) = c.getSharedPreferences("lede_describe", Context.MODE_PRIVATE)
+        private fun prefs(c: Context) = c.ledePrefs("lede_describe")
         fun chosen(c: Context): Set<String> = prefs(c).getStringSet("sources", null)?.toSet() ?: DEFAULT
         fun save(c: Context, keys: Set<String>) = prefs(c).edit().putStringSet("sources", keys).apply()
     }

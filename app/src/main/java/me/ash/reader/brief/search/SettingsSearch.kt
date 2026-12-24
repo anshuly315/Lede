@@ -131,7 +131,7 @@ private val einkHiddenTitles = setOf(
 )
 private val einkHiddenExtras = setOf(
     "Glass looks and fine-tuning", "Two columns of stories on wide screens", "Motion level",
-    "Opening animation", "Confetti when all caught up", "Bar motion",
+    "Confetti when all caught up", "Bar motion", // "Opening animation" is offered in E-ink since 24 Dec
 )
 
 private fun resolve(context: Context): List<Resolved> {

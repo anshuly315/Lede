@@ -13,6 +13,7 @@ import me.ash.reader.brief.data.BriefArticleDao
 import me.ash.reader.domain.repository.ArticleDao
 import org.json.JSONArray
 import org.json.JSONObject
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede: "AI picks after each refresh" (Settings → AI features → AI actions → Automatic). After new
@@ -28,7 +29,7 @@ constructor(
     private val briefDao: BriefArticleDao,
     private val articleDao: ArticleDao,
 ) {
-    private val prefs get() = context.getSharedPreferences("lede_picks", Context.MODE_PRIVATE)
+    private val prefs get() = context.ledePrefs("lede_picks")
 
     /** Runs after a refresh, when the setting is on and an AI is ready. Never throws. */
     suspend fun afterRefresh(accountId: Int) {

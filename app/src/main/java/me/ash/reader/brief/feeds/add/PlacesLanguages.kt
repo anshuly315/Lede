@@ -68,6 +68,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 19 Dec): Add feeds → Places & languages, one tab in place of Countries.
@@ -160,7 +161,7 @@ object Places {
             .filter { it.length in 2..3 }.distinct()
 
     // ---- picks ----
-    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("lede_places", Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = c.applicationContext.ledePrefs("lede_places")
     private fun list(c: Context, key: String) = prefs(c).getString(key, null)?.split(',')?.filter { it.isNotBlank() }
 
     fun pickedPlaces(c: Context): List<String> = list(c, "places") ?: listOf(phonePlace(c))

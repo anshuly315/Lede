@@ -453,10 +453,10 @@ constructor(
     }
 
     /** Read aloud's own settings (see TextToSpeechManager). */
-    private fun readAloudPrefs() = context.getSharedPreferences("read_aloud", Context.MODE_PRIVATE)
+    private fun readAloudPrefs() = context.ledePrefs("read_aloud")
 
     /** The Triage screen's own settings (see TriageScreen). */
-    private fun triagePrefs() = context.getSharedPreferences("triage", Context.MODE_PRIVATE)
+    private fun triagePrefs() = context.ledePrefs("triage")
 
     /** App preferences, without things that only make sense on this phone or this install. */
     private suspend fun portablePreferences(): String {

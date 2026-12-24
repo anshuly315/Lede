@@ -31,6 +31,7 @@ import me.ash.reader.domain.service.AccountService
 import me.ash.reader.infrastructure.preference.LocalSyncInterval
 import me.ash.reader.infrastructure.preference.LocalSyncOnlyOnWiFi
 import me.ash.reader.infrastructure.preference.SyncIntervalPreference
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 12 Dec, ideas board 7a): the live values shown under a few rows of the settings home, where
@@ -78,7 +79,7 @@ private suspend fun readLive(context: Context, interval: SyncIntervalPreference,
 
     // AI: the on-device model when one is downloaded, else the online service when it is set up.
     val model = File(app.filesDir, "models/summary-model.litertlm")
-    val onlinePrefs = app.getSharedPreferences("brief_online_ai", Context.MODE_PRIVATE)
+    val onlinePrefs = app.ledePrefs("brief_online_ai")
     val ai = when {
         model.isFile && model.length() > 0 ->
             listOfNotNull(ModelSize.ofFile(model.length())?.modelName, "on device", "ready", Formatter.formatShortFileSize(context, model.length())).joinToString(" · ")

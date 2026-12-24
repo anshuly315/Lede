@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.ash.reader.brief.ui.Group
 import me.ash.reader.brief.ui.groupShape
+import me.ash.reader.brief.backup.ledePrefs
 
 /*
  * Lede (owner, 9 Dec): the Add feeds search helper. Tapping the box used to fold everything below it
@@ -62,7 +63,7 @@ object AddFeedsRecent {
     fun init(context: Context) {
         if (loaded) return
         loaded = true
-        val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "").orEmpty()
+        val saved = context.ledePrefs(PREFS).getString(KEY, "").orEmpty()
         items.clear()
         items.addAll(saved.split('\n').filter { it.isNotBlank() }.take(MAX))
     }
@@ -83,7 +84,7 @@ object AddFeedsRecent {
     }
 
     private fun save(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, items.joinToString("\n")).apply()
+        context.ledePrefs(PREFS).edit().putString(KEY, items.joinToString("\n")).apply()
     }
 }
 

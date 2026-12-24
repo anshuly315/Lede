@@ -89,6 +89,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
+import me.ash.reader.brief.backup.ledePrefs
 
 // Lede (owner, 6 Dec evening): Indigo is back, so the open card has 15 tiles in 3 rows of 5.
 internal val LedeNamedColours = listOf(
@@ -135,7 +136,7 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
     val expressive = BriefStyle.design == DesignStyle.Expressive
     val (fill, border) = me.ash.reader.brief.ui.lookCardFill()
     // Lede (owner, 21 Dec, note 4): the card folds again; folded it shows the colour in use. Remembered.
-    val foldPrefs = remember { context.getSharedPreferences("lede_colour_card", android.content.Context.MODE_PRIVATE) }
+    val foldPrefs = remember { context.ledePrefs("lede_colour_card") }
     var open by remember { mutableStateOf(foldPrefs.getBoolean("open", true)) }
     fun setOpen(v: Boolean) { open = v; foldPrefs.edit().putBoolean("open", v).apply() }
     val inUse = when {
@@ -226,7 +227,7 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
                     Swatch(day.label, chosenLook == day || chosenLook == night, Modifier.weight(1f), split = day.swatch to night.swatch) {
                         val look = if (darkNow) night else day
                         CustomPrimaryColorPreference.put(context, scope, look.key); ThemeIndexPreference.put(context, scope, 4)
-                        context.getSharedPreferences("lede_look_pairs", android.content.Context.MODE_PRIVATE).edit().putBoolean("done", true).apply()
+                        context.ledePrefs("lede_look_pairs").edit().putBoolean("done", true).apply()
                     }
                 }
             }
@@ -333,10 +334,10 @@ private fun Color.luminanceSimple(): Float = 0.2126f * red + 0.7152f * green + 0
 /** Lede: the last three custom colours (prefs `lede_colours`). */
 object LedeRecentColours {
     fun get(context: android.content.Context): List<String> =
-        context.getSharedPreferences("lede_colours", android.content.Context.MODE_PRIVATE).getString("recent", "")!!.split(',').filter { it.length == 6 }
+        context.ledePrefs("lede_colours").getString("recent", "")!!.split(',').filter { it.length == 6 }
     fun add(context: android.content.Context, hex: String) {
         val list = (listOf(hex.uppercase()) + get(context).filterNot { it.equals(hex, ignoreCase = true) }).take(3)
-        context.getSharedPreferences("lede_colours", android.content.Context.MODE_PRIVATE).edit().putString("recent", list.joinToString(",")).apply()
+        context.ledePrefs("lede_colours").edit().putString("recent", list.joinToString(",")).apply()
     }
 }
 

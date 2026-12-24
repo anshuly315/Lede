@@ -21,6 +21,7 @@ import me.ash.reader.ui.component.base.RadioDialog
 import me.ash.reader.ui.component.base.RadioDialogOption
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.settings.SettingItem
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Triage's auto-advance settings (Usage): what happens to a card when its time is up (skip, mark
@@ -33,7 +34,7 @@ internal object TriageAuto {
     private const val KEY_ACTION = "auto_action"
     val DELAYS = listOf(3, 5, 8, 10, 15, 30)
 
-    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.ledePrefs(PREFS)
 
     fun seconds(context: Context): Int = prefs(context).getInt(KEY_SECONDS, 5)
 

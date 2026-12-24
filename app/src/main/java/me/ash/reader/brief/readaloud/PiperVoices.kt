@@ -21,6 +21,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede: the voices that run on the phone (roadmap items 15 and 16–19), all made by sherpa-onnx:
@@ -495,7 +496,7 @@ object PiperVoices {
         return out
     }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("lede_piper", Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs("lede_piper")
 }
 
 private class Clip(val piece: Int, val offset: Int, val samples: FloatArray, val lastOfPiece: Boolean)

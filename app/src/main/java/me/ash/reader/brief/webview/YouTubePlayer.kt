@@ -48,6 +48,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.edit
 import androidx.compose.ui.graphics.graphicsLayer
 import me.ash.reader.brief.motion.pictureLanding
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Lede: YouTube videos from YouTube feeds — the card look in lists and YouTube's player in the app. */
 object LedeYouTube {
@@ -68,17 +69,17 @@ object LedeYouTube {
 
     /** Play videos inside Lede (YouTube's own player), instead of opening the YouTube app. On by default. */
     fun player(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_PLAYER, true)
+        context.ledePrefs(PREFS).getBoolean(KEY_PLAYER, true)
 
     fun setPlayer(context: Context, on: Boolean) =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(KEY_PLAYER, on) }
+        context.ledePrefs(PREFS).edit { putBoolean(KEY_PLAYER, on) }
 
     /** Show YouTube videos as big picture cards in the article list. On by default. */
     fun cards(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_CARDS, true)
+        context.ledePrefs(PREFS).getBoolean(KEY_CARDS, true)
 
     fun setCards(context: Context, on: Boolean) =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(KEY_CARDS, on) }
+        context.ledePrefs(PREFS).edit { putBoolean(KEY_CARDS, on) }
 
     /**
      * The page that holds YouTube's player. It is loaded with an https address naming the app, so

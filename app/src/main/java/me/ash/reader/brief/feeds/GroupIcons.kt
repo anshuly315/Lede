@@ -11,6 +11,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ash.reader.ui.component.EMOJI_PREFIX
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Icons chosen for groups, like a feed's custom icon: a Material icon, an emoji (older choices) or
@@ -27,7 +28,7 @@ object GroupIcons {
     private var loaded = false
 
     private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        context.applicationContext.ledePrefs(PREFS)
 
     fun load(context: Context) {
         if (loaded) return

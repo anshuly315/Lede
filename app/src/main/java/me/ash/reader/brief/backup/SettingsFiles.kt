@@ -1,5 +1,10 @@
 package me.ash.reader.brief.backup
 
+import android.content.Context
+import android.content.SharedPreferences
+import me.ash.reader.BuildConfig
+import timber.log.Timber
+
 /**
  * Lede (audit, 24 Dec, ARCH-01): every settings file the app keeps (SharedPreferences), in one place, with what
  * may happen to it. Before this, the list of files that hold secrets lived in two XML files and a test, the list
@@ -56,3 +61,15 @@ object SettingsFiles {
 
     val all: List<String> get() = secret + inBackup + thisPhoneOnly
 }
+
+/**
+ * Lede (audit, 24 Dec, ARCH-01): the one way the app opens a settings file. It opens the same file the same way
+ * as before; in a test build it also says so in the log when the file is not named in [SettingsFiles], which
+ * means nobody has decided yet whether it holds a secret or belongs in a backup.
+ */
+fun Context.ledePrefs(file: String): SharedPreferences {
+    if (BuildConfig.DEBUG && file !in knownFiles) Timber.w("settings file not in SettingsFiles: %s", file)
+    return getSharedPreferences(file, Context.MODE_PRIVATE)
+}
+
+private val knownFiles: Set<String> by lazy { SettingsFiles.all.toSet() }

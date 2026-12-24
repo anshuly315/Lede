@@ -53,6 +53,7 @@ import me.ash.reader.ui.component.base.DisplayText
 import me.ash.reader.ui.component.base.FeedbackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
 import me.ash.reader.ui.theme.palette.onLight
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Lede: Briefing. What the day's stories are, who covers them, and Ask AI over your own articles. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -497,7 +498,7 @@ private fun SourceLine(a: ArticleWithFeed, onOpen: (String) -> Unit, headline: S
 
 /** Lede: the Front page's pinch size, kept between visits. */
 object BriefingLook {
-    private fun prefs(c: android.content.Context) = c.getSharedPreferences("lede_briefing_look", android.content.Context.MODE_PRIVATE)
+    private fun prefs(c: android.content.Context) = c.ledePrefs("lede_briefing_look")
     fun level(c: android.content.Context): Float = prefs(c).getFloat("level", 2f)
     fun setLevel(c: android.content.Context, level: Float) = prefs(c).edit().putFloat("level", level).apply()
 }

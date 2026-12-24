@@ -34,6 +34,7 @@ import kotlin.math.sqrt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Accent colors for feed names, taken from each feed's icon.
@@ -56,7 +57,7 @@ object FeedAccent {
         Thread {
                 runCatching {
                     saved =
-                        context.getSharedPreferences("feed_accent_v3", Context.MODE_PRIVATE)
+                        context.ledePrefs("feed_accent_v3")
                             .all.mapNotNull { (k, v) -> (v as? Int)?.let { k to it } }.toMap()
                 }
             }
@@ -87,7 +88,7 @@ object FeedAccent {
             withContext(Dispatchers.IO) {
                 val key = hash(iconUrl)
                 // v3: white and grey icons keep their own faint tint (the old cache said "no colour").
-                val prefs = context.getSharedPreferences("feed_accent_v3", Context.MODE_PRIVATE)
+                val prefs = context.ledePrefs("feed_accent_v3")
                 if (prefs.contains(key)) {
                     prefs.getInt(key, NONE)
                 } else {

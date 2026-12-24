@@ -17,6 +17,7 @@ import me.ash.reader.brief.foryou.ForYouFetcher
 import me.ash.reader.brief.foryou.GoogleNews
 import me.ash.reader.brief.intel.StoryClusters
 import me.ash.reader.infrastructure.rss.RssHelper
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Lede (owner, 23 Dec): what a question about an article may be answered from. Kept on the phone. */
 enum class AskReach(val label: String, val about: String) {
@@ -25,7 +26,7 @@ enum class AskReach(val label: String, val about: String) {
     Web("My feeds and the web", "Also a search outside your feeds, in the places switched on below");
 
     companion object {
-        private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("brief_ask", Context.MODE_PRIVATE)
+        private fun prefs(c: Context) = c.applicationContext.ledePrefs("brief_ask")
         fun of(c: Context): AskReach = entries.getOrElse(prefs(c).getInt("reach", Feeds.ordinal)) { Feeds }
         fun set(c: Context, reach: AskReach) = prefs(c).edit().putInt("reach", reach.ordinal).apply()
     }
@@ -39,8 +40,8 @@ enum class AskSource(val label: String, val about: String, private val byDefault
     Studies("Europe PMC", "The research paper behind a health or science story"),
     Gemini("Gemini's own web search", "Gemini looks things up itself with your key. Only while Gemini is your online provider", byDefault = false);
 
-    fun on(c: Context): Boolean = c.applicationContext.getSharedPreferences("brief_ask", Context.MODE_PRIVATE).getBoolean("source_$name", byDefault)
-    fun set(c: Context, on: Boolean) = c.applicationContext.getSharedPreferences("brief_ask", Context.MODE_PRIVATE).edit().putBoolean("source_$name", on).apply()
+    fun on(c: Context): Boolean = c.applicationContext.ledePrefs("brief_ask").getBoolean("source_$name", byDefault)
+    fun set(c: Context, on: Boolean) = c.applicationContext.ledePrefs("brief_ask").edit().putBoolean("source_$name", on).apply()
 }
 
 /**

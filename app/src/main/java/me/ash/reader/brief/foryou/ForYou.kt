@@ -109,6 +109,7 @@ import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Locale
 import me.ash.reader.brief.ui.openOrSay
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Brief You: "For you", a Discover-like page. Google has no public Discover feed, so this is built
@@ -127,7 +128,7 @@ object ForYouStore {
     private const val FILE = "brief_foryou"
     private val DEFAULT_TOPICS = listOf("Psychiatry", "Mental health", "Medical education", "Health policy India")
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs(FILE)
 
     /** Lede: the size of Discover's stories, pinched with two fingers: 0 compact, 1 standard, 2 large. */
     /** Lede: 0 Headlines, 1 compact, 2 standard, 3 large, 4 Pictures (the old 0–2 scale moves up one). */

@@ -84,6 +84,7 @@ import me.ash.reader.ui.ext.showToast
 import org.json.JSONArray
 import org.json.JSONObject
 import org.jsoup.Jsoup
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Lede: Learn a language. The chosen language and level, and the saved words. */
 object LearnPrefs {
@@ -95,7 +96,7 @@ object LearnPrefs {
 
     val LEVELS = listOf("Beginner", "Intermediate", "Advanced")
 
-    private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = c.ledePrefs(PREFS)
 
     fun language(c: Context): String = prefs(c).getString(KEY_LANGUAGE, null) ?: "es"
     fun setLanguage(c: Context, tag: String) = prefs(c).edit { putString(KEY_LANGUAGE, tag) }

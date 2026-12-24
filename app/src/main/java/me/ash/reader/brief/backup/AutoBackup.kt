@@ -63,7 +63,7 @@ object AutoBackup {
 
     enum class Frequency { Off, Daily, Weekly }
 
-    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.ledePrefs(PREFS)
 
     fun frequency(context: Context): Frequency =
         prefs(context).getInt("frequency", 0).let { Frequency.values().getOrElse(it) { Frequency.Off } }

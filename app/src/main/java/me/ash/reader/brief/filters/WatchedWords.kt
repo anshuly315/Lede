@@ -9,6 +9,7 @@ import java.io.File
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import me.ash.reader.brief.backup.ledePrefs
 
 /** An article a watched word matched, for Recently watched on the Filters page. */
 @Serializable
@@ -134,7 +135,7 @@ object WatchedWords {
     }
 
     private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences("brief_filters", Context.MODE_PRIVATE)
+        context.applicationContext.ledePrefs("brief_filters")
 
     /** A whole word or phrase, any case (the same as muted keywords). */
     fun keywordRegex(word: String): Regex =

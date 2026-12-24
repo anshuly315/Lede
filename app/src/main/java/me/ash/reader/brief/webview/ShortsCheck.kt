@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 21 Dec, note 24): whether a YouTube video is upright (a Short). Channel feeds link Shorts as
@@ -32,7 +33,7 @@ object ShortsCheck {
 
     private fun load(context: Context) {
         if (loaded) return
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all.forEach { (k, v) ->
+        context.applicationContext.ledePrefs(PREFS).all.forEach { (k, v) ->
             if (v is Boolean) known[k] = v
         }
         loaded = true
@@ -59,7 +60,7 @@ object ShortsCheck {
             }
             if (answer != null) {
                 known[id] = answer
-                context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(id, answer) }
+                context.applicationContext.ledePrefs(PREFS).edit { putBoolean(id, answer) }
             }
         } finally {
             asking.remove(id)

@@ -65,7 +65,7 @@ object OnlineCopy {
     private const val WORK = "online_copy"
     private const val MAX = 20L * 1024 * 1024
 
-    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.ledePrefs(PREFS)
     private fun dir(context: Context) = File(context.filesDir, "cloud_backup")
     fun file(context: Context) = File(dir(context), "lede-backup.zip")
     private fun maker(context: Context) = File(dir(context), "made_by")

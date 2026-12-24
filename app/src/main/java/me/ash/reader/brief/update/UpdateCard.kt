@@ -59,6 +59,7 @@ import me.ash.reader.ui.ext.getCurrentVersion
 import me.ash.reader.ui.ext.installLatestApk
 import me.ash.reader.ui.ext.isGitHub
 import me.ash.reader.brief.ui.openOrSay
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Lede: which offered version the card was closed for (prefs `lede_update_card`). */
 private object UpdateCardPrefs {
@@ -69,13 +70,13 @@ private object UpdateCardPrefs {
 
     fun init(context: Context) {
         if (ready) return
-        dismissed = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("dismissed", null)
+        dismissed = context.applicationContext.ledePrefs(FILE).getString("dismissed", null)
         ready = true
     }
 
     fun dismiss(context: Context, version: String) {
         dismissed = version
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("dismissed", version) }
+        context.applicationContext.ledePrefs(FILE).edit { putString("dismissed", version) }
     }
 }
 

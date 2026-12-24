@@ -17,6 +17,7 @@ import me.ash.reader.infrastructure.preference.ReadingFontsPreference
 import me.ash.reader.ui.ext.DataStoreKey
 import me.ash.reader.ui.ext.dataStore
 import me.ash.reader.ui.ext.put
+import me.ash.reader.brief.backup.ledePrefs
 
 /** The colour-scheme styles Smart RSS offers; each is a Material Color Utilities variant. */
 enum class SchemeStyle(val style: PaletteStyle, val title: Int, val desc: Int) {
@@ -129,7 +130,7 @@ object BriefStyle {
     fun init(context: Context) {
         if (ready) return
         ClassicCalm.init(context)
-        val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        val prefs = context.applicationContext.ledePrefs(FILE)
         scheme = SchemeStyle.entries.firstOrNull { it.name == prefs.getString("scheme", null) } ?: SchemeStyle.TonalSpot
         contrast = ContrastLevel.entries.firstOrNull { it.name == prefs.getString("contrast", null) } ?: ContrastLevel.Standard
         glass = prefs.getBoolean("glass", false)
@@ -152,7 +153,7 @@ object BriefStyle {
     }
 
     private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        context.applicationContext.ledePrefs(FILE)
 
     fun setScheme(context: Context, value: SchemeStyle) {
         init(context); scheme = value

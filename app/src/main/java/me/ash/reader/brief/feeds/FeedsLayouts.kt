@@ -51,6 +51,7 @@ import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.domain.model.group.Group
 import me.ash.reader.domain.model.group.GroupWithFeed
 import me.ash.reader.ui.component.FeedIcon
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede: how folders and feeds are laid out on the Feeds page. Standard is the joined list with
@@ -73,11 +74,11 @@ object FeedsLayoutPrefs {
 
     fun init(context: Context) {
         if (ready) return
-        val name = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("layout", null)
+        val name = context.applicationContext.ledePrefs(FILE).getString("layout", null)
         layout = FeedsLayout.entries.firstOrNull { it.name == name } ?: FeedsLayout.Standard
-        val w = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("wide", null) // Lede (adaptive UI)
+        val w = context.applicationContext.ledePrefs(FILE).getString("wide", null) // Lede (adaptive UI)
         wide = FeedsWideLayout.entries.firstOrNull { it.name == w } ?: FeedsWideLayout.SideColumn
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).let {
+        context.applicationContext.ledePrefs(FILE).let {
             folderLine = it.getBoolean("folderLine", true)
             folderTint = it.getBoolean("folderTint", false)
             lightFeeds = it.getBoolean("lightFeeds", true)
@@ -89,7 +90,7 @@ object FeedsLayoutPrefs {
 
     fun set(context: Context, value: FeedsLayout) {
         layout = value
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("layout", value.name) }
+        context.applicationContext.ledePrefs(FILE).edit { putString("layout", value.name) }
     }
 
     /** Lede (owner, 13 Dec): a coloured folder's row gets a thin line in its colour at the start edge (on by default). */
@@ -101,7 +102,7 @@ object FeedsLayoutPrefs {
 
     fun setFolderLine(context: Context, on: Boolean) {
         folderLine = on
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("folderLine", on) }
+        context.applicationContext.ledePrefs(FILE).edit { putBoolean("folderLine", on) }
     }
 
     /** Lede (owner, 14 Dec): Expressive: an open folder's feeds as lighter cards on the folder's own card (on), or as before (off). */
@@ -110,7 +111,7 @@ object FeedsLayoutPrefs {
 
     fun setLightFeeds(context: Context, on: Boolean) {
         lightFeeds = on
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("lightFeeds", on) }
+        context.applicationContext.ledePrefs(FILE).edit { putBoolean("lightFeeds", on) }
     }
 
     /** Lede (owner, 14 Dec): the pinch step after Roomy: roomy rows that also show the folder's feed icons under its name. */
@@ -119,7 +120,7 @@ object FeedsLayoutPrefs {
 
     fun setRowIcons(context: Context, on: Boolean) {
         rowIcons = on
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("rowIcons", on) }
+        context.applicationContext.ledePrefs(FILE).edit { putBoolean("rowIcons", on) }
     }
 
     /** Lede (owner, 21 Dec): the unread counts on Feeds sit in pills, as before design round 2 (off: plain numbers). */
@@ -128,12 +129,12 @@ object FeedsLayoutPrefs {
 
     fun setCountPills(context: Context, on: Boolean) {
         countPills = on
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("countPills", on) }
+        context.applicationContext.ledePrefs(FILE).edit { putBoolean("countPills", on) }
     }
 
     fun setFolderTint(context: Context, on: Boolean) {
         folderTint = on
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("folderTint", on) }
+        context.applicationContext.ledePrefs(FILE).edit { putBoolean("folderTint", on) }
     }
 
     /** Lede (adaptive UI, owner 9 Dec): the Feeds page on wide screens (840 dp and up, with the rail). */
@@ -142,7 +143,7 @@ object FeedsLayoutPrefs {
 
     fun setWide(context: Context, value: FeedsWideLayout) {
         wide = value
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("wide", value.name) }
+        context.applicationContext.ledePrefs(FILE).edit { putString("wide", value.name) }
     }
 }
 

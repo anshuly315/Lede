@@ -2,6 +2,7 @@ package me.ash.reader.brief.readlater
 
 import android.content.Context
 import okhttp3.Request
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 21 Dec, after how Smart RSS reads pages): what Lede's page loader knows about sites.
@@ -34,19 +35,19 @@ object BrowserSites {
     /** Whether [url]'s site needed the hidden browser lately. */
     fun needs(url: String): Boolean {
         val h = host(url) ?: return false
-        val at = app?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.getLong(h, 0L) ?: 0L
+        val at = app?.ledePrefs(PREFS)?.getLong(h, 0L) ?: 0L
         return at > 0L && System.currentTimeMillis() - at < KEEP_MS
     }
 
     fun remember(url: String) {
         if (isReddit(url)) return
         val h = host(url) ?: return
-        app?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.putLong(h, System.currentTimeMillis())?.apply()
+        app?.ledePrefs(PREFS)?.edit()?.putLong(h, System.currentTimeMillis())?.apply()
     }
 
     /** The plain page had the story after all: the site no longer needs the hidden browser. */
     fun forget(url: String) {
         val h = host(url) ?: return
-        app?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.remove(h)?.apply()
+        app?.ledePrefs(PREFS)?.edit()?.remove(h)?.apply()
     }
 }

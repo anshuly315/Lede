@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.compositionContext
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.core.content.edit
 import me.ash.reader.R
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Lede: how much the whole app moves (Hidden settings → Animation). */
 enum class MotionLevel(val title: Int, val desc: Int) {
@@ -121,5 +122,5 @@ object LedeMotion {
         decor.compositionContext = decor.createLifecycleAwareWindowRecomposer(Scale, activity.lifecycle)
     }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs(FILE)
 }

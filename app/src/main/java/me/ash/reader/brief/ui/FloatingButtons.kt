@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.brief.backup.ledePrefs
 
 /*
  * Lede (owner, 18-19 Dec, after Smart RSS): the list's Mark as read and AI buttons can leave the top
@@ -137,7 +138,7 @@ object LedeButtons {
     fun setAiTap(context: Context, tap: AiTap) { aiTap = tap; prefs(context).edit { putString("aiTap", tap.name) } }
     fun setPinchText(context: Context, on: Boolean) { pinchText = on; prefs(context).edit { putBoolean("pinchText", on) } }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("lede_buttons", Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs("lede_buttons")
 }
 
 /** The page's blur while a pop-out is open (Android 12 and later; older phones only get the dim). */

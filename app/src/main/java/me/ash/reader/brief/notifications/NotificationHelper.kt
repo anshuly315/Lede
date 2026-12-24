@@ -27,6 +27,7 @@ import me.ash.reader.infrastructure.di.ApplicationScope
 import me.ash.reader.ui.page.common.ExtraName
 import me.ash.reader.ui.page.common.NotificationGroupName
 import timber.log.Timber
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Posts ONE digest notification for all new articles, instead of one notification per article
@@ -58,7 +59,7 @@ constructor(
             )
         }
 
-    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val prefs = context.ledePrefs(PREFS)
     private val mutex = Mutex()
     private var postJob: Job? = null
 

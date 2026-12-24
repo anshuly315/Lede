@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 19 Dec, plan step 2, services-select-mockup): addresses of services the owner runs himself
@@ -59,7 +60,7 @@ object OwnServices {
     fun init(context: Context) {
         if (app != null) return
         app = context.applicationContext
-        val p = app!!.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        val p = app!!.ledePrefs(FILE)
         Kind.entries.forEach { k ->
             p.getString(k.key, null)?.takeIf { it.isNotBlank() }?.let { addresses[k] = it }
             p.getLong(k.key + "_ok", 0L).takeIf { it > 0 }?.let { worked[k] = it }
@@ -73,7 +74,7 @@ object OwnServices {
     fun set(context: Context, k: Kind, address: String?) {
         init(context)
         val a = address?.trim()?.trimEnd('/')?.let { if (it.isNotEmpty() && !it.startsWith("http")) "https://$it" else it }
-        val e = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+        val e = context.applicationContext.ledePrefs(FILE).edit()
         if (a.isNullOrBlank()) { addresses.remove(k); worked.remove(k); e.remove(k.key).remove(k.key + "_ok") }
         else { if (addresses[k] != a) worked.remove(k); addresses[k] = a; e.putString(k.key, a) }
         e.apply()
@@ -82,7 +83,7 @@ object OwnServices {
     private fun noteWorked(k: Kind) {
         val now = System.currentTimeMillis()
         worked[k] = now
-        app?.getSharedPreferences(FILE, Context.MODE_PRIVATE)?.edit()?.putLong(k.key + "_ok", now)?.apply()
+        app?.ledePrefs(FILE)?.edit()?.putLong(k.key + "_ok", now)?.apply()
     }
 
     private fun read(url: String, accept: String = "*/*"): String {

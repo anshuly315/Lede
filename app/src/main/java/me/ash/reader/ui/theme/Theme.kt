@@ -25,6 +25,7 @@ import me.ash.reader.brief.ui.themeColorSources
 import me.ash.reader.brief.ui.colourLook // Lede (15 Dec)
 import me.ash.reader.ui.theme.palette.dynamic.PresetColor
 import me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme
+import me.ash.reader.brief.backup.ledePrefs
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -63,7 +64,7 @@ fun AppTheme(
         // settings have loaded never count as "done".
         LaunchedEffect(themeIndex, custom) {
             val look = if (themeIndex == 4) custom.colourLook() else null
-            val flags = context.getSharedPreferences("lede_look_pairs", android.content.Context.MODE_PRIVATE)
+            val flags = context.ledePrefs("lede_look_pairs")
             if (look != null && !flags.getBoolean("done", false)) {
                 (if (look.dark) me.ash.reader.infrastructure.preference.DarkThemePreference.ON
                  else me.ash.reader.infrastructure.preference.DarkThemePreference.OFF).put(context, scope)

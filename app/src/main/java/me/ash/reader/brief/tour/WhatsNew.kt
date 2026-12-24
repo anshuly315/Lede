@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 9 Dec): What's new. It covers every release since the one the person last saw, newest first, so
@@ -148,7 +149,7 @@ object WhatsNew {
 
     /** Called once per launch. Returns true when it opened. */
     fun checkOnLaunch(context: Context, fresh: Boolean): Boolean {
-        val p = context.applicationContext.getSharedPreferences("lede_tour", Context.MODE_PRIVATE)
+        val p = context.applicationContext.ledePrefs("lede_tour")
         val seen = p.getString(SEEN, null)
         val newest = releases.first().id
         if (seen == newest) return false

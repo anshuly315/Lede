@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import kotlinx.coroutines.launch
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede: the what's-new tour (roadmap item 20; owner's pick, 28 Nov). Full-screen pages: story-style
@@ -190,7 +191,7 @@ object LedeTour {
         showFeatures()
     }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("lede_tour", Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs("lede_tour")
 }
 
 

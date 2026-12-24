@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 22 Dec: "classic was light and quiet … go with your pick"): Classic's calm defaults, in one switch
@@ -21,13 +22,13 @@ object ClassicCalm {
 
     fun init(context: Context) {
         if (ready) return
-        on = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean("on", true)
+        on = context.applicationContext.ledePrefs(FILE).getBoolean("on", true)
         ready = true
     }
 
     fun set(context: Context, value: Boolean) {
         init(context); on = value
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean("on", value).apply()
+        context.applicationContext.ledePrefs(FILE).edit().putBoolean("on", value).apply()
     }
 
     /** Calm is on and the look is Classic (not E-ink, which sits on Classic's shapes). */

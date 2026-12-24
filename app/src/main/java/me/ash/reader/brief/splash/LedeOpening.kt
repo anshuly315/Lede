@@ -99,6 +99,7 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
+import me.ash.reader.brief.backup.ledePrefs
 
 // ---- Settings (Advanced settings → Motion → Opening animation) ----
 
@@ -143,7 +144,7 @@ object OpeningPrefs {
         ready = true
     }
 
-    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = c.applicationContext.ledePrefs(FILE)
     /** Play full screen (Advanced settings): the next replay plays the opening shown on that page (Icon, or the Expressive one), whatever the style. */
     private var playExpressive = false
     fun playExpressiveOnce() { playExpressive = true; replay++ }

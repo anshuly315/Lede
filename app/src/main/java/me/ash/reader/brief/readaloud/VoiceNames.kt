@@ -15,6 +15,7 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 6 Dec): people's names for the phone engine's voices, which have only codes. Each region
@@ -112,7 +113,7 @@ object VoiceGender {
     fun load(context: Context) {
         if (loaded) return
         loaded = true
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).all.forEach { (k, v) -> if (v is String) known[k] = v }
+        context.applicationContext.ledePrefs(FILE).all.forEach { (k, v) -> if (v is String) known[k] = v }
     }
 
     fun of(name: String): String? = known[name]
@@ -126,7 +127,7 @@ object VoiceGender {
         val tts = TextToSpeech(context.applicationContext, { ready.complete(it == TextToSpeech.SUCCESS) }, engine)
         try {
             if (withTimeoutOrNull(8_000) { ready.await() } != true) return@withContext
-            val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            val prefs = context.applicationContext.ledePrefs(FILE)
             for (v in todo) {
                 val file = File(context.cacheDir, "voice_probe.wav")
                 val done = CompletableDeferred<Boolean>()

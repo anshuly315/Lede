@@ -30,6 +30,7 @@ import me.ash.reader.brief.ui.style.DesignStyle
 import me.ash.reader.brief.ui.style.LedeMotion
 import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.page.settings.SettingItem
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 21 Dec, classic-bar-motion mock-up, ideas 0 to 4): how the bottom bar marks the chosen tab, as switches
@@ -46,7 +47,7 @@ object TabMarks {
 
     fun init(context: Context) {
         if (prefs != null) return
-        val p = context.applicationContext.getSharedPreferences("lede_tab_marks", Context.MODE_PRIVATE)
+        val p = context.applicationContext.ledePrefs("lede_tab_marks")
         prefs = p
         me.ash.reader.brief.ui.style.ClassicCalm.init(context)
         for (l in looks) for (m in Mark.entries) {

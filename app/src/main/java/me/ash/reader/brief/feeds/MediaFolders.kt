@@ -12,6 +12,7 @@ import me.ash.reader.brief.media.ArticleMedia
 import me.ash.reader.brief.media.MediaFiles
 import me.ash.reader.domain.model.group.Group
 import me.ash.reader.domain.service.AbstractRssRepository
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Lede: where Watch & listen sits on the Feeds page. */
 enum class WatchListenPlace(val label: String) { Top("Top"), Bottom("Bottom") }
@@ -57,7 +58,7 @@ object MediaFolders {
         ready = true
     }
 
-    private fun prefs(c: Context) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = c.ledePrefs(FILE)
 
     fun setPlace(context: Context, value: WatchListenPlace) {
         init(context); place = value; prefs(context).edit { putString("place", value.name) }

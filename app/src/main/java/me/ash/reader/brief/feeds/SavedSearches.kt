@@ -78,6 +78,7 @@ import me.ash.reader.brief.foryou.GoogleNews
 import me.ash.reader.brief.foryou.TopicFolders
 import me.ash.reader.brief.ui.ledeButtonShape
 import me.ash.reader.domain.model.feed.Feed
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 19 Dec, step 4, saved-searches-mockup, "use your picks, build pause too"): one editor for
@@ -97,14 +98,14 @@ object Paused {
 
     fun init(c: Context) {
         app = c.applicationContext
-        ids = c.getSharedPreferences(FILE, Context.MODE_PRIVATE).getStringSet("ids", emptySet()).orEmpty().toSet()
+        ids = c.ledePrefs(FILE).getStringSet("ids", emptySet()).orEmpty().toSet()
     }
 
     fun isPaused(feedId: String?) = feedId != null && feedId in ids
 
     fun set(feedId: String, paused: Boolean) {
         ids = if (paused) ids + feedId else ids - feedId
-        app?.getSharedPreferences(FILE, Context.MODE_PRIVATE)?.edit()?.putStringSet("ids", ids)?.apply()
+        app?.ledePrefs(FILE)?.edit()?.putStringSet("ids", ids)?.apply()
         version++
     }
 }

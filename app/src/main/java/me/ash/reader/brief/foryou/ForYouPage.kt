@@ -107,6 +107,7 @@ import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Locale
 import me.ash.reader.brief.ui.openOrSay
+import me.ash.reader.brief.backup.ledePrefs
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from ForYou.kt, which had grown to 1458 lines.
 
@@ -134,7 +135,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     var trendingWindow by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(1) }
     // Lede (owner, 8 Dec, after NewsBlur's and Inoreader's Google News): edition, Top or Newest, and Google's sections.
     var edition by remember { mutableStateOf(GoogleNews.edition(context)) }
-    var topOrder by remember { mutableStateOf(context.getSharedPreferences("brief_foryou", Context.MODE_PRIVATE).getBoolean("top", true)) }
+    var topOrder by remember { mutableStateOf(context.ledePrefs("brief_foryou").getBoolean("top", true)) }
     var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) } // null: your topics
     // Lede (owner, 23 Dec): the page opens with the list it showed last (DiscoverKept) and fetches behind it. A page
     // that comes back from a story finds the very list it was showing (shownStamp is kept with the page), so the
@@ -587,7 +588,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_order), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     me.ash.reader.brief.ui.JoinedChoices(
                         count = 2, selected = if (topOrder) 0 else 1,
-                        onPick = { i -> topOrder = i == 0; context.getSharedPreferences("brief_foryou", Context.MODE_PRIVATE).edit().putBoolean("top", topOrder).apply() },
+                        onPick = { i -> topOrder = i == 0; context.ledePrefs("brief_foryou").edit().putBoolean("top", topOrder).apply() },
                         modifier = Modifier.size(width = 150.dp, height = 40.dp),
                     ) { i, on -> me.ash.reader.brief.ui.JoinedLabel(if (i == 0) "Top" else "Newest", on) }
                 }

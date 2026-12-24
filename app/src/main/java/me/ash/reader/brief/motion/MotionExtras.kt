@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.page.settings.SettingItem
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Lede (9 Dec): how the hold menu opens. */
 enum class HoldStyle(val label: String) { Jelly("Grows with a wobble"), Flip("Flip in, row by row") }
@@ -67,7 +68,7 @@ object MotionExtras {
     fun setDeck(context: Context, value: TriageDeck) { init(context); deck = value; prefs(context).edit { putString("deck", value.name) } }
     fun setConfetti(context: Context, value: Boolean) { init(context); confetti = value; prefs(context).edit { putBoolean("confetti", value) } }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs(FILE)
 }
 
 /** The rows in Advanced settings → Motion (tapping a choice row steps to the next choice). */

@@ -59,7 +59,7 @@ object SafetyNet {
     /** Bumped when the backup set-up changes, so the card and the status line read it again. */
     val changes = mutableIntStateOf(0)
 
-    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.ledePrefs(PREFS)
 
     /** Automatic backup is on and has somewhere to go. */
     fun covered(context: Context): Boolean =

@@ -7,6 +7,7 @@ import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Newsletters read as feeds (through an email-to-feed service like Kill the Newsletter): their
@@ -39,11 +40,11 @@ object EmailContent {
         private set
 
     fun load(context: android.content.Context) {
-        tidyMore = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getBoolean(KEY_TIDY_MORE, true)
+        tidyMore = context.ledePrefs(PREFS).getBoolean(KEY_TIDY_MORE, true)
     }
 
     fun setTidyMore(context: android.content.Context, value: Boolean) {
-        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putBoolean(KEY_TIDY_MORE, value).apply()
+        context.ledePrefs(PREFS).edit().putBoolean(KEY_TIDY_MORE, value).apply()
         tidyMore = value
     }
 

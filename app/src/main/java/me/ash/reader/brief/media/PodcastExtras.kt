@@ -39,6 +39,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ash.reader.brief.ui.BriefLoading
 import org.json.JSONObject
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 8 Dec): an episode's chapters and transcript, from the Podcasting 2.0 tags in its feed
@@ -51,7 +52,7 @@ object PodcastExtras {
     class Line(val startMs: Long?, val text: String)
 
     private const val FILE = "lede_podcast_extras"
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs(FILE)
 
     /** Called for every entry as its feed is read. */
     fun found(context: Context, articleId: String, entry: SyndEntry) {

@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import me.ash.reader.brief.ui.openOrSay
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 19 Dec: "build all four boards", reddit-key-mockup): Reddit refuses apps that read it
@@ -57,7 +58,7 @@ object RedditKey {
     private var token: String? = null
     private var tokenUntil = 0L
 
-    private fun prefs() = app?.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs() = app?.ledePrefs(FILE)
 
     fun init(context: Context) {
         if (app != null) return

@@ -62,6 +62,7 @@ import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.ui.graphics.luminance
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.nav3.key.Route
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede: the settings home, in four short groups (Look & feel, Feeds, Reading & AI, Help) so it reads
@@ -270,11 +271,11 @@ object LedeAdvanced {
     private var ready = false
     fun init(context: android.content.Context) {
         if (ready) return
-        val prefs = context.applicationContext.getSharedPreferences("lede_advanced", android.content.Context.MODE_PRIVATE)
+        val prefs = context.applicationContext.ledePrefs("lede_advanced")
         unlocked = prefs.getBoolean("unlocked", false)
         settingsStep = if (prefs.contains("settingsStep")) prefs.getInt("settingsStep", 2).coerceIn(0, STEPS - 1) else {
             // Once, from the old Settings look (List / Tiles) and Settings header (Banner / Plain title / Compact) choices.
-            val header = context.applicationContext.getSharedPreferences("lede_settings_header", android.content.Context.MODE_PRIVATE).getString("style", null)
+            val header = context.applicationContext.ledePrefs("lede_settings_header").getString("style", null)
             val step = when {
                 prefs.getInt("settingsLook", 0) == 1 -> 3
                 header == SettingsHeaderStyle.Compact.name -> 0
@@ -291,13 +292,13 @@ object LedeAdvanced {
     fun setSettingsStep(context: android.content.Context, step: Int) {
         init(context)
         settingsStep = step.coerceIn(0, STEPS - 1)
-        context.applicationContext.getSharedPreferences("lede_advanced", android.content.Context.MODE_PRIVATE).edit().putInt("settingsStep", settingsStep).apply()
+        context.applicationContext.ledePrefs("lede_advanced").edit().putInt("settingsStep", settingsStep).apply()
         SettingsHeaderPrefs.init(context)
         SettingsHeaderPrefs.set(context, when (settingsStep) { 0 -> SettingsHeaderStyle.Compact; 1 -> SettingsHeaderStyle.Plain; else -> SettingsHeaderStyle.Banner })
     }
     fun set(context: android.content.Context, on: Boolean) {
         unlocked = on
-        context.applicationContext.getSharedPreferences("lede_advanced", android.content.Context.MODE_PRIVATE).edit().putBoolean("unlocked", on).apply()
+        context.applicationContext.ledePrefs("lede_advanced").edit().putBoolean("unlocked", on).apply()
     }
 }
 

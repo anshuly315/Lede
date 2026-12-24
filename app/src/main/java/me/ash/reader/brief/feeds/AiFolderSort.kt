@@ -20,6 +20,7 @@ import me.ash.reader.domain.service.AccountService
 import me.ash.reader.domain.service.RssService
 import me.ash.reader.infrastructure.di.ApplicationScope
 import me.ash.reader.ui.ext.getDefaultGroupId
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 10 Dec): AI sorts feeds into folders. Nothing moves without the review sheet
@@ -61,7 +62,7 @@ class AiFolderSorter @Inject constructor(
     /** What one Move did, so Put back can undo it. */
     data class Moved(val moves: List<Pair<Feed, String>>, val createdGroupIds: List<String>, val folders: Int)
 
-    private val prefs get() = context.getSharedPreferences("lede_ai_folder_sort", Context.MODE_PRIVATE)
+    private val prefs get() = context.ledePrefs("lede_ai_folder_sort")
 
     /** Whether this account can move feeds between folders (not Fever). */
     fun available(): Boolean = runCatching { rssService.get().moveSubscription }.getOrDefault(false)

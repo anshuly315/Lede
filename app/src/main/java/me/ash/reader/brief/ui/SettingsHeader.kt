@@ -60,6 +60,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Lede: how the Settings header is drawn (Advanced settings → Look). */
 enum class SettingsHeaderStyle(val label: String, val desc: String) {
@@ -90,7 +91,7 @@ object SettingsHeaderPrefs {
         prefs(context).edit().putString("style", value.name).apply()
     }
     private fun prefs(context: android.content.Context) =
-        context.applicationContext.getSharedPreferences("lede_settings_header", android.content.Context.MODE_PRIVATE)
+        context.applicationContext.ledePrefs("lede_settings_header")
 }
 
 /** Lede: true when the app uses the Lede colour (the banner keeps the logo's blue and orange). */

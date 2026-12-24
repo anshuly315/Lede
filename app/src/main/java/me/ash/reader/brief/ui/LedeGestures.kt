@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede: what a swipe left or right, or a pull down (or up) on an article does. [Article] (next or
@@ -197,7 +198,7 @@ object LedeGestures {
     fun lastArticle(context: Context): String? = prefs(context).getString("lastArticle", null)
     fun setLastArticle(context: Context, id: String?) = prefs(context).edit { putString("lastArticle", id) }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("lede_gestures", Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs("lede_gestures")
 }
 
 /**

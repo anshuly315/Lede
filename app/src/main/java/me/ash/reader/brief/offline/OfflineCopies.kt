@@ -15,6 +15,7 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import org.jsoup.Jsoup
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Offline copies of starred articles (Read later and Triage saves are starred too): the full text,
@@ -55,14 +56,14 @@ object OfflineCopies {
     enum class Mode { Off, Mobile, Wifi, Both }
 
     fun mode(context: Context): Mode {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val prefs = context.ledePrefs(PREFS)
         prefs.getInt(KEY_MODE, -1).let { if (it in Mode.values().indices) return Mode.values()[it] }
         // Before there were four choices: "Wi-Fi only" on (the default) or off (any connection).
         return if (prefs.getBoolean(KEY_WIFI_ONLY, true)) Mode.Wifi else Mode.Both
     }
 
     fun setMode(context: Context, mode: Mode) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putInt(KEY_MODE, mode.ordinal) }
+        context.ledePrefs(PREFS).edit { putInt(KEY_MODE, mode.ordinal) }
         schedule(context)
     }
 

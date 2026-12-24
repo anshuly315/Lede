@@ -10,6 +10,7 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import okhttp3.Response
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 9 Dec): automatic backups can also go to the cloud (since 12 Dec: Nextcloud or any WebDAV
@@ -25,7 +26,7 @@ import okhttp3.Response
 object CloudBackup {
     internal const val PREFS = "lede_cloud_backup"
 
-    internal fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    internal fun prefs(context: Context) = context.ledePrefs(PREFS)
 
     /** Bumped whenever a service connects, disconnects or backs up, so the settings redraw. */
     val changes = mutableIntStateOf(0)

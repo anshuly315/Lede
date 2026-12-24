@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import me.ash.reader.brief.motion.MotionExtras
 import me.ash.reader.brief.motion.TriageDeck
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 12 Dec, "Brief You ideas" phase 4): how Triage shows the unread articles.
@@ -30,14 +31,14 @@ object TriageModes {
     fun init(context: Context) {
         MotionExtras.init(context)
         current = when {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) == TriageMode.Headlines.name -> TriageMode.Headlines
+            context.ledePrefs(PREFS).getString(KEY, null) == TriageMode.Headlines.name -> TriageMode.Headlines
             MotionExtras.deck == TriageDeck.Deck -> TriageMode.Deck
             else -> TriageMode.Cards
         }
     }
 
     fun set(context: Context, mode: TriageMode) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, mode.name).apply()
+        context.ledePrefs(PREFS).edit().putString(KEY, mode.name).apply()
         if (mode != TriageMode.Headlines) MotionExtras.setDeck(context, if (mode == TriageMode.Deck) TriageDeck.Deck else TriageDeck.Single)
         current = mode
     }

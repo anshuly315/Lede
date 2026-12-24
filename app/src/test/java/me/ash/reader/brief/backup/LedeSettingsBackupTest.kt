@@ -36,6 +36,24 @@ class LedeSettingsBackupTest {
         assertEquals(1.5f, prefs("lede_glass_piece").getFloat("glow_size", 0f), 0.0001f)
     }
 
+    @Test fun aListOfText_goesOutAndComesBack() {
+        prefs("lede_buttons").edit().putStringSet("hidden", setOf("share", "translate")).commit()
+        val file = LedeSettingsBackup.export(context)
+        prefs("lede_buttons").edit().clear().commit()
+        LedeSettingsBackup.restore(context, file)
+        assertEquals(setOf("share", "translate"), prefs("lede_buttons").getStringSet("hidden", null))
+    }
+
+    @Test fun aKindOfValueThisVersionDoesNotKnow_isSkipped_notAnError() {
+        val file = JSONObject().put("lede_top_card", JSONObject()
+            .put("look", JSONObject().put("t", "s").put("v", "Numbers"))
+            .put("later", JSONObject().put("t", "zz").put("v", "from a newer Lede")))
+        prefs("lede_top_card").edit().clear().commit()
+        LedeSettingsBackup.restore(context, file.toString())
+        assertEquals("Numbers", prefs("lede_top_card").getString("look", null))
+        assertFalse(prefs("lede_top_card").contains("later"))
+    }
+
     @Test fun aSecretsFile_isNeverWritten_andNeverReadBack() {
         SettingsFiles.secret.forEach { prefs(it).edit().putString("key", "do-not-leak").commit() }
         val file = LedeSettingsBackup.export(context)

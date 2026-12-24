@@ -17,6 +17,7 @@ import me.ash.reader.brief.media.ArticleMedia
 import me.ash.reader.brief.player.BriefPlayer
 import me.ash.reader.domain.service.AccountService
 import me.ash.reader.infrastructure.preference.KeepArchivedPreference
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Brief You's tidy-up of its own notes about things that are gone. Most are cleared when the thing
@@ -46,7 +47,7 @@ constructor(
     private val feedIconOverrides: FeedIconOverrides,
     private val accountService: AccountService,
 ) {
-    private val prefs = context.getSharedPreferences("brief_cleanup", Context.MODE_PRIVATE)
+    private val prefs = context.ledePrefs("brief_cleanup")
 
     /** Sweeps when the last sweep is older than the account's keep period (after a sync). */
     suspend fun sweepIfDue() {
@@ -108,7 +109,7 @@ constructor(
             }
             // Read You's changes still to be sent (DiffMapHolder), per account: only deleted ones'.
             File(context.cacheDir, "diff").listFiles()?.forEach { if (it.isDirectory && it.name !in accounts) it.deleteRecursively() }
-            val order = context.getSharedPreferences("feed_order", Context.MODE_PRIVATE)
+            val order = context.ledePrefs("feed_order")
             val gone = order.all.keys.filter { it.startsWith("order.") && it.removePrefix("order.") !in accounts }
             if (gone.isNotEmpty()) order.edit { gone.forEach { remove(it) } }
         }

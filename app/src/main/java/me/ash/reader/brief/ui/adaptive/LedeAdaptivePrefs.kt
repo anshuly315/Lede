@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (adaptive UI, phase 3): the wide-screen switches in Advanced settings → Lists and Feeds page.
@@ -43,5 +44,5 @@ object LedeAdaptivePrefs {
         prefs(context).edit { putBoolean("rail", value) }
     }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs(FILE)
 }

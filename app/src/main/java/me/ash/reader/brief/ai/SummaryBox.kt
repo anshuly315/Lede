@@ -65,6 +65,7 @@ import androidx.core.content.edit
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import me.ash.reader.brief.readaloud.TextToSpeechManager
 import me.ash.reader.ui.ext.collectAsStateValue
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Lede: where the AI summary shows when you tap the AI button. */
 enum class SummaryBoxMode(val label: String, val desc: String) {
@@ -92,7 +93,7 @@ object SummaryBox {
 
     fun init(context: Context) {
         if (ready) return
-        val p = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        val p = context.applicationContext.ledePrefs(FILE)
         mode = SummaryBoxMode.entries.firstOrNull { it.name == p.getString("mode", null) } ?: SummaryBoxMode.Tap
         showPill = p.getBoolean("pill", false)
         ready = true
@@ -100,12 +101,12 @@ object SummaryBox {
 
     fun setShowPill(context: Context, value: Boolean) {
         init(context); showPill = value
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("pill", value) }
+        context.applicationContext.ledePrefs(FILE).edit { putBoolean("pill", value) }
     }
 
     fun setMode(context: Context, value: SummaryBoxMode) {
         init(context); mode = value
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putString("mode", value.name) }
+        context.applicationContext.ledePrefs(FILE).edit { putString("mode", value.name) }
     }
 
     /** Lede: a pull on the article opens the box (never closes it). False when the box is off (use the sheet). */

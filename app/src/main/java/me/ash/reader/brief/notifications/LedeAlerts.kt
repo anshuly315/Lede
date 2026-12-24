@@ -12,6 +12,7 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Lede (owner, 12 Dec): when notifications for new articles come. */
 enum class AlertWhen(val label: String, val description: String) {
@@ -32,7 +33,7 @@ object LedeAlerts {
     private const val WORK = "lede_digest"
     val DEFAULT_TIMES = listOf(8 * 60, 19 * 60) // 08:00 and 19:00, in minutes of the day
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs(PREFS)
 
     fun mode(context: Context): AlertWhen =
         AlertWhen.entries.firstOrNull { it.name == prefs(context).getString(KEY_WHEN, null) } ?: AlertWhen.Now

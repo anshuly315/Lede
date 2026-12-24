@@ -30,6 +30,7 @@ import me.ash.reader.infrastructure.preference.LocalReadingTextHorizontalPadding
 import me.ash.reader.ui.component.base.RYAsyncImage
 import me.ash.reader.ui.component.base.SIZE_1000
 import me.ash.reader.brief.ui.openOrSay
+import me.ash.reader.brief.backup.ledePrefs
 
 /*
  * Brief You's additions to the top of Read You's article (Content.kt): a large picture above the
@@ -298,17 +299,17 @@ object ReaderHero {
     fun init(context: android.content.Context) {
         if (loaded) return
         loaded = true
-        val prefs = context.getSharedPreferences("lede_reader_hero", android.content.Context.MODE_PRIVATE)
+        val prefs = context.ledePrefs("lede_reader_hero")
         behindBar = prefs.getBoolean("behindBar", false)
         edgeToEdge = prefs.getBoolean("edgeToEdge", true)
     }
     fun setEdgeToEdge(context: android.content.Context, on: Boolean) {
         edgeToEdge = on
-        context.getSharedPreferences("lede_reader_hero", android.content.Context.MODE_PRIVATE).edit().putBoolean("edgeToEdge", on).apply()
+        context.ledePrefs("lede_reader_hero").edit().putBoolean("edgeToEdge", on).apply()
     }
     fun setBehindBar(context: android.content.Context, on: Boolean) {
         behindBar = on
-        context.getSharedPreferences("lede_reader_hero", android.content.Context.MODE_PRIVATE).edit().putBoolean("behindBar", on).apply()
+        context.ledePrefs("lede_reader_hero").edit().putBoolean("behindBar", on).apply()
     }
 }
 

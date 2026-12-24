@@ -33,6 +33,7 @@ import me.ash.reader.brief.ui.selectedLookClip
 import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.settings.SettingItem
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 21 Dec, mock-up "open-mode", after Smart RSS's Article Open Mode): how a tapped story opens. Reader is
@@ -56,7 +57,7 @@ object OpenMode {
     var pageNow by mutableStateOf(false)
     private var ready = false
 
-    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = c.applicationContext.ledePrefs(PREFS)
 
     fun init(context: Context) {
         if (ready) return

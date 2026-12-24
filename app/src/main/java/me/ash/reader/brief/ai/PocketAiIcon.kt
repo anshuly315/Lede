@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Lede (owner, 8 Dec): how Pocket AI's brain is coloured. E-ink always draws the outline. */
 enum class PocketAiLook(val label: String) { Glow("Glow"), LedeColours("Lede colours") }
@@ -50,13 +51,13 @@ object PocketAiPrefs {
     private var ready = false
     fun init(context: Context) {
         if (ready) return
-        val p = context.applicationContext.getSharedPreferences("lede_pocket_ai", Context.MODE_PRIVATE)
+        val p = context.applicationContext.ledePrefs("lede_pocket_ai")
         look = PocketAiLook.entries.getOrElse(p.getInt("look", 0)) { PocketAiLook.Glow }
         ready = true
     }
     fun setLook(context: Context, value: PocketAiLook) {
         init(context); look = value
-        context.applicationContext.getSharedPreferences("lede_pocket_ai", Context.MODE_PRIVATE).edit().putInt("look", value.ordinal).apply()
+        context.applicationContext.ledePrefs("lede_pocket_ai").edit().putInt("look", value.ordinal).apply()
     }
 }
 

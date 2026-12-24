@@ -30,6 +30,7 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import me.ash.reader.domain.model.article.ArticleWithFeed
+import me.ash.reader.brief.backup.ledePrefs
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -65,7 +66,7 @@ enum class SummaryStyle(val label: String, val prompt: String) {
 
     companion object {
         private const val PREFS = "lede_summary_styles"
-        private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        private fun prefs(c: Context) = c.applicationContext.ledePrefs(PREFS)
 
         /** The words sent to the AI for [style]: your edit, else Lede's. */
         fun promptOf(context: Context, style: SummaryStyle): String =
@@ -95,7 +96,7 @@ object AiTitles {
     const val PROMPT =
         "Rewrite this article's headline as a plain, accurate headline that says what actually happened, without teasing, questions, hype or clickbait. Under 14 words. Use only facts from the article. Reply with the headline only, no quotes."
 
-    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = c.applicationContext.ledePrefs(PREFS)
 
     fun init(context: Context) {
         if (ready) return
@@ -141,7 +142,7 @@ object AiTitles {
     private val tried = HashSet<String>()
     private val queue = kotlinx.coroutines.sync.Mutex()
 
-    private fun settings(c: Context) = c.applicationContext.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE)
+    private fun settings(c: Context) = c.applicationContext.ledePrefs(SETTINGS)
     private fun changed() { tried.clear(); stamp++ }
 
     fun loadPlain(context: Context) {
@@ -281,7 +282,7 @@ object FewerTopics {
     fun wordsOf(title: String): Set<String> =
         title.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 && it !in STOP }.toSet()
 
-    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = c.applicationContext.ledePrefs(PREFS)
 
     fun init(context: Context) {
         if (ready) return
@@ -439,10 +440,10 @@ enum class SummaryLength(val label: String, val instruction: String?) {
         var version by androidx.compose.runtime.mutableIntStateOf(0)
             private set
         fun current(context: Context): SummaryLength =
-            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("length", null)
+            context.applicationContext.ledePrefs(PREFS).getString("length", null)
                 ?.let { n -> entries.firstOrNull { it.name == n } } ?: Short
         fun set(context: Context, length: SummaryLength) {
-            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString("length", length.name) }
+            context.applicationContext.ledePrefs(PREFS).edit { putString("length", length.name) }
             version++
         }
     }

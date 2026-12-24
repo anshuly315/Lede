@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 9 Dec, bottom-bar pill mock-up): the three "glass pieces" (the bottom bar's sliding
@@ -83,7 +84,7 @@ object GlassPiece {
         val p = prefs(context)
         edge = p.getInt("edge", 1)
         // The old on/off "Glow around the bar's pill" becomes a strength: on = 60, off = 0.
-        val legacy = context.applicationContext.getSharedPreferences("brief_style", Context.MODE_PRIVATE)
+        val legacy = context.applicationContext.ledePrefs("brief_style")
         glow = p.getFloat("glow", if (legacy.getBoolean("pill_glow", false)) 60f else 0f)
         glowSize = p.getFloat("glow_size", 14f)
         tint = p.getFloat("tint", 24f)
@@ -98,7 +99,7 @@ object GlassPiece {
     fun setGlowSize(context: Context, v: Float) { init(context); glowSize = v.coerceIn(4f, 28f); prefs(context).edit { putFloat("glow_size", glowSize) } }
     fun setTint(context: Context, v: Float) { init(context); tint = v.coerceIn(10f, 50f); prefs(context).edit { putFloat("tint", tint) } }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs(FILE)
 }
 
 /**

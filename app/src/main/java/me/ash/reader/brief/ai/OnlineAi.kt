@@ -24,6 +24,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede: the optional online AI. Off by default. While it is on, every request that would go to the
@@ -55,7 +56,7 @@ data class OnlineConfig(
 )
 
 class OnlineAi(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("brief_online_ai", Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.ledePrefs("brief_online_ai")
     private val client =
         OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)

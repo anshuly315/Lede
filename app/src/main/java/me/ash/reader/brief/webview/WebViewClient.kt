@@ -16,6 +16,7 @@ import me.ash.reader.ui.ext.isUrl
 import java.net.HttpURLConnection
 import org.json.JSONObject
 import java.net.URI
+import me.ash.reader.brief.backup.ledePrefs
 
 const val INJECTION_TOKEN = "/android_asset_font/"
 
@@ -270,7 +271,7 @@ private object PictureHosts {
     @Volatile private var hosts: MutableSet<String>? = null
 
     private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences("brief_picture_hosts", Context.MODE_PRIVATE)
+        context.applicationContext.ledePrefs("brief_picture_hosts")
 
     private fun all(context: Context): MutableSet<String> =
         hosts ?: synchronized(this) {

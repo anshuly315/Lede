@@ -2,6 +2,7 @@ package me.ash.reader.brief.foryou
 
 import android.content.Context
 import java.net.URLEncoder
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 8 Dec, after NewsBlur's and Inoreader's Google News): Google News' own sections and
@@ -39,7 +40,7 @@ object GoogleNews {
         Sports("SPORTS", "Sports", "Sport"),
     }
 
-    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("brief_foryou", Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = c.applicationContext.ledePrefs("brief_foryou")
     fun edition(c: Context): Edition = Edition.entries.getOrElse(prefs(c).getInt("edition", 0)) { Edition.IndiaEnglish }
     fun setEdition(c: Context, e: Edition) = prefs(c).edit().putInt("edition", e.ordinal).apply()
 

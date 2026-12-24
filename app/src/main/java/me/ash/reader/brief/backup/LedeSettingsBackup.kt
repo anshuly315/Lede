@@ -7,7 +7,7 @@ import org.json.JSONObject
 /**
  * Lede: the app's own settings files in the backup (`lede_settings.json`): looks, glass, gestures,
  * AI actions, read aloud and the player; since 24 Dec also the top card, the Feeds and list layouts, the article
- * and floating buttons, motion, haptics and the opening (see [SettingsFiles.inBackup]). Text sets are not written. Left out on purpose: the online AI settings (the key is
+ * and floating buttons, motion, haptics and the opening (see [SettingsFiles.inBackup]). Lists of text are written too. Left out on purpose: the online AI settings (the key is
  * locked to this phone and must never be in a file), the speech engine and voice (they may not
  * exist on another phone), and which article was open.
  */
@@ -29,6 +29,10 @@ object LedeSettingsBackup {
             val obj = JSONObject()
             for ((k, v) in all) {
                 if (k in SKIP[file].orEmpty() || v == null) continue
+                if (v is Set<*>) { // a list of text (since 24 Dec); an older Lede skips a kind it does not know
+                    obj.put(k, JSONObject().put("t", "ss").put("v", org.json.JSONArray(v.filterIsInstance<String>().sorted())))
+                    continue
+                }
                 val type = when (v) { is Boolean -> "b"; is Int -> "i"; is Long -> "l"; is Float -> "f"; is String -> "s"; else -> continue }
                 obj.put(k, JSONObject().put("t", type).put("v", v))
             }
@@ -52,6 +56,7 @@ object LedeSettingsBackup {
                         "l" -> putLong(k, e.getLong("v"))
                         "f" -> putFloat(k, e.getDouble("v").toFloat())
                         "s" -> putString(k, e.getString("v"))
+                        "ss" -> e.getJSONArray("v").let { a -> putStringSet(k, (0 until a.length()).map { a.getString(it) }.toSet()) }
                     }
                 }
             }

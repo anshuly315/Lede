@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (9 Dec, owner: "optimise and clean up" the layout options): which layouts draw their stories
@@ -47,7 +48,7 @@ object ListShapes {
         val p = prefs(context)
         if (!p.contains("uneven")) {
             // The earlier switches in Advanced settings → Motion, read once.
-            val old = context.applicationContext.getSharedPreferences("lede_motion_extras", Context.MODE_PRIVATE)
+            val old = context.applicationContext.ledePrefs("lede_motion_extras")
             val level = when {
                 old.getBoolean("magazine_rhythm", false) || old.getBoolean("uneven_text", false) -> UnevenLayouts.All
                 old.getBoolean("uneven_cards", false) -> UnevenLayouts.PicturesCards
@@ -77,5 +78,5 @@ object ListShapes {
         prefs(context).edit { putBoolean("mixed_folder", value) }
     }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs(FILE)
 }

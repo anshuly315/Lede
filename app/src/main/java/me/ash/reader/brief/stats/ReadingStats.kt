@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import java.time.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * One day of reading: seconds spent with an article open, how many articles were opened, and the
@@ -257,7 +258,7 @@ object ReadingStats {
     }
 
     private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        context.applicationContext.ledePrefs(PREFS)
 
     internal fun today(): String = LocalDate.now().toString()
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 import me.ash.reader.R
 import org.json.JSONObject
+import me.ash.reader.brief.backup.ledePrefs
 
 /** The ready-made list the Add Feed page searches and browses (assets/feed_catalogue.json). Lede. */
 object FeedCatalogue {
@@ -183,10 +184,10 @@ object FollowAliases {
     private const val FILE = "lede_follow_alias"
     fun put(context: android.content.Context, entryUrl: String, feedUrl: String) {
         if (FollowKey.of(entryUrl) == FollowKey.of(feedUrl)) return
-        context.applicationContext.getSharedPreferences(FILE, android.content.Context.MODE_PRIVATE).edit().putString(FollowKey.of(entryUrl), feedUrl).apply()
+        context.applicationContext.ledePrefs(FILE).edit().putString(FollowKey.of(entryUrl), feedUrl).apply()
     }
     fun all(context: android.content.Context): Map<String, String> =
-        context.applicationContext.getSharedPreferences(FILE, android.content.Context.MODE_PRIVATE).all.mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap()
+        context.applicationContext.ledePrefs(FILE).all.mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap()
 
     /** Catalogue key -> followed feed address: remembered aliases, and (for feeds followed before) a channel, subreddit, show or account of the same name. */
     fun match(context: android.content.Context, feeds: List<Pair<String, String>>): Map<String, String> {

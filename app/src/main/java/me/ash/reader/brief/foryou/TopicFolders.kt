@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 19 Dec: "build all three, google news only", topic-folders-mockup boards 1–4): a Discover
@@ -55,7 +56,7 @@ object TopicFolders {
     var version by mutableIntStateOf(0); private set
     private var cache: Map<String, TopicFolder>? = null
 
-    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = c.applicationContext.ledePrefs(FILE)
 
     fun all(c: Context): Map<String, TopicFolder> {
         cache?.let { return it }

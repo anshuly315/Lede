@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.lastOrNull
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 21 Dec, tablet sidebar): a folder with no icon of its own wears one picked for its name, so the folded
@@ -23,7 +24,7 @@ object FolderAutoIcons {
     private var loaded = false
     private val asked = mutableSetOf<String>()
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.applicationContext.ledePrefs(PREFS)
 
     fun load(context: Context) {
         if (loaded) return

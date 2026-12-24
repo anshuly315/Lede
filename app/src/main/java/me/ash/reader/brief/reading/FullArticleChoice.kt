@@ -2,6 +2,7 @@ package me.ash.reader.brief.reading
 
 import android.content.Context
 import androidx.core.content.edit
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (5 Dec feedback): articles you asked to see in full (from a feed that sends only a summary).
@@ -17,7 +18,7 @@ object FullArticleChoice {
     fun init(context: Context) {
         if (ids != null) return
         app = context.applicationContext
-        val saved = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("ids", null)
+        val saved = context.applicationContext.ledePrefs(FILE).getString("ids", null)
         ids = LinkedHashSet(saved?.split('\n')?.filter { it.isNotBlank() } ?: emptyList())
     }
 
@@ -28,7 +29,7 @@ object FullArticleChoice {
         if (id == null) return
         synchronized(set) {
             if (full) { set.remove(id); set.add(id); while (set.size > MAX) set.remove(set.first()) } else if (!set.remove(id)) return
-            app?.getSharedPreferences(FILE, Context.MODE_PRIVATE)?.edit { putString("ids", set.joinToString("\n")) }
+            app?.ledePrefs(FILE)?.edit { putString("ids", set.joinToString("\n")) }
         }
     }
 }

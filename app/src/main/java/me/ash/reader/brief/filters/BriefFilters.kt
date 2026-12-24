@@ -24,6 +24,7 @@ import kotlinx.serialization.json.Json
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.brief.data.BriefArticleDao
 import timber.log.Timber
+import me.ash.reader.brief.backup.ledePrefs
 
 /** Why an article was filtered. */
 @Serializable
@@ -74,7 +75,7 @@ constructor(
     private val articleDao: BriefArticleDao,
     private val rssService: RssService,
 ) {
-    private val prefs = context.getSharedPreferences("brief_filters", Context.MODE_PRIVATE)
+    private val prefs = context.ledePrefs("brief_filters")
     private val logFile = File(context.filesDir, "filter_log.json")
     private val json = Json { ignoreUnknownKeys = true }
     private val lock = Mutex()

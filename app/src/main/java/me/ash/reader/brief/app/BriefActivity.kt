@@ -33,6 +33,7 @@ import me.ash.reader.brief.notifications.NotificationHelper
 import me.ash.reader.brief.ui.DialogHost
 import me.ash.reader.infrastructure.preference.DarkThemePreference
 import me.ash.reader.ui.ext.dataStore
+import me.ash.reader.brief.backup.ledePrefs
 
 /*
  * Brief You's additions to Read You's MainActivity, kept here so Read You's file only needs a few
@@ -171,7 +172,7 @@ object BriefActivity {
                     }
                     // Only when it changed: setting it can restart the screen.
                     val prefs =
-                        activity.getSharedPreferences("splash_night_mode", Context.MODE_PRIVATE)
+                        activity.ledePrefs("splash_night_mode")
                     if (prefs.getInt("mode", -1) != mode) {
                         prefs.edit().putInt("mode", mode).apply()
                         uiModeManager.setApplicationNightMode(mode)

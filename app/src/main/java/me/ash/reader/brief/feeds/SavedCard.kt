@@ -58,6 +58,7 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.flowOf
 import me.ash.reader.domain.model.group.Group
 import me.ash.reader.domain.repository.ArticleDao
+import me.ash.reader.brief.backup.ledePrefs
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -99,7 +100,7 @@ object SavedPrefs {
 
     fun init(context: android.content.Context) {
         if (ready) return
-        val p = context.applicationContext.getSharedPreferences(FILE, android.content.Context.MODE_PRIVATE)
+        val p = context.applicationContext.ledePrefs(FILE)
         style = SavedStyle.entries.firstOrNull { it.name == p.getString("style", null) } ?: SavedStyle.Bookmark
         open = p.getBoolean("open", false)
         ready = true
@@ -107,12 +108,12 @@ object SavedPrefs {
 
     fun setStyle(context: android.content.Context, value: SavedStyle) {
         style = value
-        context.applicationContext.getSharedPreferences(FILE, android.content.Context.MODE_PRIVATE).edit().putString("style", value.name).apply()
+        context.applicationContext.ledePrefs(FILE).edit().putString("style", value.name).apply()
     }
 
     fun setOpen(context: android.content.Context, value: Boolean) {
         open = value
-        context.applicationContext.getSharedPreferences(FILE, android.content.Context.MODE_PRIVATE).edit().putBoolean("open", value).apply()
+        context.applicationContext.ledePrefs(FILE).edit().putBoolean("open", value).apply()
     }
 }
 

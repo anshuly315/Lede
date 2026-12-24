@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 13 Dec, card "A: icon only"): a colour chosen for a folder. Like [GroupIcons], folders have
@@ -85,7 +86,7 @@ object GroupColours {
     private var loaded = false
 
     private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        context.applicationContext.ledePrefs(PREFS)
 
     fun load(context: Context) {
         if (loaded) return

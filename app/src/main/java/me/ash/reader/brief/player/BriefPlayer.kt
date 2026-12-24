@@ -34,6 +34,7 @@ import me.ash.reader.brief.media.PlaybackPosition
 import me.ash.reader.brief.media.WebUrl
 import me.ash.reader.brief.readaloud.TextToSpeechManager
 import me.ash.reader.domain.service.RssService
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * The app's side of the podcast and video player ([PlayerService] plays). The article's player
@@ -150,9 +151,9 @@ object BriefPlayer {
     /** The player, for a video's picture (null until something was played). */
     val player: Player? get() = controller
 
-    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.ledePrefs(PREFS)
 
-    private fun shapes(context: Context) = context.getSharedPreferences(SHAPES, Context.MODE_PRIVATE)
+    private fun shapes(context: Context) = context.ledePrefs(SHAPES)
 
     /** A video's shape seen before (width / height), or null. */
     fun savedAspect(context: Context, articleId: String): Float? =

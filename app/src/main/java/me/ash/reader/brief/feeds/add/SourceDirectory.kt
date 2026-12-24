@@ -8,6 +8,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import me.ash.reader.brief.backup.ledePrefs
 
 /**
  * Lede (owner, 6 Dec): live search inside the source tabs, as Podcasts already had. Each uses the
@@ -156,7 +157,7 @@ object SourceDirectory {
     /** The picture for [e] (channel or account avatar, subreddit icon, show artwork), or null. Kept on the phone. */
     suspend fun artwork(context: android.content.Context, e: FeedCatalogue.Entry): String? = withContext(Dispatchers.IO) {
         e.image?.let { return@withContext it }
-        val prefs = context.getSharedPreferences("lede_artwork", android.content.Context.MODE_PRIVATE)
+        val prefs = context.ledePrefs("lede_artwork")
         (memory[e.url] ?: prefs.getString(e.url, null))?.let { return@withContext it.ifBlank { null } }
         val found = runCatching {
             when (e.kind) {

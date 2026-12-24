@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import me.ash.reader.domain.model.group.GroupWithFeed
+import me.ash.reader.brief.backup.ledePrefs
 
 /** How groups, or the feeds inside a group, are ordered. */
 @Serializable
@@ -96,7 +97,7 @@ constructor(
         }
     }
 
-    private val prefs = context.getSharedPreferences("feed_order", Context.MODE_PRIVATE)
+    private val prefs = context.ledePrefs("feed_order")
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
