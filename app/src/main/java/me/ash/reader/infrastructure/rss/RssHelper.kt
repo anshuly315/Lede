@@ -40,6 +40,7 @@ import me.ash.reader.brief.discover.VirtualFeeds
 import me.ash.reader.brief.feeds.FeedHealth
 import me.ash.reader.brief.feeds.FeedPictures
 import me.ash.reader.brief.feeds.JsonFeed
+import me.ash.reader.brief.feeds.LongFeeds
 import me.ash.reader.brief.feeds.SiteIconFinder
 import me.ash.reader.brief.feeds.WebFeed
 import me.ash.reader.brief.media.ArticleMedia
@@ -95,10 +96,15 @@ constructor(
                 }
                 throw IOException(directResponse.message)
             }
-            val directBody = directResponse.body.bytes()
             val directHttpContentType = toHttpContentType(directResponse.header("Content-Type"))
 
-            val parsedDirectFeed = runCatching { parseFeed(directBody, directHttpContentType) }.getOrNull()
+            // Lede (owner, 24 Dec): a long feed is read and turned into stories one at a time (LongFeeds), so
+            // following one while a refresh reads others cannot run the app out of memory.
+            val (directBody, parsedDirectFeed) = directResponse.use { r ->
+                LongFeeds.read(r.body.source(), again = { bytesOf(feedLink) }) { bytes ->
+                    bytes to runCatching { parseFeed(bytes, directHttpContentType) }.getOrNull()
+                }
+            }
 
             // Lede (owner, 12 Dec): no advertised feed: look for one the site has but doesn't announce
             // (a feed link in the page, or the usual addresses like /feed and /rss.xml).
@@ -118,10 +124,10 @@ constructor(
                 if (!discoveredResponse.isSuccessful) { // Brief You
                     throw IOException(discoveredResponse.message)
                 }
-                parseFeed(
-                    discoveredResponse.body.bytes(),
-                    toHttpContentType(discoveredResponse.header("Content-Type")),
-                )
+                val discoveredType = toHttpContentType(discoveredResponse.header("Content-Type"))
+                discoveredResponse.use { r ->
+                    LongFeeds.read(r.body.source(), again = { bytesOf(resolvedFeedLink) }) { parseFeed(it, discoveredType) } // Lede (24 Dec)
+                }
             }
 
             feed.also {
@@ -248,7 +254,10 @@ constructor(
                     else "$it; charset=UTF-8"
                 } ?: "text/xml; charset=UTF-8"
 
-            val bytes = response.body.bytes()
+            // Lede (owner, 24 Dec): a long feed (a podcast with every episode, 5 to 27 MB) is downloaded and turned into
+            // stories one at a time, see LongFeeds. A feed under a megabyte goes sixteen at once, as before.
+            response.use { r ->
+            LongFeeds.read(r.body.source(), again = { bytesOf(feed.url) }) { bytes ->
             ByteArrayInputStream(bytes).use { inputStream ->
                 (if (JsonFeed.looksLike(bytes, contentType)) JsonFeed.build(String(bytes, Charsets.UTF_8)) // Lede (8 Dec): JSON Feed
                 else SyndFeedInput()
@@ -261,6 +270,8 @@ constructor(
                     .map { buildArticleFromSyndEntry(feed, accountId, it, preDate) }
                     .toList()
             }
+            } // Lede: LongFeeds.read
+            } // Lede: response.use
             } // Lede: end of the web-feed branch
                 .also { FeedHealth.worked(context, feed.id) } // Lede (8 Dec)
         } catch (e: Exception) {
@@ -411,7 +422,8 @@ constructor(
                 if (WebFeed.isWeb(feedLink)) return@runCatching WebFeed.pageOf(feedLink)
                 response(okHttpClient, feedLink).use { r ->
                     if (!r.isSuccessful) return@use null
-                    parseFeed(r.body.bytes(), toHttpContentType(r.header("Content-Type"))).link
+                    val type = toHttpContentType(r.header("Content-Type"))
+                    LongFeeds.read(r.body.source(), again = { bytesOf(feedLink) }) { parseFeed(it, type).link } // Lede (24 Dec)
                 }
             }.getOrNull()
         }
@@ -422,4 +434,7 @@ constructor(
 
     private suspend fun response(client: OkHttpClient, url: String): Response =
         client.newCall(Request.Builder().url(url).build()).executeAsync()
+
+    /** Lede (24 Dec): [url] fetched afresh and read whole; LongFeeds uses it once when a site hung up on a long feed that was waiting its turn. */
+    private suspend fun bytesOf(url: String): ByteArray = response(okHttpClient, url).use { it.body.bytes() }
 }
