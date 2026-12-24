@@ -62,7 +62,9 @@ fun FeedsPagePreview(
     // on the real page the phone's gesture area gives that room, and a preview has none.
     val real = androidx.compose.ui.platform.LocalDensity.current
     val mini = remember(real) { androidx.compose.ui.unit.Density(real.density * MINI, real.fontScale) }
-    val screen = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
+    // The strip this stands in clips at the full-size card corner, and the frame fills that strip, so its corners
+    // must be that same size: at the miniature's smaller corner the strip cut the frame's corners off (Expressive, r142).
+    val screen = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card / MINI)
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides mini) {
     Column(
         modifier = Modifier
