@@ -145,9 +145,7 @@ fun SettingsPage(
                 // Brief You: search the settings; while something is typed, the matches replace the sections.
                 if (searchQuery.isNotBlank()) item { // Brief You
                     me.ash.reader.brief.search.SettingsSearchResults(searchQuery, navigateToRoute) // Brief You
-                } else
-                // Lede: a flat settings home (see FlatSettingsHome)
-                item {
+                } else item { // Lede: a flat settings home (see FlatSettingsHome)
                     // Lede (owner, 23 Dec): the Settings tip, as a line here where it applies (it was a bubble on Feeds).
                     me.ash.reader.brief.tour.HintLine(
                         me.ash.reader.brief.tour.BriefHints.HOME_SETTINGS,

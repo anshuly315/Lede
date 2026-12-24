@@ -523,8 +523,7 @@ fun DiscoverHome(a: AddFeedsActions, columns: Int? = null) { // Lede (adaptive U
                 }
             }
         }
-    } else
-    LazyRow(state = row, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    } else LazyRow(state = row, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(explore) { c -> ExploreTile(c, categoryName(c), "") { a.open(AddPage.Topic(c.id)) } }
     }
     SectionTitle("More topics", "All topics") { a.open(AddPage.AllTopics) }

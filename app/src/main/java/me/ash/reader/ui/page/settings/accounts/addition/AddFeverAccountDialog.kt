@@ -52,6 +52,7 @@ fun AddFeverAccountDialog(
     accountViewModel: AccountViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val focusManager = LocalFocusManager.current
     val uiState = viewModel.additionUiState.collectAsStateValue()
     val accountUiState = accountViewModel.accountUiState.collectAsStateValue()
@@ -149,7 +150,7 @@ fun AddFeverAccountDialog(
                     accountViewModel.addAccount(
                         Account(
                             type = AccountType.Fever,
-                            name = me.ash.reader.brief.accounts.AccountPreset.name.ifBlank { context.getString(R.string.fever) }.removePrefix("Other server: "),
+                            name = me.ash.reader.brief.accounts.AccountPreset.name.ifBlank { localResources.getString(R.string.fever) }.removePrefix("Other server: "),
                             securityKey =
                                 FeverSecurityKey(
                                         serverUrl = feverServerUrl,

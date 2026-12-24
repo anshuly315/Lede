@@ -173,7 +173,7 @@ internal fun rememberNowPlayingShown(): Boolean {
                     .map { it.now != null }
                     .distinctUntilChanged()
             }
-            .collectAsState(initial = me.ash.reader.brief.player.BriefPlayer.state.value.now != null)
+            .collectAsState(initial = remember { me.ash.reader.brief.player.BriefPlayer.state.value.now != null })
     val tts = remember {
         runCatching {
             dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext, me.ash.reader.brief.player.BriefPlayer.Deps::class.java).tts()

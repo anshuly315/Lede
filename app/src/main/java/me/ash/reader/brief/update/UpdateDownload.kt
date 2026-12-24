@@ -82,7 +82,8 @@ object UpdateDownload {
             runCatching { context.packageManager.getPackageArchiveInfo(file.absolutePath, 0) }.getOrNull()
         val installed = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
         if (archive == null || installed == null || archive.packageName != context.packageName ||
-            archive.longVersionCode <= installed.longVersionCode
+            // Lede (audit, 24 Dec, Lint): longVersionCode itself does not exist on Android 8.0 and 8.1 (the app's lowest), where this crashed.
+            androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(archive) <= androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(installed)
         ) {
             file.delete() // not an update (already installed, or not this app)
             return null

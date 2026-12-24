@@ -266,7 +266,7 @@ fun VideoHost(content: @Composable () -> Unit) {
                     .map { Triple(it.now?.isVideo == true, it.isPlaying, it.videoAspect) }
                     .distinctUntilChanged()
             }
-            .collectAsState(initial = BriefPlayer.state.value.let { Triple(it.now?.isVideo == true, it.isPlaying, it.videoAspect) })
+            .collectAsState(initial = remember { BriefPlayer.state.value.let { Triple(it.now?.isVideo == true, it.isPlaying, it.videoAspect) } })
     val (video, isPlaying, videoAspect) = watched
 
     // Picture-in-picture: follow the activity, and close the video when its window is closed.

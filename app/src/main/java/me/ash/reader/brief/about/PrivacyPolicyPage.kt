@@ -147,6 +147,7 @@ object PrivacyPolicy {
 @Composable
 fun PrivacyPolicyPage(onBack: () -> Unit) {
     val context = LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     RYScaffold(
         containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
         navigationIcon = {
@@ -202,7 +203,7 @@ fun PrivacyPolicyPage(onBack: () -> Unit) {
                                 title = "Questions about privacy",
                                 desc = "Ask on Lede's GitHub issue page",
                                 icon = Icons.Outlined.BugReport,
-                                onClick = { context.openURL(context.getString(R.string.issue_tracer_url), OpenLinkPreference.AutoPreferCustomTabs) },
+                                onClick = { context.openURL(localResources.getString(R.string.issue_tracer_url), OpenLinkPreference.AutoPreferCustomTabs) },
                             ) {}
                         }
                     }

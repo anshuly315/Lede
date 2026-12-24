@@ -15,7 +15,7 @@ import java.util.Date
 object JsonFeed {
     /** Whether [body] is a JSON Feed (by its content type, or by how it starts). */
     fun looksLike(body: ByteArray, contentType: String?): Boolean {
-        val head = String(body, 0, minOf(body.size, 600), Charsets.UTF_8).trimStart('﻿', ' ', '\n', '\r', '\t')
+        val head = String(body, 0, minOf(body.size, 600), Charsets.UTF_8).trimStart('\uFEFF', ' ', '\n', '\r', '\t')
         if (!head.startsWith("{")) return false
         return contentType?.contains("json", ignoreCase = true) == true || head.contains("jsonfeed.org/version")
     }

@@ -98,6 +98,7 @@ fun ReadingPage(
     onNavigateToAiSettings: () -> Unit = {}, // Brief You
 ) {
     val context = LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val hapticFeedback = LocalHapticFeedback.current
     val isPullToSwitchArticleEnabled = LocalPullToSwitchArticle.current.value
     // Brief You: read on the main thread, so a new article is on the page in the frame it is set
@@ -515,7 +516,7 @@ fun ReadingPage(
             onDownloadImage = {
                 viewModel.downloadImage(
                     it,
-                    onSuccess = { context.showToast(context.getString(R.string.image_saved)) },
+                    onSuccess = { context.showToast(localResources.getString(R.string.image_saved)) },
                     onFailure = {
                         // FIXME: crash the app for error report
                         th ->

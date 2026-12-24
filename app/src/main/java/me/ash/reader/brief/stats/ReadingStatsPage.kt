@@ -148,7 +148,7 @@ fun ReadingStatsPage(onBack: () -> Unit) {
     val month = YearMonth.from(today)
     val thisMonth = remember(data, month) { monthTotals(data, month) }
     val lastMonth = remember(data, month) { monthTotals(data, month.minusMonths(1)) }
-    val lastMonthName = month.minusMonths(1).month.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+    val lastMonthName = month.minusMonths(1).month.getDisplayName(TextStyle.SHORT, me.ash.reader.brief.ui.ledeLocale())
     val topFeeds = remember(data) { data.feeds.entries.sortedByDescending { it.value }.take(5) }
     // The feeds' current icons (stats keep feed names; the icons are looked up when shown).
     val feedIcons by
@@ -291,7 +291,7 @@ fun ReadingStatsPage(onBack: () -> Unit) {
                         text =
                             stringResource(
                                 R.string.stats_this_month,
-                                month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()),
+                                month.month.getDisplayName(TextStyle.FULL_STANDALONE, me.ash.reader.brief.ui.ledeLocale()),
                             ),
                     )
                     Column(
@@ -610,7 +610,7 @@ private fun WeekChart(week: List<LocalDate>, today: LocalDate, values: List<Long
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                        text = date.dayOfWeek.getDisplayName(TextStyle.NARROW, me.ash.reader.brief.ui.ledeLocale()),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
                         color =

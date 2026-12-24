@@ -131,6 +131,7 @@ object LedeHaptics {
         runCatching { v.vibrate(effectFor(v, kind, strong)) }
     }
 
+    @android.annotation.SuppressLint("WrongConstant") // Lede (audit, 24 Dec, Lint): the numbers are VibrationEffect.Composition's own constants, passed along in a list
     private fun effectFor(v: Vibrator, kind: Kind, strong: Boolean): VibrationEffect {
         val k = if (strong) 1f else 0.55f
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

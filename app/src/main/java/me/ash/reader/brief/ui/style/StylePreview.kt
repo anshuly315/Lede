@@ -370,6 +370,7 @@ private fun Chip(color: Color, classic: Boolean = false) =
 @Composable
 fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, holdSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     BriefStyle.init(context)
     // Lede: three pages: Classic, Expressive and E-ink (null). E-ink keeps Classic's flat shapes underneath.
     val designs = listOf<DesignStyle?>(DesignStyle.Classic, DesignStyle.Expressive, null)
@@ -436,7 +437,7 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
         val ink = BriefStyle.paper
         val dark = MaterialTheme.colorScheme.surface.red + MaterialTheme.colorScheme.surface.green + MaterialTheme.colorScheme.surface.blue < 1.5f
         val paperScheme = me.ash.reader.brief.ui.einkScheme(dark, me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme.current.value)
-        val useLabel: (Int) -> String = { i -> context.getString(me.ash.reader.R.string.design_use, designName(designs[i])) }
+        val useLabel: (Int) -> String = { i -> localResources.getString(me.ash.reader.R.string.design_use, designName(designs[i])) }
         // Fit on one line without cutting a label: measure the row at each step and take the first that fits
         // (0: as before; 1: tighter gaps and plain-chip padding; 2: no check icon; 3: no dots on plain chips).
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {

@@ -282,7 +282,7 @@ private fun YearDayDetail(recap: YearRecap, month: Int, day: Int) {
             pluralStringResource(
                 R.plurals.recap_day_detail,
                 n,
-                LocalDate.of(recap.year, month + 1, day + 1).format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())),
+                LocalDate.of(recap.year, month + 1, day + 1).format(DateTimeFormatter.ofPattern("EEE d MMM", me.ash.reader.brief.ui.ledeLocale())),
                 n,
                 readingTime(recap.minutesPerDay[month][day]),
             ),
@@ -461,7 +461,7 @@ private fun YearRows(recap: YearRecap, tint: Color, modifier: Modifier = Modifie
                 stringResource(R.string.recap_busiest) to
                     stringResource(
                         R.string.recap_busiest_value,
-                        day.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())),
+                        day.format(DateTimeFormatter.ofPattern("EEE d MMM", me.ash.reader.brief.ui.ledeLocale())),
                         recap.perDay[day.monthValue - 1][day.dayOfMonth - 1],
                     )
             )

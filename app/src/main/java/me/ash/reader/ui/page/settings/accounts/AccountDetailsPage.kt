@@ -98,6 +98,7 @@ fun AccountDetailsPage(
     val uiState = viewModel.accountUiState.collectAsStateValue()
     val accountCount = viewModel.accounts.collectAsStateValue(initial = emptyList()).size // Lede (8 Dec)
     val context = LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
 
     val selectedAccount = uiState.selectedAccount.collectAsStateValue(initial = null)
 
@@ -342,7 +343,7 @@ fun AccountDetailsPage(
                         viewModel.clear(it) {
                             viewModel.hideClearDialog()
                             context.showToastLong(
-                                context.getString(R.string.clear_all_articles_toast)
+                                localResources.getString(R.string.clear_all_articles_toast)
                             )
                         }
                     }
@@ -375,7 +376,7 @@ fun AccountDetailsPage(
                     selectedAccount?.id?.let {
                         viewModel.delete(it) {
                             onBack()
-                            context.showToastLong(context.getString(R.string.delete_account_toast))
+                            context.showToastLong(localResources.getString(R.string.delete_account_toast))
                         }
                     }
                 }

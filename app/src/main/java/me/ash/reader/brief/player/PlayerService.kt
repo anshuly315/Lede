@@ -126,6 +126,7 @@ class PlayerService : MediaSessionService() {
             }
 
             /** Android's "resume" (lock screen, Quick Settings, after a restart): the last thing played. */
+            @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
             override fun onPlaybackResumption(
                 mediaSession: MediaSession,
                 controller: MediaSession.ControllerInfo,

@@ -309,6 +309,7 @@ fun DescribePane(a: AddFeedsActions) {
     // is a button: the AI's picks (each home page searched for its feed) and the sources' own searches
     // (YouTube, Reddit, newsletters, Bluesky). No podcasts here; they have their own tab.
     val context = LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val scope = rememberCoroutineScope()
     val text = remember { androidx.compose.foundation.text.input.TextFieldState() }
     var asked by remember { mutableStateOf("") }
@@ -325,7 +326,7 @@ fun DescribePane(a: AddFeedsActions) {
         val words = wanted.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 && it !in DESCRIBE_STOP }
         fromLede = FeedCatalogue.all(context).map { e ->
             val lang = runCatching { java.util.Locale(e.language).getDisplayLanguage(java.util.Locale.ENGLISH) + " " + java.util.Locale(e.language).getDisplayLanguage(java.util.Locale(e.language)) }.getOrDefault("")
-            val hay = (e.title + " " + e.desc + " " + lang + " " + e.region + " " + context.getString(e.category.title)).lowercase()
+            val hay = (e.title + " " + e.desc + " " + lang + " " + e.region + " " + localResources.getString(e.category.title)).lowercase()
             e to words.count { it in hay }
         }.filter { it.second > 0 }.sortedByDescending { it.second }.take(10).map { it.first }
     }

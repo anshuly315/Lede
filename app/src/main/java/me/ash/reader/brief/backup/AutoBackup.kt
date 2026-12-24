@@ -236,6 +236,7 @@ private fun AutoBackup.Frequency.label(): Int =
 @Composable
 fun AutoBackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewModel()) {
     val context = LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     var frequency by remember { mutableStateOf(AutoBackup.frequency(context)) }
     var folder by remember { mutableStateOf(AutoBackup.folder(context)) }
     var keep by remember { mutableStateOf(AutoBackup.keep(context)) }
@@ -298,7 +299,7 @@ fun AutoBackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltView
                     last = AutoBackup.last(context)
                     failedAt = AutoBackup.failedAt(context)
                     context.showToast(
-                        context.getString(if (ok) R.string.backup_saved else R.string.auto_backup_failed)
+                        localResources.getString(if (ok) R.string.backup_saved else R.string.auto_backup_failed)
                     )
                 }
             }

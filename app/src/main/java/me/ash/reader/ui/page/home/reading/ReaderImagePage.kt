@@ -69,6 +69,7 @@ fun ReaderImageViewer(
         Box(modifier = Modifier.fillMaxSize()) {
             val view = LocalView.current
             val context = LocalContext.current
+            val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
 
             val dialogWindowProvider = view.parent as? DialogWindowProvider
             dialogWindowProvider?.window?.setDimAmount(1f)
@@ -113,7 +114,7 @@ fun ReaderImageViewer(
                         if (result) {
                             onDownloadImage(imageData.imageUrl)
                         } else {
-                            context.showToast(context.getString(R.string.permission_denied))
+                            context.showToast(localResources.getString(R.string.permission_denied))
                         }
                     },
                 )

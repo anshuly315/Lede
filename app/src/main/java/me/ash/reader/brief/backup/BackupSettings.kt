@@ -119,6 +119,7 @@ constructor(
 @Composable
 fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewModel()) {
     val context = LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val scope = rememberCoroutineScope()
     var pendingRestore by remember { mutableStateOf<ByteArray?>(null) }
 
@@ -139,7 +140,7 @@ fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewMode
                                         .getOrDefault(false)
                                 }
                         context.showToast(
-                            context.getString(
+                            localResources.getString(
                                 if (ok) R.string.backup_saved else R.string.backup_failed
                             )
                         )
@@ -199,7 +200,7 @@ fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewMode
                                 .onSuccess { r -> context.showToastLong(restoreMessage(context, r)) }
                                 .onFailure {
                                     context.showToastLong(
-                                        context.getString(R.string.restore_failed, it.message ?: "")
+                                        localResources.getString(R.string.restore_failed, it.message ?: "")
                                     )
                                 }
                         }
@@ -246,6 +247,7 @@ internal fun restoreMessage(
 @Composable
 fun StarredExportItem(accountId: Int, viewModel: BackupViewModel = hiltViewModel()) {
     val context = LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val scope = rememberCoroutineScope()
     var format by remember { mutableStateOf(StarredExport.Format.Markdown) }
     val launcher =
@@ -256,7 +258,7 @@ fun StarredExportItem(accountId: Int, viewModel: BackupViewModel = hiltViewModel
                         val ok = text != null && withContext(Dispatchers.IO) {
                             runCatching { context.contentResolver.openOutputStream(uri)?.use { out -> out.write(text.toByteArray()) } != null }.getOrDefault(false)
                         }
-                        context.showToast(if (ok) "$count starred ${if (count == 1) "article" else "articles"} saved" else context.getString(R.string.backup_failed))
+                        context.showToast(if (ok) "$count starred ${if (count == 1) "article" else "articles"} saved" else localResources.getString(R.string.backup_failed))
                     }
                 }
             }

@@ -259,7 +259,7 @@ internal fun TriageContent(
             articles.map { a -> me.ash.reader.brief.reading.readingMinutes(a.article.rawDescription) }
         }
     }
-    remember { TriageModes.init(context) }
+    remember { TriageModes.init(context); true }
     val mode = TriageModes.current
     val skippedCount = history.count { it.action == TriageAction.Skip }
     // "All caught up" (and an inbox zero in Reading stats) only when nothing is unread anywhere:

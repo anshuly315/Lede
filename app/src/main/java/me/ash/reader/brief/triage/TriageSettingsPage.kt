@@ -34,7 +34,7 @@ import me.ash.reader.ui.theme.palette.onLight
 @Composable
 fun TriageSettingsRow(onOpen: () -> Unit) {
     val context = LocalContext.current
-    remember { TriageModes.init(context) }
+    remember { TriageModes.init(context); true }
     SettingGroup {
         SettingItem(
             title = stringResource(R.string.triage_settings_title),

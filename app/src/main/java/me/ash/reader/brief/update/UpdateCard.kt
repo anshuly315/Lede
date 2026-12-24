@@ -159,13 +159,14 @@ private fun noteBlocks(markdown: String): List<NoteBlock> {
 @Composable
 internal fun UpdateTray(version: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val notes = LocalNewVersionLog.current
     val size = LocalNewVersionSize.current
     val url = LocalNewVersionDownloadUrl.current
     val state by remember(context) { UpdateDownload.state(context) }.collectAsState(initial = UpdateDownload.State.Idle)
     val blocks = remember(notes) { noteBlocks(notes) }
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
-    val releasePage = "${context.getString(me.ash.reader.R.string.releases_link)}/releases/latest"
+    val releasePage = "${localResources.getString(me.ash.reader.R.string.releases_link)}/releases/latest"
     me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {

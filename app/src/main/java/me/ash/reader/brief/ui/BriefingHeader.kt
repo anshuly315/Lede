@@ -254,7 +254,7 @@ private fun ClassicMasthead(title: String, countLine: String?, glass: Boolean, o
                 val meta: @Composable () -> Unit = {
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                         Text(date, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = ink, modifier = Modifier.weight(1f))
-                        if (countLine != null) Text(countLine.uppercase(Locale.getDefault()), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = ink)
+                        if (countLine != null) Text(countLine.uppercase(me.ash.reader.brief.ui.ledeLocale()), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = ink)
                     }
                 }
                 if (glass) {

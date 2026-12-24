@@ -119,6 +119,7 @@ fun TipsAndSupportPage(
     navigateToPrivacy: () -> Unit = {}, // Lede (owner, 10 Dec): Privacy policy
 ) {
     val context = LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     var currentVersion by remember { mutableStateOf("") }
@@ -196,8 +197,8 @@ fun TipsAndSupportPage(
             val checkUpdate: () -> Unit = {
                 me.ash.reader.brief.ui.LedeHaptics.tap()
                 updateViewModel.checkUpdate(
-                    { context.showToast(context.getString(R.string.checking_updates)); context.dataStore.put(DataStoreKey.skipVersionNumber, "") },
-                    { updateFound = it; if (!it) context.showToast(context.getString(R.string.is_latest_version)) },
+                    { context.showToast(localResources.getString(R.string.checking_updates)); context.dataStore.put(DataStoreKey.skipVersionNumber, "") },
+                    { updateFound = it; if (!it) context.showToast(localResources.getString(R.string.is_latest_version)) },
                 )
             }
             // Brief You (Lede): seven taps on the version show Advanced settings, like Android's developer options.
@@ -219,7 +220,7 @@ fun TipsAndSupportPage(
                     else -> {}
                 }
             }
-            val openSource: () -> Unit = { context.openURL(context.getString(R.string.github_link), OpenLinkPreference.AutoPreferCustomTabs) }
+            val openSource: () -> Unit = { context.openURL(localResources.getString(R.string.github_link), OpenLinkPreference.AutoPreferCustomTabs) }
             val variant = when { paper -> AboutVariant.Ink; classic -> AboutVariant.Classic; else -> AboutVariant.Expressive }
             me.ash.reader.brief.ui.LedeFillColumn(Modifier.fillMaxSize().navigationBarsPadding(), gap = 14.dp) { // Brief You (Lede, owner, 7 Dec): relaxed, nothing cut off; scrolls a little if needed
                 me.ash.reader.ui.component.base.DisplayText(text = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.tips_and_support), desc = "")
@@ -349,7 +350,7 @@ fun TipsAndSupportPage(
                             AboutTileItem(Icons.Outlined.AutoAwesome, "Everything Lede does", "A short tour, one page per feature") { me.ash.reader.brief.tour.LedeTour.showFeatures() },
                             AboutTileItem(Icons.Outlined.Lightbulb, "Show hints again", "The first-time tips come back once") {
                                 me.ash.reader.brief.tour.BriefHints.reset(context)
-                                context.showToast(context.getString(R.string.hint_reset_done))
+                                context.showToast(localResources.getString(R.string.hint_reset_done))
                             },
                         ),
                     )
@@ -360,7 +361,7 @@ fun TipsAndSupportPage(
                         variant,
                         listOf(
                             AboutTileItem(Icons.Outlined.BugReport, "Report a problem", "Opens GitHub; say what happened and your phone") {
-                                context.openURL(context.getString(R.string.issue_tracer_url), OpenLinkPreference.AutoPreferCustomTabs)
+                                context.openURL(localResources.getString(R.string.issue_tracer_url), OpenLinkPreference.AutoPreferCustomTabs)
                             },
                             AboutTileItem(Icons.Outlined.Shield, "Privacy", "No account, ads or analytics; what Lede connects to") { navigateToPrivacy() },
                         ),

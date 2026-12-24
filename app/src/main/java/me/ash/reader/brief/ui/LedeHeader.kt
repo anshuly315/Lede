@@ -147,7 +147,7 @@ private fun ExpressiveGreeting(title: String, countLine: String?) {
 
 @Composable
 private fun ClassicMasthead(title: String, countLine: String?) {
-    val date = SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(Date()).uppercase(Locale.getDefault())
+    val date = SimpleDateFormat("EEEE, d MMMM yyyy", me.ash.reader.brief.ui.ledeLocale()).format(Date()).uppercase(me.ash.reader.brief.ui.ledeLocale())
     Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp)) {
         Text(
             date,
@@ -165,7 +165,7 @@ private fun ClassicMasthead(title: String, countLine: String?) {
         HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f), modifier = Modifier.padding(top = 2.dp))
         if (countLine != null) {
             Text(
-                countLine.uppercase(Locale.getDefault()),
+                countLine.uppercase(me.ash.reader.brief.ui.ledeLocale()),
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),

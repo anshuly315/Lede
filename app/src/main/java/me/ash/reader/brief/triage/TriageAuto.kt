@@ -79,7 +79,7 @@ fun TriageSettings(/** Lede (24 Dec, pick 13): false on Triage's own page, whose
     var actionDialog by remember { mutableStateOf(false) }
     var delayDialog by remember { mutableStateOf(false) }
     // Lede (12 Dec): Cards, Deck or Headlines.
-    remember { TriageModes.init(context) }
+    remember { TriageModes.init(context); true }
     var modeDialog by remember { mutableStateOf(false) }
 
     if (heading) Subtitle(

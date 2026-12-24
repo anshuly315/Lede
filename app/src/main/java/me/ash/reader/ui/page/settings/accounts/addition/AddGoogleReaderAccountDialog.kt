@@ -53,6 +53,7 @@ fun AddGoogleReaderAccountDialog(
     accountViewModel: AccountViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val focusManager = LocalFocusManager.current
     val uiState = viewModel.additionUiState.collectAsStateValue()
     val accountUiState = accountViewModel.accountUiState.collectAsStateValue()
@@ -154,7 +155,7 @@ fun AddGoogleReaderAccountDialog(
                     accountViewModel.addAccount(
                         Account(
                             type = AccountType.GoogleReader,
-                            name = me.ash.reader.brief.accounts.AccountPreset.name.ifBlank { context.getString(R.string.google_reader) }.removePrefix("Other server: "),
+                            name = me.ash.reader.brief.accounts.AccountPreset.name.ifBlank { localResources.getString(R.string.google_reader) }.removePrefix("Other server: "),
                             securityKey =
                                 GoogleReaderSecurityKey(
                                         serverUrl = googleReaderServerUrl,

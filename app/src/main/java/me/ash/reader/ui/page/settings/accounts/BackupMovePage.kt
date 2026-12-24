@@ -72,6 +72,7 @@ fun BackupMovePage(
     viewModel: AccountViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val accountId = context.currentAccountId
     LaunchedEffect(accountId) { viewModel.initData(accountId) }
     val uiState = viewModel.accountUiState.collectAsStateValue()
@@ -182,13 +183,13 @@ fun BackupMovePage(
                 items(
                     listOf(
                         RadioDialogOption(
-                            text = context.getString(R.string.include_additional_info),
+                            text = localResources.getString(R.string.include_additional_info),
                             selected = uiState.exportOPMLMode == ExportOPMLMode.ATTACH_INFO,
                         ) {
                             viewModel.changeExportOPMLMode(ExportOPMLMode.ATTACH_INFO)
                         },
                         RadioDialogOption(
-                            text = context.getString(R.string.exclude),
+                            text = localResources.getString(R.string.exclude),
                             selected = uiState.exportOPMLMode == ExportOPMLMode.NO_ATTACH,
                         ) {
                             viewModel.changeExportOPMLMode(ExportOPMLMode.NO_ATTACH)

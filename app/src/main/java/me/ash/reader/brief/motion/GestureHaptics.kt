@@ -35,6 +35,7 @@ object GestureHaptics {
     private val scale get() = if (LedeHaptics.strength == HapticStrength.Strong) 1f else 0.55f
     private fun on(switch: Boolean) = switch && LedeHaptics.strength != HapticStrength.Off
 
+    @android.annotation.SuppressLint("WrongConstant") // Lede (audit, 24 Dec, Lint): the numbers are VibrationEffect.Composition's own constants, passed along in a list
     private fun compose(vararg parts: Triple<Int, Float, Int>): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
         val v = vibrator ?: return false

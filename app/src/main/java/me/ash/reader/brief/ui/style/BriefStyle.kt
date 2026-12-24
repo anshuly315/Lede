@@ -233,7 +233,7 @@ object BriefStyle {
     fun shouldPlayOpening(context: Context): Boolean {
         init(context)
         val code = try {
-            context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
+            androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0)) // Lede (audit, 24 Dec, Lint): longVersionCode itself does not exist on Android 8.0 and 8.1, where this crashed
         } catch (e: Exception) {
             0L
         }

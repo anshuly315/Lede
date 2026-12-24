@@ -36,6 +36,7 @@ constructor(
         SyncStatus.failed = !online()
         try {
             return block().also { r ->
+                @android.annotation.SuppressLint("RestrictedApi") // the class is public; only its constructor is meant for the library
                 if (r is androidx.work.ListenableWorker.Result && r !is androidx.work.ListenableWorker.Result.Success) SyncStatus.failed = true
             }
         } catch (e: Throwable) {

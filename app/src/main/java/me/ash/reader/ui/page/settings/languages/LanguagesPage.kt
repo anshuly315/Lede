@@ -45,7 +45,7 @@ fun LanguagesPage(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    val currentLocale = Locale.getDefault()
+    val currentLocale = me.ash.reader.brief.ui.ledeLocale()
 
     val languages = LocalLanguages.current.run {
         if (toLocale() == currentLocale) this

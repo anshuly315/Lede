@@ -59,6 +59,7 @@ fun AddFreshRSSAccountDialog(
     accountViewModel: AccountViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val focusManager = LocalFocusManager.current
     val uiState = viewModel.additionUiState.collectAsStateValue()
     val accountUiState = accountViewModel.accountUiState.collectAsStateValue()
@@ -163,7 +164,7 @@ fun AddFreshRSSAccountDialog(
                     accountViewModel.addAccount(
                         Account(
                             type = AccountType.FreshRSS,
-                            name = context.getString(R.string.fresh_rss),
+                            name = localResources.getString(R.string.fresh_rss),
                             securityKey = FreshRSSSecurityKey(
                                 serverUrl = freshRSSServerUrl,
                                 username = freshRSSUsername,

@@ -79,6 +79,7 @@ import me.ash.reader.ui.theme.palette.onLight
 @Composable
 fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel = hiltViewModel()) {
     val context = LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val hapticFeedback = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val uiState = viewModel.troubleshootingUiState.collectAsStateValue()
@@ -147,7 +148,7 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
                         },
                     ) {
                         context.openURL(
-                            context.getString(R.string.issue_tracer_url),
+                            localResources.getString(R.string.issue_tracer_url),
                             OpenLinkPreference.AutoPreferCustomTabs,
                         )
                     }

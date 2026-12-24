@@ -171,8 +171,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.ArticleRow( // Lede: 
     androidx.compose.foundation.layout.Column(ledeRowMotion(pagingItems, index).then(if (me.ash.reader.brief.ui.adaptive.LocalDeskOpenId.current == article.id) Modifier.background(androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)) else Modifier)) { // Lede (owner, 10 Dec): the story open beside the list is marked // Brief You (Lede): wave in, layout morph
     if (news && index == 1) { // Lede: the hero for the first story
         me.ash.reader.brief.eink.PaperHero(articleWithFeed, calm = calmNews, picture = !calmNews || newsMode.second) { onClick(articleWithFeed, index) }
-    } else
-    androidx.compose.runtime.CompositionLocalProvider(
+    } else androidx.compose.runtime.CompositionLocalProvider(
         LocalLeadStoryCard provides (groups?.members?.containsKey(article.id) == true || plan == ROW_WIDE), // Lede: the lead of similar stories is a card (9 Dec: and the rhythm's wide story)
         me.ash.reader.brief.list.LocalFlipPicture provides (plan == ROW_FLIPPED), // Lede (9 Dec, 2B)
     ) {

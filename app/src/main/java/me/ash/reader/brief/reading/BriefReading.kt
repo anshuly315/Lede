@@ -303,6 +303,7 @@ fun BriefReadingBar(
     onNavigateToAiSettings: () -> Unit,
 ) {
     val context = LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val coroutineScope = rememberCoroutineScope()
     // Opens links the way chosen in the settings ("open links in").
     val uriHandler = LocalUriHandler.current
@@ -329,7 +330,7 @@ fun BriefReadingBar(
             viewModel.updateReadStatus(it)
             // The long press on the star has no visible result, so say what it did.
             context.showToast(
-                context.getString(
+                localResources.getString(
                     if (it) R.string.reading_marked_unread else R.string.reading_marked_read
                 )
             )

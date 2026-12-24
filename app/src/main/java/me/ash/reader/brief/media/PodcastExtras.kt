@@ -102,7 +102,7 @@ object PodcastExtras {
     private fun bare(s: String) = s.replace(Regex("<[^>]+>"), "").replace("&amp;", "&").replace("&nbsp;", " ").replace("&#39;", "'").replace("&quot;", "\"").trim()
 
     internal fun parseTranscript(text: String, type: String): List<Line> {
-        val body = text.trimStart('﻿', ' ', '\n', '\r')
+        val body = text.trimStart('\uFEFF', ' ', '\n', '\r')
         return when {
             "json" in type || body.startsWith("{") -> {
                 val seg = JSONObject(body).getJSONArray("segments")

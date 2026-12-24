@@ -540,7 +540,7 @@ private fun FrontPagePicture(page: FrontPage) {
             Spacer(Modifier.height(2.dp))
             Box(Modifier.fillMaxWidth().height(1.dp).background(Ink))
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Dateline(page.date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault())))
+                Dateline(page.date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", me.ash.reader.brief.ui.ledeLocale())))
                 Dateline(stringResource(R.string.newspaper_issue))
                 Dateline(page.host)
             }

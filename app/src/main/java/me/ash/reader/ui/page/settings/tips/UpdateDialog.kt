@@ -43,6 +43,7 @@ fun UpdateDialog(
     updateViewModel: UpdateViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val updateUiState = updateViewModel.updateUiState.collectAsStateValue() // Brief You: the old download state is replaced below
     val scope = rememberCoroutineScope { Dispatchers.IO }
     val newVersionNumber = LocalNewVersionNumber.current
@@ -95,7 +96,7 @@ fun UpdateDialog(
                     when (downloadingState) { // Brief You
                         is me.ash.reader.brief.update.UpdateDownload.State.Ready -> context.installLatestApk() // Brief You
                         else -> if (newVersionDownloadUrl.isNotBlank()) me.ash.reader.brief.update.UpdateDownload.start(context, newVersionDownloadUrl) // Brief You
-                        else context.openURL("${context.getString(R.string.releases_link)}/releases/latest", OpenLinkPreference.AutoPreferCustomTabs) // Brief You
+                        else context.openURL("${localResources.getString(R.string.releases_link)}/releases/latest", OpenLinkPreference.AutoPreferCustomTabs) // Brief You
                     }
                 }
             ) {

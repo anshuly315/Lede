@@ -328,7 +328,7 @@ internal fun RecapHeading(title: String, since: LocalDate?, articles: Int, vs: S
     )
     since?.let {
         Text(
-            text = stringResource(R.string.recap_since, it.format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))),
+            text = stringResource(R.string.recap_since, it.format(DateTimeFormatter.ofPattern("d MMM", me.ash.reader.brief.ui.ledeLocale()))),
             style = MaterialTheme.typography.labelMedium,
             color = tint.copy(alpha = 0.8f),
         )
@@ -376,7 +376,7 @@ private fun DayDetail(recap: MonthRecap, day: Int) {
             pluralStringResource(
                 R.plurals.recap_day_detail,
                 recap.perDay[day],
-                date.format(DateTimeFormatter.ofPattern("EEE d", Locale.getDefault())),
+                date.format(DateTimeFormatter.ofPattern("EEE d", me.ash.reader.brief.ui.ledeLocale())),
                 recap.perDay[day],
                 readingTime(recap.minutesPerDay[day]),
             ),
@@ -473,7 +473,7 @@ private fun HighlightTiles(recap: MonthRecap, tint: Color, modifier: Modifier = 
             add(
                 stringResource(
                     R.string.recap_busiest_value,
-                    day.format(DateTimeFormatter.ofPattern("EEE d", Locale.getDefault())),
+                    day.format(DateTimeFormatter.ofPattern("EEE d", me.ash.reader.brief.ui.ledeLocale())),
                     recap.perDay[day.dayOfMonth - 1],
                 ) to stringResource(R.string.recap_tile_busiest)
             )
@@ -548,7 +548,7 @@ private fun HighlightRows(recap: MonthRecap, tint: Color, modifier: Modifier = M
                 stringResource(R.string.recap_busiest) to
                     stringResource(
                         R.string.recap_busiest_value,
-                        day.format(DateTimeFormatter.ofPattern("EEE d", Locale.getDefault())),
+                        day.format(DateTimeFormatter.ofPattern("EEE d", me.ash.reader.brief.ui.ledeLocale())),
                         recap.perDay[day.dayOfMonth - 1],
                     )
             )
