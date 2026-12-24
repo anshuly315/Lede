@@ -531,3 +531,40 @@ The owner: "in the eink icon opening only the icon would be there that goes with
 - **Memory looked into**: on Lede Dev (debug) graphics hold about 160 MB, code 44, native heap 33, Java heap 28; the phone had swapped out about 370 MB more. Web views: 1 on Feeds (the spare), 3 in an article, back to 1 after leaving, so none leak. Which screen holds the pictures is not measured yet; nothing changed.
 - **Tests 116 to 127**: eight for the Google Reader sync client, three for the backup. Nine deprecated icons replaced. **Not done**: refresh worker tests, the unused resources, the tap targets under 48 dp (pictures first), Lint after r152.
 - Lede Dev runs r154, is back in Classic with the Icon opening. The real Lede still runs the 23 Dec build (re-signed only). Nothing is pushed.
+
+## 24 Dec, later: E-ink can choose its opening, where the memory goes, guard tests (r155)
+
+The owner, on the picture of the E-ink row and the list of steps: "yes go ahead with your picks, phone is free"; "and also do the other things worth doing".
+
+- **E-ink opening choice**: holding "Design style" in Colour & style now works in E-ink too and shows one row, "Start-up animation" (it names what plays: "Icon, printed in ink" or "Masthead"). It opens the Opening page. Search finds "Opening animation" in E-ink again. Seen on the phone, with the search path.
+- **Where the memory goes (measured on the phone, debug build)**: it is the on-device AI model, not pictures. With "Prepare the model at start" on (the default) the app holds about 830 MB after a cold start: about 340 MB of native memory and about 160 MB of graphics memory belong to the model and its GPU engine. With the switch off the same start is about 330 MB (graphics 33 MB, native 46 MB), an article list 324 MB, an article page about 340 MB. The model is kept while the app is open and dropped three minutes after leaving, by design. Web views: 1 on Feeds, 2 to 4 for a moment in an article, 1 again afterwards. **Nothing changed** (AI code is the owner's call); the switch was put back on.
+- **One way to open a settings file**: `context.ledePrefs(name)` in 109 files (197 places). Same files, keys and behaviour. A test fails if a file is opened any other way or is missing from `SettingsFiles`.
+- **Backup**: lists of text now travel too. A restore on a device is still not tried.
+- **Guard test** (`ArchitectureGuardTest`): the 11 files that draw and fetch, the 9 that draw and read the database and the 2 over 1,000 lines are listed as they stand. A new one fails the test. Splitting them (steps 4 and 5) stays undone: no visible gain, a real chance of small regressions; the owner asked what would happen and was told so.
+- **Refresh scheduling test**: interval, Wi-Fi only, charging only, replaced not doubled, "refresh now" stays one job. The fetching itself is not run in a test.
+- **Found, not changed (inherited)**: the sync choices (`SyncOnlyOnWiFiPreference` and its siblings) lose their default if one of their values is named in code before the list is read. The app reads the list first everywhere I looked, so nothing shows today; a test tripped it.
+- **Tap targets under 48 dp, picture shown, waiting for a yes**: the three Feeds bar buttons (44 dp wide), "More topics" in Add feed (44 dp tall), the holdable headings in Colour & style (44 dp tall), the look chips (46 dp tall). Discover could not be read by the tool (the page never settles).
+- Tests 127 to 135. Lede Dev runs r155, Classic, Icon opening, model prepared at start. The real Lede is untouched. Nothing is pushed.
+
+## 24 Dec: tap targets, and a hard review of the day's work (r156 to r159)
+
+The owner: "yes build the tap targets and push, phone is free", with a request to review everything just built as another engineer would, break it, fix what is confirmed, add tests and report.
+
+- **Tap targets, measured on the phone at r159**: the Feeds bar's Discover, Front page and Filters, and "More topics" in Add feed, are no longer under 48 dp. The held headings in Colour & style and the look chips both read 48.0 dp, in E-ink and in Classic. What moved to get there: the three Feeds bar icons sit a little further left, a held heading's row is a few dp taller, and what follows "More topics" sits 4 dp lower. The picture had said "touch area only" for headings and chips; that was not possible, the row had to grow. Discover is still unmeasured (the tool cannot read that page).
+- **Found by recording a cold start with dark paper**:
+  - On a slow start the app drew nothing for about half a second while the opening's clock ran on, so the grey step and the first ink page were never shown: the launch page cut straight to the drawn icon. On paper a late frame now counts as 50 ms at most, so a picture is held instead of skipped. Recorded again for both openings: launch page, one grey step, ink icon, then the rest.
+  - The masthead picked its first colour by its own rule. My first correction (r156) was wrong too: with dark paper it began on near-black after a dark blue launch page, a visible jump. The recording caught it; both openings now share one rule (`LaunchIcon.pageColour`) and a dark look starts on Lede's dark launch colour.
+- **Found by reading the code**:
+  - Backup: one number JSON cannot hold (not-a-number, infinity) stopped the whole backup. It is left out now.
+  - Restore: one broken entry in a backup file stopped that whole file's restore; it is skipped and the rest comes back. A value of another kind (text where the app keeps a number) is never written, because the app would stop the next time it read it.
+  - After a restore that brought settings, the message now says to close and reopen Lede. The looks are read once at start, so before this the restored looks seemed not to have arrived.
+  - The masthead's right box printed "News in 0 of your topics" when nothing matched; the box is left out then.
+  - Advanced settings said "Motion · 7"; there are six rows. In E-ink it has one and is named "Start-up · 1". Both seen on the phone. The search result for "Opening animation" now says where the row is ("Colour & style › hold Design style"); seen.
+- **Checked and found sound**: the 197 `ledePrefs` swaps (each one an exact swap), none of the 25 look files that now travel in a backup holds a key, address or token, both openings give up waiting for the launch page after 2 seconds, and the inherited sync-choice fault cannot be reached from the app's own code.
+- **Found, not changed**:
+  - A restore merges: a look changed on this phone that the backup left at its default is not put back. An exact restore means clearing the look settings first, which needs the owner's yes.
+  - Advanced settings in E-ink still lists "Glass · 2", which leads to nothing there.
+  - The inherited sync-choice fault (r155 note) is still in the code.
+- **Not verified**: the openings at night on the vivo (its own dark launch page), a backup restore on a device, tablets and landscape, Android 8, TalkBack and large fonts, first run and the tour after these changes, a real sync server, celebration ticks and the month recap in E-ink and Classic, Discover's tap targets.
+- GitHub had one commit this branch did not: the robot's weekly feed list for Add feeds (one data file). It was merged in before the push.
+- Tests 135 to 142, 0 failed. Lede Dev runs r159 and is back in Classic with the Icon opening, Sepia paper and the model prepared at start; for the checks it was in E-ink with dark paper and the masthead opening for some minutes. The real Lede is untouched (still the 23 Dec build).
