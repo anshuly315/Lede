@@ -56,15 +56,17 @@ fun FeedsPagePreview(
 
     // Lede (owner, 24 Dec): "the preview is still big… it is supposed to be representative of it, not the whole thing
     // itself". It is drawn as a miniature now: the same pieces at three-quarter scale (a smaller density, so type,
-    // icons and gaps all shrink together) inside a narrower, outlined "screen" that stands on the tinted strip.
+    // icons and gaps all shrink together) inside an outlined "screen".
+    // Later the same day: "it is not edge to edge here, and the bottom bar is touching the lower border". The screen
+    // spans the page like the cards under it (it was a narrower box in the middle), and the bar has room below it:
+    // on the real page the phone's gesture area gives that room, and a preview has none.
     val real = androidx.compose.ui.platform.LocalDensity.current
     val mini = remember(real) { androidx.compose.ui.unit.Density(real.density * MINI, real.fontScale) }
     val screen = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides mini) {
     Column(
         modifier = Modifier
-            .padding(vertical = 12.dp)
-            .fillMaxWidth(MINI)
+            .fillMaxWidth()
             .animateContentSize()
             .clip(screen)
             .background(color = MaterialTheme.colorScheme.surface, shape = screen)
@@ -124,11 +126,15 @@ fun FeedsPagePreview(
             filterBarTonalElevation = filterBarTonalElevation,
             filterOnClick = { filter = it }, // named: the bar's last parameter is now the AI button
         )
+        // A floating bar (Expressive, or the compact bar) gets the room the gesture area gives it on the real page.
+        // A docked bar (Classic, E-ink) sits on the bottom edge there, so it sits on the screen's edge here too.
+        val docked = (me.ash.reader.brief.ui.style.BriefStyle.paper || me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) && !me.ash.reader.brief.ui.style.BriefLook.compactBar
+        if (!docked) Spacer(modifier = Modifier.height(18.dp))
     }
     }
 }
 
-/** How much smaller than life the preview is drawn, and how much of the strip's width its "screen" takes. */
+/** How much smaller than life the preview is drawn. */
 private const val MINI = 0.74f
 
 @Stable

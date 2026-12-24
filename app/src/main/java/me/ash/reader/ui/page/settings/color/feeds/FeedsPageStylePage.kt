@@ -67,7 +67,7 @@ fun FeedsPageStylePage(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp)
+                            .padding(horizontal = 16.dp) // Lede (owner, 24 Dec): in line with the cards under it (was 24)
                             .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
                             .background(
                                 MaterialTheme.colorScheme.inverseOnSurface
